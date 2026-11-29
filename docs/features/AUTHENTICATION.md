@@ -22,6 +22,7 @@ Sign in to a Matrix homeserver, keep the session safe and restore it silently.
   unreachable server doesn't hold the person on the spinner: the work before logout (unsent receipts and sticker use, the
   pusher; started together) and the server logout each get 2 s (`signOutTimeout`), then sign-out goes on and the local data
   is erased. The requests aren't cancelled; offline, the server may keep listing the session until it's removed elsewhere.
+  A request still running after the session is let go of can't read or write the stored session (a late token refresh).
 - FR-9 Soft logout (token invalid, data kept): re-auth sheet; after success, continue with the same stores.
 - FR-10 Without an account (D130): the server screen says that accounts come from a provider and that Halo doesn't create them, and
   links to the public list at `servers.joinmatrix.org` (opened outside the app; labelled as not run by Halo).

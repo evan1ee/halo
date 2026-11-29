@@ -51,7 +51,7 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D130), [docs/adr/R
 
 ## 4. Modified files (this push)
 - **Sync:** `SyncCoordinator.swift`, `SyncEnergyPolicy.swift`, `MatrixSessionPort.swift`; their tests; `docs/matrix/SYNC_ENGINE.md`.
-- **Sign-out:** `SessionCoordinator.swift`, `FakeSessionPort.swift`, `App/AppRoot.swift`; `SessionCoordinatorTests`; `docs/features/AUTHENTICATION.md`.
+- **Sign-out:** `SessionCoordinator.swift`, `MatrixSessionPort.swift`, `FakeSessionPort.swift`, `App/AppRoot.swift`; `SessionCoordinatorTests`, `AdapterSmokeTests`; `docs/features/AUTHENTICATION.md`.
 - **Screens:** `LoadingState.swift`, `ComposerPanelArea.swift`, `TimelineComposer.swift`, `StickerPanelView.swift`.
 - **Tests:** `RoomListPlaceholderTests`, `ComposerLargeTextTests`, `UITests/HaloUITests.swift`.
 - **Docs:** `docs/ROADMAP.md`, `docs/design/DESIGN_SYSTEM.md`, `docs/testing/TEST_STRATEGY.md`, `docs/development/ROADMAP_NOTES.md`, `HANDOFF.md`.
