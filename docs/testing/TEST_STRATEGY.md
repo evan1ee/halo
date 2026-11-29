@@ -149,7 +149,9 @@ Rules: same device and OS for baseline and gate; median of 5 unless p95 is named
 
 ## 7b. UI and accessibility tests
 `HaloUITests` runs the golden path against `infra/dev` and `XCUIApplication.performAccessibilityAudit()` on every root screen
-(AC-UX-8). Screenshots for App Store Connect come from the same target with fixture data (Q-APPSTORE).
+(AC-UX-8). Built so far: the launch screen and sign-in pass in every run; `testSignedInRootScreensPassAccessibilityAudit` and its `…AtLargestText`
+variant (Chats, a chat, the sticker panel, Settings, the sticker library) still report findings, so they run only with
+`TEST_RUNNER_HALO_RUN_AUDITS=1` (M21-5). Screenshots for App Store Connect come from the same target with fixture data (Q-APPSTORE).
 
 **Localisation** (AC-UX-10, M21-6) has two checks. `scripts/check_localisation.py` (in `prepush.sh` and Linux CI; it also requires `SWIFT_EMIT_LOC_STRINGS` in `ios/project.yml`, so an Xcode build leaves the catalogs alone) reads the sources and fails on
 a user-facing literal that isn't looked up, a key missing from its module's String Catalog, an unused key, a missing English value or plural

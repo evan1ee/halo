@@ -32,6 +32,13 @@ built 2026-11-27: G-SCALE outcome kept classic sync; `SyncEnergyPolicy` lengthen
 
 built 2026-11-26/27, [MOTION_AUDIT](../testing/MOTION_AUDIT.md): D-MOT-1/D-MOT-2 fixed for every room (D126: tapped room starts before push; tap → first rows 35–46 ms median on simulator, 236 ms first room of launch; 0 empty frames on films); all 12 transitions filmed with exact post-end dark/light calibration and visually inspected (`launch`, `room-open-close`, `room-open-other`, `keyboard`, `send`, `reaction`, `edit`, `appearance`, `background`, `scroll-up`, `history-prepend`, `reconnect`); D-MOT-3 history-prepend teleport fixed via `PrependedAnchor.firstStableID(in:)` + non-animated `withTransaction` re-anchoring (unit regression test; ~1-viewport SwiftUI `List` estimated-height residual documented); `motion_audit.py --assert` blank-frame check and `HaloUITests.testRoomOpenShowsRowsAtNewestWithoutSpinner` added; open: physical iPhone room-open check and a room with photos on re-open 📱
 
+2026-11-29, founder report on iPhone (a flash when the chat list loads): the loading placeholder was an inset card on grey for
+about a quarter of a second before the plain white list. It now uses the list's style and row measures (new rendering test
+failed first; a re-recorded simulator launch shows no background or row jump). The same report said "Offline — waiting to
+reconnect" appeared often: a single failed sync request showed the banner, and the retry was a 12 s long poll. The retry now
+answers at once and `.offline` is published only after 4 s offline (SYNC_ENGINE §1; new tests failed first, 14 fault tests
+pass). Why single requests drop on the founder's phones isn't known; the dev server logged no slow or failed sync response.
+
 ## M20-2
 **Voice and audio in the bubble**
 
@@ -135,4 +142,15 @@ community website Halo doesn't run. Opening it puts the keyboard away: the acces
 note because the keyboard covered them. `testSignInExplainsWhereToGetAnAccount` failed before the change. The pseudo-language
 walk's signed-out branch had never run (it looked for a title reading just "Halo"); it now passes on a signed-out simulator and
 also opens the account help.
+
+## M21-5
+**VoiceOver, Voice Control, full keyboard**
+
+part built 2026-11-29: audits of Chats, a chat, the sticker panel, Settings and the sticker library, run on the simulator and the
+iPhone 16 (opt-in, `TEST_RUNNER_HALO_RUN_AUDITS=1`). Fixed, tests first: composer symbols outgrew their buttons and panel tab
+titles were cut at the largest text sizes; the empty sticker panel's button sat under the floating tabs at every size. Findings
+still open, not yet judged real or system-drawn: small hit areas in the timeline (no element named); the toolbar avatar initial
+(contrast, Dynamic Type) over photos; "partially unsupported" Dynamic Type and "may be clipped" on Settings rows and navigation
+titles; contrast on "Set up recovery key", "Jump to unread" and some timestamps; the capped panel tabs report "partially
+unsupported". Not done: VoiceOver, Voice Control and hardware keyboard by hand 👤📱.
 

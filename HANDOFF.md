@@ -1,22 +1,24 @@
 # Halo — Session Handoff
 
-Last updated: 2026-11-29 · Branch: `feat/m21-first-run` (PRs #1–#119 merged; M21-9 in its pull request)
+Last updated: 2026-11-29 · Branch: `fix/connection-and-launch` (PRs #1–#120 merged; these fixes in their pull request)
 
 State and next steps only; history is in `git log`, facts in `docs/`. Updated in the last commit of every push (AGENTS.md §18).
 
 ## 1. Current status
 - **Roadmap:** M0–M16 are built and merged. Re-planned 2026-11-25 to a production release (D121): M17 measure → M18 security and reliability → M19 performance → M20 messaging → M21 experience → M22 beta and launch, with gates G-SCALE, G-PERF, G-SHIP ([docs/ROADMAP.md](docs/ROADMAP.md)). The audit behind it found 26 gaps (ROADMAP §2); Halo isn't a release candidate yet.
-- **Milestones:** M0–M16 built (M14–M15 partly: GA-26). **M17** done except device/founder parts (M17-4/5/7). **M18** non-founder/non-device tasks merged (#92–#100); M18-6/M18-12 need 👤, M18-10 needs 📱. **M19** merged (#101); M19-6/8/10 need 📱. **M20** all non-gated R tasks merged (#91, #102–#114); left: M20-7 report/block (`Q-REPORT` 👤) and M20-19 unknown msgtypes (GA-31, upstream SDK 📤, Halo mapper ready). **M21 in progress:** M21-1 (#115), M21-3 (#116) merged; M21-4 (#117), M21-6 (#118, removes GA-24, closes TD-20), M21-7 (#119, closes TD-22) merged; M21-9 built on `feat/m21-first-run`. Left in M21: M21-2 (👤), M21-5 (📱), M21-8 (📱). M21-10 (C, file splits) is skipped (founder, 2026-11-29). Architecture audit: all P1 plus S-6, F-08, P-1/2, P-4/5 done. Per-task build notes: [docs/development/ROADMAP_NOTES.md](docs/development/ROADMAP_NOTES.md). Dev Mac: Xcode 27.2, Swift 6.4.2, simulator `iPhone Air` (`HALO_SIM="iPhone Air"`), physical iPhone 16 (`00008140-000222592ED0801C`), iPhone 17e (`00008150-001149800E7B401C`).
-- **Last checks (M21-9, 2026-11-29):** `HALO_SIM="iPhone Air" scripts/prepush.sh` passed on the pushed code (508 HaloCore Swift Testing tests, `HaloApple-Package` 510 passed and 75 skipped, `Halo-Debug` build, `HaloUITests` 13 passed and 17 environment-gated skips, gitleaks, SwiftLint 0 violations in 342 files). Signed-out iPhone 16e: `testSignInExplainsWhereToGetAnAccount`, the sign-in pseudo-language walk and both sign-in audits passed; light, dark and AX5 looks; the sign-in error appears about 20 s after an unreachable address (M21-7 fix). iPhone 16 (signed in): launch audit, launch opens on Chats (2 tests), empty room and room-opens-at-newest passed; message search failed (test fixed, §5) and now passes its filter step, then skips: no result for "e". The sign-up test skips on signed-in devices.
+- **Milestones:** M0–M16 built (M14–M15 partly: GA-26). **M17** done except device/founder parts (M17-4/5/7). **M18** non-founder/non-device tasks merged (#92–#100); M18-6/M18-12 need 👤, M18-10 needs 📱. **M19** merged (#101); M19-6/8/10 need 📱. **M20** all non-gated R tasks merged (#91, #102–#114); left: M20-7 report/block (`Q-REPORT` 👤) and M20-19 unknown msgtypes (GA-31, upstream SDK 📤, Halo mapper ready). **M21 in progress:** M21-1 (#115), M21-3 (#116) merged; M21-4 (#117), M21-6 (#118, removes GA-24, closes TD-20), M21-7 (#119, closes TD-22), M21-9 (#120) merged; M21-5 part built. Left in M21: M21-2 (👤), M21-5 (📱), M21-8 (📱). M21-10 (C, file splits) is skipped (founder, 2026-11-29). Architecture audit: all P1 plus S-6, F-08, P-1/2, P-4/5 done. Per-task build notes: [docs/development/ROADMAP_NOTES.md](docs/development/ROADMAP_NOTES.md). Dev Mac: Xcode 27.2, Swift 6.4.2, simulator `iPhone Air` (`HALO_SIM="iPhone Air"`), physical iPhone 16 (`00008140-000222592ED0801C`), iPhone 17e (`00008150-001149800E7B401C`).
+- **Last checks (fixes, 2026-11-29):** LAST_FIX_CHECKS `infra/test/run.sh faults` 14/14. iPhone 16 with the fixed build: launch opens on Chats (2 tests) and room-opens-at-newest passed; the empty-sticker-panel test skips there (it has packs).
+- **Checks before that (M21-9):** `HALO_SIM="iPhone Air" scripts/prepush.sh` passed on the pushed code (508 HaloCore Swift Testing tests, `HaloApple-Package` 510 passed and 75 skipped, `Halo-Debug` build, `HaloUITests` 13 passed and 17 environment-gated skips, gitleaks, SwiftLint 0 violations in 342 files). Signed-out iPhone 16e: `testSignInExplainsWhereToGetAnAccount`, the sign-in pseudo-language walk and both sign-in audits passed; light, dark and AX5 looks; the sign-in error appears about 20 s after an unreachable address (M21-7 fix). iPhone 16 (signed in): launch audit, launch opens on Chats (2 tests), empty room and room-opens-at-newest passed; message search failed (test fixed, §5) and now passes its filter step, then skips: no result for "e". The sign-up test skips on signed-in devices.
 - **Checks before that (M21-7):** full `prepush.sh` passed; HaloCore's 507 Swift Testing tests passed on Linux (`swift:6.2-noble`, warnings as errors).
 - **Earlier checks:** PR #115: all CI green, `prepush.sh` passed, `infra/test/run.sh interop` 7/7 live Synapse tests (known issue GA-31).
-- **CI:** PRs #1–#119 merged. `scenarios.yml` (Synapse behind the fault proxy); Linux CI runs `HaloCore` tests; `.github/workflows/pushkin.yml` runs `infra/sygnal/` unit tests; manual-dispatch `.github/workflows/macos-build.yml` (TD-04) runs full iOS Simulator tests + `HaloUITests` before TestFlight uploads.
+- **CI:** PRs #1–#120 merged. `scenarios.yml` (Synapse behind the fault proxy); Linux CI runs `HaloCore` tests; `.github/workflows/pushkin.yml` runs `infra/sygnal/` unit tests; manual-dispatch `.github/workflows/macos-build.yml` (TD-04) runs full iOS Simulator tests + `HaloUITests` before TestFlight uploads.
 
 ## 2. Completed work (last 3 sessions)
 Summary only; older history lives in `git log`.
-- **M21-9 First run without an account (2026-11-29, `feat/m21-first-run`):** "No account yet?" on the sign-in screen explains Matrix accounts and links to servers.joinmatrix.org (D130, the founder's answer to Q-SIGNUP); opening it puts the keyboard away. Fixed the pseudo-language UI test's signed-out branch, which had never run. Details: ROADMAP_NOTES.
+- **Founder's iPhone reports (2026-11-29):** the flash when the chat list loads (placeholder now matches the list) and the frequent "Offline" banner (quick retry; shown after 4 s offline). Why requests drop on the phones is unknown.
+- **M21-5, part (2026-11-29):** composer, panel tabs and empty sticker panel fixed at large text; root-screen audits added (opt-in; findings open, ROADMAP_NOTES).
+- **M21-9 First run without an account (2026-11-29, merged #120):** "No account yet?" on the sign-in screen explains Matrix accounts and links to servers.joinmatrix.org (D130, the founder's answer to Q-SIGNUP); opening it puts the keyboard away. Fixed the pseudo-language UI test's signed-out branch, which had never run. Details: ROADMAP_NOTES.
 - **M21-7 Copy (2026-11-29, merged #119):** `HaloErrorCopy` (with an `Activity`) is the only place an error becomes words; the localisation check fails on another one or on a code in a message; codes now go to `HaloLog`; one offline wording; an ended session no longer blames the password. Fixed the `SessionCoordinatorTests` flake: a finished restore could be read as a timeout (2 of 20 runs failed before, 0 of 100 after). Fixed: homeserver discovery outlasted its 20 s limit because the SDK call can't be cancelled (test failed first). Details: ROADMAP_NOTES.
-- **M21-6 Localisation (2026-11-29, merged #118):** String Catalogs everywhere text is shown, every literal looked up (D129 for HaloCore), `check_localisation.py` in `prepush.sh` and CI, `sync-strings.py`, pseudo-language UI test; logic that read English text now reads typed state; `SWIFT_EMIT_LOC_STRINGS` on, after an Xcode Run marked the app and extension catalogs stale (the check requires it; test failed first). Details: ROADMAP_NOTES. That pull request also carried `927bf40` (not from this agent session), which moved build notes and leftovers out of ROADMAP and HANDOFF.
 
 ## 3. Key decisions
 Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D130), [docs/adr/README.md](docs/adr/README.md).
@@ -48,15 +50,18 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D130), [docs/adr/R
 - **D96:** the accessibility audit skips contrast under the floating search field and `element == nil` `.contrast`/`.textClipped` while that field is on screen; every resolved element above it still fails.
 
 ## 4. Modified files (this push)
-- **Sign-in:** `FeatureOnboarding/{SignInView.swift, AuthViewModel.swift}` and its String Catalog.
-- **Tests:** `AuthViewModelTests`, `UITests/HaloUITests.swift` (sign-up test, pseudo-language and message-search fixes), the `screen-sign-in` visual baselines.
-- **Docs:** `docs/{ROADMAP,DECISION_LOG,OPEN_QUESTIONS,RISK_REGISTER}.md`, `docs/features/AUTHENTICATION.md`, `docs/design/SCREEN_SPECIFICATIONS.md`, `docs/development/ROADMAP_NOTES.md`, `HANDOFF.md`.
+- **Sync:** `SyncCoordinator.swift`, `SyncEnergyPolicy.swift`, `MatrixSessionPort.swift`; their tests; `docs/matrix/SYNC_ENGINE.md`.
+- **Screens:** `LoadingState.swift`, `ComposerPanelArea.swift`, `TimelineComposer.swift`, `StickerPanelView.swift`.
+- **Tests:** `RoomListPlaceholderTests`, `ComposerLargeTextTests`, `UITests/HaloUITests.swift`.
+- **Docs:** `docs/ROADMAP.md`, `docs/design/DESIGN_SYSTEM.md`, `docs/testing/TEST_STRATEGY.md`, `docs/development/ROADMAP_NOTES.md`, `HANDOFF.md`.
 - Earlier pushes: see `git log`.
 
 ## 5. Outstanding issues
 Non-founder limits and environment notes: [docs/development/OUTSTANDING_ISSUES.md](docs/development/OUTSTANDING_ISSUES.md).
 
 **Not done, for future action (from the M18–M21 work; remove a line when done)**
+- **Offline banner and launch on real phones (2026-11-29):** confirm on the founder's phones that both are gone. If the banner still shows, collect diagnostics (Settings → Diagnostics) to see which requests fail. A debug build on the simulator showed a blank white screen for a few seconds before the list; not measured on a device Release build.
+- **M21-5 open audit findings** and the hand checks: ROADMAP_NOTES M21-5.
 - **Message search, seen on the iPhone 16 (2026-11-29):** with many matching chats, the filters and message hits start below all of them (the UI test assumed otherwise; fixed). Whether that order is wanted is a design call (MESSAGE_SEARCH §5). The phone, showing "Offline", found no message for "e"; not investigated.
 - **`HaloUITests.testComposerPanelsSwapWithKeyboard` needs the live KLIPY service (2026-11-29):** failed once in a full `prepush` ("Couldn't load GIFs"), passed alone minutes later; the testing key allows 100 requests an hour.
 - **M21-4:** the baselines hold for iOS 27.0 only (re-record after a runtime upgrade); `TextField` and `ProgressView` are placeholder boxes in the pictures; the manual `macos-build.yml` runs `macos-15` with simulator `iPhone 16`, which likely can't build or match these baselines (not run).
@@ -91,7 +96,7 @@ Non-founder limits and environment notes: [docs/development/OUTSTANDING_ISSUES.m
 
 ## 6. Next steps
 Queue: [docs/ROADMAP.md](docs/ROADMAP.md) §3.
-1. **M21** has no open required task that this Mac can finish alone: M21-2 (👤), M21-5 (📱), M21-8 (📱) remain. The founder skipped M21-10 (2026-11-29): don't start it unasked. The founder asked to continue with the device work on the connected iPhone 16: M21-5 audits, M21-8's landscape media, M17-5 baseline.
+1. **M21** has no open required task that this Mac can finish alone: M21-2 (👤), M21-5 (📱), M21-8 (📱) remain. The founder skipped M21-10 (2026-11-29): don't start it unasked. The founder asked to continue with the device work on the connected iPhone 16. Next: M21-8's landscape media, the M17-5 baseline (`scripts/perf.py --device`), then M21-5's open findings.
 2. Return to **M20-7 Report and block** (removes GA-22) once founder decides `Q-REPORT`, and **M20-19 Unknown message types** (removes GA-31) once upstream `matrix-rust-sdk` delivers custom `msgtype` events in timelines (📤).
 3. Remaining optional P2 audit items (S-3, F-03, F-06, F-07, S-5) and open M18/M19/M21 device/founder items: M18-10 (📱), M18-12 (👤), M18-6 (👤), Q-VERIFY; M19-6/8/10 (📱); M21-2 (👤), M21-5 (📱), M21-8 (📱).
 4. Founder: the device and hand checks of §5; long lead times: push gateway (M22-1), legal (M22-4), KLIPY production key, filtering entitlement, artwork.

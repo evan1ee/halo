@@ -83,7 +83,7 @@ errors inline where the data is; never a blank screen.
 
 ## 9. Accessibility checklist (per component)
 VoiceOver label + value + hint (e.g. RoomRow: "Alice, 3 unread messages, last message 'see you', 10:42"); minimum hit target 44×44;
-Dynamic Type up to AX5 without truncating essential info; colour is never the only signal (badges have text/shape); Bot-card states have text labels.
+Dynamic Type up to AX5 without truncating essential info (controls with a fixed place, the composer's buttons and the panel tabs, stop growing at `xxLarge` / `xxxLarge` and offer the large content viewer); colour is never the only signal (badges have text/shape); Bot-card states have text labels.
 
 ## 10. Themes
 System (default), Light, Dark. P2: accent colour choices.
