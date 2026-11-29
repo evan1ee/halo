@@ -637,6 +637,69 @@ final class HaloUITests: XCTestCase {
         }
     }
 
+    /// A picture or video filling the screen turns with an iPhone (M21-8); the rest of Halo stays portrait there.
+    @MainActor
+    func testMediaViewersTurnWithTheIPhone() throws {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { throw XCTSkip("An iPad turns everywhere.") }
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        returnToChatList(app)
+        guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
+        defer { XCUIDevice.shared.orientation = .portrait }
+        func turns(toWide wide: Bool, within seconds: TimeInterval = 5) -> Bool {
+            let expected = XCTNSPredicateExpectation(
+                predicate: NSPredicate { _, _ in
+                    let frame = app.windows.firstMatch.frame
+                    return (frame.width > frame.height) == wide
+                }, object: nil)
+            return XCTWaiter.wait(for: [expected], timeout: seconds) == .completed
+        }
+        func attach(_ name: String) {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = name
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertFalse(turns(toWide: true, within: 2), "The chat list stays portrait")
+        var viewed: [String] = []
+        let kinds = [("Photo", "label == 'Image'", "photo-viewer-done"), ("Video", "identifier == 'video-play-button'", "video-viewer-done")]
+        for (kind, media, closeButton) in kinds {
+            returnToChatList(app)
+            let chat = app.collectionViews.firstMatch.buttons.matching(
+                NSPredicate(format: "label CONTAINS %@ AND NOT label BEGINSWITH 'Media Gallery'", kind)).firstMatch
+            guard chat.waitForExistence(timeout: 5) else { continue }
+            chat.tap()
+            let query = app.descendants(matching: .any).matching(NSPredicate(format: media))
+            guard query.firstMatch.waitForExistence(timeout: 5) else { continue }
+            /// The lowest one on screen: indices change as rows come and go, its place must not.
+            func lowest() -> XCUIElement? {
+                query.allElementsBoundByIndex.filter(\.isHittable).max { $0.frame.minY < $1.frame.minY }
+            }
+            let shown = try XCTUnwrap(lowest(), "\(kind): one is on screen")
+            XCTAssertFalse(turns(toWide: true, within: 1), "\(kind): the chat stays portrait")
+            let before = shown.frame
+            shown.tap()
+            let close = app.buttons[closeButton]
+            XCTAssertTrue(close.waitForExistence(timeout: 20), "\(kind): the viewer opens")
+            XCTAssertTrue(turns(toWide: true), "\(kind): the viewer turns with the phone")
+            attach("\(kind)-sideways")
+            if !close.isHittable { app.windows.firstMatch.tap() }  // the buttons hide on a tap
+            close.tap()
+            XCTAssertTrue(turns(toWide: false), "\(kind): back in the chat, portrait again while the phone is still sideways")
+            XCTAssertTrue(query.firstMatch.waitForExistence(timeout: 3))
+            attach("\(kind)-back")
+            XCTAssertEqual(try XCTUnwrap(lowest()).frame.minY, before.minY, accuracy: 2, "\(kind): the chat didn't move behind the viewer")
+            viewed.append(kind)
+        }
+        try XCTSkipIf(viewed.isEmpty, "No chat ending in a photo or video on this account.")
+        let note = XCTAttachment(string: "Viewed: " + viewed.joined(separator: ", "))
+        note.name = "viewed"
+        note.lifetime = .keepAlways
+        add(note)
+    }
+
     /// Message search (MESSAGE_SEARCH §5): filters and the coverage notice, a hit opens its chat at the message, back to the newest.
     @MainActor
     func testMessageSearchOpensAHit() throws {

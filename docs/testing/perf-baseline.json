@@ -1,4 +1,19 @@
 {
+ "device 00008140": {
+  "small": {
+   "NFR-1 launch → first frame": 0.3292,
+   "NFR-1 launch → rows": 0.4351,
+   "NFR-11 room open, p95": 0.195,
+   "NFR-12 growth over 50 cycles": 2.3593,
+   "NFR-12 peak memory, 50 cycles": 72.3866,
+   "NFR-12 peak memory, media scrolling": 74.7295,
+   "NFR-13 hangs ≥ 250 ms over 50 cycles": 0,
+   "NFR-13 launches with a hang ≥ 250 ms (of 5)": 0,
+   "NFR-13 scrolls with a hang ≥ 250 ms (of 5)": 0,
+   "NFR-15 CPU in an idle minute": 0.028,
+   "NFR-2 scroll hitch time ratio": 0
+  }
+ },
  "simulator iPhone 17": {
   "scale1000": {
    "NFR-1 launch → first frame": 3.9125,

@@ -165,3 +165,13 @@ still open, not yet judged real or system-drawn: small hit areas in the timeline
 titles; contrast on "Set up recovery key", "Jump to unread" and some timestamps; the capped panel tabs report "partially
 unsupported". Not done: VoiceOver, Voice Control and hardware keyboard by hand 👤📱.
 
+## M21-8
+**iPad and large screens**
+
+landscape media on iPhone built 2026-11-29: the project allowed an iPhone only portrait, so the viewers never turned. The app
+delegate now answers per `MediaOrientation`: portrait on an iPhone except while the photo viewer or video player is up.
+`testMediaViewersTurnWithTheIPhone` (failed first) passed on an iPhone 16: both viewers turn, the chat list and chat stay
+portrait, closing with the phone still sideways returns to portrait and the chat's lowest picture or video is where it was.
+Seen on the recording: while a viewer closes sideways, the chat shows sideways for under a second before it turns back. The
+dev account's videos are 25-byte fakes, so only the player's error screen was seen in landscape. iPad checks of HANDOFF §5
+are open 👤📱.
