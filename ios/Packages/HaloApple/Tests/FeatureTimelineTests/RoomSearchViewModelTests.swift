@@ -10,7 +10,7 @@ import Testing
 @testable import FeatureTimeline
 
 @MainActor
-@Suite("RoomSearchViewModel & RoomSearchBar (ROADMAP M20-11)")
+@Suite("RoomSearchViewModel & RoomSearchInput (ROADMAP M20-11)")
 struct RoomSearchViewModelTests {
     private let roomA = try! RoomID("!roomA:x.org")
     private let roomB = try! RoomID("!roomB:x.org")
@@ -126,6 +126,45 @@ struct RoomSearchViewModelTests {
         await timeline.stop()
     }
 
+    @Test("search takes the composer's place and gives it back with the draft as it was; the status box shows only with something in it")
+    func searchModeKeepsTheDraft() async throws {
+        let timelinePort = FakeTimelinePort()
+        timelinePort.addRoom(roomA, items: [try makeEventItem(id: "$one", body: "launch plan", ts: 100)])
+        let timeline = TimelineViewModel(
+            coordinator: TimelineCoordinator(port: timelinePort, room: roomA),
+            room: roomA,
+            locale: Locale(identifier: "en_US"),
+            timeZone: .gmt
+        )
+        await timeline.start()
+        timeline.draft = "half-written reply"
+
+        let coordinator = SearchCoordinator(port: FakeSearchPort(corpus: [
+            try makeHit(room: roomA, id: "$one", body: "launch plan", ts: 100),
+        ]), sleep: { _ in })
+        let roomSearch = RoomSearchViewModel(room: roomA, coordinator: coordinator, jumpToEvent: { await timeline.jump(toEvent: $0) })
+
+        #expect(!roomSearch.showsStatusRows)
+        roomSearch.open()
+        #expect(roomSearch.isPresented)
+        #expect(!roomSearch.showsStatusRows, "nothing typed: only the search field")
+        roomSearch.query = "launch"
+        #expect(roomSearch.showsMatchNavigation && roomSearch.showsStatusRows)
+        await waitUntil { roomSearch.positionText == "1 of 1" && !roomSearch.isJumping }
+        #expect(timeline.draft == "half-written reply", "the search field has its own text")
+
+        roomSearch.close()
+        #expect(!roomSearch.isPresented)
+        #expect(roomSearch.query.isEmpty)
+        #expect(!roomSearch.showsStatusRows)
+        #expect(timeline.draft == "half-written reply", "closing search gives the composer back with its draft")
+
+        roomSearch.open()
+        #expect(roomSearch.query.isEmpty, "a new search starts empty")
+        roomSearch.close()
+        await timeline.stop()
+    }
+
     @Test("shows empty state, indexing notice, error retry, and thread match handoff")
     func emptyIndexingErrorAndThreadMatch() async throws {
         let rootID = try EventID("$root")
@@ -188,7 +227,7 @@ struct RoomSearchViewModelTests {
     }
 
     #if canImport(UIKit)
-    @Test("RoomSearchBar renders cleanly in Light, Dark, and AX5 across results, empty, indexing, error, and thread states")
+    @Test("RoomSearchInput renders cleanly in Light, Dark, and AX5 across results, empty, indexing, error, and thread states")
     func roomSearchBarSnapshots() async throws {
         let rootID = try EventID("$root")
         let searchPort = FakeSearchPort(corpus: [
@@ -218,11 +257,13 @@ struct RoomSearchViewModelTests {
             ("dark-ax5", .dark, .accessibility5, 393),
         ]
         for (name, scheme, size, width) in variants {
-            let view = RoomSearchBar(model: vm, onOpenThreadMessage: { _, _ in })
+            let view = RoomSearchInput(model: vm, onOpenThreadMessage: { _, _ in })
+                .padding(HaloSpacing.s)
                 .frame(width: width)
                 .background(HaloColor.bgPrimary)
                 .environment(\.colorScheme, scheme)
                 .environment(\.dynamicTypeSize, size)
+                .environment(\.haloGlassFallback, true)
             let renderer = ImageRenderer(content: view)
             renderer.scale = 2
             let image = try #require(renderer.uiImage)

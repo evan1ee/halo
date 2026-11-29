@@ -92,10 +92,20 @@ public final class RoomSearchViewModel {
         return hit.threadRoot ?? hit.eventID
     }
 
-    /// Non-nil when the currently selected match belongs to a thread, so the bar can offer "Open thread".
+    /// Non-nil when the currently selected match belongs to a thread, so search can offer "Open thread".
     public var selectedThreadMatch: ThreadMatch? {
         guard let hit = navigator.currentHit, let root = hit.threadRoot else { return nil }
         return ThreadMatch(rootEvent: root, eventID: hit.eventID)
+    }
+
+    /// The match count and the previous / next buttons show once something is typed and there is no error.
+    public var showsMatchNavigation: Bool {
+        !trimmedQuery.isEmpty && errorMessage == nil
+    }
+
+    /// Whether the status box above the search field (matches, error, indexing state) has anything to show.
+    public var showsStatusRows: Bool {
+        showsMatchNavigation || errorMessage != nil || indexNotice != nil
     }
 
     /// `true` when the settled query returned zero hits without an error.
@@ -110,14 +120,14 @@ public final class RoomSearchViewModel {
 
     // MARK: Lifecycle
 
-    /// Presents the in-room search bar and begins observing search snapshots and indexing status.
+    /// Turns the composer into the in-room search field and begins observing search snapshots and indexing status.
     public func open() {
         guard !isPresented else { return }
         isPresented = true
         startObserving()
     }
 
-    /// Dismisses the in-room search bar, stops observations, clears the active search query, and removes the highlight.
+    /// Gives the composer back (its draft untouched), stops observations, clears the active search query, and removes the highlight.
     public func close() {
         guard isPresented || !observations.isEmpty || !query.isEmpty else { return }
         isPresented = false
@@ -143,11 +153,6 @@ public final class RoomSearchViewModel {
     public func retry() {
         errorMessage = nil
         search(now: true)
-    }
-
-    /// Clears only the text field while keeping the search bar open.
-    public func clearQuery() {
-        query = ""
     }
 
     // MARK: Stepping

@@ -26,6 +26,12 @@ face icon stays inside). A pasted image (edit menu, or the keyboard's paste sugg
 slides without a flash. **Voice messages:** tap the mic to record (the system asks for the microphone the first time), the
 field shows a red dot, the time and Cancel; the right button sends. The recording is AAC `.m4a`, at most 5 minutes, sent
 through the file path as `m.audio` (encrypted in encrypted rooms) and deleted from the device afterwards.
+**In-chat search** (founder, 2026-11-29) uses the same place: while it is open the field becomes the search field
+("Search"), the paperclip and the face icon go, and a round **×** in the right button's place closes search; the match count
+with ↑ / ↓, errors and the indexing state sit above the field where the accessory rows go (`RoomSearchInput`, MESSAGE_SEARCH
+FR-8). The search field reports its focus to `ComposerInputController` like the message field, so the keyboard area behaves the
+same (D97, D102); opening search over a panel lets the keyboard replace the panel. The draft, a reply or an edit stay in
+`TimelineViewModel` and come back when search closes; a voice recording in progress is cancelled when search opens.
 
 ## 3. Functional requirements: input state (D97)
 `ComposerInputState` (pure, `HaloDesignSystem/InputPanel`) is the single source of truth for what is under the composer:
@@ -145,7 +151,7 @@ Hardware keyboard (no docked keyboard: panels use the minimum height, focus time
 - AC-CP4 No KLIPY media file is written to disk (ephemeral session, memory cache only).
 
 ## 12. Test requirements
-Unit: `ComposerInputStateTests` (transitions, hand-over sum), `ComposerInputControllerTests`, `EmojiKeyboardTests`, `KlipyModelsTests` (parser against a real response shape, links, shelf), `KlipyCatalogTests`, `KlipyClientTests`/`KlipyShelfStoreTests`, `KlipyPanelModelTests`, `ComposerKlipyTests` (send URL, refuse others, row detection, gating, delete). UI: `HaloUITests.testComposerPanelsSwapWithKeyboard`, `testStickerPanelAndPackCreationFlow`. Device (📱): AC-CP1 feel on hardware, AC-CP3 against Element.
+Unit: `ComposerInputStateTests` (transitions, hand-over sum), `ComposerInputControllerTests`, `EmojiKeyboardTests`, `KlipyModelsTests` (parser against a real response shape, links, shelf), `KlipyCatalogTests`, `KlipyClientTests`/`KlipyShelfStoreTests`, `KlipyPanelModelTests`, `ComposerKlipyTests` (send URL, refuse others, row detection, gating, delete). UI: `HaloUITests.testComposerPanelsSwapWithKeyboard`, `testStickerPanelAndPackCreationFlow`, `testInChatSearchTakesTheComposersPlace` (search in the composer's place, draft kept, one top-bar pill). Device (📱): AC-CP1 feel on hardware, AC-CP3 against Element.
 
 ## 13. Open questions
 Q-KLIPY-REHOST, Q-KLIPY-PROD ([OPEN_QUESTIONS](../OPEN_QUESTIONS.md)).
