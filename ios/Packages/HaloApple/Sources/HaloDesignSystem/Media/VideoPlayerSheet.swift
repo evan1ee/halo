@@ -136,6 +136,9 @@ public struct VideoPlayerSheet: View {
                 }
             }
         }
+        #if canImport(UIKit)
+        .turnsWithPhone()
+        #endif
         .onAppear { startPlayback() }
         .onDisappear {
             tearDownPlayback()

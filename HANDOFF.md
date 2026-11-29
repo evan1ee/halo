@@ -1,6 +1,6 @@
 # Halo — Session Handoff
 
-Last updated: 2026-11-29 · Branch: `main` (PRs #1–#121 merged)
+Last updated: 2026-11-29 · Branch: `feat/m21-landscape` (PRs #1–#121 merged; M21-8's landscape media in its pull request)
 
 State and next steps only; history is in `git log`, facts in `docs/`. Updated in the last commit of every push (AGENTS.md §18).
 
@@ -15,6 +15,7 @@ State and next steps only; history is in `git log`, facts in `docs/`. Updated in
 
 ## 2. Completed work (last 3 sessions)
 Summary only; older history lives in `git log`.
+- **M21-8, landscape media (2026-11-29):** the photo viewer and video player turn with an iPhone; everything else stays portrait there. Verified on the iPhone 16. Details: ROADMAP_NOTES.
 - **M17-5 device baseline (2026-11-29):** `scripts/perf.py --device` on the iPhone 16 (small account): every budget measured there passes; saved in `perf-baseline.json`, numbers in TEST_STRATEGY §7.
 - **Founder's iPhone reports (2026-11-29):** the flash when the chat list loads (the placeholder matches the list and shows only after 500 ms; confirmed gone on a recording from the iPhone 16) and the frequent "Offline" banner (quick retry; shown after 4 s offline). Cause on the founder's real-server phone unknown. Signing out offline sat on a spinner: each server step now gets 2 s, then local sign-out finishes (FR-8; not yet timed on an offline phone).
 - **M21-5, part (2026-11-29):** composer, panel tabs and empty sticker panel fixed at large text; root-screen audits added (opt-in; findings open, ROADMAP_NOTES).
@@ -51,7 +52,8 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D130), [docs/adr/R
 - **D96:** the accessibility audit skips contrast under the floating search field and `element == nil` `.contrast`/`.textClipped` while that field is on screen; every resolved element above it still fails.
 
 ## 4. Modified files (this push)
-- **Docs:** `docs/testing/{TEST_STRATEGY.md,perf-baseline.json}`, `docs/ROADMAP.md`, `HANDOFF.md`.
+- **Landscape media:** `MediaOrientation.swift`, `PagedPhotoViewer.swift`, `VideoPlayerSheet.swift`, `App/HaloApp.swift`, `project.yml`, `project.pbxproj`; `MediaOrientationTests`, `UITests/HaloUITests.swift`.
+- **Docs:** `docs/testing/{TEST_STRATEGY.md,perf-baseline.json}`, `docs/ROADMAP.md`, `docs/features/MEDIA_ATTACHMENTS.md`, `docs/development/{ROADMAP_NOTES,OUTSTANDING_ISSUES}.md`, `HANDOFF.md`.
 - Earlier pushes: see `git log`.
 
 ## 5. Outstanding issues
@@ -94,7 +96,7 @@ Non-founder limits and environment notes: [docs/development/OUTSTANDING_ISSUES.m
 
 ## 6. Next steps
 Queue: [docs/ROADMAP.md](docs/ROADMAP.md) §3.
-1. **M21** has no open required task that this Mac can finish alone: M21-2 (👤), M21-5 (📱), M21-8 (📱) remain. The founder skipped M21-10 (2026-11-29): don't start it unasked. The founder asked to continue with the device work on the connected iPhone 16. Next: M21-8's landscape media (iPhone is portrait only in `ios/project.yml`), then M21-5's open findings.
+1. **M21** has no open required task that this Mac can finish alone: M21-2 (👤), M21-5 (📱), M21-8 (📱, iPad checks) remain. The founder skipped M21-10 (2026-11-29): don't start it unasked. The founder asked to continue with the device work on the connected iPhone 16. Next: M21-5's open findings. A second session builds in-chat search in the worktree `../halo-composer-search`.
 2. Return to **M20-7 Report and block** (removes GA-22) once founder decides `Q-REPORT`, and **M20-19 Unknown message types** (removes GA-31) once upstream `matrix-rust-sdk` delivers custom `msgtype` events in timelines (📤).
 3. Remaining optional P2 audit items (S-3, F-03, F-06, F-07, S-5) and open M18/M19/M21 device/founder items: M18-10 (📱), M18-12 (👤), M18-6 (👤), Q-VERIFY; M19-6/8/10 (📱); M21-2 (👤), M21-5 (📱), M21-8 (📱).
 4. Founder: the device and hand checks of §5; long lead times: push gateway (M22-1), legal (M22-4), KLIPY production key, filtering entitlement, artwork.

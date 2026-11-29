@@ -11,7 +11,9 @@ Display every incoming media type and send photos (D16).
 - I pick photos and send them with an optional caption.
 
 ## 3. Functional requirements
-- FR-1 Inline thumbnails (blurhash placeholder when provided), full-screen viewer with zoom and swipe between media.
+- FR-1 Inline thumbnails (blurhash placeholder when provided), full-screen viewer with zoom and swipe between media. The photo
+  viewer and the video player turn with an iPhone (*built*, ROADMAP M21-8, `turnsWithPhone()`); every other screen stays
+  portrait there, and an iPad turns everywhere. Quick Look (files) stays portrait on an iPhone.
 - FR-2 Video: poster inline, full-screen playback streamed from a file (*built*, ROADMAP M20-3: `VideoPosterView` renders portrait and landscape video posters inline at announced aspect ratios with duration badge, optional caption, preview-policy gating FR-7, and progress + cancel while streaming via `MediaPort.file` M19-5; tapping opens `VideoPlayerSheet` backed by native `AVPlayerViewController` with portrait/landscape rotation, Save to Photos and Share directly from disk, and automatic temporary-folder cleanup; Gallery and Files video picks stage through `VideoPreparer` off the main actor with oriented dimensions, duration, 600 px JPEG poster thumbnail, and composer caption on send via `UploadSource.file`).
 - FR-3 Audio and voice play in the bubble with waveform, scrubbing and 1×/1.5×/2× (*built*, ROADMAP M20-2: `AudioBubbleView` + `AudioPlaybackController` on `TimelineViewModel` backed by `AVAudioPlayerEngine` streaming from disk via `MediaPort.file`, so playback survives scrolling; MSC3245 voice flag + MSC1767 waveform parsed on incoming voice notes including Element `audio/ogg` Opus and sent on recorded voice messages via `VoiceRecorder` + `AttachmentKind.voice`; off-main `AVAssetReader` waveform extraction when metadata is absent; pauses on calls/interruptions and headphone unplugging; VoiceOver adjustable seek; long-press keeps "Open file" for Quick Look/export).
 - FR-4 Files: name, size, Quick Look preview, share.

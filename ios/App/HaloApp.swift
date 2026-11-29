@@ -926,6 +926,11 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
         return true
     }
 
+    /// Portrait on an iPhone, except while a picture or video fills the screen (M21-8).
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        MediaOrientation.supported(for: UIDevice.current.userInterfaceIdiom)
+    }
+
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         Task { @MainActor in await Self.coordinator?.deviceTokenReceived(deviceToken) }
     }

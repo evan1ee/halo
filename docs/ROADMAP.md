@@ -137,7 +137,7 @@ What the documents claimed and the code doesn't have. Evidence is a search or fi
 | [ ] **M21-5 VoiceOver, Voice Control, full keyboard** on the golden path; audit every root screen (*part built 2026-11-29; notes: [archive](development/ROADMAP_NOTES.md#m21-5)*) | R · M · 📱 | AC-UX-8, AC-UX-9 |
 | [x] **M21-6 Localisation** (*built 2026-11-29, removes GA-24; English only for Beta 1 (D111); notes: [archive](development/ROADMAP_NOTES.md#m21-6)*): a catalog per package, all strings, plurals; pseudo-language UI run; Beta 2 languages (Q-L10N) | R · L | AC-UX-10; lint: no new literal outside a catalog |
 | [x] **M21-7 Copy** (*built 2026-11-29; notes: [archive](development/ROADMAP_NOTES.md#m21-7)*): one voice; one error map instead of the private ones | R · S | DESIGN_SYSTEM §12 review; `HaloErrorCopy` the only source |
-| [ ] **M21-8 iPad and large screens**: split, inspector, drag and drop, keyboard; landscape media on iPhone | R · M · 📱 | HANDOFF §5 iPad checks passed |
+| [ ] **M21-8 iPad and large screens**: split, inspector, drag and drop, keyboard; landscape media on iPhone (*landscape media built 2026-11-29; notes: [archive](development/ROADMAP_NOTES.md#m21-8); open: iPad checks 👤📱*) | R · M · 📱 | HANDOFF §5 iPad checks passed |
 | [x] **M21-9 First run without an account** (*built 2026-11-29; notes: [archive](development/ROADMAP_NOTES.md#m21-9)*): explain, and where to get one (D130) | R · S | No dead end on the sign-in screen |
 | [ ] **M21-10 Structure** (*skipped, founder 2026-11-29*): the nine source files over 500 lines split; TECH_DEBT re-scored | C · M | No feature file over 500 lines |
 

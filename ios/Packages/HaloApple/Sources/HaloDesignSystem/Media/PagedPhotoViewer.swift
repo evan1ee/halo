@@ -246,6 +246,9 @@ public struct PagedPhotoViewer: View {
             }
         }
         .presentationDragIndicator(.visible)
+        #if canImport(UIKit)
+        .turnsWithPhone()
+        #endif
         .onAppear {
             isDismissed = false
         }
