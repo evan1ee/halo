@@ -20,6 +20,8 @@ Sign in to a Matrix homeserver, keep the session safe and restore it silently.
 - FR-7 Persist token refreshes from the session delegate immediately.
 - FR-8 Logout: `logout()`, delete the pusher, wipe the Keychain items, SDK stores and `halo.sqlite` for this account.
 - FR-9 Soft logout (token invalid, data kept): re-auth sheet; after success, continue with the same stores.
+- FR-10 Without an account (D130): the server screen says that accounts come from a provider and that Halo doesn't create them, and
+  links to the public list at `servers.joinmatrix.org` (opened outside the app; labelled as not run by Halo).
 
 ## 4. Non-functional requirements
 - Restore to an interactive room list ≤ 1 s (NFR-1). No secrets in logs. Device display name: "Halo (iPhone)".
@@ -61,7 +63,8 @@ app killed during OIDC (the callback arrives on relaunch — discard it if there
 
 ## 12. Test requirements
 Unit: `SessionCoordinator` state machine with a fake `SessionPort`. Integration: S-AUTH-1..4 against the dev
-Synapse + MAS ([../testing/INTEGRATION_TESTS.md](../testing/INTEGRATION_TESTS.md)). UI: the login smoke test.
+Synapse + MAS ([../testing/INTEGRATION_TESTS.md](../testing/INTEGRATION_TESTS.md)). UI: the login smoke test and
+`testSignInExplainsWhereToGetAnAccount` (FR-10; it needs a signed-out simulator).
 
 ## 13. Open questions
-Q-SIGNUP. (Q-MAS-ACCOUNT decided: web account page, D117.)
+None. (Q-SIGNUP decided: D130. Q-MAS-ACCOUNT decided: web account page, D117.)

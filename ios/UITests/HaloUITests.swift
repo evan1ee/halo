@@ -101,6 +101,26 @@ final class HaloUITests: XCTestCase {
         try audit(app)
     }
 
+    /// M21-9 (Q-SIGNUP, D130): someone without a Matrix account isn't stuck on the sign-in screen: it says what an account
+    /// is and links to a list of providers. The link isn't followed (it leaves the app for a third-party page).
+    @MainActor
+    func testSignInExplainsWhereToGetAnAccount() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        guard app.buttons["What's a homeserver?"].waitForExistence(timeout: 5) else {
+            throw XCTSkip("App is already signed in; the sign-in screen isn't shown.")
+        }
+        let noAccount = app.buttons["No account yet?"]
+        XCTAssertTrue(noAccount.waitForExistence(timeout: 2), "The sign-in screen offers nothing to someone without an account")
+
+        noAccount.tap()
+        let providers = app.descendants(matching: .any)["provider-list"]
+        XCTAssertTrue(providers.waitForExistence(timeout: 2), "No link to a list of providers")
+
+        try audit(app)
+    }
+
     /// AC-UX-10: with the double-length pseudo-language every string Halo looks up appears twice ("Done Done"), so a label
     /// that stays single was written in English past the catalogs, and the audit reports text the longer strings clip. Walks
     /// the screens reachable without writing anything: sign-in when signed out, else the chat list and Settings. The pictures
@@ -152,8 +172,16 @@ final class HaloUITests: XCTestCase {
                 app.swipeUp()
             }
         } else {
-            XCTAssertTrue(app.staticTexts["Halo"].waitForExistence(timeout: 5), "Expected either Sign in or Chats root screen")
+            // The title is looked up too, so it reads "Halo Halo" here.
+            let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Halo")).firstMatch
+            XCTAssertTrue(title.waitForExistence(timeout: 5), "Expected either Sign in or Chats root screen")
             try check("sign-in")
+            let noAccount = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "No account yet?")).firstMatch
+            if noAccount.exists {
+                noAccount.tap()
+                XCTAssertTrue(app.descendants(matching: .any)["provider-list"].waitForExistence(timeout: 2))
+                try check("sign-in-account-help")
+            }
         }
     }
 

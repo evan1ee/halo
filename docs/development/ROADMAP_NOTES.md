@@ -126,3 +126,13 @@ for a timeout (the cancelled timer answered first), which was the long-known `Se
 the old code, 0 of 100 after the fix). And homeserver discovery waited for the SDK's call past its 20 s limit (about a minute on
 an unreachable address in the simulator): a task group waits for a child that ignores cancellation. It now answers at the limit.
 
+## M21-9
+**First run without an account**
+
+built 2026-11-29 (D130, the founder's answer to Q-SIGNUP): the server screen has "No account yet?" under "Continue", saying that
+accounts come from a provider and that Halo doesn't create them, with a link to `servers.joinmatrix.org` that is labelled as a
+community website Halo doesn't run. Opening it puts the keyboard away: the accessibility audit first failed on the link and the
+note because the keyboard covered them. `testSignInExplainsWhereToGetAnAccount` failed before the change. The pseudo-language
+walk's signed-out branch had never run (it looked for a title reading just "Halo"); it now passes on a signed-out simulator and
+also opens the account help.
+
