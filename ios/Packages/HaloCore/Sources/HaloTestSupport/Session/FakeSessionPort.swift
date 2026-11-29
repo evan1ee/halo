@@ -26,6 +26,7 @@ public final class FakeSessionPort: SessionPort {
         var continuations: [UUID: AsyncStream<SessionEvent>.Continuation] = [:]
         var calls: [String] = []
         var restoreDelay: Duration?
+        var logoutDelay: Duration?
         var restoreGates: [CheckedContinuation<Void, Never>] = []
         var waitForRestoreGate = false
         var pendingOAuthServer: ServerDetails?
@@ -65,6 +66,9 @@ public final class FakeSessionPort: SessionPort {
 
     /// `restore` takes this long before it answers (an unreachable homeserver).
     public func delayRestore(by delay: Duration) { state.withLock { $0.restoreDelay = delay } }
+
+    /// `logout` takes this long before it answers (a phone that is offline: the SDK keeps retrying).
+    public func delayLogout(by delay: Duration) { state.withLock { $0.logoutDelay = delay } }
 
     /// Holds `restore` until `releaseRestore()` is called (deterministic testing of late-completing restores, R-12).
     public func holdRestore() { state.withLock { $0.waitForRestoreGate = true } }
@@ -166,6 +170,9 @@ public final class FakeSessionPort: SessionPort {
 
     public func logout() async throws(HaloError) {
         try begin("logout")
+        if let delay = state.withLock({ $0.logoutDelay }) {
+            await Task { try? await Task.sleep(for: delay) }.value  // like the SDK's request, cancelling the caller doesn't end it
+        }
     }
 
     public func sessionUpdates() -> AsyncStream<SessionEvent> {

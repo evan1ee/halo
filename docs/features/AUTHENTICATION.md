@@ -18,7 +18,10 @@ Sign in to a Matrix homeserver, keep the session safe and restore it silently.
 - FR-5 ~~Reject servers without native sliding sync~~ — **removed by [DECISION D81]** (R-17): since Halo uses classic `/sync` (`D74`), homeservers without native sliding sync are accepted as long as they offer password or OIDC login.
 - FR-6 Persist the session (`Client.session()`) in the Keychain, access group shared with the NSE, accessibility `afterFirstUnlockThisDeviceOnly`.
 - FR-7 Persist token refreshes from the session delegate immediately.
-- FR-8 Logout: `logout()`, delete the pusher, wipe the Keychain items, SDK stores and `halo.sqlite` for this account.
+- FR-8 Logout: `logout()`, delete the pusher, wipe the Keychain items, SDK stores and `halo.sqlite` for this account. An
+  unreachable server doesn't hold the person on the spinner: the work before logout (unsent receipts and sticker use, the
+  pusher; started together) and the server logout each get 2 s (`signOutTimeout`), then sign-out goes on and the local data
+  is erased. The requests aren't cancelled; offline, the server may keep listing the session until it's removed elsewhere.
 - FR-9 Soft logout (token invalid, data kept): re-auth sheet; after success, continue with the same stores.
 - FR-10 Without an account (D130): the server screen says that accounts come from a provider and that Halo doesn't create them, and
   links to the public list at `servers.joinmatrix.org` (opened outside the app; labelled as not run by Halo).

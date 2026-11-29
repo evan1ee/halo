@@ -249,6 +249,39 @@ struct SessionCoordinatorTests {
         #expect(keychain.stored(.session) == nil)
     }
 
+    @Test("sign-out doesn't wait for a server that never answers: the phone is offline (FR-8)")
+    func logoutServerNeverAnswers() async throws {
+        let (port, keychain) = makeSessionFixture()
+        let coordinator = SessionCoordinator(port: port, keychain: keychain, signOutTimeout: .milliseconds(50))
+        await coordinator.start()
+        await coordinator.discover(server: "halo.localhost")
+        await coordinator.loginPassword(username: "alice", password: "correct horse")
+        port.delayLogout(by: .seconds(5))
+        let started = ContinuousClock.now
+        await coordinator.logout()
+        #expect(ContinuousClock.now - started < .seconds(2))
+        #expect(await coordinator.state == .signedOut(failure: .network(retryable: true)))
+        #expect(keychain.stored(.session) == nil)
+    }
+
+    @Test("sign-out goes on to the server logout when the work before it hangs (FR-8)")
+    func logoutWorkBeforeHangs() async throws {
+        let (port, keychain) = makeSessionFixture()
+        let coordinator = SessionCoordinator(port: port, keychain: keychain, signOutTimeout: .milliseconds(50))
+        await coordinator.start()
+        await coordinator.discover(server: "halo.localhost")
+        await coordinator.loginPassword(username: "alice", password: "correct horse")
+        await coordinator.setBeforeSignOut {
+            await Task { try? await Task.sleep(for: .seconds(5)) }.value  // a request that ignores cancellation
+        }
+        let started = ContinuousClock.now
+        await coordinator.logout()
+        #expect(ContinuousClock.now - started < .seconds(2))
+        #expect(port.calls.last == "logout")
+        #expect(await coordinator.state == .signedOut(failure: nil))
+        #expect(keychain.stored(.session) == nil)
+    }
+
     @Test("state subscribers get the current state at once and always the newest state")
     func stateStream() async throws {
         let (port, keychain) = makeSessionFixture()

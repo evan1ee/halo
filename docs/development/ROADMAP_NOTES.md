@@ -43,6 +43,11 @@ launch screen to the chat list with no placeholder. The same phone showed the ba
 server received no request from it in a three-minute run: that phone couldn't reach its server, so there the banner was right.
 Why requests drop on the founder's other phone (a real server) isn't known.
 
+2026-11-29, founder report: signing out offline left a spinner for a long time before the sign-in screen. Sign-out waited
+for each server request in turn (receipts, sticker use, pusher, then logout with the SDK's own retries and 15 s limit).
+The requests before logout now start together, and each of the two server steps gets 2 s before sign-out goes on
+(AUTHENTICATION FR-8; two tests with a server that never answers failed first). Not yet timed on a phone that is offline 📱.
+
 ## M20-2
 **Voice and audio in the bubble**
 
