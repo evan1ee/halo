@@ -4,51 +4,62 @@ import SwiftUI
 
 /// The screens of the sign-in flow; the root view shows the signed-in content itself.
 public struct SignInView: View {
-    private enum Field { case server, username, password }
-    @Bindable private var model: AuthViewModel
-    @FocusState private var focus: Field?
-    @State private var showingHomeserverHelp = false
+    private let model: AuthViewModel
 
     public init(model: AuthViewModel) { self.model = model }
 
     public var body: some View {
         ScrollView {
-            VStack(spacing: HaloSpacing.l) {
-                Spacer(minLength: HaloSpacing.xl)
-                Image(systemName: "bubble.left.and.bubble.right.fill")
-                    .font(.largeTitle)
-                    .imageScale(.large)
-                    .foregroundStyle(HaloColor.accent)
-                    .accessibilityHidden(true)
-                Text("Halo").font(.largeTitle.bold())
-                switch model.screen {
-                case .launching, .busy:
-                    ProgressView().padding(.top, 8)
-                case .server:
-                    Text("Fast, private Matrix messaging with an honest unread badge.")
-                        .font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                    TextField("Homeserver", text: $model.server)
-                        .plainInput(.URL)
-                        .font(HaloTypography.body)
-                        .padding(HaloSpacing.m)
-                        .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
-                        .focused($focus, equals: .server)
-                        .submitLabel(.continue)
-                        .onSubmit { if model.canSubmitServer { Task { await model.submitServer() } } }
-                        .accessibilityLabel("Homeserver or Matrix ID")
-                        .accessibilityHint("For example, matrix.org")
-                    DisclosureGroup("What's a homeserver?", isExpanded: $showingHomeserverHelp) {
-                        Text("Matrix works like email: your account lives on a homeserver (the part after the colon in @you:example.org). Enter that domain to sign in.")
-                            .font(HaloTypography.caption)
-                            .foregroundStyle(HaloColor.textSecondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.top, HaloSpacing.xs)
-                    }
-                    .font(HaloTypography.meta)
-                    Button { Task { await model.submitServer() } } label: { Text("Continue").frame(maxWidth: .infinity) }
-                        .buttonStyle(.borderedProminent).controlSize(.large)
-                        .disabled(!model.canSubmitServer)
+            SignInContent(model: model)
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+}
+
+/// The scrolled column of `SignInView`, also rendered by the visual regression suite (`ImageRenderer` skips `ScrollView`).
+struct SignInContent: View {
+    private enum Field { case server, username, password }
+    @Bindable var model: AuthViewModel
+    @FocusState private var focus: Field?
+    @State private var showingHomeserverHelp = false
+
+    var body: some View {
+        VStack(spacing: HaloSpacing.l) {
+            Spacer(minLength: HaloSpacing.xl)
+            Image(systemName: "bubble.left.and.bubble.right.fill")
+                .font(.largeTitle)
+                .imageScale(.large)
+                .foregroundStyle(HaloColor.accent)
+                .accessibilityHidden(true)
+            Text("Halo").font(.largeTitle.bold())
+            switch model.screen {
+            case .launching, .busy:
+                ProgressView().padding(.top, 8)
+            case .server:
+                Text("Fast, private Matrix messaging with an honest unread badge.")
+                    .font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                TextField("Homeserver", text: $model.server)
+                    .plainInput(.URL)
+                    .font(HaloTypography.body)
+                    .padding(HaloSpacing.m)
+                    .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
+                    .focused($focus, equals: .server)
+                    .submitLabel(.continue)
+                    .onSubmit { if model.canSubmitServer { Task { await model.submitServer() } } }
+                    .accessibilityLabel("Homeserver or Matrix ID")
+                    .accessibilityHint("For example, matrix.org")
+                DisclosureGroup("What's a homeserver?", isExpanded: $showingHomeserverHelp) {
+                    Text("Matrix works like email: your account lives on a homeserver (the part after the colon in @you:example.org). Enter that domain to sign in.")
+                        .font(HaloTypography.caption)
+                        .foregroundStyle(HaloColor.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, HaloSpacing.xs)
+                }
+                .font(HaloTypography.meta)
+                Button { Task { await model.submitServer() } } label: { Text("Continue").frame(maxWidth: .infinity) }
+                    .buttonStyle(.borderedProminent).controlSize(.large)
+                    .disabled(!model.canSubmitServer)
             case .credentials(let host, let supportsPassword, let supportsOIDC):
                 Text("Sign in to \(host)").font(.subheadline).foregroundStyle(.secondary)
                 if supportsOIDC {
@@ -118,12 +129,10 @@ public struct SignInView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: HaloSpacing.l)
-            }
-            .padding(.horizontal, HaloSpacing.xl)
-            .frame(maxWidth: 520)  // a readable column on iPad (M16, D91)
-            .frame(maxWidth: .infinity)
         }
-        .scrollDismissesKeyboard(.interactively)
+        .padding(.horizontal, HaloSpacing.xl)
+        .frame(maxWidth: 520)  // a readable column on iPad (M16, D91)
+        .frame(maxWidth: .infinity)
         .onChange(of: model.screen, initial: true) { _, screen in
             switch screen {
             case .server: focus = .server

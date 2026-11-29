@@ -278,5 +278,23 @@ let package = Package(
                 .product(name: "HaloTestSupport", package: "HaloCore"),
             ]
         ),
+
+        .testTarget(
+            name: "HaloVisualRegressionTests",
+            dependencies: [
+                "HaloDesignSystem",
+                "HaloBotRendering",
+                "FeatureOnboarding",
+                "FeatureRoomList",
+                "FeatureTimeline",
+                "FeatureRoomDetails",
+                "FeatureSettings",
+                .product(name: "HaloApplication", package: "HaloCore"),
+                .product(name: "HaloDomain", package: "HaloCore"),
+                .product(name: "HaloFoundation", package: "HaloCore"),
+                .product(name: "HaloTestSupport", package: "HaloCore"),
+            ],
+            resources: [.process("Baselines")]
+        ),
     ]
 )
