@@ -126,7 +126,7 @@ struct RoomSearchViewModelTests {
         await timeline.stop()
     }
 
-    @Test("search takes the composer's place and gives it back with the draft as it was; the status box shows only with something in it")
+    @Test("search takes the composer's place and gives it back with the draft as it was; the box above shows only no matches, a thread, an error or indexing")
     func searchModeKeepsTheDraft() async throws {
         let timelinePort = FakeTimelinePort()
         timelinePort.addRoom(roomA, items: [try makeEventItem(id: "$one", body: "launch plan", ts: 100)])
@@ -149,7 +149,12 @@ struct RoomSearchViewModelTests {
         #expect(roomSearch.isPresented)
         #expect(!roomSearch.showsStatusRows, "nothing typed: only the search field")
         roomSearch.query = "launch"
-        #expect(roomSearch.showsMatchNavigation && roomSearch.showsStatusRows)
+        await waitUntil { roomSearch.positionText == "1 of 1" && !roomSearch.isJumping }
+        #expect(!roomSearch.showsStatusRows, "a plain match needs no box: no count is shown, ↑ ↓ sit beside the field")
+        roomSearch.query = "nothing like it"
+        await waitUntil { roomSearch.showsEmptyState }
+        #expect(roomSearch.showsStatusRows, "no matches is said above the field")
+        roomSearch.query = "launch"
         await waitUntil { roomSearch.positionText == "1 of 1" && !roomSearch.isJumping }
         #expect(timeline.draft == "half-written reply", "the search field has its own text")
 

@@ -5,9 +5,10 @@ import HaloFoundation
 import SwiftUI
 
 /// In-room search in the composer's place (MESSAGE_SEARCH FR-8, ROADMAP M20-11): while searching, the composer's field
-/// becomes the search field ("Search"), a close button sits on the right where the mic / send button goes, and the match count with
-/// previous (older) / next (newer) stepping, the thread link, errors and the indexing state sit above it where the
-/// composer's own accessory rows go. There is no search bar at the top. Full AX5 Dynamic Type and VoiceOver support.
+/// becomes the search field ("Search"), with previous (older) / next (newer) stepping and a close button beside it on the
+/// right where the mic / send button goes. "No matches", the thread link, errors and the indexing state sit above it where
+/// the composer's own accessory rows go; the match count isn't shown. There is no search bar at the top. Full AX5 Dynamic
+/// Type and VoiceOver support.
 ///
 /// It reports its field's focus to the composer's `ComposerInputController`, so the area under the composer holds the
 /// keyboard's height exactly as for the message field (D97, D102).
@@ -16,7 +17,6 @@ public struct RoomSearchInput: View {
     private let input: ComposerInputController?
     private let onOpenThreadMessage: (@MainActor (EventID, EventID) -> Void)?
     @FocusState private var fieldFocused: Bool
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(
@@ -33,8 +33,15 @@ public struct RoomSearchInput: View {
         VStack(spacing: HaloSpacing.s) {
             if model.showsStatusRows {
                 VStack(alignment: .leading, spacing: HaloSpacing.xs) {
-                    if model.showsMatchNavigation {
-                        navigationRow
+                    if model.showsEmptyState {
+                        Text(model.emptyStateText)
+                            .font(HaloTypography.meta)
+                            .foregroundStyle(HaloColor.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("room-search-empty")
+                    }
+                    if let thread = model.selectedThreadMatch, let onOpenThreadMessage {
+                        threadMatchButton(thread, action: onOpenThreadMessage)
                     }
                     if let error = model.errorMessage {
                         errorRow(error)
@@ -58,7 +65,7 @@ public struct RoomSearchInput: View {
         .onAppear { fieldFocused = true }
     }
 
-    /// The composer's input row in search mode: the field with "Search" in it · close, on the right where the mic / send
+    /// The composer's input row in search mode: the field with "Search" in it · ↑ ↓ · close, on the right where the mic / send
     /// button sits. One × only: no separate clear button in the field (founder, 2026-11-29).
     private var searchInputRow: some View {
         HStack(alignment: .bottom, spacing: HaloSpacing.s) {
@@ -76,6 +83,8 @@ public struct RoomSearchInput: View {
                 .frame(minHeight: 44)
                 .haloGlass(.regular.interactive(), in: .rect(cornerRadius: 22, style: .continuous))
 
+            stepButtons
+
             ComposerCircleButton(systemImage: "xmark", label: String(localized: "Close search", bundle: .module)) {
                 fieldFocused = false
                 model.close()
@@ -84,97 +93,45 @@ public struct RoomSearchInput: View {
         }
     }
 
-    @ViewBuilder
-    private var navigationRow: some View {
-        if typeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: HaloSpacing.xs) {
-                HStack(spacing: HaloSpacing.s) {
-                    matchStatusLabel
-                    Spacer(minLength: HaloSpacing.xs)
-                    stepButtons
-                }
-                if let thread = model.selectedThreadMatch, let onOpenThreadMessage {
-                    threadMatchButton(thread, action: onOpenThreadMessage)
-                }
-            }
-        } else {
-            HStack(spacing: HaloSpacing.s) {
-                matchStatusLabel
-                if let thread = model.selectedThreadMatch, let onOpenThreadMessage {
-                    threadMatchButton(thread, action: onOpenThreadMessage)
-                }
-                Spacer(minLength: HaloSpacing.xs)
-                stepButtons
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var matchStatusLabel: some View {
-        if model.isLoading && model.navigator.hits.isEmpty {
-            HStack(spacing: HaloSpacing.xs) {
-                ProgressView().controlSize(.small)
-                Text("Searching…", bundle: .module)
-                    .font(HaloTypography.meta)
-                    .foregroundStyle(HaloColor.textSecondary)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("room-search-loading")
-        } else if model.showsEmptyState {
-            Text(model.emptyStateText)
-                .font(HaloTypography.meta)
-                .foregroundStyle(HaloColor.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("room-search-empty")
-        } else if let position = model.positionText {
-            HStack(spacing: HaloSpacing.xs) {
-                Text(position)
-                    .font(HaloTypography.meta.monospacedDigit())
-                    .foregroundStyle(HaloColor.textSecondary)
-                    .accessibilityLabel(String(localized: "Match \(position)", bundle: .module))
-                    .accessibilityIdentifier("room-search-count")
-                if model.isLoadingMore || model.isJumping {
-                    ProgressView().controlSize(.mini)
-                        .accessibilityHidden(true)
-                }
-            }
-        }
-    }
-
+    /// ↑ (older) and ↓ (newer) in one glass capsule beside the close button. No match count is shown (founder,
+    /// 2026-11-29); VoiceOver reads it as the buttons' value.
     private var stepButtons: some View {
-        HStack(spacing: HaloSpacing.xxs) {
-            Button {
-                fieldFocused = false
-                model.stepPrevious()
-            } label: {
-                Image(systemName: "chevron.up")
-                    .font(HaloTypography.bodyEmphasis)
-                    .frame(width: 44, height: 36)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(model.canStepPrevious ? HaloColor.accent : HaloColor.textSecondary.opacity(0.4))
-            .disabled(!model.canStepPrevious)
-            .accessibilityLabel(String(localized: "Previous match", bundle: .module))
-            .accessibilityHint(String(localized: "Jumps to an older matching message", bundle: .module))
-            .accessibilityIdentifier("room-search-prev")
-
-            Button {
-                fieldFocused = false
-                model.stepNext()
-            } label: {
-                Image(systemName: "chevron.down")
-                    .font(HaloTypography.bodyEmphasis)
-                    .frame(width: 44, height: 36)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(model.canStepNext ? HaloColor.accent : HaloColor.textSecondary.opacity(0.4))
-            .disabled(!model.canStepNext)
-            .accessibilityLabel(String(localized: "Next match", bundle: .module))
-            .accessibilityHint(String(localized: "Jumps to a newer matching message", bundle: .module))
-            .accessibilityIdentifier("room-search-next")
+        HStack(spacing: 0) {
+            stepButton(
+                "chevron.up", enabled: model.canStepPrevious,
+                label: String(localized: "Previous match", bundle: .module),
+                hint: String(localized: "Jumps to an older matching message", bundle: .module),
+                identifier: "room-search-prev"
+            ) { model.stepPrevious() }
+            stepButton(
+                "chevron.down", enabled: model.canStepNext,
+                label: String(localized: "Next match", bundle: .module),
+                hint: String(localized: "Jumps to a newer matching message", bundle: .module),
+                identifier: "room-search-next"
+            ) { model.stepNext() }
         }
+        .haloGlass(.regular.interactive(), in: .capsule)
+    }
+
+    private func stepButton(
+        _ systemImage: String, enabled: Bool, label: String, hint: String, identifier: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button {
+            fieldFocused = false
+            action()
+        } label: {
+            ComposerGlyph(systemImage)
+                .foregroundStyle(enabled ? HaloColor.accent : HaloColor.textSecondary.opacity(0.4))
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .accessibilityLabel(label)
+        .accessibilityValue(model.positionText ?? "")
+        .accessibilityHint(hint)
+        .accessibilityIdentifier(identifier)
+        .accessibilityShowsLargeContentViewer { Label(label, systemImage: systemImage) }
     }
 
     private func threadMatchButton(

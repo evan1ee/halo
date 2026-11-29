@@ -27,8 +27,9 @@ slides without a flash. **Voice messages:** tap the mic to record (the system as
 field shows a red dot, the time and Cancel; the right button sends. The recording is AAC `.m4a`, at most 5 minutes, sent
 through the file path as `m.audio` (encrypted in encrypted rooms) and deleted from the device afterwards.
 **In-chat search** (founder, 2026-11-29) uses the same place: while it is open the field becomes the search field
-("Search"), the paperclip and the face icon go, and a round **×** in the right button's place closes search; the match count
-with ↑ / ↓, errors and the indexing state sit above the field where the accessory rows go (`RoomSearchInput`, MESSAGE_SEARCH
+("Search"), the paperclip and the face icon go, and beside the field sit **↑ / ↓** (older / newer match, one capsule) and a round **×** in the right button's place that closes
+search. No match count is shown (founder, 2026-11-29); "No matches", "Open thread", errors and the indexing state sit above
+the field where the accessory rows go (`RoomSearchInput`, MESSAGE_SEARCH
 FR-8). The search field reports its focus to `ComposerInputController` like the message field, so the keyboard area behaves the
 same (D97, D102); opening search over a panel lets the keyboard replace the panel. The draft, a reply or an edit stay in
 `TimelineViewModel` and come back when search closes; a voice recording in progress is cancelled when search opens.
