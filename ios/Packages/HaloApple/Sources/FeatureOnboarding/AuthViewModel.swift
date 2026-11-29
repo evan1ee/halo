@@ -19,6 +19,9 @@ public final class AuthViewModel {
         case softLoggedOut
     }
 
+    /// Where someone without an account can find a provider (founder decision D130, Q-SIGNUP): a community-run list.
+    static let providerListURL = URL(string: "https://servers.joinmatrix.org/")
+
     public private(set) var screen: Screen = .launching
     /// A short, user-facing explanation of the last failure; `nil` if there is none.
     public private(set) var errorMessage: String?

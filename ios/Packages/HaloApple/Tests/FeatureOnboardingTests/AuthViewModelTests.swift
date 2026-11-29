@@ -49,6 +49,11 @@ struct AuthViewModelTests {
         #expect(model.errorMessage == "That didn't work. Try again.")
     }
 
+    @Test("someone without an account is sent to the founder's list of providers, over HTTPS (D130)")
+    func providerList() {
+        #expect(AuthViewModel.providerListURL?.absoluteString == "https://servers.joinmatrix.org/")
+    }
+
     @Test("a new attempt clears the previous error while busy")
     func busyClearsError() {
         let model = AuthViewModel(coordinator: SessionCoordinator(port: FakeSessionPort(), keychain: InMemoryKeychain()))

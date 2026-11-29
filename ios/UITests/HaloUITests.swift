@@ -101,6 +101,26 @@ final class HaloUITests: XCTestCase {
         try audit(app)
     }
 
+    /// M21-9 (Q-SIGNUP, D130): someone without a Matrix account isn't stuck on the sign-in screen: it says what an account
+    /// is and links to a list of providers. The link isn't followed (it leaves the app for a third-party page).
+    @MainActor
+    func testSignInExplainsWhereToGetAnAccount() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        guard app.buttons["What's a homeserver?"].waitForExistence(timeout: 5) else {
+            throw XCTSkip("App is already signed in; the sign-in screen isn't shown.")
+        }
+        let noAccount = app.buttons["No account yet?"]
+        XCTAssertTrue(noAccount.waitForExistence(timeout: 2), "The sign-in screen offers nothing to someone without an account")
+
+        noAccount.tap()
+        let providers = app.descendants(matching: .any)["provider-list"]
+        XCTAssertTrue(providers.waitForExistence(timeout: 2), "No link to a list of providers")
+
+        try audit(app)
+    }
+
     /// AC-UX-10: with the double-length pseudo-language every string Halo looks up appears twice ("Done Done"), so a label
     /// that stays single was written in English past the catalogs, and the audit reports text the longer strings clip. Walks
     /// the screens reachable without writing anything: sign-in when signed out, else the chat list and Settings. The pictures
@@ -152,8 +172,16 @@ final class HaloUITests: XCTestCase {
                 app.swipeUp()
             }
         } else {
-            XCTAssertTrue(app.staticTexts["Halo"].waitForExistence(timeout: 5), "Expected either Sign in or Chats root screen")
+            // The title is looked up too, so it reads "Halo Halo" here.
+            let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Halo")).firstMatch
+            XCTAssertTrue(title.waitForExistence(timeout: 5), "Expected either Sign in or Chats root screen")
             try check("sign-in")
+            let noAccount = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "No account yet?")).firstMatch
+            if noAccount.exists {
+                noAccount.tap()
+                XCTAssertTrue(app.descendants(matching: .any)["provider-list"].waitForExistence(timeout: 2))
+                try check("sign-in-account-help")
+            }
         }
     }
 
@@ -535,14 +563,31 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText("e")
-        XCTAssertTrue(app.buttons["search-filter-files"].waitForExistence(timeout: 5), "Filters show with a query")
+        // Matching chats come first: with many of them the "Messages" part starts below the screen, where rows don't exist yet.
+        // Rows behind the search field and the keyboard still count as hittable, so "clear" means above the field.
+        func isClear(_ element: XCUIElement) -> Bool {
+            element.exists && element.frame.minY > 60 && element.frame.maxY < field.frame.minY
+        }
+        func drag(from: Double, to: Double) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
+        }
+        let files = app.buttons["search-filter-files"]
+        _ = files.waitForExistence(timeout: 5)
+        for _ in 0..<12 where !isClear(files) { drag(from: 0.45, to: 0.25) }
+        XCTAssertTrue(isClear(files), "Filters show with a query")
         let hits = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'search-hit-'"))
-        guard hits.firstMatch.waitForExistence(timeout: 20) else { throw XCTSkip("No message with an e on this account yet.") }
-        app.buttons["search-filter-files"].tap()
-        XCTAssertTrue(app.buttons["search-filter-files"].isSelected)
+        func clearHit() -> XCUIElement? { hits.allElementsBoundByIndex.first(where: isClear) }
+        _ = hits.firstMatch.waitForExistence(timeout: 20)
+        for _ in 0..<4 where clearHit() == nil { drag(from: 0.45, to: 0.25) }
+        guard hits.firstMatch.exists else { throw XCTSkip("No message with an e on this account yet.") }
+        for _ in 0..<12 where !isClear(files) { drag(from: 0.25, to: 0.45) }
+        files.tap()
+        XCTAssertTrue(files.isSelected)
         app.buttons["search-filter-all"].tap()
-        XCTAssertTrue(hits.firstMatch.waitForExistence(timeout: 10))
-        hits.element(boundBy: min(3, hits.count - 1)).tap()
+        XCTAssertTrue(files.waitForExistence(timeout: 5))
+        for _ in 0..<12 where clearHit() == nil { drag(from: 0.45, to: 0.25) }
+        try XCTUnwrap(clearHit(), "A hit shows above the search field").tap()
         XCTAssertTrue(app.descendants(matching: .any)["timeline"].waitForExistence(timeout: 10), "The hit opens its chat")
         XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 3), "The message is found")
     }

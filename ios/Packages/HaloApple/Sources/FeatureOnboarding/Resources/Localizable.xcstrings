@@ -381,6 +381,16 @@
         }
       }
     },
+    "No account yet?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No account yet?"
+          }
+        }
+      }
+    },
     "Not now" : {
       "localizations" : {
         "en" : {
@@ -491,6 +501,16 @@
         }
       }
     },
+    "See public providers" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See public providers"
+          }
+        }
+      }
+    },
     "Set up" : {
       "localizations" : {
         "en" : {
@@ -577,6 +597,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Starting emoji comparison…"
+          }
+        }
+      }
+    },
+    "The list is a community website that Halo doesn't run." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The list is a community website that Halo doesn't run."
           }
         }
       }
@@ -807,6 +837,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You can always change these later in Settings."
+          }
+        }
+      }
+    },
+    "You get a Matrix account from a provider, much like an email address. Create one on a provider's website, then enter its homeserver here. Halo doesn't create accounts." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You get a Matrix account from a provider, much like an email address. Create one on a provider's website, then enter its homeserver here. Halo doesn't create accounts."
           }
         }
       }

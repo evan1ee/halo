@@ -22,6 +22,7 @@ struct SignInContent: View {
     @Bindable var model: AuthViewModel
     @FocusState private var focus: Field?
     @State private var showingHomeserverHelp = false
+    @State private var showingAccountHelp = false
 
     var body: some View {
         VStack(spacing: HaloSpacing.l) {
@@ -128,6 +129,7 @@ struct SignInContent: View {
                 Text(message).foregroundStyle(HaloColor.danger).font(HaloTypography.meta).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if model.screen == .server { accountHelp }  // below the error, which belongs to Continue
             Spacer(minLength: HaloSpacing.l)
         }
         .padding(.horizontal, HaloSpacing.xl)
@@ -139,6 +141,34 @@ struct SignInContent: View {
             case .credentials(_, let supportsPassword, _): focus = supportsPassword ? .username : nil
             default: focus = nil
             }
+        }
+    }
+
+    /// The way forward without an account (Q-SIGNUP, D130): accounts are made with a provider, outside Halo.
+    private var accountHelp: some View {
+        DisclosureGroup(String(localized: "No account yet?", bundle: .module), isExpanded: $showingAccountHelp) {
+            VStack(alignment: .leading, spacing: HaloSpacing.s) {
+                Text("You get a Matrix account from a provider, much like an email address. Create one on a provider's website, then enter its homeserver here. Halo doesn't create accounts.", bundle: .module)
+                    .foregroundStyle(HaloColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let url = AuthViewModel.providerListURL {
+                    Link(destination: url) {
+                        Label(String(localized: "See public providers", bundle: .module), systemImage: "arrow.up.right.square")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .accessibilityIdentifier("provider-list")
+                    Text("The list is a community website that Halo doesn't run.", bundle: .module)
+                        .foregroundStyle(HaloColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .font(HaloTypography.caption)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, HaloSpacing.xs)
+        }
+        .font(HaloTypography.meta)
+        .onChange(of: showingAccountHelp) { _, shown in
+            if shown { focus = nil }  // the keyboard would cover what just opened
         }
     }
 }
