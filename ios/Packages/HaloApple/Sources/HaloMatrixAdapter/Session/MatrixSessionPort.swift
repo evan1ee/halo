@@ -43,6 +43,8 @@ public actor MatrixSessionPort: SessionPort {
     private var changeObservers: [UUID: AsyncStream<SyncChange>.Continuation] = [:]
     private var storeID: String?
     private var delegate: RefreshDelegate?
+    /// Closed when the session is let go of; the next session's clients get a new one.
+    private var keychainGate = KeychainGate()
     /// Receives SDK-wide `M_UNKNOWN_TOKEN` notifications and turns them into `.loggedOut` / `.softLoggedOut` (R-10).
     private var authDelegate: AuthDelegate?
     private var authDelegateHandle: TaskHandle?
@@ -433,7 +435,8 @@ public actor MatrixSessionPort: SessionPort {
             }
             do {
                 let signpost = HaloSignpost.begin(first ? .syncCatchUp : .syncLongPoll)
-                let response = try await client.syncOnceV2(settings: SyncSettingsV2(timeoutMs: first ? 0 : schedule.longPollMilliseconds, fullState: false))
+                let timeout = SyncEnergyPolicy.pollMilliseconds(isFirst: first, isRecovering: recovering, schedule: schedule)
+                let response = try await client.syncOnceV2(settings: SyncSettingsV2(timeoutMs: timeout, fullState: false))
                 signpost.end()  // a failed sync records nothing
                 if Task.isCancelled { return }
                 let caughtUp = first || recovering
@@ -570,8 +573,9 @@ public actor MatrixSessionPort: SessionPort {
         do {
             try FileManager.default.createDirectory(at: caches, withIntermediateDirectories: true)
             let session = try client.session()
+            let keychain = sessionKeychainAccess()
             let delegate = RefreshDelegate(
-                storeID: storeID, passphrase: passphrase, initialSession: session, readStoredSession: readStoredSession, onRefresh: refreshHandler())
+                storeID: storeID, passphrase: passphrase, initialSession: session, readStoredSession: keychain.read, onRefresh: keychain.refreshed)
             let made = try await ClientBuilder()
                 .homeserverUrl(url: session.homeserverUrl)
                 .sessionPaths(dataPath: data.path, cachePath: caches.path)
@@ -700,6 +704,8 @@ public actor MatrixSessionPort: SessionPort {
     }
 
     private func clearClientState() {
+        keychainGate.close()
+        keychainGate = KeychainGate()
         client = nil
         storeID = nil
         delegate = nil
@@ -725,8 +731,9 @@ public actor MatrixSessionPort: SessionPort {
         let cache = baseDirectory.appendingPathComponent(storeID, isDirectory: true).appendingPathComponent("caches")
         try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
+        let keychain = sessionKeychainAccess()
         let delegate = RefreshDelegate(
-            storeID: storeID, passphrase: passphrase, initialSession: initialSession, readStoredSession: readStoredSession, onRefresh: refreshHandler())
+            storeID: storeID, passphrase: passphrase, initialSession: initialSession, readStoredSession: keychain.read, onRefresh: keychain.refreshed)
         self.delegate = delegate
         let slidingSyncBuilder: SlidingSyncVersionBuilder = enablesSlidingSync ? .native : .none
         var builder = ClientBuilder()
@@ -750,14 +757,20 @@ public actor MatrixSessionPort: SessionPort {
         return try await builder.build()
     }
 
-    /// Persists a refreshed token pair and tells the app.
-    private func refreshHandler() -> @Sendable (StoredSession) -> Void {
+    /// How one session's SDK clients reach the shared Keychain: reading the stored session, and persisting a refreshed
+    /// token pair and telling the app. Both end when the session is let go of: a logout still running after sign-out
+    /// (AUTHENTICATION FR-8) must not write its token back or pick up the next session's.
+    func sessionKeychainAccess() -> (read: (@Sendable () -> StoredSession?)?, refreshed: @Sendable (StoredSession) -> Void) {
+        let gate = keychainGate
         let persist = persistRefreshedSession
-        return { [weak self] stored in
-            persist?(stored)
-            guard let self else { return }
-            Task { await self.emit(.tokensRefreshed(stored)) }
-        }
+        let read = readStoredSession.map { read -> @Sendable () -> StoredSession? in { gate.isOpen ? read() : nil } }
+        return (read, { [weak self] stored in
+            gate.whileOpen {
+                persist?(stored)
+                guard let self else { return }
+                Task { await self.emit(.tokensRefreshed(stored)) }
+            }
+        })
     }
 
     static func sdkSession(from stored: StoredSession) throws(HaloError) -> Session {
@@ -793,8 +806,15 @@ public actor MatrixSessionPort: SessionPort {
     }
 }
 
-/// Receives token refreshes from the SDK and turns them into `SessionEvent`s (AUTHENTICATION FR-7).
-/// The SDK's own keychain callbacks are served from the last session it told us about.
+/// Whether a session's clients may still use the shared Keychain. `close` waits for a write in progress, so the sign-out
+/// that follows removes it.
+private final class KeychainGate: Sendable {
+    private let open = Mutex(true)
+    var isOpen: Bool { open.withLock { $0 } }
+    func close() { open.withLock { $0 = false } }
+    func whileOpen(_ work: () -> Void) { open.withLock { if $0 { work() } } }
+}
+
 /// Records that some room's send queue hit an error (the SDK then disables that room's queue). Only a flag: the callback must
 /// not block or call back into the SDK (AGENTS.md §8); the error itself is shown per message through its local echo.
 private final class SendQueueErrors: SendQueueRoomErrorListener {
@@ -819,6 +839,8 @@ private final class AuthDelegate: ClientDelegate, Sendable {
     func onBackgroundTaskErrorReport(taskName: String, error: BackgroundTaskFailureReason) {}
 }
 
+/// Receives token refreshes from the SDK and turns them into `SessionEvent`s (AUTHENTICATION FR-7).
+/// The SDK's own keychain callbacks are served from the last session it told us about.
 final class RefreshDelegate: ClientSessionDelegate, Sendable {
     private let storeID: String
     private let passphrase: String

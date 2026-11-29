@@ -238,10 +238,12 @@ final class AppRoot {
 
         Task {
             await sessionCoordinator.setBeforeSignOut {
-                await receipts.flush()
-                await stickers.flush()
-                await search.stop()
-                await push?.unregister()
+                // Started together: offline, sign-out waits once for all of them, not once for each (FR-8).
+                async let search: Void = search.stop()
+                async let receipts: Void = receipts.flush()
+                async let stickers: Void = stickers.flush()
+                async let pusher: Void? = push?.unregister()
+                _ = await (search, receipts, stickers, pusher)
             }
         }
 

@@ -32,6 +32,24 @@ built 2026-11-27: G-SCALE outcome kept classic sync; `SyncEnergyPolicy` lengthen
 
 built 2026-11-26/27, [MOTION_AUDIT](../testing/MOTION_AUDIT.md): D-MOT-1/D-MOT-2 fixed for every room (D126: tapped room starts before push; tap → first rows 35–46 ms median on simulator, 236 ms first room of launch; 0 empty frames on films); all 12 transitions filmed with exact post-end dark/light calibration and visually inspected (`launch`, `room-open-close`, `room-open-other`, `keyboard`, `send`, `reaction`, `edit`, `appearance`, `background`, `scroll-up`, `history-prepend`, `reconnect`); D-MOT-3 history-prepend teleport fixed via `PrependedAnchor.firstStableID(in:)` + non-animated `withTransaction` re-anchoring (unit regression test; ~1-viewport SwiftUI `List` estimated-height residual documented); `motion_audit.py --assert` blank-frame check and `HaloUITests.testRoomOpenShowsRowsAtNewestWithoutSpinner` added; open: physical iPhone room-open check and a room with photos on re-open 📱
 
+2026-11-29, founder report on iPhone (a flash when the chat list loads): the loading placeholder was an inset card on grey for
+about a quarter of a second before the plain white list. It now uses the list's style and row measures (new rendering test
+failed first; a re-recorded simulator launch shows no background or row jump). The same report said "Offline — waiting to
+reconnect" appeared often: a single failed sync request showed the banner, and the retry was a 12 s long poll. The retry now
+answers at once and `.offline` is published only after 4 s offline (SYNC_ENGINE §1; new tests failed first, 14 fault tests
+pass). On the iPhone 16 the matched placeholder still blinked for about 0.2 s before the chats (the founder: the swap itself is
+the flash), so it now appears only after 500 ms of loading (new test failed first); the phone's recording then went from the
+launch screen to the chat list with no placeholder. The same phone showed the banner about 19 s after a cold launch, and the dev
+server received no request from it in a three-minute run: that phone couldn't reach its server, so there the banner was right.
+Why requests drop on the founder's other phone (a real server) isn't known.
+
+2026-11-29, founder report: signing out offline left a spinner for a long time before the sign-in screen. Sign-out waited
+for each server request in turn (receipts, sticker use, pusher, then logout with the SDK's own retries and 15 s limit).
+The requests before logout now start together, and each of the two server steps gets 2 s before sign-out goes on
+(AUTHENTICATION FR-8; two tests with a server that never answers failed first). A review of that change found that the
+logout left running could still refresh its token and write it back to the Keychain; a session's clients now lose that
+access when it is let go of (test failed first). Not yet timed on a phone that is offline 📱.
+
 ## M20-2
 **Voice and audio in the bubble**
 
@@ -135,4 +153,15 @@ community website Halo doesn't run. Opening it puts the keyboard away: the acces
 note because the keyboard covered them. `testSignInExplainsWhereToGetAnAccount` failed before the change. The pseudo-language
 walk's signed-out branch had never run (it looked for a title reading just "Halo"); it now passes on a signed-out simulator and
 also opens the account help.
+
+## M21-5
+**VoiceOver, Voice Control, full keyboard**
+
+part built 2026-11-29: audits of Chats, a chat, the sticker panel, Settings and the sticker library, run on the simulator and the
+iPhone 16 (opt-in, `TEST_RUNNER_HALO_RUN_AUDITS=1`). Fixed, tests first: composer symbols outgrew their buttons and panel tab
+titles were cut at the largest text sizes; the empty sticker panel's button sat under the floating tabs at every size. Findings
+still open, not yet judged real or system-drawn: small hit areas in the timeline (no element named); the toolbar avatar initial
+(contrast, Dynamic Type) over photos; "partially unsupported" Dynamic Type and "may be clipped" on Settings rows and navigation
+titles; contrast on "Set up recovery key", "Jump to unread" and some timestamps; the capped panel tabs report "partially
+unsupported". Not done: VoiceOver, Voice Control and hardware keyboard by hand 👤📱.
 

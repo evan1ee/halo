@@ -228,6 +228,32 @@ struct MatrixBootstrapTests {
 
 @Suite("RefreshDelegate (R-11)")
 struct RefreshDelegateTests {
+    @Test("after sign-out, a request still running neither writes its token back nor reads the Keychain (FR-8)")
+    func keychainAfterLogout() async throws {
+        let stored = StoredSession(userID: try UserID("@alice:x"), deviceID: try DeviceID("DEV1"), payload: Data("old".utf8))
+        let writes = Mutex(0)
+        let port = MatrixSessionPort(
+            baseDirectory: FileManager.default.temporaryDirectory,
+            readStoredSession: { stored },
+            persistRefreshedSession: { _ in writes.withLock { $0 += 1 } },
+            initialisePlatform: { _ throws(HaloError) in })
+        let access = await port.sessionKeychainAccess()
+        access.refreshed(stored)
+        #expect(writes.withLock { $0 } == 1)
+        #expect(access.read?() != nil)
+
+        try await port.logout()
+        access.refreshed(stored)
+        #expect(writes.withLock { $0 } == 1)
+        #expect(access.read?() == nil)
+
+        // The next session's clients have access again.
+        let next = await port.sessionKeychainAccess()
+        next.refreshed(stored)
+        #expect(writes.withLock { $0 } == 2)
+        #expect(next.read?() != nil)
+    }
+
     @Test("retrieveSessionFromKeychain returns the initial restored session before any save and reads shared Keychain updates")
     func retrieveAndPersist() throws {
         let initial = Session(

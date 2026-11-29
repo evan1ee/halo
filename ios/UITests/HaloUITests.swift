@@ -7,7 +7,7 @@ final class HaloUITests: XCTestCase {
     }
 
     @MainActor
-    private func audit(_ app: XCUIApplication) throws {
+    private func audit(_ app: XCUIApplication, screen: String = "") throws {
         var failures: [String] = []
         // iOS 26 floats the search field over the bottom of the chat list and blurs the strip around it, so the text of a
         // row resting under it is measured through system glass. That row passes once scrolled up; only contrast findings
@@ -52,7 +52,7 @@ final class HaloUITests: XCTestCase {
             return true
         }
         if !failures.isEmpty {
-            XCTFail("Accessibility audit found \(failures.count) issue(s):\n" + failures.joined(separator: "\n"))
+            XCTFail("Accessibility audit \(screen) found \(failures.count) issue(s):\n" + failures.joined(separator: "\n"))
         }
     }
 
@@ -99,6 +99,91 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(explanation.waitForExistence(timeout: 2))
 
         try audit(app)
+    }
+
+    /// AC-UX-8 (M21-5): the audit on the signed-in root screens: Chats, a chat, its sticker panel, Settings and the sticker
+    /// library. Nothing is sent; opening a chat marks it read.
+    @MainActor
+    func testSignedInRootScreensPassAccessibilityAudit() throws {
+        try auditSignedInScreens(textSize: nil)
+    }
+
+    /// AC-UX-9, the part a test can do: the same screens at the largest accessibility text size.
+    @MainActor
+    func testSignedInRootScreensPassAccessibilityAuditAtLargestText() throws {
+        try auditSignedInScreens(textSize: "UICTContentSizeCategoryAccessibilityXXXL")
+    }
+
+    @MainActor
+    private func auditSignedInScreens(textSize: String?) throws {
+        guard ProcessInfo.processInfo.environment["HALO_RUN_AUDITS"] == "1" else {
+            throw XCTSkip("Set TEST_RUNNER_HALO_RUN_AUDITS=1: these screens still have findings (M21-5).")
+        }
+        continueAfterFailure = true  // one run names every screen with a finding
+        let app = XCUIApplication()
+        if let textSize { app.launchArguments = ["-UIPreferredContentSizeCategoryName", textSize] }
+        app.launch()
+        dismissFirstRunSheets(app)
+        guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
+        func check(_ screen: String) throws {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "audit-\(screen)"
+            shot.lifetime = .keepAlways
+            add(shot)
+            try audit(app, screen: screen)
+        }
+        try check("chats")
+
+        try openFirstChat(app)
+        try check("timeline")
+        app.buttons["sticker-button"].tap()
+        if app.buttons["panel-tab-stickers"].waitForExistence(timeout: 3) { app.buttons["panel-tab-stickers"].tap() }
+        _ = app.textFields["sticker-search"].waitForExistence(timeout: 5)
+        try check("sticker-panel")
+        dismissComposerInput(app)
+        _ = app.textFields["sticker-search"].waitForNonExistence(timeout: 3)
+        returnToChatList(app)
+
+        XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 5), "Back to the chat list")
+        chatsRoot(app).tap()
+        XCTAssertTrue(app.switches.firstMatch.waitForExistence(timeout: 5) || textSize != nil, "Settings didn't open")
+        var openedLibrary = false
+        for page in 1...(textSize == nil ? 6 : 14) {
+            try check("settings-\(page)")
+            let library = app.buttons["settings-sticker-library"]
+            if !openedLibrary, library.exists, library.isHittable {
+                openedLibrary = true
+                library.tap()
+                _ = app.buttons["new-sticker-pack"].waitForExistence(timeout: 5)
+                try check("sticker-library")
+                app.navigationBars.buttons.element(boundBy: 0).tap()
+            }
+            app.swipeUp()
+        }
+        XCTAssertTrue(openedLibrary, "The sticker library wasn't reached")
+    }
+
+    /// AC-UX-9 (M21-5): the panel's tabs float over its bottom, so the empty sticker panel's own button has to be reachable
+    /// above them. Nothing is created.
+    @MainActor
+    func testEmptyStickerPanelButtonClearsTheTabs() throws {
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openFirstChat(app)
+        app.buttons["sticker-button"].tap()
+        if app.buttons["panel-tab-stickers"].waitForExistence(timeout: 3) { app.buttons["panel-tab-stickers"].tap() }
+        if app.buttons["My stickers"].exists { app.buttons["My stickers"].tap() }
+        let create = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "New sticker pack", "new-pack")).firstMatch
+        guard create.waitForExistence(timeout: 8) else { throw XCTSkip("This account has sticker packs: no empty panel.") }
+        let tabs = app.buttons["panel-tab-stickers"]
+        if create.frame.maxY > tabs.frame.minY {
+            let area = app.descendants(matching: .any)["sticker-empty-state"].firstMatch
+            if area.exists { area.swipeUp() }
+        }
+        XCTAssertLessThanOrEqual(create.frame.maxY, tabs.frame.minY, "The panel's tabs cover \"New sticker pack\"")
+        dismissComposerInput(app)
+        returnToChatList(app)
     }
 
     /// M21-9 (Q-SIGNUP, D130): someone without a Matrix account isn't stuck on the sign-in screen: it says what an account

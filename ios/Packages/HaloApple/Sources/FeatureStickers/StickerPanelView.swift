@@ -90,13 +90,19 @@ public struct StickerPanelView: View {
                         Task { await model.retryLoad() }
                     }
                 } else {
-                    EmptyState(
-                        icon: "face.smiling",
-                        title: String(localized: "No sticker packs yet", bundle: .module),
-                        message: String(localized: "Create a pack to send stickers here.", bundle: .module),
-                        actionTitle: model.canCreatePack ? String(localized: "New sticker pack", bundle: .module) : nil,
-                        onAction: model.canCreatePack ? { newPack = model.beginNewPack() } : nil
-                    )
+                    // Scrolls, with room below for the panel's floating tabs: they would cover the button (AC-UX-9).
+                    ScrollView {
+                        EmptyState(
+                            icon: "face.smiling",
+                            title: String(localized: "No sticker packs yet", bundle: .module),
+                            message: String(localized: "Create a pack to send stickers here.", bundle: .module),
+                            actionTitle: model.canCreatePack ? String(localized: "New sticker pack", bundle: .module) : nil,
+                            onAction: model.canCreatePack ? { newPack = model.beginNewPack() } : nil
+                        )
+                    }
+                    .contentMargins(.bottom, embedded ? 72 : 0, for: .scrollContent)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("sticker-empty-state")
                 }
             } else {
                 List {

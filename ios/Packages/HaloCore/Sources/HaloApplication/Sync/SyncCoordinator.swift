@@ -11,6 +11,10 @@ public actor SyncCoordinator {
         .seconds(min(60, 1 << min(max(failures - 1, 0), 6)))
     }
 
+    /// How long the loop may be offline before Halo says so. One dropped request that the next replaces (a connection closed
+    /// while the app was suspended, a change of network) isn't news.
+    public static let offlineGrace: Duration = .seconds(4)
+
     public private(set) var status: SyncStatus = .idle {
         didSet { if status != oldValue { broadcaster.publish(status) } }
     }
@@ -26,6 +30,7 @@ public actor SyncCoordinator {
     private var failures = 0
     private var observers: [Task<Void, Never>] = []
     private var restart: Task<Void, Never>?
+    private var offlineNotice: Task<Void, Never>?
 
     private let beforeStart: (@Sendable () async -> Void)?
 
@@ -40,6 +45,7 @@ public actor SyncCoordinator {
     deinit {
         observers.forEach { $0.cancel() }
         restart?.cancel()
+        offlineNotice?.cancel()
     }
 
     public func statuses() -> AsyncStream<SyncStatus> { broadcaster.subscribe(current: status) }
@@ -93,6 +99,12 @@ public actor SyncCoordinator {
     }
 
     private func portReported(_ reported: SyncStatus) async {
+        if reported == .offline {
+            if status != .offline, offlineNotice == nil { noticeOfflineAfterGrace() }
+            return
+        }
+        offlineNotice?.cancel()
+        offlineNotice = nil
         status = reported
         switch reported {
         case .running:
@@ -102,6 +114,19 @@ public actor SyncCoordinator {
             if shouldRun { scheduleRestart() }
         default: break
         }
+    }
+
+    private func noticeOfflineAfterGrace() {
+        offlineNotice = Task { [weak self, sleep] in
+            do { try await sleep(Self.offlineGrace) } catch { return }
+            await self?.noticeOffline()
+        }
+    }
+
+    private func noticeOffline() {
+        guard !Task.isCancelled else { return }  // the loop reported something else while this call waited for the actor
+        offlineNotice = nil
+        status = .offline
     }
 
     private var shouldRun: Bool { isForeground && isSessionReady }

@@ -43,4 +43,12 @@ struct SyncEnergyPolicyTests {
         #expect(SyncEnergyPolicy.nextBackoff(current: .seconds(6), schedule: schedule) == .seconds(12))
         #expect(SyncEnergyPolicy.nextBackoff(current: .seconds(90), schedule: schedule) == .seconds(120))
     }
+
+    @Test("the first request and the one after a failure answer at once; only a healthy loop long-polls")
+    func pollLength() {
+        let schedule = SyncEnergyPolicy.schedule(for: .init())
+        #expect(SyncEnergyPolicy.pollMilliseconds(isFirst: true, isRecovering: false, schedule: schedule) == 0)
+        #expect(SyncEnergyPolicy.pollMilliseconds(isFirst: false, isRecovering: true, schedule: schedule) == 0)
+        #expect(SyncEnergyPolicy.pollMilliseconds(isFirst: false, isRecovering: false, schedule: schedule) == schedule.longPollMilliseconds)
+    }
 }

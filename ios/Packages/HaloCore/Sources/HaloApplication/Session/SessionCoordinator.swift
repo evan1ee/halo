@@ -60,11 +60,15 @@ public actor SessionCoordinator {
     /// HTTPS against a plain-HTTP server) leaves the sign-in screen spinning forever.
     private let discoveryTimeout: Duration
     private let restoreTimeout: Duration
+    /// How long each server step of sign-out may take. Longer than the second `SessionPort.logout` may spend stopping
+    /// sync, so it has let go of its session by the time the sign-in screen shows.
+    private let signOutTimeout: Duration
 
-    public init(port: any SessionPort, keychain: any KeychainPort, deviceDisplayName: String = "Halo (iPhone)", discoveryTimeout: Duration = .seconds(20), restoreTimeout: Duration = .seconds(30), log: HaloLog? = nil) {  // l10n:exempt: device name stored on the server
+    public init(port: any SessionPort, keychain: any KeychainPort, deviceDisplayName: String = "Halo (iPhone)", discoveryTimeout: Duration = .seconds(20), restoreTimeout: Duration = .seconds(30), signOutTimeout: Duration = .seconds(2), log: HaloLog? = nil) {  // l10n:exempt: device name stored on the server
         self.log = log
         self.discoveryTimeout = discoveryTimeout
         self.restoreTimeout = restoreTimeout
+        self.signOutTimeout = signOutTimeout
         self.port = port
         self.keychain = keychain
         self.deviceDisplayName = deviceDisplayName
@@ -216,6 +220,9 @@ public actor SessionCoordinator {
 
     /// Signs out on the server and removes the stored session (AUTHENTICATION FR-8). Local data is
     /// removed even if the server can't be reached; that failure is reported in `.signedOut`.
+    ///
+    /// Nobody waits long on an unreachable server: after `signOutTimeout` each server step is left running and
+    /// sign-out goes on. Offline, the server may keep listing the session.
     public func logout() async {
         switch state {
         case .ready, .softLoggedOut, .restoreFailed: break
@@ -224,14 +231,28 @@ public actor SessionCoordinator {
         sessionGeneration &+= 1
         state = .signingOut
         stopObservingUpdates()
-        var failure: HaloError?
-        await beforeSignOut?()
-        do { try await port.logout() } catch { failure = error }
+        // Neither step stops when cancelled, so neither is cancelled: each is raced against the limit.
+        if let beforeSignOut { _ = await answer(of: Task { await beforeSignOut() }, within: signOutTimeout) }
+        var failure = await logoutOnServer()
         do { try await keychain.delete(.session) } catch { failure = failure ?? error }
         state = .signedOut(failure: failure)
     }
 
     // MARK: Private
+
+    private func logoutOnServer() async -> HaloError? {
+        let port = self.port
+        let request = Task<HaloError?, Never> {
+            do throws(HaloError) {
+                try await port.logout()
+                return nil
+            } catch {
+                return error
+            }
+        }
+        guard let failure = await answer(of: request, within: signOutTimeout) else { return .network(retryable: true) }
+        return failure
+    }
 
     private func restoreStoredSession() async {
         state = .restoring

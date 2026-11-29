@@ -12,7 +12,12 @@ public struct LoadingState: View {
         case detail(rows: Int = 4)
     }
 
+    /// How long a chat list may load before its placeholder appears. Cached chats usually arrive within this, and a
+    /// placeholder shown for a fifth of a second reads as a flash (founder report on iPhone).
+    public static let roomListDelay: Duration = .milliseconds(500)
+
     private let style: Style
+    @State private var roomListIsDue = false
 
     public init(_ style: Style = .roomList()) {
         self.style = style
@@ -21,14 +26,25 @@ public struct LoadingState: View {
     public var body: some View {
         switch style {
         case .roomList(let count):
+            // The chat list's own style, margins and row measures: anything else reads as a flash when the rooms arrive.
             List {
                 ForEach(0..<max(1, count), id: \.self) { index in
-                    placeholderRow(index: index)
+                    placeholderRow(index: index, avatarSize: 52)
+                        .frame(minHeight: 56, alignment: .top)
+                        .alignmentGuide(.listRowSeparatorLeading) { _ in 52 + HaloSpacing.m }
                 }
+                .listSectionSeparator(.hidden, edges: .top)
             }
+            .listStyle(.plain)
+            .contentMargins(.top, 8, for: .scrollContent)
             .redacted(reason: .placeholder)
             .allowsHitTesting(false)
             .accessibilityLabel(String(localized: "Loading conversations", bundle: .module))
+            .opacity(roomListIsDue ? 1 : 0)
+            .task {
+                do { try await Task.sleep(for: Self.roomListDelay) } catch { return }
+                roomListIsDue = true
+            }
         case .timeline(let count):
             VStack(alignment: .leading, spacing: HaloSpacing.m) {
                 ForEach(0..<max(1, count), id: \.self) { index in
@@ -117,11 +133,11 @@ public struct LoadingState: View {
         }
     }
 
-    private func placeholderRow(index: Int) -> some View {
-        HStack(spacing: HaloSpacing.m) {
+    private func placeholderRow(index: Int, avatarSize: CGFloat = 40) -> some View {
+        HStack(alignment: avatarSize > 40 ? .top : .center, spacing: HaloSpacing.m) {
             Circle()
                 .fill(HaloColor.bgSecondary)
-                .frame(width: 40, height: 40)
+                .frame(width: avatarSize, height: avatarSize)
             VStack(alignment: .leading, spacing: HaloSpacing.xs) {
                 HStack {
                     Text(index.isMultiple(of: 2) ? String(localized: "Conversation name", bundle: .module) : String(localized: "Project channel", bundle: .module))
@@ -135,7 +151,7 @@ public struct LoadingState: View {
                     .lineLimit(1)
             }
         }
-        .padding(.vertical, HaloSpacing.xxs)
+        .padding(.vertical, avatarSize > 40 ? HaloSpacing.xs : HaloSpacing.xxs)
     }
 }
 

@@ -85,16 +85,15 @@ struct Composer: View {
                             }
                         }
                     Button { input.toggle(.expression) } label: {
-                        Image(systemName: input.state.showsKeyboardToggle(for: .expression) ? "keyboard" : "face.smiling")
-                            .font(HaloTypography.title)
+                        ComposerGlyph(input.state.showsKeyboardToggle(for: .expression) ? "keyboard" : "face.smiling", font: HaloTypography.title)
                             .foregroundStyle(HaloColor.textSecondary)
                             .haloSymbolReplace(reduceMotion: reduceMotion)
-                            .frame(width: 44, height: 44)
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(input.state.showsKeyboardToggle(for: .expression) ? String(localized: "Show keyboard", bundle: .module) : String(localized: "Emoji, stickers and GIFs", bundle: .module))
                     .accessibilityIdentifier("sticker-button")
+                    .accessibilityShowsLargeContentViewer()
                 }
             }
             .frame(minHeight: 44)
