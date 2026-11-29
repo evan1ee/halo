@@ -154,6 +154,14 @@ struct VisualRegressionSuiteTests {
             richShowcase
         })
 
+        // 7b. Component: replies quote their original inside their own bubble (TIMELINE FR-8)
+        let replies = try replyBubblesShowcase(timeline: timeline)
+        recorded.scenarios["component-reply-bubbles"] = encode(try VisualRegressionHarness.verifyAllModes(
+            scenario: "component-reply-bubbles"
+        ) {
+            replies
+        })
+
         // 8. Key Screen: RoomPreviewCardContent (FeatureRoomDetails lifecycle preview)
         let designRoomID = try RoomID("!design:example.org")
         recorded.scenarios["screen-room-preview"] = encode(try VisualRegressionHarness.verifyAllModes(
@@ -420,6 +428,31 @@ struct VisualRegressionSuiteTests {
         let room = try RoomID("!room:example.org")
         let coordinator = TimelineCoordinator(port: FakeTimelinePort(), room: room)
         return TimelineViewModel(coordinator: coordinator, room: room)
+    }
+
+    private func replyBubblesShowcase(timeline: TimelineViewModel) throws -> some View {
+        var incoming = TimelineRow(
+            id: "reply-1", style: .message, sender: "Maya", text: "Done, it's on the shelf by the door.", eventID: try EventID("$reply1"),
+            reply: .init(eventID: try EventID("$orig1"), sender: "evan", snippet: "Remind me to set up the camera the day after tomorrow at 8.30 pm")
+        )
+        incoming.time = "10:01 PM"
+        var own = TimelineRow(
+            id: "reply-2", style: .ownMessage, sender: nil, text: "test", eventID: try EventID("$reply2"), isOwn: true,
+            reply: .init(eventID: try EventID("$orig2"), sender: "Maya", snippet: "Done, it's on the shelf by the door.")
+        )
+        own.time = "10:02 PM"
+        var missing = TimelineRow(
+            id: "reply-3", style: .message, sender: "Alex", text: "Which one?", eventID: try EventID("$reply3"),
+            reply: .init(eventID: nil, sender: nil, snippet: nil)
+        )
+        missing.time = "10:03 PM"
+        return VStack(alignment: .leading, spacing: HaloSpacing.m) {
+            ForEach([incoming, own, missing]) { row in
+                RowView(row: row, model: timeline, onOpenThread: nil, onOpenPhoto: nil, onSaveAsSticker: nil)
+            }
+        }
+        .padding(HaloSpacing.m)
+        .background(HaloColor.bgPrimary)
     }
 
     private func timelineRichShowcase(timeline: TimelineViewModel) throws -> some View {

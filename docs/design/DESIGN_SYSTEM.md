@@ -36,6 +36,7 @@ Defined as asset-catalogue colours with light/dark variants; code uses semantic 
 | `danger` | #C92A2A | #FF6B6B | Failed, destructive |
 | `bubble.own` | accent at 14 % on bg | accent at 28 % | Own messages |
 | `bubble.other` | `bg.secondary` | `bg.secondary` | Others' messages |
+| `bubble.quote` | white at 80 % | white at 10 % | The card a reply quotes its original in, laid over either bubble; `text.primary` on it ≥ 4.5:1 over both (tested) |
 
 A unit test over the asset catalogue (M0) checks every foreground/background pair used: `text.*`, `accent`, `success`, `warning`, `danger`
 on `bg.primary`, `bg.secondary` and `bg.elevated` (≥ 4.5:1), and each `on*` token on its fill (≥ 4.5:1), in light and dark. The values
@@ -66,7 +67,7 @@ SF Symbols only (MVP). Halo-specific glyphs (app icon, empty-state illustrations
 | `Avatar` | sizes 24/32/40/52/56/96; image / initials (deterministic colour from id hash: a pale circle of the hue with the letter darkened in light mode and lightened in dark mode, ≥ 4.5:1, `AvatarTint`), optional outer ring frame (`showsOuterFrame`) and inner border (`avatarBorderColor`); presence dot (P2) |
 | `RoomRow` | plain list row with text-aligned divider, 52 pt borderless circular avatar, 2-line preview with emphasized sender prefix, timestamp top-trailing with `UnreadIndicator` (`.none/.dot/.count/.mentions`) stacked underneath, bold (`hasUnread`), muted, favourite, invite |
 | `UnreadIndicator` | dot · count (1–99, "99+") · mention (`@n`) · approximate (dot with a ring) |
-| `MessageBubble` | own/other · grouped first/middle/last · states sending/sent/failed · edited · reply header |
+| `MessageBubble` | own/other · grouped first/middle/last · states sending/sent/failed · edited · reply quote: a `bubble.quote` card (radius `medium`) at the top inside the bubble, the original sender in semibold on one line and up to two lines of its text, as wide as the bubble; a reply with no text bubble (photo, sticker, file, GIF, jumbo emoji, bot card) shows the card in a small bubble above its content |
 | `ReactionChip` | count, own-selected, pending |
 | `TimelineSeparator` | date · read marker ("New") |
 | `MediaTile` | image/video/file/audio; loading/failed/blurhash |

@@ -43,6 +43,8 @@ public enum HaloColor {
     public static let bubbleOwn = Color("BubbleOwn", bundle: .module)
     /// Others' message bubble fill (`bubble.other`).
     public static let bubbleOther = Color("BubbleOther", bundle: .module)
+    /// The lighter card a reply quotes its original in, inside either bubble (`bubble.quote`).
+    public static let bubbleQuote = Color("BubbleQuote", bundle: .module)
 
     /// Full-screen media viewer backdrop (always dark for photo/video legibility).
     public static let mediaBackdrop = Color.black

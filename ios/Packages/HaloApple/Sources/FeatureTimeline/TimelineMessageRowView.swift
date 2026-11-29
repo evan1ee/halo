@@ -43,6 +43,21 @@ struct RowView: View {
         }
     }
 
+    private var bubbleFill: Color { row.style == .ownMessage ? HaloColor.bubbleOwn : HaloColor.bubbleOther }
+
+    /// The message's words, without their bubble.
+    @ViewBuilder private var messageText: some View {
+        if let richText = row.richText {
+            RichTextMessageView(document: richText, isOwn: row.style == .ownMessage)
+        } else {
+            Text(row.styled ?? AttributedString(row.text))
+        }
+    }
+
+    private var quotesInTextBubble: Bool {
+        row.quotesReplyInTextBubble(showingOriginal: showingOriginal, showsKlipyMedia: model.showsKlipyMedia)
+    }
+
     @ViewBuilder private var reactionBar: some View {
         if !row.reactions.isEmpty {
             ReactionFlowLayout(alignment: row.style == .ownMessage ? .trailing : .leading) {
@@ -68,18 +83,12 @@ struct RowView: View {
                     }
                     VStack(alignment: row.style == .ownMessage ? .trailing : .leading, spacing: 2) {
                         if let sender = row.sender, row.style == .message, !row.continuesRun { Text(sender).font(.caption).foregroundStyle(.secondary) }
-                        if let reply = row.reply {
-                            Button { Task { await model.jumpToReplyOriginal(from: row) } } label: {
-                                VStack(alignment: .leading, spacing: 0) {
-                                    if let name = reply.sender { Text(name).font(.caption2.bold()) }
-                                    Text(reply.snippet ?? String(localized: "Original message unavailable", bundle: .module)).font(.caption).lineLimit(2)
-                                }
-                                .foregroundStyle(.secondary)
-                                .padding(.leading, 6)
-                                .overlay(alignment: .leading) { Rectangle().fill(.secondary).frame(width: 2) }
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(ScrollFriendlyTapButtonStyle())
+                        if let reply = row.reply, !quotesInTextBubble {
+                            // No text bubble of its own to hold the quote (a photo, sticker, file…): the quote gets a small bubble above it.
+                            ReplyQuoteCard(reply: reply) { Task { await model.jumpToReplyOriginal(from: row) } }
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(HaloSpacing.xs)
+                                .background(bubbleFill, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
                         }
                         VStack(alignment: row.style == .ownMessage ? .trailing : .leading, spacing: 2) {
                             if let image = row.image {
@@ -161,14 +170,17 @@ struct RowView: View {
                                     .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
                             } else if row.showsText {
                                 Group {
-                                    if let richText = row.richText {
-                                        RichTextMessageView(document: richText, isOwn: row.style == .ownMessage)
+                                    if let reply = row.reply, quotesInTextBubble {
+                                        ReplyBubbleColumn {
+                                            ReplyQuoteCard(reply: reply) { Task { await model.jumpToReplyOriginal(from: row) } }
+                                            messageText
+                                        }
                                     } else {
-                                        Text(row.styled ?? AttributedString(row.text))
+                                        messageText
                                     }
                                 }
                                 .padding(HaloSpacing.s)
-                                .background(row.style == .ownMessage ? HaloColor.bubbleOwn : HaloColor.bubbleOther, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+                                .background(bubbleFill, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
                                 .opacity(row.status == nil ? 1 : 0.6)
                                 .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
                                 if row.card != nil { Button(String(localized: "Show card", bundle: .module)) { showingOriginal = false }.font(.caption2) }
