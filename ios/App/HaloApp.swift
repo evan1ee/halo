@@ -762,36 +762,36 @@ private struct TimelineScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         .toolbar {
+            // Search and Room info share one glass capsule (founder, 2026-11-29): one pill, two buttons.
             ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    if roomSearch.isPresented { roomSearch.close() } else { roomSearch.open() }
-                } label: {
-                    Image(systemName: "magnifyingglass")
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(roomSearch.isPresented ? HaloColor.accent : HaloColor.textPrimary)
-                        .frame(width: 44, height: 44)
-                        .contentShape(.circle)
-                }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .keyboardShortcut("f", modifiers: .command)
-                .accessibilityLabel("Search in chat")
-                .accessibilityIdentifier("room-search-button")
-            }
-            .sharedBackgroundVisibility(.hidden)
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { toggleRoomInfo() } label: {
-                    AvatarView(name: title, ref: roomAvatar, size: 30, showsOuterFrame: false) { [roomList = root.roomList] in
-                        await roomList.avatarData($0)
+                HStack(spacing: 0) {
+                    Button {
+                        if roomSearch.isPresented { roomSearch.close() } else { roomSearch.open() }
+                    } label: {
+                        Image(systemName: "magnifyingglass")
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(roomSearch.isPresented ? HaloColor.accent : HaloColor.textPrimary)
+                            .frame(width: 44, height: 44)
+                            .contentShape(.rect)
                     }
-                    .frame(width: 44, height: 44)
-                    .contentShape(.circle)
+                    .buttonStyle(.plain)
+                    .keyboardShortcut("f", modifiers: .command)
+                    .accessibilityLabel("Search in chat")
+                    .accessibilityIdentifier("room-search-button")
+                    Button { toggleRoomInfo() } label: {
+                        AvatarView(name: title, ref: roomAvatar, size: 30, showsOuterFrame: false) { [roomList = root.roomList] in
+                            await roomList.avatarData($0)
+                        }
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .keyboardShortcut("i", modifiers: .command)
+                    .accessibilityLabel("Room info")
+                    .accessibilityIdentifier("roomInfo")
                 }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .keyboardShortcut("i", modifiers: .command)
-                .accessibilityLabel("Room info")
-                .accessibilityIdentifier("roomInfo")
+                .padding(.horizontal, 2)
+                .glassEffect(.regular.interactive(), in: .capsule)
             }
             .sharedBackgroundVisibility(.hidden)
         }

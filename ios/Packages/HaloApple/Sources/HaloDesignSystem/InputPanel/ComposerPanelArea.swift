@@ -165,7 +165,7 @@ public struct ComposerCircleButton: View {
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .glassEffect(prominent ? .regular.tint(HaloColor.accent).interactive() : .regular.interactive(), in: .circle)
+        .haloGlass(prominent ? .regular.tint(HaloColor.accent).interactive() : .regular.interactive(), in: .circle)
         .accessibilityLabel(label)
         .accessibilityShowsLargeContentViewer { Label(label, systemImage: systemImage) }
     }

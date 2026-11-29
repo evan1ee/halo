@@ -339,6 +339,7 @@ enum VisualRegressionHarness {
             .environment(\.colorScheme, mode.colorScheme)
             .environment(\.haloColorSchemeContrastOverride, mode.colorSchemeContrast)
             .environment(\.haloReduceTransparencyOverride, mode.reduceTransparency)
+            .environment(\.haloGlassFallback, true)
             .environment(\.legibilityWeight, mode.legibilityWeight)
             .environment(\.dynamicTypeSize, mode.dynamicTypeSize)
             .environment(\.layoutDirection, mode.layoutDirection)

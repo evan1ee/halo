@@ -541,23 +541,8 @@ public struct TimelineView: View {
             }
             .sharedBackgroundVisibility(.hidden)
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if let roomSearch, roomSearch.isPresented {
-                let openThreadHandler: (@MainActor (EventID, EventID) -> Void)? = if let onOpenThreadMessage {
-                    onOpenThreadMessage
-                } else if let onOpenThread {
-                    { @MainActor root, _ in onOpenThread(root) }
-                } else {
-                    nil
-                }
-                RoomSearchBar(model: roomSearch, onOpenThreadMessage: openThreadHandler)
-            }
-        }
-        .onChange(of: roomSearch?.isPresented ?? false) { _, presented in
-            if presented { input.dismiss() }
-        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let banner = model.lifecycleBanner {
+            if let banner = model.lifecycleBanner, roomSearch?.isPresented != true {
                 RoomLifecycleBanner(
                     state: banner,
                     isWorking: model.isActingOnLifecycle,
@@ -569,7 +554,9 @@ public struct TimelineView: View {
                 )
             } else {
                 VStack(spacing: 0) {
-                    Composer(model: model, input: input, choosingFile: $choosingFile)
+                    Composer(
+                        model: model, input: input, choosingFile: $choosingFile,
+                        search: roomSearch, onOpenThreadMessage: openThreadMessageHandler)
                     #if canImport(UIKit)
                     ComposerPanelArea(controller: input) { panel in
                         ComposerPanelContent(
@@ -650,6 +637,13 @@ public struct TimelineView: View {
             model.setActive(false)
             Task { await model.stop() }
         }
+    }
+
+    /// Opens a search match inside a thread; without a thread-message handler the thread opens at its root.
+    private var openThreadMessageHandler: (@MainActor (EventID, EventID) -> Void)? {
+        if let onOpenThreadMessage { return onOpenThreadMessage }
+        if let onOpenThread { return { @MainActor root, _ in onOpenThread(root) } }
+        return nil
     }
 
     private func isRowHighlighted(_ row: TimelineRow) -> Bool {

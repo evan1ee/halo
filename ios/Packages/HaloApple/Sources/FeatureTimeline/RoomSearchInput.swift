@@ -4,98 +4,83 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// In-room search bar pinned at the top of a timeline with previous (older) / next (newer) match stepping,
-/// empty/indexing/offline/error states, and full AX5 Dynamic Type & VoiceOver support (ROADMAP M20-11).
-public struct RoomSearchBar: View {
+/// In-room search in the composer's place (MESSAGE_SEARCH FR-8, ROADMAP M20-11): while searching, the composer's field
+/// becomes the search field ("Search"), a close button sits on the right where the mic / send button goes, and the match count with
+/// previous (older) / next (newer) stepping, the thread link, errors and the indexing state sit above it where the
+/// composer's own accessory rows go. There is no search bar at the top. Full AX5 Dynamic Type and VoiceOver support.
+///
+/// It reports its field's focus to the composer's `ComposerInputController`, so the area under the composer holds the
+/// keyboard's height exactly as for the message field (D97, D102).
+public struct RoomSearchInput: View {
     @Bindable private var model: RoomSearchViewModel
+    private let input: ComposerInputController?
     private let onOpenThreadMessage: (@MainActor (EventID, EventID) -> Void)?
     @FocusState private var fieldFocused: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(
         model: RoomSearchViewModel,
+        input: ComposerInputController? = nil,
         onOpenThreadMessage: (@MainActor (EventID, EventID) -> Void)? = nil
     ) {
         self.model = model
+        self.input = input
         self.onOpenThreadMessage = onOpenThreadMessage
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: HaloSpacing.xs) {
+        VStack(spacing: HaloSpacing.s) {
+            if model.showsStatusRows {
+                VStack(alignment: .leading, spacing: HaloSpacing.xs) {
+                    if model.showsMatchNavigation {
+                        navigationRow
+                    }
+                    if let error = model.errorMessage {
+                        errorRow(error)
+                    }
+                    if let notice = model.indexNotice {
+                        indexingRow(notice)
+                    }
+                }
+                .padding(HaloSpacing.s)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .haloGlass(in: .rect(cornerRadius: HaloRadius.bubble, style: .continuous))
+                .transition(HaloMotion.slide(from: .bottom, reduceMotion: reduceMotion))
+            }
             searchInputRow
-            if showsNavigationRow {
-                navigationRow
-            }
-            if let error = model.errorMessage {
-                errorRow(error)
-            }
-            if let notice = model.indexNotice {
-                indexingRow(notice)
-            }
         }
-        .padding(.horizontal, HaloSpacing.m)
-        .padding(.vertical, HaloSpacing.s)
-        .haloBarBackground()
-        .overlay(alignment: .bottom) {
-            Divider()
-        }
+        .animation(HaloMotion.standard(reduceMotion: reduceMotion), value: model.showsStatusRows)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("room-search-bar")
-        .onAppear {
-            fieldFocused = true
-        }
+        .onChange(of: fieldFocused) { _, focused in input?.fieldFocusChanged(focused) }
+        .onChange(of: input?.state.wantsFieldFocus ?? false) { _, wants in if fieldFocused != wants { fieldFocused = wants } }
+        .onAppear { fieldFocused = true }
     }
 
-    private var showsNavigationRow: Bool {
-        !model.trimmedQuery.isEmpty && model.errorMessage == nil
-    }
-
+    /// The composer's input row in search mode: the field with "Search" in it · close, on the right where the mic / send
+    /// button sits. One × only: no separate clear button in the field (founder, 2026-11-29).
     private var searchInputRow: some View {
-        HStack(spacing: HaloSpacing.s) {
-            HStack(spacing: HaloSpacing.xs) {
-                Image(systemName: "magnifyingglass")
-                    .font(HaloTypography.meta)
-                    .foregroundStyle(HaloColor.textSecondary)
-                    .accessibilityHidden(true)
-                TextField(String(localized: "Search in chat", bundle: .module), text: $model.query)
-                    .font(HaloTypography.body)
-                    .foregroundStyle(HaloColor.textPrimary)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .submitLabel(.search)
-                    .focused($fieldFocused)
-                    .onSubmit { model.submit() }
-                    .accessibilityLabel(String(localized: "Search in chat", bundle: .module))
-                    .accessibilityIdentifier("room-search-field")
-                if !model.query.isEmpty {
-                    Button {
-                        model.clearQuery()
-                        fieldFocused = true
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(HaloTypography.meta)
-                            .foregroundStyle(HaloColor.textSecondary)
-                            .frame(minWidth: 28, minHeight: 28)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(String(localized: "Clear search", bundle: .module))
-                    .accessibilityIdentifier("room-search-clear")
-                }
-            }
-            .padding(.horizontal, HaloSpacing.s)
-            .padding(.vertical, HaloSpacing.xs)
-            .frame(minHeight: 36)
-            .background(HaloColor.bgSecondary, in: .rect(cornerRadius: HaloRadius.medium, style: .continuous))
+        HStack(alignment: .bottom, spacing: HaloSpacing.s) {
+            TextField(String(localized: "Search", bundle: .module), text: $model.query)
+                .textFieldStyle(.plain)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                .focused($fieldFocused)
+                .onSubmit { model.submit() }
+                .padding(.vertical, 11)
+                .padding(.horizontal, HaloSpacing.l)
+                .accessibilityLabel(String(localized: "Search in chat", bundle: .module))
+                .accessibilityIdentifier("room-search-field")
+                .frame(minHeight: 44)
+                .haloGlass(.regular.interactive(), in: .rect(cornerRadius: 22, style: .continuous))
 
-            Button(String(localized: "Done", bundle: .module)) {
+            ComposerCircleButton(systemImage: "xmark", label: String(localized: "Close search", bundle: .module)) {
                 fieldFocused = false
                 model.close()
             }
-            .font(HaloTypography.bodyEmphasis)
-            .foregroundStyle(HaloColor.accent)
-            .frame(minHeight: 44)
-            .accessibilityIdentifier("room-search-done")
+            .accessibilityIdentifier("room-search-close")
         }
     }
 
