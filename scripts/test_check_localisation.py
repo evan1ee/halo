@@ -96,6 +96,19 @@ class LocalisationTests(unittest.TestCase):
     def test_a_title_made_from_a_code_name_fails(self) -> None:
         self.assertViolation(self.check("var title: String { rawValue.capitalized }"), "made from a code name")
 
+    def test_the_project_must_let_xcode_extract_strings(self) -> None:
+        """Without it an Xcode build marks every app and extension string stale and empties AppShortcuts.xcstrings."""
+        for settings, clean in (("", False), ("settings:\n  base:\n    SWIFT_EMIT_LOC_STRINGS: YES\n", True)):
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                (root / "ios").mkdir()
+                (root / "ios" / "project.yml").write_text(f"name: Halo\n{settings}targets:\n  Halo:\n    type: application\n")
+                violations = localisation.check(root)
+            if clean:
+                self.assertClean(violations)
+            else:
+                self.assertViolation(violations, "SWIFT_EMIT_LOC_STRINGS")
+
     def test_core_packages_use_their_helper(self) -> None:
         folder = "ios/Packages/HaloCore/Sources/HaloDomain"
         source = 'let a = coreString("Cancelled."); let b = coreCount(n, one: "1 hour", "\\(n) hours")'

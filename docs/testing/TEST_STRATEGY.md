@@ -151,7 +151,7 @@ Rules: same device and OS for baseline and gate; median of 5 unless p95 is named
 `HaloUITests` runs the golden path against `infra/dev` and `XCUIApplication.performAccessibilityAudit()` on every root screen
 (AC-UX-8). Screenshots for App Store Connect come from the same target with fixture data (Q-APPSTORE).
 
-**Localisation** (AC-UX-10, M21-6) has two checks. `scripts/check_localisation.py` (in `prepush.sh` and Linux CI) reads the sources and fails on
+**Localisation** (AC-UX-10, M21-6) has two checks. `scripts/check_localisation.py` (in `prepush.sh` and Linux CI; it also requires `SWIFT_EMIT_LOC_STRINGS` in `ios/project.yml`, so an Xcode build leaves the catalogs alone) reads the sources and fails on
 a user-facing literal that isn't looked up, a key missing from its module's String Catalog, an unused key, a missing English value or plural
 form, a title made from a code name, or a permission text that differs from `InfoPlist.xcstrings`.
 `testPseudoLanguageShowsNoHardcodedOrClippedText` launches with `-NSDoubleLocalizedStrings YES` and walks sign-in (signed out) or the chat list

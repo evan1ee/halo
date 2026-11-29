@@ -10,7 +10,9 @@ Reads the Swift sources, so it runs anywhere Python does. It fails when:
 3. a catalog holds a key nothing uses any more, or one without a written English value;
 4. a counted string listed in PLURALS has no plural forms;
 5. a title is made from a code name (`rawValue.capitalized`);
-6. an Info.plist permission text differs from `InfoPlist.xcstrings`.
+6. an Info.plist permission text differs from `InfoPlist.xcstrings`;
+7. `ios/project.yml` doesn't turn on `SWIFT_EMIT_LOC_STRINGS`: Xcode would then see no strings in the app and its
+   extensions, mark their catalog entries stale on every build and empty `AppShortcuts.xcstrings`.
 
 A literal that is deliberately not translated (message content sent to others, identifiers, logs the check can't recognise)
 carries `// l10n:exempt: <reason>` on its line or the line above.
@@ -364,11 +366,22 @@ def check_usage_descriptions(root: Path, violations: list[str]) -> None:
                 violations.append(f"{plist.relative_to(root)}: {key} differs from InfoPlist.xcstrings (add the same English there)")
 
 
+def check_project_extracts_strings(root: Path, violations: list[str]) -> None:
+    project = root / "ios" / "project.yml"
+    if not project.is_file():
+        return
+    block = re.search(r"^settings:\n((?:[ \t]+.*\n)+)", project.read_text(), flags=re.M)
+    if not block or not re.search(r"^[ \t]+SWIFT_EMIT_LOC_STRINGS:[ \t]*YES[ \t]*$", block.group(1), flags=re.M):
+        violations.append("ios/project.yml: the project-level settings need `SWIFT_EMIT_LOC_STRINGS: YES` "
+                          "(or an Xcode build marks catalog entries stale)")
+
+
 def check(root: Path) -> list[str]:
     violations: list[str] = []
     for name, folder, catalog, main_bundle in modules(root):
         check_module(name, folder, catalog, main_bundle, violations, root)
     check_usage_descriptions(root, violations)
+    check_project_extracts_strings(root, violations)
     return violations
 
 

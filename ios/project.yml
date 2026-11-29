@@ -13,6 +13,10 @@ configs:
   Debug: debug
   Beta: release
   Release: release
+settings:
+  base:
+    # Xcode syncs the String Catalogs from what the compiler extracts; without this every build marks them stale (M21-6).
+    SWIFT_EMIT_LOC_STRINGS: YES
 packages:
   HaloCore: {path: Packages/HaloCore}
   HaloApple: {path: Packages/HaloApple}
