@@ -1,0 +1,108 @@
+# Roadmap task notes (archive)
+
+Full build notes moved out of [ROADMAP.md](../ROADMAP.md) §3 to keep the roadmap cheap to read (2026-11-29). The roadmap keeps the status and what is still open; this file keeps how it was built and verified. Facts only; one fact, one place.
+
+## M18-8
+**No silent failures**
+
+built 2026-11-26 as far as the lint rule goes; open: `ActionGuard` is on message and room-list changes only (other screens keep their own `isWorking` flags), a double-tap test per remaining action, and `try?` without `await`
+
+## M18-11
+**Delivery under faults**
+
+built 2026-11-26: every kind exactly once under lost answer, 429 and drop; kill with messages waiting, token refused mid-send; half-open sync 39 s → 24 s; open: a sticker is not queued so a failure is shown, not retried; a real token refresh (needs a Synapse with short token lifetimes, M18-6)
+
+## M19-2
+**Incremental timeline**
+
+part built 2026-11-26: rows are cached per item including midnight divider rollover, so one new message maps one row; open: the grouping, state-run and profile passes still walk every item, and none of it runs off the main actor; timings on a device 📱
+
+## M19-5
+**Media by file, not memory**
+
+built 2026-11-27: full-size photos in `PagedPhotoViewer`, file/video opens, drag-out and gallery exports stream via `MediaPort.file` (`useCache: true`, decoded straight from disk by `ImagePipeline.decode(fileURL:)`); file opens show progress and cancel; own photos upload a 600 px thumbnail cached in the SDK store (`mediaRequests=0` after restart); room and global galleries paginate via `RoomMediaGallerySession`; verified on real Synapse + fault proxy for encrypted files, 0-request cache hits, own-thumbnail restart and gallery paging; open: 100 MB video memory measurement on an iPhone 📱
+
+## M19-7
+**Sync and energy**
+
+built 2026-11-27: G-SCALE outcome kept classic sync; `SyncEnergyPolicy` lengthens long poll to 12 s under the 15 s half-open cutoff, adds interruptible idle rests (15 s Low Power / 25 s hot), pauses offline retries until connectivity returns, stretches backoff and `BGAppRefreshTask` interval, and pauses speculative room warming and the periodic read-state auditor under Low Power Mode / thermal stress; empty idle long-polls skip 1,000-room FFI scans, diffs, read-state re-evaluation, and widget writes; persisted derived `EventTimeCache` fixes GA-28 (`eventFetches=0` on relaunch, cleared on sign-out); open: 1 h idle energy NFR-15 and scale device timing on an iPhone 📱
+
+## M19-9
+**Zero flash and jump audit**
+
+built 2026-11-26/27, [MOTION_AUDIT](../testing/MOTION_AUDIT.md): D-MOT-1/D-MOT-2 fixed for every room (D126: tapped room starts before push; tap → first rows 35–46 ms median on simulator, 236 ms first room of launch; 0 empty frames on films); all 12 transitions filmed with exact post-end dark/light calibration and visually inspected (`launch`, `room-open-close`, `room-open-other`, `keyboard`, `send`, `reaction`, `edit`, `appearance`, `background`, `scroll-up`, `history-prepend`, `reconnect`); D-MOT-3 history-prepend teleport fixed via `PrependedAnchor.firstStableID(in:)` + non-animated `withTransaction` re-anchoring (unit regression test; ~1-viewport SwiftUI `List` estimated-height residual documented); `motion_audit.py --assert` blank-frame check and `HaloUITests.testRoomOpenShowsRowsAtNewestWithoutSpinner` added; open: physical iPhone room-open check and a room with photos on re-open 📱
+
+## M20-2
+**Voice and audio in the bubble**
+
+built 2026-11-27: `AudioPlaybackRate` / `WaveformResampler` / `AudioPlaybackMath` in `HaloDomain`; `TimelineMapper` + `MatrixTimelinePort` map and send MSC3245 voice flag + MSC1767 waveform + duration; `VoiceRecorder` captures metering waveform; `AudioPlaybackController` + `AVAudioPlayerEngine` on `TimelineViewModel` stream from disk, play AAC and Element Ogg Opus `.ogg` at 1×/1.5×/2×, keep playing while scrolling, handle call interruptions and route changes, and extract waveforms via `AVAssetReader`; `AudioBubbleView` supports horizontal-only scrubbing, Light/Dark/AX5, and VoiceOver adjustable seek; verified by `AudioPlaybackTests`, `AudioPlaybackControllerTests` incl. real Ogg Opus + WAV, `InteropTests`, and `sendFiles` contract; open: live phone call / Bluetooth headphones & VoiceOver check on a physical iPhone 📱
+
+## M20-3
+**Video**
+
+built 2026-11-27, removes GA-18: `VideoDisplayMetrics` + `VideoPreparing` + file-backed `OutgoingFile` with caption/dimensions/thumbnail in `HaloDomain`; `VideoPreparer` in `HaloPlatform` reads rotated portrait/landscape dimensions, duration, and 600 px JPEG poster; `MatrixTimelinePort` uploads via `UploadSource.file` with caption + thumbnail and `TimelineMapper` maps `VideoMessageContent.caption`; `VideoPosterView` shows portrait/landscape posters inline with duration badge, caption, FR-7 preview gate, and progress + cancel while streaming via `MediaPort.file`; `VideoPlayerSheet` presents native `AVPlayerViewController` from disk with Save to Photos + Share + temp cleanup; Gallery & Files stage videos in the composer with captions; verified by `VideoDisplayTests`, `VideoPreparerTests` (real H.264 portrait + landscape MP4s), `VideoPlaybackAndSendTests`, Light/Dark/AX5 snapshots, `InteropTests`, and `sendFiles` contract; open: 100 MB video memory & physical-device rotation/Save to Photos check 📱
+
+## M20-4
+**Polls**
+
+built 2026-11-27, removes GA-19: `PollDetails`/`PollVisibility`/`PollOption` in `HaloDomain`; `TimelinePort` + `TimelineCoordinator` + `MatrixTimelinePort` implement `votePoll` (`sendPollResponse`) and `endPoll` (`endPoll`) and map own selection, multi-select, voter totals, and disclosed/undisclosed visibility in `TimelineMapper`; `PollCardView` renders interactive single/multi-select options, proportional result bars, hidden counts for undisclosed open polls, honest dashed pending-vote feedback until server confirmation, error rollback, and confirmation before ending own polls; verified by `PollDetailsTests`, `PollInteractionTests`, Light/Dark/AX5 snapshots, and two-account live Synapse `InteropTests.pollsTwoAccounts` (AC-M5)
+
+## M20-5
+**Camera**
+
+built 2026-11-27, removes GA-20: `NSCameraUsageDescription` in `Info.plist`/`Info-Debug.plist`, pure `CameraAccessPolicy`/`CameraAuthorizing` in `HaloDomain`, lossless video GPS stripping via `AVMetadataItemFilter.forSharing()` in `VideoPreparer` (D56) alongside `ImagePreparer` EXIF/GPS stripping, `CameraPermissionController` + `CameraEntryButton` + `CameraStatusSheet` (denied/restricted/unavailable + Open Settings) + native `CameraPickerSheet` (photo + 60 s video) at the top of `GalleryTab`; verified by `CameraAccessTests`, `VideoPreparerTests.stripsVideoLocationMetadata`, `ImagePreparerTests.stripsGPS`, `CameraCaptureTests`, and Light/Dark/AX5 snapshots; open: live hardware photo/video capture & permission prompt on a physical iPhone 📱
+
+## M20-6
+**Forward**
+
+built 2026-11-27: `ForwardPayload`/`ForwardTarget`/`ForwardPolicy`/`ForwardOutcome` in `HaloDomain`; `ForwardCoordinator` in `HaloApplication` downloads/decrypts media once via `MediaPort` (streaming video/audio/files to disk, M19-5) and forwards text, photos, videos, audio/voice, files, stickers (`mxc://` + `StickerInfo` mapped in `TimelineMapper`), and named locations to one or more chats, freshly re-encrypted by each target room's SDK session; searchable multi-select `ForwardSheet` shows encryption badges, warns explicitly before leaving an encrypted room, and retains failed rooms selected for retry on partial failure; verified by `ForwardingTests`, `ForwardCoordinatorTests`, `ForwardSheetTests`, Light/Dark/AX5 snapshots, and live Synapse `InteropTests.forwardEncryptedPhotoAndTypes` (AC-M4)
+
+## M20-8
+**Room lifecycle**
+
+built 2026-11-27, removes GA-23: `RoomSuccessor`, `RoomJoinAccess`, `RoomLifecyclePreview`, `RoomPreviewPresentation`, `RoomBannerState`, and `RoomLifecyclePolicy` in `HaloDomain`; `RoomPort` + `MatrixRoomPort` map `successorRoom()` and local `membersNoSync()` ban state, and implement `forget`, `previewRoom` with local fallback, `knock`, and `inactiveRooms` without touching `ReadStatePolicy` or the active room list; `RoomLifecycleBanner` replaces the composer for upgraded/left/banned/knocked rooms with Go to new room, Leave and forget, Forget, and Cancel request actions; `RoomDetailsView` surfaces the upgraded-room section; `RoomPreviewSheet` previews Matrix room links and unjoined successors across all 8 states; `InactiveRoomsView` in the room-list menu manages pending knocks, left rooms, and banned rooms with zero stuck rows; verified by `RoomLifecycleTests`, `RoomLifecycleViewModelTests`, Light/Dark/AX5 snapshots, and live Synapse `InteropTests.roomLifecycleStates`
+
+## M20-9
+**Who read it, what happened**
+
+built 2026-11-27: `ReadReceiptEntry` and `ReadReceiptPolicy` in `HaloDomain` normalize receipts to match Element Web (excluding signed-in user and message sender, newest timestamp first, deterministic tie-breaking); `TimelineMapper` maps `Receipt.timestamp` and `eventTypeRaw`; `TimelineViewModel` + `RowView` display up to 3 reader avatars + `+N` under both own and others' confirmed messages with strictly 0 pt layout jump (reserved 16 pt footer on tail rows, trailing gutter overlay on mid-run rows); `ReadersView` shows read timestamps and links to `MessageInfoView`; `MessageInfoView` (long-press → "Message info" & VoiceOver action) shows sender, exact timestamp with seconds, delivery/encryption/edit/pin status, copyable event ID, full readers with timestamps, reactions, and View source; verified by `ReadReceiptPolicyTests`, `MessageReceiptsAndInfoTests` incl. 0 pt layout-jump regression test & Light/Dark/AX5 snapshots, and 3-account live Synapse `InteropTests.readReceiptsOnOthersMessagesAndTimestamps`
+
+## M20-10
+**Text rendering**
+
+built 2026-11-27, removes GA-30: `MentionFormatter.html(_:mentions:)` in `HaloDomain` and `MatrixTimelinePort` send clean plain-text `body` alongside HTML `matrix.to` pills and `m.mentions` via `messageEventContentFromHtml`; pure linear-time `RichTextParser` in `HaloBotRendering` parses fenced code blocks with language, `data-mx-spoiler` with optional reason, bounded tables (≤ 12 cols × 50 rows), nested ordered/unordered lists (≤ 6 levels), headings, and blockquotes while dropping scripts/styles/iframes/images and dangerous URL schemes with zero network fetches; `RichTextMessageView` renders code blocks with one-tap Copy, tap-to-reveal spoiler pills, scrollable grids, and nested lists while keeping plain/simple inline messages on the single-`Text` fast path; verified by `MentionFormatterTests`, `RichTextParserTests` incl. hostile HTML stress fixtures, `RichTextRenderingTests` Light/Dark/AX5 snapshots, and live Synapse `InteropTests` with `GA-30` known issue removed
+
+## M20-11
+**Search inside a room**
+
+built 2026-11-28: pure `RoomSearchNavigator` & `RoomSearchIndexNotice` in `HaloDomain`; `MessageSearchEngine.makeRoomSearchCoordinator()` + `roomCoverage(for:)` in `HaloApplication` so in-room search refreshes live and prioritizes the open room without disturbing global search; `RoomSearchViewModel` + `RoomSearchBar` in `FeatureTimeline` with previous/older `↑` and next/newer `↓` stepping across pages, M20-1 focused jumps leaving read state unaffected, thread-match handoff, empty/indexing/offline/error+retry states, and Light/Dark/AX5 + VoiceOver support; toolbar `⌘F` button and Room Info "Search in chat" entry; verified by `RoomSearchNavigationTests`, `MessageSearchEngineTests.roomSearchCoordinatorIsolation`, `RoomSearchViewModelTests` incl. Light/Dark/AX5 snapshots, and live Synapse `SearchContractTests.inRoomSearchAndFocusedJump`
+
+## M20-12
+**Basic moderation**
+
+built 2026-11-28: `RoomPowerLevel` incl. room v12 `.infinite` creator, `RoomModerationPermissions`, and pure `RoomModerationPolicy` in `HaloDomain`; `RoomPort` + `MatrixRoomPort` implement live power-level gating via `RoomPowerLevels` + `room.member(userId:)` and `kickUser`/`banUser`/`unbanUser`/`bannedMembers`; `RoomDetailsViewModel` + `RoomDetailsView` show `Creator`/`Admin`/`Moderator` role badges, gated remove/ban/unban menus/swipe/context actions with confirmation & optional reason, a `Banned` section, double-tap protection, honest refusal/offline explanations leaving state unchanged (AC-ROOM-4), and Light/Dark/AX5 + VoiceOver support; verified by `RoomModerationPolicyTests`, `RoomModerationViewModelTests` incl. Light/Dark/AX5 snapshots, and live Synapse 2-account `InteropTests.basicModerationPowerLevelsAndActions`
+
+## M20-13
+**Storage**
+
+built 2026-11-28: `MediaCacheRetention` (D55: 1 GB / 30 days default), `StoreSizeBreakdown`, `MediaCacheClearResult`, and `StoragePort` in `HaloDomain`; `StorageCoordinator` + `PreferencesStore.mediaCacheRetention` in `HaloApplication`; `MatrixStoragePort` + `MatrixSessionPort` using SDK `getStoreSizes()` and `setMediaRetentionPolicy` to clear only cached media while preserving `cryptoStore`, `stateStore` send queue, and `halo.sqlite`; `StorageSettingsSection` + `StorageSettingsViewModel` in `FeatureSettings` with store-size breakdown, retention pickers, confirmation alert, honest freed-bytes/error feedback, and Light/Dark/AX5 + VoiceOver support; verified by `StorageModelsTests`, `StorageCoordinatorTests`, `UserDefaultsPreferencesStoreTests`, `StorageSettingsTests` incl. Light/Dark/AX5 snapshots, and live Synapse `StorageContractTests.clearMediaCacheFreesMediaAndPreservesKeysAndUnsent`
+
+## M20-19
+**Unknown message types**
+
+Halo mapper ready 2026-11-28: `TimelineMapper` maps `MessageType.other(_, body)` to the sender's fallback text; verified on live Synapse with `matrix-rust-sdk` 26.11.17 that `room.timeline()`, `TimelineFilter.all`, and `TimelineFilter.eventFilter(.exclude([]))` all still omit custom `msgtype` events upstream before the FFI diff listener — requires upstream SDK change 📤
+
+## M21-1
+**State matrix**
+
+built 2026-11-28, closes UX-19: extended `LoadingState` with `.rows`, `.grid`, and `.detail` skeletons, added icon + AX5 vertical stacking to `ErrorState` and `HaloBanner`, and added retryable failure UI to `PagedPhotoViewer`; replaced bare list/grid/detail spinners and raw error/empty views across `GlobalMediaGalleryView`, `RoomDetailsView`, `RoomMediaGalleryView`, `UserProfileView`, `BotActivityView`, `NewChatView`, `MessageSearchResultsSection`, `TimelineView`, `PinnedMessagesSheet`, `EditHistoryView`, `StickerPanelView`, `KlipyPanelView`, `StickerLibraryView` + `StickerLibraryViewModel.loadFailed`, `AddToStickerPackSheet`, `DevicesSettingsView`, `StickerPackSettingsView`, and `RecoveryView`; recorded full S1–S15 state matrix in `SCREEN_SPECIFICATIONS.md`; verified by `StateComponentsTests` incl. Light/Dark/AX5 snapshots, `StickerLibraryViewModelTests.surfacesLoadFailureAndRecovers`, and `UserProfileViewModelTests.failedLoadRecoversOnRetry`
+
+## M21-3
+**Motion and system settings**
+
+built 2026-11-28, closes UX-20 and removes GA-25: expanded `HaloMotion` with `animate`, `snappy`, `gentle`, `highlightFade`, `panelExpand`, `keyboard`, `scroll`, `slide`, `scalePop`, `haloSymbolReplace`, `haloSymbolPulse`, and `haloNumericTextTransition`; added `HaloAccessibility` (`haloBarBackground`, `haloOverlayPillBackground`, `haloContrastBorder`, stroke/opacity scaling for Increase Contrast & Bold Text); routed every production `withAnimation`, `.animation`, sliding/scaling `.transition`, and `.symbolEffect` across `HaloDesignSystem`, `FeatureTimeline`, `FeatureOnboarding`, `FeatureMedia`, `FeatureSettings`, and `HaloApp` through `HaloMotion` and Reduce Transparency / Increase Contrast / Bold Text; added SwiftLint `no_raw_with_animation` and `no_raw_animation_modifier` rules with 0 violations; verified by `MotionAndAccessibilityTests` with per-setting screenshots
+
+## M21-4
+**Visual regression tests**
+
+built 2026-11-29: `HaloVisualRegressionTests` renders 8 component and screen scenarios in 6 modes and compares text fingerprints with committed baselines, no new dependency and no binary file; found and fixed the notification priming icons overlapping their titles at AX5; limits in TEST_STRATEGY §7b
