@@ -563,14 +563,31 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText("e")
-        XCTAssertTrue(app.buttons["search-filter-files"].waitForExistence(timeout: 5), "Filters show with a query")
+        // Matching chats come first: with many of them the "Messages" part starts below the screen, where rows don't exist yet.
+        // Rows behind the search field and the keyboard still count as hittable, so "clear" means above the field.
+        func isClear(_ element: XCUIElement) -> Bool {
+            element.exists && element.frame.minY > 60 && element.frame.maxY < field.frame.minY
+        }
+        func drag(from: Double, to: Double) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
+        }
+        let files = app.buttons["search-filter-files"]
+        _ = files.waitForExistence(timeout: 5)
+        for _ in 0..<12 where !isClear(files) { drag(from: 0.45, to: 0.25) }
+        XCTAssertTrue(isClear(files), "Filters show with a query")
         let hits = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'search-hit-'"))
-        guard hits.firstMatch.waitForExistence(timeout: 20) else { throw XCTSkip("No message with an e on this account yet.") }
-        app.buttons["search-filter-files"].tap()
-        XCTAssertTrue(app.buttons["search-filter-files"].isSelected)
+        func clearHit() -> XCUIElement? { hits.allElementsBoundByIndex.first(where: isClear) }
+        _ = hits.firstMatch.waitForExistence(timeout: 20)
+        for _ in 0..<4 where clearHit() == nil { drag(from: 0.45, to: 0.25) }
+        guard hits.firstMatch.exists else { throw XCTSkip("No message with an e on this account yet.") }
+        for _ in 0..<12 where !isClear(files) { drag(from: 0.25, to: 0.45) }
+        files.tap()
+        XCTAssertTrue(files.isSelected)
         app.buttons["search-filter-all"].tap()
-        XCTAssertTrue(hits.firstMatch.waitForExistence(timeout: 10))
-        hits.element(boundBy: min(3, hits.count - 1)).tap()
+        XCTAssertTrue(files.waitForExistence(timeout: 5))
+        for _ in 0..<12 where clearHit() == nil { drag(from: 0.45, to: 0.25) }
+        try XCTUnwrap(clearHit(), "A hit shows above the search field").tap()
         XCTAssertTrue(app.descendants(matching: .any)["timeline"].waitForExistence(timeout: 10), "The hit opens its chat")
         XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 3), "The message is found")
     }
