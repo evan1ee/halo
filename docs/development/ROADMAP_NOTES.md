@@ -37,7 +37,11 @@ about a quarter of a second before the plain white list. It now uses the list's 
 failed first; a re-recorded simulator launch shows no background or row jump). The same report said "Offline — waiting to
 reconnect" appeared often: a single failed sync request showed the banner, and the retry was a 12 s long poll. The retry now
 answers at once and `.offline` is published only after 4 s offline (SYNC_ENGINE §1; new tests failed first, 14 fault tests
-pass). Why single requests drop on the founder's phones isn't known; the dev server logged no slow or failed sync response.
+pass). On the iPhone 16 the matched placeholder still blinked for about 0.2 s before the chats (the founder: the swap itself is
+the flash), so it now appears only after 500 ms of loading (new test failed first); the phone's recording then went from the
+launch screen to the chat list with no placeholder. The same phone showed the banner about 19 s after a cold launch, and the dev
+server received no request from it in a three-minute run: that phone couldn't reach its server, so there the banner was right.
+Why requests drop on the founder's other phone (a real server) isn't known.
 
 ## M20-2
 **Voice and audio in the bubble**

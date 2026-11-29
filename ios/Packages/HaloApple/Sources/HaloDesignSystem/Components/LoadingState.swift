@@ -12,7 +12,12 @@ public struct LoadingState: View {
         case detail(rows: Int = 4)
     }
 
+    /// How long a chat list may load before its placeholder appears. Cached chats usually arrive within this, and a
+    /// placeholder shown for a fifth of a second reads as a flash (founder report on iPhone).
+    public static let roomListDelay: Duration = .milliseconds(500)
+
     private let style: Style
+    @State private var roomListIsDue = false
 
     public init(_ style: Style = .roomList()) {
         self.style = style
@@ -35,6 +40,11 @@ public struct LoadingState: View {
             .redacted(reason: .placeholder)
             .allowsHitTesting(false)
             .accessibilityLabel(String(localized: "Loading conversations", bundle: .module))
+            .opacity(roomListIsDue ? 1 : 0)
+            .task {
+                do { try await Task.sleep(for: Self.roomListDelay) } catch { return }
+                roomListIsDue = true
+            }
         case .timeline(let count):
             VStack(alignment: .leading, spacing: HaloSpacing.m) {
                 ForEach(0..<max(1, count), id: \.self) { index in

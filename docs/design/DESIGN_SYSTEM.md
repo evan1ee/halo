@@ -80,6 +80,8 @@ SF Symbols only (MVP). Halo-specific glyphs (app icon, empty-state illustrations
 ## 8. Loading, empty and error states
 Every screen spec ([SCREEN_SPECIFICATIONS.md](SCREEN_SPECIFICATIONS.md)) defines all three. Rules: show cached content first; skeletons only when nothing is cached;
 errors inline where the data is; never a blank screen.
+The chat list's placeholder appears only after 500 ms (`LoadingState.roomListDelay`): cached chats go from the launch screen
+straight to the list.
 
 ## 9. Accessibility checklist (per component)
 VoiceOver label + value + hint (e.g. RoomRow: "Alice, 3 unread messages, last message 'see you', 10:42"); minimum hit target 44×44;

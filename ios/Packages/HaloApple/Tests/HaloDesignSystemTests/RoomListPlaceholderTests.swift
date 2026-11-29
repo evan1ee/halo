@@ -31,6 +31,42 @@ struct RoomListPlaceholderTests {
         }
     }
 
+    @Test("a launch whose chats arrive quickly never blinks the placeholder; a slow one shows it (founder report on iPhone)")
+    func appearsOnlyWhenLoadingTakesAWhile() async throws {
+        let size = CGSize(width: 390, height: 600)
+        let host = UIHostingController(rootView: LoadingState(.roomList()))
+        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        window.overrideUserInterfaceStyle = .light
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        try await Task.sleep(for: .milliseconds(150))
+        let early = try drawnPixels(render(host.view, size: size))
+        try await Task.sleep(for: .milliseconds(900))
+        let late = try drawnPixels(render(host.view, size: size))
+        #expect(late > 1_000, "Never shown: \(late) pixels")
+        #expect(early == 0, "Shown too early: \(early) pixels")
+    }
+
+    private func render(_ view: UIView, size: CGSize) -> UIImage {
+        view.layoutIfNeeded()
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in view.layer.render(in: context.cgContext) }
+    }
+
+    /// Pixels that differ from the white background.
+    private func drawnPixels(_ image: UIImage) throws -> Int {
+        let source = try #require(image.cgImage)
+        let width = source.width, height = source.height
+        var data = [UInt8](repeating: 0, count: width * height * 4)
+        let context = try #require(CGContext(
+            data: &data, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(source, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return stride(from: 0, to: data.count, by: 4).count { data[$0] < 250 || data[$0 + 1] < 250 || data[$0 + 2] < 250 }
+    }
+
     private func rgb(of image: UIImage, at point: CGPoint) throws -> [UInt8] {
         let pixel = try #require(image.cgImage?.cropping(to: CGRect(origin: point, size: CGSize(width: 1, height: 1))))
         var data = [UInt8](repeating: 0, count: 4)
