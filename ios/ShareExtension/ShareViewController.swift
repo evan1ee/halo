@@ -51,7 +51,7 @@ final class ShareViewController: UIViewController {
             payload = try inbox.stage(staged)
         } catch {
             spinner.stopAnimating()
-            finish(failure: Self.message(for: error), notified: false)
+            finish(failure: HaloErrorCopy.message(for: error, during: .shareToHalo), notified: false)
             return
         }
         do {
@@ -155,14 +155,6 @@ final class ShareViewController: UIViewController {
             identifier: readyNotificationID, content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
         )
         return (try? await center.add(request)) != nil  // best-effort: the system decides whether the reminder shows; the share itself is already done
-    }
-
-    private static func message(for error: HaloError) -> String {
-        switch error {
-        case .invalidInput("SHARE_TOO_LARGE"): String(localized: "That is too large to send. The limit is 50 MB.")
-        case .invalidInput("SHARE_EMPTY"): String(localized: "Halo can share text, links, photos and files.")
-        default: String(localized: "Something went wrong. Try again.")
-        }
     }
 }
 

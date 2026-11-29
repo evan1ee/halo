@@ -104,6 +104,12 @@ System (default), Light, Dark. P2: accent colour choices.
 ## 12. Voice and tone
 Short, plain, sentence case, no blame, no jargon, one action. Say what happened and what to do: "Couldn't send. Tap to try again."
 — not "Error M_UNKNOWN (500)". Matrix words are allowed only where the user needs them (homeserver, recovery key) and get a
-one-line explanation the first time. Technical detail goes to diagnostics, never into an alert. Every `HaloError` case has a
-user-facing sentence (`HaloErrorCopy`; the remaining private maps go in ROADMAP M21-7).
+one-line explanation the first time. Technical detail goes to diagnostics, never into an alert.
+
+**One error map** (M21-7): `HaloErrorCopy` (HaloDomain) is the only place a `HaloError` becomes words. `message(for:)` is the
+general sentence; `message(for:during:)` takes what the person was doing and says what happened to it ("Can't reach the server.
+Your message was kept."). A new screen adds an `Activity` or uses an existing one; tests cover every case for every activity,
+and `scripts/check_localisation.py` fails on a sentence chosen by error case elsewhere, or a message that shows an error code.
+Where a code was shown before, the failure is logged with it instead.
+Offline sentences open with "Can't reach the server".
 

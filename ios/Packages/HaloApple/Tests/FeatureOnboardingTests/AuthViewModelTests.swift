@@ -21,7 +21,7 @@ struct AuthViewModelTests {
         #expect(model.screen == .server)
         model.apply(.choosingMethod(ServerDetails(homeserverURL: url, supportsPassword: true, supportsOIDC: false, supportsNativeSlidingSync: true), failure: .unauthorized(soft: false)))
         #expect(model.screen == .credentials(host: "example.org", supportsPassword: true, supportsOIDC: false))
-        #expect(model.errorMessage?.contains("Wrong username or password") == true)
+        #expect(model.errorMessage?.contains("username or password didn't work") == true)
 
         model.password = "wrong"
         await model.submitCredentials()
@@ -38,6 +38,15 @@ struct AuthViewModelTests {
         #expect(model.errorMessage?.contains("sync") == true)
         model.apply(.discovering)
         #expect(model.screen == .busy)
+    }
+
+    @Test("a session the server ended isn't blamed on the password, and an unexpected failure shows no code (DESIGN_SYSTEM §12)")
+    func endedSessionAndUnexpectedFailure() {
+        let model = AuthViewModel(coordinator: SessionCoordinator(port: FakeSessionPort(), keychain: InMemoryKeychain()))
+        model.apply(.signedOut(failure: .unauthorized(soft: false)))
+        #expect(model.errorMessage == "Your session ended. Sign in again to continue.")
+        model.apply(.signedOut(failure: .internal(code: "SDK_GENERIC")))
+        #expect(model.errorMessage == "That didn't work. Try again.")
     }
 
     @Test("a new attempt clears the previous error while busy")
@@ -161,8 +170,8 @@ struct RecoveryViewModelTests {
 
     @Test("error messages never echo the key or server text")
     func messages() {
-        #expect(!RecoveryViewModel.message(for: .invalidInput("RECOVERY_KEY")).contains("RECOVERY_KEY"))
-        #expect(RecoveryViewModel.message(for: .network(retryable: true)).contains("connection"))
+        #expect(!HaloErrorCopy.message(for: .invalidInput("RECOVERY_KEY"), during: .verifyWithRecoveryKey).contains("RECOVERY_KEY"))
+        #expect(HaloErrorCopy.message(for: .network(retryable: true), during: .verifyWithRecoveryKey).contains("connection"))
     }
 
     @Test("replaceRecovery resets the key and immediately recovers the creating device so it ends up verified")

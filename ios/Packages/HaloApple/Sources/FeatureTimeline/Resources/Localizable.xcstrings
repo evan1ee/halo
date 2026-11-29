@@ -383,16 +383,6 @@
         }
       }
     },
-    "A poll needs a question and at least two answers." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A poll needs a question and at least two answers."
-          }
-        }
-      }
-    },
     "A question with up to 20 answers. Votes show as they come in, or only when you end the poll." : {
       "localizations" : {
         "en" : {
@@ -613,146 +603,6 @@
         }
       }
     },
-    "Can't reach the server." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't reach the server."
-          }
-        }
-      }
-    },
-    "Can't reach the server. Nothing was forwarded." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't reach the server. Nothing was forwarded."
-          }
-        }
-      }
-    },
-    "Can't reach the server. Pin change wasn't saved." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't reach the server. Pin change wasn't saved."
-          }
-        }
-      }
-    },
-    "Can't reach the server. The file wasn't opened." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't reach the server. The file wasn't opened."
-          }
-        }
-      }
-    },
-    "Can't reach the server. The file wasn't sent." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't reach the server. The file wasn't sent."
-          }
-        }
-      }
-    },
-    "Can't reach the server. The location wasn't sent." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't reach the server. The location wasn't sent."
-          }
-        }
-      }
-    },
-    "Can't reach the server. The picture wasn't sent." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't reach the server. The picture wasn't sent."
-          }
-        }
-      }
-    },
-    "Can't reach the server. The poll wasn't ended." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't reach the server. The poll wasn't ended."
-          }
-        }
-      }
-    },
-    "Can't reach the server. The poll wasn't sent." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't reach the server. The poll wasn't sent."
-          }
-        }
-      }
-    },
-    "Can't reach the server. The video wasn't opened." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't reach the server. The video wasn't opened."
-          }
-        }
-      }
-    },
-    "Can't reach the server. The video wasn't sent." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't reach the server. The video wasn't sent."
-          }
-        }
-      }
-    },
-    "Can't reach the server. Your article was kept." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't reach the server. Your article was kept."
-          }
-        }
-      }
-    },
-    "Can't reach the server. Your message was kept." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't reach the server. Your message was kept."
-          }
-        }
-      }
-    },
-    "Can't reach the server. Your vote wasn't sent." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't reach the server. Your vote wasn't sent."
-          }
-        }
-      }
-    },
     "Cancel" : {
       "localizations" : {
         "en" : {
@@ -933,16 +783,6 @@
         }
       }
     },
-    "Couldn't %@. Try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't %@. Try again."
-          }
-        }
-      }
-    },
     "Couldn't accept the new identity. Try again." : {
       "localizations" : {
         "en" : {
@@ -953,32 +793,12 @@
         }
       }
     },
-    "Couldn't end this poll." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't end this poll."
-          }
-        }
-      }
-    },
     "Couldn't forward to %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't forward to %@."
-          }
-        }
-      }
-    },
-    "Couldn't load audio." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't load audio."
           }
         }
       }
@@ -1013,16 +833,6 @@
         }
       }
     },
-    "Couldn't pin this message." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't pin this message."
-          }
-        }
-      }
-    },
     "Couldn't play audio." : {
       "localizations" : {
         "en" : {
@@ -1049,26 +859,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't save the recorded video."
-          }
-        }
-      }
-    },
-    "Couldn't send your vote." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't send your vote."
-          }
-        }
-      }
-    },
-    "Couldn't unpin this message." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't unpin this message."
           }
         }
       }
@@ -2795,16 +2585,6 @@
         }
       }
     },
-    "Search couldn't complete." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search couldn't complete."
-          }
-        }
-      }
-    },
     "Search emoji" : {
       "localizations" : {
         "en" : {
@@ -2821,16 +2601,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search in chat"
-          }
-        }
-      }
-    },
-    "Search isn't ready yet. Try again in a moment." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search isn't ready yet. Try again in a moment."
           }
         }
       }
@@ -3305,16 +3075,6 @@
         }
       }
     },
-    "That file can't be sent." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That file can't be sent."
-          }
-        }
-      }
-    },
     "That file couldn't be read." : {
       "localizations" : {
         "en" : {
@@ -3325,32 +3085,12 @@
         }
       }
     },
-    "That file is empty." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That file is empty."
-          }
-        }
-      }
-    },
     "That file is too large to send." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "That file is too large to send."
-          }
-        }
-      }
-    },
-    "That file isn't a picture." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That file isn't a picture."
           }
         }
       }
@@ -3385,72 +3125,12 @@
         }
       }
     },
-    "That picture couldn't be read." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That picture couldn't be read."
-          }
-        }
-      }
-    },
-    "That picture is too large to send." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That picture is too large to send."
-          }
-        }
-      }
-    },
-    "That video couldn't be prepared." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That video couldn't be prepared."
-          }
-        }
-      }
-    },
     "That video couldn't be read." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "That video couldn't be read."
-          }
-        }
-      }
-    },
-    "That video is empty." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That video is empty."
-          }
-        }
-      }
-    },
-    "That video is too large to send." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That video is too large to send."
-          }
-        }
-      }
-    },
-    "The article couldn't be sent." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The article couldn't be sent."
           }
         }
       }
@@ -3465,122 +3145,12 @@
         }
       }
     },
-    "The edit history isn't available." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The edit history isn't available."
-          }
-        }
-      }
-    },
-    "The file couldn't be opened." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The file couldn't be opened."
-          }
-        }
-      }
-    },
-    "The file couldn't be sent." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The file couldn't be sent."
-          }
-        }
-      }
-    },
-    "The location couldn't be sent." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The location couldn't be sent."
-          }
-        }
-      }
-    },
-    "The message couldn't be sent." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The message couldn't be sent."
-          }
-        }
-      }
-    },
-    "The picture couldn't be sent." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The picture couldn't be sent."
-          }
-        }
-      }
-    },
-    "The poll couldn't be sent." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The poll couldn't be sent."
-          }
-        }
-      }
-    },
     "The room was updated" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The room was updated"
-          }
-        }
-      }
-    },
-    "The timeline couldn't be loaded." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The timeline couldn't be loaded."
-          }
-        }
-      }
-    },
-    "The video couldn't be opened." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The video couldn't be opened."
-          }
-        }
-      }
-    },
-    "The video couldn't be sent." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The video couldn't be sent."
-          }
-        }
-      }
-    },
-    "This audio file is too large to play here." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This audio file is too large to play here."
           }
         }
       }
@@ -3621,16 +3191,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This room has been upgraded"
-          }
-        }
-      }
-    },
-    "This room isn't available." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This room isn't available."
           }
         }
       }
@@ -3691,16 +3251,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try again"
-          }
-        }
-      }
-    },
-    "Two answers are the same." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Two answers are the same."
           }
         }
       }
@@ -3925,26 +3475,6 @@
         }
       }
     },
-    "You appear to be offline. Try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You appear to be offline. Try again."
-          }
-        }
-      }
-    },
-    "You can only change your own messages." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can only change your own messages."
-          }
-        }
-      }
-    },
     "You can't rejoin or send messages here. Forget this room to remove it." : {
       "localizations" : {
         "en" : {
@@ -4045,16 +3575,6 @@
         }
       }
     },
-    "cancel your request" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "cancel your request"
-          }
-        }
-      }
-    },
     "changed their membership" : {
       "localizations" : {
         "en" : {
@@ -4095,16 +3615,6 @@
         }
       }
     },
-    "forget this room" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "forget this room"
-          }
-        }
-      }
-    },
     "had the invitation withdrawn" : {
       "localizations" : {
         "en" : {
@@ -4121,16 +3631,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "joined"
-          }
-        }
-      }
-    },
-    "leave this room" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "leave this room"
           }
         }
       }

@@ -48,12 +48,12 @@ public final class RoomPreviewViewModel: Identifiable {
             let preview = try await rooms.previewRoom(address: address)
             phase = .loaded(preview)
         } catch {
-            phase = .failed(Self.errorText(error, verb: String(localized: "load this room", bundle: .module)))
+            phase = .failed(HaloErrorCopy.message(for: error, during: .previewRoom))
         }
     }
 
     public func join() async {
-        await runAction(verb: String(localized: "join this room", bundle: .module)) {
+        await runAction(.joinRoom) {
             let target = self.currentPreview?.roomID?.rawValue ?? self.address
             let id = try await self.chats.joinRoom(target)
             self.openedRoom = id
@@ -61,21 +61,21 @@ public final class RoomPreviewViewModel: Identifiable {
     }
 
     public func acceptInvite(_ roomID: RoomID) async {
-        await runAction(verb: String(localized: "accept this invitation", bundle: .module)) {
+        await runAction(.acceptInvitation) {
             try await self.rooms.acceptInvite(roomID)
             self.openedRoom = roomID
         }
     }
 
     public func declineInvite(_ roomID: RoomID) async {
-        await runAction(verb: String(localized: "decline this invitation", bundle: .module)) {
+        await runAction(.declineInvitation) {
             try await self.rooms.declineInvite(roomID)
             self.completedDismiss = true
         }
     }
 
     public func knock() async {
-        await runAction(verb: String(localized: "send a join request", bundle: .module)) {
+        await runAction(.requestToJoin) {
             let target = self.currentPreview?.roomID?.rawValue ?? self.address
             let id = try await self.rooms.knock(address: target, reason: self.knockReason)
             if let current = self.currentPreview {
@@ -91,7 +91,7 @@ public final class RoomPreviewViewModel: Identifiable {
 
     public func cancelKnock(_ roomID: RoomID?) async {
         guard let roomID else { completedDismiss = true; return }
-        await runAction(verb: String(localized: "cancel your request", bundle: .module)) {
+        await runAction(.cancelJoinRequest) {
             try await self.rooms.leave(roomID)
             try? await self.rooms.forget(roomID)  // best-effort: some servers auto-forget cancelled knocks
             self.completedDismiss = true
@@ -100,7 +100,7 @@ public final class RoomPreviewViewModel: Identifiable {
 
     public func forget(_ roomID: RoomID?) async {
         guard let roomID else { completedDismiss = true; return }
-        await runAction(verb: String(localized: "forget this room", bundle: .module)) {
+        await runAction(.forgetRoom) {
             try await self.rooms.forget(roomID)
             self.completedDismiss = true
         }
@@ -115,28 +115,16 @@ public final class RoomPreviewViewModel: Identifiable {
         return nil
     }
 
-    private func runAction(verb: String, _ work: @escaping @MainActor () async throws -> Void) async {
+    private func runAction(_ activity: HaloErrorCopy.Activity, _ work: @escaping @MainActor () async throws -> Void) async {
         await actions.run("room-preview-action") {
             isActing = true
             actionError = nil
             defer { isActing = false }
             do {
                 try await work()
-            } catch let error as HaloError {
-                actionError = Self.errorText(error, verb: verb)
             } catch {
-                actionError = String(localized: "Couldn't \(verb). Try again.", bundle: .module)
+                actionError = HaloErrorCopy.message(for: error as? HaloError ?? .internal(code: "ROOM_ACTION"), during: activity)
             }
-        }
-    }
-
-    private static func errorText(_ error: HaloError, verb: String) -> String {
-        switch error {
-        case .notFound: String(localized: "That room wasn't found.", bundle: .module)
-        case .forbidden: String(localized: "You don't have permission to \(verb). The room may be invite-only or you may be banned.", bundle: .module)
-        case .network: String(localized: "You appear to be offline, so Halo couldn't \(verb). Try again.", bundle: .module)
-        case .unauthorized: String(localized: "Sign in again to \(verb).", bundle: .module)
-        default: String(localized: "Couldn't \(verb). Try again.", bundle: .module)
         }
     }
 }
@@ -436,14 +424,14 @@ public final class InactiveRoomsViewModel {
     }
 
     public func forget(_ room: RoomID) async {
-        await run(for: room, verb: String(localized: "forget this room", bundle: .module)) {
+        await run(for: room, .forgetRoom) {
             try await self.roomPort.forget(room)
             self.rooms.removeAll { $0.id == room }
         }
     }
 
     public func cancelKnock(_ room: RoomID) async {
-        await run(for: room, verb: String(localized: "cancel this request", bundle: .module)) {
+        await run(for: room, .cancelJoinRequest) {
             try await self.roomPort.leave(room)
             try? await self.roomPort.forget(room)  // best-effort: some servers auto-forget cancelled knocks
             self.rooms.removeAll { $0.id == room }
@@ -452,7 +440,7 @@ public final class InactiveRoomsViewModel {
 
     public func rejoin(_ room: RoomID) async -> RoomID? {
         var joined: RoomID?
-        await run(for: room, verb: String(localized: "rejoin this room", bundle: .module)) {
+        await run(for: room, .rejoinRoom) {
             let id = try await self.chats.joinRoom(room.rawValue)
             self.rooms.removeAll { $0.id == room }
             joined = id
@@ -460,21 +448,15 @@ public final class InactiveRoomsViewModel {
         return joined
     }
 
-    private func run(for room: RoomID, verb: String, _ work: @escaping @MainActor () async throws -> Void) async {
+    private func run(for room: RoomID, _ activity: HaloErrorCopy.Activity, _ work: @escaping @MainActor () async throws -> Void) async {
         await actions.run("inactive:\(room.rawValue)") {
             workingRoom = room
             errorMessage = nil
             defer { workingRoom = nil }
             do {
                 try await work()
-            } catch let error as HaloError {
-                switch error {
-                case .forbidden: errorMessage = String(localized: "You don't have permission to \(verb).", bundle: .module)
-                case .network: errorMessage = String(localized: "You appear to be offline. Try again.", bundle: .module)
-                default: errorMessage = String(localized: "Couldn't \(verb). Try again.", bundle: .module)
-                }
             } catch {
-                errorMessage = String(localized: "Couldn't \(verb). Try again.", bundle: .module)
+                errorMessage = HaloErrorCopy.message(for: error as? HaloError ?? .internal(code: "ROOM_ACTION"), during: activity)
             }
         }
     }

@@ -59,7 +59,7 @@ public final class RoomDetailsViewModel: Identifiable {
                 await session.close()
             }
         } catch {
-            galleryError = Self.text(error)
+            galleryError = HaloErrorCopy.message(for: error, during: .loadMedia)
         }
     }
 
@@ -79,7 +79,7 @@ public final class RoomDetailsViewModel: Identifiable {
                 await closeGallery()
             }
         } catch {
-            galleryError = Self.text(error)
+            galleryError = HaloErrorCopy.message(for: error, during: .loadMedia)
         }
     }
 
@@ -175,7 +175,7 @@ public final class RoomDetailsViewModel: Identifiable {
             try encrypted.write(to: url, options: .atomic)
             return EncryptedRoomExportResult(url: url, messageCount: messages.count)
         } catch let error as HaloError {
-            roomExportError = Self.text(error)
+            roomExportError = HaloErrorCopy.message(for: error, during: .changeRoom)
             return nil
         } catch {
             roomExportError = String(localized: "Couldn't create encrypted export.", bundle: .module)
@@ -223,7 +223,7 @@ public final class RoomDetailsViewModel: Identifiable {
             let banned = try await port.bannedMembers(room, limit: Self.memberPage)
             bannedMembers = banned
             content = .loaded(details, members: members)
-        } catch { content = .failed(Self.text(error)) }
+        } catch { content = .failed(HaloErrorCopy.message(for: error, during: .changeRoom)) }
     }
 
     /// Reads the details and members again without the loading screen (pull to refresh), so permissions that reached the SDK
@@ -237,7 +237,7 @@ public final class RoomDetailsViewModel: Identifiable {
             bannedMembers = banned
             content = .loaded(details, members: members)
             actionError = nil
-        } catch { actionError = Self.text(error) }
+        } catch { actionError = HaloErrorCopy.message(for: error, during: .changeRoom) }
     }
 
     // MARK: Basic moderation (ROOM_MANAGEMENT FR-10, AC-ROOM-4, M20-12)
@@ -253,11 +253,11 @@ public final class RoomDetailsViewModel: Identifiable {
     public func removeMember(_ member: RoomMemberInfo, reason: String? = nil) async -> Bool {
         guard moderatingUserID == nil, case .loaded(let details, let members) = content else { return false }
         guard RoomModerationPolicy.actions(for: member, permissions: details.moderation).canRemove else {
-            actionError = RoomModerationPolicy.errorMessage(for: .forbidden, action: .remove)
+            actionError = HaloErrorCopy.message(for: .forbidden, during: .removeMember)
             return false
         }
         guard let userID = try? UserID(member.userID) else {
-            actionError = RoomModerationPolicy.errorMessage(for: .invalidInput("USER_ID"), action: .remove)
+            actionError = HaloErrorCopy.message(for: .invalidInput("USER_ID"), during: .removeMember)
             return false
         }
         moderatingUserID = member.userID
@@ -269,7 +269,7 @@ public final class RoomDetailsViewModel: Identifiable {
             await refreshModerationState()
             return true
         } catch {
-            actionError = RoomModerationPolicy.errorMessage(for: error, action: .remove)
+            actionError = HaloErrorCopy.message(for: error, during: .removeMember)
             return false
         }
     }
@@ -279,11 +279,11 @@ public final class RoomDetailsViewModel: Identifiable {
     public func banMember(_ member: RoomMemberInfo, reason: String? = nil) async -> Bool {
         guard moderatingUserID == nil, case .loaded(let details, let members) = content else { return false }
         guard RoomModerationPolicy.actions(for: member, permissions: details.moderation).canBan else {
-            actionError = RoomModerationPolicy.errorMessage(for: .forbidden, action: .ban)
+            actionError = HaloErrorCopy.message(for: .forbidden, during: .banMember)
             return false
         }
         guard let userID = try? UserID(member.userID) else {
-            actionError = RoomModerationPolicy.errorMessage(for: .invalidInput("USER_ID"), action: .ban)
+            actionError = HaloErrorCopy.message(for: .invalidInput("USER_ID"), during: .banMember)
             return false
         }
         moderatingUserID = member.userID
@@ -304,7 +304,7 @@ public final class RoomDetailsViewModel: Identifiable {
             await refreshModerationState()
             return true
         } catch {
-            actionError = RoomModerationPolicy.errorMessage(for: error, action: .ban)
+            actionError = HaloErrorCopy.message(for: error, during: .banMember)
             return false
         }
     }
@@ -314,11 +314,11 @@ public final class RoomDetailsViewModel: Identifiable {
     public func unbanMember(_ member: RoomMemberInfo, reason: String? = nil) async -> Bool {
         guard moderatingUserID == nil, case .loaded(let details, _) = content else { return false }
         guard RoomModerationPolicy.actions(for: member, permissions: details.moderation).canUnban else {
-            actionError = RoomModerationPolicy.errorMessage(for: .forbidden, action: .unban)
+            actionError = HaloErrorCopy.message(for: .forbidden, during: .unbanMember)
             return false
         }
         guard let userID = try? UserID(member.userID) else {
-            actionError = RoomModerationPolicy.errorMessage(for: .invalidInput("USER_ID"), action: .unban)
+            actionError = HaloErrorCopy.message(for: .invalidInput("USER_ID"), during: .unbanMember)
             return false
         }
         moderatingUserID = member.userID
@@ -330,7 +330,7 @@ public final class RoomDetailsViewModel: Identifiable {
             await refreshModerationState()
             return true
         } catch {
-            actionError = RoomModerationPolicy.errorMessage(for: error, action: .unban)
+            actionError = HaloErrorCopy.message(for: error, during: .unbanMember)
             return false
         }
     }
@@ -360,7 +360,7 @@ public final class RoomDetailsViewModel: Identifiable {
             actionError = nil
             return true
         } catch {
-            actionError = Self.photoText(error)
+            actionError = HaloErrorCopy.message(for: error, during: .changeRoomPhoto)
             return false
         }
     }
@@ -373,15 +373,7 @@ public final class RoomDetailsViewModel: Identifiable {
                 content = .loaded(details.with(avatar: nil), members: members)
             }
             actionError = nil
-        } catch { actionError = Self.photoText(error) }
-    }
-
-    private static func photoText(_ error: HaloError) -> String {
-        switch error {
-        case .forbidden: String(localized: "You don't have permission to change this room's photo.", bundle: .module)
-        case .invalidInput: String(localized: "That photo couldn't be used. Try another one.", bundle: .module)
-        default: text(error)
-        }
+        } catch { actionError = HaloErrorCopy.message(for: error, during: .changeRoomPhoto) }
     }
 
     /// Asks for one more page of members (administrators and moderators stay first).
@@ -392,7 +384,7 @@ public final class RoomDetailsViewModel: Identifiable {
             requestedMembers += Self.memberPage
             content = .loaded(details, members: more)
             actionError = nil
-        } catch { actionError = Self.text(error) }
+        } catch { actionError = HaloErrorCopy.message(for: error, during: .changeRoom) }
     }
 
     public func setNotificationMode(_ mode: RoomNotificationChoice) async {
@@ -401,7 +393,7 @@ public final class RoomDetailsViewModel: Identifiable {
             try await port.setNotificationMode(mode, in: room)
             content = .loaded(details.with(notificationMode: mode), members: members)
             actionError = nil
-        } catch { actionError = Self.text(error) }
+        } catch { actionError = HaloErrorCopy.message(for: error, during: .changeRoom) }
     }
 
     /// The number of joined members: the SDK's count, or the members actually loaded when the SDK's summary count is missing
@@ -438,7 +430,7 @@ public final class RoomDetailsViewModel: Identifiable {
             content = .loaded(details.with(name: name, topic: topic.isEmpty ? nil : topic), members: members)
             actionError = nil
             return true
-        } catch { actionError = Self.text(error); return false }
+        } catch { actionError = HaloErrorCopy.message(for: error, during: .changeRoom); return false }
     }
 
     /// Invites one person by Matrix ID (FR-5); the text must be a complete ID.
@@ -451,7 +443,7 @@ public final class RoomDetailsViewModel: Identifiable {
             try await port.invite([user], to: room)
             actionError = nil
             return true
-        } catch { actionError = Self.text(error); return false }
+        } catch { actionError = HaloErrorCopy.message(for: error, during: .changeRoom); return false }
     }
 
     public func leave() async {
@@ -459,7 +451,7 @@ public final class RoomDetailsViewModel: Identifiable {
             try await port.leave(room)
             hasLeft = true
             actionError = nil
-        } catch { actionError = Self.text(error) }
+        } catch { actionError = HaloErrorCopy.message(for: error, during: .changeRoom) }
     }
 
     /// Leaves the room and forgets it on the homeserver so it never lingers (M20-8).
@@ -469,14 +461,6 @@ public final class RoomDetailsViewModel: Identifiable {
             try? await port.forget(room)  // best-effort: some servers auto-forget on leave
             hasLeft = true
             actionError = nil
-        } catch { actionError = Self.text(error) }
-    }
-
-    private static func text(_ error: HaloError) -> String {
-        switch error {
-        case .network: String(localized: "You appear to be offline. Try again.", bundle: .module)
-        case .forbidden: String(localized: "You don't have permission to do that.", bundle: .module)
-        default: String(localized: "That didn't work. Try again.", bundle: .module)
-        }
+        } catch { actionError = HaloErrorCopy.message(for: error, during: .changeRoom) }
     }
 }

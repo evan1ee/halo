@@ -108,9 +108,7 @@ public final class TimelineMediaModel {
                 return
             } catch {
                 guard !Task.isCancelled, self.openingRow == rowID else { return }
-                self.openFileError = (error as? HaloError) == .network(retryable: true)
-                    ? String(localized: "Can't reach the server. The file wasn't opened.", bundle: .module)
-                    : String(localized: "The file couldn't be opened.", bundle: .module)
+                self.openFileError = HaloErrorCopy.message(for: error as? HaloError ?? .internal(code: "FILE_OPEN"), during: .openFile)
             }
         }
         openFileTask = task
@@ -177,9 +175,7 @@ public final class TimelineMediaModel {
                 return
             } catch {
                 guard !Task.isCancelled, self.openingVideoRow == rowID else { return }
-                self.openFileError = (error as? HaloError) == .network(retryable: true)
-                    ? String(localized: "Can't reach the server. The video wasn't opened.", bundle: .module)
-                    : String(localized: "The video couldn't be opened.", bundle: .module)
+                self.openFileError = HaloErrorCopy.message(for: error as? HaloError ?? .internal(code: "VIDEO_OPEN"), during: .openVideo)
             }
         }
         openVideoTask = task

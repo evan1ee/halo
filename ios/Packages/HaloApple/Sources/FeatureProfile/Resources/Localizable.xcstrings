@@ -1,16 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Action failed" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Action failed"
-          }
-        }
-      }
-    },
     "Change photo" : {
       "localizations" : {
         "en" : {
@@ -241,6 +231,16 @@
         }
       }
     },
+    "That didn't work" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That didn't work"
+          }
+        }
+      }
+    },
     "That didn't work. Try again." : {
       "localizations" : {
         "en" : {
@@ -261,32 +261,12 @@
         }
       }
     },
-    "This profile couldn't be found." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This profile couldn't be found."
-          }
-        }
-      }
-    },
     "Unignore" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unignore"
-          }
-        }
-      }
-    },
-    "You appear to be offline. Try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You appear to be offline. Try again."
           }
         }
       }

@@ -20,7 +20,7 @@ extension AppRoot {
 
     /// Global media gallery opened from the preset non-Matrix room entry in the room list (D34, D83).
     func makeGlobalMediaGallery() -> GlobalMediaGalleryViewModel {
-        GlobalMediaGalleryViewModel(rooms: roomCoordinator, roomPort: roomPort, media: media)
+        GlobalMediaGalleryViewModel(rooms: roomCoordinator, roomPort: roomPort, media: media, log: log.with(category: .ui))
     }
 
     /// The profile sheet of a room member (USER_PROFILES); `nil` when the member's ID is not valid.
@@ -159,7 +159,8 @@ extension AppRoot {
                 isAcknowledged: { UserDefaults.standard.bool(forKey: "halo.stickers.encryptionNoticeSeen") },
                 acknowledge: { UserDefaults.standard.set(true, forKey: "halo.stickers.encryptionNoticeSeen") }
             ),
-            send: { sticker throws(HaloError) in try await timeline.sendSticker(sticker) }
+            send: { sticker throws(HaloError) in try await timeline.sendSticker(sticker) },
+            log: log.with(category: .stickers)
         )
     }
 }

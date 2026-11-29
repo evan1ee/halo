@@ -80,29 +80,4 @@ public enum RoomModerationPolicy {
         case .user: return nil
         }
     }
-
-    /// Honest, user-facing explanation when a moderation request is refused or fails (AC-ROOM-4).
-    public static func errorMessage(for error: HaloError, action: Action) -> String {
-        switch error {
-        case .forbidden:
-            switch action {
-            case .remove: coreString("You don't have permission to remove this person from the room.")
-            case .ban: coreString("You don't have permission to ban this person from the room.")
-            case .unban: coreString("You don't have permission to unban this person.")
-            }
-        case .network:
-            coreString("You appear to be offline. Try again.")
-        case .notFound:
-            switch action {
-            case .unban: coreString("That person isn't banned from this room.")
-            case .remove, .ban: coreString("That person isn't in this room any more.")
-            }
-        default:
-            switch action {
-            case .remove: coreString("Couldn't remove this person. Try again.")
-            case .ban: coreString("Couldn't ban this person. Try again.")
-            case .unban: coreString("Couldn't unban this person. Try again.")
-            }
-        }
-    }
 }

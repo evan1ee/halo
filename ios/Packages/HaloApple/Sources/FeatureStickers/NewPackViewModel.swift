@@ -73,20 +73,10 @@ public final class NewPackViewModel: Identifiable {
             phase = .done
             await onCreated()
         } catch {
-            phase = .failed(Self.message(for: error))
+            phase = .failed(HaloErrorCopy.message(for: error, during: .createPack))
         }
     }
 
     /// Back to editing after a failure; the photos and names are kept.
     public func dismissError() { if case .failed = phase { phase = .editing } }
-
-    static func message(for error: HaloError) -> String {
-        switch error {
-        case .invalidInput("NOT_AN_IMAGE"): String(localized: "One of the files isn't a picture.", bundle: .module)
-        case .invalidInput("IMAGE_TOO_LARGE"): String(localized: "One of the pictures is too large (5 MB at most after shrinking).", bundle: .module)
-        case .network(retryable: true): String(localized: "Can't reach the server. Nothing was created; try again.", bundle: .module)
-        case .forbidden: String(localized: "The server doesn't allow creating rooms.", bundle: .module)
-        default: String(localized: "The pack couldn't be created.", bundle: .module)
-        }
-    }
 }

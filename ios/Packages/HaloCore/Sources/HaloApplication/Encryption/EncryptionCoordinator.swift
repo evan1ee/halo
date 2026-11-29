@@ -24,19 +24,27 @@ public actor EncryptionCoordinator {
     }
 
     public private(set) var snapshot = Snapshot(status: .unknown, recovery: .idle, verificationPhase: .idle) {
-        didSet { if snapshot != oldValue { broadcaster.publish(snapshot) } }
+        didSet {
+            guard snapshot != oldValue else { return }
+            if snapshot.recovery != oldValue.recovery, case .failed(let error) = snapshot.recovery {
+                log?.warning("recovery failed", error: error)
+            }
+            broadcaster.publish(snapshot)
+        }
     }
 
     private let port: any EncryptionPort
     private let session: SessionCoordinator
+    private let log: HaloLog?
     private var broadcaster = SnapshotBroadcaster<Snapshot>()
     private var sessionTask: Task<Void, Never>?
     private var portTask: Task<Void, Never>?
     private var phaseTask: Task<Void, Never>?
 
-    public init(port: any EncryptionPort, session: SessionCoordinator) {
+    public init(port: any EncryptionPort, session: SessionCoordinator, log: HaloLog? = nil) {
         self.port = port
         self.session = session
+        self.log = log
     }
 
     deinit {
@@ -82,7 +90,7 @@ public actor EncryptionCoordinator {
         guard snapshot.recovery != .working else { throw .invalidInput("RECOVERY_BUSY") }
         snapshot.recovery = .working
         defer { if snapshot.recovery == .working { snapshot.recovery = .idle } }
-        return try await port.enableRecovery()
+        return try await logged("setting up recovery failed") { () async throws(HaloError) in try await port.enableRecovery() }
     }
 
     /// Replaces an existing key backup with a new recovery key. Only after the user confirmed the loss of the old backup.
@@ -90,13 +98,13 @@ public actor EncryptionCoordinator {
         guard snapshot.recovery != .working else { throw .invalidInput("RECOVERY_BUSY") }
         snapshot.recovery = .working
         defer { if snapshot.recovery == .working { snapshot.recovery = .idle } }
-        return try await port.resetRecovery()
+        return try await logged("replacing recovery failed") { () async throws(HaloError) in try await port.resetRecovery() }
     }
 
     /// What a reset of the end-to-end identity needs from the person (FR-8). Nothing is changed yet.
     public func prepareIdentityReset() async throws(HaloError) -> IdentityResetRequirement {
         guard snapshot.recovery != .working else { throw .invalidInput("RECOVERY_BUSY") }
-        return try await port.prepareIdentityReset()
+        return try await logged("preparing an identity reset failed") { () async throws(HaloError) in try await port.prepareIdentityReset() }
     }
 
     /// Resets the identity and returns the new recovery key, to be shown once and not kept (FR-8, AC-SEC-3).
@@ -104,7 +112,7 @@ public actor EncryptionCoordinator {
         guard snapshot.recovery != .working else { throw .invalidInput("RECOVERY_BUSY") }
         snapshot.recovery = .working
         defer { if snapshot.recovery == .working { snapshot.recovery = .idle } }
-        return try await port.resetIdentity(password: password)
+        return try await logged("resetting the identity failed") { () async throws(HaloError) in try await port.resetIdentity(password: password) }
     }
 
     public func cancelIdentityReset() async { await port.cancelIdentityReset() }
@@ -114,7 +122,7 @@ public actor EncryptionCoordinator {
         do {
             try await port.requestDeviceVerification()
         } catch {
-            snapshot.verificationPhase = .failed(error.code)
+            verificationFailed(error)
         }
     }
 
@@ -123,7 +131,7 @@ public actor EncryptionCoordinator {
         do {
             try await port.acceptVerificationRequest()
         } catch {
-            snapshot.verificationPhase = .failed(error.code)
+            verificationFailed(error)
         }
     }
 
@@ -132,7 +140,7 @@ public actor EncryptionCoordinator {
         do {
             try await port.approveVerification()
         } catch {
-            snapshot.verificationPhase = .failed(error.code)
+            verificationFailed(error)
         }
     }
 
@@ -141,7 +149,7 @@ public actor EncryptionCoordinator {
         do {
             try await port.declineVerification()
         } catch {
-            snapshot.verificationPhase = .failed(error.code)
+            verificationFailed(error)
         }
     }
 
@@ -152,6 +160,18 @@ public actor EncryptionCoordinator {
     }
 
     // MARK: Private
+
+    private func verificationFailed(_ error: HaloError) {
+        log?.warning("device verification failed", error: error)
+        snapshot.verificationPhase = .failed(error.code)
+    }
+
+    private func logged<Value: Sendable>(_ event: StaticString, _ work: () async throws(HaloError) -> Value) async throws(HaloError) -> Value {
+        do { return try await work() } catch {
+            log?.warning(event, error: error)
+            throw error
+        }
+    }
 
     private func sessionReady(_ ready: Bool) {
         portTask?.cancel()

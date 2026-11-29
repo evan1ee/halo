@@ -78,7 +78,7 @@ public struct UserProfileView: View {
             }
             if let error = model.actionError {
                 Section {
-                    ErrorState(layout: .inline, title: String(localized: "Action failed", bundle: .module), message: error)
+                    ErrorState(layout: .inline, title: String(localized: "That didn't work", bundle: .module), message: error)
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                 }

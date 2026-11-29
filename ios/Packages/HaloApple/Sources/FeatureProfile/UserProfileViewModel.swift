@@ -59,7 +59,7 @@ public final class UserProfileViewModel: Identifiable {
         do throws(HaloError) {
             content = .loaded(try await profiles.profile(of: userID), isIgnored: ignored)
         } catch {
-            if let fallbackName { content = .loaded(UserProfile(userID: userID, displayName: fallbackName), isIgnored: ignored) } else { content = .failed(Self.text(error)) }
+            if let fallbackName { content = .loaded(UserProfile(userID: userID, displayName: fallbackName), isIgnored: ignored) } else { content = .failed(HaloErrorCopy.message(for: error, during: .viewProfile)) }
         }
     }
 
@@ -72,7 +72,7 @@ public final class UserProfileViewModel: Identifiable {
             content = .loaded(profile, isIgnored: !ignored)
             actionError = nil
             await onIgnoreChanged?()
-        } catch { actionError = Self.text(error) }
+        } catch { actionError = HaloErrorCopy.message(for: error, during: .viewProfile) }
     }
 
     public func message() async {
@@ -83,14 +83,6 @@ public final class UserProfileViewModel: Identifiable {
             let room = try await chats.startDirectChat(with: userID)
             actionError = nil
             onOpenRoom(room)
-        } catch { actionError = Self.text(error) }
-    }
-
-    private static func text(_ error: HaloError) -> String {
-        switch error {
-        case .network: String(localized: "You appear to be offline. Try again.", bundle: .module)
-        case .notFound: String(localized: "This profile couldn't be found.", bundle: .module)
-        default: String(localized: "That didn't work. Try again.", bundle: .module)
-        }
+        } catch { actionError = HaloErrorCopy.message(for: error, during: .viewProfile) }
     }
 }

@@ -61,7 +61,7 @@ extension TimelineViewModel {
                 canLoadEarlier: !snapshot.reachedStart,
                 paginationError: snapshot.paginationError.map { _ in String(localized: "Couldn't load earlier messages.", bundle: .module) })
         case .failed(let error):
-            content = .failed(error == .notFound ? String(localized: "This room isn't available.", bundle: .module) : String(localized: "The timeline couldn't be loaded.", bundle: .module))
+            content = .failed(HaloErrorCopy.message(for: error, during: .openTimeline))
         }
         noteIfShowable()
     }

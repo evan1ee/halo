@@ -287,6 +287,36 @@
         }
       }
     },
+    "A key backup from another session already exists on your account. A new recovery key replaces it: messages that are only in the old backup can't be restored afterwards." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A key backup from another session already exists on your account. A new recovery key replaces it: messages that are only in the old backup can't be restored afterwards."
+          }
+        }
+      }
+    },
+    "A pack can hold at most %lld stickers." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pack can hold at most %lld stickers."
+          }
+        }
+      }
+    },
+    "A poll needs a question and at least two answers." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A poll needs a question and at least two answers."
+          }
+        }
+      }
+    },
     "Activity" : {
       "localizations" : {
         "en" : {
@@ -327,12 +357,232 @@
         }
       }
     },
+    "Can't reach the server, so Halo couldn't join that room. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server, so Halo couldn't join that room. Try again."
+          }
+        }
+      }
+    },
+    "Can't reach the server, so Halo couldn't start that chat. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server, so Halo couldn't start that chat. Try again."
+          }
+        }
+      }
+    },
+    "Can't reach the server." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server."
+          }
+        }
+      }
+    },
+    "Can't reach the server. Check your connection and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "Can't reach the server. Nothing was changed; try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. Nothing was changed; try again."
+          }
+        }
+      }
+    },
+    "Can't reach the server. Nothing was created; try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. Nothing was created; try again."
+          }
+        }
+      }
+    },
+    "Can't reach the server. Nothing was forwarded." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. Nothing was forwarded."
+          }
+        }
+      }
+    },
+    "Can't reach the server. Pin change wasn't saved." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. Pin change wasn't saved."
+          }
+        }
+      }
+    },
+    "Can't reach the server. The GIF wasn't sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. The GIF wasn't sent."
+          }
+        }
+      }
+    },
+    "Can't reach the server. The file wasn't opened." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. The file wasn't opened."
+          }
+        }
+      }
+    },
+    "Can't reach the server. The file wasn't sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. The file wasn't sent."
+          }
+        }
+      }
+    },
+    "Can't reach the server. The location wasn't sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. The location wasn't sent."
+          }
+        }
+      }
+    },
+    "Can't reach the server. The picture wasn't sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. The picture wasn't sent."
+          }
+        }
+      }
+    },
+    "Can't reach the server. The poll wasn't ended." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. The poll wasn't ended."
+          }
+        }
+      }
+    },
+    "Can't reach the server. The poll wasn't sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. The poll wasn't sent."
+          }
+        }
+      }
+    },
+    "Can't reach the server. The sticker wasn't sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. The sticker wasn't sent."
+          }
+        }
+      }
+    },
+    "Can't reach the server. The video wasn't opened." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. The video wasn't opened."
+          }
+        }
+      }
+    },
+    "Can't reach the server. The video wasn't sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. The video wasn't sent."
+          }
+        }
+      }
+    },
+    "Can't reach the server. Your article was kept." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. Your article was kept."
+          }
+        }
+      }
+    },
+    "Can't reach the server. Your message was kept." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. Your message was kept."
+          }
+        }
+      }
+    },
+    "Can't reach the server. Your vote wasn't sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. Your vote wasn't sent."
+          }
+        }
+      }
+    },
     "Cancelled." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancelled."
+          }
+        }
+      }
+    },
+    "Check the address and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the address and try again."
           }
         }
       }
@@ -347,6 +597,26 @@
         }
       }
     },
+    "Couldn't accept this invitation. Check your connection and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't accept this invitation. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "Couldn't accept this invitation. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't accept this invitation. Try again."
+          }
+        }
+      }
+    },
     "Couldn't ban this person. Try again." : {
       "localizations" : {
         "en" : {
@@ -357,12 +627,172 @@
         }
       }
     },
-    "Couldn't reach your homeserver. Check your connection and try again." : {
+    "Couldn't cancel your request. Check your connection and try again." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn't reach your homeserver. Check your connection and try again."
+            "value" : "Couldn't cancel your request. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "Couldn't cancel your request. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't cancel your request. Try again."
+          }
+        }
+      }
+    },
+    "Couldn't decline this invitation. Check your connection and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't decline this invitation. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "Couldn't decline this invitation. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't decline this invitation. Try again."
+          }
+        }
+      }
+    },
+    "Couldn't end this poll." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't end this poll."
+          }
+        }
+      }
+    },
+    "Couldn't forget this room. Check your connection and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't forget this room. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "Couldn't forget this room. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't forget this room. Try again."
+          }
+        }
+      }
+    },
+    "Couldn't join this room. Check your connection and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't join this room. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "Couldn't join this room. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't join this room. Try again."
+          }
+        }
+      }
+    },
+    "Couldn't leave this room. Check your connection and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't leave this room. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "Couldn't leave this room. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't leave this room. Try again."
+          }
+        }
+      }
+    },
+    "Couldn't load audio." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load audio."
+          }
+        }
+      }
+    },
+    "Couldn't load this room. Check your connection and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load this room. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "Couldn't load this room. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load this room. Try again."
+          }
+        }
+      }
+    },
+    "Couldn't pin this message." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't pin this message."
+          }
+        }
+      }
+    },
+    "Couldn't rejoin this room. Check your connection and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't rejoin this room. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "Couldn't rejoin this room. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't rejoin this room. Try again."
           }
         }
       }
@@ -377,12 +807,52 @@
         }
       }
     },
+    "Couldn't send a join request. Check your connection and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't send a join request. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "Couldn't send a join request. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't send a join request. Try again."
+          }
+        }
+      }
+    },
+    "Couldn't send your vote." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't send your vote."
+          }
+        }
+      }
+    },
     "Couldn't unban this person. Try again." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't unban this person. Try again."
+          }
+        }
+      }
+    },
+    "Couldn't unpin this message." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't unpin this message."
           }
         }
       }
@@ -423,6 +893,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Done: %@"
+          }
+        }
+      }
+    },
+    "Enter a pack name." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a pack name."
+          }
+        }
+      }
+    },
+    "Enter your account password." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter your account password."
           }
         }
       }
@@ -487,12 +977,52 @@
         }
       }
     },
+    "Halo can share text, links, photos and files." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halo can share text, links, photos and files."
+          }
+        }
+      }
+    },
+    "Halo couldn't join that room." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halo couldn't join that room."
+          }
+        }
+      }
+    },
+    "Halo couldn't start that chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halo couldn't start that chat."
+          }
+        }
+      }
+    },
     "Halo couldn't update its local storage. Reinstall or sign in again." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Halo couldn't update its local storage. Reinstall or sign in again."
+          }
+        }
+      }
+    },
+    "Halo's saved data on this phone can't be opened." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halo's saved data on this phone can't be opened."
           }
         }
       }
@@ -647,6 +1177,16 @@
         }
       }
     },
+    "No Matrix homeserver found at that address." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Matrix homeserver found at that address."
+          }
+        }
+      }
+    },
     "No unread messages." : {
       "localizations" : {
         "en" : {
@@ -673,6 +1213,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Offline · Searching messages on this device"
+          }
+        }
+      }
+    },
+    "One of the files isn't a picture." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One of the files isn't a picture."
+          }
+        }
+      }
+    },
+    "One of the pictures is too large (5 MB at most after shrinking)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One of the pictures is too large (5 MB at most after shrinking)."
           }
         }
       }
@@ -757,6 +1317,16 @@
         }
       }
     },
+    "Search couldn't complete." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search couldn't complete."
+          }
+        }
+      }
+    },
     "Search index unavailable while your device is locked." : {
       "localizations" : {
         "en" : {
@@ -767,12 +1337,32 @@
         }
       }
     },
+    "Search isn't ready yet. Try again in a moment." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search isn't ready yet. Try again in a moment."
+          }
+        }
+      }
+    },
     "Searched back to %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Searched back to %@"
+          }
+        }
+      }
+    },
+    "Secure storage isn't available yet. Unlock the device and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secure storage isn't available yet. Unlock the device and try again."
           }
         }
       }
@@ -793,16 +1383,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Smileys & People"
-          }
-        }
-      }
-    },
-    "Something went wrong. Try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Something went wrong. Try again."
           }
         }
       }
@@ -867,12 +1447,92 @@
         }
       }
     },
+    "That didn't work. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That didn't work. Try again."
+          }
+        }
+      }
+    },
+    "That file can't be sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That file can't be sent."
+          }
+        }
+      }
+    },
+    "That file is empty." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That file is empty."
+          }
+        }
+      }
+    },
+    "That file is too large to send." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That file is too large to send."
+          }
+        }
+      }
+    },
+    "That file isn't a picture." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That file isn't a picture."
+          }
+        }
+      }
+    },
+    "That is too large to send. The limit is 50 MB." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That is too large to send. The limit is 50 MB."
+          }
+        }
+      }
+    },
     "That item could not be found." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "That item could not be found."
+          }
+        }
+      }
+    },
+    "That media couldn't be found." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That media couldn't be found."
+          }
+        }
+      }
+    },
+    "That password doesn't match, or the approval wasn't completed. Nothing was changed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That password doesn't match, or the approval wasn't completed. Nothing was changed."
           }
         }
       }
@@ -897,6 +1557,66 @@
         }
       }
     },
+    "That person wasn't found." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That person wasn't found."
+          }
+        }
+      }
+    },
+    "That photo couldn't be used. Try another one." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That photo couldn't be used. Try another one."
+          }
+        }
+      }
+    },
+    "That picture couldn't be read." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That picture couldn't be read."
+          }
+        }
+      }
+    },
+    "That picture is too large to send." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That picture is too large to send."
+          }
+        }
+      }
+    },
+    "That recovery key doesn't match. Check it and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That recovery key doesn't match. Check it and try again."
+          }
+        }
+      }
+    },
+    "That room wasn't found." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That room wasn't found."
+          }
+        }
+      }
+    },
     "That username or password didn't work. Check them and try again." : {
       "localizations" : {
         "en" : {
@@ -907,12 +1627,262 @@
         }
       }
     },
-    "The homeserver couldn't complete this request. Try again later." : {
+    "That video couldn't be prepared." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The homeserver couldn't complete this request. Try again later."
+            "value" : "That video couldn't be prepared."
+          }
+        }
+      }
+    },
+    "That video is empty." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That video is empty."
+          }
+        }
+      }
+    },
+    "That video is too large to send." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That video is too large to send."
+          }
+        }
+      }
+    },
+    "The GIF couldn't be sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The GIF couldn't be sent."
+          }
+        }
+      }
+    },
+    "The article couldn't be sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The article couldn't be sent."
+          }
+        }
+      }
+    },
+    "The edit history isn't available." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The edit history isn't available."
+          }
+        }
+      }
+    },
+    "The file couldn't be opened." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file couldn't be opened."
+          }
+        }
+      }
+    },
+    "The file couldn't be sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file couldn't be sent."
+          }
+        }
+      }
+    },
+    "The identity couldn't be reset. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The identity couldn't be reset. Try again."
+          }
+        }
+      }
+    },
+    "The location couldn't be sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The location couldn't be sent."
+          }
+        }
+      }
+    },
+    "The message couldn't be forwarded." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The message couldn't be forwarded."
+          }
+        }
+      }
+    },
+    "The message couldn't be sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The message couldn't be sent."
+          }
+        }
+      }
+    },
+    "The messages couldn't be loaded." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The messages couldn't be loaded."
+          }
+        }
+      }
+    },
+    "The pack couldn't be created." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pack couldn't be created."
+          }
+        }
+      }
+    },
+    "The pack couldn't be deleted." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pack couldn't be deleted."
+          }
+        }
+      }
+    },
+    "The pack couldn't be renamed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pack couldn't be renamed."
+          }
+        }
+      }
+    },
+    "The picture couldn't be sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The picture couldn't be sent."
+          }
+        }
+      }
+    },
+    "The poll couldn't be sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The poll couldn't be sent."
+          }
+        }
+      }
+    },
+    "The recovery key couldn't be created. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The recovery key couldn't be created. Try again."
+          }
+        }
+      }
+    },
+    "The server couldn't complete this. Try again later." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server couldn't complete this. Try again later."
+          }
+        }
+      }
+    },
+    "The server doesn't allow creating sticker packs." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server doesn't allow creating sticker packs."
+          }
+        }
+      }
+    },
+    "The sticker couldn't be deleted." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sticker couldn't be deleted."
+          }
+        }
+      }
+    },
+    "The sticker couldn't be sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sticker couldn't be sent."
+          }
+        }
+      }
+    },
+    "The stickers couldn't be added." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The stickers couldn't be added."
+          }
+        }
+      }
+    },
+    "The video couldn't be opened." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The video couldn't be opened."
+          }
+        }
+      }
+    },
+    "The video couldn't be sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The video couldn't be sent."
           }
         }
       }
@@ -927,12 +1897,72 @@
         }
       }
     },
+    "This audio file is too large to play here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This audio file is too large to play here."
+          }
+        }
+      }
+    },
+    "This device couldn't be verified. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device couldn't be verified. Try again."
+          }
+        }
+      }
+    },
     "This message couldn't be decrypted yet. Verify this device to unlock older keys." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "This message couldn't be decrypted yet. Verify this device to unlock older keys."
+          }
+        }
+      }
+    },
+    "This profile couldn't be found." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This profile couldn't be found."
+          }
+        }
+      }
+    },
+    "This room isn't available." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This room isn't available."
+          }
+        }
+      }
+    },
+    "This server doesn't offer a sign-in method Halo supports." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This server doesn't offer a sign-in method Halo supports."
+          }
+        }
+      }
+    },
+    "This server doesn't support the sync Halo needs." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This server doesn't support the sync Halo needs."
           }
         }
       }
@@ -953,6 +1983,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Turn on \"Chats in Siri and Spotlight\" in Halo's settings to see chat names here."
+          }
+        }
+      }
+    },
+    "Two answers are the same." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two answers are the same."
           }
         }
       }
@@ -1027,12 +2067,62 @@
         }
       }
     },
-    "You appear to be offline. Try again." : {
+    "You can only change your own messages." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You appear to be offline. Try again."
+            "value" : "You can only change your own messages."
+          }
+        }
+      }
+    },
+    "You can't do that on this server." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can't do that on this server."
+          }
+        }
+      }
+    },
+    "You can't join that room. The room may be invite-only." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can't join that room. The room may be invite-only."
+          }
+        }
+      }
+    },
+    "You can't start that chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can't start that chat."
+          }
+        }
+      }
+    },
+    "You don't have permission to accept this invitation. It may have been withdrawn." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't have permission to accept this invitation. It may have been withdrawn."
+          }
+        }
+      }
+    },
+    "You don't have permission to ask to join this room." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't have permission to ask to join this room."
           }
         }
       }
@@ -1047,12 +2137,92 @@
         }
       }
     },
+    "You don't have permission to cancel your request." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't have permission to cancel your request."
+          }
+        }
+      }
+    },
+    "You don't have permission to change this room's photo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't have permission to change this room's photo."
+          }
+        }
+      }
+    },
+    "You don't have permission to decline this invitation." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't have permission to decline this invitation."
+          }
+        }
+      }
+    },
     "You don't have permission to do that." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "You don't have permission to do that."
+          }
+        }
+      }
+    },
+    "You don't have permission to edit this pack." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't have permission to edit this pack."
+          }
+        }
+      }
+    },
+    "You don't have permission to forget this room." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't have permission to forget this room."
+          }
+        }
+      }
+    },
+    "You don't have permission to join this room. It may be invite-only, or you may be banned." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't have permission to join this room. It may be invite-only, or you may be banned."
+          }
+        }
+      }
+    },
+    "You don't have permission to leave this room." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't have permission to leave this room."
+          }
+        }
+      }
+    },
+    "You don't have permission to rejoin this room. It may be invite-only, or you may be banned." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't have permission to rejoin this room. It may be invite-only, or you may be banned."
           }
         }
       }
@@ -1067,12 +2237,32 @@
         }
       }
     },
+    "You don't have permission to see this room. It may be invite-only, or you may be banned." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't have permission to see this room. It may be invite-only, or you may be banned."
+          }
+        }
+      }
+    },
     "You don't have permission to unban this person." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "You don't have permission to unban this person."
+          }
+        }
+      }
+    },
+    "You don't have permission to view media in these rooms." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't have permission to view media in these rooms."
           }
         }
       }
@@ -1113,6 +2303,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You: "
+          }
+        }
+      }
+    },
+    "Your session ended. Sign in again to continue." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your session ended. Sign in again to continue."
           }
         }
       }

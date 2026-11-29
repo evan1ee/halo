@@ -265,7 +265,7 @@ public final class RoomSearchViewModel {
         guard snapshot.query.room == room else { return }
 
         isLoading = snapshot.isLoading
-        errorMessage = snapshot.error.map { Self.errorCopy(for: $0) }
+        errorMessage = snapshot.error.map { HaloErrorCopy.message(for: $0, during: .searchMessages) }
         if snapshot.error != nil {
             isLoadingMore = false
             navigator.cancelPendingLoadMore()
@@ -307,15 +307,6 @@ public final class RoomSearchViewModel {
             if !Task.isCancelled {
                 self.isJumping = false
             }
-        }
-    }
-
-    private static func errorCopy(for error: HaloError) -> String {
-        switch error {
-        case .storage(.unavailable):
-            String(localized: "Search isn't ready yet. Try again in a moment.", bundle: .module)
-        default:
-            String(localized: "Search couldn't complete.", bundle: .module)
         }
     }
 }

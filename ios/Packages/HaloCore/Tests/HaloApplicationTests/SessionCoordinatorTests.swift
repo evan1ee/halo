@@ -55,6 +55,19 @@ struct SessionCoordinatorTests {
         #expect(keychain.stored(.session) == nil)
     }
 
+    @Test("a failure the sign-in screen shows is logged with its code, which the screen leaves out (DESIGN_SYSTEM §12)")
+    func failuresAreLogged() async {
+        let (port, keychain) = makeSessionFixture()
+        let sink = RingLogSink()
+        let coordinator = SessionCoordinator(
+            port: port, keychain: keychain, log: HaloLog(category: .session, sink: sink, minimum: .debug, salt: 1))
+        await coordinator.start()
+        await coordinator.discover(server: "halo.localhost")
+        await coordinator.loginPassword(username: "alice", password: "wrong")
+        let code = HaloError.unauthorized(soft: false).code
+        #expect(sink.snapshot().filter { $0.contains(code) }.count == 1)
+    }
+
     @Test("R-17 (D81): servers without native sliding sync are accepted because Halo uses classic sync (D74)")
     func classicSyncServerAccepted() async {
         let (port, keychain) = makeSessionFixture()
@@ -90,6 +103,17 @@ struct SessionCoordinatorTests {
         port.delayLoginDetails(by: .zero)
         await coordinator.discover(server: "halo.localhost")
         if case .choosingMethod = await coordinator.state {} else { Issue.record("expected the method screen") }
+    }
+
+    @Test("a homeserver lookup that ignores cancellation, as the SDK's does, still ends at the timeout")
+    func discoveryTimesOutWhenTheCallCannotBeCancelled() async {
+        let (port, keychain) = makeSessionFixture()
+        let coordinator = SessionCoordinator(port: port, keychain: keychain, discoveryTimeout: .milliseconds(100))
+        await coordinator.start()
+        port.delayLoginDetails(by: .seconds(5), ignoringCancellation: true)
+        let took = await ContinuousClock().measure { await coordinator.discover(server: "halo.localhost") }
+        #expect(await coordinator.state == .signedOut(failure: .network(retryable: true)))
+        #expect(took < .seconds(2))
     }
 
     @Test("a second login while authenticating is ignored")

@@ -87,7 +87,7 @@ struct KlipyPanelModelTests {
         let catalog = KlipyCatalog(port: port)
         let model = KlipyPanelModel(kind: .gifs, catalog: catalog, debounce: .zero) { _ throws(HaloError) in throw .network(retryable: true) }
         #expect(await !model.tap(FakeKlipy.item("x")))
-        #expect(model.sendError == "Can't reach the server. It wasn't sent.")
+        #expect(model.sendError == "Can't reach the server. The GIF wasn't sent.")
         let recents = await catalog.currentShelf().recents
         let shares = await port.shares
         #expect(recents.isEmpty && shares.isEmpty)

@@ -111,3 +111,18 @@ built 2026-11-29: `HaloVisualRegressionTests` renders 8 component and screen sce
 **Localisation**
 
 built 2026-11-29, removes GA-24, closes TD-20: a String Catalog in every module that shows text (16 package modules), the app, widget and Share extensions, App Shortcuts and the permission texts (about 1,500 strings, English plural forms). HaloCore looks strings up with `coreString` / `coreCount` (D129). `scripts/check_localisation.py` (15 unit tests) runs in `prepush.sh` and `boundaries.yml`; `scripts/sync-strings.py` rebuilds the catalogs. Places that branched on English text use typed state (recovery-key buttons, placeholder-row icons, media, emoji and theme titles, Matrix-link errors). Found on the way: iOS ignores a catalog whose only written values are plural forms ("1 unread messages"), and the theme names were made from code names. `testPseudoLanguageShowsNoHardcodedOrClippedText` walks sign-in, or the chat list and Settings, with doubled strings. The project turns on `SWIFT_EMIT_LOC_STRINGS` (checked by `check_localisation.py`): without it an Xcode build marked the app and extension entries stale and emptied `AppShortcuts.xcstrings`
+
+## M21-7
+**Copy**
+
+built 2026-11-29, closes TD-22: every sentence chosen from a `HaloError` moved to `HaloErrorCopy` (HaloDomain) — the maps in the
+profile, room-details, new-chat, room-lifecycle, sign-in, recovery, sticker, media, search, timeline, share and Matrix-link code
+and `RoomModerationPolicy.errorMessage`. One voice for offline ("Can't reach the server…"), no "you appear to be offline", no
+sentence built from a verb fragment in the moved code, no error code on screen (recovery, sign-in, sticker, media gallery and
+verification alerts showed one); `SessionCoordinator`, `EncryptionCoordinator`, the sticker panel and the media gallery log the
+code. A rejected session outside sign-in no longer says the password was wrong. Two "action" alert titles now read "That didn't
+work". `check_localisation.py` keeps it that way. Found on the way: `SessionCoordinator.start()` could take a finished restore
+for a timeout (the cancelled timer answered first), which was the long-known `SessionCoordinatorTests` flake (2 of 20 runs on
+the old code, 0 of 100 after the fix). And homeserver discovery waited for the SDK's call past its 20 s limit (about a minute on
+an unreachable address in the simulator): a task group waits for a child that ignores cancellation. It now answers at the limit.
+

@@ -253,16 +253,6 @@
         }
       }
     },
-    "Couldn't %@. Try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't %@. Try again."
-          }
-        }
-      }
-    },
     "Couldn't create encrypted export." : {
       "localizations" : {
         "en" : {
@@ -1013,46 +1003,6 @@
         }
       }
     },
-    "Sign in again to %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign in again to %@."
-          }
-        }
-      }
-    },
-    "That didn't work. Try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That didn't work. Try again."
-          }
-        }
-      }
-    },
-    "That photo couldn't be used. Try another one." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That photo couldn't be used. Try another one."
-          }
-        }
-      }
-    },
-    "That room wasn't found." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That room wasn't found."
-          }
-        }
-      }
-    },
     "The archive is encrypted on-device with AES-256-GCM (PBKDF2-HMAC-SHA256). Keep this passphrase safe — it is never stored." : {
       "localizations" : {
         "en" : {
@@ -1203,72 +1153,12 @@
         }
       }
     },
-    "You appear to be offline, so Halo couldn't %@. Try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You appear to be offline, so Halo couldn't %@. Try again."
-          }
-        }
-      }
-    },
-    "You appear to be offline. Try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You appear to be offline. Try again."
-          }
-        }
-      }
-    },
     "You are the only administrator. Nobody will be able to manage the room after you leave." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "You are the only administrator. Nobody will be able to manage the room after you leave."
-          }
-        }
-      }
-    },
-    "You don't have permission to %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You don't have permission to %@."
-          }
-        }
-      }
-    },
-    "You don't have permission to %@. The room may be invite-only or you may be banned." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You don't have permission to %@. The room may be invite-only or you may be banned."
-          }
-        }
-      }
-    },
-    "You don't have permission to change this room's photo." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You don't have permission to change this room's photo."
-          }
-        }
-      }
-    },
-    "You don't have permission to do that." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You don't have permission to do that."
           }
         }
       }
@@ -1339,96 +1229,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your request to join has been sent. You'll be added once a room admin accepts."
-          }
-        }
-      }
-    },
-    "accept this invitation" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "accept this invitation"
-          }
-        }
-      }
-    },
-    "cancel this request" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "cancel this request"
-          }
-        }
-      }
-    },
-    "cancel your request" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "cancel your request"
-          }
-        }
-      }
-    },
-    "decline this invitation" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "decline this invitation"
-          }
-        }
-      }
-    },
-    "forget this room" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "forget this room"
-          }
-        }
-      }
-    },
-    "join this room" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "join this room"
-          }
-        }
-      }
-    },
-    "load this room" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "load this room"
-          }
-        }
-      }
-    },
-    "rejoin this room" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "rejoin this room"
-          }
-        }
-      }
-    },
-    "send a join request" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "send a join request"
           }
         }
       }

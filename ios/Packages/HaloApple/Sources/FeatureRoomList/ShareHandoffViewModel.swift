@@ -50,7 +50,7 @@ public final class ShareHandoffViewModel {
             current = nil
             onSent(room)
         } catch {
-            errorMessage = Self.message(for: error)
+            errorMessage = HaloErrorCopy.message(for: error, during: .shareToHalo)
         }
     }
 
@@ -66,10 +66,5 @@ public final class ShareHandoffViewModel {
     public func sheetClosed() {
         current = nil
         errorMessage = nil
-    }
-
-    static func message(for error: HaloError) -> String {
-        if error == .invalidInput("SHARE_TOO_LARGE") { return String(localized: "That file is too large to send.", bundle: .module) }
-        return HaloErrorCopy.message(for: error)
     }
 }

@@ -49,7 +49,7 @@ struct ShareHandoffViewModelTests {
         await model.refresh()
         await model.send(to: room)
         #expect(model.current != nil)
-        #expect(model.errorMessage == "That file is too large to send.")
+        #expect(model.errorMessage == "That is too large to send. The limit is 50 MB.")
         await model.send(to: try! RoomID("!missing:x.org"))
         #expect(model.errorMessage == HaloErrorCopy.message(for: .notFound))
     }

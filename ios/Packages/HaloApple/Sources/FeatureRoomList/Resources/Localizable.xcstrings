@@ -113,16 +113,6 @@
         }
       }
     },
-    "Couldn't complete action" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't complete action"
-          }
-        }
-      }
-    },
     "Couldn't load rooms" : {
       "localizations" : {
         "en" : {
@@ -633,22 +623,22 @@
         }
       }
     },
+    "That didn't work" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That didn't work"
+          }
+        }
+      }
+    },
     "That didn't work. Try again." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "That didn't work. Try again."
-          }
-        }
-      }
-    },
-    "That file is too large to send." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That file is too large to send."
           }
         }
       }
@@ -719,26 +709,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yesterday"
-          }
-        }
-      }
-    },
-    "You appear to be offline. Try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You appear to be offline. Try again."
-          }
-        }
-      }
-    },
-    "You can't do that on this server." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can't do that on this server."
           }
         }
       }

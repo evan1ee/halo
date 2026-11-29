@@ -277,6 +277,6 @@ struct GlobalMediaGalleryViewModelTests {
         await roomPort.set(.failure(HaloError.network(retryable: true)), for: roomOK)
         await model.load()
         #expect(model.items.isEmpty)
-        #expect(model.error == "No internet connection.")
+        #expect(model.error == "Can't reach the server. Check your connection and try again.")
     }
 }

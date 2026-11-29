@@ -51,16 +51,6 @@
         }
       }
     },
-    "Couldn't load media gallery (%@)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't load media gallery (%@)."
-          }
-        }
-      }
-    },
     "Couldn't refresh media" : {
       "localizations" : {
         "en" : {
@@ -131,32 +121,12 @@
         }
       }
     },
-    "Media could not be found." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Media could not be found."
-          }
-        }
-      }
-    },
     "No files or audio yet" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No files or audio yet"
-          }
-        }
-      }
-    },
-    "No internet connection." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No internet connection."
           }
         }
       }
@@ -237,16 +207,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Videos"
-          }
-        }
-      }
-    },
-    "You don't have permission to view media in these rooms." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You don't have permission to view media in these rooms."
           }
         }
       }

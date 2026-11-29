@@ -90,7 +90,7 @@ public struct NewChatView: View {
                 }
                 if let error = model.errorText {
                     Section {
-                        ErrorState(layout: .inline, title: String(localized: "Couldn't complete action", bundle: .module), message: error)
+                        ErrorState(layout: .inline, title: String(localized: "That didn't work", bundle: .module), message: error)
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
                     }

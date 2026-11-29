@@ -20,12 +20,12 @@ struct StickerPanelViewModelTests {
     }
 
     private func make(
-        send: @escaping @MainActor (Sticker) async throws(HaloError) -> Void = { _ in }
+        send: @escaping @MainActor (Sticker) async throws(HaloError) -> Void = { _ in }, log: HaloLog? = nil
     ) -> (StickerPanelViewModel, FakeStickerPrefs) {
         let pack = StickerPack(ref: ref, displayName: "Cats", avatarURL: nil, usage: [.sticker], attribution: nil, stickers: ["cat_wave", "dog"].map { sticker($0) }, source: .userEnabled)
         let prefs = FakeStickerPrefs()
         let library = StickerLibrary(packs: FakeStickerPacks(StickerPackLoad(packs: [pack])), prefs: prefs)
-        return (StickerPanelViewModel(library: library, room: room, send: send), prefs)
+        return (StickerPanelViewModel(library: library, room: room, send: send, log: log), prefs)
     }
 
     private func settle(_ condition: () -> Bool) async {
@@ -83,6 +83,20 @@ struct StickerPanelViewModelTests {
         #expect(model.sendError == nil)
         await model.stop()
         #expect(prefs.saves.isEmpty && model.snapshot.recents.isEmpty)
+    }
+
+    @Test("an unexpected send failure shows no code; the log keeps it (DESIGN_SYSTEM §12)")
+    func failureCodeGoesToTheLog() async {
+        let sink = RingLogSink()
+        let (model, _) = make(
+            send: { (_: Sticker) async throws(HaloError) in throw HaloError.internal(code: "SDK_GENERIC") },
+            log: HaloLog(category: .ui, sink: sink, minimum: .debug, salt: 1))
+        await model.start()
+        await settle { !model.snapshot.packs.isEmpty }
+        await model.tap(sticker("dog"))
+        #expect(model.sendError == "The sticker couldn't be sent.")
+        #expect(sink.snapshot().contains { $0.contains("INTERNAL_SDK_GENERIC") })
+        await model.stop()
     }
 
     @Test("search shows matches and hides the sections; favourites toggle")

@@ -203,26 +203,6 @@
         }
       }
     },
-    "Search couldn't complete." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search couldn't complete."
-          }
-        }
-      }
-    },
-    "Search isn't ready yet. Try again in a moment." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search isn't ready yet. Try again in a moment."
-          }
-        }
-      }
-    },
     "Search unavailable" : {
       "localizations" : {
         "en" : {
