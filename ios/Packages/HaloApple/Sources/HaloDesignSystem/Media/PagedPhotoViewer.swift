@@ -152,8 +152,8 @@ public struct PagedPhotoViewer: View {
             }
             .navigationTitle(
                 items.count > 1
-                    ? "\(currentIndex + 1) of \(items.count)"
-                    : (currentItem?.title ?? "Media")
+                    ? String(localized: "\(currentIndex + 1) of \(items.count)", bundle: .module)
+                    : (currentItem?.title ?? String(localized: "Media", bundle: .module))
             )
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -169,7 +169,7 @@ public struct PagedPhotoViewer: View {
                     } label: {
                         Image(systemName: "xmark")
                     }
-                    .accessibilityLabel("Close")
+                    .accessibilityLabel(String(localized: "Close", bundle: .module))
                     .accessibilityIdentifier("photo-viewer-done")
                 }
                 ToolbarItemGroup(placement: .primaryAction) {
@@ -180,13 +180,13 @@ public struct PagedPhotoViewer: View {
                         } label: {
                             Image(systemName: "arrow.uturn.right.circle")
                         }
-                        .accessibilityLabel("Jump to message")
+                        .accessibilityLabel(String(localized: "Jump to message", bundle: .module))
                     }
                     if let shareURL = exportedURL ?? currentFileURL {
                         ShareLink(item: shareURL) {
                             Image(systemName: "square.and.arrow.up")
                         }
-                        .accessibilityLabel("Share media")
+                        .accessibilityLabel(String(localized: "Share media", bundle: .module))
                     } else if let currentItem {
                         Button {
                             let target = currentItem
@@ -211,20 +211,20 @@ public struct PagedPhotoViewer: View {
                             }
                         }
                         .disabled(isExporting)
-                        .accessibilityLabel("Export media")
+                        .accessibilityLabel(String(localized: "Export media", bundle: .module))
                     }
                     #if canImport(UIKit)
                     if currentItem?.isImage == true, currentFileURL != nil {
                         Menu {
-                            Button("Save to Photos", systemImage: "square.and.arrow.down") {
+                            Button(String(localized: "Save to Photos", bundle: .module), systemImage: "square.and.arrow.down") {
                                 Task { await saveCurrentToPhotos() }
                             }
-                            Button("Copy Photo", systemImage: "doc.on.doc") {
+                            Button(String(localized: "Copy Photo", bundle: .module), systemImage: "doc.on.doc") {
                                 Task { await copyCurrentPhoto() }
                             }
                             if let onSaveAsSticker, let url = currentFileURL, let item = currentItem {
                                 Divider()
-                                Button("Save as Sticker", systemImage: "face.smiling") {
+                                Button(String(localized: "Save as Sticker", bundle: .module), systemImage: "face.smiling") {
                                     if let data = try? Data(contentsOf: url) {
                                         onSaveAsSticker(data, item.caption ?? item.title)
                                     }
@@ -233,7 +233,7 @@ public struct PagedPhotoViewer: View {
                         } label: {
                             Image(systemName: "ellipsis.circle")
                         }
-                        .accessibilityLabel("More actions")
+                        .accessibilityLabel(String(localized: "More actions", bundle: .module))
                     }
                     #endif
                 }
@@ -273,7 +273,7 @@ public struct PagedPhotoViewer: View {
                                 .font(.body.weight(.medium))
                                 .frame(width: 36, height: 36)
                         }
-                        .accessibilityLabel("Reply")
+                        .accessibilityLabel(String(localized: "Reply", bundle: .module))
                     }
 
                     if let onReact {
@@ -281,7 +281,7 @@ public struct PagedPhotoViewer: View {
                             ForEach(Self.quickReactions, id: \.self) { emoji in
                                 Button(emoji) {
                                     onReact(currentItem, emoji)
-                                    showToast("Reacted \(emoji)")
+                                    showToast(String(localized: "Reacted \(emoji)", bundle: .module))
                                 }
                             }
                         } label: {
@@ -289,7 +289,7 @@ public struct PagedPhotoViewer: View {
                                 .font(.body.weight(.medium))
                                 .frame(width: 36, height: 36)
                         }
-                        .accessibilityLabel("React")
+                        .accessibilityLabel(String(localized: "React", bundle: .module))
                     }
 
                     #if canImport(UIKit)
@@ -301,7 +301,7 @@ public struct PagedPhotoViewer: View {
                                 .font(.body.weight(.medium))
                                 .frame(width: 36, height: 36)
                         }
-                        .accessibilityLabel("Save to Photos")
+                        .accessibilityLabel(String(localized: "Save to Photos", bundle: .module))
 
                         if let onSaveAsSticker {
                             Button {
@@ -313,7 +313,7 @@ public struct PagedPhotoViewer: View {
                                     .font(.body.weight(.medium))
                                     .frame(width: 36, height: 36)
                             }
-                            .accessibilityLabel("Save as Sticker")
+                            .accessibilityLabel(String(localized: "Save as Sticker", bundle: .module))
                         }
                     }
                     #endif
@@ -366,7 +366,7 @@ public struct PagedPhotoViewer: View {
         guard let url = currentFileURL,
               let image = await ImagePipeline.decode(fileURL: url, maxPixel: ImagePipeline.Size.viewer) else { return }
         UIPasteboard.general.image = image
-        showToast("Copied")
+        showToast(String(localized: "Copied", bundle: .module))
     }
 
     private func saveCurrentToPhotos() async {
@@ -374,7 +374,7 @@ public struct PagedPhotoViewer: View {
         #if canImport(Photos)
         let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         guard status == .authorized || status == .limited else {
-            showToast("Allow Photos access in Settings")
+            showToast(String(localized: "Allow Photos access in Settings", bundle: .module))
             return
         }
         do {
@@ -382,9 +382,9 @@ public struct PagedPhotoViewer: View {
                 let request = PHAssetCreationRequest.forAsset()
                 request.addResource(with: .photo, fileURL: url, options: nil)
             }
-            showToast("Saved to Photos")
+            showToast(String(localized: "Saved to Photos", bundle: .module))
         } catch {
-            showToast("Couldn't save photo")
+            showToast(String(localized: "Couldn't save photo", bundle: .module))
         }
         #endif
     }
@@ -451,7 +451,7 @@ private struct PagedPhotoPage: View {
                 } else if isLoading {
                     ProgressView()
                         .tint(HaloColor.mediaOverlayForeground)
-                        .accessibilityLabel("Loading photo")
+                        .accessibilityLabel(String(localized: "Loading photo", bundle: .module))
                 } else if loadFailed {
                     errorView
                 } else {
@@ -503,13 +503,13 @@ private struct PagedPhotoPage: View {
 
     private var errorView: some View {
         ContentUnavailableView {
-            Label("Couldn't load photo", systemImage: "exclamationmark.triangle")
+            Label(String(localized: "Couldn't load photo", bundle: .module), systemImage: "exclamationmark.triangle")
                 .foregroundStyle(HaloColor.mediaOverlayForeground)
         } description: {
-            Text("Check your connection and try again.")
+            Text("Check your connection and try again.", bundle: .module)
                 .foregroundStyle(HaloColor.mediaOverlayForeground.opacity(0.8))
         } actions: {
-            Button("Try again") {
+            Button(String(localized: "Try again", bundle: .module)) {
                 reloadToken += 1
             }
             .buttonStyle(.borderedProminent)

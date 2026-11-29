@@ -33,7 +33,7 @@ public final class MatrixDevicesPort: DevicesPort {
         var request = URLRequest(url: base.appending(path: "_matrix/client/v3/devices"))
         request.httpMethod = "GET"
         request.timeoutInterval = 20
-        request.setValue("Bearer \(sdkSession.accessToken)", forHTTPHeaderField: "Authorization")
+        request.setValue("Bearer \(sdkSession.accessToken)", forHTTPHeaderField: "Authorization")  // l10n:exempt: HTTP header
         let data: Data
         let status: Int
         do { (data, status) = try await transport(request) } catch { throw ErrorMapper.map(error) }
@@ -72,7 +72,7 @@ public final class MatrixDevicesPort: DevicesPort {
             request.httpMethod = "POST"
             request.timeoutInterval = 20
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.setValue("Bearer \(sdkSession.accessToken)", forHTTPHeaderField: "Authorization")
+            request.setValue("Bearer \(sdkSession.accessToken)", forHTTPHeaderField: "Authorization")  // l10n:exempt: HTTP header
             do { request.httpBody = try JSONSerialization.data(withJSONObject: body) } catch { throw .internal(code: "DEVICES_ENCODE") }
             do { return try await transport(request) } catch { throw ErrorMapper.map(error) }
         }

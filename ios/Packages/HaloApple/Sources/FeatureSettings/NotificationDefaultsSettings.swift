@@ -7,19 +7,19 @@ import SwiftUI
 public enum NotificationDefaultChoice: String, Sendable, CaseIterable, Identifiable {
     case allMessages, mentionsAndKeywords
     public var id: String { rawValue }
-    var title: String { self == .allMessages ? "All messages" : "Mentions and keywords" }
+    var title: String { self == .allMessages ? String(localized: "All messages", bundle: .module) : String(localized: "Mentions and keywords", bundle: .module) }
 }
 
 public enum NotificationDefaultTarget: Sendable, CaseIterable, Identifiable {
     case directChats, groupChats
     public var id: Self { self }
-    var title: String { self == .directChats ? "Direct chats" : "Group chats" }
+    var title: String { self == .directChats ? String(localized: "Direct chats", bundle: .module) : String(localized: "Group chats", bundle: .module) }
 }
 
 public enum NotificationMentionTarget: Sendable, CaseIterable, Identifiable {
     case user, room
     public var id: Self { self }
-    var title: String { self == .user ? "Mentions of my name" : "@room mentions" }
+    var title: String { self == .user ? String(localized: "Mentions of my name", bundle: .module) : String(localized: "@room mentions", bundle: .module) }
 }
 
 public struct NotificationDefaultsActions: Sendable {
@@ -73,7 +73,7 @@ public final class NotificationDefaultsModel {
         if await actions.saveMention(target, enabled) {
             mentions[target] = enabled
         } else {
-            error = "The setting couldn't be saved. Check your connection and try again."
+            error = String(localized: "The setting couldn't be saved. Check your connection and try again.", bundle: .module)
         }
     }
 
@@ -84,7 +84,7 @@ public final class NotificationDefaultsModel {
         if await actions.save(target, choice) {
             choices[target] = choice
         } else {
-            error = "The setting couldn't be saved. Check your connection and try again."
+            error = String(localized: "The setting couldn't be saved. Check your connection and try again.", bundle: .module)
         }
     }
 }
@@ -101,7 +101,7 @@ struct NotificationDefaultsSection: View {
                     get: { model.choices[target] },
                     set: { if let choice = $0 { Task { await model.set(target, to: choice) } } })
                 ) {
-                    if model.choices[target] == nil { Text(model.loaded ? "Custom" : "…").tag(NotificationDefaultChoice?.none) }
+                    if model.choices[target] == nil { Text(model.loaded ? String(localized: "Custom", bundle: .module) : "…").tag(NotificationDefaultChoice?.none) }
                     ForEach(NotificationDefaultChoice.allCases) { Text($0.title).tag(NotificationDefaultChoice?.some($0)) }
                 }
             }
@@ -112,9 +112,9 @@ struct NotificationDefaultsSection: View {
             }
             if let message = model.error { Text(message).font(HaloTypography.meta).foregroundStyle(HaloColor.danger) }
         } header: {
-            Text("Rooms and mentions")
+            Text("Rooms and mentions", bundle: .module)
         } footer: {
-            Text("The defaults apply to rooms where you haven't chosen a setting of your own. All of these are kept on your account, so your other apps follow them.")
+            Text("The defaults apply to rooms where you haven't chosen a setting of your own. All of these are kept on your account, so your other apps follow them.", bundle: .module)
         }
         .task { await model.load() }
     }

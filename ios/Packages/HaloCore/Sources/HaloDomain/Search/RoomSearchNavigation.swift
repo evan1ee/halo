@@ -154,7 +154,7 @@ public struct RoomSearchIndexNotice: Sendable, Equatable {
     ) -> RoomSearchIndexNotice? {
         if status.phase == .unavailable {
             return RoomSearchIndexNotice(
-                text: "Search index unavailable while your device is locked.",
+                text: coreString("Search index unavailable while your device is locked."),
                 isIndexing: false,
                 isOffline: false
             )
@@ -165,16 +165,16 @@ public struct RoomSearchIndexNotice: Sendable, Equatable {
 
         let base: String
         if let oldest = coverage?.oldest {
-            base = "Searched back to \(oldest.formatted(.dateTime.month(.wide).year().locale(locale)))"
+            base = coreString("Searched back to \(oldest.formatted(.dateTime.month(.wide).year().locale(locale)))")
         } else {
-            base = "Indexing earlier messages…"
+            base = coreString("Indexing earlier messages…")
         }
 
         switch status.phase {
         case .paused(.offline):
             let detail = coverage?.oldest != nil
-                ? "\(base) · Offline, searching messages on this device"
-                : "Offline · Searching messages on this device"
+                ? coreString("\(base) · Offline, searching messages on this device")
+                : coreString("Offline · Searching messages on this device")
             return RoomSearchIndexNotice(text: detail, isIndexing: false, isOffline: true)
         case .paused(let reason):
             if let pause = pauseLabel(reason) {
@@ -185,7 +185,7 @@ public struct RoomSearchIndexNotice: Sendable, Equatable {
         case .indexing:
             return RoomSearchIndexNotice(text: base, isIndexing: true, isOffline: false)
         case .stopped:
-            return RoomSearchIndexNotice(text: "Starting search index…", isIndexing: true, isOffline: false)
+            return RoomSearchIndexNotice(text: coreString("Starting search index…"), isIndexing: true, isOffline: false)
         case .done:
             // Global phase is done, yet this specific room has no complete coverage row yet (e.g. just opened or newly joined).
             guard coverage != nil else { return nil }
@@ -197,12 +197,12 @@ public struct RoomSearchIndexNotice: Sendable, Equatable {
 
     private static func pauseLabel(_ reason: SearchIndexPolicy.Pause) -> String? {
         switch reason {
-        case .user: "History indexing paused in Settings"
-        case .lowPower: "History indexing paused in Low Power Mode"
-        case .hot: "History indexing paused while iPhone is warm"
-        case .mobileData: "History indexing paused on mobile data"
-        case .offline: "Offline · Searching messages on this device"
-        case .storageFull: "History indexing paused: no space left"
+        case .user: coreString("History indexing paused in Settings")
+        case .lowPower: coreString("History indexing paused in Low Power Mode")
+        case .hot: coreString("History indexing paused while iPhone is warm")
+        case .mobileData: coreString("History indexing paused on mobile data")
+        case .offline: coreString("Offline · Searching messages on this device")
+        case .storageFull: coreString("History indexing paused: no space left")
         case .busy, .background: nil
         }
     }

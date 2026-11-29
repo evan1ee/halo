@@ -37,7 +37,7 @@ public struct ShareTargetPickerView: View {
         NavigationStack {
             List {
                 if let payload = model.current {
-                    Section("Sharing") {
+                    Section(String(localized: "Sharing", bundle: .module)) {
                         ForEach(payload.items) { item in
                             Label(item.summary, systemImage: Self.symbol(for: item.kind))
                                 .lineLimit(2)
@@ -47,26 +47,26 @@ public struct ShareTargetPickerView: View {
                 if let message = model.errorMessage {
                     Section { Text(message).foregroundStyle(HaloColor.danger).accessibilityIdentifier("shareError") }
                 }
-                Section("Send to") {
+                Section(String(localized: "Send to", bundle: .module)) {
                     ForEach(filtered) { target in
                         Button { Task { await model.send(to: target.id) } } label: { Text(target.name) }
                             .disabled(model.isSending)
                     }
                     if filtered.isEmpty {
-                        Text("No chats match.").foregroundStyle(.secondary)
+                        Text("No chats match.", bundle: .module).foregroundStyle(.secondary)
                     }
                 }
             }
-            .searchable(text: $query, prompt: "Search chats")
-            .navigationTitle("Send to…")
+            .searchable(text: $query, prompt: String(localized: "Search chats", bundle: .module))
+            .navigationTitle(String(localized: "Send to…", bundle: .module))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Discard", role: .destructive) { Task { await model.discard() } }
+                    Button(String(localized: "Discard", bundle: .module), role: .destructive) { Task { await model.discard() } }
                         .disabled(model.isSending)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    if model.isSending { HStack { Text("Sending…").font(.footnote); ProgressView() } } else { Button("Later") { if let onLater { onLater() } else { dismiss() } } }
+                    if model.isSending { HStack { Text("Sending…", bundle: .module).font(.footnote); ProgressView() } } else { Button(String(localized: "Later", bundle: .module)) { if let onLater { onLater() } else { dismiss() } } }
                 }
             }
             .interactiveDismissDisabled(model.isSending)

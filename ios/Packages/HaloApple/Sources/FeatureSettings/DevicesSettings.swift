@@ -66,10 +66,10 @@ public final class DevicesSettingsModel {
             error = nil
             await load()
         case .wrongPassword?:
-            error = "That password isn't right. Try again."
+            error = String(localized: "That password isn't right. Try again.", bundle: .module)
             pendingSignOut = ids
         case .failed?:
-            error = "The sessions couldn't be signed out. Check your connection and try again."
+            error = String(localized: "The sessions couldn't be signed out. Check your connection and try again.", bundle: .module)
         }
     }
 
@@ -79,7 +79,7 @@ public final class DevicesSettingsModel {
             self.rows = rows
             error = nil
         } else {
-            error = "The sessions couldn't be loaded. Check your connection and try again."
+            error = String(localized: "The sessions couldn't be loaded. Check your connection and try again.", bundle: .module)
         }
         canSignOut = await actions.canSignOut()
         loaded = true
@@ -87,9 +87,9 @@ public final class DevicesSettingsModel {
 
     /// "Active now" for the current device, otherwise when the homeserver last heard from the session.
     func detail(_ row: DevicesSettingsActions.Row, now: Date = .now) -> String {
-        if row.isCurrent { return "This device" }
-        guard let lastSeen = row.lastSeen else { return "Last active unknown" }
-        return "Last active " + lastSeen.formatted(.relative(presentation: .named, unitsStyle: .wide).locale(Locale(identifier: "en_US")))
+        if row.isCurrent { return String(localized: "This device", bundle: .module) }
+        guard let lastSeen = row.lastSeen else { return String(localized: "Last active unknown", bundle: .module) }
+        return String(localized: "Last active ", bundle: .module) + lastSeen.formatted(.relative(presentation: .named, unitsStyle: .wide).locale(Locale(identifier: "en_US")))
     }
 }
 
@@ -105,20 +105,20 @@ struct DevicesSettingsView: View {
                 LoadingState(.rows(count: 3))
                     .padding(.horizontal, HaloSpacing.l)
             } else if model.rows.isEmpty, let error = model.error {
-                ErrorState(title: "Couldn't load sessions", message: error) {
+                ErrorState(title: String(localized: "Couldn't load sessions", bundle: .module), message: error) {
                     Task { await model.load() }
                 }
             } else if model.rows.isEmpty {
                 EmptyState(
                     icon: "iphone",
-                    title: "No sessions",
-                    message: "Active sessions for your account appear here."
+                    title: String(localized: "No sessions", bundle: .module),
+                    message: String(localized: "Active sessions for your account appear here.", bundle: .module)
                 )
             } else {
                 List {
                     if let error = model.error {
                         Section {
-                            ErrorState(layout: .inline, title: "Couldn't update sessions", message: error) {
+                            ErrorState(layout: .inline, title: String(localized: "Couldn't update sessions", bundle: .module), message: error) {
                                 Task { await model.load() }
                             }
                             .listRowInsets(EdgeInsets())
@@ -133,36 +133,36 @@ struct DevicesSettingsView: View {
                             }
                             .swipeActions {
                                 if model.canSignOut, !row.isCurrent {
-                                    Button("Sign out", role: .destructive) { model.pendingSignOut = [row.id] }
+                                    Button(String(localized: "Sign out", bundle: .module), role: .destructive) { model.pendingSignOut = [row.id] }
                                 }
                             }
                         }
                     } footer: {
                         Text(model.canSignOut
-                             ? "Every place this account is signed in. Swipe a session to sign it out."
-                             : "Every place this account is signed in. To sign a session out, use your account page.")
+                             ? String(localized: "Every place this account is signed in. Swipe a session to sign it out.", bundle: .module)
+                             : String(localized: "Every place this account is signed in. To sign a session out, use your account page.", bundle: .module))
                     }
                     if model.canSignOut, !model.others.isEmpty {
                         Section {
-                            Button("Sign out all other sessions", role: .destructive) { model.pendingSignOut = model.others.map(\.id) }
+                            Button(String(localized: "Sign out all other sessions", bundle: .module), role: .destructive) { model.pendingSignOut = model.others.map(\.id) }
                         }
                     }
                 }
             }
         }
-        .alert("Sign out \(model.pendingSignOut?.count == 1 ? "this session" : "these sessions")?", isPresented: Binding(
+        .alert(String(localized: "Sign out \(model.pendingSignOut?.count == 1 ? String(localized: "this session", bundle: .module) : String(localized: "these sessions", bundle: .module))?", bundle: .module), isPresented: Binding(
             get: { model.pendingSignOut != nil }, set: { if !$0 { model.pendingSignOut = nil; password = "" } })) {
-            SecureField("Account password", text: $password)
-            Button("Sign out", role: .destructive) {
+            SecureField(String(localized: "Account password", bundle: .module), text: $password)
+            Button(String(localized: "Sign out", bundle: .module), role: .destructive) {
                 let typed = password, ids = model.pendingSignOut ?? []
                 password = ""
                 Task { await model.confirmSignOut(ids, password: typed) }
             }
-            Button("Cancel", role: .cancel) {}
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         } message: {
-            Text("They'll be signed out and their encrypted messages stay on this account. Enter your password to confirm.")
+            Text("They'll be signed out and their encrypted messages stay on this account. Enter your password to confirm.", bundle: .module)
         }
-        .navigationTitle("Sessions")
+        .navigationTitle(String(localized: "Sessions", bundle: .module))
         .refreshable { await model.load() }
         .task { await model.load() }
     }

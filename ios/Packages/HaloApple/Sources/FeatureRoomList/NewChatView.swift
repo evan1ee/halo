@@ -14,9 +14,9 @@ public struct NewChatView: View {
     public var body: some View {
         NavigationStack {
             List {
-                Section("Find a person") {
+                Section(String(localized: "Find a person", bundle: .module)) {
                     HStack(spacing: 8) {
-                        TextField("Name or @user:server", text: $model.query)
+                        TextField(String(localized: "Name or @user:server", bundle: .module), text: $model.query)
                             #if os(iOS)
                             .textInputAutocapitalization(.never)
                             #endif
@@ -26,13 +26,13 @@ public struct NewChatView: View {
                         if !model.query.isEmpty {
                             Button { model.query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
                                 .buttonStyle(.plain)
-                                .accessibilityLabel("Clear search")
+                                .accessibilityLabel(String(localized: "Clear search", bundle: .module))
                         }
                     }
                     if model.isSearching && model.candidates.isEmpty {
                         LoadingState(.rows(count: 3))
                     } else if model.foundNobody {
-                        Text("No one found. To reach someone the directory doesn't list, type their full ID, like @name:server.")
+                        Text("No one found. To reach someone the directory doesn't list, type their full ID, like @name:server.", bundle: .module)
                             .font(.footnote).foregroundStyle(.secondary)
                             .accessibilityIdentifier("newChatNoResults")
                     }
@@ -49,27 +49,27 @@ public struct NewChatView: View {
                             }
                             .foregroundStyle(.primary)
                             Spacer()
-                            Button(model.invited.contains { $0.id == user.id } ? "Added" : "Add to room") { model.toggleInvite(user) }
+                            Button(model.invited.contains { $0.id == user.id } ? String(localized: "Added", bundle: .module) : String(localized: "Add to room", bundle: .module)) { model.toggleInvite(user) }
                                 .font(.caption).buttonStyle(.bordered)
                         }
                     }
                 }
                 Section {
-                    TextField("Room name", text: $model.roomName).accessibilityIdentifier("newRoomName")
+                    TextField(String(localized: "Room name", bundle: .module), text: $model.roomName).accessibilityIdentifier("newRoomName")
                         .submitLabel(.done).onSubmit { if model.canCreateRoom { Task { await model.createRoom() } } }
-                    if !model.invited.isEmpty { Text("Inviting " + model.invited.map(\.title).joined(separator: ", ")).font(.footnote).foregroundStyle(.secondary) }
+                    if !model.invited.isEmpty { Text(String(localized: "Inviting ", bundle: .module) + model.invited.map(\.title).joined(separator: ", ")).font(.footnote).foregroundStyle(.secondary) }
                     Button { Task { await model.createRoom() } } label: {
                         // A list row drops the disabled look of a Label: grey it out explicitly until there's a name.
-                        Label("Create room", systemImage: "plus.circle.fill")
+                        Label(String(localized: "Create room", bundle: .module), systemImage: "plus.circle.fill")
                             .foregroundStyle(model.canCreateRoom ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
                     }.disabled(!model.canCreateRoom).accessibilityIdentifier("createRoom")
                 } header: {
-                    Text("Or create a private room")
+                    Text("Or create a private room", bundle: .module)
                 } footer: {
-                    Text("Name the room, then create it. To invite people, find them above and tap \"Add to room\". Messages are encrypted.")
+                    Text("Name the room, then create it. To invite people, find them above and tap \"Add to room\". Messages are encrypted.", bundle: .module)
                 }
                 Section {
-                    TextField("#room:server or !id:server", text: $model.roomAddress)
+                    TextField(String(localized: "#room:server or !id:server", bundle: .module), text: $model.roomAddress)
                         #if os(iOS)
                         .textInputAutocapitalization(.never)
                         #endif
@@ -78,26 +78,26 @@ public struct NewChatView: View {
                         .onSubmit { if model.canJoinRoom { Task { await model.joinRoom() } } }
                         .accessibilityIdentifier("joinRoomAddress")
                     Button { Task { await model.joinRoom() } } label: {
-                        Label("Join room", systemImage: "arrow.right.circle.fill")
+                        Label(String(localized: "Join room", bundle: .module), systemImage: "arrow.right.circle.fill")
                             .foregroundStyle(model.canJoinRoom ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
                     }
                     .disabled(!model.canJoinRoom)
                     .accessibilityIdentifier("joinRoomButton")
                 } header: {
-                    Text("Or join a room by address")
+                    Text("Or join a room by address", bundle: .module)
                 } footer: {
-                    Text("Enter a Matrix room alias (#room:server) or room ID (!id:server) to join directly.")
+                    Text("Enter a Matrix room alias (#room:server) or room ID (!id:server) to join directly.", bundle: .module)
                 }
                 if let error = model.errorText {
                     Section {
-                        ErrorState(layout: .inline, title: "Couldn't complete action", message: error)
+                        ErrorState(layout: .inline, title: String(localized: "Couldn't complete action", bundle: .module), message: error)
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
                     }
                 }
             }
-            .navigationTitle("New chat")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(model.isWorking) } }
+            .navigationTitle(String(localized: "New chat", bundle: .module))
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(String(localized: "Cancel", bundle: .module)) { dismiss() }.disabled(model.isWorking) } }
             .overlay { if model.isWorking { ProgressView() } }
             .onAppear { searchFocused = true }  // the sheet is opened to type a name: the keyboard is up at once
         }

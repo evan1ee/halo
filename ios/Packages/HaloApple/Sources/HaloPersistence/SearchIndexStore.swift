@@ -462,14 +462,14 @@ public final class SearchIndexStore: AccountSearchIndexPort {
             arguments.append(room.rawValue)
         }
         if kinds.count < SearchKind.allCases.count {
-            filterSQL += " AND e.kind IN (\(kinds.map { String($0.rawValue) }.sorted().joined(separator: ",")))"
+            filterSQL += " AND e.kind IN (\(kinds.map { String($0.rawValue) }.sorted().joined(separator: ",")))"  // l10n:exempt: SQL
         }
         if !excluding.isEmpty {
             filterSQL += " AND e.sender NOT IN (SELECT id FROM sender WHERE user_id IN (\(databaseQuestionMarks(count: excluding.count))))"
             for user in excluding { arguments.append(user.rawValue) }
         }
         if let cursor {
-            filterSQL += " AND (e.ts, e.id) < (?, ?)"
+            filterSQL += " AND (e.ts, e.id) < (?, ?)"  // l10n:exempt: SQL
             arguments.append(cursor.timestamp)
             arguments.append(cursor.row)
         }

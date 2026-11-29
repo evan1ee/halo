@@ -28,8 +28,8 @@ public struct RecoveryBanner: View {
                         tone: .warning,
                         icon: "lock.shield",
                         message: hasIncomingRequest
-                            ? "Verification request from another device"
-                            : "Verify this device to read older encrypted messages"
+                            ? String(localized: "Verification request from another device", bundle: .module)
+                            : String(localized: "Verify this device to read older encrypted messages", bundle: .module)
                     )
                 }
                 .buttonStyle(.plain)
@@ -67,32 +67,32 @@ public struct RecoveryView: View {
                     incomingRequestContent(request)
                 case .waitingForOtherDevice:
                     waitingContent(
-                        title: "Waiting for your other device…",
-                        subtitle: "Accept the verification prompt on your other signed-in session.")
+                        title: String(localized: "Waiting for your other device…", bundle: .module),
+                        subtitle: String(localized: "Accept the verification prompt on your other signed-in session.", bundle: .module))
                 case .startingSAS:
                     waitingContent(
-                        title: "Starting emoji comparison…",
-                        subtitle: "Generating matching security emojis with your other device.")
+                        title: String(localized: "Starting emoji comparison…", bundle: .module),
+                        subtitle: String(localized: "Generating matching security emojis with your other device.", bundle: .module))
                 case .comparingEmojis(let emojis):
                     comparingEmojisContent(emojis)
                 case .comparingDecimals(let decimals):
                     comparingDecimalsContent(decimals)
                 case .waitingForPartnerConfirmation:
                     waitingContent(
-                        title: "Waiting for the other device…",
-                        subtitle: "Confirm that the emojis match on your other device as well.")
+                        title: String(localized: "Waiting for the other device…", bundle: .module),
+                        subtitle: String(localized: "Confirm that the emojis match on your other device as well.", bundle: .module))
                 case .verified:
                     verifiedContent
                 case .cancelled(let reason):
                     statusNoticeContent(
-                        title: "Verification cancelled",
-                        detail: reason ?? "The verification request was cancelled.",
-                        buttonTitle: "Back")
+                        title: String(localized: "Verification cancelled", bundle: .module),
+                        detail: reason ?? String(localized: "The verification request was cancelled.", bundle: .module),
+                        buttonTitle: String(localized: "Back", bundle: .module))
                 case .failed(let code):
                     statusNoticeContent(
-                        title: "Verification couldn't complete",
-                        detail: "Try again with your other device or use your recovery key (\(code)).",
-                        buttonTitle: "Try again")
+                        title: String(localized: "Verification couldn't complete", bundle: .module),
+                        detail: String(localized: "Try again with your other device or use your recovery key (\(code)).", bundle: .module),
+                        buttonTitle: String(localized: "Try again", bundle: .module))
                 }
             }
             .padding(.horizontal, 24)
@@ -106,14 +106,14 @@ public struct RecoveryView: View {
 
     @ViewBuilder
     private var idleContent: some View {
-        Text("Verify this device").font(.title3.bold())
-        Text("Compare emojis with another signed-in device or enter your recovery key to unlock encrypted history.")
+        Text("Verify this device", bundle: .module).font(.title3.bold())
+        Text("Compare emojis with another signed-in device or enter your recovery key to unlock encrypted history.", bundle: .module)
             .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
 
         Button {
             Task { await model.requestDeviceVerification() }
         } label: {
-            Label("Verify with another device", systemImage: "iphone.gen3.radiowaves.left.and.right")
+            Label(String(localized: "Verify with another device", bundle: .module), systemImage: "iphone.gen3.radiowaves.left.and.right")
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)
@@ -122,7 +122,7 @@ public struct RecoveryView: View {
 
         Divider().padding(.vertical, 4)
 
-        SecureField("Recovery key", text: $model.key).textFieldStyle(.roundedBorder)
+        SecureField(String(localized: "Recovery key", bundle: .module), text: $model.key).textFieldStyle(.roundedBorder)
             .focused($keyFocused)
             .autocorrectionDisabled()
             #if os(iOS)
@@ -130,29 +130,29 @@ public struct RecoveryView: View {
             #endif
             .submitLabel(.go).onSubmit { if canSubmit { Task { await model.submit() } } }
         if let message = model.errorMessage {
-            ErrorState(layout: .inline, title: "Couldn't verify", message: message)
+            ErrorState(layout: .inline, title: String(localized: "Couldn't verify", bundle: .module), message: message)
         }
         if model.isWorking {
             ProgressView().frame(minHeight: 44)
         } else {
-            Button { Task { await model.submit() } } label: { Text("Verify with recovery key").frame(maxWidth: .infinity) }
+            Button { Task { await model.submit() } } label: { Text("Verify with recovery key", bundle: .module).frame(maxWidth: .infinity) }
                 .buttonStyle(.borderedProminent).controlSize(.large)
                 .disabled(!canSubmit)
                 .accessibilityIdentifier("verify-recovery-key")
-            Button("Not now") { dismiss() }
+            Button(String(localized: "Not now", bundle: .module)) { dismiss() }
         }
     }
 
     @ViewBuilder
     private func incomingRequestContent(_ request: VerificationRequest) -> some View {
-        Text("Verification request").font(.title3.bold())
-        Text("\(request.deviceDisplayName ?? request.deviceID) wants to verify with this device.")
+        Text("Verification request", bundle: .module).font(.title3.bold())
+        Text("\(request.deviceDisplayName ?? request.deviceID) wants to verify with this device.", bundle: .module)
             .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
         HStack(spacing: 12) {
             Button(role: .cancel) {
                 Task { await model.cancelVerification() }
             } label: {
-                Text("Decline").frame(maxWidth: .infinity)
+                Text("Decline", bundle: .module).frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
             .controlSize(.large)
@@ -160,7 +160,7 @@ public struct RecoveryView: View {
             Button {
                 Task { await model.acceptVerificationRequest() }
             } label: {
-                Text("Compare emojis").frame(maxWidth: .infinity)
+                Text("Compare emojis", bundle: .module).frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
@@ -174,7 +174,7 @@ public struct RecoveryView: View {
         Text(subtitle)
             .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
         ProgressView().padding(.vertical, 8)
-        Button("Cancel") {
+        Button(String(localized: "Cancel", bundle: .module)) {
             Task { await model.cancelVerification() }
         }
         .accessibilityIdentifier("cancel-verification")
@@ -182,8 +182,8 @@ public struct RecoveryView: View {
 
     @ViewBuilder
     private func comparingEmojisContent(_ emojis: [VerificationEmoji]) -> some View {
-        Text("Do these emojis match?").font(.title3.bold())
-        Text("Check that the same 7 emojis appear in the same order on your other device.")
+        Text("Do these emojis match?", bundle: .module).font(.title3.bold())
+        Text("Check that the same 7 emojis appear in the same order on your other device.", bundle: .module)
             .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
 
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 12)], spacing: 12) {
@@ -203,7 +203,7 @@ public struct RecoveryView: View {
             Button(role: .destructive) {
                 Task { await model.declineVerification() }
             } label: {
-                Text("They don't match").frame(maxWidth: .infinity)
+                Text("They don't match", bundle: .module).frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
             .controlSize(.large)
@@ -212,7 +212,7 @@ public struct RecoveryView: View {
             Button {
                 Task { await model.approveVerification() }
             } label: {
-                Text("They match").frame(maxWidth: .infinity)
+                Text("They match", bundle: .module).frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
@@ -222,8 +222,8 @@ public struct RecoveryView: View {
 
     @ViewBuilder
     private func comparingDecimalsContent(_ decimals: [UInt16]) -> some View {
-        Text("Do these numbers match?").font(.title3.bold())
-        Text("Check that the same numbers appear on your other device.")
+        Text("Do these numbers match?", bundle: .module).font(.title3.bold())
+        Text("Check that the same numbers appear on your other device.", bundle: .module)
             .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
         Text(decimals.map(String.init).joined(separator: "  "))
             .font(.title2.monospacedDigit().bold())
@@ -234,7 +234,7 @@ public struct RecoveryView: View {
             Button(role: .destructive) {
                 Task { await model.declineVerification() }
             } label: {
-                Text("They don't match").frame(maxWidth: .infinity)
+                Text("They don't match", bundle: .module).frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
             .controlSize(.large)
@@ -242,7 +242,7 @@ public struct RecoveryView: View {
             Button {
                 Task { await model.approveVerification() }
             } label: {
-                Text("They match").frame(maxWidth: .infinity)
+                Text("They match", bundle: .module).frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
@@ -251,13 +251,13 @@ public struct RecoveryView: View {
 
     @ViewBuilder
     private var verifiedContent: some View {
-        Text("Device verified").font(.title3.bold())
-        Text("Your encrypted message history is now unlocked.")
+        Text("Device verified", bundle: .module).font(.title3.bold())
+        Text("Your encrypted message history is now unlocked.", bundle: .module)
             .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
         Button {
             dismiss()
         } label: {
-            Text("Done").frame(maxWidth: .infinity)
+            Text("Done", bundle: .module).frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.large)

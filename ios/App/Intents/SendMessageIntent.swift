@@ -24,10 +24,10 @@ struct SendMessageIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            throw SiriSendError.message("The message is empty.")
+            throw SiriSendError.message(String(localized: "The message is empty."))
         }
         guard let room = try? RoomID(chat.id) else {
-            throw SiriSendError.message("That chat is no longer available.")
+            throw SiriSendError.message(String(localized: "That chat is no longer available."))
         }
         try await requestConfirmation(actionName: .send, dialog: IntentDialog("Send \"\(trimmed)\" to \(chat.name)?"))
         do {

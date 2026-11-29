@@ -5,6 +5,7 @@ import PackageDescription
 // Module boundaries are compiler-enforced via target dependencies (MODULE_BOUNDARIES.md §1–2).
 let package = Package(
     name: "HaloCore",
+    defaultLocalization: "en",
     platforms: [.iOS(.v26), .macOS(.v26)],
     products: [
         .library(name: "HaloFoundation", targets: ["HaloFoundation"]),
@@ -16,13 +17,13 @@ let package = Package(
         .target(name: "HaloFoundation"),
         .testTarget(name: "HaloFoundationTests", dependencies: ["HaloFoundation"]),
 
-        .target(name: "HaloDomain", dependencies: ["HaloFoundation"]),
+        .target(name: "HaloDomain", dependencies: ["HaloFoundation"], resources: [.process("Resources")]),
         .testTarget(name: "HaloDomainTests", dependencies: ["HaloDomain", "HaloFoundation"]),
 
         .target(name: "HaloTestSupport", dependencies: ["HaloDomain", "HaloFoundation"]),
         .testTarget(name: "HaloTestSupportTests", dependencies: ["HaloTestSupport", "HaloDomain", "HaloFoundation"]),
 
-        .target(name: "HaloApplication", dependencies: ["HaloDomain", "HaloFoundation"]),
+        .target(name: "HaloApplication", dependencies: ["HaloDomain", "HaloFoundation"], resources: [.process("Resources")]),
         .testTarget(
             name: "HaloApplicationTests",
             dependencies: ["HaloApplication", "HaloTestSupport", "HaloDomain", "HaloFoundation"]

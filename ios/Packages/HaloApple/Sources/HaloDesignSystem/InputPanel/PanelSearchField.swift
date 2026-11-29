@@ -24,7 +24,7 @@ public struct PanelSearchField: View {
             if !text.isEmpty {
                 Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(HaloColor.textSecondary) }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Clear search")
+                    .accessibilityLabel(String(localized: "Clear search", bundle: .module))
             }
         }
         .padding(.horizontal, HaloSpacing.m)

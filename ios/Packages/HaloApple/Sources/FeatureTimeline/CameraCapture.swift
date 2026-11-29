@@ -116,7 +116,7 @@ struct CameraEntryButton: View {
     let action: () -> Void
 
     private var title: String {
-        allowsVideo ? "Take photo or video" : "Take photo"
+        allowsVideo ? String(localized: "Take photo or video", bundle: .module) : String(localized: "Take photo", bundle: .module)
     }
 
     var body: some View {
@@ -153,7 +153,7 @@ struct CameraEntryButton: View {
         .buttonStyle(.plain)
         .disabled(isLoading)
         .accessibilityLabel(title)
-        .accessibilityHint("Opens the camera to capture media for this chat")
+        .accessibilityHint(String(localized: "Opens the camera to capture media for this chat", bundle: .module))
         .accessibilityIdentifier("camera-button")
     }
 }
@@ -174,20 +174,20 @@ struct CameraStatusSheet: View {
 
     private var heading: String {
         switch status {
-        case .denied: "Camera access is off"
-        case .unavailable: "Camera isn't available"
-        case .captureError: "Couldn't use camera"
+        case .denied: String(localized: "Camera access is off", bundle: .module)
+        case .unavailable: String(localized: "Camera isn't available", bundle: .module)
+        case .captureError: String(localized: "Couldn't use camera", bundle: .module)
         }
     }
 
     private var message: String {
         switch status {
         case .denied(canOpenSettings: true):
-            "To take photos and videos, allow Halo to use the camera in Settings."
+            String(localized: "To take photos and videos, allow Halo to use the camera in Settings.", bundle: .module)
         case .denied(canOpenSettings: false):
-            "Camera access is restricted on this device and can't be enabled here."
+            String(localized: "Camera access is restricted on this device and can't be enabled here.", bundle: .module)
         case .unavailable:
-            "This device doesn't have an available camera right now."
+            String(localized: "This device doesn't have an available camera right now.", bundle: .module)
         case .captureError(let detail):
             detail
         }
@@ -227,7 +227,7 @@ struct CameraStatusSheet: View {
                         onOpenSettings()
                         onDismiss()
                     } label: {
-                        Text("Open Settings")
+                        Text("Open Settings", bundle: .module)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -237,7 +237,7 @@ struct CameraStatusSheet: View {
                 Button(role: .cancel) {
                     onDismiss()
                 } label: {
-                    Text(showsSettingsButton ? "Not now" : "OK")
+                    Text(showsSettingsButton ? String(localized: "Not now", bundle: .module) : String(localized: "OK", bundle: .module))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -317,7 +317,7 @@ struct CameraPickerSheet: UIViewControllerRepresentable {
                     onCapture(.video(fileURL: destURL, filename: filename, mimeType: mime))
                 } catch {
                     try? FileManager.default.removeItem(at: dir)
-                    onError("Couldn't save the recorded video.")
+                    onError(String(localized: "Couldn't save the recorded video.", bundle: .module))
                 }
                 return
             }
@@ -329,7 +329,7 @@ struct CameraPickerSheet: UIViewControllerRepresentable {
                 return
             }
 
-            onError("Couldn't read the captured photo.")
+            onError(String(localized: "Couldn't read the captured photo.", bundle: .module))
         }
     }
 }

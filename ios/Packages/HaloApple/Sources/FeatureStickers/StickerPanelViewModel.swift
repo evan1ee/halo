@@ -133,8 +133,8 @@ public final class StickerPanelViewModel {
             return true
         } catch {
             sendError = error == .network(retryable: true)
-                ? "Can't reach the server. The sticker wasn't sent."
-                : "The sticker couldn't be sent (\(error.code))."
+                ? String(localized: "Can't reach the server. The sticker wasn't sent.", bundle: .module)
+                : String(localized: "The sticker couldn't be sent (\(error.code)).", bundle: .module)
             return false
         }
     }
@@ -207,11 +207,11 @@ public final class StickerPanelViewModel {
 
     /// Why the panel has nothing to show, or `nil` when it has something.
     public var emptyMessage: String? {
-        if isSearching { return results.isEmpty ? "No stickers match “\(query)”." : nil }
+        if isSearching { return results.isEmpty ? String(localized: "No stickers match “\(query)”.", bundle: .module) : nil }
         switch snapshot.phase {
-        case .unloaded, .loading: return snapshot.packs.isEmpty ? "Loading stickers…" : nil
-        case .failed: return "Stickers couldn't be loaded."
-        case .ready, .partial: return snapshot.packs.isEmpty ? "No sticker packs yet." : nil
+        case .unloaded, .loading: return snapshot.packs.isEmpty ? String(localized: "Loading stickers…", bundle: .module) : nil
+        case .failed: return String(localized: "Stickers couldn't be loaded.", bundle: .module)
+        case .ready, .partial: return snapshot.packs.isEmpty ? String(localized: "No sticker packs yet.", bundle: .module) : nil
         }
     }
 
@@ -219,7 +219,7 @@ public final class StickerPanelViewModel {
     public var unavailableNotice: String? {
         let count = snapshot.unavailablePacks.count
         guard count > 0, !isSearching else { return nil }
-        return count == 1 ? "1 pack you added is unavailable." : "\(count) packs you added are unavailable."
+        return String(localized: "\(count) packs you added are unavailable.", bundle: .module)
     }
 
     /// Removes the unavailable packs from the user's list (the notice's button).

@@ -7,7 +7,13 @@ public enum AppAppearance: String, CaseIterable, Sendable, Codable, Equatable, I
     case dark
 
     public var id: String { rawValue }
-    public var title: String { rawValue.capitalized }
+    public var title: String {
+        switch self {
+        case .system: coreString("System")
+        case .light: coreString("Light")
+        case .dark: coreString("Dark")
+        }
+    }
 }
 
 /// Device-level user preferences persisted outside Matrix sync state (TD-02, SETTINGS §7).

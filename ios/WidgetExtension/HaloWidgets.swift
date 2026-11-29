@@ -120,7 +120,7 @@ struct UnreadChatsProvider: TimelineProvider {
 
     func placeholder(in context: Context) -> UnreadChatsEntry {
         UnreadChatsEntry(date: Date(), snapshot: UnreadChatsSnapshot(
-            counts: ["!1:halo": 3, "!2:halo": 1], names: ["!1:halo": "Family", "!2:halo": "Project"], updatedAt: Date()))
+            counts: ["!1:halo": 3, "!2:halo": 1], names: ["!1:halo": "Family", "!2:halo": "Project"], updatedAt: Date()))  // l10n:exempt: preview sample data
     }
 
     func getSnapshot(in context: Context, completion: @escaping (UnreadChatsEntry) -> Void) {

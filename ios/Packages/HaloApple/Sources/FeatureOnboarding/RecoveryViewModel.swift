@@ -21,10 +21,11 @@ public final class RecoveryViewModel {
     /// Set when recovery succeeded, so the sheet can close.
     public private(set) var isVerified = false
     /// Plain-language state for Settings → Security.
-    public private(set) var deviceStatus = "Checking…"
-    public private(set) var recoveryStatus = "Checking…"
+    public private(set) var deviceStatus = String(localized: "Checking…", bundle: .module)
+    public private(set) var recoveryStatus = String(localized: "Checking…", bundle: .module)
+    public private(set) var recoveryState = RecoveryState.unknown
     /// Whether message keys are backed up on the server, for Settings → Security.
-    public private(set) var backupStatus = "Checking…"
+    public private(set) var backupStatus = String(localized: "Checking…", bundle: .module)
     /// Current interactive SAS (emoji / decimal) device verification phase (ENCRYPTION_AND_DEVICES FR-2).
     public private(set) var verificationPhase: SessionVerificationPhase = .idle
 
@@ -47,7 +48,7 @@ public final class RecoveryViewModel {
     }
 
     /// Settings → Security: "Set up recovery key" is offered only while the account has none.
-    public var canSetUpRecovery: Bool { recoveryStatus == "Not set up" }
+    public var canSetUpRecovery: Bool { recoveryState == .disabled }
 
     /// Creates the recovery key; `nil` (with `errorMessage` set) when it failed. The caller shows the key once and drops it.
     public func setUpRecovery() async -> Result<String, RecoverySetupFailure> {
@@ -56,10 +57,10 @@ public final class RecoveryViewModel {
         } catch {
             if error.code.hasSuffix("RECOVERY_BACKUP_EXISTS") {
                 return .failure(RecoverySetupFailure(
-                    text: "A key backup from another session already exists on your account. A new recovery key replaces it: messages that are only in the old backup can't be restored afterwards.",
+                    text: String(localized: "A key backup from another session already exists on your account. A new recovery key replaces it: messages that are only in the old backup can't be restored afterwards.", bundle: .module),
                     backupExists: true))
             }
-            return .failure(RecoverySetupFailure(text: "The recovery key couldn't be created (\(error.code)).", backupExists: false))
+            return .failure(RecoverySetupFailure(text: String(localized: "The recovery key couldn't be created (\(error.code)).", bundle: .module), backupExists: false))
         }
     }
 
@@ -71,7 +72,7 @@ public final class RecoveryViewModel {
             await coordinator.recover(recoveryKey: key)
             return .success(key)
         } catch {
-            return .failure(RecoverySetupFailure(text: "The recovery key couldn't be created (\(error.code)).", backupExists: false))
+            return .failure(RecoverySetupFailure(text: String(localized: "The recovery key couldn't be created (\(error.code)).", bundle: .module), backupExists: false))
         }
     }
 
@@ -93,10 +94,10 @@ public final class RecoveryViewModel {
 
     static func resetMessage(for error: HaloError) -> String {
         switch error {
-        case .invalidInput("PASSWORD"): "Enter your account password."
-        case .unauthorized: "That password doesn't match, or the approval wasn't completed. Nothing was changed."
-        case .network: "Can't reach the server. Nothing was changed; try again."
-        default: "The identity couldn't be reset (\(error.code)). Try again."
+        case .invalidInput("PASSWORD"): String(localized: "Enter your account password.", bundle: .module)
+        case .unauthorized: String(localized: "That password doesn't match, or the approval wasn't completed. Nothing was changed.", bundle: .module)
+        case .network: String(localized: "Can't reach the server. Nothing was changed; try again.", bundle: .module)
+        default: String(localized: "The identity couldn't be reset (\(error.code)). Try again.", bundle: .module)
         }
     }
 
@@ -136,21 +137,22 @@ public final class RecoveryViewModel {
         needsRecovery = snapshot.status.needsRecovery && !verified
         verificationPhase = snapshot.verificationPhase
         deviceStatus = switch snapshot.status.verification {
-        case .verified: "Verified"
-        case .unverified: verified ? "Verified" : "Not verified"
-        case .unknown: "Checking…"
+        case .verified: String(localized: "Verified", bundle: .module)
+        case .unverified: verified ? String(localized: "Verified", bundle: .module) : String(localized: "Not verified", bundle: .module)
+        case .unknown: String(localized: "Checking…", bundle: .module)
         }
         backupStatus = switch snapshot.status.backup {
-        case .on: "On"
-        case .off: "Off"
-        case .working: "Updating…"
-        case .unknown: "Checking…"
+        case .on: String(localized: "On", bundle: .module)
+        case .off: String(localized: "Off", bundle: .module)
+        case .working: String(localized: "Updating…", bundle: .module)
+        case .unknown: String(localized: "Checking…", bundle: .module)
         }
+        recoveryState = snapshot.status.recovery
         recoveryStatus = switch snapshot.status.recovery {
-        case .enabled: "On"
-        case .incomplete: "On, this device needs the key"
-        case .disabled: "Not set up"
-        case .unknown: "Checking…"
+        case .enabled: String(localized: "On", bundle: .module)
+        case .incomplete: String(localized: "On, this device needs the key", bundle: .module)
+        case .disabled: String(localized: "Not set up", bundle: .module)
+        case .unknown: String(localized: "Checking…", bundle: .module)
         }
         isVerified = verified
         switch snapshot.recovery {
@@ -168,9 +170,9 @@ public final class RecoveryViewModel {
 
     static func message(for error: HaloError) -> String {
         switch error {
-        case .invalidInput("RECOVERY_KEY"): "That recovery key doesn't match. Check it and try again."
-        case .network: "Can't reach the server. Check the connection and try again."
-        default: "The device couldn't be verified (\(error.code))."
+        case .invalidInput("RECOVERY_KEY"): String(localized: "That recovery key doesn't match. Check it and try again.", bundle: .module)
+        case .network: String(localized: "Can't reach the server. Check the connection and try again.", bundle: .module)
+        default: String(localized: "The device couldn't be verified (\(error.code)).", bundle: .module)
         }
     }
 }

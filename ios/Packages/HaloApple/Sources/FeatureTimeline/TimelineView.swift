@@ -119,7 +119,7 @@ public struct TimelineView: View {
                 // No skeleton/spinner on a fast cached open (D126): only a slow open (> 1 s) shows the timeline skeleton.
                 DelayedLoadingState()
             case .failed(let message):
-                ErrorState(title: "Couldn't open room", message: message) {
+                ErrorState(title: String(localized: "Couldn't open room", bundle: .module), message: message) {
                     Task { await model.retry() }
                 }
             case .live(let rows, let isPaginating, let canLoadEarlier, let paginationError):
@@ -131,13 +131,13 @@ public struct TimelineView: View {
                                 HStack {
                                     Spacer()
                                     ProgressView()
-                                        .accessibilityLabel("Loading earlier messages")
+                                        .accessibilityLabel(String(localized: "Loading earlier messages", bundle: .module))
                                     Spacer()
                                 }
                             } else if let paginationError {
                                 ErrorState(
                                     layout: .inline,
-                                    title: "Couldn't load earlier messages",
+                                    title: String(localized: "Couldn't load earlier messages", bundle: .module),
                                     message: paginationError
                                 ) {
                                     Task { await model.loadEarlier() }
@@ -145,7 +145,7 @@ public struct TimelineView: View {
                             } else {
                                 HStack {
                                     Spacer()
-                                    Button("Load earlier messages") { Task { await model.loadEarlier() } }
+                                    Button(String(localized: "Load earlier messages", bundle: .module)) { Task { await model.loadEarlier() } }
                                         .font(.footnote)
                                     Spacer()
                                 }
@@ -163,8 +163,8 @@ public struct TimelineView: View {
                     if !canLoadEarlier, !rows.contains(where: \.isConversation) {
                         EmptyState(
                             icon: "bubble.left.and.bubble.right",
-                            title: "No messages yet",
-                            message: "Messages you send here appear in this conversation."
+                            title: String(localized: "No messages yet", bundle: .module),
+                            message: String(localized: "Messages you send here appear in this conversation.", bundle: .module)
                         )
                         // EmptyState wraps ContentUnavailableView which fills what it's offered and can be squeezed; a list row must keep its own
                         // height or the description draws over the setup rows below (founder screenshot, two-line description).
@@ -391,7 +391,7 @@ public struct TimelineView: View {
                             bottomFollow.detach()
                             HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) { proxy.scrollTo(marker, anchor: .top) }
                         } label: {
-                            Label("Jump to unread", systemImage: "arrow.up")
+                            Label(String(localized: "Jump to unread", bundle: .module), systemImage: "arrow.up")
                                 .font(.footnote.bold()).padding(.horizontal, 12).padding(.vertical, 6)
                                 .background {
                                     if reduceTransparency || colorSchemeContrast == .increased {
@@ -452,7 +452,7 @@ public struct TimelineView: View {
                             }
                         } label: {
                             if model.isFocused {
-                                Label("Newest", systemImage: "arrow.down")
+                                Label(String(localized: "Newest", bundle: .module), systemImage: "arrow.down")
                                     .font(HaloTypography.meta.weight(.bold))
                                     .foregroundStyle(HaloColor.textPrimary)
                                     .padding(.horizontal, HaloSpacing.m)
@@ -460,7 +460,7 @@ public struct TimelineView: View {
                                     .contentShape(.capsule)
                                     .glassEffect(.regular.interactive(), in: .capsule)
                             } else if model.newSinceDetached > 0 {
-                                Label("\(model.newSinceDetached) new", systemImage: "arrow.down")
+                                Label(String(localized: "\(model.newSinceDetached) new", bundle: .module), systemImage: "arrow.down")
                                     .font(HaloTypography.meta.weight(.bold))
                                     .foregroundStyle(HaloColor.textPrimary)
                                     .padding(.horizontal, HaloSpacing.m)
@@ -480,7 +480,7 @@ public struct TimelineView: View {
                         .buttonStyle(.plain)
                         .padding(.trailing, HaloSpacing.s)
                         .padding(.bottom, HaloSpacing.m)
-                        .accessibilityLabel(model.isFocused ? "Back to the newest messages" : model.newSinceDetached > 0 ? "\(model.newSinceDetached) new messages, jump to bottom" : "Jump to bottom")
+                        .accessibilityLabel(model.isFocused ? String(localized: "Back to the newest messages", bundle: .module) : model.newSinceDetached > 0 ? String(localized: "\(model.newSinceDetached) new messages, jump to bottom", bundle: .module) : String(localized: "Jump to bottom", bundle: .module))
                         .accessibilityIdentifier("jump-to-bottom")
                     }
                 }
@@ -501,7 +501,7 @@ public struct TimelineView: View {
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(HaloColor.accent)
                             VStack(alignment: .leading, spacing: 0) {
-                                Text(pins.count == 1 ? "Pinned" : "Pinned \(index + 1)/\(pins.count)")
+                                Text(pins.count == 1 ? String(localized: "Pinned", bundle: .module) : String(localized: "Pinned \(index + 1)/\(pins.count)", bundle: .module))
                                     .font(.caption2.weight(.semibold))
                                     .foregroundStyle(HaloColor.textPrimary)
                                     .lineLimit(1)
@@ -535,7 +535,7 @@ public struct TimelineView: View {
                                 }
                             }
                     )
-                    .accessibilityLabel(pins.count == 1 ? "Pinned message: \(current.preview)" : "Pinned \(index + 1) of \(pins.count): \(current.preview)")
+                    .accessibilityLabel(pins.count == 1 ? String(localized: "Pinned message: \(current.preview)", bundle: .module) : String(localized: "Pinned \(index + 1) of \(pins.count): \(current.preview)", bundle: .module))
                     .accessibilityIdentifier("pinned-messages-banner")
                 }
             }
@@ -610,14 +610,14 @@ public struct TimelineView: View {
         .overlay(alignment: .top) {
             if model.isJumping {
                 ProgressView().padding(HaloSpacing.s).glassEffect(.regular, in: .circle).padding(.top, HaloSpacing.s)
-                    .accessibilityLabel("Looking for the message")
+                    .accessibilityLabel(String(localized: "Looking for the message", bundle: .module))
             }
         }
-        .alert("Message not found", isPresented: Binding(get: { model.jumpError != nil }, set: { if !$0 { model.dismissJumpError() } })) {
-            Button("OK", role: .cancel) {}
+        .alert(String(localized: "Message not found", bundle: .module), isPresented: Binding(get: { model.jumpError != nil }, set: { if !$0 { model.dismissJumpError() } })) {
+            Button(String(localized: "OK", bundle: .module), role: .cancel) {}
         } message: { Text(model.jumpError ?? "") }
-        .alert("Can't open file", isPresented: Binding(get: { model.openFileError != nil }, set: { if !$0 { model.dismissOpenFileError() } })) {
-            Button("OK", role: .cancel) {}
+        .alert(String(localized: "Can't open file", bundle: .module), isPresented: Binding(get: { model.openFileError != nil }, set: { if !$0 { model.dismissOpenFileError() } })) {
+            Button(String(localized: "OK", bundle: .module), role: .cancel) {}
         } message: { Text(model.openFileError ?? "") }
         .sheet(isPresented: $showingPinnedMessages) {
             PinnedMessagesSheet(model: model)
@@ -665,7 +665,7 @@ public struct TimelineView: View {
         let photos = all.isEmpty ? [initial] : all
         let byID = Dictionary(uniqueKeysWithValues: photos.map { ($0.id, $0) })
         let items = photos.map {
-            PagedMediaItem(id: $0.id, title: $0.sender ?? "Photo", caption: $0.caption, fallbackSymbol: "photo", isImage: true)
+            PagedMediaItem(id: $0.id, title: $0.sender ?? String(localized: "Photo", bundle: .module), caption: $0.caption, fallbackSymbol: "photo", isImage: true)
         }
         return PagedPhotoViewer(
             items: items,

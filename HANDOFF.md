@@ -1,24 +1,26 @@
 # Halo — Session Handoff
 
-Last updated: 2026-11-29 · Branch: `feat/m21-visual-regression` (PRs #1–#116 merged; M21-4 in its pull request)
+Last updated: 2026-11-29 · Branch: `feat/m21-localisation` (PRs #1–#117 merged; M21-6 in its pull request)
 
 State and next steps only; history is in `git log`, facts in `docs/`. Updated in the last commit of every push (AGENTS.md §18).
 
 ## 1. Current status
 - **Roadmap:** M0–M16 are built and merged. Re-planned 2026-11-25 to a production release (D121): M17 measure → M18 security and reliability → M19 performance → M20 messaging → M21 experience → M22 beta and launch, with gates G-SCALE, G-PERF, G-SHIP ([docs/ROADMAP.md](docs/ROADMAP.md)). The audit behind it found 26 gaps (ROADMAP §2); Halo isn't a release candidate yet.
-- **Milestones:** M0–M16 built, partly for M14–M15 (GA-24, GA-26). **M17 in progress:** M17-1, 2, 3, 6, 8 done; M17-4, M17-5 and M17-7 done except what needs a device or the founder (§5). **M18:** all non-founder/non-device R/C tasks merged (#92–#100); M18-6/M18-12 need the founder, M18-10 needs a device. **M19:** merged (#101) with all non-device R tasks built (M19-1…M19-5, M19-7, M19-9, M19-11); M19-6/8/10 need a physical iPhone 📱. **M20:** all non-founder/non-upstream R tasks done and merged — M20-1 (#91), M20-2 (#102), M20-3 (#103, GA-18 removed), M20-4 (#104, GA-19 removed), M20-5 (#105, GA-20 removed), M20-6 (#106), M20-8 (#107, GA-23 removed), M20-9 (#108), M20-10 (#109, GA-30 removed), M20-11 (#111), M20-12 (#112), M20-13 (#114); remaining M20 R tasks are externally gated: M20-7 report/block (`Q-REPORT` 👤) and M20-19 unknown msgtypes (`GA-31`, verified upstream `matrix-rust-sdk` 26.11.17 gap 📤; Halo mapper ready). **M21 in progress:** M21-1 State matrix merged (#115, closes UX-19); M21-3 Motion & system settings merged (#116, closes UX-20, removes GA-25); M21-4 Visual regression tests built (`feat/m21-visual-regression`, closes TD-18). **Architecture audit (2026-11-27/28):** PR #110 (P1/F-02), S-6, and PR #113 (P2 batch: F-08, P-1/P-2, P-4/P-5) merged. Dev Mac: Xcode 27.2, Swift 6.4.2, simulator `iPhone Air` (`HALO_SIM="iPhone Air"`), physical iPhone 16 (`00008140-000222592ED0801C`), physical iPhone 17e (`00008150-001149800E7B401C`).
-- **Last checks (M21-4, 2026-11-29):** `HALO_SIM="iPhone Air" scripts/prepush.sh` passed on the M21-4 code, nothing skipped (HaloCore 276 + 198 + 16 + 11 tests, `HaloApple-Package` incl. the 4 visual tests, `Halo-Debug` build, `HaloUITests`, gitleaks, SwiftLint 0 violations in 336 files); `HaloVisualRegressionTests` also passed in comparison mode on iPhone 17 and iPad Pro 11-inch simulators; on the iPhone 16, `testLaunchRootScreenPassesAccessibilityAudit` passed (UI automation is enabled).
-- **Earlier checks (PR #115 M21-1, M20-19 + full M20 interop, 2026-11-28):** all GitHub CI checks passed on #115; `scripts/prepush.sh` passed (nothing skipped); `HALO_SIM="iPhone Air" infra/test/run.sh interop` passed all 7 live Synapse interop tests (75.54 s, 1 verified upstream known issue `GA-31`).
-- **CI:** PRs #1–#116 merged. `scenarios.yml` (Synapse behind the fault proxy); Linux CI runs `HaloCore` tests; `.github/workflows/pushkin.yml` runs `infra/sygnal/` unit tests; manual-dispatch `.github/workflows/macos-build.yml` (TD-04) runs full iOS Simulator tests + `HaloUITests` before TestFlight uploads.
+- **Milestones:** M0–M16 built (M14–M15 partly: GA-26). **M17** done except device/founder parts (M17-4/5/7). **M18** non-founder/non-device tasks merged (#92–#100); M18-6/M18-12 need 👤, M18-10 needs 📱. **M19** merged (#101); M19-6/8/10 need 📱. **M20** all non-gated R tasks merged (#91, #102–#114); left: M20-7 report/block (`Q-REPORT` 👤) and M20-19 unknown msgtypes (GA-31, upstream SDK 📤, Halo mapper ready). **M21 in progress:** M21-1 (#115), M21-3 (#116) merged; M21-4 (#117) merged; M21-6 built on `feat/m21-localisation` (removes GA-24, closes TD-20). Architecture audit: all P1 plus S-6, F-08, P-1/2, P-4/5 done. Per-task build notes: [docs/development/ROADMAP_NOTES.md](docs/development/ROADMAP_NOTES.md). Dev Mac: Xcode 27.2, Swift 6.4.2, simulator `iPhone Air` (`HALO_SIM="iPhone Air"`), physical iPhone 16 (`00008140-000222592ED0801C`), iPhone 17e (`00008150-001149800E7B401C`).
+- **Last checks (M21-6, 2026-11-29):** `HALO_SIM="iPhone Air" scripts/prepush.sh` passed on the pushed code, nothing skipped (HaloCore tests, `HaloApple-Package` incl. the visual tests, `Halo-Debug` build, `HaloUITests` 13 passed and 16 environment-gated skips, gitleaks, SwiftLint 0 violations in 338 files); HaloCore's 500 tests passed on Linux (`swift:6.2-noble`, warnings as errors); `testPseudoLanguageShowsNoHardcodedOrClippedText` passed on `iPhone Air`. An earlier run on this branch failed one KLIPY UI test (§5). The pseudo-language walk in this run covered the signed-in screens only. Not run: any device check.
+- **Checks before that (M21-4):** full `prepush.sh` passed; `HaloVisualRegressionTests` also on iPhone 17 and iPad Pro 11-inch simulators; the launch accessibility audit passed on the iPhone 16 (UI automation is enabled).
+- **Earlier checks:** PR #115: all CI green, `prepush.sh` passed, `infra/test/run.sh interop` 7/7 live Synapse tests (known issue GA-31).
+- **CI:** PRs #1–#117 merged. `scenarios.yml` (Synapse behind the fault proxy); Linux CI runs `HaloCore` tests; `.github/workflows/pushkin.yml` runs `infra/sygnal/` unit tests; manual-dispatch `.github/workflows/macos-build.yml` (TD-04) runs full iOS Simulator tests + `HaloUITests` before TestFlight uploads.
 
 ## 2. Completed work (last 3 sessions)
 Summary only; older history lives in `git log`.
-- **M21-4 Visual regression tests (2026-11-29, `feat/m21-visual-regression`):** new test target `HaloVisualRegressionTests` (8 scenarios × light, dark, contrast, AX5, RTL, iPad; text fingerprints in `Baselines/visual-baselines.json`, about 300 lines; no dependency, no binary). `SignInView` and `NotificationPrimingView` expose their scrolled column as a subview. Fixed: the notification priming symbols overlapped their titles at AX5 (the test failed first; the symbol column now follows text size and stacks above the text at accessibility sizes). The rendered pictures were inspected. Recording and limits: [docs/testing/TEST_STRATEGY.md](docs/testing/TEST_STRATEGY.md) §7b. TD-18 closed.
-- **M21-3 Motion and system settings (2026-11-28, merged #116):** Expanded `HaloMotion` (`animate`, `snappy`, `gentle`, `highlightFade`, `panelExpand`, `keyboard`, `scroll`, `slide`, `scalePop`, `haloSymbolReplace`, `haloSymbolPulse`, `haloNumericTextTransition`) and added `HaloAccessibility` (`haloBarBackground`, `haloOverlayPillBackground`, `haloContrastBorder`, stroke/opacity scaling for Increase Contrast and Bold Text). Routed every production `withAnimation`, `.animation`, sliding/scaling `.transition`, `.symbolEffect`, and translucent bar/overlay/privacy cover across `HaloDesignSystem`, `FeatureTimeline`, `FeatureOnboarding`, `FeatureMedia`, `FeatureSettings`, and `HaloApp` through `HaloMotion` and system accessibility settings. Added SwiftLint `no_raw_with_animation` and `no_raw_animation_modifier` rules (0 violations), closed `UX-20`, removed `GA-25`, and verified per-setting screenshots in `MotionAndAccessibilityTests`.
-- **M21-1 State matrix (2026-11-28, merged #115):** Extended `HaloDesignSystem` `LoadingState` (`.rows`, `.grid`, `.detail`), added custom icon + AX5 stacking to `ErrorState`/`HaloBanner`, and added retryable failure UI to `PagedPhotoViewer`. Replaced bare list/grid/detail spinners and raw error/empty views across all `Feature*` screens, fixed `StickerLibraryViewModel.loadFailed`, recorded the S1–S15 state matrix in `SCREEN_SPECIFICATIONS.md`, closed `UX-19`, and verified Light/Dark/AX5 snapshots.
+- **M21-6 Localisation (2026-11-29, `feat/m21-localisation`):** String Catalogs everywhere text is shown, every literal looked up (D129 for HaloCore), `check_localisation.py` in `prepush.sh` and CI, `sync-strings.py`, pseudo-language UI test; logic that read English text now reads typed state; `SWIFT_EMIT_LOC_STRINGS` on, after an Xcode Run marked the app and extension catalogs stale (the check requires it; test failed first). Details: ROADMAP_NOTES. Also on this branch: `927bf40` (not from this agent session) moved build notes and leftovers out of ROADMAP and HANDOFF.
+- **M21-4 Visual regression tests (2026-11-29, merged #117):** new test target `HaloVisualRegressionTests` (8 scenarios × light, dark, contrast, AX5, RTL, iPad; text fingerprints in `Baselines/visual-baselines.json`, about 300 lines; no dependency, no binary). `SignInView` and `NotificationPrimingView` expose their scrolled column as a subview. Fixed: the notification priming symbols overlapped their titles at AX5 (the test failed first; the symbol column now follows text size and stacks above the text at accessibility sizes). The rendered pictures were inspected. Recording and limits: [docs/testing/TEST_STRATEGY.md](docs/testing/TEST_STRATEGY.md) §7b. TD-18 closed.
+- **M21-3 (merged #116):** `HaloMotion`/`HaloAccessibility` routing for all animation and Reduce Transparency/Increase Contrast/Bold Text; SwiftLint `no_raw_with_animation`/`no_raw_animation_modifier`; closed UX-20, removed GA-25. Details: ROADMAP_NOTES.
 
 ## 3. Key decisions
-Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D128), [docs/adr/README.md](docs/adr/README.md).
+Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D129), [docs/adr/README.md](docs/adr/README.md).
+- **D129:** HaloCore strings go through `coreString` / `coreCount` (catalog on Apple platforms, English source on Linux); text sent to others or stored on the server stays English.
 - **D127 (ADR-0025):** the composer stays in `FeatureTimeline`; `FeatureComposer` is retired and removed in a later code change.
 - **D128:** each upstream `TaskHandle` is cancelled by a `defer` in its scope or by its stream's `onTermination` (no `SubscriptionToken` type).
 - **D126:** a room's timeline starts when it is chosen (tap → start → push with rows, ≤ 150 ms wait); no view models ahead for the top rooms.
@@ -45,53 +47,24 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D128), [docs/adr/R
 - **D96:** the accessibility audit skips contrast under the floating search field and `element == nil` `.contrast`/`.textClipped` while that field is on screen; every resolved element above it still fails.
 
 ## 4. Modified files (this push)
-- **Visual tests:** `ios/Packages/HaloApple/Package.swift`, `Tests/HaloVisualRegressionTests/{VisualRegressionHarness.swift, VisualRegressionSuiteTests.swift, Baselines/visual-baselines.json}`.
-- **Feature:** `FeatureOnboarding/{SignInView.swift, NotificationPrimingView.swift}`.
-- **Docs:** `docs/testing/TEST_STRATEGY.md`, `docs/development/TECH_DEBT.md`, `docs/ROADMAP.md`, `HANDOFF.md`.
+- **All text-showing sources:** `ios/Packages/HaloCore/Sources/{HaloDomain,HaloApplication}`, `ios/Packages/HaloApple/Sources/*`, `ios/App`, extensions; new `Support/Strings.swift` (core) and `Localizable.xcstrings` per module; `InfoPlist.xcstrings`, `AppShortcuts.xcstrings`; both `Package.swift`; `project.yml` (`SWIFT_EMIT_LOC_STRINGS`) and `Halo.xcodeproj` regenerated with XcodeGen.
+- **Checks and tests:** `scripts/{check_localisation.py, test_check_localisation.py, sync-strings.py, prepush.sh}`, `.github/workflows/boundaries.yml`, `HaloUITests`, `RecoveryKeyActionsTests`, `TimelineViewModelTests`, `RoomRowAccessibilityTests`.
+- **Docs:** `docs/{ROADMAP.md, DECISION_LOG.md}`, `docs/testing/TEST_STRATEGY.md`, `docs/development/{CODE_CONVENTIONS.md, CI_CD.md, TECH_DEBT.md, ROADMAP_NOTES.md, OUTSTANDING_ISSUES.md}`, `HANDOFF.md`.
 - Earlier pushes: see `git log`.
 
 ## 5. Outstanding issues
 Non-founder limits and environment notes: [docs/development/OUTSTANDING_ISSUES.md](docs/development/OUTSTANDING_ISSUES.md).
 
 **Not done, for future action (from the M18–M21 work; remove a line when done)**
+- **`HaloUITests.testComposerPanelsSwapWithKeyboard` needs the live KLIPY service (2026-11-29):** failed once in a full `prepush` ("Couldn't load GIFs"), passed alone minutes later; the testing key allows 100 requests an hour.
 - **M21-4:** the baselines hold for iOS 27.0 only (re-record after a runtime upgrade); `TextField` and `ProgressView` are placeholder boxes in the pictures; the manual `macos-build.yml` runs `macos-15` with simulator `iPhone 16`, which likely can't build or match these baselines (not run).
 - **Architecture audit, still open ([ARCHITECTURE_AUDIT.md](docs/ARCHITECTURE_AUDIT.md) §6):** remaining P2 items only (S-3 `TimelineCoordinator` pass-throughs, F-03 `MatrixSessionPort` split, F-06 `sessionUpdates` actor isolation, F-07 platform side effects behind ports, S-5 image cache unification, #12 CI scale gate); all P1 items, S-6, F-08, P-1/P-2, and P-4/P-5 are done.
 - **`HaloUITests.testPastedImageJoinsPendingPhotos` flake (2026-11-27):** failed once in a full `prepush`, passed 2 of 2 alone right after and in a full-suite rerun; the change on the branch doesn't touch pasting. Watch it.
-- **M20-5:** live hardware photo/video capture & iOS permission prompt on a physical iPhone 📱; `NSCameraUsageDescription`, in-context `CameraAccessPolicy`/`CameraPermissionController`, denied/restricted/unavailable UI with Settings link, lossless video GPS stripping (`VideoPreparer`) & photo GPS stripping (`ImagePreparer`), and Light/Dark/AX5 snapshots are built and verified.
-- **M20-3:** 100 MB video memory measurement, portrait/landscape full-screen rotation feel, and Save to Photos permission flow on a physical iPhone 📱; inline posters, disk-streamed `AVPlayerViewController`, captions on send, poster thumbnails, Save/Share, Light/Dark/AX5, and interop tests are built and verified.
-- **M20-2:** live phone-call interruption, Bluetooth headphone disconnect, and VoiceOver check on a physical iPhone 📱; inline player, Element Ogg Opus interop, MSC3245/MSC1767 send & receive, Light/Dark/AX5, and unit tests are built and verified.
-- **M19-9:** all 12 transitions filmed with exact post-end calibration and visually inspected, D-MOT-1/2/3 fixed, `--assert` blank-frame check and `testRoomOpenShowsRowsAtNewestWithoutSpinner` added; remaining: physical iPhone room-open check and a re-opened room with photos 📱, ~200 ms once-per-launch first-room SwiftUI/runtime setup, and ~1-viewport SwiftUI `List` height-estimation shift on history prepend (`docs/testing/MOTION_AUDIT.md`).
-- **M19-7:** 1 h idle foreground energy measurement (NFR-15) and `scale1000` device timing on a physical iPhone (📱); `SyncEnergyPolicy`, empty-poll FFI/read-state skip, Low Power / thermal / offline adaptation, and persisted `EventTimeCache` (GA-28) are built and verified.
-- **M19-5:** memory measurement of a 100 MB video on a physical iPhone (📱); all file streaming, viewer/export disk decoding, progress + cancel, encrypted files, zero-request cache & own-thumbnail restart, and room/global gallery paging are built and verified on the simulator + real Synapse.
-- **M19-4:** the same on the iPhone (the UI-test runner timed out enabling automation: phone locked or UI Automation off); no change to the other NFR rows.
-- **M19-3:** the adapter over a real 1,000-room server (`ScaleMeasurements` consumes the new updates but wasn't run), device timings; the coordinator still recomputes summaries and read inputs from the whole list per change.
-- **M19-2:** grouping, state-run collapsing, profile and sender-name scans and `readTracker.update` still walk every item; nothing runs off the main actor; no device timing.
-- **M19-1:** NFR-12/13 on a device, first-frame paint (M19-9), animated stickers keep their own decoder.
-- **M18-13:** the OIDC account page (M18-6), VoiceOver, an iPhone look.
-- **M18-11:** a sticker is sent with `send_raw`, outside the queue (no retry; a lost answer shows a failure though the server has it; needs the SDK change R-18/R-21); a real token refresh (Synapse with short token lifetimes, M18-6); an upload slower than 15 s (the new request timeout may cut it; check with a large photo on a slow network). Run: `infra/test/run.sh faults`.
-- **M18-8:** `ActionGuard` on the other screens (they keep their own flags) and a double-tap test per action; `try?` without `await` is outside the rule. 
-- **M18-7:** V-PUSH-4 on an iPhone (action from a terminated app), and G-NSE needs a re-run because the NSE changed.
-- **M18-9:** a UI test with a link in a message, a device look 📱; no join preview with the room's name.
-- **M18-5:** the screens on an iPhone, a launch while locked 📱. The SDK text match can miss other damage; those stay "Try again" with the old message.
-- **M18-4:** restore to a new device, Spotlight and pusher on an iPhone.
-- **M18-3:** the OIDC approval (M18-6), VoiceOver, an iPhone look.
-- **M18-2:** a real server never refuses under the default recipient strategy (D117), so no end-to-end test; no "Review devices" button (the text says what to do); VoiceOver and iPhone look.
-- **M18-1:** verifying a contact (no flow exists), a timeline row (the banner is the notice), VoiceOver and iPhone checks.
+- **Task leftovers M18-1 … M20-5** (device/upstream remainders, one block per task) and the **engineering watch-list** (flakes, search limits, scale server, APNs stall, dev-account debris, S29): moved verbatim to [docs/development/OUTSTANDING_ISSUES.md](docs/development/OUTSTANDING_ISSUES.md).
 
 **Waiting for the founder before work can pass a point**
 - 👤 **Q-VERIFY** before M18 ends · **Q-REPORT**, **Q-SIGNUP**, **Q-REVIEW** later.
 
-**Engineering (not blocking)** — the gaps are in ROADMAP §2, not repeated here.
-- **`SessionCoordinatorTests` flake:** "start returns only when a revoked session has been forgotten…" failed once in a full `prepush` (expected `.signedOut(.unauthorized)` after 0.07 s) and passed 6 of 6 alone and on rerun; HaloCore was unchanged on that branch. Look at the timing if it comes back.
-- **Message search, known limits:** the per-room listeners cost +20 MB at 1,000 rooms (at the limit); a live poll is found at once only in the 200 most recent rooms; taking rows out is slow on purpose (`secure-delete`), so leaving a huge room takes a while in the background; a focused timeline's events stay in memory for the app's life (about 0.5 KB each, F-FFI-26).
-- **`timeline` contract flake:** `verifyInteractions` timed out (90 s) in the first 3 of 12 completed full runs on the branch, then in none (one more run was stopped at 290 s, unfinished); 0 of 2 on `main` the same hour, 0 of 4 alone. The same test also timed out on earlier branches. The step is unknown; the tests now name it in the failure ("timed out …: never saw …").
-- **Scale server:** `halo-scale` (about 1 GB) is left stopped or running on the dev Mac for M19; `infra/dev/scale-fixtures.py down` / `remove --yes`. Simulator `Halo Perf` belongs to `scripts/perf.py`.
-- **Accessibility audit (watch):** `testLaunchRootScreenPassesAccessibilityAudit` failed at times until 2026-11-24 (also on `main`), "Potentially inaccessible text" without an element; 12 of 12 runs passed on 2026-11-25 with the cleaned-up account. Cause unknown, no exemption added.
-- **Dev APNs stall (2026-11-24, 15:05–15:19 UTC):** APNs accepted pushes the iPhone never acted on (alerts and silent ones), then delivery resumed without a change; a later silent push also had no effect within 12 s (iOS throttles them; opening healed it). Cause unknown.
-- **Account data (D120 limit):** two devices writing the same type in the same moment can still lose one change (Matrix has no conditional write).
-- **`Halo (iPhone)` sessions on the dev accounts:** stickertester has 10, contractpeer 4 (the app's own sign-ins, some from reinstalls); which are live can't be told from the server, so nothing touches them: sign old ones out in Settings → Sessions. About 120 throwaway users from before 2026-11-25 (`e2ee…`, `scen_…`, `rules_…`) remain.
-- **S29 server flake (was 1 of 8 runs):** Synapse rotated its push counts 90 ms before the receipt arrived and kept reporting the old count (its database was right). Not a Halo rule; the scenario now runs once more in a new room, only when the server's own sync still reports the wrong count.
-- **Timeline follow-up:** the room appears ~150 ms after the push starts (the list is hidden until placed).
 
 **Needs the founder (`👤`) or physical device (`📱`)**
 - 📱 **Message search on the iPhone:** lock the phone while it reads (index unreadable, search and reading go on after unlock), the processing task on the charger (Xcode: `e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"one.mbm.halo.search"]`), file protection `complete`, energy, first sync of `scale1000`, no `0xdead10cc` when the app goes to the background while it reads (the second SDK client uses the stores in the App Group); VoiceOver of the results.
@@ -116,7 +89,7 @@ Non-founder limits and environment notes: [docs/development/OUTSTANDING_ISSUES.m
 
 ## 6. Next steps
 Queue: [docs/ROADMAP.md](docs/ROADMAP.md) §3.
-1. Continue **M21** R tasks in order: **M21-6 Localisation** (removes GA-24, closes TD-20) → **M21-7 Copy** (single `HaloErrorCopy` source, closes TD-22) → **M21-9 First run without an account** (ask 👤 Q-SIGNUP first).
+1. Continue **M21** R tasks in order: **M21-7 Copy** (single `HaloErrorCopy` source, closes TD-22) → **M21-9 First run without an account** (ask 👤 Q-SIGNUP first).
 2. Return to **M20-7 Report and block** (removes GA-22) once founder decides `Q-REPORT`, and **M20-19 Unknown message types** (removes GA-31) once upstream `matrix-rust-sdk` delivers custom `msgtype` events in timelines (📤).
 3. Remaining optional P2 audit items (S-3, F-03, F-06, F-07, S-5) and open M18/M19/M21 device/founder items: M18-10 (📱), M18-12 (👤), M18-6 (👤), Q-VERIFY; M19-6/8/10 (📱); M21-2 (👤), M21-5 (📱), M21-8 (📱).
 4. Founder: the device and hand checks of §5; long lead times: push gateway (M22-1), legal (M22-4), KLIPY production key, filtering entitlement, artwork.
@@ -125,9 +98,8 @@ Queue: [docs/ROADMAP.md](docs/ROADMAP.md) §3.
 ```text
 /loop Read AGENTS.md, HANDOFF.md, docs/development/AUTONOMOUS_LOOP.md and docs/ROADMAP.md (§1–§3, §7).
 
-M21-1 State matrix, M21-3 Motion & system settings and M21-4 Visual regression tests (TD-18 closed) are done.
-Continue the ROADMAP §3 M21 queue with M21-6 (Localisation: catalogs per package, plurals, pseudo-language run, lint,
-removes GA-24), M21-7 (Copy: DESIGN_SYSTEM §12 review, HaloErrorCopy single source), and M21-9 (First run without
+M21-1, M21-3, M21-4 (visual tests) and M21-6 (localisation, D129) are done.
+Continue the ROADMAP §3 M21 queue with M21-7 (Copy: DESIGN_SYSTEM §12 review, HaloErrorCopy single source), and M21-9 (First run without
 an account).
 
 Rules learned in the audit (keep them true):
@@ -137,6 +109,7 @@ Rules learned in the audit (keep them true):
 - Preferences only through the shared PreferencesStore; the composer lives in FeatureTimeline (D127).
 - A bug fix needs a test that failed before.
 - A changed look: re-record the visual baselines and review the pictures (TEST_STRATEGY §7b).
+- Changed strings: follow CODE_CONVENTIONS §1 and run scripts/sync-strings.py.
 
 A task is done only when its "Done when" holds by a test that failed before, its GA row is removed, its spec no longer
 says "not built", and the rules of ROADMAP §1 hold. G-SCALE is accepted with conditions (D125); G-PERF and G-SHIP are

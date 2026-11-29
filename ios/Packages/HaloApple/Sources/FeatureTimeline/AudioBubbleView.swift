@@ -75,12 +75,12 @@ struct AudioBubbleView: View {
     }
 
     private var playButtonLabel: String {
-        let kind = audio.isVoice ? "voice message" : "audio"
+        let kind = audio.isVoice ? String(localized: "voice message", bundle: .module) : String(localized: "audio", bundle: .module)
         switch phase {
-        case .playing: return "Pause \(kind)"
-        case .loading: return "Cancel loading \(kind)"
-        case .failed: return "Retry \(kind)"
-        case .idle, .paused: return "Play \(kind)"
+        case .playing: return String(localized: "Pause \(kind)", bundle: .module)
+        case .loading: return String(localized: "Cancel loading \(kind)", bundle: .module)
+        case .failed: return String(localized: "Retry \(kind)", bundle: .module)
+        case .idle, .paused: return String(localized: "Play \(kind)", bundle: .module)
         }
     }
 
@@ -198,9 +198,9 @@ struct AudioBubbleView: View {
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(audio.isVoice ? "Voice message position" : "Audio position")
+            .accessibilityLabel(audio.isVoice ? String(localized: "Voice message position", bundle: .module) : String(localized: "Audio position", bundle: .module))
             .accessibilityValue(waveformAccessibilityValue)
-            .accessibilityHint(canScrub ? "Swipe up or down to seek" : "Double-tap play to start listening")
+            .accessibilityHint(canScrub ? String(localized: "Swipe up or down to seek", bundle: .module) : String(localized: "Double-tap play to start listening", bundle: .module))
             .accessibilityAdjustableAction { direction in
                 guard canScrub else { return }
                 switch direction {
@@ -223,7 +223,7 @@ struct AudioBubbleView: View {
         if total > 0 {
             return AudioPlaybackMath.spokenTime(total)
         }
-        return "Ready to play"
+        return String(localized: "Ready to play", bundle: .module)
     }
 
     @ViewBuilder
@@ -252,7 +252,7 @@ struct AudioBubbleView: View {
     }
 
     private var timeSummary: String {
-        if phase == .loading { return "Loading…" }
+        if phase == .loading { return String(localized: "Loading…", bundle: .module) }
         if isActive, phase == .playing || phase == .paused {
             if effectiveDuration > 0 {
                 return "\(AudioPlaybackMath.formatTime(displayedTime)) / \(AudioPlaybackMath.formatTime(effectiveDuration))"
@@ -263,9 +263,9 @@ struct AudioBubbleView: View {
             return AudioPlaybackMath.formatTime(effectiveDuration)
         }
         if audio.isVoice {
-            return "Voice message"
+            return String(localized: "Voice message", bundle: .module)
         }
-        return sizeText ?? "Audio"
+        return sizeText ?? String(localized: "Audio", bundle: .module)
     }
 
     private var speedButton: some View {
@@ -281,9 +281,9 @@ struct AudioBubbleView: View {
                 .background(HaloColor.accent.opacity(0.14), in: .capsule)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Playback speed")
+        .accessibilityLabel(String(localized: "Playback speed", bundle: .module))
         .accessibilityValue(rate.spokenLabel)
-        .accessibilityHint("Changes playback speed")
+        .accessibilityHint(String(localized: "Changes playback speed", bundle: .module))
         .accessibilityIdentifier("audio-speed-button")
     }
 

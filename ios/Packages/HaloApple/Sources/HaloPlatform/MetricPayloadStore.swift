@@ -97,7 +97,7 @@ enum MetricPayloadRedaction {
     static let placeholder = "<redacted>"
     private static let droppedKeys: Set<String> = ["composedMessage", "formatString", "arguments"]
     /// `Regex` isn't `Sendable`; this one is a constant that is only read.
-    nonisolated(unsafe) private static let identifier = /[@!#$][^\s:]+:[A-Za-z0-9.\-\[\]]+|\$[A-Za-z0-9_\-]{20,}|(?i)(?:https?|mxc|matrix):\/{0,2}[^\s"]+/
+    nonisolated(unsafe) private static let identifier = /[@!#$][^\s:]+:[A-Za-z0-9.\-\[\]]+|\$[A-Za-z0-9_\-]{20,}|(?i)(?:https?|mxc|matrix):\/{0,2}[^\s"]+/  // l10n:exempt: pattern
 
     static func redact(_ json: Data) -> Data? {
         guard let object = try? JSONSerialization.jsonObject(with: json), object is [String: Any] else { return nil }

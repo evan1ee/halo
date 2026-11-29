@@ -14,6 +14,11 @@
 - **Logging:** `HaloLog` only, with privacy annotations ([../security/SECURITY.md](../security/SECURITY.md) §6).
 - **Formatting:** swift-format default style **[DECISION D62]**, 120 columns; SwiftLint for rules not covered (custom rules: no `print`, no `import MatrixRustSDK` outside the adapter, no `try!`).
 - **Documentation comments** on every public port, policy and coordinator method, including threading and error behaviour.
+- **User-facing strings** (AC-UX-10, checked by `scripts/check_localisation.py`): every module that shows text has a `Resources/Localizable.xcstrings`.
+  In a package write `Text("…", bundle: .module)` or `String(localized: "…", bundle: .module)`; in HaloCore `coreString` / `coreCount` (D129);
+  the app and its extensions may pass literals to SwiftUI and App Intents. Never build a title from a code name, never compare or branch on a
+  displayed string, and put the number inside the string (add its plural forms to `PLURALS` in the check). Text that must stay English (sent to
+  others, identifiers, diagnostics) carries `// l10n:exempt: <reason>`. After changing strings run `scripts/sync-strings.py`.
 
 ## 2. Rust (only for building the SDK from source or `core/halo-ffi` after G-FFI)
 - Edition 2024, `rustfmt` default, `clippy -D warnings`, `#![forbid(unsafe_code)]` in Halo crates (except generated scaffolding).

@@ -59,9 +59,9 @@ extension TimelineViewModel {
                 rows: rows,
                 isPaginating: snapshot.isPaginating,
                 canLoadEarlier: !snapshot.reachedStart,
-                paginationError: snapshot.paginationError.map { _ in "Couldn't load earlier messages." })
+                paginationError: snapshot.paginationError.map { _ in String(localized: "Couldn't load earlier messages.", bundle: .module) })
         case .failed(let error):
-            content = .failed(error == .notFound ? "This room isn't available." : "The timeline couldn't be loaded.")
+            content = .failed(error == .notFound ? String(localized: "This room isn't available.", bundle: .module) : String(localized: "The timeline couldn't be loaded.", bundle: .module))
         }
         noteIfShowable()
     }
@@ -160,9 +160,9 @@ extension TimelineViewModel {
             let name = names[alert.user] ?? alert.user.rawValue
             switch alert.kind {
             case .changed:
-                return IdentityNotice(user: alert.user, isSerious: false, text: "\(name)'s security identity changed. They may have a new device, or someone else may be pretending to be them. Messages you send now go to the new identity.", actionTitle: "Accept")
+                return IdentityNotice(user: alert.user, isSerious: false, text: String(localized: "\(name)'s security identity changed. They may have a new device, or someone else may be pretending to be them. Messages you send now go to the new identity.", bundle: .module), actionTitle: String(localized: "Accept", bundle: .module))
             case .verifiedBefore:
-                return IdentityNotice(user: alert.user, isSerious: true, text: "\(name) was verified, and now has a different identity. Check with them another way before you send anything private.", actionTitle: "Trust the new identity")
+                return IdentityNotice(user: alert.user, isSerious: true, text: String(localized: "\(name) was verified, and now has a different identity. Check with them another way before you send anything private.", bundle: .module), actionTitle: String(localized: "Trust the new identity", bundle: .module))
             }
         }
     }
@@ -177,9 +177,9 @@ extension TimelineViewModel {
         guard !users.isEmpty else { return nil }
         let labels = users.map { names[$0] ?? $0.rawValue }
         switch labels.count {
-        case 1: return "\(labels[0]) is typing…"
-        case 2: return "\(labels[0]) and \(labels[1]) are typing…"
-        default: return "Several people are typing…"
+        case 1: return String(localized: "\(labels[0]) is typing…", bundle: .module)
+        case 2: return String(localized: "\(labels[0]) and \(labels[1]) are typing…", bundle: .module)
+        default: return String(localized: "Several people are typing…", bundle: .module)
         }
     }
 
@@ -202,7 +202,7 @@ extension TimelineViewModel {
         return result
     }
 
-    nonisolated static let settingsText = "The room was updated"
+    nonisolated static let settingsText = String(localized: "The room was updated", bundle: .module)
 
     /// Messages from the same person within this time of their previous one form a group (one name and picture).
     static let runGap: TimeInterval = 5 * 60
@@ -391,10 +391,10 @@ extension TimelineViewModel {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = formatter.timeZone
         calendar.locale = formatter.locale
-        if calendar.isDate(date, inSameDayAs: now) { return "Today" }
+        if calendar.isDate(date, inSameDayAs: now) { return String(localized: "Today", bundle: .module) }
         let startOfToday = calendar.startOfDay(for: now)
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: startOfToday), calendar.isDate(date, inSameDayAs: yesterday) {
-            return "Yesterday"
+            return String(localized: "Yesterday", bundle: .module)
         }
         let style = Date.FormatStyle(locale: formatter.locale, calendar: calendar, timeZone: formatter.timeZone)
         if let weekAgo = calendar.date(byAdding: .day, value: -6, to: startOfToday), date >= weekAgo, date < startOfToday {
@@ -412,11 +412,11 @@ extension TimelineViewModel {
         case .virtual(.dateDivider(let date)):
             return TimelineRow(id: id, style: .divider, sender: nil, text: Self.dayTitle(date, now: now(), formatter: dateFormatter))
         case .virtual(.readMarker):
-            return TimelineRow(id: id, style: .marker, sender: nil, text: "New messages")
+            return TimelineRow(id: id, style: .marker, sender: nil, text: String(localized: "New messages", bundle: .module))
         case .virtual(.timelineStart):
-            return TimelineRow(id: id, style: .state, sender: nil, text: "This is the start of the conversation.")
+            return TimelineRow(id: id, style: .state, sender: nil, text: String(localized: "This is the start of the conversation.", bundle: .module))
         case .event(let event):
-            let name = event.senderName ?? event.sender.map { $0.rawValue } ?? "Unknown"
+            let name = event.senderName ?? event.sender.map { $0.rawValue } ?? String(localized: "Unknown", bundle: .module)
             switch event.kind {
             case .text(let body, let edited):
                 let parsedRich = event.formattedBody.map { RichTextParser.parse($0, edited: edited) }
@@ -463,7 +463,7 @@ extension TimelineViewModel {
                         source: plainSource(event, attachment.body))
                 }
                 if attachment.kind == .audio, let source = attachment.source {
-                    let label = attachment.isVoice ? "[Voice message]" : "[Audio] \(attachment.body)"
+                    let label = attachment.isVoice ? String(localized: "[Voice message]", bundle: .module) : String(localized: "[Audio] \(attachment.body)", bundle: .module)
                     return TimelineRow(
                         id: id, style: style, sender: name, text: label, eventID: event.eventID, isOwn: event.isOwn,
                         reactions: Self.chips(event.reactions),
@@ -478,7 +478,7 @@ extension TimelineViewModel {
                 if attachment.kind == .video, let source = attachment.source {
                     let ratio = VideoDisplayMetrics.aspectRatio(width: attachment.width, height: attachment.height)
                     let caption = VideoDisplayMetrics.caption(body: attachment.body, explicitCaption: attachment.caption)
-                    let label = caption.map { "[Video] \($0)" } ?? "[Video] \(attachment.body)"
+                    let label = caption.map { String(localized: "[Video] \($0)", bundle: .module) } ?? String(localized: "[Video] \(attachment.body)", bundle: .module)
                     let poster: TimelineRow.Image? = attachment.thumbnail.map {
                         .init(ref: $0, aspectRatio: ratio, blurhash: attachment.blurhash, isOwn: event.isOwn)
                     }
@@ -509,7 +509,7 @@ extension TimelineViewModel {
                 guard let source else {
                     return TimelineRow(
                         id: id, style: event.isOwn ? .ownMessage : .message, sender: name,
-                        text: body.isEmpty ? "Sticker (can't be shown)" : "[Sticker] \(body)", eventID: event.eventID, isOwn: event.isOwn)
+                        text: body.isEmpty ? String(localized: "Sticker (can't be shown)", bundle: .module) : String(localized: "[Sticker] \(body)", bundle: .module), eventID: event.eventID, isOwn: event.isOwn)
                 }
                 let forward: ForwardPayload? = url.flatMap { $0.hasPrefix("mxc://") ? .sticker(body: body, url: $0, info: info) : nil }
                 return TimelineRow(
@@ -517,14 +517,14 @@ extension TimelineViewModel {
                     eventID: event.eventID, isOwn: event.isOwn, reactions: Self.chips(event.reactions), isSticker: true,
                     forwardPayload: forward, source: plainSource(event, body))
             case .redacted:
-                return TimelineRow(id: id, style: .placeholder, sender: name, text: "Message deleted", isOwn: event.isOwn)
+                return TimelineRow(id: id, style: .placeholder, sender: name, text: String(localized: "Message deleted", bundle: .module), isOwn: event.isOwn, placeholder: .deleted)
             case .undecryptable(let reason):
-                return TimelineRow(id: id, style: .placeholder, sender: name, text: Self.text(for: reason), isOwn: event.isOwn)
+                return TimelineRow(id: id, style: .placeholder, sender: name, text: Self.text(for: reason), isOwn: event.isOwn, placeholder: .unreadable)
             case .membership(_, let displayName, let change):
                 let who = displayName ?? name
                 return TimelineRow(id: id, style: .state, sender: nil, text: "\(who) \(Self.phrase(change))")
             case .location(let body, let geoURI):
-                let text = "📍 \(body.isEmpty ? "Shared location" : body)"
+                let text = "📍 \(body.isEmpty ? String(localized: "Shared location", bundle: .module) : body)"
                 let url = Self.mapsURL(geoURI: geoURI)
                 var styled = AttributedString(text)
                 if let url { styled.link = url }
@@ -550,17 +550,17 @@ extension TimelineViewModel {
                     id: id, style: event.isOwn ? .ownMessage : .message, sender: name, text: text, eventID: event.eventID, isOwn: event.isOwn,
                     reactions: Self.chips(event.reactions), styled: styled, location: locationCard, forwardPayload: locationForward, source: plainSource(event, body))
             case .poll(let details):
-                let lines = details.options.map { "• \($0.text) — \($0.votes) \($0.votes == 1 ? "vote" : "votes")" }
-                let text = (["📊 \(details.question)"] + lines + (details.ended ? ["Poll ended"] : [])).joined(separator: "\n")
+                let lines = details.options.map { "• \($0.text) — \(String(localized: "\($0.votes) votes", bundle: .module))" }
+                let text = (["📊 \(details.question)"] + lines + (details.ended ? [String(localized: "Poll ended", bundle: .module)] : [])).joined(separator: "\n")
                 return TimelineRow(
                     id: id, style: event.isOwn ? .ownMessage : .message, sender: name, text: text, eventID: event.eventID, isOwn: event.isOwn,
                     reactions: Self.chips(event.reactions), poll: details)
             case .call:
-                return TimelineRow(id: id, style: .state, sender: nil, text: "\(name) started a call — Halo can't join calls")
+                return TimelineRow(id: id, style: .state, sender: nil, text: String(localized: "\(name) started a call — Halo can't join calls", bundle: .module))
             case .otherState:
                 return TimelineRow(id: id, style: .state, sender: nil, text: Self.settingsText)
             case .unsupported:
-                return TimelineRow(id: id, style: .placeholder, sender: name, text: "Unsupported event", isOwn: event.isOwn)
+                return TimelineRow(id: id, style: .placeholder, sender: name, text: String(localized: "Unsupported event", bundle: .module), isOwn: event.isOwn, placeholder: .unsupported)
             }
         }
     }
@@ -582,9 +582,9 @@ extension TimelineViewModel {
 
     private static func locationTitle(from body: String) -> String {
         let trimmed = body.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return "Shared Location" }
-        if trimmed.hasPrefix("Pinned location:") { return "Pinned Location" }
-        if trimmed.hasPrefix("Location:") { return "Current Location" }
+        guard !trimmed.isEmpty else { return String(localized: "Shared Location", bundle: .module) }
+        if trimmed.hasPrefix("Pinned location:") { return String(localized: "Pinned Location", bundle: .module) }
+        if trimmed.hasPrefix("Location:") { return String(localized: "Current Location", bundle: .module) }
         return trimmed
     }
 
@@ -614,18 +614,18 @@ extension TimelineViewModel {
         func names(_ users: [UserID]) -> String {
             let labels = users.map { known[$0] ?? $0.rawValue }
             switch labels.count {
-            case 0: return "Someone in this chat"
+            case 0: return String(localized: "Someone in this chat", bundle: .module)
             case 1: return labels[0]
-            case 2: return "\(labels[0]) and \(labels[1])"
-            default: return "\(labels[0]) and \(labels.count - 1) others"
+            case 2: return String(localized: "\(labels[0]) and \(labels[1])", bundle: .module)
+            default: return String(localized: "\(labels[0]) and \(labels.count - 1) others", bundle: .module)
             }
         }
         switch failure {
-        case .unverifiedDevices(let users): return "Not sent: \(names(users)) has a device you haven't verified."
-        case .identityChanged(let users): return "Not sent: \(names(users)) was verified, and now has a different identity."
-        case .needsVerification: return "Not sent: verify this device first (Settings → Security)."
-        case .sessionExpired: return "Not sent: sign in again to send."
-        case .mediaGone: return "Not sent: the picture or file is no longer on this device."
+        case .unverifiedDevices(let users): return String(localized: "Not sent: \(names(users)) has a device you haven't verified.", bundle: .module)
+        case .identityChanged(let users): return String(localized: "Not sent: \(names(users)) was verified, and now has a different identity.", bundle: .module)
+        case .needsVerification: return String(localized: "Not sent: verify this device first (Settings → Security).", bundle: .module)
+        case .sessionExpired: return String(localized: "Not sent: sign in again to send.", bundle: .module)
+        case .mediaGone: return String(localized: "Not sent: the picture or file is no longer on this device.", bundle: .module)
         case .other: return status(of: state)
         }
     }
@@ -642,8 +642,8 @@ extension TimelineViewModel {
     static func status(of state: SendState) -> String? {
         switch state {
         case .sent: nil
-        case .sending: "Sending…"
-        case .failed(let recoverable): recoverable ? "Not sent yet — will retry" : "Not sent"
+        case .sending: String(localized: "Sending…", bundle: .module)
+        case .failed(let recoverable): recoverable ? String(localized: "Not sent yet — will retry", bundle: .module) : String(localized: "Not sent", bundle: .module)
         }
     }
 
@@ -651,11 +651,11 @@ extension TimelineViewModel {
     static func text(for reason: UTDReason) -> String {
         switch reason {
         // Short enough for one line in a bubble; each still says what the reader can expect or do.
-        case .unknown: "Waiting for this message's key"
-        case .sentBeforeJoining: "Sent before you joined, so you can't read it."
-        case .keysNotShared: "Waiting for the sender's device to share the key."
-        case .senderVerificationProblem: "Not shown: the sender isn't verified."
-        case .backupDisabled: "Enter your recovery key to read older messages."
+        case .unknown: String(localized: "Waiting for this message's key", bundle: .module)
+        case .sentBeforeJoining: String(localized: "Sent before you joined, so you can't read it.", bundle: .module)
+        case .keysNotShared: String(localized: "Waiting for the sender's device to share the key.", bundle: .module)
+        case .senderVerificationProblem: String(localized: "Not shown: the sender isn't verified.", bundle: .module)
+        case .backupDisabled: String(localized: "Enter your recovery key to read older messages.", bundle: .module)
         }
     }
 
@@ -682,25 +682,25 @@ extension TimelineViewModel {
 
     static func label(_ kind: MediaKind) -> String {
         switch kind {
-        case .image: "Image"
-        case .video: "Video"
-        case .audio: "Audio"
-        case .file: "File"
+        case .image: String(localized: "Image", bundle: .module)
+        case .video: String(localized: "Video", bundle: .module)
+        case .audio: String(localized: "Audio", bundle: .module)
+        case .file: String(localized: "File", bundle: .module)
         }
     }
 
     static func phrase(_ change: MembershipChange) -> String {
         switch change {
-        case .joined: "joined"
-        case .left: "left"
-        case .invited: "was invited"
-        case .kicked: "was removed"
-        case .banned: "was banned"
-        case .unbanned: "was unbanned"
-        case .invitationRejected: "declined the invitation"
-        case .invitationRevoked: "had the invitation withdrawn"
-        case .knocked: "asked to join"
-        case .other: "changed their membership"
+        case .joined: String(localized: "joined", bundle: .module)
+        case .left: String(localized: "left", bundle: .module)
+        case .invited: String(localized: "was invited", bundle: .module)
+        case .kicked: String(localized: "was removed", bundle: .module)
+        case .banned: String(localized: "was banned", bundle: .module)
+        case .unbanned: String(localized: "was unbanned", bundle: .module)
+        case .invitationRejected: String(localized: "declined the invitation", bundle: .module)
+        case .invitationRevoked: String(localized: "had the invitation withdrawn", bundle: .module)
+        case .knocked: String(localized: "asked to join", bundle: .module)
+        case .other: String(localized: "changed their membership", bundle: .module)
         }
     }
 }

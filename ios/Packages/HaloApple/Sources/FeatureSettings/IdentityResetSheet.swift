@@ -44,20 +44,20 @@ struct IdentityResetSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("Use this only if you have lost your recovery key and have no other device that is signed in to this account.")
+                    Text("Use this only if you have lost your recovery key and have no other device that is signed in to this account.", bundle: .module)
                 }
-                Section("What you lose") {
-                    Label("Messages that only your old key backup held can't be restored on any device. Messages already on a device that can read them stay.", systemImage: "clock.arrow.circlepath")
-                    Label("Your contacts will see that your security identity changed, and may need to accept it. Anyone who had verified you will have to verify you again.", systemImage: "person.2")
-                    Label("Your other signed-in devices become unverified.", systemImage: "iphone.slash")
+                Section(String(localized: "What you lose", bundle: .module)) {
+                    Label(String(localized: "Messages that only your old key backup held can't be restored on any device. Messages already on a device that can read them stay.", bundle: .module), systemImage: "clock.arrow.circlepath")
+                    Label(String(localized: "Your contacts will see that your security identity changed, and may need to accept it. Anyone who had verified you will have to verify you again.", bundle: .module), systemImage: "person.2")
+                    Label(String(localized: "Your other signed-in devices become unverified.", bundle: .module), systemImage: "iphone.slash")
                 }
-                Section("What stays") {
-                    Label("Your account, chats and contacts.", systemImage: "checkmark.circle")
-                    Label("This device becomes verified and gets a new recovery key, which you save right after.", systemImage: "key")
+                Section(String(localized: "What stays", bundle: .module)) {
+                    Label(String(localized: "Your account, chats and contacts.", bundle: .module), systemImage: "checkmark.circle")
+                    Label(String(localized: "This device becomes verified and gets a new recovery key, which you save right after.", bundle: .module), systemImage: "key")
                 }
                 if let need { requirement(need) } else {
                     Section {
-                        Button("Continue") { Task { await prepare() } }
+                        Button(String(localized: "Continue", bundle: .module)) { Task { await prepare() } }
                             .disabled(isWorking)
                             .accessibilityIdentifier("identity-reset-continue")
                     }
@@ -66,9 +66,9 @@ struct IdentityResetSheet: View {
                     Section { Text(message).foregroundStyle(HaloColor.danger).accessibilityIdentifier("identity-reset-message") }
                 }
             }
-            .navigationTitle("Reset identity")
+            .navigationTitle(String(localized: "Reset identity", bundle: .module))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { Task { await actions.cancel(); dismiss() } } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(String(localized: "Cancel", bundle: .module)) { Task { await actions.cancel(); dismiss() } } } }
             .disabled(isWorking)
         }
     }
@@ -76,17 +76,17 @@ struct IdentityResetSheet: View {
     @ViewBuilder private func requirement(_ need: IdentityResetActions.Need) -> some View {
         switch need {
         case .nothing:
-            Section { Text("This account has no end-to-end identity yet, so there is nothing to reset.") }
+            Section { Text("This account has no end-to-end identity yet, so there is nothing to reset.", bundle: .module) }
         case .password:
-            Section("Your account password") {
-                SecureField("Password", text: $password)
+            Section(String(localized: "Your account password", bundle: .module)) {
+                SecureField(String(localized: "Password", bundle: .module), text: $password)
                     .textContentType(.password)
                     .accessibilityIdentifier("identity-reset-password")
                 resetButton
             }
         case .browser(let url):
-            Section("Approve on your account page") {
-                Button("Open the approval page") { approvalOpened = true; openURL(url) }
+            Section(String(localized: "Approve on your account page", bundle: .module)) {
+                Button(String(localized: "Open the approval page", bundle: .module)) { approvalOpened = true; openURL(url) }
                     .accessibilityIdentifier("identity-reset-open")
                 if approvalOpened { resetButton }
             }
@@ -94,7 +94,7 @@ struct IdentityResetSheet: View {
     }
 
     private var resetButton: some View {
-        Button(isWorking ? "Resetting…" : "Reset identity and create a new key", role: .destructive) { Task { await reset() } }
+        Button(isWorking ? String(localized: "Resetting…", bundle: .module) : String(localized: "Reset identity and create a new key", bundle: .module), role: .destructive) { Task { await reset() } }
             .disabled(isWorking)
             .accessibilityIdentifier("identity-reset-confirm")
     }

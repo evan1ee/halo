@@ -45,8 +45,8 @@ public final class NewPackViewModel: Identifiable {
 
     /// Why the shortcode of `item` can't be used, or `nil` if it is fine.
     public func problem(with item: Item) -> String? {
-        if !ShortcodeRules.isValid(item.shortcode) { return "Use letters, digits, - and _ (up to 100)." }
-        if items.contains(where: { $0.id != item.id && $0.shortcode == item.shortcode }) { return "Another sticker has this name." }
+        if !ShortcodeRules.isValid(item.shortcode) { return String(localized: "Use letters, digits, - and _ (up to 100).", bundle: .module) }
+        if items.contains(where: { $0.id != item.id && $0.shortcode == item.shortcode }) { return String(localized: "Another sticker has this name.", bundle: .module) }
         return nil
     }
 
@@ -82,11 +82,11 @@ public final class NewPackViewModel: Identifiable {
 
     static func message(for error: HaloError) -> String {
         switch error {
-        case .invalidInput("NOT_AN_IMAGE"): "One of the files isn't a picture."
-        case .invalidInput("IMAGE_TOO_LARGE"): "One of the pictures is too large (5 MB at most after shrinking)."
-        case .network(retryable: true): "Can't reach the server. Nothing was created; try again."
-        case .forbidden: "The server doesn't allow creating rooms."
-        default: "The pack couldn't be created."
+        case .invalidInput("NOT_AN_IMAGE"): String(localized: "One of the files isn't a picture.", bundle: .module)
+        case .invalidInput("IMAGE_TOO_LARGE"): String(localized: "One of the pictures is too large (5 MB at most after shrinking).", bundle: .module)
+        case .network(retryable: true): String(localized: "Can't reach the server. Nothing was created; try again.", bundle: .module)
+        case .forbidden: String(localized: "The server doesn't allow creating rooms.", bundle: .module)
+        default: String(localized: "The pack couldn't be created.", bundle: .module)
         }
     }
 }

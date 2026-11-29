@@ -16,10 +16,10 @@ extension AppRoot {
 
     nonisolated func notificationStatus() async -> String {
         switch await UNUserNotificationCenter.current().notificationSettings().authorizationStatus {
-        case .authorized, .provisional, .ephemeral: "On"
-        case .denied: "Off in iOS Settings"
-        case .notDetermined: "Not asked yet"
-        @unknown default: "Unknown"
+        case .authorized, .provisional, .ephemeral: String(localized: "On")
+        case .denied: String(localized: "Off in iOS Settings")
+        case .notDetermined: String(localized: "Not asked yet")
+        @unknown default: String(localized: "Unknown")
         }
     }
 }
@@ -48,9 +48,9 @@ extension AppRoot {
         }
         switch (action.kind, outcome) {
         case (.reply, .failed):
-            await tell("Your reply wasn't sent", body: "Couldn't reach Halo's server. Your message is saved as a draft in the chat: \(action.text ?? "")", room: action.room)
+            await tell(String(localized: "Your reply wasn't sent"), body: String(localized: "Couldn't reach Halo's server. Your message is saved as a draft in the chat: \(action.text ?? "")"), room: action.room)
         case (.markRead, .failed):
-            await tell("Couldn't mark as read", body: "Open Halo to read the chat.", room: action.room)
+            await tell(String(localized: "Couldn't mark as read"), body: String(localized: "Open Halo to read the chat."), room: action.room)
         case (.markRead, .done):
             await clearDelivered(for: action.room)
             _ = await refreshInBackground()  // the badge and the widgets follow the read

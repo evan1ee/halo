@@ -201,7 +201,7 @@ public final class TimelineComposerModel {
         }
     }
 
-    public func reportFileTooLarge() { sendError = "That file is too large to send." }
-    public func reportFileUnreadable() { sendError = "That file couldn't be read." }
+    public func reportFileTooLarge() { sendError = String(localized: "That file is too large to send.", bundle: .module) }
+    public func reportFileUnreadable() { sendError = String(localized: "That file couldn't be read.", bundle: .module) }
     public func dismissSendError() { sendError = nil }
 }

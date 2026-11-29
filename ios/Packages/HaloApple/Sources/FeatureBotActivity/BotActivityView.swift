@@ -23,13 +23,13 @@ public struct BotActivityView: View {
             switch model.phase {
             case .loading: LoadingState(.roomList(count: 5))
             case .failed:
-                ErrorState(title: "Couldn't load Activity", message: "Check your connection and try again.") {
+                ErrorState(title: String(localized: "Couldn't load Activity", bundle: .module), message: String(localized: "Check your connection and try again.", bundle: .module)) {
                     Task { await model.load() }
                 }
             case .loaded: content
             }
         }
-        .navigationTitle("Activity")
+        .navigationTitle(String(localized: "Activity", bundle: .module))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.large)
         #endif
@@ -47,26 +47,26 @@ public struct BotActivityView: View {
         List {
             Section {
             } footer: {
-                Text("From messages on this device. Halo only knows what your bots said in rooms you have opened here, or whose newest message is from a bot; the bot's own list is the truth.")
+                Text("From messages on this device. Halo only knows what your bots said in rooms you have opened here, or whose newest message is from a bot; the bot's own list is the truth.", bundle: .module)
             }
             if sections.isEmpty {
                 EmptyState(
                     icon: "checklist",
-                    title: "Nothing yet",
-                    message: "Tasks and reminders from your bots show up here once you open their rooms."
+                    title: String(localized: "Nothing yet", bundle: .module),
+                    message: String(localized: "Tasks and reminders from your bots show up here once you open their rooms.", bundle: .module)
                 )
                 .listRowBackground(Color.clear)
             }
-            section("Open", sections.open)
-            section("Reminders", sections.reminders)
-            section("Completed this week", sections.completed)
+            section(String(localized: "Open", bundle: .module), sections.open)
+            section(String(localized: "Reminders", bundle: .module), sections.reminders)
+            section(String(localized: "Completed this week", bundle: .module), sections.completed)
             Section {
-                Button("Rebuild list", role: .destructive) { confirmingRebuild = true }
-                    .confirmationDialog("Rebuild the list?", isPresented: $confirmingRebuild, titleVisibility: .visible) {
-                        Button("Rebuild", role: .destructive) { Task { await model.rebuild() } }
-                        Button("Cancel", role: .cancel) {}
+                Button(String(localized: "Rebuild list", bundle: .module), role: .destructive) { confirmingRebuild = true }
+                    .confirmationDialog(String(localized: "Rebuild the list?", bundle: .module), isPresented: $confirmingRebuild, titleVisibility: .visible) {
+                        Button(String(localized: "Rebuild", bundle: .module), role: .destructive) { Task { await model.rebuild() } }
+                        Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
                     } message: {
-                        Text("This empties the list. It fills again as you open rooms with your bots and as they write.")
+                        Text("This empties the list. It fills again as you open rooms with your bots and as they write.", bundle: .module)
                     }
             }
         }
@@ -84,7 +84,7 @@ public struct BotActivityView: View {
                     }
                     .contextMenu {
                         #if canImport(UIKit)
-                        Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = item.title }
+                        Button(String(localized: "Copy", bundle: .module), systemImage: "doc.on.doc") { UIPasteboard.general.string = item.title }
                         #endif
                     }
                 }
@@ -95,14 +95,14 @@ public struct BotActivityView: View {
     /// The round tick button: a circle to tap, a spinner while the bot's answer is awaited (never a check before the bot confirms).
     @ViewBuilder private func tickControl(_ item: BotActivityViewModel.Item) -> some View {
         if item.tickState == .pending {
-            ProgressView().frame(width: 28, height: 28).accessibilityLabel("Waiting for the bot")
+            ProgressView().frame(width: 28, height: 28).accessibilityLabel(String(localized: "Waiting for the bot", bundle: .module))
         } else {
             Button { Task { await model.tick(item) } } label: {
                 Image(systemName: item.tickState == nil ? "circle" : "exclamationmark.circle").font(.title2).foregroundStyle(item.tickState == nil ? HaloColor.accent : HaloColor.warning)
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Mark as done")
+            .accessibilityLabel(String(localized: "Mark as done", bundle: .module))
             .accessibilityIdentifier("tick-\(item.key.id)")
         }
     }
@@ -111,9 +111,9 @@ public struct BotActivityView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(item.title)
             if let detail = item.detail, !detail.isEmpty { Text(detail).font(.subheadline).foregroundStyle(.secondary) }
-            Text("\(item.roomName) · \(item.botName) · as of \(item.asOf.formatted(.relative(presentation: .named)))")
+            Text("\(item.roomName) · \(item.botName) · as of \(item.asOf.formatted(.relative(presentation: .named)))", bundle: .module)
                 .font(.caption).foregroundStyle(.secondary)
-            if item.sourceDeleted { Text("Its message was deleted").font(.caption).foregroundStyle(.secondary) }
+            if item.sourceDeleted { Text("Its message was deleted", bundle: .module).font(.caption).foregroundStyle(.secondary) }
             if let status = tickStatus(item.tickState) { Text(status).font(HaloTypography.caption).foregroundStyle(HaloColor.warning) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -123,27 +123,27 @@ public struct BotActivityView: View {
 
     private func tickStatus(_ state: BotActionCoordinator.State?) -> String? {
         switch state {
-        case .pending: "Waiting for bot…"
-        case .failed: "That didn't work. Tap to try again."
-        case .noResponse: "No response from bot. Tap to try again."
+        case .pending: String(localized: "Waiting for bot…", bundle: .module)
+        case .failed: String(localized: "That didn't work. Tap to try again.", bundle: .module)
+        case .noResponse: String(localized: "No response from bot. Tap to try again.", bundle: .module)
         case nil: nil
         }
     }
 
     private var filterMenu: some View {
         Menu {
-            Picker("Room", selection: $model.roomFilter) {
-                Text("All rooms").tag(RoomID?.none)
+            Picker(String(localized: "Room", bundle: .module), selection: $model.roomFilter) {
+                Text("All rooms", bundle: .module).tag(RoomID?.none)
                 ForEach(model.roomChoices, id: \.id) { Text($0.name).tag(RoomID?.some($0.id)) }
             }
-            Picker("Bot", selection: $model.botFilter) {
-                Text("All bots").tag(String?.none)
+            Picker(String(localized: "Bot", bundle: .module), selection: $model.botFilter) {
+                Text("All bots", bundle: .module).tag(String?.none)
                 ForEach(model.botChoices, id: \.self) { Text($0).tag(String?.some($0)) }
             }
         } label: {
             Image(systemName: model.roomFilter == nil && model.botFilter == nil ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
         }
-        .accessibilityLabel("Filter")
+        .accessibilityLabel(String(localized: "Filter", bundle: .module))
     }
 }
 #endif

@@ -105,7 +105,7 @@ public final class RoomSearchViewModel {
 
     /// Human-readable empty state distinguishing a complete room from one still indexing.
     public var emptyStateText: String {
-        indexNotice == nil ? "No matches" : "No matches so far"
+        indexNotice == nil ? String(localized: "No matches", bundle: .module) : String(localized: "No matches so far", bundle: .module)
     }
 
     // MARK: Lifecycle
@@ -313,9 +313,9 @@ public final class RoomSearchViewModel {
     private static func errorCopy(for error: HaloError) -> String {
         switch error {
         case .storage(.unavailable):
-            "Search isn't ready yet. Try again in a moment."
+            String(localized: "Search isn't ready yet. Try again in a moment.", bundle: .module)
         default:
-            "Search couldn't complete."
+            String(localized: "Search couldn't complete.", bundle: .module)
         }
     }
 }

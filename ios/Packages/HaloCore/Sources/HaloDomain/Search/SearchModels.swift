@@ -123,10 +123,10 @@ public struct SearchAttachment: Sendable, Equatable, Codable {
             }
         }
         return switch mediaKind {
-        case .image: "Photo"
-        case .video: "Video"
-        case .audio: "Audio"
-        case .file: "File"
+        case .image: coreString("Photo")
+        case .video: coreString("Video")
+        case .audio: coreString("Audio")
+        case .file: coreString("File")
         }
     }
 
@@ -137,9 +137,9 @@ public struct SearchAttachment: Sendable, Equatable, Codable {
             return "\(kb) KB"
         }
         if bytes < 1_000_000_000 {
-            return String(format: "%.1f MB", Double(bytes) / 1_000_000)
+            return String(format: coreString("%.1f MB"), Double(bytes) / 1_000_000)
         }
-        return String(format: "%.2f GB", Double(bytes) / 1_000_000_000)
+        return String(format: coreString("%.2f GB"), Double(bytes) / 1_000_000_000)
     }
 }
 

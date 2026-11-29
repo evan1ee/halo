@@ -37,41 +37,41 @@ public struct FirstRunChecklistView: View {
             List {
                 Section {
                     stepRow(
-                        title: "Verify this device",
-                        detail: verifyDone ? "Encrypted history is unlocked." : "Read older encrypted messages and confirm your session.",
+                        title: String(localized: "Verify this device", bundle: .module),
+                        detail: verifyDone ? String(localized: "Encrypted history is unlocked.", bundle: .module) : String(localized: "Read older encrypted messages and confirm your session.", bundle: .module),
                         isDone: verifyDone,
                         isSkipped: skippedVerify && !verifyDone,
-                        actionTitle: "Verify"
+                        actionTitle: String(localized: "Verify", bundle: .module)
                     ) {
                         showingVerify = true
                     }
                     stepRow(
-                        title: "Turn on notifications",
-                        detail: notificationsEnabled ? "Alerts and badge updates are enabled." : "Know when you have messages or mentions.",
+                        title: String(localized: "Turn on notifications", bundle: .module),
+                        detail: notificationsEnabled ? String(localized: "Alerts and badge updates are enabled.", bundle: .module) : String(localized: "Know when you have messages or mentions.", bundle: .module),
                         isDone: notificationsEnabled,
                         isSkipped: skippedNotifications && !notificationsEnabled,
-                        actionTitle: "Set up"
+                        actionTitle: String(localized: "Set up", bundle: .module)
                     ) {
                         showingNotifications = true
                     }
                 } header: {
-                    Text(allDone ? "You're all set" : "Finish setting up Halo")
+                    Text(allDone ? String(localized: "You're all set", bundle: .module) : String(localized: "Finish setting up Halo", bundle: .module))
                 } footer: {
-                    Text("You can always change these later in Settings.")
+                    Text("You can always change these later in Settings.", bundle: .module)
                 }
 
                 Section {
                     Button {
                         onFinish()
                     } label: {
-                        Text(allDone ? "Start chatting" : "Continue to Chats")
+                        Text(allDone ? String(localized: "Start chatting", bundle: .module) : String(localized: "Continue to Chats", bundle: .module))
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("finish-onboarding")
                 }
             }
-            .navigationTitle("Welcome to Halo")
+            .navigationTitle(String(localized: "Welcome to Halo", bundle: .module))
             .sheet(isPresented: $showingVerify) {
                 RecoveryView(model: recovery)
             }

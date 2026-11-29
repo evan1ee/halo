@@ -136,7 +136,7 @@ struct CodeBlockView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: HaloSpacing.s) {
-                Text(language?.uppercased() ?? "CODE")
+                Text(language?.uppercased() ?? String(localized: "CODE", bundle: .module))
                     .font(HaloTypography.captionEmphasis)
                     .foregroundStyle(HaloColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -148,14 +148,14 @@ struct CodeBlockView: View {
                 } label: {
                     HStack(spacing: HaloSpacing.xxs) {
                         Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                        Text(copied ? "Copied" : "Copy")
+                        Text(copied ? String(localized: "Copied", bundle: .module) : String(localized: "Copy", bundle: .module))
                             .fixedSize()
                     }
                     .font(HaloTypography.captionEmphasis)
                     .foregroundStyle(copied ? HaloColor.success : HaloColor.accent)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(copied ? "Code copied" : "Copy code")
+                .accessibilityLabel(copied ? String(localized: "Code copied", bundle: .module) : String(localized: "Copy code", bundle: .module))
                 .accessibilityIdentifier("code-block-copy")
                 #endif
             }
@@ -208,9 +208,9 @@ struct SpoilerPillView: View {
 
     private var headerTitle: String {
         if let reason, !reason.isEmpty {
-            return "Spoiler: \(reason)"
+            return String(localized: "Spoiler: \(reason)", bundle: .module)
         }
-        return "Spoiler"
+        return String(localized: "Spoiler", bundle: .module)
     }
 
     var body: some View {
@@ -258,8 +258,8 @@ struct SpoilerPillView: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(isRevealed ? "\(headerTitle), revealed" : "\(headerTitle), hidden")
-        .accessibilityHint(isRevealed ? "Double tap to hide" : "Double tap to reveal")
+        .accessibilityLabel(isRevealed ? String(localized: "\(headerTitle), revealed", bundle: .module) : String(localized: "\(headerTitle), hidden", bundle: .module))
+        .accessibilityHint(isRevealed ? String(localized: "Double tap to hide", bundle: .module) : String(localized: "Double tap to reveal", bundle: .module))
         .accessibilityIdentifier("spoiler-toggle")
     }
 }
@@ -321,7 +321,7 @@ struct SafeTableView: View {
                 }
             }
             if table.truncated {
-                Text("Table truncated")
+                Text("Table truncated", bundle: .module)
                     .font(HaloTypography.caption)
                     .foregroundStyle(HaloColor.textSecondary)
             }

@@ -38,7 +38,7 @@ public final class MatrixAccountPasswordPort: AccountPasswordPort {
             request.httpMethod = "POST"
             request.timeoutInterval = 20
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.setValue("Bearer \(sdkSession.accessToken)", forHTTPHeaderField: "Authorization")
+            request.setValue("Bearer \(sdkSession.accessToken)", forHTTPHeaderField: "Authorization")  // l10n:exempt: HTTP header
             do { request.httpBody = try JSONSerialization.data(withJSONObject: body) } catch { throw .internal(code: "PASSWORD_ENCODE") }
             do { return try await transport(request) } catch { throw ErrorMapper.map(error) }
         }

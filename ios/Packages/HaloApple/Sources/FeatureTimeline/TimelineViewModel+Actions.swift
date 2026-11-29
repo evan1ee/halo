@@ -81,7 +81,7 @@ extension TimelineViewModel {
             editHistory = .loaded(versions.reversed())
         } catch {
             guard editHistory == .loading else { return }
-            editHistory = .failed(error == .network(retryable: true) ? "Can't reach the server." : "The edit history isn't available.")
+            editHistory = .failed(error == .network(retryable: true) ? String(localized: "Can't reach the server.", bundle: .module) : String(localized: "The edit history isn't available.", bundle: .module))
         }
     }
 
@@ -109,7 +109,7 @@ extension TimelineViewModel {
             pendingMentions = []
             draft = ""
         } catch {
-            sendError = error == .network(retryable: true) ? "Can't reach the server. Your message was kept." : "The message couldn't be sent."
+            sendError = error == .network(retryable: true) ? String(localized: "Can't reach the server. Your message was kept.", bundle: .module) : String(localized: "The message couldn't be sent.", bundle: .module)
         }
     }
 
@@ -146,10 +146,10 @@ extension TimelineViewModel {
         }
         if let error = lastError {
             sendError = error == .invalidInput("NOT_AN_IMAGE")
-                ? "That file isn't a picture."
+                ? String(localized: "That file isn't a picture.", bundle: .module)
                 : error == .invalidInput("IMAGE_TOO_LARGE")
-                    ? "That picture is too large to send."
-                    : "That picture couldn't be read."
+                    ? String(localized: "That picture is too large to send.", bundle: .module)
+                    : String(localized: "That picture couldn't be read.", bundle: .module)
         }
     }
 
@@ -187,13 +187,13 @@ extension TimelineViewModel {
         } catch let error as HaloError {
             try? FileManager.default.removeItem(at: stagedDir)
             switch error {
-            case .invalidInput("FILE_TOO_LARGE"): sendError = "That video is too large to send."
-            case .invalidInput("EMPTY_FILE"): sendError = "That video is empty."
-            default: sendError = "That video couldn't be prepared."
+            case .invalidInput("FILE_TOO_LARGE"): sendError = String(localized: "That video is too large to send.", bundle: .module)
+            case .invalidInput("EMPTY_FILE"): sendError = String(localized: "That video is empty.", bundle: .module)
+            default: sendError = String(localized: "That video couldn't be prepared.", bundle: .module)
             }
         } catch {
             try? FileManager.default.removeItem(at: stagedDir)
-            sendError = "That video couldn't be read."
+            sendError = String(localized: "That video couldn't be read.", bundle: .module)
         }
     }
 
@@ -229,8 +229,8 @@ extension TimelineViewModel {
                 }
             } catch {
                 sendError = error == .network(retryable: true)
-                    ? "Can't reach the server. The video wasn't sent."
-                    : "The video couldn't be sent."
+                    ? String(localized: "Can't reach the server. The video wasn't sent.", bundle: .module)
+                    : String(localized: "The video couldn't be sent.", bundle: .module)
                 return
             }
         }
@@ -257,8 +257,8 @@ extension TimelineViewModel {
                 }
             } catch {
                 sendError = error == .network(retryable: true)
-                    ? "Can't reach the server. The picture wasn't sent."
-                    : "The picture couldn't be sent."
+                    ? String(localized: "Can't reach the server. The picture wasn't sent.", bundle: .module)
+                    : String(localized: "The picture couldn't be sent.", bundle: .module)
                 return
             }
         }
@@ -275,10 +275,10 @@ extension TimelineViewModel {
             try await coordinator.sendImage(image)
         } catch {
             switch error {
-            case .invalidInput("NOT_AN_IMAGE"): sendError = "That file isn't a picture."
-            case .invalidInput("IMAGE_TOO_LARGE"): sendError = "That picture is too large to send."
-            case .network(retryable: true): sendError = "Can't reach the server. The picture wasn't sent."
-            default: sendError = "The picture couldn't be sent."
+            case .invalidInput("NOT_AN_IMAGE"): sendError = String(localized: "That file isn't a picture.", bundle: .module)
+            case .invalidInput("IMAGE_TOO_LARGE"): sendError = String(localized: "That picture is too large to send.", bundle: .module)
+            case .network(retryable: true): sendError = String(localized: "Can't reach the server. The picture wasn't sent.", bundle: .module)
+            default: sendError = String(localized: "The picture couldn't be sent.", bundle: .module)
             }
         }
     }
@@ -292,7 +292,7 @@ extension TimelineViewModel {
     /// Sends a recorded voice message with MSC3245 voice flag, duration, and MSC1767 waveform metadata (M20-2).
     public func sendVoice(data: Data, duration: TimeInterval, waveform: [Float]) async {
         await sendOutgoingFile(OutgoingFile(
-            data: data, filename: "Voice message.m4a", mimeType: "audio/mp4",
+            data: data, filename: "Voice message.m4a", mimeType: "audio/mp4",  // l10n:exempt: file name
             duration: duration, waveform: waveform, isVoiceMessage: true))
     }
 
@@ -305,11 +305,11 @@ extension TimelineViewModel {
             try await coordinator.sendFile(file)
         } catch {
             switch error {
-            case .invalidInput("FILE_TOO_LARGE"): sendError = "That file is too large to send."
-            case .invalidInput("EMPTY_FILE"): sendError = "That file is empty."
-            case .invalidInput: sendError = "That file can't be sent."
-            case .network(retryable: true): sendError = "Can't reach the server. The file wasn't sent."
-            default: sendError = "The file couldn't be sent."
+            case .invalidInput("FILE_TOO_LARGE"): sendError = String(localized: "That file is too large to send.", bundle: .module)
+            case .invalidInput("EMPTY_FILE"): sendError = String(localized: "That file is empty.", bundle: .module)
+            case .invalidInput: sendError = String(localized: "That file can't be sent.", bundle: .module)
+            case .network(retryable: true): sendError = String(localized: "Can't reach the server. The file wasn't sent.", bundle: .module)
+            default: sendError = String(localized: "The file couldn't be sent.", bundle: .module)
             }
         }
     }
@@ -332,15 +332,15 @@ extension TimelineViewModel {
                 let preview: String
                 if let location = row.location { preview = location.title }
                 else if let poll = row.poll { preview = "📊 \(poll.question)" }
-                else if let video = row.video { preview = video.caption ?? "Video" }
-                else if let audio = row.audio { preview = audio.isVoice ? "Voice message" : audio.name }
+                else if let video = row.video { preview = video.caption ?? String(localized: "Video", bundle: .module) }
+                else if let audio = row.audio { preview = audio.isVoice ? String(localized: "Voice message", bundle: .module) : audio.name }
                 else if let file = row.file { preview = file.name }
-                else if row.isSticker { preview = "Sticker" }
-                else if row.image != nil, !row.showsText { preview = "Photo" }
+                else if row.isSticker { preview = String(localized: "Sticker", bundle: .module) }
+                else if row.image != nil, !row.showsText { preview = String(localized: "Photo", bundle: .module) }
                 else { preview = row.text }
                 return PinnedMessage(
                     eventID: id,
-                    sender: row.sender ?? (row.isOwn ? "You" : "Message"),
+                    sender: row.sender ?? (row.isOwn ? String(localized: "You", bundle: .module) : String(localized: "Message", bundle: .module)),
                     avatar: row.avatar,
                     preview: preview,
                     time: row.time
@@ -348,9 +348,9 @@ extension TimelineViewModel {
             }
             return PinnedMessage(
                 eventID: id,
-                sender: "Pinned message",
+                sender: String(localized: "Pinned message", bundle: .module),
                 avatar: nil,
-                preview: "Tap to jump to message",
+                preview: String(localized: "Tap to jump to message", bundle: .module),
                 time: nil
             )
         }
@@ -380,8 +380,8 @@ extension TimelineViewModel {
             pinnedEventIDs = updated
         } catch {
             sendError = error == .network(retryable: true)
-                ? "Can't reach the server. Pin change wasn't saved."
-                : "Couldn't pin this message."
+                ? String(localized: "Can't reach the server. Pin change wasn't saved.", bundle: .module)
+                : String(localized: "Couldn't pin this message.", bundle: .module)
         }
     }
 
@@ -392,8 +392,8 @@ extension TimelineViewModel {
             pinnedEventIDs = await coordinator.pinnedEventIDs().filter { $0 != id }
         } catch {
             sendError = error == .network(retryable: true)
-                ? "Can't reach the server. Pin change wasn't saved."
-                : "Couldn't unpin this message."
+                ? String(localized: "Can't reach the server. Pin change wasn't saved.", bundle: .module)
+                : String(localized: "Couldn't unpin this message.", bundle: .module)
         }
     }
 
@@ -405,7 +405,7 @@ extension TimelineViewModel {
             try await coordinator.sendLocation(location)
             return true
         } catch {
-            sendError = error == .network(retryable: true) ? "Can't reach the server. The location wasn't sent." : "The location couldn't be sent."
+            sendError = error == .network(retryable: true) ? String(localized: "Can't reach the server. The location wasn't sent.", bundle: .module) : String(localized: "The location couldn't be sent.", bundle: .module)
             return false
         }
     }
@@ -419,7 +419,7 @@ extension TimelineViewModel {
         sendError = nil
         guard ArticleMarkdown.canSend(text) else {
             sendError = text.count > ArticleMarkdown.maximumLength
-                ? "The article is too long. Keep it under \(ArticleMarkdown.maximumLength.formatted()) characters." : nil
+                ? String(localized: "The article is too long. Keep it under \(ArticleMarkdown.maximumLength.formatted()) characters.", bundle: .module) : nil
             return false
         }
         do {
@@ -432,7 +432,7 @@ extension TimelineViewModel {
             articleDraft = ""
             return true
         } catch {
-            sendError = error == .network(retryable: true) ? "Can't reach the server. Your article was kept." : "The article couldn't be sent."
+            sendError = error == .network(retryable: true) ? String(localized: "Can't reach the server. Your article was kept.", bundle: .module) : String(localized: "The article couldn't be sent.", bundle: .module)
             return false
         }
     }
@@ -446,10 +446,10 @@ extension TimelineViewModel {
             return true
         } catch {
             switch error {
-            case .invalidInput("POLL_DUPLICATE_ANSWERS"): sendError = "Two answers are the same."
-            case .invalidInput: sendError = "A poll needs a question and at least two answers."
-            case .network(retryable: true): sendError = "Can't reach the server. The poll wasn't sent."
-            default: sendError = "The poll couldn't be sent."
+            case .invalidInput("POLL_DUPLICATE_ANSWERS"): sendError = String(localized: "Two answers are the same.", bundle: .module)
+            case .invalidInput: sendError = String(localized: "A poll needs a question and at least two answers.", bundle: .module)
+            case .network(retryable: true): sendError = String(localized: "Can't reach the server. The poll wasn't sent.", bundle: .module)
+            default: sendError = String(localized: "The poll couldn't be sent.", bundle: .module)
             }
             return false
         }
@@ -474,9 +474,9 @@ extension TimelineViewModel {
                     pendingPollVotes.removeValue(forKey: eventID)
                 }
                 if case .network = error as? HaloError {
-                    pollErrors[eventID] = "Can't reach the server. Your vote wasn't sent."
+                    pollErrors[eventID] = String(localized: "Can't reach the server. Your vote wasn't sent.", bundle: .module)
                 } else {
-                    pollErrors[eventID] = "Couldn't send your vote."
+                    pollErrors[eventID] = String(localized: "Couldn't send your vote.", bundle: .module)
                 }
             }
         }
@@ -493,9 +493,9 @@ extension TimelineViewModel {
             } catch {
                 endingPolls.remove(eventID)
                 if case .network = error as? HaloError {
-                    pollErrors[eventID] = "Can't reach the server. The poll wasn't ended."
+                    pollErrors[eventID] = String(localized: "Can't reach the server. The poll wasn't ended.", bundle: .module)
                 } else {
-                    pollErrors[eventID] = "Couldn't end this poll."
+                    pollErrors[eventID] = String(localized: "Couldn't end this poll.", bundle: .module)
                 }
             }
         }
@@ -525,7 +525,7 @@ extension TimelineViewModel {
     /// Accepts the contact's current identity (FR-7). The notice goes when the SDK reports the new state.
     public func acceptIdentity(of user: UserID) async {
         do { try await coordinator.acceptIdentity(of: user) } catch {
-            sendError = "Couldn't accept the new identity. Try again."
+            sendError = String(localized: "Couldn't accept the new identity. Try again.", bundle: .module)
         }
     }
 
@@ -631,7 +631,7 @@ extension TimelineViewModel {
     func perform(_ key: String, _ action: () async throws -> Void) async {
         await actions.run(key) {
             do { try await action() } catch {
-                sendError = (error as? HaloError) == .forbidden ? "You can only change your own messages." : "That didn't work. Try again."
+                sendError = (error as? HaloError) == .forbidden ? String(localized: "You can only change your own messages.", bundle: .module) : String(localized: "That didn't work. Try again.", bundle: .module)
             }
         }
     }
@@ -676,7 +676,7 @@ extension TimelineViewModel {
                 id: row.id,
                 image: image,
                 caption: trimmed.isEmpty ? nil : trimmed,
-                sender: row.isOwn ? "You" : row.sender,
+                sender: row.isOwn ? String(localized: "You", bundle: .module) : row.sender,
                 time: row.time
             )
         }

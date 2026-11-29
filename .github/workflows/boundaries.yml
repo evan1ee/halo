@@ -12,3 +12,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: scripts/check-boundaries.sh
+      - run: python3 scripts/check_localisation.py  # AC-UX-10: every user-facing string comes from a String Catalog
+      - run: python3 scripts/test_check_localisation.py

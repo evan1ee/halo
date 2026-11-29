@@ -21,14 +21,14 @@ public struct ErrorState: View {
         icon: String = "exclamationmark.triangle",
         title: String,
         message: String,
-        retryTitle: String = "Try again",
+        retryTitle: String? = nil,
         onRetry: (() -> Void)? = nil
     ) {
         self.layout = layout
         self.icon = icon
         self.title = title
         self.message = message
-        self.retryTitle = retryTitle
+        self.retryTitle = retryTitle ?? String(localized: "Try again", bundle: .module)
         self.onRetry = onRetry
     }
 

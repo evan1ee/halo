@@ -30,11 +30,11 @@ public struct BotCardView: View {
 
     private static func stateDescription(_ state: BotCardRowState) -> String {
         switch state {
-        case .open: "Open"
-        case .pending: "Waiting for bot"
-        case .completed: "Completed"
-        case .noResponse: "No response from bot. Tap to try again."
-        case .unavailable: "Not available"
+        case .open: String(localized: "Open", bundle: .module)
+        case .pending: String(localized: "Waiting for bot", bundle: .module)
+        case .completed: String(localized: "Completed", bundle: .module)
+        case .noResponse: String(localized: "No response from bot. Tap to try again.", bundle: .module)
+        case .unavailable: String(localized: "Not available", bundle: .module)
         }
     }
 
@@ -50,9 +50,9 @@ public struct BotCardView: View {
             }
             .buttonStyle(.plain)
             .disabled(rowState != .open && rowState != .noResponse)
-            .accessibilityLabel("\(row.text), item #\(row.id)")
+            .accessibilityLabel(String(localized: "\(row.text), item #\(row.id)", bundle: .module))
             .accessibilityValue(Self.stateDescription(rowState))
-            .accessibilityHint(rowState == .open || rowState == .noResponse ? "Double tap to mark done" : "")
+            .accessibilityHint(rowState == .open || rowState == .noResponse ? String(localized: "Double tap to mark done", bundle: .module) : "")
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: HaloSpacing.xs) {
                     Text(row.text)
@@ -64,11 +64,11 @@ public struct BotCardView: View {
                 }
                 switch rowState {
                 case .pending:
-                    Text("Waiting for bot…").font(.caption2).foregroundStyle(HaloColor.textSecondary)
+                    Text("Waiting for bot…", bundle: .module).font(.caption2).foregroundStyle(HaloColor.textSecondary)
                 case .noResponse:
-                    Text("No response from bot. Tap to try again.").font(.caption2).foregroundStyle(HaloColor.warning)
+                    Text("No response from bot. Tap to try again.", bundle: .module).font(.caption2).foregroundStyle(HaloColor.warning)
                 case .unavailable where !row.isDone:
-                    Text("Not available").font(.caption2).foregroundStyle(HaloColor.textSecondary)
+                    Text("Not available", bundle: .module).font(.caption2).foregroundStyle(HaloColor.textSecondary)
                 default:
                     EmptyView()
                 }
@@ -84,17 +84,17 @@ public struct BotCardView: View {
                 Label(title, systemImage: "checklist").font(HaloTypography.meta.weight(.bold))
                 ForEach(rows, id: \.id) { row in todoRow(row) }
             case .taskAdded(let id, let owner, let title):
-                Label("Task #\(id) added", systemImage: "plus.circle").font(HaloTypography.meta.weight(.bold))
+                Label(String(localized: "Task #\(id) added", bundle: .module), systemImage: "plus.circle").font(HaloTypography.meta.weight(.bold))
                 Text(title)
-                if let owner { Text("for \(owner)").font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary) }
+                if let owner { Text("for \(owner)", bundle: .module).font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary) }
             case .reminderSet(let id, let when, let title):
-                Label("Reminder #\(id)", systemImage: "alarm").font(HaloTypography.meta.weight(.bold))
+                Label(String(localized: "Reminder #\(id)", bundle: .module), systemImage: "alarm").font(HaloTypography.meta.weight(.bold))
                 Text(title)
                 if let when { Text(when).font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary) }
             case .taskDone(let title):
-                Label("Done: \(title)", systemImage: "checkmark.circle.fill").foregroundStyle(HaloColor.success)
+                Label(String(localized: "Done: \(title)", bundle: .module), systemImage: "checkmark.circle.fill").foregroundStyle(HaloColor.success)
             case .taskDeleted(let title):
-                Label("Deleted: \(title)", systemImage: "trash").foregroundStyle(HaloColor.textSecondary)
+                Label(String(localized: "Deleted: \(title)", bundle: .module), systemImage: "trash").foregroundStyle(HaloColor.textSecondary)
             }
         }
         .padding(HaloSpacing.m)

@@ -33,7 +33,7 @@ public struct GlobalMediaGalleryView: View {
         if let active = model.sections.first(where: { visibleSectionIDs.contains($0.id) }) {
             return active.title
         }
-        return model.sections.first?.title ?? "Media"
+        return model.sections.first?.title ?? String(localized: "Media", bundle: .module)
     }
 
     public var body: some View {
@@ -49,7 +49,7 @@ public struct GlobalMediaGalleryView: View {
                 LoadingState(model.filter == .files ? .rows(count: 6) : .grid(columns: 3, count: 9))
                     .padding(.horizontal, model.filter == .files ? HaloSpacing.l : 0)
             } else if let error = model.error, model.items.isEmpty {
-                ErrorState(title: "Couldn't load media", message: error) {
+                ErrorState(title: String(localized: "Couldn't load media", bundle: .module), message: error) {
                     Task { await model.load() }
                 }
             } else if model.filteredItems.isEmpty && model.error == nil {
@@ -61,7 +61,7 @@ public struct GlobalMediaGalleryView: View {
             }
         }
         .navigationTitle("")
-        .searchable(text: $model.searchText, prompt: "Search photos, files, rooms")
+        .searchable(text: $model.searchText, prompt: String(localized: "Search photos, files, rooms", bundle: .module))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
@@ -148,18 +148,18 @@ public struct GlobalMediaGalleryView: View {
 
     private var emptyTitle: String {
         switch model.filter {
-        case .all: "No media yet"
-        case .photos: "No photos yet"
-        case .videos: "No videos yet"
-        case .files: "No files or audio yet"
+        case .all: String(localized: "No media yet", bundle: .module)
+        case .photos: String(localized: "No photos yet", bundle: .module)
+        case .videos: String(localized: "No videos yet", bundle: .module)
+        case .files: String(localized: "No files or audio yet", bundle: .module)
         }
     }
 
     private var emptyDescription: String {
         if model.selectedRoomID != nil {
-            return "Try switching the room filter or pulling to refresh."
+            return String(localized: "Try switching the room filter or pulling to refresh.", bundle: .module)
         }
-        return "Photos, videos, and files from your rooms will appear here."
+        return String(localized: "Photos, videos, and files from your rooms will appear here.", bundle: .module)
     }
 
     @ViewBuilder
@@ -170,9 +170,9 @@ public struct GlobalMediaGalleryView: View {
                     model.filter = kind
                 } label: {
                     if model.filter == kind {
-                        Label(kind.rawValue, systemImage: "checkmark")
+                        Label(kind.title, systemImage: "checkmark")
                     } else {
-                        Label(kind.rawValue, systemImage: Self.filterSymbol(for: kind))
+                        Label(kind.title, systemImage: Self.filterSymbol(for: kind))
                     }
                 }
             }
@@ -180,7 +180,7 @@ public struct GlobalMediaGalleryView: View {
             Image(systemName: Self.filterButtonSymbol(for: model.filter))
                 .foregroundStyle(model.filter == .all ? HaloColor.textPrimary : HaloColor.accent)
         }
-        .accessibilityLabel("Filter by type")
+        .accessibilityLabel(String(localized: "Filter by type", bundle: .module))
         .accessibilityIdentifier("global-media-type-filter")
     }
 
@@ -209,9 +209,9 @@ public struct GlobalMediaGalleryView: View {
                 model.selectedRoomID = nil
             } label: {
                 if model.selectedRoomID == nil {
-                    Label("All Rooms", systemImage: "checkmark")
+                    Label(String(localized: "All Rooms", bundle: .module), systemImage: "checkmark")
                 } else {
-                    Text("All Rooms")
+                    Text("All Rooms", bundle: .module)
                 }
             }
             if !model.availableRooms.isEmpty {
@@ -234,7 +234,7 @@ public struct GlobalMediaGalleryView: View {
                 : "bubble.left.and.bubble.right.fill")
                 .foregroundStyle(model.selectedRoomID == nil ? HaloColor.textPrimary : HaloColor.accent)
         }
-        .accessibilityLabel("Filter by room")
+        .accessibilityLabel(String(localized: "Filter by room", bundle: .module))
         .accessibilityIdentifier("global-media-room-filter")
     }
 
@@ -242,7 +242,7 @@ public struct GlobalMediaGalleryView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
                 if let error = model.error, !model.items.isEmpty {
-                    ErrorState(layout: .inline, title: "Couldn't refresh media", message: error) {
+                    ErrorState(layout: .inline, title: String(localized: "Couldn't refresh media", bundle: .module), message: error) {
                         Task { await model.load() }
                     }
                     .padding(.horizontal)
@@ -279,9 +279,9 @@ public struct GlobalMediaGalleryView: View {
                         Spacer()
                         if model.isLoadingMore {
                             ProgressView()
-                                .accessibilityLabel("Loading more media")
+                                .accessibilityLabel(String(localized: "Loading more media", bundle: .module))
                         } else {
-                            Button("Load more") {
+                            Button(String(localized: "Load more", bundle: .module)) {
                                 Task { await model.loadMore() }
                             }
                             .accessibilityIdentifier("global-media-load-more")
@@ -306,7 +306,7 @@ public struct GlobalMediaGalleryView: View {
         List {
             if let error = model.error, !model.items.isEmpty {
                 Section {
-                    ErrorState(layout: .inline, title: "Couldn't refresh media", message: error) {
+                    ErrorState(layout: .inline, title: String(localized: "Couldn't refresh media", bundle: .module), message: error) {
                         Task { await model.load() }
                     }
                     .listRowInsets(EdgeInsets())
@@ -361,9 +361,9 @@ public struct GlobalMediaGalleryView: View {
                         Spacer()
                         if model.isLoadingMore {
                             ProgressView()
-                                .accessibilityLabel("Loading more media")
+                                .accessibilityLabel(String(localized: "Loading more media", bundle: .module))
                         } else {
-                            Button("Load more") {
+                            Button(String(localized: "Load more", bundle: .module)) {
                                 Task { await model.loadMore() }
                             }
                             .accessibilityIdentifier("global-media-files-load-more")

@@ -19,10 +19,10 @@ public struct NewPackView: View {
                 picturesSection
                 statusSection
             }
-            .navigationTitle("New pack")
+            .navigationTitle(String(localized: "New pack", bundle: .module))
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(model.isBusy) }
-                ToolbarItem(placement: .confirmationAction) { Button("Create") { Task { await model.create() } }.disabled(!model.canCreate) }
+                ToolbarItem(placement: .cancellationAction) { Button(String(localized: "Cancel", bundle: .module)) { dismiss() }.disabled(model.isBusy) }
+                ToolbarItem(placement: .confirmationAction) { Button(String(localized: "Create", bundle: .module)) { Task { await model.create() } }.disabled(!model.canCreate) }
             }
             .onChange(of: picked) { _, items in load(items) }
             .onChange(of: model.phase) { _, phase in if case .done = phase { dismiss() } }
@@ -32,26 +32,26 @@ public struct NewPackView: View {
 
     private var nameSection: some View {
         @Bindable var model = model
-        return Section("Name") { TextField("Pack name", text: $model.name).accessibilityIdentifier("pack-name") }
+        return Section(String(localized: "Name", bundle: .module)) { TextField(String(localized: "Pack name", bundle: .module), text: $model.name).accessibilityIdentifier("pack-name") }
     }
 
     private var picturesSection: some View {
         Section {
             PhotosPicker(selection: $picked, maxSelectionCount: 120, matching: .images) {
-                Label("Add pictures", systemImage: "photo.badge.plus")
+                Label(String(localized: "Add pictures", bundle: .module), systemImage: "photo.badge.plus")
                     .fixedSize(horizontal: false, vertical: true)
             }
             ForEach(model.items) { item in ItemRow(item: item, model: model) }
         } header: {
-            Text("Stickers (\(model.items.count))")
+            Text("Stickers (\(model.items.count))", bundle: .module)
         } footer: {
-            Text("Pictures are shrunk to 512 px. Sticker packs are not end-to-end encrypted, even in encrypted rooms.")
+            Text("Pictures are shrunk to 512 px. Sticker packs are not end-to-end encrypted, even in encrypted rooms.", bundle: .module)
         }
     }
 
     @ViewBuilder private var statusSection: some View {
         if case .uploading(let done, let total) = model.phase {
-            Section { ProgressView("Uploading \(done) of \(total)…", value: Double(done), total: Double(total)) }
+            Section { ProgressView(String(localized: "Uploading \(done) of \(total)…", bundle: .module), value: Double(done), total: Double(total)) }
         }
         if case .failed(let message) = model.phase {
             Section {
@@ -61,7 +61,7 @@ public struct NewPackView: View {
                     Button { model.dismissError() } label: { Image(systemName: "xmark").font(.footnote.weight(.semibold)) }
                         .buttonStyle(.plain)
                         .foregroundStyle(.secondary)
-                        .accessibilityLabel("Dismiss")
+                        .accessibilityLabel(String(localized: "Dismiss", bundle: .module))
                 }
             }
         }
@@ -97,14 +97,14 @@ private struct ItemRow: View {
             .clipShape(.rect(cornerRadius: 8))
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                TextField("Shortcode", text: Binding(get: { item.shortcode }, set: { model.setShortcode($0, for: item) }))
+                TextField(String(localized: "Shortcode", bundle: .module), text: Binding(get: { item.shortcode }, set: { model.setShortcode($0, for: item) }))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 if let problem = model.problem(with: item) { Text(problem).font(HaloTypography.caption).foregroundStyle(HaloColor.danger) }
             }
         }
         .task(id: item.id) { thumbnail = await Self.makeThumbnail(item.data) }
-        .swipeActions { Button("Remove", role: .destructive) { model.remove(item) } }
+        .swipeActions { Button(String(localized: "Remove", bundle: .module), role: .destructive) { model.remove(item) } }
     }
 
     /// Decodes a small thumbnail off the main actor once per picked photo, so typing shortcodes never re-decodes full images.

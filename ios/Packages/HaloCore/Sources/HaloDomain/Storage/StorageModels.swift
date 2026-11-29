@@ -23,11 +23,11 @@ public enum MediaCacheSizeLimit: String, CaseIterable, Sendable, Codable, Equata
 
     public var title: String {
         switch self {
-        case .mb250: "250 MB"
-        case .mb500: "500 MB"
-        case .gb1: "1 GB"
-        case .gb2: "2 GB"
-        case .unlimited: "Unlimited"
+        case .mb250: coreString("250 MB")
+        case .mb500: coreString("500 MB")
+        case .gb1: coreString("1 GB")
+        case .gb2: coreString("2 GB")
+        case .unlimited: coreString("Unlimited")
         }
     }
 }
@@ -53,10 +53,10 @@ public enum MediaCacheExpiry: String, CaseIterable, Sendable, Codable, Equatable
 
     public var title: String {
         switch self {
-        case .days7: "7 days"
-        case .days30: "30 days"
-        case .days90: "90 days"
-        case .never: "Never"
+        case .days7: coreString("7 days")
+        case .days30: coreString("30 days")
+        case .days90: coreString("90 days")
+        case .never: coreString("Never")
         }
     }
 }

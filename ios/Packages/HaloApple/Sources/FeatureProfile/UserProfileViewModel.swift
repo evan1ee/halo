@@ -88,9 +88,9 @@ public final class UserProfileViewModel: Identifiable {
 
     private static func text(_ error: HaloError) -> String {
         switch error {
-        case .network: "You appear to be offline. Try again."
-        case .notFound: "This profile couldn't be found."
-        default: "That didn't work. Try again."
+        case .network: String(localized: "You appear to be offline. Try again.", bundle: .module)
+        case .notFound: String(localized: "This profile couldn't be found.", bundle: .module)
+        default: String(localized: "That didn't work. Try again.", bundle: .module)
         }
     }
 }

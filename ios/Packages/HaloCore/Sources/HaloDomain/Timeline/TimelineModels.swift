@@ -344,11 +344,11 @@ public struct PollDetails: Sendable, Equatable {
     /// Plain-text summary sent in `m.poll.end` for clients that do not render MSC3381 polls.
     public func endFallbackText() -> String {
         let top = highestVotes
-        guard top > 0 else { return "Poll ended. No votes were cast." }
+        guard top > 0 else { return "Poll ended. No votes were cast." }  // l10n:exempt: message body sent to other clients
         let winners = options.filter { $0.votes == top }.map(\.text)
         let list = winners.joined(separator: ", ")
         let noun = top == 1 ? "vote" : "votes"
-        return "Poll ended. Top result: \(list) (\(top) \(noun))."
+        return "Poll ended. Top result: \(list) (\(top) \(noun))."  // l10n:exempt: message body sent to other clients
     }
 }
 

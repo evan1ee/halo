@@ -41,9 +41,9 @@ public final class ChangePasswordModel {
     /// Why the form can't be sent yet; `nil` when it can. Shown only once the user typed a new password.
     public var hint: String? {
         if new.isEmpty { return nil }
-        if new.count < Self.minimumLength { return "Use at least \(Self.minimumLength) characters." }
-        if new == current { return "The new password must differ from the current one." }
-        if !confirmation.isEmpty, confirmation != new { return "The two new passwords don't match." }
+        if new.count < Self.minimumLength { return String(localized: "Use at least \(Self.minimumLength) characters.", bundle: .module) }
+        if new == current { return String(localized: "The new password must differ from the current one.", bundle: .module) }
+        if !confirmation.isEmpty, confirmation != new { return String(localized: "The two new passwords don't match.", bundle: .module) }
         return nil
     }
 
@@ -63,9 +63,9 @@ public final class ChangePasswordModel {
             new = ""
             confirmation = ""
             isDone = true
-        case .wrongCurrent: error = "The current password is wrong."
-        case .refusedNew: error = "The server didn't accept that password. Choose a longer or less common one."
-        case .failed: error = "The password couldn't be changed. Check your connection and try again."
+        case .wrongCurrent: error = String(localized: "The current password is wrong.", bundle: .module)
+        case .refusedNew: error = String(localized: "The server didn't accept that password. Choose a longer or less common one.", bundle: .module)
+        case .failed: error = String(localized: "The password couldn't be changed. Check your connection and try again.", bundle: .module)
         }
     }
 }
@@ -79,28 +79,28 @@ struct ChangePasswordView: View {
     var body: some View {
         Form {
             Section {
-                SecureField("Current password", text: $model.current).textContentType(.password)
+                SecureField(String(localized: "Current password", bundle: .module), text: $model.current).textContentType(.password)
             }
             Section {
-                SecureField("New password", text: $model.new).textContentType(.newPassword)
-                SecureField("New password again", text: $model.confirmation).textContentType(.newPassword)
+                SecureField(String(localized: "New password", bundle: .module), text: $model.new).textContentType(.newPassword)
+                SecureField(String(localized: "New password again", bundle: .module), text: $model.confirmation).textContentType(.newPassword)
             } footer: {
-                if let hint = model.hint { Text(hint) } else { Text("Your other sessions stay signed in.") }
+                if let hint = model.hint { Text(hint) } else { Text("Your other sessions stay signed in.", bundle: .module) }
             }
             if let error = model.error {
                 Section { Text(error).foregroundStyle(HaloColor.danger) }
             }
             Section {
                 Button { Task { await model.submit() } } label: {
-                    if model.isWorking { ProgressView().frame(maxWidth: .infinity) } else { Text("Change password").frame(maxWidth: .infinity) }
+                    if model.isWorking { ProgressView().frame(maxWidth: .infinity) } else { Text("Change password", bundle: .module).frame(maxWidth: .infinity) }
                 }
                 .disabled(!model.canSubmit)
                 .accessibilityIdentifier("change-password-submit")
             }
         }
-        .navigationTitle("Change password")
-        .alert("Password changed", isPresented: Binding(get: { model.isDone }, set: { _ in })) {
-            Button("OK") { dismiss() }
+        .navigationTitle(String(localized: "Change password", bundle: .module))
+        .alert(String(localized: "Password changed", bundle: .module), isPresented: Binding(get: { model.isDone }, set: { _ in })) {
+            Button(String(localized: "OK", bundle: .module)) { dismiss() }
         }
     }
 }

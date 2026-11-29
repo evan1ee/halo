@@ -122,7 +122,7 @@ public final class NewChatViewModel: Identifiable {
     public func joinRoom() async {
         let address = roomAddress.trimmingCharacters(in: .whitespacesAndNewlines)
         guard Self.isValidRoomAddress(address) else {
-            errorText = "Enter a full room address, like #room:server or !id:server."
+            errorText = String(localized: "Enter a full room address, like #room:server or !id:server.", bundle: .module)
             return
         }
         await run { () async throws(HaloError) -> RoomID in try await port.joinRoom(address) }
@@ -152,9 +152,9 @@ public final class NewChatViewModel: Identifiable {
 
     private static func text(_ error: HaloError) -> String {
         switch error {
-        case .network: "You appear to be offline. Try again."
-        case .forbidden: "You can't do that on this server."
-        default: "That didn't work. Try again."
+        case .network: String(localized: "You appear to be offline. Try again.", bundle: .module)
+        case .forbidden: String(localized: "You can't do that on this server.", bundle: .module)
+        default: String(localized: "That didn't work. Try again.", bundle: .module)
         }
     }
 }

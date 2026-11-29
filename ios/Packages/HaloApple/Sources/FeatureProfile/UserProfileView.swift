@@ -20,7 +20,7 @@ public struct UserProfileView: View {
                 case .failed(let text):
                     ErrorState(
                         icon: "person.crop.circle.badge.exclamationmark",
-                        title: "Couldn't load the profile",
+                        title: String(localized: "Couldn't load the profile", bundle: .module),
                         message: text
                     ) {
                         Task { await model.load() }
@@ -28,8 +28,8 @@ public struct UserProfileView: View {
                 case .loaded(let profile, let ignored): list(profile, ignored: ignored)
                 }
             }
-            .navigationTitle("Profile")
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .navigationTitle(String(localized: "Profile", bundle: .module))
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(String(localized: "Done", bundle: .module)) { dismiss() } } }
         }
         .task { await model.load() }
         .task { avatar = await model.avatarData() }
@@ -37,7 +37,7 @@ public struct UserProfileView: View {
 
     private func list(_ profile: UserProfile, ignored: Bool) -> some View {
         let nonEmptyName = profile.displayName.flatMap { $0.isEmpty ? nil : $0 }
-        let name = nonEmptyName ?? "No display name"
+        let name = nonEmptyName ?? String(localized: "No display name", bundle: .module)
         let initialSeed = nonEmptyName ?? profile.userID.rawValue
         return List {
             Section {
@@ -53,11 +53,11 @@ public struct UserProfileView: View {
                     copy(profile.userID.rawValue)
                     copied = true
                 } label: {
-                    Label(copied ? "Copied" : "Copy user ID", systemImage: copied ? "checkmark" : "doc.on.doc")
+                    Label(copied ? String(localized: "Copied", bundle: .module) : String(localized: "Copy user ID", bundle: .module), systemImage: copied ? "checkmark" : "doc.on.doc")
                 }
                 if let url = model.shareURL {
                     ShareLink(item: url) {
-                        Label("Share profile link", systemImage: "square.and.arrow.up")
+                        Label(String(localized: "Share profile link", bundle: .module), systemImage: "square.and.arrow.up")
                     }
                     .accessibilityIdentifier("shareUserLink")
                 }
@@ -65,20 +65,20 @@ public struct UserProfileView: View {
             if !model.isMe {
                 Section {
                     Button { Task { await model.message() } } label: {
-                        Label("Message", systemImage: "bubble.left")
+                        Label(String(localized: "Message", bundle: .module), systemImage: "bubble.left")
                     }
                     .accessibilityIdentifier("messageUser")
                     Button(role: ignored ? nil : .destructive) { Task { await model.toggleIgnore() } } label: {
-                        Label(ignored ? "Unignore" : "Ignore", systemImage: ignored ? "hand.raised.slash" : "hand.raised")
+                        Label(ignored ? String(localized: "Unignore", bundle: .module) : String(localized: "Ignore", bundle: .module), systemImage: ignored ? "hand.raised.slash" : "hand.raised")
                     }
                     .accessibilityIdentifier("ignoreUser")
                 } footer: {
-                    Text(ignored ? "You don't see this person's messages." : "Ignoring hides this person's messages and invitations everywhere.")
+                    Text(ignored ? String(localized: "You don't see this person's messages.", bundle: .module) : String(localized: "Ignoring hides this person's messages and invitations everywhere.", bundle: .module))
                 }
             }
             if let error = model.actionError {
                 Section {
-                    ErrorState(layout: .inline, title: "Action failed", message: error)
+                    ErrorState(layout: .inline, title: String(localized: "Action failed", bundle: .module), message: error)
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                 }

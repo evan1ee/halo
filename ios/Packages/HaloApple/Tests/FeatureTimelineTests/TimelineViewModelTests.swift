@@ -113,6 +113,10 @@ struct TimelineViewModelTests {
         #expect(TimelineViewModel.text(for: .backupDisabled).contains("recovery key"))
         #expect(model.row(event(.redacted)).text == "Message deleted")
         #expect(model.row(event(.unsupported)).text == "Unsupported event")
+        // The icon follows what the row is, not its wording, which changes with the language (M21-6).
+        let symbols = [event(.redacted), event(.unsupported), event(.undecryptable(.unknown))]
+            .map { RowView.placeholderSymbol(model.row($0).placeholder) }
+        #expect(symbols == ["trash", "questionmark.square.dashed", "lock"])
     }
 
     @Test("a sender without a display name falls back to the user ID, not an empty label")

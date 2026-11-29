@@ -21,12 +21,18 @@ public struct GlobalMediaItem: Sendable, Equatable, Identifiable {
 
 /// Media type filter inside the Global Media Gallery (D34, D83).
 public enum GlobalMediaFilter: String, CaseIterable, Identifiable, Sendable {
-    case all = "All"
-    case photos = "Photos"
-    case videos = "Videos"
-    case files = "Files & Audio"
+    case all, photos, videos, files
 
     public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .all: String(localized: "All", bundle: .module)
+        case .photos: String(localized: "Photos", bundle: .module)
+        case .videos: String(localized: "Videos", bundle: .module)
+        case .files: String(localized: "Files & Audio", bundle: .module)
+        }
+    }
 }
 
 /// A calendar-month group of media items in the Global Media Gallery.
@@ -391,16 +397,16 @@ public final class GlobalMediaGalleryViewModel: Identifiable {
     private static func monthTitle(for date: Date, calendar: Calendar) -> String {
         let formatter = DateFormatter()
         formatter.calendar = calendar
-        formatter.dateFormat = "MMMM yyyy"
+        formatter.dateFormat = "MMMM yyyy"  // l10n:exempt: date format
         return formatter.string(from: date)
     }
 
     private static func text(_ error: HaloError) -> String {
         switch error {
-        case .network: "No internet connection."
-        case .forbidden: "You don't have permission to view media in these rooms."
-        case .notFound: "Media could not be found."
-        default: "Couldn't load media gallery (\(error.code))."
+        case .network: String(localized: "No internet connection.", bundle: .module)
+        case .forbidden: String(localized: "You don't have permission to view media in these rooms.", bundle: .module)
+        case .notFound: String(localized: "Media could not be found.", bundle: .module)
+        default: String(localized: "Couldn't load media gallery (\(error.code)).", bundle: .module)
         }
     }
 }

@@ -33,9 +33,9 @@ public struct UnreadChatsSnapshot: Sendable, Equatable {
 
     /// One sentence for the empty states and VoiceOver.
     public var summary: String {
-        if updatedAt == nil { return "Open Halo to see your unread chats." }
-        if !namesAvailable { return "Turn on \"Chats in Siri and Spotlight\" in Halo's settings to see chat names here." }
-        if rows.isEmpty, moreCount <= 0 { return "No unread messages." }
+        if updatedAt == nil { return coreString("Open Halo to see your unread chats.") }
+        if !namesAvailable { return coreString("Turn on \"Chats in Siri and Spotlight\" in Halo's settings to see chat names here.") }
+        if rows.isEmpty, moreCount <= 0 { return coreString("No unread messages.") }
         return rows.map { "\($0.name), \($0.unread)" }.joined(separator: "; ")
     }
 }

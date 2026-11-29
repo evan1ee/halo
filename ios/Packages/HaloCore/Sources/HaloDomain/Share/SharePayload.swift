@@ -33,7 +33,7 @@ public struct SharedItem: Sendable, Equatable, Codable, Identifiable {
     public var summary: String {
         switch kind {
         case .text, .url: text ?? ""
-        case .image, .file: filename ?? (kind == .image ? "Photo" : "File")
+        case .image, .file: filename ?? (kind == .image ? "Photo" : "File")  // l10n:exempt: file name
         }
     }
 }

@@ -19,21 +19,21 @@ public struct RoomEncryptedExportView: View {
     public var body: some View {
         Form {
             Section {
-                SecureField("Passphrase (min. 8 characters)", text: $passphrase)
+                SecureField(String(localized: "Passphrase (min. 8 characters)", bundle: .module), text: $passphrase)
                     .textContentType(.newPassword)
                     .accessibilityIdentifier("export-passphrase")
-                SecureField("Confirm passphrase", text: $confirmPassphrase)
+                SecureField(String(localized: "Confirm passphrase", bundle: .module), text: $confirmPassphrase)
                     .textContentType(.newPassword)
                     .accessibilityIdentifier("export-passphrase-confirm")
             } header: {
-                Text("Encryption passphrase")
+                Text("Encryption passphrase", bundle: .module)
             } footer: {
-                Text("The archive is encrypted on-device with AES-256-GCM (PBKDF2-HMAC-SHA256). Keep this passphrase safe — it is never stored.")
+                Text("The archive is encrypted on-device with AES-256-GCM (PBKDF2-HMAC-SHA256). Keep this passphrase safe — it is never stored.", bundle: .module)
             }
 
             if !confirmPassphrase.isEmpty && passphrase != confirmPassphrase {
                 Section {
-                    Text("Passphrases do not match.")
+                    Text("Passphrases do not match.", bundle: .module)
                         .font(HaloTypography.meta)
                         .foregroundStyle(HaloColor.danger)
                 }
@@ -57,9 +57,9 @@ public struct RoomEncryptedExportView: View {
                     HStack {
                         if model.isExportingRoom {
                             ProgressView()
-                            Text("Encrypting…")
+                            Text("Encrypting…", bundle: .module)
                         } else {
-                            Label("Create encrypted export", systemImage: "lock.doc")
+                            Label(String(localized: "Create encrypted export", bundle: .module), systemImage: "lock.doc")
                         }
                     }
                 }
@@ -68,20 +68,20 @@ public struct RoomEncryptedExportView: View {
             }
 
             if let result {
-                Section("Export ready") {
+                Section(String(localized: "Export ready", bundle: .module)) {
                     Text(result.messageCount == 1
-                        ? "1 message encrypted into \(result.url.lastPathComponent)."
-                        : "\(result.messageCount) messages encrypted into \(result.url.lastPathComponent).")
+                        ? String(localized: "1 message encrypted into \(result.url.lastPathComponent).", bundle: .module)
+                        : String(localized: "\(result.messageCount) messages encrypted into \(result.url.lastPathComponent).", bundle: .module))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     ShareLink(item: result.url) {
-                        Label("Save or Share Export", systemImage: "square.and.arrow.up")
+                        Label(String(localized: "Save or Share Export", bundle: .module), systemImage: "square.and.arrow.up")
                     }
                     .accessibilityIdentifier("share-encrypted-export")
                 }
             }
         }
-        .navigationTitle("Encrypted Export")
+        .navigationTitle(String(localized: "Encrypted Export", bundle: .module))
     }
 }
 #endif

@@ -35,7 +35,7 @@ public struct AddToStickerPackSheet: View {
 
                 if let savedPackName {
                     Section {
-                        Label("Added to \(savedPackName)", systemImage: "checkmark.circle.fill")
+                        Label(String(localized: "Added to \(savedPackName)", bundle: .module), systemImage: "checkmark.circle.fill")
                             .foregroundStyle(HaloColor.accent)
                     }
                 }
@@ -48,8 +48,8 @@ public struct AddToStickerPackSheet: View {
                 } else if model.loadFailed {
                     Section {
                         ErrorState(
-                            title: "Couldn't load sticker packs",
-                            message: "Check your connection and try again."
+                            title: String(localized: "Couldn't load sticker packs", bundle: .module),
+                            message: String(localized: "Check your connection and try again.", bundle: .module)
                         ) {
                             Task { await model.reload() }
                         }
@@ -72,7 +72,7 @@ public struct AddToStickerPackSheet: View {
                                         Text(pack.displayName)
                                             .font(HaloTypography.headline)
                                             .foregroundStyle(HaloColor.textPrimary)
-                                        Text("\(pack.stickers.count) \(pack.stickers.count == 1 ? "sticker" : "stickers")")
+                                        Text("\(pack.stickers.count) stickers", bundle: .module)
                                             .font(HaloTypography.caption)
                                             .foregroundStyle(HaloColor.textSecondary)
                                     }
@@ -95,18 +95,18 @@ public struct AddToStickerPackSheet: View {
                                     newPack = vm
                                 }
                             } label: {
-                                Label("Create new pack…", systemImage: "folder.badge.plus")
+                                Label(String(localized: "Create new pack…", bundle: .module), systemImage: "folder.badge.plus")
                             }
                             .disabled(model.isBusy)
                         }
                     } header: {
-                        Text("Choose a pack")
+                        Text("Choose a pack", bundle: .module)
                     } footer: {
-                        Text("Images are resized to 512 px. Sticker packs are not end-to-end encrypted.")
+                        Text("Images are resized to 512 px. Sticker packs are not end-to-end encrypted.", bundle: .module)
                     }
                 }
             }
-            .navigationTitle("Save as Sticker")
+            .navigationTitle(String(localized: "Save as Sticker", bundle: .module))
             .navigationBarTitleDisplayMode(.inline)
             .sheet(item: $newPack, onDismiss: {
                 if savedPackName == nil && !model.packs.isEmpty { dismiss() }

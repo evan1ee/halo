@@ -126,7 +126,7 @@ public actor ForwardCoordinator {
             } catch {
                 throw .storage(.unavailable)
             }
-            let safeName = Self.safeFilename(filename, fallback: isVoice ? "Voice message.m4a" : "audio.m4a")
+            let safeName = Self.safeFilename(filename, fallback: isVoice ? "Voice message.m4a" : "audio.m4a")  // l10n:exempt: file name
             let fileURL = try await media.file(ref, name: safeName, mimeType: mimeType, in: stagingDir)
             let outgoing = OutgoingFile(
                 data: Data(),

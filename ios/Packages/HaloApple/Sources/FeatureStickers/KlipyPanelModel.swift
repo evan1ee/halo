@@ -105,8 +105,8 @@ public final class KlipyPanelModel {
             try await send(item)
         } catch {
             sendError = error == .network(retryable: true)
-                ? "Can't reach the server. It wasn't sent."
-                : kind == .gifs ? "The GIF couldn't be sent." : "The sticker couldn't be sent."
+                ? String(localized: "Can't reach the server. It wasn't sent.", bundle: .module)
+                : kind == .gifs ? String(localized: "The GIF couldn't be sent.", bundle: .module) : String(localized: "The sticker couldn't be sent.", bundle: .module)
             return false
         }
         let search = isSearching ? query : nil

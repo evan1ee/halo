@@ -181,7 +181,7 @@ public final class MatrixEncryptionPort: EncryptionPort {
         let controller = try await ensureVerificationController()
         do {
             try await controller.declineVerification()
-            updatePhase(.cancelled(reason: "The emojis didn't match."))
+            updatePhase(.cancelled(reason: String(localized: "The emojis didn't match.", bundle: .module)))
         } catch {
             let mapped = ErrorMapper.map(error)
             updatePhase(.failed(mapped.code))

@@ -44,19 +44,19 @@ public enum ForwardPayload: Sendable, Equatable {
             let single = body
                 .replacingOccurrences(of: "\n", with: " ")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-            return single.isEmpty ? "Message" : single
+            return single.isEmpty ? coreString("Message") : single
         case .image(_, _, _, _, _, let caption):
             if let caption, !caption.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return caption }
-            return "Photo"
+            return coreString("Photo")
         case .video(_, _, _, _, _, _, let caption, _):
             if let caption, !caption.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return caption }
-            return "Video"
+            return coreString("Video")
         case .audio(_, let filename, _, _, let isVoice, _):
-            return isVoice ? "Voice message" : filename
+            return isVoice ? coreString("Voice message") : filename
         case .file(_, let filename, _):
             return filename
         case .sticker(let body, _, _):
-            return body.isEmpty ? "Sticker" : "Sticker: \(body)"
+            return body.isEmpty ? coreString("Sticker") : coreString("Sticker: \(body)")
         case .location(let location):
             return location.body
         }
@@ -95,11 +95,11 @@ public enum ForwardPolicy {
         let exposed = unencryptedTargetsLeavingEncryption(sourceIsEncrypted: sourceIsEncrypted, targets: targets)
         guard !exposed.isEmpty else { return nil }
         if exposed.count == 1, let only = exposed.first {
-            return "You're forwarding from an encrypted chat to \"\(only.name)\", which isn't encrypted. Messages there can be read by the server."
+            return coreString("You're forwarding from an encrypted chat to \"\(only.name)\", which isn't encrypted. Messages there can be read by the server.")
         }
         let names = exposed.prefix(3).map(\.name).joined(separator: ", ")
-        let suffix = exposed.count > 3 ? " and \(exposed.count - 3) more" : ""
-        return "You're forwarding from an encrypted chat to \(exposed.count) unencrypted chats (\(names)\(suffix)). Messages there can be read by the server."
+        let suffix = exposed.count > 3 ? coreString(" and \(exposed.count - 3) more") : ""
+        return coreString("You're forwarding from an encrypted chat to \(exposed.count) unencrypted chats (\(names)\(suffix)). Messages there can be read by the server.")
     }
 }
 

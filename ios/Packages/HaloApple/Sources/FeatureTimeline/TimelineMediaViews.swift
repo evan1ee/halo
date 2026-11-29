@@ -58,7 +58,7 @@ struct ThumbnailView: View {
                 Button { model.revealPreview(of: image) } label: {
                     VStack(spacing: 6) {
                         Image(systemName: "photo").font(.title2)
-                        Text("Tap to show photo").font(.footnote)
+                        Text("Tap to show photo", bundle: .module).font(.footnote)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(.secondary.opacity(0.15))
@@ -82,8 +82,8 @@ struct ThumbnailView: View {
                 Button { failed = false; attempt += 1 } label: {
                     VStack(spacing: 6) {
                         Image(systemName: "exclamationmark.triangle").font(.title2)
-                        Text(isSticker ? "Sticker couldn't be loaded" : "Photo couldn't be loaded").font(.footnote)
-                        Text("Tap to try again").font(.caption2)
+                        Text(isSticker ? String(localized: "Sticker couldn't be loaded", bundle: .module) : String(localized: "Photo couldn't be loaded", bundle: .module)).font(.footnote)
+                        Text("Tap to try again", bundle: .module).font(.caption2)
                     }
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -148,9 +148,9 @@ struct FileTileView: View {
 
     private var openingDetail: String {
         if let size = file.size {
-            return "Opening… · \(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file))"
+            return String(localized: "Opening… · \(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file))", bundle: .module)
         }
-        return "Opening…"
+        return String(localized: "Opening…", bundle: .module)
     }
 
     var body: some View {
@@ -176,7 +176,7 @@ struct FileTileView: View {
                 .buttonStyle(.plain)
                 .disabled(isOpening)
                 .accessibilityLabel(file.name)
-                .accessibilityHint("Opens the file")
+                .accessibilityHint(String(localized: "Opens the file", bundle: .module))
             }
             HStack(spacing: 10) {
                 Button(action: open) {
@@ -196,7 +196,7 @@ struct FileTileView: View {
                 .buttonStyle(.plain)
                 .disabled(isOpening)
                 .accessibilityLabel(file.name)
-                .accessibilityHint(isOpening ? "Opening file" : "Opens the file")
+                .accessibilityHint(isOpening ? String(localized: "Opening file", bundle: .module) : String(localized: "Opens the file", bundle: .module))
 
                 if isOpening {
                     Spacer(minLength: 4)
@@ -206,7 +206,7 @@ struct FileTileView: View {
                             .foregroundStyle(.secondary)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Cancel opening \(file.name)")
+                    .accessibilityLabel(String(localized: "Cancel opening \(file.name)", bundle: .module))
                     .accessibilityIdentifier("cancel-open-file")
                 }
             }
@@ -252,7 +252,7 @@ struct KlipyMessageMedia: View {
                     if failed {
                         // Tap to try again; a plain Button lets vertical list scrolls pass through without blocking.
                         Button { failed = false; attempt += 1 } label: {
-                            Label("GIF didn't load. Tap to retry", systemImage: "arrow.clockwise")
+                            Label(String(localized: "GIF didn't load. Tap to retry", bundle: .module), systemImage: "arrow.clockwise")
                                 .font(HaloTypography.caption)
                                 .foregroundStyle(HaloColor.textSecondary)
                                 .padding(HaloSpacing.s)
@@ -270,9 +270,9 @@ struct KlipyMessageMedia: View {
             aspect = KlipyMessageMedia.aspectRatio(data)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(failed ? "GIF from KLIPY, didn't load" : "GIF from KLIPY")
+        .accessibilityLabel(failed ? String(localized: "GIF from KLIPY, didn't load", bundle: .module) : String(localized: "GIF from KLIPY", bundle: .module))
         .accessibilityIdentifier("klipy-message-media")
-        .accessibilityValue(aspect != nil ? "loaded" : failed ? "failed" : "loading")
+        .accessibilityValue(aspect != nil ? String(localized: "loaded", bundle: .module) : failed ? String(localized: "failed", bundle: .module) : String(localized: "loading", bundle: .module))
         .accessibilityAddTraits(failed ? .isButton : [])
     }
 

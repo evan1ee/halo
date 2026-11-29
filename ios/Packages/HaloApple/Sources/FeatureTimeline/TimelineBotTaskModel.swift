@@ -91,7 +91,7 @@ public final class TimelineBotTaskModel {
                 try await toggleReaction(source.eventID, "👍")
             } catch {
                 tapped.remove(key)
-                onError("That didn't work. Try again.")
+                onError(String(localized: "That didn't work. Try again.", bundle: .module))
                 return
             }
         }

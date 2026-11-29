@@ -35,7 +35,7 @@ public enum ImagePackBuilder {
     public static let stateKey = "pack"
 
     /// The room name of a personal pack ("accepted", STICKERS §11).
-    public static func roomName(for packName: String) -> String { "Sticker pack: \(packName)" }
+    public static func roomName(for packName: String) -> String { "Sticker pack: \(packName)" }  // l10n:exempt: room name stored on the server
 
     /// Checks names and images; the message is a stable code for the UI.
     public static func validate(name: String, shortcodes: [String]) throws(HaloError) {

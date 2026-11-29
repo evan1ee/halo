@@ -57,7 +57,7 @@ public struct RoomSearchBar: View {
                     .font(HaloTypography.meta)
                     .foregroundStyle(HaloColor.textSecondary)
                     .accessibilityHidden(true)
-                TextField("Search in chat", text: $model.query)
+                TextField(String(localized: "Search in chat", bundle: .module), text: $model.query)
                     .font(HaloTypography.body)
                     .foregroundStyle(HaloColor.textPrimary)
                     .textInputAutocapitalization(.never)
@@ -65,7 +65,7 @@ public struct RoomSearchBar: View {
                     .submitLabel(.search)
                     .focused($fieldFocused)
                     .onSubmit { model.submit() }
-                    .accessibilityLabel("Search in chat")
+                    .accessibilityLabel(String(localized: "Search in chat", bundle: .module))
                     .accessibilityIdentifier("room-search-field")
                 if !model.query.isEmpty {
                     Button {
@@ -79,7 +79,7 @@ public struct RoomSearchBar: View {
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Clear search")
+                    .accessibilityLabel(String(localized: "Clear search", bundle: .module))
                     .accessibilityIdentifier("room-search-clear")
                 }
             }
@@ -88,7 +88,7 @@ public struct RoomSearchBar: View {
             .frame(minHeight: 36)
             .background(HaloColor.bgSecondary, in: .rect(cornerRadius: HaloRadius.medium, style: .continuous))
 
-            Button("Done") {
+            Button(String(localized: "Done", bundle: .module)) {
                 fieldFocused = false
                 model.close()
             }
@@ -129,7 +129,7 @@ public struct RoomSearchBar: View {
         if model.isLoading && model.navigator.hits.isEmpty {
             HStack(spacing: HaloSpacing.xs) {
                 ProgressView().controlSize(.small)
-                Text("Searching…")
+                Text("Searching…", bundle: .module)
                     .font(HaloTypography.meta)
                     .foregroundStyle(HaloColor.textSecondary)
             }
@@ -146,7 +146,7 @@ public struct RoomSearchBar: View {
                 Text(position)
                     .font(HaloTypography.meta.monospacedDigit())
                     .foregroundStyle(HaloColor.textSecondary)
-                    .accessibilityLabel("Match \(position)")
+                    .accessibilityLabel(String(localized: "Match \(position)", bundle: .module))
                     .accessibilityIdentifier("room-search-count")
                 if model.isLoadingMore || model.isJumping {
                     ProgressView().controlSize(.mini)
@@ -170,8 +170,8 @@ public struct RoomSearchBar: View {
             .buttonStyle(.plain)
             .foregroundStyle(model.canStepPrevious ? HaloColor.accent : HaloColor.textSecondary.opacity(0.4))
             .disabled(!model.canStepPrevious)
-            .accessibilityLabel("Previous match")
-            .accessibilityHint("Jumps to an older matching message")
+            .accessibilityLabel(String(localized: "Previous match", bundle: .module))
+            .accessibilityHint(String(localized: "Jumps to an older matching message", bundle: .module))
             .accessibilityIdentifier("room-search-prev")
 
             Button {
@@ -186,8 +186,8 @@ public struct RoomSearchBar: View {
             .buttonStyle(.plain)
             .foregroundStyle(model.canStepNext ? HaloColor.accent : HaloColor.textSecondary.opacity(0.4))
             .disabled(!model.canStepNext)
-            .accessibilityLabel("Next match")
-            .accessibilityHint("Jumps to a newer matching message")
+            .accessibilityLabel(String(localized: "Next match", bundle: .module))
+            .accessibilityHint(String(localized: "Jumps to a newer matching message", bundle: .module))
             .accessibilityIdentifier("room-search-next")
         }
     }
@@ -200,7 +200,7 @@ public struct RoomSearchBar: View {
             fieldFocused = false
             action(match.rootEvent, match.eventID)
         } label: {
-            Label("Open thread", systemImage: "bubble.left.and.text.bubble.right")
+            Label(String(localized: "Open thread", bundle: .module), systemImage: "bubble.left.and.text.bubble.right")
                 .font(HaloTypography.caption.weight(.medium))
                 .foregroundStyle(HaloColor.accent)
                 .padding(.horizontal, HaloSpacing.s)
@@ -223,7 +223,7 @@ public struct RoomSearchBar: View {
                 .foregroundStyle(HaloColor.danger)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: HaloSpacing.xs)
-            Button("Try again") { model.retry() }
+            Button(String(localized: "Try again", bundle: .module)) { model.retry() }
                 .font(HaloTypography.caption.weight(.semibold))
                 .foregroundStyle(HaloColor.accent)
                 .accessibilityIdentifier("room-search-retry")

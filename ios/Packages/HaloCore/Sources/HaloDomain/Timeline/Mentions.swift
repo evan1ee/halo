@@ -82,7 +82,7 @@ public enum MentionFormatter {
             if text[index] == "@", let (mention, end) = match(candidates, in: text, at: index) {
                 flushPlain()
                 let escapedName = htmlEscape(mention.name)
-                output += "<a href=\"https://matrix.to/#/\(link(mention.user))\">@\(escapedName)</a>"
+                output += "<a href=\"https://matrix.to/#/\(link(mention.user))\">@\(escapedName)</a>"  // l10n:exempt: message markup
                 if !users.contains(mention.user) { users.append(mention.user) }
                 index = end
             } else {

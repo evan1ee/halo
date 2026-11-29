@@ -48,7 +48,7 @@ public final class ProfileSettingsModel {
     public init(actions: ProfileSettingsActions) { self.actions = actions }
 
     public func load() async {
-        guard let current = await actions.loadName() else { message = "Your profile couldn't be loaded."; return }
+        guard let current = await actions.loadName() else { message = String(localized: "Your profile couldn't be loaded.", bundle: .module); return }
         name = current
         savedName = current
         ignored = await actions.loadIgnored() ?? []
@@ -68,29 +68,29 @@ public final class ProfileSettingsModel {
         if await actions.saveName(trimmed) {
             savedName = trimmed
             name = trimmed
-            message = "Saved."
-        } else { message = "That couldn't be saved. Check your connection and try again." }
+            message = String(localized: "Saved.", bundle: .module)
+        } else { message = String(localized: "That couldn't be saved. Check your connection and try again.", bundle: .module) }
     }
 
     /// A photo the user picked (already read into memory).
     public func choosePhoto(_ data: Data) async {
         if await actions.setAvatar(data) {
             avatar = await actions.loadAvatar() ?? data
-            message = "Photo updated."
-        } else { message = "That photo couldn't be used. Try another one." }
+            message = String(localized: "Photo updated.", bundle: .module)
+        } else { message = String(localized: "That photo couldn't be used. Try another one.", bundle: .module) }
     }
 
     public func removePhoto() async {
         if await actions.removeAvatar() {
             avatar = nil
-            message = "Photo removed."
-        } else { message = "That couldn't be removed. Try again." }
+            message = String(localized: "Photo removed.", bundle: .module)
+        } else { message = String(localized: "That couldn't be removed. Try again.", bundle: .module) }
     }
 
     public func unignore(_ user: String) async {
         if await actions.unignore(user) {
             ignored.removeAll { $0 == user }
             message = nil
-        } else { message = "That didn't work. Try again." }
+        } else { message = String(localized: "That didn't work. Try again.", bundle: .module) }
     }
 }

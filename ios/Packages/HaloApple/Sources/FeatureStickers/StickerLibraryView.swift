@@ -35,7 +35,7 @@ public struct StickerLibraryView: View {
             if let progress = model.uploadProgress {
                 Section {
                     ProgressView(
-                        "Adding \(progress.done) of \(progress.total)…",
+                        String(localized: "Adding \(progress.done) of \(progress.total)…", bundle: .module),
                         value: Double(progress.done),
                         total: Double(max(progress.total, 1))
                     )
@@ -45,11 +45,11 @@ public struct StickerLibraryView: View {
             if model.unavailableCount > 0 {
                 Section {
                     HStack(spacing: HaloSpacing.s) {
-                        Text("\(model.unavailableCount) unavailable \(model.unavailableCount == 1 ? "pack" : "packs")")
+                        Text("\(model.unavailableCount) unavailable packs", bundle: .module)
                             .font(HaloTypography.caption)
                             .foregroundStyle(.secondary)
                         Spacer()
-                        Button("Remove") { Task { await model.removeUnavailablePacks() } }
+                        Button(String(localized: "Remove", bundle: .module)) { Task { await model.removeUnavailablePacks() } }
                             .font(HaloTypography.caption.weight(.semibold))
                     }
                 }
@@ -63,8 +63,8 @@ public struct StickerLibraryView: View {
             } else if model.loadFailed {
                 Section {
                     ErrorState(
-                        title: "Couldn't load sticker packs",
-                        message: "Check your connection and try again."
+                        title: String(localized: "Couldn't load sticker packs", bundle: .module),
+                        message: String(localized: "Check your connection and try again.", bundle: .module)
                     ) {
                         Task { await model.reload() }
                     }
@@ -74,9 +74,9 @@ public struct StickerLibraryView: View {
                 Section {
                     EmptyState(
                         icon: "face.smiling",
-                        title: "No sticker packs yet",
-                        message: "Create a pack from your photos to send stickers in any chat.",
-                        actionTitle: model.canCreatePack ? "New sticker pack" : nil,
+                        title: String(localized: "No sticker packs yet", bundle: .module),
+                        message: String(localized: "Create a pack from your photos to send stickers in any chat.", bundle: .module),
+                        actionTitle: model.canCreatePack ? String(localized: "New sticker pack", bundle: .module) : nil,
                         onAction: model.canCreatePack ? { newPack = model.beginNewPack() } : nil
                     )
                     .listRowBackground(Color.clear)
@@ -90,18 +90,18 @@ public struct StickerLibraryView: View {
                             StickerPackRowCard(pack: pack, model: model)
                         }
                         .contextMenu {
-                            Button("Rename", systemImage: "pencil") { beginRename(pack) }
-                            Button("Add stickers", systemImage: "photo.badge.plus") { addingToPack = pack }
+                            Button(String(localized: "Rename", bundle: .module), systemImage: "pencil") { beginRename(pack) }
+                            Button(String(localized: "Add stickers", bundle: .module), systemImage: "photo.badge.plus") { addingToPack = pack }
                             Divider()
-                            Button("Delete pack", systemImage: "trash", role: .destructive) { deletingPack = pack }
+                            Button(String(localized: "Delete pack", bundle: .module), systemImage: "trash", role: .destructive) { deletingPack = pack }
                         }
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button("Delete", role: .destructive) { deletingPack = pack }
-                            Button("Rename") { beginRename(pack) }.tint(HaloColor.accent)
+                            Button(String(localized: "Delete", bundle: .module), role: .destructive) { deletingPack = pack }
+                            Button(String(localized: "Rename", bundle: .module)) { beginRename(pack) }.tint(HaloColor.accent)
                         }
                     }
                 } footer: {
-                    Text("Sticker packs and their images are not end-to-end encrypted, even when sent in encrypted rooms.")
+                    Text("Sticker packs and their images are not end-to-end encrypted, even when sent in encrypted rooms.", bundle: .module)
                 }
             }
         }
@@ -111,7 +111,7 @@ public struct StickerLibraryView: View {
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .principal) {
-                Text("Stickers")
+                Text("Stickers", bundle: .module)
                     .font(HaloTypography.headline)
                     .foregroundStyle(HaloColor.textPrimary)
                     .lineLimit(1)
@@ -127,7 +127,7 @@ public struct StickerLibraryView: View {
                     } label: {
                         Image(systemName: "plus")
                     }
-                    .accessibilityLabel("New sticker pack")
+                    .accessibilityLabel(String(localized: "New sticker pack", bundle: .module))
                     .accessibilityIdentifier("new-sticker-pack")
                     .disabled(model.isBusy)
                 }
@@ -147,28 +147,28 @@ public struct StickerLibraryView: View {
             addingToPack = nil
             Task { await importPicked(items, into: target.ref) }
         }
-        .alert("Rename pack", isPresented: Binding(get: { renamingPack != nil }, set: { if !$0 { renamingPack = nil } })) {
-            TextField("Pack name", text: $renameDraft)
-            Button("Save") {
+        .alert(String(localized: "Rename pack", bundle: .module), isPresented: Binding(get: { renamingPack != nil }, set: { if !$0 { renamingPack = nil } })) {
+            TextField(String(localized: "Pack name", bundle: .module), text: $renameDraft)
+            Button(String(localized: "Save", bundle: .module)) {
                 guard let pack = renamingPack else { return }
                 let draft = renameDraft
                 renamingPack = nil
                 Task { await model.rename(pack.ref, to: draft) }
             }
-            Button("Cancel", role: .cancel) { renamingPack = nil }
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) { renamingPack = nil }
         }
         .alert(
-            "Delete \"\(deletingPack?.displayName ?? "pack")\"?",
+            String(localized: "Delete \"\(deletingPack?.displayName ?? String(localized: "pack", bundle: .module))\"?", bundle: .module),
             isPresented: Binding(get: { deletingPack != nil }, set: { if !$0 { deletingPack = nil } })
         ) {
-            Button("Delete pack", role: .destructive) {
+            Button(String(localized: "Delete pack", bundle: .module), role: .destructive) {
                 guard let pack = deletingPack else { return }
                 deletingPack = nil
                 Task { await model.deletePack(pack.ref) }
             }
-            Button("Cancel", role: .cancel) { deletingPack = nil }
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) { deletingPack = nil }
         } message: {
-            Text("This removes the pack from your library. Personal packs you created will be permanently deleted.")
+            Text("This removes the pack from your library. Personal packs you created will be permanently deleted.", bundle: .module)
         }
         .task { await model.start() }
         .onDisappear { model.stop() }
@@ -206,13 +206,13 @@ private struct StickerPackRowCard: View {
                     .foregroundStyle(HaloColor.textPrimary)
                     .lineLimit(1)
                 Spacer(minLength: HaloSpacing.s)
-                Text("\(pack.stickers.count) \(pack.stickers.count == 1 ? "sticker" : "stickers")")
+                Text("\(pack.stickers.count) stickers", bundle: .module)
                     .font(HaloTypography.caption)
                     .foregroundStyle(HaloColor.textSecondary)
             }
 
             if pack.stickers.isEmpty {
-                Text("Empty pack — tap to add stickers")
+                Text("Empty pack — tap to add stickers", bundle: .module)
                     .font(HaloTypography.caption)
                     .foregroundStyle(HaloColor.textSecondary)
                     .padding(.vertical, HaloSpacing.xs)
@@ -270,7 +270,7 @@ public struct StickerPackDetailView: View {
 
                         if let progress = model.uploadProgress {
                             ProgressView(
-                                "Adding \(progress.done) of \(progress.total)…",
+                                String(localized: "Adding \(progress.done) of \(progress.total)…", bundle: .module),
                                 value: Double(progress.done),
                                 total: Double(max(progress.total, 1))
                             )
@@ -280,16 +280,16 @@ public struct StickerPackDetailView: View {
 
                         if pack.stickers.isEmpty {
                             ContentUnavailableView {
-                                Label("No stickers in this pack", systemImage: "face.smiling")
+                                Label(String(localized: "No stickers in this pack", bundle: .module), systemImage: "face.smiling")
                             } description: {
-                                Text("Add photos to populate this sticker pack.")
+                                Text("Add photos to populate this sticker pack.", bundle: .module)
                             } actions: {
                                 PhotosPicker(
                                     selection: $pickedItems,
                                     maxSelectionCount: ImagePackBuilder.maximumImages,
                                     matching: .images
                                 ) {
-                                    Label("Add stickers", systemImage: "photo.badge.plus")
+                                    Label(String(localized: "Add stickers", bundle: .module), systemImage: "photo.badge.plus")
                                 }
                                 .buttonStyle(.borderedProminent)
                                 .disabled(model.isBusy)
@@ -297,12 +297,12 @@ public struct StickerPackDetailView: View {
                             .padding(.top, HaloSpacing.xl)
                         } else {
                             HStack {
-                                Text("\(pack.stickers.count) \(pack.stickers.count == 1 ? "sticker" : "stickers")")
+                                Text("\(pack.stickers.count) stickers", bundle: .module)
                                     .font(HaloTypography.caption)
                                     .foregroundStyle(HaloColor.textSecondary)
                                 Spacer()
                                 if isEditing {
-                                    Text("Tap a sticker to remove it")
+                                    Text("Tap a sticker to remove it", bundle: .module)
                                         .font(HaloTypography.caption)
                                         .foregroundStyle(HaloColor.textSecondary)
                                 }
@@ -340,7 +340,7 @@ public struct StickerPackDetailView: View {
                                             .truncationMode(.middle)
                                     }
                                     .contextMenu {
-                                        Button("Delete sticker", systemImage: "trash", role: .destructive) {
+                                        Button(String(localized: "Delete sticker", bundle: .module), systemImage: "trash", role: .destructive) {
                                             Task { await model.removeSticker(shortcode: sticker.shortcode, from: ref) }
                                         }
                                     }
@@ -367,7 +367,7 @@ public struct StickerPackDetailView: View {
                     .sharedBackgroundVisibility(.hidden)
                     ToolbarItemGroup(placement: .primaryAction) {
                         if isEditing {
-                            Button("Done") { isEditing = false }
+                            Button(String(localized: "Done", bundle: .module)) { isEditing = false }
                                 .fontWeight(.semibold)
                         } else {
                             let remaining = max(0, ImagePackBuilder.maximumImages - pack.stickers.count)
@@ -379,27 +379,27 @@ public struct StickerPackDetailView: View {
                                 ) {
                                     Image(systemName: "plus")
                                 }
-                                .accessibilityLabel("Add stickers")
+                                .accessibilityLabel(String(localized: "Add stickers", bundle: .module))
                                 .disabled(model.isBusy)
                             }
                             Menu {
-                                Button("Rename pack", systemImage: "pencil") {
+                                Button(String(localized: "Rename pack", bundle: .module), systemImage: "pencil") {
                                     renameDraft = pack.displayName
                                     showingRename = true
                                 }
                                 if !pack.stickers.isEmpty {
-                                    Button("Remove stickers", systemImage: "minus.circle") {
+                                    Button(String(localized: "Remove stickers", bundle: .module), systemImage: "minus.circle") {
                                         isEditing = true
                                     }
                                 }
                                 Divider()
-                                Button("Delete pack", systemImage: "trash", role: .destructive) {
+                                Button(String(localized: "Delete pack", bundle: .module), systemImage: "trash", role: .destructive) {
                                     confirmingDeletePack = true
                                 }
                             } label: {
                                 Image(systemName: "ellipsis.circle")
                             }
-                            .accessibilityLabel("Pack options")
+                            .accessibilityLabel(String(localized: "Pack options", bundle: .module))
                             .disabled(model.isBusy)
                         }
                     }
@@ -409,25 +409,25 @@ public struct StickerPackDetailView: View {
                     pickedItems = []
                     Task { await importPicked(items) }
                 }
-                .alert("Rename pack", isPresented: $showingRename) {
-                    TextField("Pack name", text: $renameDraft)
-                    Button("Save") {
+                .alert(String(localized: "Rename pack", bundle: .module), isPresented: $showingRename) {
+                    TextField(String(localized: "Pack name", bundle: .module), text: $renameDraft)
+                    Button(String(localized: "Save", bundle: .module)) {
                         let draft = renameDraft
                         Task { await model.rename(ref, to: draft) }
                     }
-                    Button("Cancel", role: .cancel) {}
+                    Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
                 }
-                .alert("Delete \"\(pack.displayName)\"?", isPresented: $confirmingDeletePack) {
-                    Button("Delete pack", role: .destructive) {
+                .alert(String(localized: "Delete \"\(pack.displayName)\"?", bundle: .module), isPresented: $confirmingDeletePack) {
+                    Button(String(localized: "Delete pack", bundle: .module), role: .destructive) {
                         Task {
                             if await model.deletePack(ref) {
                                 dismiss()
                             }
                         }
                     }
-                    Button("Cancel", role: .cancel) {}
+                    Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
                 } message: {
-                    Text("This removes the pack from your library. Personal packs you created will be permanently deleted.")
+                    Text("This removes the pack from your library. Personal packs you created will be permanently deleted.", bundle: .module)
                 }
                 .sheet(item: $previewingSticker) { sticker in
                     StickerDetailPreviewSheet(sticker: sticker, model: model) {
@@ -440,8 +440,8 @@ public struct StickerPackDetailView: View {
             } else {
                 EmptyState(
                     icon: "face.smiling",
-                    title: "Pack unavailable",
-                    message: "This sticker pack is no longer available."
+                    title: String(localized: "Pack unavailable", bundle: .module),
+                    message: String(localized: "This sticker pack is no longer available.", bundle: .module)
                 )
             }
         }
@@ -514,7 +514,7 @@ private struct StickerDetailPreviewSheet: View {
                     .foregroundStyle(HaloColor.textPrimary)
 
                 Button(role: .destructive, action: onDelete) {
-                    Label("Delete sticker", systemImage: "trash")
+                    Label(String(localized: "Delete sticker", bundle: .module), systemImage: "trash")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
@@ -524,7 +524,7 @@ private struct StickerDetailPreviewSheet: View {
             .padding(.vertical, HaloSpacing.m)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button(String(localized: "Done", bundle: .module)) { dismiss() }
                 }
             }
             .task(id: sticker.id) {

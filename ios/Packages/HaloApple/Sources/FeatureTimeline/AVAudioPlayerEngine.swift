@@ -41,7 +41,7 @@ public final class AVAudioPlayerEngine: AudioPlayerEngine {
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 if status == .failed {
-                    self.onEvent?(.failed("Couldn't play audio."))
+                    self.onEvent?(.failed(String(localized: "Couldn't play audio.", bundle: .module)))
                 }
             }
         }
@@ -104,7 +104,7 @@ public final class AVAudioPlayerEngine: AudioPlayerEngine {
         }
         let failObserver = center.addObserver(forName: .AVPlayerItemFailedToPlayToEndTime, object: item, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
-                self?.onEvent?(.failed("Couldn't play audio."))
+                self?.onEvent?(.failed(String(localized: "Couldn't play audio.", bundle: .module)))
             }
         }
         notificationObservers = [endObserver, failObserver]

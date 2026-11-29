@@ -29,13 +29,13 @@ struct VideoPosterView: View {
 
     private var openingDetail: String {
         if let size = video.size, size > 0 {
-            return "Loading… · \(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file))"
+            return String(localized: "Loading… · \(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file))", bundle: .module)
         }
-        return "Loading…"
+        return String(localized: "Loading…", bundle: .module)
     }
 
     private var posterAccessibilityLabel: String {
-        var parts = ["Video"]
+        var parts = [String(localized: "Video", bundle: .module)]
         if let duration = video.duration, duration > 0 {
             parts.append(AudioPlaybackMath.spokenTime(duration))
         }
@@ -83,7 +83,7 @@ struct VideoPosterView: View {
                 VStack(spacing: HaloSpacing.xs) {
                     Image(systemName: "video")
                         .font(HaloTypography.title)
-                    Text("Tap to show video")
+                    Text("Tap to show video", bundle: .module)
                         .font(HaloTypography.meta)
                     if let badge = durationBadge {
                         Text(badge)
@@ -137,7 +137,7 @@ struct VideoPosterView: View {
             .contentShape(.rect)
             .accessibilityElement(children: isOpening ? .contain : .ignore)
             .accessibilityLabel(posterAccessibilityLabel)
-            .accessibilityHint(isOpening ? "Video is downloading" : "Opens full-screen video player")
+            .accessibilityHint(isOpening ? String(localized: "Video is downloading", bundle: .module) : String(localized: "Opens full-screen video player", bundle: .module))
             .accessibilityAddTraits(isOpening ? [] : .isButton)
         }
     }
@@ -169,7 +169,7 @@ struct VideoPosterView: View {
             .contentShape(.rect)
         }
         .buttonStyle(ScrollFriendlyTapButtonStyle())
-        .accessibilityLabel("Play video")
+        .accessibilityLabel(String(localized: "Play video", bundle: .module))
         .accessibilityIdentifier("video-play-button")
     }
 
@@ -187,7 +187,7 @@ struct VideoPosterView: View {
                 .lineLimit(2)
 
             Button(action: cancel) {
-                Label("Cancel", systemImage: "xmark")
+                Label(String(localized: "Cancel", bundle: .module), systemImage: "xmark")
                     .font(HaloTypography.captionEmphasis)
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     .foregroundStyle(HaloColor.mediaOverlayForeground)
@@ -197,7 +197,7 @@ struct VideoPosterView: View {
                     .overlay(Capsule().strokeBorder(HaloColor.mediaOverlayForeground.opacity(0.28), lineWidth: 1))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Cancel loading video")
+            .accessibilityLabel(String(localized: "Cancel loading video", bundle: .module))
             .accessibilityIdentifier("cancel-open-video")
         }
         .padding(HaloSpacing.m)

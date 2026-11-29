@@ -11,9 +11,9 @@ public enum NotificationActions {
     /// Reply (typed in the notification) and Mark as read. Neither opens the app: iOS runs Halo in the background for them.
     public static func categories() -> Set<UNNotificationCategory> {
         let reply = UNTextInputNotificationAction(
-            identifier: reply, title: "Reply", options: [],
-            textInputButtonTitle: "Send", textInputPlaceholder: "Message")
-        let read = UNNotificationAction(identifier: markRead, title: "Mark as read", options: [])
+            identifier: reply, title: String(localized: "Reply", bundle: .module), options: [],
+            textInputButtonTitle: String(localized: "Send", bundle: .module), textInputPlaceholder: String(localized: "Message", bundle: .module))
+        let read = UNNotificationAction(identifier: markRead, title: String(localized: "Mark as read", bundle: .module), options: [])
         return [UNNotificationCategory(identifier: messageCategory, actions: [reply, read], intentIdentifiers: [], options: [])]
     }
 

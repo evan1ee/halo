@@ -33,7 +33,7 @@ public struct UnreadIndicator: View {
             Circle()
                 .fill(HaloColor.attention)
                 .frame(width: 9, height: 9)
-                .accessibilityLabel("Unread")
+                .accessibilityLabel(String(localized: "Unread", bundle: .module))
         case .approximate:
             ZStack {
                 Circle()
@@ -46,7 +46,7 @@ public struct UnreadIndicator: View {
                     .fill(HaloColor.attention)
                     .frame(width: 8, height: 8)
             }
-            .accessibilityLabel("Unread (approximate)")
+            .accessibilityLabel(String(localized: "Unread (approximate)", bundle: .module))
         case .count(let n):
             Text(Self.formatCount(n))
                 .font(HaloTypography.captionEmphasis)
@@ -54,7 +54,7 @@ public struct UnreadIndicator: View {
                 .padding(.vertical, HaloSpacing.xxs)
                 .background(HaloColor.attention, in: Capsule())
                 .foregroundStyle(HaloColor.onAttention)
-                .accessibilityLabel(n == 1 ? "1 unread message" : "\(n) unread messages")
+                .accessibilityLabel(String(localized: "\(n) unread messages", bundle: .module))
         case .mentions(let n):
             Text("@\(Self.formatCount(n))")
                 .font(HaloTypography.captionEmphasis)
@@ -62,7 +62,7 @@ public struct UnreadIndicator: View {
                 .padding(.vertical, HaloSpacing.xxs)
                 .background(HaloColor.mention, in: Capsule())
                 .foregroundStyle(HaloColor.onMention)
-                .accessibilityLabel(n == 1 ? "1 mention" : "\(n) mentions")
+                .accessibilityLabel(String(localized: "\(n) mentions", bundle: .module))
         }
     }
 

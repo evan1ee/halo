@@ -21,12 +21,12 @@ public struct UnreadWidgetSnapshot: Sendable, Equatable {
 
     /// One sentence for VoiceOver and the large widget.
     public var summary: String {
-        guard updatedAt != nil else { return "Open Halo to see your unread messages." }
+        guard updatedAt != nil else { return coreString("Open Halo to see your unread messages.") }
         switch (totalUnread, chatCount) {
-        case (0, _): return "No unread messages."
-        case (1, _): return "1 unread message."
-        case (_, 1): return "\(totalUnread) unread messages in 1 chat."
-        default: return "\(totalUnread) unread messages in \(chatCount) chats."
+        case (0, _): return coreString("No unread messages.")
+        case (1, _): return coreString("1 unread message.")
+        case (_, 1): return coreString("\(totalUnread) unread messages in 1 chat.")
+        default: return coreString("\(totalUnread) unread messages in \(chatCount) chats.")
         }
     }
 

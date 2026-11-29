@@ -8,7 +8,8 @@ enum FocusChatsOption: String, AppEnum {
 
     static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Chats")
     static let caseDisplayRepresentations: [FocusChatsOption: DisplayRepresentation] = [
-        .people: "People", .rooms: "Rooms", .favourites: "Favourites", .unread: "Unread",
+        .people: DisplayRepresentation(title: "People"), .rooms: DisplayRepresentation(title: "Rooms"),
+        .favourites: DisplayRepresentation(title: "Favourites"), .unread: DisplayRepresentation(title: "Unread"),
     ]
 
     var domain: FocusChats {
@@ -29,7 +30,14 @@ struct HaloFocusFilter: SetFocusFilterIntent {
 
     @Parameter(title: "Show only", default: .people) var chats: FocusChatsOption
 
-    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "Show \(chats.rawValue) only") }
+    var displayRepresentation: DisplayRepresentation {
+        switch chats {
+        case .people: DisplayRepresentation(title: "Show People only")
+        case .rooms: DisplayRepresentation(title: "Show Rooms only")
+        case .favourites: DisplayRepresentation(title: "Show Favourites only")
+        case .unread: DisplayRepresentation(title: "Show Unread only")
+        }
+    }
 
     @Dependency private var state: FocusFilterStateBox
 

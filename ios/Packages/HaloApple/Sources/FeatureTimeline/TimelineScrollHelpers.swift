@@ -8,7 +8,7 @@ import UIKit
 
 /// Preserves the reader's scroll position when older history pages are prepended while scrolled up.
 enum PrependedAnchor {
-    static let timelineStartText = "This is the start of the conversation."
+    static let timelineStartText = String(localized: "This is the start of the conversation.", bundle: .module)
 
     /// Returns the first stable row ID suitable for anchoring across back-pagination.
     /// Skips synthetic date dividers, read markers, the timeline-start banner, and collapsible settings rows
