@@ -39,11 +39,22 @@ private struct HaloColorSchemeContrastOverrideKey: EnvironmentKey {
     static let defaultValue: ColorSchemeContrast? = nil
 }
 
+private struct HaloGlassFallbackKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 public extension EnvironmentValues {
     /// Optional override for `accessibilityReduceTransparency` used by previews and visual regression tests.
     var haloReduceTransparencyOverride: Bool? {
         get { self[HaloReduceTransparencyOverrideKey.self] }
         set { self[HaloReduceTransparencyOverrideKey.self] = newValue }
+    }
+
+    /// Draws `haloGlass` surfaces as a plain filled shape: `ImageRenderer` draws a Liquid Glass view and its content as
+    /// nothing, so the visual regression tests set this. Never set in the app.
+    var haloGlassFallback: Bool {
+        get { self[HaloGlassFallbackKey.self] }
+        set { self[HaloGlassFallbackKey.self] = newValue }
     }
 
     /// Optional override for `colorSchemeContrast` used by previews and visual regression tests.
@@ -165,8 +176,29 @@ public extension View {
         modifier(HaloOverlayPillBackgroundModifier())
     }
 
+    /// Liquid Glass in `shape` (`.glassEffect`), or a filled shape with a hairline where it can't be drawn (`haloGlassFallback`).
+    func haloGlass(_ glass: Glass = .regular, in shape: some Shape) -> some View {
+        modifier(HaloGlassModifier(glass: glass, shape: shape))
+    }
+
     /// Adds a semantic border around a rounded card surface when Increase Contrast is enabled.
     func haloContrastBorder(cornerRadius: CGFloat = HaloRadius.medium) -> some View {
         modifier(HaloContrastBorderModifier(cornerRadius: cornerRadius))
+    }
+}
+
+private struct HaloGlassModifier<S: Shape>: ViewModifier {
+    let glass: Glass
+    let shape: S
+    @Environment(\.haloGlassFallback) private var fallback
+
+    func body(content: Content) -> some View {
+        if fallback {
+            content
+                .background(HaloColor.bgSecondary, in: shape)
+                .overlay { shape.stroke(HaloColor.textSecondary.opacity(0.25), lineWidth: 0.5) }
+        } else {
+            content.glassEffect(glass, in: shape)
+        }
     }
 }

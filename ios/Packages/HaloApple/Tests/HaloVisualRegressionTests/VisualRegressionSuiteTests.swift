@@ -134,16 +134,15 @@ struct VisualRegressionSuiteTests {
                 .background(HaloColor.bgPrimary)
         })
 
-        // 6. Key Screen: RoomSearchBar (M20-11 in-room search)
+        // 6. Key Screen: RoomSearchInput (M20-11 in-room search, in the composer's place)
         let (roomSearch, finishSearch) = try await makeRoomSearchViewModel()
         defer { finishSearch() }
         recorded.scenarios["screen-room-search-bar"] = encode(try VisualRegressionHarness.verifyAllModes(
             scenario: "screen-room-search-bar"
         ) {
-            VStack(spacing: 0) {
-                RoomSearchBar(model: roomSearch, onOpenThreadMessage: { _, _ in })
-            }
-            .background(HaloColor.bgPrimary)
+            RoomSearchInput(model: roomSearch, onOpenThreadMessage: { _, _ in })
+                .padding(HaloSpacing.s)
+                .background(HaloColor.bgPrimary)
         })
 
         // 7. Key Screen: Timeline Rich Messages (RichTextMessageView + PollCardView + RoomLifecycleBanner)

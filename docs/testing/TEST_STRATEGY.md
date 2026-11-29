@@ -167,7 +167,7 @@ dependency and commit no image: `ImageRenderer` draws each scenario in six modes
 Bold Text, AX5, right-to-left, 820 pt iPad width), and each render is reduced to a text fingerprint (pixel size, mean colour, edge energy, a
 16 × 16 luminance and chroma grid) in `Baselines/visual-baselines.json`. A run fails on a fingerprint outside the tolerance, a blank render, or
 a broken mode rule (dark not darker, contrast or RTL identical to light, AX5 not taller, iPad taller than iPhone).
-Scenarios: room rows, states and banners, bot card, sign-in, notification priming, in-room search bar, rich messages with a poll and an upgrade
+Scenarios: room rows, states and banners, bot card, sign-in, notification priming, in-room search (in the composer's place), rich messages with a poll and an upgrade
 banner, room preview.
 
 - **Record** after an intended change, then review the pictures and the JSON diff:

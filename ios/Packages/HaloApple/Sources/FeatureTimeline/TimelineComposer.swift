@@ -1,6 +1,7 @@
 #if canImport(SwiftUI)
 import HaloDesignSystem
 import HaloDomain
+import HaloFoundation
 import SwiftUI
 import UniformTypeIdentifiers
 #if canImport(UIKit)
@@ -10,12 +11,17 @@ import UIKit
 /// The message composer (docs/features/COMPOSER_PANELS.md §2, D97): an attach button, the message field with the
 /// emoji/sticker/GIF toggle inside it, and a send button once there is something to send.
 ///
+/// While in-chat search is open (`search.isPresented`) the same place holds the search field instead (`RoomSearchInput`);
+/// the draft, reply and edit stay in `TimelineViewModel` and come back when search closes (MESSAGE_SEARCH FR-8).
+///
 /// It is independent of the panels: it only reads the input mode for its two toggle icons and sends events to the
 /// `ComposerInputController` (focus changes, toggle taps). The panels are drawn by `TimelineView` under it.
 struct Composer: View {
     @Bindable var model: TimelineViewModel
     let input: ComposerInputController
     @Binding var choosingFile: Bool
+    var search: RoomSearchViewModel?
+    var onOpenThreadMessage: (@MainActor (EventID, EventID) -> Void)?
     @FocusState private var focused: Bool
     @State private var sendTrigger = 0
     @State private var voice = VoiceRecorder()
@@ -26,23 +32,35 @@ struct Composer: View {
             || model.replyingTo != nil || !model.mentionSuggestions.isEmpty || !model.emojiSuggestions.isEmpty || !model.pendingPhotos.isEmpty || !model.pendingVideos.isEmpty
     }
 
+    private var isSearching: Bool { search?.isPresented == true }
+
     var body: some View {
         VStack(spacing: HaloSpacing.s) {
-            if hasAccessoryRows {
-                accessoryRows
-                    .padding(HaloSpacing.s)
-                    .glassEffect(.regular, in: .rect(cornerRadius: HaloRadius.bubble, style: .continuous))
-                    .transition(HaloMotion.slide(from: .bottom, reduceMotion: reduceMotion))
+            if let search, search.isPresented {
+                RoomSearchInput(model: search, input: input, onOpenThreadMessage: onOpenThreadMessage)
+            } else {
+                if hasAccessoryRows {
+                    accessoryRows
+                        .padding(HaloSpacing.s)
+                        .glassEffect(.regular, in: .rect(cornerRadius: HaloRadius.bubble, style: .continuous))
+                        .transition(HaloMotion.slide(from: .bottom, reduceMotion: reduceMotion))
+                }
+                inputRow
             }
-            inputRow
         }
         .padding(.horizontal, HaloSpacing.s)
         .padding(.top, HaloSpacing.xs)
         .padding(.bottom, HaloSpacing.s)
         .animation(HaloMotion.standard(reduceMotion: reduceMotion), value: hasAccessoryRows)
         .haloFeedback(.send, trigger: sendTrigger)
-        .onChange(of: focused) { _, isFocused in input.fieldFocusChanged(isFocused) }
-        .onChange(of: input.state.wantsFieldFocus) { _, wants in if focused != wants { focused = wants } }
+        // The message field leaving for the search field is not the keyboard going away: the search field reports its own focus.
+        .onChange(of: focused) { _, isFocused in if !isSearching { input.fieldFocusChanged(isFocused) } }
+        // While searching, the search field answers the controller's focus requests itself.
+        .onChange(of: input.state.wantsFieldFocus) { _, wants in if !isSearching, focused != wants { focused = wants } }
+        .onChange(of: isSearching) { _, searching in
+            // Search takes the composer's place: an unfinished voice message can't stay recording out of sight.
+            if searching, voice.isRecording { voice.cancel() }
+        }
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.item]) { result in
             guard case .success(let url) = result else { return }
             Task { await Self.sendPickedFile(url, model: model) }

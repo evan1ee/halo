@@ -677,6 +677,68 @@ final class HaloUITests: XCTestCase {
         XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 3), "The message is found")
     }
 
+    /// In-chat search (MESSAGE_SEARCH FR-8, founder 2026-11-29): no bar at the top; the composer's field becomes "Search" with
+    /// the keyboard up, the attach/emoji/mic controls give way to a close button, and closing gives the composer back with its
+    /// draft. Search and the room avatar share one pill in the top bar.
+    @MainActor
+    func testInChatSearchTakesTheComposersPlace() throws {
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openFirstChat(app)
+        func shot(_ name: String) {
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        let composer = app.descendants(matching: .any)["composer"].firstMatch
+        XCTAssertTrue(composer.waitForExistence(timeout: 5))
+        let leftover = (composer.value as? String).flatMap { $0.isEmpty || $0 == "Message" ? nil : $0 }
+        // Type a draft at the end of whatever is there, so the test can take exactly its own text away again.
+        composer.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.9)).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+        composer.typeText("zq")
+        let draft = (composer.value as? String) ?? ""
+        XCTAssertTrue(draft.hasSuffix("zq"), "The draft is typed")
+
+        let searchButton = app.buttons["room-search-button"]
+        let roomInfo = app.buttons["roomInfo"]
+        XCTAssertTrue(searchButton.exists && roomInfo.exists)
+        XCTAssertEqual(searchButton.frame.midY, roomInfo.frame.midY, accuracy: 2, "Search and Room info sit in one row")
+        XCTAssertLessThan(abs(roomInfo.frame.minX - searchButton.frame.maxX), 8, "Search and Room info are one pill, not two circles")
+
+        searchButton.tap()
+        let field = app.textFields["room-search-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3), "The composer becomes the search field")
+        XCTAssertEqual(field.placeholderValue, "Search")
+        XCTAssertFalse(composer.exists, "One text field at a time")
+        XCTAssertFalse(app.buttons["attachment-button"].exists)
+        XCTAssertFalse(app.buttons["sticker-button"].exists)
+        XCTAssertFalse(app.buttons["voice-button"].exists || app.buttons["send-button"].exists)
+        XCTAssertFalse(app.buttons["room-search-done"].exists, "No search bar at the top")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3), "The keyboard stays up for the search")
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertLessThanOrEqual(field.frame.maxY, keyboard.frame.minY + 1, "The search field sits above the keyboard")
+        XCTAssertGreaterThan(field.frame.minY, app.frame.height / 3, "The search field is at the bottom, not under the top bar")
+        field.typeText("e")
+        XCTAssertTrue(app.descendants(matching: .any)["room-search-bar"].exists)
+        shot("in-chat-search")
+
+        app.buttons["room-search-close"].tap()
+        XCTAssertTrue(composer.waitForExistence(timeout: 3), "Closing search gives the composer back")
+        XCTAssertFalse(field.exists)
+        XCTAssertEqual(composer.value as? String, draft, "The draft is kept")
+        XCTAssertTrue(app.buttons["attachment-button"].exists && app.buttons["sticker-button"].exists)
+
+        // Take the test's own text away again.
+        composer.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.9)).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+        composer.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 2))
+        XCTAssertEqual((composer.value as? String).flatMap { $0.isEmpty || $0 == "Message" ? nil : $0 }, leftover)
+        dismissComposerInput(app)
+    }
+
     /// M4/M5 simulator UI check: opens a chat, verifies the sticker panel loads packs/stickers, and exercises New pack creation.
     @MainActor
     func testStickerPanelAndPackCreationFlow() throws {
