@@ -86,6 +86,72 @@ struct SyncCoordinatorTests {
         #expect(sleeps.durations.withLock { $0 } == [.seconds(1), .seconds(1)])  // counter reset after running
     }
 
+    /// A coordinator whose offline grace period ends only when the test says so.
+    private func makeWithHeldGrace() async throws -> (SyncCoordinator, FakeSyncPort, Sleeps, AsyncStream<Void>.Continuation) {
+        let sessionPort = FakeSessionPort()
+        let url = try #require(URL(string: "https://example.org"))
+        sessionPort.addServer("example.org", ServerDetails(homeserverURL: url, supportsPassword: true, supportsOIDC: false, supportsNativeSlidingSync: true))
+        sessionPort.addAccount(.init(localpart: "alice", password: "pw"))
+        let session = SessionCoordinator(port: sessionPort, keychain: InMemoryKeychain())
+        await session.start()
+        await signIn(session)
+        let port = FakeSyncPort()
+        let sleeps = Sleeps()
+        let (gate, release) = AsyncStream<Void>.makeStream()
+        let coordinator = SyncCoordinator(port: port, session: session, sleep: { duration in
+            sleeps.record(duration)
+            if duration == SyncCoordinator.offlineGrace {
+                for await _ in gate { return }
+                throw CancellationError()
+            }
+        })
+        await coordinator.begin()
+        await coordinator.setForeground(true)
+        await until(coordinator, .running)
+        return (coordinator, port, sleeps, release)
+    }
+
+    private func graceCount(_ sleeps: Sleeps) -> Int { sleeps.durations.withLock { $0.filter { $0 == SyncCoordinator.offlineGrace }.count } }
+
+    @Test("a dropped request that the next one replaces never says offline (founder report on iPhone)")
+    func briefOutageIsQuiet() async throws {
+        let (coordinator, port, sleeps, release) = try await makeWithHeldGrace()
+        port.report(.offline)
+        #expect(await eventually { graceCount(sleeps) == 1 })
+        #expect(await coordinator.status == .running)
+        port.report(.running)
+        for _ in 0..<1_000 { await Task.yield() }
+        release.yield()  // the grace period that was running would end now
+        for _ in 0..<1_000 { await Task.yield() }
+        #expect(await coordinator.status == .running)
+    }
+
+    @Test("an outage that outlasts the grace period is reported once, however often the loop reports it")
+    func lastingOutageIsReported() async throws {
+        let (coordinator, port, sleeps, release) = try await makeWithHeldGrace()
+        port.report(.offline)
+        #expect(await eventually { graceCount(sleeps) == 1 })
+        port.report(.offline)
+        for _ in 0..<1_000 { await Task.yield() }
+        #expect(graceCount(sleeps) == 1)
+        release.yield()
+        await until(coordinator, .offline)
+        port.report(.running)
+        await until(coordinator, .running)
+    }
+
+    @Test("stopping during the grace period leaves no late offline notice")
+    func stopCancelsTheNotice() async throws {
+        let (coordinator, port, sleeps, release) = try await makeWithHeldGrace()
+        port.report(.offline)
+        #expect(await eventually { graceCount(sleeps) == 1 })
+        await coordinator.setForeground(false)
+        await until(coordinator, .stopped)
+        release.yield()
+        for _ in 0..<1_000 { await Task.yield() }
+        #expect(await coordinator.status == .stopped)
+    }
+
     @Test("the backoff doubles up to 60 s")
     func backoffSchedule() {
         let delays = (1...9).map { SyncCoordinator.backoff(afterFailures: $0) }

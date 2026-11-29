@@ -91,6 +91,12 @@ public enum SyncEnergyPolicy {
         )
     }
 
+    /// How long the server may hold a `/sync` request. The first one and the one after a failure answer at once, so the app
+    /// knows it is connected again without waiting out a long poll.
+    public static func pollMilliseconds(isFirst: Bool, isRecovering: Bool, schedule: Schedule) -> UInt64 {
+        isFirst || isRecovering ? 0 : schedule.longPollMilliseconds
+    }
+
     /// Next exponential retry delay, clamped to `[schedule.minimumBackoff, schedule.maximumBackoff]`.
     public static func nextBackoff(current: Duration, schedule: Schedule) -> Duration {
         let clamped = max(current, schedule.minimumBackoff)

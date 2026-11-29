@@ -433,7 +433,8 @@ public actor MatrixSessionPort: SessionPort {
             }
             do {
                 let signpost = HaloSignpost.begin(first ? .syncCatchUp : .syncLongPoll)
-                let response = try await client.syncOnceV2(settings: SyncSettingsV2(timeoutMs: first ? 0 : schedule.longPollMilliseconds, fullState: false))
+                let timeout = SyncEnergyPolicy.pollMilliseconds(isFirst: first, isRecovering: recovering, schedule: schedule)
+                let response = try await client.syncOnceV2(settings: SyncSettingsV2(timeoutMs: timeout, fullState: false))
                 signpost.end()  // a failed sync records nothing
                 if Task.isCancelled { return }
                 let caughtUp = first || recovering
