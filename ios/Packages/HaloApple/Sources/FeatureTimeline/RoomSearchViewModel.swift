@@ -98,14 +98,10 @@ public final class RoomSearchViewModel {
         return ThreadMatch(rootEvent: root, eventID: hit.eventID)
     }
 
-    /// The match count and the previous / next buttons show once something is typed and there is no error.
-    public var showsMatchNavigation: Bool {
-        !trimmedQuery.isEmpty && errorMessage == nil
-    }
-
-    /// Whether the status box above the search field (matches, error, indexing state) has anything to show.
+    /// Whether the box above the search field has anything to show: no matches, a thread match to open, an error or the
+    /// indexing state. Stepping lives beside the field and the match count isn't shown (founder, 2026-11-29).
     public var showsStatusRows: Bool {
-        showsMatchNavigation || errorMessage != nil || indexNotice != nil
+        showsEmptyState || selectedThreadMatch != nil || errorMessage != nil || indexNotice != nil
     }
 
     /// `true` when the settled query returned zero hits without an error.

@@ -786,6 +786,17 @@ final class HaloUITests: XCTestCase {
         XCTAssertGreaterThan(field.frame.minY, app.frame.height / 3, "The search field is at the bottom, not under the top bar")
         field.typeText("e")
         XCTAssertTrue(app.descendants(matching: .any)["room-search-bar"].exists)
+        // ↑ ↓ sit in the field's row, between it and ×; no match count is shown (founder, 2026-11-29).
+        let previous = app.buttons["room-search-prev"], next = app.buttons["room-search-next"], close = app.buttons["room-search-close"]
+        XCTAssertTrue(previous.exists && next.exists && close.exists)
+        for button in [previous, next, close] {
+            // Bottom-aligned like the composer's buttons: at large text sizes the field grows taller than them.
+            XCTAssertEqual(button.frame.maxY, field.frame.maxY, accuracy: 4, "\(button.identifier) is in the search field's row")
+        }
+        XCTAssertLessThan(field.frame.maxX, previous.frame.minX)
+        XCTAssertLessThan(previous.frame.minX, next.frame.minX)
+        XCTAssertLessThan(next.frame.maxX, close.frame.minX)
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "^[0-9]+ of [0-9]+\\+?$")).count, 0, "No match count")
         shot("in-chat-search")
 
         app.buttons["room-search-close"].tap()

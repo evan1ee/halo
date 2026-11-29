@@ -1553,16 +1553,6 @@
         }
       }
     },
-    "Match %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Match %@"
-          }
-        }
-      }
-    },
     "Media can't be sent here" : {
       "localizations" : {
         "en" : {
@@ -2611,16 +2601,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search in chat"
-          }
-        }
-      }
-    },
-    "Searching…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Searching…"
           }
         }
       }
