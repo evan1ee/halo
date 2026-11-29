@@ -80,7 +80,7 @@ public final class StickerLibraryViewModel {
             await syncCurrentSnapshot()
             return true
         } catch {
-            self.error = Self.message(for: error, fallback: String(localized: "The pack couldn't be renamed.", bundle: .module))
+            self.error = HaloErrorCopy.message(for: error, during: .renamePack)
             return false
         }
     }
@@ -115,7 +115,7 @@ public final class StickerLibraryViewModel {
             await syncCurrentSnapshot()
             return true
         } catch {
-            self.error = Self.message(for: error, fallback: String(localized: "The stickers couldn't be added.", bundle: .module))
+            self.error = HaloErrorCopy.message(for: error, during: .addStickers)
             return false
         }
     }
@@ -130,7 +130,7 @@ public final class StickerLibraryViewModel {
             await syncCurrentSnapshot()
             return true
         } catch {
-            self.error = Self.message(for: error, fallback: String(localized: "The sticker couldn't be deleted.", bundle: .module))
+            self.error = HaloErrorCopy.message(for: error, during: .deleteSticker)
             return false
         }
     }
@@ -145,7 +145,7 @@ public final class StickerLibraryViewModel {
             await syncCurrentSnapshot()
             return true
         } catch {
-            self.error = Self.message(for: error, fallback: String(localized: "The pack couldn't be deleted.", bundle: .module))
+            self.error = HaloErrorCopy.message(for: error, during: .deletePack)
             return false
         }
     }
@@ -177,17 +177,5 @@ public final class StickerLibraryViewModel {
         unavailableCount = snapshot.unavailablePacks.count
         isLoading = snapshot.phase == .loading && packs.isEmpty
         loadFailed = snapshot.phase == .failed && packs.isEmpty
-    }
-
-    static func message(for error: HaloError, fallback: String) -> String {
-        switch error {
-        case .invalidInput("EMPTY_PACK_NAME"): String(localized: "Enter a pack name.", bundle: .module)
-        case .invalidInput("NOT_AN_IMAGE"): String(localized: "One of the selected files isn't an image.", bundle: .module)
-        case .invalidInput("IMAGE_TOO_LARGE"): String(localized: "One of the images is too large (5 MB max after resizing).", bundle: .module)
-        case .invalidInput("TOO_MANY_IMAGES"): String(localized: "A pack can hold at most \(ImagePackBuilder.maximumImages) stickers.", bundle: .module)
-        case .forbidden: String(localized: "You don't have permission to edit this pack.", bundle: .module)
-        case .network(retryable: true): String(localized: "Can't reach the server. Check your connection and try again.", bundle: .module)
-        default: fallback
-        }
     }
 }

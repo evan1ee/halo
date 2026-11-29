@@ -1,16 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Can't reach the server, so Halo couldn't %@. Try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't reach the server, so Halo couldn't %@. Try again."
-          }
-        }
-      }
-    },
     "Encrypted message" : {
       "localizations" : {
         "en" : {
@@ -31,82 +21,12 @@
         }
       }
     },
-    "Halo couldn't %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Halo couldn't %@."
-          }
-        }
-      }
-    },
-    "Sign in again to %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign in again to %@."
-          }
-        }
-      }
-    },
     "Sign in to open Matrix links." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign in to open Matrix links."
-          }
-        }
-      }
-    },
-    "That person wasn't found." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That person wasn't found."
-          }
-        }
-      }
-    },
-    "That room wasn't found." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That room wasn't found."
-          }
-        }
-      }
-    },
-    "You can't %@. The room may be invite-only." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can't %@. The room may be invite-only."
-          }
-        }
-      }
-    },
-    "join that room" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "join that room"
-          }
-        }
-      }
-    },
-    "start that chat" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "start that chat"
           }
         }
       }

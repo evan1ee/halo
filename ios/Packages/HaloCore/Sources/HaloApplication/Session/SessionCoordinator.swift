@@ -26,7 +26,16 @@ public actor SessionCoordinator {
     }
 
     public private(set) var state: State = .launching {
-        didSet { if state != oldValue { broadcaster.publish(state) } }
+        didSet {
+            guard state != oldValue else { return }
+            // The screen says what happened in plain words; the code stays here (DESIGN_SYSTEM §12).
+            switch state {
+            case .signedOut(let failure?), .restoreFailed(let failure), .choosingMethod(_, let failure?):
+                log?.warning("sign-in or restore failed", error: failure)
+            default: break
+            }
+            broadcaster.publish(state)
+        }
     }
 
     /// The last failure of work the user didn't start (persisting refreshed tokens). Shown as a
@@ -36,6 +45,7 @@ public actor SessionCoordinator {
     private let port: any SessionPort
     private let keychain: any KeychainPort
     private let deviceDisplayName: String
+    private let log: HaloLog?
     private var beforeSignOut: (@Sendable () async -> Void)?
     private var broadcaster = SnapshotBroadcaster<State>()
     private var updatesTask: Task<Void, Never>?
@@ -51,7 +61,8 @@ public actor SessionCoordinator {
     private let discoveryTimeout: Duration
     private let restoreTimeout: Duration
 
-    public init(port: any SessionPort, keychain: any KeychainPort, deviceDisplayName: String = "Halo (iPhone)", discoveryTimeout: Duration = .seconds(20), restoreTimeout: Duration = .seconds(30)) {  // l10n:exempt: device name stored on the server
+    public init(port: any SessionPort, keychain: any KeychainPort, deviceDisplayName: String = "Halo (iPhone)", discoveryTimeout: Duration = .seconds(20), restoreTimeout: Duration = .seconds(30), log: HaloLog? = nil) {  // l10n:exempt: device name stored on the server
+        self.log = log
         self.discoveryTimeout = discoveryTimeout
         self.restoreTimeout = restoreTimeout
         self.port = port

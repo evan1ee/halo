@@ -36,7 +36,7 @@ struct UserProfileViewModelTests {
         #expect(model.content == .loaded(UserProfile(userID: ann, displayName: "Ann (room)"), isIgnored: false))
         profiles.fail(with: .network(retryable: true))
         await model.toggleIgnore()
-        #expect(model.actionError == "You appear to be offline. Try again.")
+        #expect(model.actionError == "Can't reach the server. Check your connection and try again.")
     }
 
     @Test("messaging opens the direct chat; your own profile has no actions")
@@ -88,7 +88,7 @@ struct UserProfileViewModelTests {
 
         #expect(model.content == .loading)
         await model.load()
-        #expect(model.content == .failed("You appear to be offline. Try again."))
+        #expect(model.content == .failed("Can't reach the server. Check your connection and try again."))
 
         profiles.fail(with: nil)
         await model.load()

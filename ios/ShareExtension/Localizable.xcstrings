@@ -21,16 +21,6 @@
         }
       }
     },
-    "Halo can share text, links, photos and files." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Halo can share text, links, photos and files."
-          }
-        }
-      }
-    },
     "Open Halo to choose a chat to send it to." : {
       "localizations" : {
         "en" : {
@@ -71,16 +61,6 @@
         }
       }
     },
-    "Something went wrong. Try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Something went wrong. Try again."
-          }
-        }
-      }
-    },
     "Tap the notification to choose a chat to send it to." : {
       "localizations" : {
         "en" : {
@@ -97,16 +77,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tap to choose a chat."
-          }
-        }
-      }
-    },
-    "That is too large to send. The limit is 50 MB." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That is too large to send. The limit is 50 MB."
           }
         }
       }

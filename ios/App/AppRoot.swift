@@ -147,7 +147,7 @@ final class AppRoot {
             mediaRetention: { preferencesPort.load().mediaCacheRetention }
         )
         matrixSession = session
-        let sessionCoordinator = SessionCoordinator(port: session, keychain: keychain)
+        let sessionCoordinator = SessionCoordinator(port: session, keychain: keychain, log: log)
         self.sessionCoordinator = sessionCoordinator
 
         let profilePort = MatrixProfilePort(session: session)
@@ -219,7 +219,7 @@ final class AppRoot {
         previewPolicy = MatrixMediaPreviewPolicyPort(session: session)
         roomPort = MatrixRoomPort(session: session)
         chatCreation = MatrixChatCreationPort(session: session)
-        let encryption = EncryptionCoordinator(port: MatrixEncryptionPort(session: session), session: sessionCoordinator)
+        let encryption = EncryptionCoordinator(port: MatrixEncryptionPort(session: session), session: sessionCoordinator, log: log)
         recovery = RecoveryViewModel(coordinator: encryption)
         let search = MessageSearchEngine(
             source: MatrixMessageIndexSource(session: session), rooms: roomCoordinator, profiles: profilePort, encryption: encryption,

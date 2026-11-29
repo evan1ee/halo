@@ -73,6 +73,7 @@ public final class GlobalMediaGalleryViewModel: Identifiable {
     private let rooms: RoomListCoordinator
     private let roomPort: any RoomPort
     private let media: MediaLoader?
+    private let log: HaloLog?
     private let calendar: Calendar
     private var activeSessions: [ActiveRoomSession] = []
     private var remainingRooms: [(id: RoomID, name: String)] = []
@@ -83,8 +84,10 @@ public final class GlobalMediaGalleryViewModel: Identifiable {
         rooms: RoomListCoordinator,
         roomPort: any RoomPort,
         media: MediaLoader? = nil,
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        log: HaloLog? = nil
     ) {
+        self.log = log
         self.rooms = rooms
         self.roomPort = roomPort
         self.media = media
@@ -182,7 +185,8 @@ public final class GlobalMediaGalleryViewModel: Identifiable {
             self.selectedRoomID = nil
         }
         if !outcome.succeededAny, let firstError = outcome.firstError {
-            error = Self.text(firstError)
+            log?.warning("media gallery failed to load", error: firstError)
+            error = HaloErrorCopy.message(for: firstError, during: .loadMedia)
         }
     }
 
@@ -399,14 +403,5 @@ public final class GlobalMediaGalleryViewModel: Identifiable {
         formatter.calendar = calendar
         formatter.dateFormat = "MMMM yyyy"  // l10n:exempt: date format
         return formatter.string(from: date)
-    }
-
-    private static func text(_ error: HaloError) -> String {
-        switch error {
-        case .network: String(localized: "No internet connection.", bundle: .module)
-        case .forbidden: String(localized: "You don't have permission to view media in these rooms.", bundle: .module)
-        case .notFound: String(localized: "Media could not be found.", bundle: .module)
-        default: String(localized: "Couldn't load media gallery (\(error.code)).", bundle: .module)
-        }
     }
 }

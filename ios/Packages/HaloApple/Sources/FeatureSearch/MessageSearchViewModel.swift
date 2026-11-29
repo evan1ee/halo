@@ -199,9 +199,7 @@ public final class MessageSearchViewModel {
         let snapshot = prepared.snapshot
         isLoading = snapshot.isLoading
         hasMore = snapshot.hasMore
-        errorMessage = snapshot.error.map { error in
-            error == .storage(.unavailable) ? String(localized: "Search isn't ready yet. Try again in a moment.", bundle: .module) : String(localized: "Search couldn't complete.", bundle: .module)
-        }
+        errorMessage = snapshot.error.map { HaloErrorCopy.message(for: $0, during: .searchMessages) }
         guard let preparedHits = prepared.preparedHits else {
             // Keep existing rows steady on screen while the instant local lookup for the new keystroke completes (~1 ms).
             return

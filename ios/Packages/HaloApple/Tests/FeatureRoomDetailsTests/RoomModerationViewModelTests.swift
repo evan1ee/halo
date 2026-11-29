@@ -100,7 +100,7 @@ struct RoomModerationViewModelTests {
         // Offline ban attempt → explains offline and keeps state unchanged.
         port.fail(with: .network(retryable: true))
         #expect(!(await vm.banMember(target)))
-        #expect(vm.actionError?.contains("offline") == true)
+        #expect(vm.actionError == "Can't reach the server. Check your connection and try again.")
         #expect(vm.bannedMembers.map(\.userID) == ["@eve:x.org"])
 
         // Server refusal on unban keeps banned list unchanged and explains permission error.

@@ -49,7 +49,7 @@ struct RoomDetailsViewModelTests {
         let (port, model, _) = try fixture()
         port.fail(with: .network(retryable: true))
         await model.load()
-        #expect(model.content == .failed("You appear to be offline. Try again."))
+        #expect(model.content == .failed("Can't reach the server. Check your connection and try again."))
     }
 
     @Test("changing the mode is stored and shown; a failure keeps the old mode")

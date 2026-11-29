@@ -93,7 +93,7 @@ public final class AuthViewModel {
             errorMessage = nil
         case .signedOut(let failure):
             screen = .server
-            errorMessage = failure.map(AuthMessages.text)
+            errorMessage = failure.map { HaloErrorCopy.message(for: $0, during: .findServer) }
         case .discovering, .authenticating, .signingOut:
             screen = .busy
             errorMessage = nil  // a new attempt starts without the previous attempt's error
@@ -102,34 +102,17 @@ public final class AuthViewModel {
                 host: details.homeserverURL.host() ?? "",
                 supportsPassword: details.supportsPassword,
                 supportsOIDC: details.supportsOIDC)
-            errorMessage = failure.map(AuthMessages.text)
+            errorMessage = failure.map { HaloErrorCopy.message(for: $0, during: .signIn) }
         case .restoreFailed(let failure):
             screen = .restoreFailed
             storeIsDamaged = failure == .storage(.corrupted)
-            errorMessage = storeIsDamaged ? nil : AuthMessages.text(failure)
+            errorMessage = storeIsDamaged ? nil : HaloErrorCopy.message(for: failure, during: .findServer)
         case .ready(let user):
             screen = .signedIn
             errorMessage = nil
             userLabel = user.rawValue
         case .softLoggedOut:
             screen = .softLoggedOut
-        }
-    }
-}
-
-/// User-facing text per error code. Never includes server text (ERROR_HANDLING).
-enum AuthMessages {
-    static func text(_ error: HaloError) -> String {
-        switch error {
-        case .unauthorized: String(localized: "Wrong username or password, or the session expired.", bundle: .module)
-        case .network: String(localized: "Can't reach the server. Check the connection and try again.", bundle: .module)
-        case .notFound: String(localized: "No Matrix homeserver found at that address.", bundle: .module)
-        case .invalidInput: String(localized: "Check the entered address.", bundle: .module)
-        case .unsupported("NO_SLIDING_SYNC"): String(localized: "This server doesn't support the sync Halo needs.", bundle: .module)
-        case .unsupported: String(localized: "This server doesn't offer a sign-in method Halo supports.", bundle: .module)
-        case .storage(.unavailable): String(localized: "Secure storage isn't available yet. Unlock the device and try again.", bundle: .module)
-        case .storage(.corrupted): String(localized: "Halo's saved data on this phone can't be opened.", bundle: .module)
-        default: String(localized: "Something went wrong (\(error.code)).", bundle: .module)
         }
     }
 }

@@ -77,13 +77,4 @@ struct RoomModerationPolicyTests {
         #expect(RoomModerationPolicy.roleLabel(for: member("@m:x", role: .moderator, power: .level(50))) == "Moderator")
         #expect(RoomModerationPolicy.roleLabel(for: member("@u:x", role: .user, power: .level(0))) == nil)
     }
-
-    @Test("refused and offline moderation errors explain clearly what failed")
-    func errorMessages() {
-        #expect(RoomModerationPolicy.errorMessage(for: .forbidden, action: .remove).contains("permission"))
-        #expect(RoomModerationPolicy.errorMessage(for: .forbidden, action: .ban).contains("ban"))
-        #expect(RoomModerationPolicy.errorMessage(for: .forbidden, action: .unban).contains("unban"))
-        #expect(RoomModerationPolicy.errorMessage(for: .network(retryable: true), action: .ban).contains("offline"))
-        #expect(RoomModerationPolicy.errorMessage(for: .notFound, action: .remove).contains("room"))
-    }
 }

@@ -88,7 +88,7 @@ public final class NewChatViewModel: Identifiable {
             guard !Task.isCancelled, term == query else { return }
             results = []
             searchFailed = true
-            errorText = Self.text(error)
+            errorText = HaloErrorCopy.message(for: error, during: .startChat)
         }
     }
 
@@ -147,14 +147,6 @@ public final class NewChatViewModel: Identifiable {
             let room = try await action()
             errorText = nil
             onCreated(room)
-        } catch { errorText = Self.text(error) }
-    }
-
-    private static func text(_ error: HaloError) -> String {
-        switch error {
-        case .network: String(localized: "You appear to be offline. Try again.", bundle: .module)
-        case .forbidden: String(localized: "You can't do that on this server.", bundle: .module)
-        default: String(localized: "That didn't work. Try again.", bundle: .module)
-        }
+        } catch { errorText = HaloErrorCopy.message(for: error, during: .startChat) }
     }
 }

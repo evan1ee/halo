@@ -109,6 +109,36 @@ class LocalisationTests(unittest.TestCase):
             else:
                 self.assertViolation(violations, "SWIFT_EMIT_LOC_STRINGS")
 
+    def test_words_chosen_by_error_case_belong_in_the_shared_copy(self) -> None:
+        """DESIGN_SYSTEM §12, M21-7: `HaloErrorCopy` is the only place that turns a `HaloError` into a sentence."""
+        strings = english("You appear to be offline.", "It failed.")
+        switch = 'switch error {\ncase .network: String(localized: "You appear to be offline.", bundle: .module)\n}'
+        self.assertViolation(self.check(switch, strings), "HaloErrorCopy")
+        ternary = '''message = error == .network(retryable: true)
+            ? String(localized: "You appear to be offline.", bundle: .module)
+            : String(localized: "It failed.", bundle: .module)'''
+        self.assertViolation(self.check(ternary, strings), "HaloErrorCopy")
+        assigned = 'case .forbidden: message = String(localized: "It failed.", bundle: .module)'
+        self.assertViolation(self.check(assigned, english("It failed.")), "HaloErrorCopy")
+        other = 'case .captureError: String(localized: "It failed.", bundle: .module)'
+        self.assertClean(self.check(other, english("It failed.")))
+
+    def test_the_shared_copy_may_choose_words_by_error_case(self) -> None:
+        folder = "ios/Packages/HaloCore/Sources/HaloDomain"
+        source = 'switch error {\ncase .network: coreString("It failed.")\n}'
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / folder / "Errors"
+            target.mkdir(parents=True)
+            (target / "HaloErrorCopy+Activities.swift").write_text(source)
+            catalog = target.parent / "Resources" / "Localizable.xcstrings"
+            catalog.parent.mkdir()
+            catalog.write_text(json.dumps({"sourceLanguage": "en", "version": "1.0", "strings": english("It failed.")}))
+            self.assertClean(localisation.check(Path(directory)))
+
+    def test_an_error_code_never_goes_into_a_message(self) -> None:
+        source = 'let a = String(localized: "Something went wrong (\\(error.code)).", bundle: .module)'
+        self.assertViolation(self.check(source, english("Something went wrong (%@).")), "error code")
+
     def test_core_packages_use_their_helper(self) -> None:
         folder = "ios/Packages/HaloCore/Sources/HaloDomain"
         source = 'let a = coreString("Cancelled."); let b = coreCount(n, one: "1 hour", "\\(n) hours")'

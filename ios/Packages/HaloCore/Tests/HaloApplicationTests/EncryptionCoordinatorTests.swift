@@ -7,14 +7,14 @@ import Testing
 
 @Suite("EncryptionCoordinator")
 struct EncryptionCoordinatorTests {
-    private func make(_ port: FakeEncryptionPort) async throws -> (EncryptionCoordinator, SessionCoordinator) {
+    private func make(_ port: FakeEncryptionPort, log: HaloLog? = nil) async throws -> (EncryptionCoordinator, SessionCoordinator) {
         let sessionPort = FakeSessionPort()
         let url = try #require(URL(string: "https://example.org"))
         sessionPort.addServer("example.org", ServerDetails(homeserverURL: url, supportsPassword: true, supportsOIDC: false, supportsNativeSlidingSync: true))
         sessionPort.addAccount(.init(localpart: "alice", password: "pw"))
         let session = SessionCoordinator(port: sessionPort, keychain: InMemoryKeychain())
         await session.start()
-        let coordinator = EncryptionCoordinator(port: port, session: session)
+        let coordinator = EncryptionCoordinator(port: port, session: session, log: log)
         await coordinator.begin()
         await session.discover(server: "example.org")
         await session.loginPassword(username: "alice", password: "pw")
@@ -46,6 +46,16 @@ struct EncryptionCoordinatorTests {
         await coordinator.recover(recoveryKey: "  right \n")  // pasted keys often carry whitespace
         #expect(await coordinator.snapshot.recovery == .idle)
         #expect(await wait(coordinator) { $0.status.verification == .verified } != nil)
+    }
+
+    @Test("a failed attempt is logged with its code, which the screen leaves out (DESIGN_SYSTEM §12)")
+    func failuresAreLogged() async throws {
+        let sink = RingLogSink()
+        let (coordinator, _) = try await make(
+            FakeEncryptionPort(recoveryKey: "right"), log: HaloLog(category: .session, sink: sink, minimum: .debug, salt: 1))
+        _ = await wait(coordinator) { $0.status.needsRecovery }
+        await coordinator.recover(recoveryKey: "wrong")
+        #expect(sink.snapshot().contains { $0.contains("INVALID_INPUT_RECOVERY_KEY") })
     }
 
     @Test("an empty key is rejected without calling the port")

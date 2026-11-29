@@ -88,10 +88,10 @@ public struct RecoveryView: View {
                         title: String(localized: "Verification cancelled", bundle: .module),
                         detail: reason ?? String(localized: "The verification request was cancelled.", bundle: .module),
                         buttonTitle: String(localized: "Back", bundle: .module))
-                case .failed(let code):
+                case .failed:
                     statusNoticeContent(
                         title: String(localized: "Verification couldn't complete", bundle: .module),
-                        detail: String(localized: "Try again with your other device or use your recovery key (\(code)).", bundle: .module),
+                        detail: String(localized: "Try again with your other device or use your recovery key.", bundle: .module),
                         buttonTitle: String(localized: "Try again", bundle: .module))
                 }
             }

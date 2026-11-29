@@ -104,9 +104,7 @@ public final class KlipyPanelModel {
         do {
             try await send(item)
         } catch {
-            sendError = error == .network(retryable: true)
-                ? String(localized: "Can't reach the server. It wasn't sent.", bundle: .module)
-                : kind == .gifs ? String(localized: "The GIF couldn't be sent.", bundle: .module) : String(localized: "The sticker couldn't be sent.", bundle: .module)
+            sendError = HaloErrorCopy.message(for: error, during: kind == .gifs ? .sendGIF : .sendSticker)
             return false
         }
         let search = isSearching ? query : nil

@@ -55,12 +55,9 @@ public final class RecoveryViewModel {
         do {
             return .success(try await coordinator.enableRecovery())
         } catch {
-            if error.code.hasSuffix("RECOVERY_BACKUP_EXISTS") {
-                return .failure(RecoverySetupFailure(
-                    text: String(localized: "A key backup from another session already exists on your account. A new recovery key replaces it: messages that are only in the old backup can't be restored afterwards.", bundle: .module),
-                    backupExists: true))
-            }
-            return .failure(RecoverySetupFailure(text: String(localized: "The recovery key couldn't be created (\(error.code)).", bundle: .module), backupExists: false))
+            return .failure(RecoverySetupFailure(
+                text: HaloErrorCopy.message(for: error, during: .setUpRecovery),
+                backupExists: error.code.hasSuffix("RECOVERY_BACKUP_EXISTS")))
         }
     }
 
@@ -72,34 +69,25 @@ public final class RecoveryViewModel {
             await coordinator.recover(recoveryKey: key)
             return .success(key)
         } catch {
-            return .failure(RecoverySetupFailure(text: String(localized: "The recovery key couldn't be created (\(error.code)).", bundle: .module), backupExists: false))
+            return .failure(RecoverySetupFailure(text: HaloErrorCopy.message(for: error, during: .setUpRecovery), backupExists: false))
         }
     }
 
     /// Lost the recovery key and every other device (FR-8): says what the person must give to reset the identity.
     public func prepareIdentityReset() async -> Result<IdentityResetRequirement, RecoverySetupFailure> {
         do { return .success(try await coordinator.prepareIdentityReset()) } catch {
-            return .failure(RecoverySetupFailure(text: Self.resetMessage(for: error), backupExists: false))
+            return .failure(RecoverySetupFailure(text: HaloErrorCopy.message(for: error, during: .resetIdentity), backupExists: false))
         }
     }
 
     /// Resets the identity and returns the new recovery key, to be shown once. Call only after the person confirmed what is lost.
     public func resetIdentity(password: String?) async -> Result<String, RecoverySetupFailure> {
         do { return .success(try await coordinator.resetIdentity(password: password)) } catch {
-            return .failure(RecoverySetupFailure(text: Self.resetMessage(for: error), backupExists: false))
+            return .failure(RecoverySetupFailure(text: HaloErrorCopy.message(for: error, during: .resetIdentity), backupExists: false))
         }
     }
 
     public func cancelIdentityReset() async { await coordinator.cancelIdentityReset() }
-
-    static func resetMessage(for error: HaloError) -> String {
-        switch error {
-        case .invalidInput("PASSWORD"): String(localized: "Enter your account password.", bundle: .module)
-        case .unauthorized: String(localized: "That password doesn't match, or the approval wasn't completed. Nothing was changed.", bundle: .module)
-        case .network: String(localized: "Can't reach the server. Nothing was changed; try again.", bundle: .module)
-        default: String(localized: "The identity couldn't be reset (\(error.code)). Try again.", bundle: .module)
-        }
-    }
 
     public func submit() async {
         let entered = key
@@ -164,15 +152,7 @@ public final class RecoveryViewModel {
             errorMessage = nil
         case .failed(let error):
             isWorking = false
-            errorMessage = Self.message(for: error)
-        }
-    }
-
-    static func message(for error: HaloError) -> String {
-        switch error {
-        case .invalidInput("RECOVERY_KEY"): String(localized: "That recovery key doesn't match. Check it and try again.", bundle: .module)
-        case .network: String(localized: "Can't reach the server. Check the connection and try again.", bundle: .module)
-        default: String(localized: "The device couldn't be verified (\(error.code)).", bundle: .module)
+            errorMessage = HaloErrorCopy.message(for: error, during: .verifyWithRecoveryKey)
         }
     }
 }

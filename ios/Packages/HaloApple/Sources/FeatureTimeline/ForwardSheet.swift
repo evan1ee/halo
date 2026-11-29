@@ -116,7 +116,7 @@ public final class ForwardViewModel {
                     return false
                 }
                 errorMessage = anyNetwork
-                    ? String(localized: "Can't reach the server. Nothing was forwarded.", bundle: .module)
+                    ? HaloErrorCopy.message(for: .network(retryable: true), during: .forward)
                     : String(localized: "Couldn't forward to \(failedNames.isEmpty ? String(localized: "the selected chats", bundle: .module) : failedNames.joined(separator: ", ")).", bundle: .module)
             } else {
                 let sentCount = outcome.succeeded.count

@@ -275,20 +275,20 @@ public final class TimelineViewModel {
 
     public func runLeaveAndForget() async {
         guard let leaveAndForgetRoom, !isActingOnLifecycle else { return }
-        await runLifecycleAction(verb: String(localized: "leave this room", bundle: .module), leaveAndForgetRoom)
+        await runLifecycleAction(.leaveRoom, leaveAndForgetRoom)
     }
 
     public func runForgetRoom() async {
         guard let forgetCurrentRoom, !isActingOnLifecycle else { return }
-        await runLifecycleAction(verb: String(localized: "forget this room", bundle: .module), forgetCurrentRoom)
+        await runLifecycleAction(.forgetRoom, forgetCurrentRoom)
     }
 
     public func runCancelKnock() async {
         guard let cancelCurrentKnock, !isActingOnLifecycle else { return }
-        await runLifecycleAction(verb: String(localized: "cancel your request", bundle: .module), cancelCurrentKnock)
+        await runLifecycleAction(.cancelJoinRequest, cancelCurrentKnock)
     }
 
-    private func runLifecycleAction(verb: String, _ work: @Sendable () async throws(HaloError) -> Void) async {
+    private func runLifecycleAction(_ activity: HaloErrorCopy.Activity, _ work: @Sendable () async throws(HaloError) -> Void) async {
         isActingOnLifecycle = true
         lifecycleError = nil
         defer { isActingOnLifecycle = false }
@@ -296,9 +296,7 @@ public final class TimelineViewModel {
             try await work()
             lifecycleClosedRoom = true
         } catch {
-            lifecycleError = error == .network(retryable: true)
-                ? String(localized: "You appear to be offline. Try again.", bundle: .module)
-                : String(localized: "Couldn't \(verb). Try again.", bundle: .module)
+            lifecycleError = HaloErrorCopy.message(for: error, during: activity)
         }
     }
 

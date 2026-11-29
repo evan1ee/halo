@@ -78,7 +78,7 @@ public final class MatrixLinkCoordinator {
                 open(try await chats.startDirectChat(with: user), nil)
             }
         } catch {
-            failure = Self.text(for: error, asked)
+            if case .startChat = asked { failure = HaloErrorCopy.message(for: error, during: .startLinkedChat) } else { failure = HaloErrorCopy.message(for: error, during: .openRoomLink) }
         }
     }
 
@@ -86,16 +86,4 @@ public final class MatrixLinkCoordinator {
     public func cancel() { prompt = nil }
 
     public func dismissFailure() { failure = nil }
-
-    static func text(for error: HaloError, _ asked: Prompt) -> String {
-        let joining = if case .startChat = asked { false } else { true }
-        let what = joining ? coreString("join that room") : coreString("start that chat")
-        return switch error {
-        case .notFound: joining ? coreString("That room wasn't found.") : coreString("That person wasn't found.")
-        case .forbidden: coreString("You can't \(what). The room may be invite-only.")
-        case .network: coreString("Can't reach the server, so Halo couldn't \(what). Try again.")
-        case .unauthorized: coreString("Sign in again to \(what).")
-        default: coreString("Halo couldn't \(what).")
-        }
-    }
 }

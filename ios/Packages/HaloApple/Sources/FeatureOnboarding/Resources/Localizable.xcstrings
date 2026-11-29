@@ -11,16 +11,6 @@
         }
       }
     },
-    "A key backup from another session already exists on your account. A new recovery key replaces it: messages that are only in the old backup can't be restored afterwards." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A key backup from another session already exists on your account. A new recovery key replaces it: messages that are only in the old backup can't be restored afterwards."
-          }
-        }
-      }
-    },
     "Accept the verification prompt on your other signed-in session." : {
       "localizations" : {
         "en" : {
@@ -61,26 +51,6 @@
         }
       }
     },
-    "Can't reach the server. Check the connection and try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't reach the server. Check the connection and try again."
-          }
-        }
-      }
-    },
-    "Can't reach the server. Nothing was changed; try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't reach the server. Nothing was changed; try again."
-          }
-        }
-      }
-    },
     "Cancel" : {
       "localizations" : {
         "en" : {
@@ -117,16 +87,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check that the same numbers appear on your other device."
-          }
-        }
-      }
-    },
-    "Check the entered address." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check the entered address."
           }
         }
       }
@@ -271,16 +231,6 @@
         }
       }
     },
-    "Enter your account password." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter your account password."
-          }
-        }
-      }
-    },
     "Fast, private Matrix messaging with an honest unread badge." : {
       "localizations" : {
         "en" : {
@@ -347,16 +297,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Halo only alerts you for the rooms and mentions you care about."
-          }
-        }
-      }
-    },
-    "Halo's saved data on this phone can't be opened." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Halo's saved data on this phone can't be opened."
           }
         }
       }
@@ -437,16 +377,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Messages and mentions"
-          }
-        }
-      }
-    },
-    "No Matrix homeserver found at that address." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Matrix homeserver found at that address."
           }
         }
       }
@@ -561,16 +491,6 @@
         }
       }
     },
-    "Secure storage isn't available yet. Unlock the device and try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Secure storage isn't available yet. Unlock the device and try again."
-          }
-        }
-      }
-    },
     "Set up" : {
       "localizations" : {
         "en" : {
@@ -641,16 +561,6 @@
         }
       }
     },
-    "Something went wrong (%@)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Something went wrong (%@)."
-          }
-        }
-      }
-    },
     "Start chatting" : {
       "localizations" : {
         "en" : {
@@ -667,56 +577,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Starting emoji comparison…"
-          }
-        }
-      }
-    },
-    "That password doesn't match, or the approval wasn't completed. Nothing was changed." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That password doesn't match, or the approval wasn't completed. Nothing was changed."
-          }
-        }
-      }
-    },
-    "That recovery key doesn't match. Check it and try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That recovery key doesn't match. Check it and try again."
-          }
-        }
-      }
-    },
-    "The device couldn't be verified (%@)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The device couldn't be verified (%@)."
-          }
-        }
-      }
-    },
-    "The identity couldn't be reset (%@). Try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The identity couldn't be reset (%@). Try again."
-          }
-        }
-      }
-    },
-    "The recovery key couldn't be created (%@)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The recovery key couldn't be created (%@)."
           }
         }
       }
@@ -751,26 +611,6 @@
         }
       }
     },
-    "This server doesn't offer a sign-in method Halo supports." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This server doesn't offer a sign-in method Halo supports."
-          }
-        }
-      }
-    },
-    "This server doesn't support the sync Halo needs." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This server doesn't support the sync Halo needs."
-          }
-        }
-      }
-    },
     "Try again" : {
       "localizations" : {
         "en" : {
@@ -781,12 +621,12 @@
         }
       }
     },
-    "Try again with your other device or use your recovery key (%@)." : {
+    "Try again with your other device or use your recovery key." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Try again with your other device or use your recovery key (%@)."
+            "value" : "Try again with your other device or use your recovery key."
           }
         }
       }
@@ -957,16 +797,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "What's a homeserver?"
-          }
-        }
-      }
-    },
-    "Wrong username or password, or the session expired." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wrong username or password, or the session expired."
           }
         }
       }

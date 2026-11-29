@@ -229,7 +229,7 @@ public final class AudioPlaybackController {
                 return
             } catch {
                 guard !Task.isCancelled, self.loadGeneration == generation, self.activeID == itemID else { return }
-                self.phase = .failed(Self.downloadErrorMessage(for: error))
+                self.phase = .failed(HaloErrorCopy.message(for: error as? HaloError ?? .internal(code: "AUDIO_LOAD"), during: .playAudio))
             }
         }
     }
@@ -287,19 +287,5 @@ public final class AudioPlaybackController {
             try? FileManager.default.removeItem(at: dir)
             activeTempDirectory = nil
         }
-    }
-
-    private static func downloadErrorMessage(for error: any Error) -> String {
-        if let haloError = error as? HaloError {
-            switch haloError {
-            case .network(retryable: true):
-                return String(localized: "Can't reach the server.", bundle: .module)
-            case .invalidInput:
-                return String(localized: "This audio file is too large to play here.", bundle: .module)
-            default:
-                break
-            }
-        }
-        return String(localized: "Couldn't load audio.", bundle: .module)
     }
 }

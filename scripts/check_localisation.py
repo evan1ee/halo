@@ -12,7 +12,8 @@ Reads the Swift sources, so it runs anywhere Python does. It fails when:
 5. a title is made from a code name (`rawValue.capitalized`);
 6. an Info.plist permission text differs from `InfoPlist.xcstrings`;
 7. `ios/project.yml` doesn't turn on `SWIFT_EMIT_LOC_STRINGS`: Xcode would then see no strings in the app and its
-   extensions, mark their catalog entries stale on every build and empty `AppShortcuts.xcstrings`.
+   extensions, mark their catalog entries stale on every build and empty `AppShortcuts.xcstrings`;
+8. a message is chosen by `HaloError` case outside `HaloErrorCopy`, or shows an error code (DESIGN_SYSTEM §12, M21-7).
 
 A literal that is deliberately not translated (message content sent to others, identifiers, logs the check can't recognise)
 carries `// l10n:exempt: <reason>` on its line or the line above.
@@ -91,6 +92,14 @@ PROSE = re.compile(r"[A-Za-z][,.:;!?…’']? +[A-Za-z]")
 WORD = re.compile(r"^[^A-Za-z]*[A-Z][a-z]+[.…?!:]?\s*$")
 TECHNICAL_TEXT = re.compile(r"=|://|<|\\\"|^[a-z]+[-:._]|/|^\x00?[.\-]|\b(?:SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|PRAGMA|WHERE|VALUES)\b")
 DERIVED_TITLE = re.compile(r"rawValue\.(?:localizedC|c)apitalized\b")
+_ERROR_CASE = r"\.(?:network|unauthorized|forbidden|notFound|crypto|invalidInput|unsupported|storage|cancelled|internal)\b"
+_LOOKUP = r"(?:String\(localized:|coreString\()"
+# `case .network: String(localized: …` (also returned or assigned), and `error == .network(…) ? String(localized: …`.
+WORDS_BY_ERROR_CASE = re.compile(
+    rf"(?:\bcase\s+{_ERROR_CASE}[^:\n]*:\s*(?:return\s+)?(?:\w+\s*=\s*)?{_LOOKUP})|"
+    rf"(?:==\s*{_ERROR_CASE}(?:\([^()\n]*\))?\s*\?\s*{_LOOKUP})")
+ERROR_CODE = re.compile(r"\\\((?:\w+\.)?code\)")  # an interpolated `\(code)` or `\(error.code)`
+SHARED_ERROR_COPY = "HaloErrorCopy"
 EXEMPT = re.compile(r"//\s*l10n:exempt:\s*\S")
 SPECIFIER = re.compile(r"%(?:\d+\$)?(?:\.\d+)?(?:lld|llu|ld|lu|lf|d|u|f|@|arg)|\$\{\w+\}")  # and App Intents' ${parameter}
 
@@ -283,6 +292,13 @@ def check_module(name: str, folder: Path, catalog: Path, main_bundle: bool, viol
         for number, text in enumerate(lines, start=1):
             if DERIVED_TITLE.search(text):
                 violations.append(f"{where}:{number}: a title made from a code name can't be translated; look each one up")
+        if not path.name.startswith(SHARED_ERROR_COPY):
+            for match in WORDS_BY_ERROR_CASE.finditer(source):
+                number = source.count("\n", 0, match.start()) + 1
+                violations.append(f"{where}:{number}: words chosen by error case belong in HaloErrorCopy")
+            for number, text in enumerate(lines, start=1):
+                if ERROR_CODE.search(text) and re.search(_LOOKUP, text):
+                    violations.append(f"{where}:{number}: an error code in a message; log it instead")
         for literal in literals(source):
             seen.add(normalised(literal.key))
             if any(frame[1].startswith("#Preview") for frame in literal.frames):

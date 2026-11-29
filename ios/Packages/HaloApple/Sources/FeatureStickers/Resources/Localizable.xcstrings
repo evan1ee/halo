@@ -97,16 +97,6 @@
         }
       }
     },
-    "A pack can hold at most %lld stickers." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A pack can hold at most %lld stickers."
-          }
-        }
-      }
-    },
     "Add photos to populate this sticker pack." : {
       "localizations" : {
         "en" : {
@@ -173,46 +163,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Another sticker has this name."
-          }
-        }
-      }
-    },
-    "Can't reach the server. Check your connection and try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't reach the server. Check your connection and try again."
-          }
-        }
-      }
-    },
-    "Can't reach the server. It wasn't sent." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't reach the server. It wasn't sent."
-          }
-        }
-      }
-    },
-    "Can't reach the server. Nothing was created; try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't reach the server. Nothing was created; try again."
-          }
-        }
-      }
-    },
-    "Can't reach the server. The sticker wasn't sent." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't reach the server. The sticker wasn't sent."
           }
         }
       }
@@ -397,16 +347,6 @@
         }
       }
     },
-    "Enter a pack name." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter a pack name."
-          }
-        }
-      }
-    },
     "Favourites" : {
       "localizations" : {
         "en" : {
@@ -533,46 +473,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No stickers match “%@”."
-          }
-        }
-      }
-    },
-    "One of the files isn't a picture." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "One of the files isn't a picture."
-          }
-        }
-      }
-    },
-    "One of the images is too large (5 MB max after resizing)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "One of the images is too large (5 MB max after resizing)."
-          }
-        }
-      }
-    },
-    "One of the pictures is too large (5 MB at most after shrinking)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "One of the pictures is too large (5 MB at most after shrinking)."
-          }
-        }
-      }
-    },
-    "One of the selected files isn't an image." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "One of the selected files isn't an image."
           }
         }
       }
@@ -857,96 +757,6 @@
         }
       }
     },
-    "The GIF couldn't be sent." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The GIF couldn't be sent."
-          }
-        }
-      }
-    },
-    "The pack couldn't be created." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The pack couldn't be created."
-          }
-        }
-      }
-    },
-    "The pack couldn't be deleted." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The pack couldn't be deleted."
-          }
-        }
-      }
-    },
-    "The pack couldn't be renamed." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The pack couldn't be renamed."
-          }
-        }
-      }
-    },
-    "The server doesn't allow creating rooms." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The server doesn't allow creating rooms."
-          }
-        }
-      }
-    },
-    "The sticker couldn't be deleted." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The sticker couldn't be deleted."
-          }
-        }
-      }
-    },
-    "The sticker couldn't be sent (%@)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The sticker couldn't be sent (%@)."
-          }
-        }
-      }
-    },
-    "The sticker couldn't be sent." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The sticker couldn't be sent."
-          }
-        }
-      }
-    },
-    "The stickers couldn't be added." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The stickers couldn't be added."
-          }
-        }
-      }
-    },
     "This removes the pack from your library. Personal packs you created will be permanently deleted." : {
       "localizations" : {
         "en" : {
@@ -993,16 +803,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use letters, digits, - and _ (up to 100)."
-          }
-        }
-      }
-    },
-    "You don't have permission to edit this pack." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You don't have permission to edit this pack."
           }
         }
       }

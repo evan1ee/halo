@@ -75,7 +75,7 @@ struct NewChatViewModelTests {
         #expect(model.canCreateRoom)
         port.fail(with: .network(retryable: true))
         await model.createRoom()
-        #expect(opened.isEmpty && model.errorText == "You appear to be offline. Try again.")
+        #expect(opened.isEmpty && model.errorText == "Can't reach the server. Check your connection and try again.")
         port.fail(with: nil)
         await model.createRoom()
         #expect(opened.count == 1 && model.errorText == nil)
@@ -95,7 +95,7 @@ struct NewChatViewModelTests {
         port.fail(with: .network(retryable: true))
         model.query = "bob"
         await model.search()
-        #expect(model.errorText == "You appear to be offline. Try again.")
+        #expect(model.errorText == "Can't reach the server. Check your connection and try again.")
         #expect(!model.isSearching && !model.foundNobody && model.candidates.isEmpty)
 
         model.query = ""

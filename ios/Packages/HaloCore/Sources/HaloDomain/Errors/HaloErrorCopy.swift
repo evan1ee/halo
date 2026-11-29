@@ -1,45 +1,70 @@
 import HaloFoundation
 
-/// Maps every `HaloError` case to a short, plain, actionable user-facing sentence (`docs/design/DESIGN_SYSTEM.md` §12, UX-15).
-///
-/// Technical codes and adapter strings stay in `HaloLog` and Diagnostics; they never reach user alerts.
+/// The only place a `HaloError` becomes words a person reads (`docs/design/DESIGN_SYSTEM.md` §12, UX-15, M21-7): short,
+/// plain sentences that say what happened and what to do. `scripts/check_localisation.py` fails on a sentence chosen by
+/// error case anywhere else. Reason codes stay in `HaloLog` and Diagnostics; they never reach the screen.
 public enum HaloErrorCopy {
+    /// The sentence for `error` when nothing more is known about what was being done.
     public static func message(for error: HaloError) -> String {
         switch error {
         case .network(retryable: true):
-            return coreString("Couldn't reach your homeserver. Check your connection and try again.")
+            coreString("Can't reach the server. Check your connection and try again.")
         case .network(retryable: false):
-            return coreString("The homeserver couldn't complete this request. Try again later.")
+            coreString("The server couldn't complete this. Try again later.")
         case .unauthorized(soft: true):
-            return coreString("Your session expired. Sign in again to continue.")
+            coreString("Your session expired. Sign in again to continue.")
         case .unauthorized(soft: false):
-            return coreString("That username or password didn't work. Check them and try again.")
+            coreString("Your session ended. Sign in again to continue.")
         case .forbidden:
-            return coreString("You don't have permission to do that.")
+            coreString("You don't have permission to do that.")
         case .notFound:
-            return coreString("That item could not be found.")
+            coreString("That item could not be found.")
         case .crypto(.missingKeys):
-            return coreString("This message couldn't be decrypted yet. Verify this device to unlock older keys.")
+            coreString("This message couldn't be decrypted yet. Verify this device to unlock older keys.")
         case .crypto(.unverifiedDevice):
-            return coreString("Verify this device first to continue.")
+            coreString("Verify this device first to continue.")
         case .crypto(.noBackup):
-            return coreString("Key backup isn't set up on this account yet.")
+            coreString("Key backup isn't set up on this account yet.")
         case .crypto(.verificationFailed):
-            return coreString("Verification didn't match. Try again.")
+            coreString("Verification didn't match. Try again.")
         case .invalidInput:
-            return coreString("Check what you entered and try again.")
+            coreString("Check what you entered and try again.")
         case .unsupported:
-            return coreString("This action isn't supported on your homeserver.")
+            coreString("This action isn't supported on your homeserver.")
         case .storage(.unavailable):
-            return coreString("Unlock your device and try again.")
+            coreString("Unlock your device and try again.")
         case .storage(.corrupted):
-            return coreString("Local data couldn't be read. Sign out and sign in again if this keeps happening.")
+            coreString("Local data couldn't be read. Sign out and sign in again if this keeps happening.")
         case .storage(.migrationFailed):
-            return coreString("Halo couldn't update its local storage. Reinstall or sign in again.")
+            coreString("Halo couldn't update its local storage. Reinstall or sign in again.")
         case .cancelled:
-            return coreString("Cancelled.")
+            coreString("Cancelled.")
         case .internal:
-            return coreString("Something went wrong. Try again.")
+            didNotWork
         }
     }
+
+    /// The sentence for `error` while the person was doing `activity`: it says what happened to what they were doing, and
+    /// falls back to the general sentence where that one already does.
+    public static func message(for error: HaloError, during activity: Activity) -> String {
+        switch activity {
+        case .findServer, .signIn: account(error, signingIn: activity == .signIn)
+        case .verifyWithRecoveryKey, .setUpRecovery, .resetIdentity: encryption(error, activity)
+        case .startChat, .viewProfile, .changeRoom, .changeRoomPhoto, .loadMedia, .searchMessages, .shareToHalo:
+            browsing(error, activity)
+        case .previewRoom, .joinRoom, .rejoinRoom, .acceptInvitation, .declineInvitation, .requestToJoin, .cancelJoinRequest,
+             .leaveRoom, .forgetRoom:
+            roomState(error, activity)
+        case .openRoomLink, .startLinkedChat: link(error, joining: activity == .openRoomLink)
+        case .removeMember, .banMember, .unbanMember: moderation(error, activity)
+        case .openTimeline, .loadEditHistory, .changeMessage, .openFile, .openVideo, .playAudio, .pinMessage, .unpinMessage:
+            reading(error, activity)
+        case .sendMessage, .sendArticle, .readPicture, .sendPicture, .prepareVideo, .sendVideo, .sendFile, .sendPoll, .votePoll,
+             .endPoll, .sendLocation, .sendSticker, .sendGIF, .forward:
+            sending(error, activity)
+        case .createPack, .renamePack, .addStickers, .deleteSticker, .deletePack: stickerPack(error, activity)
+        }
+    }
+
+    static var didNotWork: String { coreString("That didn't work. Try again.") }
 }

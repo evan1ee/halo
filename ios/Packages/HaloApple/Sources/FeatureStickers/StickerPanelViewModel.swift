@@ -32,6 +32,7 @@ public final class StickerPanelViewModel {
     private let media: MediaLoader?
     private let room: RoomID?
     private let send: @MainActor (Sticker) async throws(HaloError) -> Void
+    private let log: HaloLog?
     private var observation: Task<Void, Never>?
     private var searchGeneration = 0
     private let makeNewPack: (@MainActor (@escaping @MainActor () async -> Void) -> NewPackViewModel)?
@@ -56,8 +57,9 @@ public final class StickerPanelViewModel {
     public init(library: StickerLibrary, media: MediaLoader? = nil, room: RoomID?,
         newPack: (@MainActor (@escaping @MainActor () async -> Void) -> NewPackViewModel)? = nil,
         notice: EncryptionNotice? = nil,
-        send: @escaping @MainActor (Sticker) async throws(HaloError) -> Void
+        send: @escaping @MainActor (Sticker) async throws(HaloError) -> Void, log: HaloLog? = nil
     ) {
+        self.log = log
         self.makeNewPack = newPack
         self.notice = notice
         self.library = library
@@ -132,9 +134,8 @@ public final class StickerPanelViewModel {
             await library.recordSent(sticker)
             return true
         } catch {
-            sendError = error == .network(retryable: true)
-                ? String(localized: "Can't reach the server. The sticker wasn't sent.", bundle: .module)
-                : String(localized: "The sticker couldn't be sent (\(error.code)).", bundle: .module)
+            log?.warning("sticker send failed", error: error)
+            sendError = HaloErrorCopy.message(for: error, during: .sendSticker)
             return false
         }
     }

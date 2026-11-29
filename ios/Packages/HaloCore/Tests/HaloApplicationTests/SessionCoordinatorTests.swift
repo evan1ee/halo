@@ -55,6 +55,19 @@ struct SessionCoordinatorTests {
         #expect(keychain.stored(.session) == nil)
     }
 
+    @Test("a failure the sign-in screen shows is logged with its code, which the screen leaves out (DESIGN_SYSTEM §12)")
+    func failuresAreLogged() async {
+        let (port, keychain) = makeSessionFixture()
+        let sink = RingLogSink()
+        let coordinator = SessionCoordinator(
+            port: port, keychain: keychain, log: HaloLog(category: .session, sink: sink, minimum: .debug, salt: 1))
+        await coordinator.start()
+        await coordinator.discover(server: "halo.localhost")
+        await coordinator.loginPassword(username: "alice", password: "wrong")
+        let code = HaloError.unauthorized(soft: false).code
+        #expect(sink.snapshot().filter { $0.contains(code) }.count == 1)
+    }
+
     @Test("R-17 (D81): servers without native sliding sync are accepted because Halo uses classic sync (D74)")
     func classicSyncServerAccepted() async {
         let (port, keychain) = makeSessionFixture()
