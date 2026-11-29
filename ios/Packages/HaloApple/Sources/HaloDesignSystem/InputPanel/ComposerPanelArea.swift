@@ -112,12 +112,35 @@ public struct PanelTabPill<Tab: Hashable & Identifiable>: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selection == item.tab ? [.isSelected] : [])
                 .accessibilityIdentifier(item.identifier)
+                .accessibilityShowsLargeContentViewer {
+                    if let symbol = item.systemImage { Label(item.title, systemImage: symbol) } else { Text(item.title) }
+                }
             }
         }
         .padding(HaloSpacing.xs)
         .glassEffect(.regular, in: .capsule)
         .padding(.horizontal, stacked ? HaloSpacing.m : 0)
-        .dynamicTypeSize(stacked ? ...DynamicTypeSize.xxLarge : ...DynamicTypeSize.accessibility5)
+        // The pill floats at a fixed height: past these sizes its titles would truncate (the large content viewer shows them).
+        .dynamicTypeSize(stacked ? ...DynamicTypeSize.xxLarge : ...DynamicTypeSize.xxxLarge)
+    }
+}
+
+/// The symbol of a composer control in its fixed 44 pt place. Like the system's bars it stops growing before it outgrows
+/// that place (AC-UX-9); the button around it offers the large content viewer instead.
+public struct ComposerGlyph: View {
+    private let systemImage: String
+    private let font: Font
+
+    public init(_ systemImage: String, font: Font = HaloTypography.headline) {
+        self.systemImage = systemImage
+        self.font = font
+    }
+
+    public var body: some View {
+        Image(systemName: systemImage)
+            .font(font)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .frame(width: 44, height: 44)
     }
 }
 
@@ -137,15 +160,14 @@ public struct ComposerCircleButton: View {
 
     public var body: some View {
         Button(action: action) {
-            Image(systemName: systemImage)
-                .font(HaloTypography.headline)
+            ComposerGlyph(systemImage)
                 .foregroundStyle(prominent ? HaloColor.onAccent : HaloColor.textPrimary)
-                .frame(width: 44, height: 44)
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
         .glassEffect(prominent ? .regular.tint(HaloColor.accent).interactive() : .regular.interactive(), in: .circle)
         .accessibilityLabel(label)
+        .accessibilityShowsLargeContentViewer { Label(label, systemImage: systemImage) }
     }
 }
 #endif
