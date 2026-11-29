@@ -114,25 +114,17 @@ public actor SessionCoordinator {
         }
     }
 
-    /// Runs `operation`, giving up with a retryable network error after `discoveryTimeout`.
+    /// Runs `operation`, giving up with a retryable network error after `discoveryTimeout`. The SDK's call doesn't stop when
+    /// its task is cancelled, so it can't be a child of a task group (the group would wait for it): its late answer is ignored.
     private func withTimeout(_ operation: @escaping @Sendable () async throws(HaloError) -> ServerDetails) async throws(HaloError) -> ServerDetails {
-        let timeout = discoveryTimeout
-        do {
-            return try await withThrowingTaskGroup(of: ServerDetails.self) { group in
-                group.addTask { try await operation() }
-                group.addTask {
-                    try await Task.sleep(for: timeout)
-                    throw HaloError.network(retryable: true)
-                }
-                defer { group.cancelAll() }
-                guard let first = try await group.next() else { throw HaloError.internal(code: "DISCOVERY") }
-                return first
-            }
-        } catch let error as HaloError {
-            throw error
-        } catch {
-            throw HaloError.internal(code: "DISCOVERY")
+        let task = Task<Result<ServerDetails, HaloError>, Never> {
+            do throws(HaloError) { return .success(try await operation()) } catch { return .failure(error) }
         }
+        guard let result = await answer(of: task, within: discoveryTimeout) else {
+            task.cancel()
+            throw .network(retryable: true)
+        }
+        return try result.get()
     }
 
     /// Native password login (D64). Ignored unless a server has been chosen, so a second tap while
@@ -266,7 +258,7 @@ public actor SessionCoordinator {
             }
             inFlightRestore = (generation, task, applied)
         }
-        if await awaitRestore(task, timeout: restoreTimeout) != nil {
+        if await answer(of: task, within: restoreTimeout) != nil {
             await applied.value
         } else if inFlightRestore?.generation == generation, sessionGeneration == generation {
             state = .restoreFailed(.network(retryable: true))
@@ -298,11 +290,12 @@ public actor SessionCoordinator {
     }
 
     /// Waits up to `timeout` for `task` to finish; returns `nil` if it is still in flight when the timeout fires.
-    private func awaitRestore(_ task: Task<Result<Void, HaloError>, Never>, timeout: Duration) async -> Result<Void, HaloError>? {
+    private func answer<Value: Sendable>(of task: Task<Value, Never>, within timeout: Duration) async -> Value? {
         await withCheckedContinuation { continuation in
             let once = ResumeOnce(continuation)
             let timer = Task {
-                try? await Task.sleep(for: timeout)
+                // Cancelled means the work finished first: it must answer, not the timer (`start()` read that as a timeout).
+                do { try await Task.sleep(for: timeout) } catch { return }
                 once.resume(nil)
             }
             Task {

@@ -22,6 +22,7 @@ public final class FakeSessionPort: SessionPort {
         var issuedTokens = 0
         var nextError: [String: HaloError] = [:]
         var loginDetailsDelay: Duration?
+        var loginDetailsIgnoresCancellation = false
         var continuations: [UUID: AsyncStream<SessionEvent>.Continuation] = [:]
         var calls: [String] = []
         var restoreDelay: Duration?
@@ -56,8 +57,11 @@ public final class FakeSessionPort: SessionPort {
 
     // MARK: SessionPort
 
-    /// `loginDetails` takes this long before it answers (a host that is slow or never answers).
-    public func delayLoginDetails(by delay: Duration) { state.withLock { $0.loginDetailsDelay = delay } }
+    /// `loginDetails` takes this long before it answers (a host that is slow or never answers). The SDK's lookup doesn't stop
+    /// when its Swift task is cancelled: `ignoringCancellation` behaves like it.
+    public func delayLoginDetails(by delay: Duration, ignoringCancellation: Bool = false) {
+        state.withLock { $0.loginDetailsDelay = delay; $0.loginDetailsIgnoresCancellation = ignoringCancellation }
+    }
 
     /// `restore` takes this long before it answers (an unreachable homeserver).
     public func delayRestore(by delay: Duration) { state.withLock { $0.restoreDelay = delay } }
@@ -75,7 +79,14 @@ public final class FakeSessionPort: SessionPort {
 
     public func loginDetails(server: String) async throws(HaloError) -> ServerDetails {
         try begin("loginDetails")
-        if let delay = state.withLock({ $0.loginDetailsDelay }) { try? await Task.sleep(for: delay) }
+        let (delay, ignoresCancellation) = state.withLock { ($0.loginDetailsDelay, $0.loginDetailsIgnoresCancellation) }
+        if let delay {
+            if ignoresCancellation {
+                await Task { try? await Task.sleep(for: delay) }.value  // an unstructured task: cancelling the caller doesn't reach it
+            } else {
+                try? await Task.sleep(for: delay)
+            }
+        }
         guard let details = state.withLock({ $0.servers[server] }) else { throw .notFound }
         return details
     }
