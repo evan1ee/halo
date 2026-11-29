@@ -33,7 +33,7 @@ public struct OutgoingLocation: Sendable, Equatable {
         if let description, !description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return description
         }
-        return (isOwnLocation ? "Location" : "Pinned location") + ": " + Self.coordinate(latitude) + ", " + Self.coordinate(longitude)
+        return (isOwnLocation ? "Location" : "Pinned location") + ": " + Self.coordinate(latitude) + ", " + Self.coordinate(longitude)  // l10n:exempt: message body sent to other clients
     }
 
     public func validate() throws(HaloError) {

@@ -31,15 +31,15 @@ struct SignInContent: View {
                 .imageScale(.large)
                 .foregroundStyle(HaloColor.accent)
                 .accessibilityHidden(true)
-            Text("Halo").font(.largeTitle.bold())
+            Text("Halo", bundle: .module).font(.largeTitle.bold())
             switch model.screen {
             case .launching, .busy:
                 ProgressView().padding(.top, 8)
             case .server:
-                Text("Fast, private Matrix messaging with an honest unread badge.")
+                Text("Fast, private Matrix messaging with an honest unread badge.", bundle: .module)
                     .font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                TextField("Homeserver", text: $model.server)
+                TextField(String(localized: "Homeserver", bundle: .module), text: $model.server)
                     .plainInput(.URL)
                     .font(HaloTypography.body)
                     .padding(HaloSpacing.m)
@@ -47,24 +47,24 @@ struct SignInContent: View {
                     .focused($focus, equals: .server)
                     .submitLabel(.continue)
                     .onSubmit { if model.canSubmitServer { Task { await model.submitServer() } } }
-                    .accessibilityLabel("Homeserver or Matrix ID")
-                    .accessibilityHint("For example, matrix.org")
-                DisclosureGroup("What's a homeserver?", isExpanded: $showingHomeserverHelp) {
-                    Text("Matrix works like email: your account lives on a homeserver (the part after the colon in @you:example.org). Enter that domain to sign in.")
+                    .accessibilityLabel(String(localized: "Homeserver or Matrix ID", bundle: .module))
+                    .accessibilityHint(String(localized: "For example, matrix.org", bundle: .module))
+                DisclosureGroup(String(localized: "What's a homeserver?", bundle: .module), isExpanded: $showingHomeserverHelp) {
+                    Text("Matrix works like email: your account lives on a homeserver (the part after the colon in @you:example.org). Enter that domain to sign in.", bundle: .module)
                         .font(HaloTypography.caption)
                         .foregroundStyle(HaloColor.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, HaloSpacing.xs)
                 }
                 .font(HaloTypography.meta)
-                Button { Task { await model.submitServer() } } label: { Text("Continue").frame(maxWidth: .infinity) }
+                Button { Task { await model.submitServer() } } label: { Text("Continue", bundle: .module).frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent).controlSize(.large)
                     .disabled(!model.canSubmitServer)
             case .credentials(let host, let supportsPassword, let supportsOIDC):
-                Text("Sign in to \(host)").font(.subheadline).foregroundStyle(.secondary)
+                Text("Sign in to \(host)", bundle: .module).font(.subheadline).foregroundStyle(.secondary)
                 if supportsOIDC {
                     Button { Task { await model.signInWithOIDC() } } label: {
-                        Label("Continue with browser", systemImage: "safari").frame(maxWidth: .infinity)
+                        Label(String(localized: "Continue with browser", bundle: .module), systemImage: "safari").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent).controlSize(.large)
                     .accessibilityIdentifier("oidc-sign-in")
@@ -73,7 +73,7 @@ struct SignInContent: View {
                     }
                 }
                 if supportsPassword {
-                    TextField("Username", text: $model.username)
+                    TextField(String(localized: "Username", bundle: .module), text: $model.username)
                         .plainInput(.username)
                         .font(HaloTypography.body)
                         .padding(HaloSpacing.m)
@@ -81,7 +81,7 @@ struct SignInContent: View {
                         .focused($focus, equals: .username)
                         .submitLabel(.next)
                         .onSubmit { focus = .password }
-                    SecureField("Password", text: $model.password)
+                    SecureField(String(localized: "Password", bundle: .module), text: $model.password)
                         .plainInput(.password)
                         .font(HaloTypography.body)
                         .padding(HaloSpacing.m)
@@ -89,37 +89,37 @@ struct SignInContent: View {
                         .focused($focus, equals: .password)
                         .submitLabel(.go)
                         .onSubmit { if model.canSubmitCredentials { Task { await model.submitCredentials() } } }
-                    Button { Task { await model.submitCredentials() } } label: { Text("Sign in").frame(maxWidth: .infinity) }
+                    Button { Task { await model.submitCredentials() } } label: { Text("Sign in", bundle: .module).frame(maxWidth: .infinity) }
                         .buttonStyle(.borderedProminent).controlSize(.large)
                         .disabled(!model.canSubmitCredentials)
                 }
-                Button("Change server") { Task { await model.changeServer() } }
+                Button(String(localized: "Change server", bundle: .module)) { Task { await model.changeServer() } }
             case .restoreFailed:
                 if model.storeIsDamaged {
                     // AC-REL-5: a way out that says what it costs, instead of a retry that can't work.
-                    Text("Halo's saved data on this phone is damaged.")
+                    Text("Halo's saved data on this phone is damaged.", bundle: .module)
                         .font(.headline).multilineTextAlignment(.center)
                     VStack(alignment: .leading, spacing: HaloSpacing.s) {
-                        Label("Signing out and in again fixes it. Your account and your messages on the server are not touched.", systemImage: "checkmark.circle")
-                        Label("Lost on this phone: drafts and anything not yet sent.", systemImage: "square.and.pencil")
-                        Label("Older encrypted messages need your recovery key, or another signed-in device, to read again.", systemImage: "key")
+                        Label(String(localized: "Signing out and in again fixes it. Your account and your messages on the server are not touched.", bundle: .module), systemImage: "checkmark.circle")
+                        Label(String(localized: "Lost on this phone: drafts and anything not yet sent.", bundle: .module), systemImage: "square.and.pencil")
+                        Label(String(localized: "Older encrypted messages need your recovery key, or another signed-in device, to read again.", bundle: .module), systemImage: "key")
                     }
                     .font(.subheadline).foregroundStyle(.secondary)
-                    Button(role: .destructive) { Task { await model.signOut() } } label: { Text("Sign out and start again").frame(maxWidth: .infinity) }
+                    Button(role: .destructive) { Task { await model.signOut() } } label: { Text("Sign out and start again", bundle: .module).frame(maxWidth: .infinity) }
                         .buttonStyle(.borderedProminent).controlSize(.large)
                         .accessibilityIdentifier("damaged-store-sign-out")
-                    Button("Try again") { Task { await model.retryRestore() } }
+                    Button(String(localized: "Try again", bundle: .module)) { Task { await model.retryRestore() } }
                 } else {
-                    Text("Your saved session couldn't be restored.")
+                    Text("Your saved session couldn't be restored.", bundle: .module)
                         .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                    Button { Task { await model.retryRestore() } } label: { Text("Try again").frame(maxWidth: .infinity) }
+                    Button { Task { await model.retryRestore() } } label: { Text("Try again", bundle: .module).frame(maxWidth: .infinity) }
                         .buttonStyle(.borderedProminent).controlSize(.large)
-                    Button("Sign out", role: .destructive) { Task { await model.signOut() } }
+                    Button(String(localized: "Sign out", bundle: .module), role: .destructive) { Task { await model.signOut() } }
                 }
             case .softLoggedOut:
-                Text("Your session expired. Sign in again to continue.")
+                Text("Your session expired. Sign in again to continue.", bundle: .module)
                     .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                Button { Task { await model.signOut() } } label: { Text("Sign in again").frame(maxWidth: .infinity) }
+                Button { Task { await model.signOut() } } label: { Text("Sign in again", bundle: .module).frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent).controlSize(.large)
             case .signedIn:
                 EmptyView()

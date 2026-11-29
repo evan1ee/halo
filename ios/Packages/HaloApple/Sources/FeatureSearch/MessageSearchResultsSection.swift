@@ -23,7 +23,7 @@ public struct MessageSearchResultsSection: View {
                 filters
                 if let coverage = model.coverage { notice(coverage) }
                 if let error = model.errorMessage {
-                    ErrorState(layout: .inline, title: "Search unavailable", message: error) {
+                    ErrorState(layout: .inline, title: String(localized: "Search unavailable", bundle: .module), message: error) {
                         model.submit()
                     }
                     .listRowSeparator(.hidden)
@@ -37,7 +37,7 @@ public struct MessageSearchResultsSection: View {
                             .font(.title3)
                             .foregroundStyle(HaloColor.textSecondary.opacity(0.6))
                             .accessibilityHidden(true)
-                        Text(model.coverage == nil ? "No matching messages" : "No matching messages so far")
+                        Text(model.coverage == nil ? String(localized: "No matching messages", bundle: .module) : String(localized: "No matching messages so far", bundle: .module))
                             .font(.subheadline)
                             .foregroundStyle(HaloColor.textSecondary)
                             .accessibilityIdentifier("search-no-messages")
@@ -56,7 +56,7 @@ public struct MessageSearchResultsSection: View {
                         .accessibilityIdentifier("search-hit-\(row.id)")
                     }
                     if model.hasMore {
-                        Button(model.isLoading ? "Loading…" : "Load more messages") { Task { await model.loadMore() } }
+                        Button(model.isLoading ? String(localized: "Loading…", bundle: .module) : String(localized: "Load more messages", bundle: .module)) { Task { await model.loadMore() } }
                             .font(HaloTypography.meta)
                             .foregroundStyle(HaloColor.accent)
                             .frame(maxWidth: .infinity, alignment: .center)
@@ -109,7 +109,7 @@ public struct MessageSearchResultsSection: View {
             .font(.caption)
             .foregroundStyle(HaloColor.textSecondary)
             if coverage.canVerify, let onVerify {
-                Button("Verify this device to read them", action: onVerify)
+                Button(String(localized: "Verify this device to read them", bundle: .module), action: onVerify)
                     .font(.caption.weight(.medium))
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("search-verify")
@@ -172,11 +172,11 @@ public struct MessageSearchResultsSection: View {
 
     static func title(_ filter: SearchFilter) -> String {
         switch filter {
-        case .all: "All"
-        case .messages: "Messages"
-        case .media: "Media"
-        case .files: "Files"
-        case .links: "Links"
+        case .all: String(localized: "All", bundle: .module)
+        case .messages: String(localized: "Messages", bundle: .module)
+        case .media: String(localized: "Media", bundle: .module)
+        case .files: String(localized: "Files", bundle: .module)
+        case .links: String(localized: "Links", bundle: .module)
         }
     }
 
@@ -244,7 +244,7 @@ private struct MessageSearchHitRow: View {
                     }
                 }
                 if row.threadRoot != nil {
-                    Label("In a thread", systemImage: "bubble.left.and.text.bubble.right")
+                    Label(String(localized: "In a thread", bundle: .module), systemImage: "bubble.left.and.text.bubble.right")
                         .font(.caption2)
                         .foregroundStyle(HaloColor.textSecondary)
                 }

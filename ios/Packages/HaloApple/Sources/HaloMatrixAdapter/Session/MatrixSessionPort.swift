@@ -195,7 +195,7 @@ public actor MatrixSessionPort: SessionPort {
             let client = try await makeClient(
                 homeserver: server.homeserverURL.absoluteString, storeID: newStoreID, passphrase: passphrase)
             let config = OAuthConfiguration(
-                clientName: "Halo",
+                clientName: "Halo",  // l10n:exempt: OAuth client name
                 redirectUri: Self.oauthRedirectURI,
                 clientUri: Self.oauthClientURI,
                 logoUri: nil,

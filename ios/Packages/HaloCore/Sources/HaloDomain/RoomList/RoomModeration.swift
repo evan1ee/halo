@@ -73,10 +73,10 @@ public enum RoomModerationPolicy {
 
     /// Role label displayed alongside a member in the room members list (M20-12).
     public static func roleLabel(for member: RoomMemberInfo) -> String? {
-        if member.powerLevel == .infinite { return "Creator" }
+        if member.powerLevel == .infinite { return coreString("Creator") }
         switch member.role {
-        case .administrator: return "Admin"
-        case .moderator: return "Moderator"
+        case .administrator: return coreString("Admin")
+        case .moderator: return coreString("Moderator")
         case .user: return nil
         }
     }
@@ -86,22 +86,22 @@ public enum RoomModerationPolicy {
         switch error {
         case .forbidden:
             switch action {
-            case .remove: "You don't have permission to remove this person from the room."
-            case .ban: "You don't have permission to ban this person from the room."
-            case .unban: "You don't have permission to unban this person."
+            case .remove: coreString("You don't have permission to remove this person from the room.")
+            case .ban: coreString("You don't have permission to ban this person from the room.")
+            case .unban: coreString("You don't have permission to unban this person.")
             }
         case .network:
-            "You appear to be offline. Try again."
+            coreString("You appear to be offline. Try again.")
         case .notFound:
             switch action {
-            case .unban: "That person isn't banned from this room."
-            case .remove, .ban: "That person isn't in this room any more."
+            case .unban: coreString("That person isn't banned from this room.")
+            case .remove, .ban: coreString("That person isn't in this room any more.")
             }
         default:
             switch action {
-            case .remove: "Couldn't remove this person. Try again."
-            case .ban: "Couldn't ban this person. Try again."
-            case .unban: "Couldn't unban this person. Try again."
+            case .remove: coreString("Couldn't remove this person. Try again.")
+            case .ban: coreString("Couldn't ban this person. Try again.")
+            case .unban: coreString("Couldn't unban this person. Try again.")
             }
         }
     }

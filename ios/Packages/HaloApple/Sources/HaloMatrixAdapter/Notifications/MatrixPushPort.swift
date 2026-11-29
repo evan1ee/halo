@@ -18,7 +18,7 @@ public final class MatrixPushPort: PushPort {
         do {
             try await client.setPusher(
                 identifiers: PusherIdentifiers(pushkey: pushkey, appId: appID), kind: .http(data: data),
-                appDisplayName: "Halo", deviceDisplayName: deviceName, profileTag: nil, lang: "en", append: false)
+                appDisplayName: "Halo", deviceDisplayName: deviceName, profileTag: nil, lang: "en", append: false)  // l10n:exempt: push registration
         } catch { throw ErrorMapper.map(error) }
     }
 
@@ -29,5 +29,5 @@ public final class MatrixPushPort: PushPort {
     }
 
     /// Generic text only; the real content is fetched and decrypted by the extension.
-    static let defaultPayload = #"{"aps":{"mutable-content":1,"alert":{"title":"Halo","body":"New message"}}}"#
+    static let defaultPayload = #"{"aps":{"mutable-content":1,"alert":{"title":"Halo","body":"New message"}}}"#  // l10n:exempt: push registration
 }

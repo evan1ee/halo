@@ -34,21 +34,21 @@ struct PollCardView: View {
     private var isMultiSelect: Bool { poll.maxSelections > 1 }
 
     private var footerSummary: String {
-        if isEnding { return "Ending poll…" }
-        if isPendingVote { return "Sending vote…" }
+        if isEnding { return String(localized: "Ending poll…", bundle: .module) }
+        if isPendingVote { return String(localized: "Sending vote…", bundle: .module) }
         let voters = poll.totalVoters
-        let voteCount = voters == 1 ? "1 vote" : "\(voters) votes"
+        let voteCount = String(localized: "\(voters) votes", bundle: .module)
         if poll.ended {
-            return voters == 0 ? "Poll ended · No votes" : "Poll ended · \(voteCount)"
+            return voters == 0 ? String(localized: "Poll ended · No votes", bundle: .module) : String(localized: "Poll ended · \(voteCount)", bundle: .module)
         }
         if !poll.showsResults {
-            return voters == 0 ? "Results hidden until poll ends" : "\(voteCount) · Results hidden until poll ends"
+            return voters == 0 ? String(localized: "Results hidden until poll ends", bundle: .module) : String(localized: "\(voteCount) · Results hidden until poll ends", bundle: .module)
         }
         if isMultiSelect {
-            let prefix = voters == 0 ? "Choose up to \(poll.maxSelections)" : "\(voteCount) · Up to \(poll.maxSelections)"
+            let prefix = voters == 0 ? String(localized: "Choose up to \(poll.maxSelections)", bundle: .module) : String(localized: "\(voteCount) · Up to \(poll.maxSelections)", bundle: .module)
             return prefix
         }
-        return voters == 0 ? "No votes yet" : voteCount
+        return voters == 0 ? String(localized: "No votes yet", bundle: .module) : voteCount
     }
 
     var body: some View {
@@ -89,13 +89,13 @@ struct PollCardView: View {
         )
         .opacity(row.status == nil ? 1 : 0.6)
         .accessibilityIdentifier("poll-card")
-        .alert("End this poll?", isPresented: $confirmingEnd) {
-            Button("End poll", role: .destructive) {
+        .alert(String(localized: "End this poll?", bundle: .module), isPresented: $confirmingEnd) {
+            Button(String(localized: "End poll", bundle: .module), role: .destructive) {
                 Task { await model.endPoll(row) }
             }
-            Button("Cancel", role: .cancel) {}
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         } message: {
-            Text("Everyone will see the final results and no more votes can be cast.")
+            Text("Everyone will see the final results and no more votes can be cast.", bundle: .module)
         }
     }
 
@@ -153,7 +153,7 @@ struct PollCardView: View {
         .disabled(!canVote)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(optionAccessibilityLabel(option, visuallySelected: visuallySelected, isPendingTarget: isPendingTarget, isWinner: isWinner, percentage: pct))
-        .accessibilityHint(canVote ? (visuallySelected ? "Selected" : "Votes for this option") : "")
+        .accessibilityHint(canVote ? (visuallySelected ? String(localized: "Selected", bundle: .module) : String(localized: "Votes for this option", bundle: .module)) : "")
         .accessibilityAddTraits(visuallySelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier("poll-option-\(option.id)")
     }
@@ -256,7 +256,7 @@ struct PollCardView: View {
     }
 
     private var endPollButton: some View {
-        Button("End poll") {
+        Button(String(localized: "End poll", bundle: .module)) {
             confirmingEnd = true
         }
         .font(HaloTypography.captionEmphasis)
@@ -274,16 +274,16 @@ struct PollCardView: View {
     ) -> String {
         var parts = [option.text]
         if isPendingTarget {
-            parts.append("sending vote")
+            parts.append(String(localized: "sending vote", bundle: .module))
         } else if visuallySelected {
-            parts.append("selected")
+            parts.append(String(localized: "selected", bundle: .module))
         }
         if isWinner {
-            parts.append("winner")
+            parts.append(String(localized: "winner", bundle: .module))
         }
         if poll.showsResults {
-            let noun = option.votes == 1 ? "vote" : "votes"
-            parts.append("\(option.votes) \(noun), \(percentage) percent")
+            let votes = String(localized: "\(option.votes) votes", bundle: .module)
+            parts.append(String(localized: "\(votes), \(percentage) percent", bundle: .module))
         }
         return parts.joined(separator: ", ")
     }

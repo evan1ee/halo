@@ -13,7 +13,7 @@ struct PinnedMessagesSheet: View {
         VStack(spacing: 0) {
             HStack {
                 Label(
-                    pins.count == 1 ? "1 Pinned Message" : "\(pins.count) Pinned Messages",
+                    String(localized: "\(pins.count) Pinned Messages", bundle: .module),
                     systemImage: "pin.fill"
                 )
                 .font(HaloTypography.headline)
@@ -29,8 +29,8 @@ struct PinnedMessagesSheet: View {
             if pins.isEmpty {
                 EmptyState(
                     icon: "pin.slash",
-                    title: "No pinned messages",
-                    message: "Long-press any message to pin it here."
+                    title: String(localized: "No pinned messages", bundle: .module),
+                    message: String(localized: "Long-press any message to pin it here.", bundle: .module)
                 )
             } else {
                 List {
@@ -68,7 +68,7 @@ struct PinnedMessagesSheet: View {
                             Button(role: .destructive) {
                                 Task { await model.unpin(eventID: pin.eventID) }
                             } label: {
-                                Label("Unpin", systemImage: "pin.slash")
+                                Label(String(localized: "Unpin", bundle: .module), systemImage: "pin.slash")
                             }
                         }
                     }

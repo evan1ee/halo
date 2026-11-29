@@ -87,23 +87,23 @@ private struct RootView: View {
 
     private var matrixLinkTitle: String {
         switch root.matrixLinks.prompt {
-        case .join: "Join this room?"
-        case .startChat: "Start a chat?"
+        case .join: String(localized: "Join this room?")
+        case .startChat: String(localized: "Start a chat?")
         case nil: ""
         }
     }
 
     private func matrixLinkAction(_ prompt: MatrixLinkCoordinator.Prompt) -> String {
         switch prompt {
-        case .join: "Join"
-        case .startChat: "Start chat"
+        case .join: String(localized: "Join")
+        case .startChat: String(localized: "Start chat")
         }
     }
 
     private func matrixLinkMessage(_ prompt: MatrixLinkCoordinator.Prompt) -> String {
         switch prompt {
-        case .join(let address, _): "A link wants you to join \(address). Only join rooms you trust."
-        case .startChat(let user): "A link wants you to chat with \(user.rawValue). They get an invitation if you haven't talked before."
+        case .join(let address, _): String(localized: "A link wants you to join \(address). Only join rooms you trust.")
+        case .startChat(let user): String(localized: "A link wants you to chat with \(user.rawValue). They get an invitation if you haven't talked before.")
         }
     }
 
@@ -148,12 +148,12 @@ private struct RootView: View {
     }
 
     private static let filterOptions: [(filter: RoomListFilter, title: String, symbol: String)] = [
-        (.all, "All", "tray.full"),
-        (.unread, "Unread", "envelope.badge"),
-        (.people, "People", "person.2"),
-        (.rooms, "Rooms", "bubble.left.and.bubble.right"),
-        (.favourites, "Favourites", "star"),
-        (.invites, "Invites", "envelope.open"),
+        (.all, String(localized: "All"), "tray.full"),
+        (.unread, String(localized: "Unread"), "envelope.badge"),
+        (.people, String(localized: "People"), "person.2"),
+        (.rooms, String(localized: "Rooms"), "bubble.left.and.bubble.right"),
+        (.favourites, String(localized: "Favourites"), "star"),
+        (.invites, String(localized: "Invites"), "envelope.open"),
     ]
 
     /// The chat list with its toolbar, search and sheets: the whole screen on iPhone, the sidebar on iPad.
@@ -808,7 +808,7 @@ private struct TimelineScreen: View {
             ),
             content: { if let model = details { roomDetailsInspectorView(model).inspectorColumnWidth(min: 300, ideal: 340, max: 420) } }
         ))
-        .task { title = await root.roomName(room) ?? "Unnamed room" }
+        .task { title = await root.roomName(room) ?? String(localized: "Unnamed room") }
         .onAppear { Task { title = await root.roomName(room) ?? title } }
     }
 }

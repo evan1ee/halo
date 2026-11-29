@@ -235,7 +235,7 @@ public final class RoomListViewModel {
             invitePreviews[room] = try await actions.invitePreview(room)
             actionError = nil
         } catch {
-            actionError = "The invitation's details couldn't be loaded."
+            actionError = String(localized: "The invitation's details couldn't be loaded.", bundle: .module)
         }
     }
 
@@ -260,7 +260,7 @@ public final class RoomListViewModel {
     /// Runs one change to a room; a second tap on the same one while it runs does nothing (AC-REL-4), and a failure is said.
     private func perform(_ key: String, _ action: () async throws(HaloError) -> Void) async {
         await guardTaps.run(key) {
-            do { try await action(); actionError = nil } catch { actionError = "That didn't work. Try again." }
+            do { try await action(); actionError = nil } catch { actionError = String(localized: "That didn't work. Try again.", bundle: .module) }
         }
     }
 
@@ -308,8 +308,8 @@ public final class RoomListViewModel {
 
     static func syncNotice(for status: SyncStatus) -> SyncNotice? {
         switch status {
-        case .offline: SyncNotice(text: "Offline — waiting to reconnect", isOffline: true)
-        case .failed: SyncNotice(text: "Sync interrupted — retrying…", isOffline: false)
+        case .offline: SyncNotice(text: String(localized: "Offline — waiting to reconnect", bundle: .module), isOffline: true)
+        case .failed: SyncNotice(text: String(localized: "Sync interrupted — retrying…", bundle: .module), isOffline: false)
         case .idle, .running, .stopped: nil
         }
     }
@@ -353,7 +353,7 @@ public final class RoomListViewModel {
             var names: [RoomID: String] = Dictionary(minimumCapacity: currentRooms.count)
             var avatars: [RoomID: MediaRef] = [:]
             let rows = currentRooms.map { room in
-                let displayName = room.name ?? "Unnamed room"
+                let displayName = room.name ?? String(localized: "Unnamed room", bundle: .module)
                 names[room.id] = displayName
                 if let avatar = room.avatar { avatars[room.id] = avatar }
                 let state = currentStates[room.id]
@@ -379,7 +379,7 @@ public final class RoomListViewModel {
                 warmedTop = top
                 Task { await warm(top) }
             }
-        case .failed: content = .failed("The room list couldn't be loaded.")
+        case .failed: content = .failed(String(localized: "The room list couldn't be loaded.", bundle: .module))
         }
     }
 }

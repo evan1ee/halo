@@ -116,13 +116,13 @@ public final class ForwardViewModel {
                     return false
                 }
                 errorMessage = anyNetwork
-                    ? "Can't reach the server. Nothing was forwarded."
-                    : "Couldn't forward to \(failedNames.isEmpty ? "the selected chats" : failedNames.joined(separator: ", "))."
+                    ? String(localized: "Can't reach the server. Nothing was forwarded.", bundle: .module)
+                    : String(localized: "Couldn't forward to \(failedNames.isEmpty ? String(localized: "the selected chats", bundle: .module) : failedNames.joined(separator: ", ")).", bundle: .module)
             } else {
                 let sentCount = outcome.succeeded.count
-                let sentLabel = sentCount == 1 ? "1 chat" : "\(sentCount) chats"
-                let failedLabel = failedNames.isEmpty ? "\(selected.count) remaining" : failedNames.joined(separator: ", ")
-                errorMessage = "Forwarded to \(sentLabel), but couldn't send to \(failedLabel). Tap Forward to retry."
+                let sentLabel = String(localized: "\(sentCount) chats", bundle: .module)
+                let failedLabel = failedNames.isEmpty ? String(localized: "\(selected.count) remaining", bundle: .module) : failedNames.joined(separator: ", ")
+                errorMessage = String(localized: "Forwarded to \(sentLabel), but couldn't send to \(failedLabel). Tap Forward to retry.", bundle: .module)
             }
         }
     }
@@ -134,7 +134,7 @@ struct ForwardSheet: View {
     let onDismiss: () -> Void
 
     private var sendTitle: String {
-        model.selected.count > 1 ? "Forward (\(model.selected.count))" : "Forward"
+        model.selected.count > 1 ? String(localized: "Forward (\(model.selected.count))", bundle: .module) : String(localized: "Forward", bundle: .module)
     }
 
     var body: some View {
@@ -143,7 +143,7 @@ struct ForwardSheet: View {
                 Section {
                     ForwardPreviewBanner(payload: model.payload)
                 } header: {
-                    Text("Message")
+                    Text("Message", bundle: .module)
                 }
 
                 if let error = model.errorMessage {
@@ -160,14 +160,14 @@ struct ForwardSheet: View {
                     if model.isLoadingTargets {
                         HStack(spacing: HaloSpacing.s) {
                             ProgressView()
-                            Text("Loading chats…")
+                            Text("Loading chats…", bundle: .module)
                                 .font(HaloTypography.meta)
                                 .foregroundStyle(HaloColor.textSecondary)
                         }
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.vertical, HaloSpacing.m)
                     } else if model.filteredTargets.isEmpty {
-                        Text(model.targets.isEmpty ? "No chats available." : "No chats match.")
+                        Text(model.targets.isEmpty ? String(localized: "No chats available.", bundle: .module) : String(localized: "No chats match.", bundle: .module))
                             .font(HaloTypography.meta)
                             .foregroundStyle(HaloColor.textSecondary)
                             .frame(maxWidth: .infinity, alignment: .center)
@@ -178,15 +178,15 @@ struct ForwardSheet: View {
                         }
                     }
                 } header: {
-                    Text("Send to")
+                    Text("Send to", bundle: .module)
                 }
             }
-            .searchable(text: $model.query, prompt: "Search chats")
-            .navigationTitle("Forward")
+            .searchable(text: $model.query, prompt: String(localized: "Search chats", bundle: .module))
+            .navigationTitle(String(localized: "Forward", bundle: .module))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { onDismiss() }
+                    Button(String(localized: "Cancel", bundle: .module)) { onDismiss() }
                         .disabled(model.isSending)
                         .accessibilityIdentifier("forward-cancel")
                 }
@@ -195,10 +195,10 @@ struct ForwardSheet: View {
                         HStack(spacing: HaloSpacing.xs) {
                             ProgressView()
                                 .controlSize(.small)
-                            Text("Forwarding…")
+                            Text("Forwarding…", bundle: .module)
                                 .font(HaloTypography.caption)
                         }
-                        .accessibilityLabel("Forwarding")
+                        .accessibilityLabel(String(localized: "Forwarding", bundle: .module))
                     } else {
                         Button(sendTitle) {
                             Task { await model.requestForward() }
@@ -210,16 +210,16 @@ struct ForwardSheet: View {
             }
             .interactiveDismissDisabled(model.isSending)
             .alert(
-                "Forward to unencrypted chat?",
+                String(localized: "Forward to unencrypted chat?", bundle: .module),
                 isPresented: Binding(
                     get: { model.encryptionWarning != nil },
                     set: { if !$0 { model.cancelEncryptionWarning() } }
                 )
             ) {
-                Button("Forward anyway", role: .destructive) {
+                Button(String(localized: "Forward anyway", bundle: .module), role: .destructive) {
                     Task { await model.confirmForwardLeavingEncryption() }
                 }
-                Button("Cancel", role: .cancel) {
+                Button(String(localized: "Cancel", bundle: .module), role: .cancel) {
                     model.cancelEncryptionWarning()
                 }
             } message: {
@@ -267,7 +267,7 @@ struct ForwardPreviewBanner: View {
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Forwarding: \(payload.previewSummary)")
+        .accessibilityLabel(String(localized: "Forwarding: \(payload.previewSummary)", bundle: .module))
         .accessibilityIdentifier("forward-preview")
     }
 }
@@ -299,7 +299,7 @@ struct ForwardTargetRow: View {
                                 .font(HaloTypography.caption)
                                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                                 .accessibilityHidden(true)
-                            Text("Not encrypted")
+                            Text("Not encrypted", bundle: .module)
                                 .font(HaloTypography.caption)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -310,7 +310,7 @@ struct ForwardTargetRow: View {
                                 .font(HaloTypography.caption)
                                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                                 .accessibilityHidden(true)
-                            Text("Encrypted")
+                            Text("Encrypted", bundle: .module)
                                 .font(HaloTypography.caption)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -326,7 +326,7 @@ struct ForwardTargetRow: View {
         .disabled(disabled)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
-        .accessibilityLabel("\(target.name), \(target.isEncrypted ? "encrypted" : "not encrypted")")
+        .accessibilityLabel("\(target.name), \(target.isEncrypted ? String(localized: "encrypted", bundle: .module) : String(localized: "not encrypted", bundle: .module))")
         .accessibilityIdentifier("forward-target-\(target.id.rawValue)")
     }
 }

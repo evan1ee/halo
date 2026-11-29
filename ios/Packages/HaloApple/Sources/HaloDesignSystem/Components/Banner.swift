@@ -101,7 +101,7 @@ public struct HaloBanner: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(HaloColor.textSecondary)
-            .accessibilityLabel("Dismiss")
+            .accessibilityLabel(String(localized: "Dismiss", bundle: .module))
         }
     }
 }

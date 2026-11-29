@@ -48,14 +48,14 @@ public struct VideoPlayerSheet: View {
 
                 if playbackFailed {
                     ContentUnavailableView {
-                        Label("Can't play video", systemImage: "exclamationmark.triangle")
+                        Label(String(localized: "Can't play video", bundle: .module), systemImage: "exclamationmark.triangle")
                             .foregroundStyle(HaloColor.mediaOverlayForeground)
                     } description: {
-                        Text("This video format couldn't be played here. You can still share or save the file.")
+                        Text("This video format couldn't be played here. You can still share or save the file.", bundle: .module)
                             .foregroundStyle(HaloColor.mediaOverlayForeground.opacity(0.8))
                     } actions: {
                         ShareLink(item: fileURL) {
-                            Label("Share video", systemImage: "square.and.arrow.up")
+                            Label(String(localized: "Share video", bundle: .module), systemImage: "square.and.arrow.up")
                         }
                         .buttonStyle(.borderedProminent)
                     }
@@ -114,14 +114,14 @@ public struct VideoPlayerSheet: View {
                     } label: {
                         Image(systemName: "xmark")
                     }
-                    .accessibilityLabel("Close")
+                    .accessibilityLabel(String(localized: "Close", bundle: .module))
                     .accessibilityIdentifier("video-viewer-done")
                 }
                 ToolbarItemGroup(placement: .primaryAction) {
                     ShareLink(item: fileURL) {
                         Image(systemName: "square.and.arrow.up")
                     }
-                    .accessibilityLabel("Share video")
+                    .accessibilityLabel(String(localized: "Share video", bundle: .module))
                     .accessibilityIdentifier("video-viewer-share")
 
                     #if canImport(UIKit)
@@ -130,7 +130,7 @@ public struct VideoPlayerSheet: View {
                     } label: {
                         Image(systemName: "square.and.arrow.down")
                     }
-                    .accessibilityLabel("Save to Photos")
+                    .accessibilityLabel(String(localized: "Save to Photos", bundle: .module))
                     .accessibilityIdentifier("video-viewer-save")
                     #endif
                 }
@@ -193,7 +193,7 @@ public struct VideoPlayerSheet: View {
         #if canImport(Photos)
         let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         guard status == .authorized || status == .limited else {
-            showToast("Allow Photos access in Settings")
+            showToast(String(localized: "Allow Photos access in Settings", bundle: .module))
             return
         }
         let sourceURL = fileURL
@@ -202,9 +202,9 @@ public struct VideoPlayerSheet: View {
                 let request = PHAssetCreationRequest.forAsset()
                 request.addResource(with: .video, fileURL: sourceURL, options: nil)
             }
-            showToast("Saved to Photos")
+            showToast(String(localized: "Saved to Photos", bundle: .module))
         } catch {
-            showToast("Couldn't save video")
+            showToast(String(localized: "Couldn't save video", bundle: .module))
         }
         #endif
     }

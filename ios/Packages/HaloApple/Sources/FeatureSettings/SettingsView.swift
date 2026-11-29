@@ -6,8 +6,15 @@ import SwiftUI
 
 /// The account's media preview setting as the Settings screen offers it (MEDIA_ATTACHMENTS FR-7).
 public enum MediaPreviewChoice: String, CaseIterable, Sendable, Identifiable {
-    case always = "Always", privateRoomsOnly = "In private rooms only", never = "Never"
+    case always, privateRoomsOnly, never
     public var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .always: String(localized: "Always", bundle: .module)
+        case .privateRoomsOnly: String(localized: "In private rooms only", bundle: .module)
+        case .never: String(localized: "Never", bundle: .module)
+        }
+    }
 }
 
 /// Settings v1 (docs/features/SETTINGS.md): account, privacy, about and the acknowledgements. The other sections arrive with their features.
@@ -174,82 +181,82 @@ public struct SettingsView: View {
     public var body: some View {
         List {
             if let makeProfileView {
-                Section("Account") {
-                    NavigationLink { makeProfileView() } label: { Label("Profile", systemImage: "person.crop.circle") }
+                Section(String(localized: "Account", bundle: .module)) {
+                    NavigationLink { makeProfileView() } label: { Label(String(localized: "Profile", bundle: .module), systemImage: "person.crop.circle") }
                         .accessibilityIdentifier("profile")
                     if let devices {
-                        NavigationLink { DevicesSettingsView(actions: devices) } label: { Label("Sessions", systemImage: "iphone.and.arrow.forward") }
+                        NavigationLink { DevicesSettingsView(actions: devices) } label: { Label(String(localized: "Sessions", bundle: .module), systemImage: "iphone.and.arrow.forward") }
                             .accessibilityIdentifier("sessions")
                     }
                     if let changePassword, canChangePassword {
-                        NavigationLink { ChangePasswordView(actions: changePassword) } label: { Label("Change password", systemImage: "key") }
+                        NavigationLink { ChangePasswordView(actions: changePassword) } label: { Label(String(localized: "Change password", bundle: .module), systemImage: "key") }
                             .accessibilityIdentifier("change-password")
                     }
                 }
             }
             if let onOpenStickers = config.onOpenStickers {
-                Section("Stickers") {
+                Section(String(localized: "Stickers", bundle: .module)) {
                     Button(action: onOpenStickers) {
-                        Label("Sticker library", systemImage: "sparkles.rectangle.stack")
+                        Label(String(localized: "Sticker library", bundle: .module), systemImage: "sparkles.rectangle.stack")
                     }
                     .accessibilityIdentifier("settings-sticker-library")
                 }
             }
             Section {
-                Toggle("Private read receipts", isOn: $privateReceipts)
+                Toggle(String(localized: "Private read receipts", bundle: .module), isOn: $privateReceipts)
                     .accessibilityIdentifier("private-receipts")
                     .onChange(of: privateReceipts) { _, value in
                         preferences.privateReceipts = value
                         onPrivateReceiptsChange(value)
                     }
-                Toggle("Typing notices", isOn: $sendTypingNotices)
+                Toggle(String(localized: "Typing notices", bundle: .module), isOn: $sendTypingNotices)
                     .accessibilityIdentifier("typing-notices")
                     .onChange(of: sendTypingNotices) { _, value in
                         preferences.sendTypingNotices = value
                     }
-                Toggle("Hide content in app switcher", isOn: $privacyBlur)
+                Toggle(String(localized: "Hide content in app switcher", bundle: .module), isOn: $privacyBlur)
                     .accessibilityIdentifier("privacy-blur")
                     .onChange(of: privacyBlur) { _, value in
                         preferences.privacyBlur = value
                     }
-                Toggle("Chats in Siri and Spotlight", isOn: $chatsInSystemSearch)
+                Toggle(String(localized: "Chats in Siri and Spotlight", bundle: .module), isOn: $chatsInSystemSearch)
                     .accessibilityIdentifier("chats-in-system-search")
                     .onChange(of: chatsInSystemSearch) { _, value in
                         preferences.chatsInSystemSearch = value
                     }
             } header: {
-                Text("Privacy")
+                Text("Privacy", bundle: .module)
             } footer: {
-                Text("Private read receipts hide that you read messages from others while keeping your devices in sync (applies from now on). Typing notices let others see when you're writing. App-switcher blur hides your chats when switching apps. Chats in Siri and Spotlight lets you open a chat by name; the chat names (not messages) are shared with the system and removed when you turn it off or sign out.")
+                Text("Private read receipts hide that you read messages from others while keeping your devices in sync (applies from now on). Typing notices let others see when you're writing. App-switcher blur hides your chats when switching apps. Chats in Siri and Spotlight lets you open a chat by name; the chat names (not messages) are shared with the system and removed when you turn it off or sign out.", bundle: .module)
             }
             Section {
-                Toggle("Follow Focus filters", isOn: $followFocusFilter)
+                Toggle(String(localized: "Follow Focus filters", bundle: .module), isOn: $followFocusFilter)
                     .accessibilityIdentifier("follow-focus-filter")
                     .onChange(of: followFocusFilter) { _, value in
                         preferences.followFocusFilter = value
                     }
             } header: {
-                Text("Focus")
+                Text("Focus", bundle: .module)
             } footer: {
-                Text("When on, a Focus with a Halo filter (Settings → Focus → Halo) shows only the chats it picks while that Focus is on. When off, Halo always shows every chat.")
+                Text("When on, a Focus with a Halo filter (Settings → Focus → Halo) shows only the chats it picks while that Focus is on. When off, Halo always shows every chat.", bundle: .module)
             }
-            Section("Appearance") {
-                Picker("Theme", selection: $appearance) {
+            Section(String(localized: "Appearance", bundle: .module)) {
+                Picker(String(localized: "Theme", bundle: .module), selection: $appearance) {
                     ForEach(AppAppearance.allCases) { Text($0.title).tag($0) }
                 }
                 .accessibilityIdentifier("appearance")
                 .onChange(of: appearance) { _, value in preferences.appearance = value }
             }
             if config.onOpenStickers == nil, let stickerPacks {
-                Section("Stickers") {
-                    NavigationLink { StickerPackSettingsView(actions: stickerPacks) } label: { Label("Sticker packs", systemImage: "face.smiling") }
+                Section(String(localized: "Stickers", bundle: .module)) {
+                    NavigationLink { StickerPackSettingsView(actions: stickerPacks) } label: { Label(String(localized: "Sticker packs", bundle: .module), systemImage: "face.smiling") }
                 }
             }
             BotsSection(preferences: preferences, sync: saveBotSenders)
             if loadMediaPreviews != nil, saveMediaPreviews != nil {
                 Section {
-                    Picker("Show photos", selection: $mediaPreviews) {
-                        ForEach(MediaPreviewChoice.allCases) { Text($0.rawValue).tag($0) }
+                    Picker(String(localized: "Show photos", bundle: .module), selection: $mediaPreviews) {
+                        ForEach(MediaPreviewChoice.allCases) { Text($0.title).tag($0) }
                     }
                     .accessibilityIdentifier("media-previews")
                     .disabled(!mediaPreviewsLoaded)
@@ -265,9 +272,9 @@ public struct SettingsView: View {
                         }
                     }
                 } header: {
-                    Text("Media")
+                    Text("Media", bundle: .module)
                 } footer: {
-                    Text(mediaPreviewsFailed ? "That couldn't be saved. Check your connection and try again." : "Photos that aren't shown wait for a tap. Applies to rooms you open from now on, on all your devices.")
+                    Text(mediaPreviewsFailed ? String(localized: "That couldn't be saved. Check your connection and try again.", bundle: .module) : String(localized: "Photos that aren't shown wait for a tap. Applies to rooms you open from now on, on all your devices.", bundle: .module))
                 }
                 .task {
                     guard let loadMediaPreviews, !mediaPreviewsLoaded else { return }
@@ -280,7 +287,7 @@ public struct SettingsView: View {
                     if let verifyDevice, verifyDevice.isNeeded() {
                         Button { verifying = true } label: {
                             HStack {
-                                Label("Verify this device", systemImage: "lock.shield")
+                                Label(String(localized: "Verify this device", bundle: .module), systemImage: "lock.shield")
                                 Spacer()
                                 Circle().fill(HaloColor.warning).frame(width: 10, height: 10)
                             }
@@ -288,8 +295,8 @@ public struct SettingsView: View {
                         .accessibilityIdentifier("verify-device")
                     }
                     ForEach(security()) { LabeledContent($0.name, value: $0.text) }
-                    if let setUpRecovery, security().contains(where: { $0.name == "Recovery key" && $0.text == "Not set up" }) {
-                        Button(settingUpRecovery ? "Setting up…" : "Set up recovery key") {
+                    if let setUpRecovery, RecoveryKeyActions(security()).offersSetUp {
+                        Button(settingUpRecovery ? String(localized: "Setting up…", bundle: .module) : String(localized: "Set up recovery key", bundle: .module)) {
                             settingUpRecovery = true
                             Task {
                                 switch await setUpRecovery() {
@@ -302,13 +309,13 @@ public struct SettingsView: View {
                         .disabled(settingUpRecovery)
                         .accessibilityIdentifier("set-up-recovery")
                     }
-                    if replaceRecovery != nil, security().contains(where: { $0.name == "Recovery key" && $0.text.hasPrefix("On") }) {
-                        let deviceHasKey = security().contains(where: { $0.name == "Recovery key" && $0.text == "On" })
+                    if replaceRecovery != nil, RecoveryKeyActions(security()).offersChange {
+                        let deviceHasKey = RecoveryKeyActions(security()).deviceHasKey
                         Button { confirmingNewRecoveryKey = true } label: {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(changingRecoveryKey ? "Creating a new key…" : "Change recovery key")
+                                Text(changingRecoveryKey ? String(localized: "Creating a new key…", bundle: .module) : String(localized: "Change recovery key", bundle: .module))
                                 if !deviceHasKey {
-                                    Text("Verify this device first: only a verified device can replace the key.")
+                                    Text("Verify this device first: only a verified device can replace the key.", bundle: .module)
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                             }
@@ -317,23 +324,23 @@ public struct SettingsView: View {
                         .accessibilityIdentifier("change-recovery-key")
                     }
                     if resetIdentity != nil {
-                        Button("Lost your recovery key?") { resettingIdentity = true }
+                        Button(String(localized: "Lost your recovery key?", bundle: .module)) { resettingIdentity = true }
                             .accessibilityIdentifier("lost-recovery-key")
                     }
                 } header: {
-                    Text("Security")
+                    Text("Security", bundle: .module)
                 } footer: {
-                    Text("A verified device can read your encrypted history. The recovery key restores it on a new device.")
+                    Text("A verified device can read your encrypted history. The recovery key restores it on a new device.", bundle: .module)
                 }
             }
             if let notificationStatus {
                 Section {
-                    LabeledContent("Notifications", value: notifications)
-                    if let openSystemSettings { Button("Open iOS Settings", action: openSystemSettings) }
+                    LabeledContent(String(localized: "Notifications", bundle: .module), value: notifications)
+                    if let openSystemSettings { Button(String(localized: "Open iOS Settings", bundle: .module), action: openSystemSettings) }
                 } header: {
-                    Text("Notifications")
+                    Text("Notifications", bundle: .module)
                 } footer: {
-                    Text("Alerts, sounds and the badge are allowed or turned off in iOS Settings.")
+                    Text("Alerts, sounds and the badge are allowed or turned off in iOS Settings.", bundle: .module)
                 }
                 .task { notifications = await notificationStatus() }
             }
@@ -344,47 +351,47 @@ public struct SettingsView: View {
                 Section {
                     NavigationLink { DiagnosticsView(report: diagnostics, exportZip: exportDiagnosticsZip, reconcile: reconcile) } label: {
                         HStack {
-                            Label("Diagnostics", systemImage: "stethoscope")
+                            Label(String(localized: "Diagnostics", bundle: .module), systemImage: "stethoscope")
                             Spacer()
                             if let count = unexplainedCount {
                                 if count > 0 {
-                                    Text("\(count) unexplained")
+                                    Text("\(count) unexplained", bundle: .module)
                                         .font(HaloTypography.captionEmphasis)
                                         .padding(.horizontal, 7).padding(.vertical, HaloSpacing.xxs)
                                         .background(HaloColor.attention, in: Capsule())
                                         .foregroundStyle(HaloColor.onAttention)
                                 } else {
-                                    Text("0 unexplained").font(.caption).foregroundStyle(.secondary)
+                                    Text("0 unexplained", bundle: .module).font(.caption).foregroundStyle(.secondary)
                                 }
                             }
                         }
                     }
                     .accessibilityIdentifier("diagnostics")
                 } footer: {
-                    Text("A short report you can share when something looks wrong. It holds no messages, names or account IDs.")
+                    Text("A short report you can share when something looks wrong. It holds no messages, names or account IDs.", bundle: .module)
                 }
                 .task {
                     if let unexplainedAuditCount { unexplainedCount = await unexplainedAuditCount() }
                 }
             }
-            Section("About") {
-                LabeledContent("Version", value: "\(version) (\(build))")
-                Button { showingWhatsNew = true } label: { Label("What's New", systemImage: "sparkles") }
+            Section(String(localized: "About", bundle: .module)) {
+                LabeledContent(String(localized: "Version", bundle: .module), value: "\(version) (\(build))")
+                Button { showingWhatsNew = true } label: { Label(String(localized: "What's New", bundle: .module), systemImage: "sparkles") }
                     .accessibilityIdentifier("whats-new")
-                Button { showingFeedback = true } label: { Label("Send feedback", systemImage: "envelope") }
+                Button { showingFeedback = true } label: { Label(String(localized: "Send feedback", bundle: .module), systemImage: "envelope") }
                     .accessibilityIdentifier("send-feedback")
                 if let privacyURL = URL(string: "https://halo.mbm.one/privacy") {
-                    Link(destination: privacyURL) { Label("Privacy policy", systemImage: "hand.raised") }
+                    Link(destination: privacyURL) { Label(String(localized: "Privacy policy", bundle: .module), systemImage: "hand.raised") }
                 }
                 if let supportURL = URL(string: "https://halo.mbm.one/support") {
-                    Link(destination: supportURL) { Label("Support", systemImage: "questionmark.circle") }
+                    Link(destination: supportURL) { Label(String(localized: "Support", bundle: .module), systemImage: "questionmark.circle") }
                 }
-                NavigationLink { AcknowledgementsView() } label: { Label("Acknowledgements", systemImage: "doc.text") }
+                NavigationLink { AcknowledgementsView() } label: { Label(String(localized: "Acknowledgements", bundle: .module), systemImage: "doc.text") }
                     .accessibilityIdentifier("acknowledgements")
             }
             // Last and on its own, away from everyday settings, so it isn't tapped by accident (it still asks first).
             Section {
-                Button("Sign out", role: .destructive) { confirmingSignOut = true }
+                Button(String(localized: "Sign out", bundle: .module), role: .destructive) { confirmingSignOut = true }
                     .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("sign-out")
             }
@@ -395,7 +402,7 @@ public struct SettingsView: View {
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .principal) {
-                Text("Settings")
+                Text("Settings", bundle: .module)
                     .font(HaloTypography.headline)
                     .foregroundStyle(HaloColor.textPrimary)
                     .lineLimit(1)
@@ -408,9 +415,9 @@ public struct SettingsView: View {
         .task { if let changePassword { canChangePassword = await changePassword.isAvailable() } }
         .sheet(isPresented: $verifying) { verifyDevice?.makeView() }
         .onChange(of: verifyDevice?.isNeeded() ?? false) { _, needed in if !needed { verifying = false } }
-        .alert("Recovery key", isPresented: Binding(get: { recoveryFailure != nil }, set: { if !$0 { recoveryFailure = nil } })) {
+        .alert(String(localized: "Recovery key", bundle: .module), isPresented: Binding(get: { recoveryFailure != nil }, set: { if !$0 { recoveryFailure = nil } })) {
             if recoveryFailure?.offersReplace == true, let replaceRecovery {
-                Button("Replace backup", role: .destructive) {
+                Button(String(localized: "Replace backup", bundle: .module), role: .destructive) {
                     Task {
                         switch await replaceRecovery() {
                         case .success(let key): newRecoveryKey = key
@@ -419,7 +426,7 @@ public struct SettingsView: View {
                     }
                 }
             }
-            Button(recoveryFailure?.offersReplace == true ? "Cancel" : "OK", role: .cancel) {}
+            Button(recoveryFailure?.offersReplace == true ? String(localized: "Cancel", bundle: .module) : String(localized: "OK", bundle: .module), role: .cancel) {}
         } message: { Text(recoveryFailure?.text ?? "") }
         .sheet(item: Binding(get: { newRecoveryKey.map(RecoveryKeyItem.init) }, set: { if $0 == nil { newRecoveryKey = nil } })) { item in
             RecoveryKeySheet(key: item.key) { newRecoveryKey = nil }
@@ -432,8 +439,8 @@ public struct SettingsView: View {
                 }
             }
         }
-        .alert("Change the recovery key?", isPresented: $confirmingNewRecoveryKey) {
-            Button("Create a new key", role: .destructive) {
+        .alert(String(localized: "Change the recovery key?", bundle: .module), isPresented: $confirmingNewRecoveryKey) {
+            Button(String(localized: "Create a new key", bundle: .module), role: .destructive) {
                 guard let replaceRecovery else { return }
                 changingRecoveryKey = true
                 Task {
@@ -444,15 +451,15 @@ public struct SettingsView: View {
                     changingRecoveryKey = false
                 }
             }
-            Button("Cancel", role: .cancel) {}
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         } message: {
-            Text("Your current key will stop working, and messages only in the old backup can't be restored with the new key. Save the new key as soon as it appears.")
+            Text("Your current key will stop working, and messages only in the old backup can't be restored with the new key. Save the new key as soon as it appears.", bundle: .module)
         }
-        .alert("Sign out of Halo?", isPresented: $confirmingSignOut) {
-            Button("Sign out", role: .destructive, action: onSignOut)
-            Button("Cancel", role: .cancel) {}
+        .alert(String(localized: "Sign out of Halo?", bundle: .module), isPresented: $confirmingSignOut) {
+            Button(String(localized: "Sign out", bundle: .module), role: .destructive, action: onSignOut)
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         } message: {
-            Text("Synced data on this device will be removed. You can sign back in anytime.")
+            Text("Synced data on this device will be removed. You can sign back in anytime.", bundle: .module)
         }
         .sheet(isPresented: $showingFeedback) {
             FeedbackSheetView(version: version, build: build, exportDiagnosticsZip: exportDiagnosticsZip)
@@ -482,14 +489,14 @@ private struct BotsSection: View {
                 .onDelete { editor.remove(atOffsets: $0) }
             HStack {
                 field
-                Button("Add", action: add).buttonStyle(.borderless).disabled(!canAdd)
+                Button(String(localized: "Add", bundle: .module), action: add).buttonStyle(.borderless).disabled(!canAdd)
             }
         } header: {
-            Text("Bots")
+            Text("Bots", bundle: .module)
         } footer: {
             Text(editor.syncFailed
-                ? "Saved on this device, but couldn't sync to your account. Check your connection and try again."
-                : "Messages from these accounts that Halo recognises are shown as cards, with the original one tap away. Synced across your Halo devices.")
+                ? String(localized: "Saved on this device, but couldn't sync to your account. Check your connection and try again.", bundle: .module)
+                : String(localized: "Messages from these accounts that Halo recognises are shown as cards, with the original one tap away. Synced across your Halo devices.", bundle: .module))
         }
     }
 
@@ -498,13 +505,13 @@ private struct BotsSection: View {
 
     @ViewBuilder private var field: some View {
         #if os(iOS)
-        TextField("@bot:server.org", text: $newBot)
+        TextField(String(localized: "@bot:server.org", bundle: .module), text: $newBot)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .submitLabel(.done)
             .onSubmit(add)
         #else
-        TextField("@bot:server.org", text: $newBot).onSubmit(add)
+        TextField(String(localized: "@bot:server.org", bundle: .module), text: $newBot).onSubmit(add)
         #endif
     }
 
@@ -534,8 +541,8 @@ private struct RecoveryKeySheet: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Your recovery key").font(.title2.bold())
-                Text("Keep this key somewhere safe, like a password manager. It is the only way to read your encrypted history on a new device. Halo can't show it again.")
+                Text("Your recovery key", bundle: .module).font(.title2.bold())
+                Text("Keep this key somewhere safe, like a password manager. It is the only way to read your encrypted history on a new device. Halo can't show it again.", bundle: .module)
                 Text(key)
                     .font(.system(.body, design: .monospaced))
                     .textSelection(.enabled)
@@ -549,13 +556,13 @@ private struct RecoveryKeySheet: View {
                         UIPasteboard.general.string = key
                         copied = true
                     } label: {
-                        Label(copied ? "Copied" : "Copy key", systemImage: copied ? "checkmark" : "doc.on.doc")
+                        Label(copied ? String(localized: "Copied", bundle: .module) : String(localized: "Copy key", bundle: .module), systemImage: copied ? "checkmark" : "doc.on.doc")
                     }
                     #endif
-                    ShareLink("Share", item: key)
+                    ShareLink(String(localized: "Share", bundle: .module), item: key)
                 }
                 Spacer()
-                Button { done() } label: { Text("I've saved it").frame(maxWidth: .infinity) }
+                Button { done() } label: { Text("I've saved it", bundle: .module).frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent).controlSize(.large)
             }
             .padding()
@@ -573,10 +580,31 @@ private struct RecoveryKeySheet: View {
 public struct StorageSize: Sendable, Identifiable, Equatable {
     public let name: String
     public let text: String
+    /// Set on the recovery key's row only: the actions under it follow this state, never the wording.
+    public let recoveryKey: RecoveryState?
     public var id: String { name }
     public init(name: String, bytes: Int64) { self.init(name: name, text: ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)) }
-    public init(name: String, text: String) { self.name = name; self.text = text }
+    public init(name: String, text: String, recoveryKey: RecoveryState? = nil) {
+        self.name = name
+        self.text = text
+        self.recoveryKey = recoveryKey
+    }
     public var formatted: String { text }
+}
+
+/// Which recovery-key actions Settings → Security offers.
+struct RecoveryKeyActions: Equatable {
+    let offersSetUp: Bool
+    let offersChange: Bool
+    /// Only a device that holds the key can replace it.
+    let deviceHasKey: Bool
+
+    init(_ rows: [StorageSize]) {
+        let state = rows.lazy.compactMap(\.recoveryKey).first
+        offersSetUp = state == .disabled
+        offersChange = state == .enabled || state == .incomplete
+        deviceHasKey = state == .enabled
+    }
 }
 
 /// A plain-text status report (versions, device, read-state audit counts) to read or share, plus manual unread reconciliation
@@ -603,8 +631,8 @@ public struct DiagnosticsView: View {
 
     public var body: some View {
         List {
-            Section("Report") {
-                Text(text.isEmpty ? "Collecting…" : text)
+            Section(String(localized: "Report", bundle: .module)) {
+                Text(text.isEmpty ? String(localized: "Collecting…", bundle: .module) : text)
                     .font(.system(.footnote, design: .monospaced))
                     .textSelection(.enabled)
                     .accessibilityIdentifier("diagnostics-report")
@@ -613,13 +641,13 @@ public struct DiagnosticsView: View {
                     UIPasteboard.general.string = text
                     copied = true
                 } label: {
-                    Label(copied ? "Copied" : "Copy report", systemImage: copied ? "checkmark" : "doc.on.doc")
+                    Label(copied ? String(localized: "Copied", bundle: .module) : String(localized: "Copy report", bundle: .module), systemImage: copied ? "checkmark" : "doc.on.doc")
                 }
                 .disabled(text.isEmpty)
                 #endif
                 if let zipURL {
                     ShareLink(item: zipURL) {
-                        Label("Export diagnostics (.zip)", systemImage: "archivebox")
+                        Label(String(localized: "Export diagnostics (.zip)", bundle: .module), systemImage: "archivebox")
                     }
                     .accessibilityIdentifier("export-diagnostics-zip")
                 }
@@ -637,16 +665,16 @@ public struct DiagnosticsView: View {
                             reconciled = true
                         }
                     } label: {
-                        Label(reconciling ? "Reconciling…" : "Reconcile now", systemImage: "arrow.triangle.2.circlepath")
+                        Label(reconciling ? String(localized: "Reconciling…", bundle: .module) : String(localized: "Reconcile now", bundle: .module), systemImage: "arrow.triangle.2.circlepath")
                     }
                     .disabled(reconciling)
                     .accessibilityIdentifier("reconcile-now")
                 } footer: {
-                    Text(reconciled ? "Unread state and badge reconciled." : "Flushes pending read receipts and re-evaluates unread state and the app badge.")
+                    Text(reconciled ? String(localized: "Unread state and badge reconciled.", bundle: .module) : String(localized: "Flushes pending read receipts and re-evaluates unread state and the app badge.", bundle: .module))
                 }
             }
         }
-        .navigationTitle("Diagnostics")
+        .navigationTitle(String(localized: "Diagnostics", bundle: .module))
         .toolbar {
             if let zipURL {
                 ToolbarItem(placement: .primaryAction) { ShareLink(item: zipURL) }
@@ -680,15 +708,15 @@ public struct AcknowledgementsView: View {
         List {
             if hasMatches || query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Section {
-                    Text("Halo is built on the Matrix Rust SDK, GRDB and the open-source components below.").font(.footnote).foregroundStyle(.secondary)
+                    Text("Halo is built on the Matrix Rust SDK, GRDB and the open-source components below.", bundle: .module).font(.footnote).foregroundStyle(.secondary)
                 }
                 if !filteredSwift.isEmpty {
-                    Section("Swift packages (\(filteredSwift.count))") {
+                    Section(String(localized: "Swift packages (\(filteredSwift.count))", bundle: .module)) {
                         ForEach(filteredSwift) { row($0) }
                     }
                 }
                 if !filteredRust.isEmpty || rustCrates.isEmpty {
-                    Section("Rust crates (\(filteredRust.count))") {
+                    Section(String(localized: "Rust crates (\(filteredRust.count))", bundle: .module)) {
                         ForEach(filteredRust) { row($0) }
                     }
                 }
@@ -703,7 +731,7 @@ public struct AcknowledgementsView: View {
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .principal) {
-                Text("Acknowledgements")
+                Text("Acknowledgements", bundle: .module)
                     .font(HaloTypography.headline)
                     .foregroundStyle(HaloColor.textPrimary)
                     .lineLimit(1)

@@ -11,10 +11,15 @@ public struct RoomMediaGalleryView: View {
     @State private var isVisible = true
 
     private enum MediaFilter: String, CaseIterable, Identifiable {
-        case all = "All"
-        case photos = "Photos & Videos"
-        case files = "Files & Audio"
+        case all, photos, files
         var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .all: String(localized: "All", bundle: .module)
+            case .photos: String(localized: "Photos & Videos", bundle: .module)
+            case .files: String(localized: "Files & Audio", bundle: .module)
+            }
+        }
     }
 
     public init(model: RoomDetailsViewModel) { self.model = model }
@@ -33,14 +38,14 @@ public struct RoomMediaGalleryView: View {
     public var body: some View {
         List {
             Section {
-                Picker("Filter", selection: $filter) {
-                    ForEach(MediaFilter.allCases) { Text($0.rawValue).tag($0) }
+                Picker(String(localized: "Filter", bundle: .module), selection: $filter) {
+                    ForEach(MediaFilter.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
             }
             if let error = model.galleryError, !model.galleryItems.isEmpty {
                 Section {
-                    ErrorState(layout: .inline, title: "Couldn't load media", message: error) {
+                    ErrorState(layout: .inline, title: String(localized: "Couldn't load media", bundle: .module), message: error) {
                         Task { await model.loadGallery() }
                     }
                     .listRowInsets(EdgeInsets())
@@ -50,7 +55,7 @@ public struct RoomMediaGalleryView: View {
             if let exportedURL {
                 Section {
                     ShareLink(item: exportedURL) {
-                        Label("Share \(exportedURL.lastPathComponent)", systemImage: "square.and.arrow.up")
+                        Label(String(localized: "Share \(exportedURL.lastPathComponent)", bundle: .module), systemImage: "square.and.arrow.up")
                     }
                 }
             }
@@ -92,7 +97,7 @@ public struct RoomMediaGalleryView: View {
                                 }
                             }
                             .buttonStyle(.borderless)
-                            .accessibilityLabel("Export \(item.attachment.body)")
+                            .accessibilityLabel(String(localized: "Export \(item.attachment.body)", bundle: .module))
                         }
                     }
                 }
@@ -101,9 +106,9 @@ public struct RoomMediaGalleryView: View {
                         Spacer()
                         if model.isLoadingMoreGallery {
                             ProgressView()
-                                .accessibilityLabel("Loading more media")
+                                .accessibilityLabel(String(localized: "Loading more media", bundle: .module))
                         } else {
-                            Button("Load more") {
+                            Button(String(localized: "Load more", bundle: .module)) {
                                 Task { await model.loadMoreGallery() }
                             }
                             .accessibilityIdentifier("room-gallery-load-more")
@@ -121,18 +126,18 @@ public struct RoomMediaGalleryView: View {
                 LoadingState(.rows(count: 5))
                     .padding(.horizontal, HaloSpacing.l)
             } else if let error = model.galleryError, model.galleryItems.isEmpty {
-                ErrorState(title: "Couldn't load media", message: error) {
+                ErrorState(title: String(localized: "Couldn't load media", bundle: .module), message: error) {
                     Task { await model.loadGallery() }
                 }
             } else if filteredItems.isEmpty && model.galleryError == nil {
                 EmptyState(
                     icon: "photo.on.rectangle.angled",
-                    title: "No media yet",
-                    message: "Photos, videos, and files shared in this room will appear here."
+                    title: String(localized: "No media yet", bundle: .module),
+                    message: String(localized: "Photos, videos, and files shared in this room will appear here.", bundle: .module)
                 )
             }
         }
-        .navigationTitle("Media & Files")
+        .navigationTitle(String(localized: "Media & Files", bundle: .module))
         .task {
             if model.galleryItems.isEmpty {
                 await model.loadGallery()

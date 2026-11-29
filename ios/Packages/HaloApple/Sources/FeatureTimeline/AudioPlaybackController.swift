@@ -129,7 +129,7 @@ public final class AudioPlaybackController {
             try engine.play(rate: rate.rawValue)
             phase = .playing
         } catch {
-            phase = .failed("Couldn't play audio.")
+            phase = .failed(String(localized: "Couldn't play audio.", bundle: .module))
         }
     }
 
@@ -221,7 +221,7 @@ public final class AudioPlaybackController {
                 } catch {
                     self.engine.stop()
                     self.cleanUpTempDirectory()
-                    self.phase = .failed("Couldn't play audio.")
+                    self.phase = .failed(String(localized: "Couldn't play audio.", bundle: .module))
                 }
             } catch is CancellationError {
                 return
@@ -293,13 +293,13 @@ public final class AudioPlaybackController {
         if let haloError = error as? HaloError {
             switch haloError {
             case .network(retryable: true):
-                return "Can't reach the server."
+                return String(localized: "Can't reach the server.", bundle: .module)
             case .invalidInput:
-                return "This audio file is too large to play here."
+                return String(localized: "This audio file is too large to play here.", bundle: .module)
             default:
                 break
             }
         }
-        return "Couldn't load audio."
+        return String(localized: "Couldn't load audio.", bundle: .module)
     }
 }

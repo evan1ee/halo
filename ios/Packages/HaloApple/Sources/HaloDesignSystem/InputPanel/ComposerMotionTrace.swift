@@ -27,7 +27,7 @@ public struct ComposerMotionTrace: UIViewRepresentable {
             isUserInteractionEnabled = false
             isAccessibilityElement = true
             accessibilityIdentifier = "composer-trace"
-            accessibilityLabel = "Composer trace"
+            accessibilityLabel = "Composer trace"  // l10n:exempt: debug trace
         }
 
         required init?(coder: NSCoder) { nil }

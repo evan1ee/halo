@@ -48,12 +48,12 @@ public final class RoomPreviewViewModel: Identifiable {
             let preview = try await rooms.previewRoom(address: address)
             phase = .loaded(preview)
         } catch {
-            phase = .failed(Self.errorText(error, verb: "load this room"))
+            phase = .failed(Self.errorText(error, verb: String(localized: "load this room", bundle: .module)))
         }
     }
 
     public func join() async {
-        await runAction(verb: "join this room") {
+        await runAction(verb: String(localized: "join this room", bundle: .module)) {
             let target = self.currentPreview?.roomID?.rawValue ?? self.address
             let id = try await self.chats.joinRoom(target)
             self.openedRoom = id
@@ -61,21 +61,21 @@ public final class RoomPreviewViewModel: Identifiable {
     }
 
     public func acceptInvite(_ roomID: RoomID) async {
-        await runAction(verb: "accept this invitation") {
+        await runAction(verb: String(localized: "accept this invitation", bundle: .module)) {
             try await self.rooms.acceptInvite(roomID)
             self.openedRoom = roomID
         }
     }
 
     public func declineInvite(_ roomID: RoomID) async {
-        await runAction(verb: "decline this invitation") {
+        await runAction(verb: String(localized: "decline this invitation", bundle: .module)) {
             try await self.rooms.declineInvite(roomID)
             self.completedDismiss = true
         }
     }
 
     public func knock() async {
-        await runAction(verb: "send a join request") {
+        await runAction(verb: String(localized: "send a join request", bundle: .module)) {
             let target = self.currentPreview?.roomID?.rawValue ?? self.address
             let id = try await self.rooms.knock(address: target, reason: self.knockReason)
             if let current = self.currentPreview {
@@ -91,7 +91,7 @@ public final class RoomPreviewViewModel: Identifiable {
 
     public func cancelKnock(_ roomID: RoomID?) async {
         guard let roomID else { completedDismiss = true; return }
-        await runAction(verb: "cancel your request") {
+        await runAction(verb: String(localized: "cancel your request", bundle: .module)) {
             try await self.rooms.leave(roomID)
             try? await self.rooms.forget(roomID)  // best-effort: some servers auto-forget cancelled knocks
             self.completedDismiss = true
@@ -100,7 +100,7 @@ public final class RoomPreviewViewModel: Identifiable {
 
     public func forget(_ roomID: RoomID?) async {
         guard let roomID else { completedDismiss = true; return }
-        await runAction(verb: "forget this room") {
+        await runAction(verb: String(localized: "forget this room", bundle: .module)) {
             try await self.rooms.forget(roomID)
             self.completedDismiss = true
         }
@@ -125,18 +125,18 @@ public final class RoomPreviewViewModel: Identifiable {
             } catch let error as HaloError {
                 actionError = Self.errorText(error, verb: verb)
             } catch {
-                actionError = "Couldn't \(verb). Try again."
+                actionError = String(localized: "Couldn't \(verb). Try again.", bundle: .module)
             }
         }
     }
 
     private static func errorText(_ error: HaloError, verb: String) -> String {
         switch error {
-        case .notFound: "That room wasn't found."
-        case .forbidden: "You don't have permission to \(verb). The room may be invite-only or you may be banned."
-        case .network: "You appear to be offline, so Halo couldn't \(verb). Try again."
-        case .unauthorized: "Sign in again to \(verb)."
-        default: "Couldn't \(verb). Try again."
+        case .notFound: String(localized: "That room wasn't found.", bundle: .module)
+        case .forbidden: String(localized: "You don't have permission to \(verb). The room may be invite-only or you may be banned.", bundle: .module)
+        case .network: String(localized: "You appear to be offline, so Halo couldn't \(verb). Try again.", bundle: .module)
+        case .unauthorized: String(localized: "Sign in again to \(verb).", bundle: .module)
+        default: String(localized: "Couldn't \(verb). Try again.", bundle: .module)
         }
     }
 }
@@ -164,7 +164,7 @@ public struct RoomPreviewSheet: View {
                 case .loading:
                     LoadingState()
                 case .failed(let message):
-                    ErrorState(title: "Couldn't load room", message: message) {
+                    ErrorState(title: String(localized: "Couldn't load room", bundle: .module), message: message) {
                         Task { await model.load() }
                     }
                 case .loaded(let preview):
@@ -188,11 +188,11 @@ public struct RoomPreviewSheet: View {
                     .scrollBounceBehavior(.basedOnSize)
                 }
             }
-            .navigationTitle("Room")
+            .navigationTitle(String(localized: "Room", bundle: .module))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { onDismiss() }
+                    Button(String(localized: "Close", bundle: .module)) { onDismiss() }
                         .disabled(model.isActing)
                         .accessibilityIdentifier("room-preview-close")
                 }
@@ -231,28 +231,28 @@ struct RoomPreviewCardContent: View {
 
     private var badge: (icon: String, text: String, tint: Color) {
         switch presentation {
-        case .alreadyJoined: ("checkmark.circle.fill", "Joined", HaloColor.accent)
-        case .invited: ("envelope.fill", "Invited", HaloColor.accent)
-        case .canJoin: ("globe", "Public room", HaloColor.accent)
-        case .canKnock: ("door.left.hand.closed", "Request to join", HaloColor.accent)
-        case .knocked: ("clock.fill", "Request pending", HaloColor.warning)
-        case .inviteOnly: ("lock.fill", "Invite only", HaloColor.textSecondary)
-        case .banned: ("hand.raised.fill", "Banned", HaloColor.danger)
-        case .left: ("rectangle.portrait.and.arrow.right", "Left room", HaloColor.textSecondary)
+        case .alreadyJoined: ("checkmark.circle.fill", String(localized: "Joined", bundle: .module), HaloColor.accent)
+        case .invited: ("envelope.fill", String(localized: "Invited", bundle: .module), HaloColor.accent)
+        case .canJoin: ("globe", String(localized: "Public room", bundle: .module), HaloColor.accent)
+        case .canKnock: ("door.left.hand.closed", String(localized: "Request to join", bundle: .module), HaloColor.accent)
+        case .knocked: ("clock.fill", String(localized: "Request pending", bundle: .module), HaloColor.warning)
+        case .inviteOnly: ("lock.fill", String(localized: "Invite only", bundle: .module), HaloColor.textSecondary)
+        case .banned: ("hand.raised.fill", String(localized: "Banned", bundle: .module), HaloColor.danger)
+        case .left: ("rectangle.portrait.and.arrow.right", String(localized: "Left room", bundle: .module), HaloColor.textSecondary)
         }
     }
 
     private var explanation: String? {
         switch presentation {
-        case .alreadyJoined: "You're already a member of this room."
-        case .invited: "You have an invitation to join this room."
+        case .alreadyJoined: String(localized: "You're already a member of this room.", bundle: .module)
+        case .invited: String(localized: "You have an invitation to join this room.", bundle: .module)
         case .canJoin: nil
-        case .canKnock: "This room requires approval from a room admin before you can join."
-        case .knocked: "Your request to join has been sent. You'll be added once a room admin accepts."
-        case .inviteOnly: "This room is invite-only. Ask a member to invite you before you can join."
-        case .banned: "You were banned from this room and can't rejoin."
+        case .canKnock: String(localized: "This room requires approval from a room admin before you can join.", bundle: .module)
+        case .knocked: String(localized: "Your request to join has been sent. You'll be added once a room admin accepts.", bundle: .module)
+        case .inviteOnly: String(localized: "This room is invite-only. Ask a member to invite you before you can join.", bundle: .module)
+        case .banned: String(localized: "You were banned from this room and can't rejoin.", bundle: .module)
         case .left(_, let canRejoin):
-            canRejoin ? "You left this room. You can rejoin or forget it." : "You left this room. Ask for an invite to rejoin, or forget it."
+            canRejoin ? String(localized: "You left this room. You can rejoin or forget it.", bundle: .module) : String(localized: "You left this room. Ask for an invite to rejoin, or forget it.", bundle: .module)
         }
     }
 
@@ -287,7 +287,7 @@ struct RoomPreviewCardContent: View {
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                         if let members = preview.memberCount {
-                            Text(members == 1 ? "1 member" : "\(members) members")
+                            Text("\(members) members", bundle: .module)
                                 .font(HaloTypography.caption)
                                 .foregroundStyle(HaloColor.textSecondary)
                                 .multilineTextAlignment(.center)
@@ -303,7 +303,7 @@ struct RoomPreviewCardContent: View {
                             Text("·")
                                 .font(HaloTypography.caption)
                                 .foregroundStyle(HaloColor.textSecondary)
-                            Text(members == 1 ? "1 member" : "\(members) members")
+                            Text("\(members) members", bundle: .module)
                                 .font(HaloTypography.caption)
                                 .foregroundStyle(HaloColor.textSecondary)
                         }
@@ -321,7 +321,7 @@ struct RoomPreviewCardContent: View {
             }
 
             if case .canKnock = presentation {
-                TextField("Optional message to room admins", text: $knockReason)
+                TextField(String(localized: "Optional message to room admins", bundle: .module), text: $knockReason)
                     .textFieldStyle(.roundedBorder)
                     .disabled(isActing)
                     .accessibilityIdentifier("room-knock-reason")
@@ -344,34 +344,34 @@ struct RoomPreviewCardContent: View {
     @ViewBuilder
     private var actionButtons: some View {
         if isActing {
-            ProgressView("Working…")
+            ProgressView(String(localized: "Working…", bundle: .module))
                 .font(HaloTypography.caption)
         } else {
             VStack(spacing: HaloSpacing.s) {
                 switch presentation {
                 case .alreadyJoined(let id):
-                    primaryButton("Open room", id: "room-preview-open") { onOpen(id) }
+                    primaryButton(String(localized: "Open room", bundle: .module), id: "room-preview-open") { onOpen(id) }
                 case .invited(let id):
-                    primaryButton("Accept invitation", id: "room-preview-accept") { onAccept(id) }
-                    destructiveButton("Decline", id: "room-preview-decline") { onDecline(id) }
+                    primaryButton(String(localized: "Accept invitation", bundle: .module), id: "room-preview-accept") { onAccept(id) }
+                    destructiveButton(String(localized: "Decline", bundle: .module), id: "room-preview-decline") { onDecline(id) }
                 case .canJoin:
-                    primaryButton("Join room", id: "room-preview-join") { onJoin() }
+                    primaryButton(String(localized: "Join room", bundle: .module), id: "room-preview-join") { onJoin() }
                 case .canKnock:
-                    primaryButton("Request to join", id: "room-preview-knock") { onKnock() }
+                    primaryButton(String(localized: "Request to join", bundle: .module), id: "room-preview-knock") { onKnock() }
                 case .knocked(let id):
-                    destructiveButton("Cancel request", id: "room-preview-cancel-knock") { onCancelKnock(id) }
+                    destructiveButton(String(localized: "Cancel request", bundle: .module), id: "room-preview-cancel-knock") { onCancelKnock(id) }
                 case .inviteOnly:
-                    secondaryButton("Close", id: "room-preview-dismiss") { onClose() }
+                    secondaryButton(String(localized: "Close", bundle: .module), id: "room-preview-dismiss") { onClose() }
                 case .banned(let id):
                     if id != nil {
-                        destructiveButton("Forget room", id: "room-preview-forget") { onForget(id) }
+                        destructiveButton(String(localized: "Forget room", bundle: .module), id: "room-preview-forget") { onForget(id) }
                     }
-                    secondaryButton("Close", id: "room-preview-dismiss") { onClose() }
+                    secondaryButton(String(localized: "Close", bundle: .module), id: "room-preview-dismiss") { onClose() }
                 case .left(let id, let canRejoin):
                     if canRejoin {
-                        primaryButton("Rejoin room", id: "room-preview-rejoin") { onJoin() }
+                        primaryButton(String(localized: "Rejoin room", bundle: .module), id: "room-preview-rejoin") { onJoin() }
                     }
-                    destructiveButton("Forget room", id: "room-preview-forget") { onForget(id) }
+                    destructiveButton(String(localized: "Forget room", bundle: .module), id: "room-preview-forget") { onForget(id) }
                 }
             }
         }
@@ -436,14 +436,14 @@ public final class InactiveRoomsViewModel {
     }
 
     public func forget(_ room: RoomID) async {
-        await run(for: room, verb: "forget this room") {
+        await run(for: room, verb: String(localized: "forget this room", bundle: .module)) {
             try await self.roomPort.forget(room)
             self.rooms.removeAll { $0.id == room }
         }
     }
 
     public func cancelKnock(_ room: RoomID) async {
-        await run(for: room, verb: "cancel this request") {
+        await run(for: room, verb: String(localized: "cancel this request", bundle: .module)) {
             try await self.roomPort.leave(room)
             try? await self.roomPort.forget(room)  // best-effort: some servers auto-forget cancelled knocks
             self.rooms.removeAll { $0.id == room }
@@ -452,7 +452,7 @@ public final class InactiveRoomsViewModel {
 
     public func rejoin(_ room: RoomID) async -> RoomID? {
         var joined: RoomID?
-        await run(for: room, verb: "rejoin this room") {
+        await run(for: room, verb: String(localized: "rejoin this room", bundle: .module)) {
             let id = try await self.chats.joinRoom(room.rawValue)
             self.rooms.removeAll { $0.id == room }
             joined = id
@@ -469,12 +469,12 @@ public final class InactiveRoomsViewModel {
                 try await work()
             } catch let error as HaloError {
                 switch error {
-                case .forbidden: errorMessage = "You don't have permission to \(verb)."
-                case .network: errorMessage = "You appear to be offline. Try again."
-                default: errorMessage = "Couldn't \(verb). Try again."
+                case .forbidden: errorMessage = String(localized: "You don't have permission to \(verb).", bundle: .module)
+                case .network: errorMessage = String(localized: "You appear to be offline. Try again.", bundle: .module)
+                default: errorMessage = String(localized: "Couldn't \(verb). Try again.", bundle: .module)
                 }
             } catch {
-                errorMessage = "Couldn't \(verb). Try again."
+                errorMessage = String(localized: "Couldn't \(verb). Try again.", bundle: .module)
             }
         }
     }
@@ -497,8 +497,8 @@ public struct InactiveRoomsView: View {
             } else if model.rooms.isEmpty {
                 EmptyState(
                     icon: "tray",
-                    title: "No left or pending rooms",
-                    message: "Pending join requests, left rooms and banned rooms appear here so you can manage or forget them."
+                    title: String(localized: "No left or pending rooms", bundle: .module),
+                    message: String(localized: "Pending join requests, left rooms and banned rooms appear here so you can manage or forget them.", bundle: .module)
                 )
             } else {
                 List {
@@ -527,7 +527,7 @@ public struct InactiveRoomsView: View {
                 }
             }
         }
-        .navigationTitle("Left & Pending Rooms")
+        .navigationTitle(String(localized: "Left & Pending Rooms", bundle: .module))
         .navigationBarTitleDisplayMode(.inline)
         .task { await model.load() }
         .refreshable { await model.load() }
@@ -546,9 +546,9 @@ struct InactiveRoomRow: View {
 
     private var statusText: String {
         switch room.membership {
-        case .knocked: "Join request pending"
-        case .banned: "Banned"
-        case .left: room.successor != nil ? "Upgraded · Left" : "Left"
+        case .knocked: String(localized: "Join request pending", bundle: .module)
+        case .banned: String(localized: "Banned", bundle: .module)
+        case .left: room.successor != nil ? String(localized: "Upgraded · Left", bundle: .module) : String(localized: "Left", bundle: .module)
         case .joined, .invited: ""
         }
     }
@@ -590,7 +590,7 @@ struct InactiveRoomRow: View {
     }
 
     @ViewBuilder
-    private func buttonLabel(_ title: LocalizedStringKey, fullWidth: Bool) -> some View {
+    private func buttonLabel(_ title: String, fullWidth: Bool) -> some View {
         Text(title)
             .lineLimit(nil)
             .multilineTextAlignment(.center)
@@ -604,7 +604,7 @@ struct InactiveRoomRow: View {
             Button {
                 onOpenSuccessor(successor.roomID)
             } label: {
-                buttonLabel("Go to new room", fullWidth: fullWidth)
+                buttonLabel(String(localized: "Go to new room", bundle: .module), fullWidth: fullWidth)
             }
             .buttonStyle(.borderedProminent)
         }
@@ -613,7 +613,7 @@ struct InactiveRoomRow: View {
             Button(role: .destructive) {
                 onCancelKnock()
             } label: {
-                buttonLabel("Cancel request", fullWidth: fullWidth)
+                buttonLabel(String(localized: "Cancel request", bundle: .module), fullWidth: fullWidth)
             }
             .buttonStyle(.bordered)
         case .left:
@@ -621,21 +621,21 @@ struct InactiveRoomRow: View {
                 Button {
                     onRejoin()
                 } label: {
-                    buttonLabel("Rejoin", fullWidth: fullWidth)
+                    buttonLabel(String(localized: "Rejoin", bundle: .module), fullWidth: fullWidth)
                 }
                 .buttonStyle(.bordered)
             }
             Button(role: .destructive) {
                 onForget()
             } label: {
-                buttonLabel("Forget", fullWidth: fullWidth)
+                buttonLabel(String(localized: "Forget", bundle: .module), fullWidth: fullWidth)
             }
             .buttonStyle(.bordered)
         case .banned:
             Button(role: .destructive) {
                 onForget()
             } label: {
-                buttonLabel("Forget", fullWidth: fullWidth)
+                buttonLabel(String(localized: "Forget", bundle: .module), fullWidth: fullWidth)
             }
             .buttonStyle(.bordered)
         case .joined, .invited:

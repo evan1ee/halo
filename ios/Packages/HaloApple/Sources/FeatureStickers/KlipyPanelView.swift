@@ -21,7 +21,7 @@ public struct KlipyPanelView: View {
     public var body: some View {
         @Bindable var model = model
         VStack(spacing: 0) {
-            PanelSearchField(text: $model.query, placeholder: "Search KLIPY", identifier: isGIF ? "gif-search" : "klipy-sticker-search")
+            PanelSearchField(text: $model.query, placeholder: String(localized: "Search KLIPY", bundle: .module), identifier: isGIF ? "gif-search" : "klipy-sticker-search")
                 .padding(.horizontal, HaloSpacing.m)
                 .padding(.top, HaloSpacing.s)
                 .padding(.bottom, HaloSpacing.xs)
@@ -35,13 +35,13 @@ public struct KlipyPanelView: View {
             }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: HaloSpacing.m) {
-                    section("Favourites", model.favourites, id: "fav")
-                    section("Recent", model.recents, id: "recent")
+                    section(String(localized: "Favourites", bundle: .module), model.favourites, id: "fav")
+                    section(String(localized: "Recent", bundle: .module), model.recents, id: "recent")
                     if !model.isSearching, !model.items.isEmpty {
-                        header("Trending")
+                        header(String(localized: "Trending", bundle: .module))
                     }
                     results
-                    Text("Powered by KLIPY")
+                    Text("Powered by KLIPY", bundle: .module)
                         .font(HaloTypography.caption)
                         .foregroundStyle(HaloColor.textSecondary)
                         .frame(maxWidth: .infinity)
@@ -64,8 +64,8 @@ public struct KlipyPanelView: View {
         case .failed:
             ErrorState(
                 icon: "wifi.exclamationmark",
-                title: isGIF ? "Couldn't load GIFs" : "Couldn't load stickers",
-                message: "Check your connection and try again."
+                title: isGIF ? String(localized: "Couldn't load GIFs", bundle: .module) : String(localized: "Couldn't load stickers", bundle: .module),
+                message: String(localized: "Check your connection and try again.", bundle: .module)
             ) {
                 Task { await model.retry() }
             }
@@ -129,12 +129,12 @@ private struct KlipyCell: View {
         }
         .buttonStyle(.plain)
         .disabled(model.isSending)
-        .accessibilityLabel(item.title.isEmpty ? (isGIF ? "GIF" : "Sticker") : item.title)
-        .accessibilityHint("Sends it")
+        .accessibilityLabel(item.title.isEmpty ? (isGIF ? String(localized: "GIF", bundle: .module) : String(localized: "Sticker", bundle: .module)) : item.title)
+        .accessibilityHint(String(localized: "Sends it", bundle: .module))
         .accessibilityIdentifier(isGIF ? "klipy-gif-item" : "klipy-sticker-item")
         .contextMenu {
-            Button("Send", systemImage: "paperplane") { Task { await model.tap(item) } }
-            Button(model.isFavourite(item) ? "Remove from favourites" : "Add to favourites",
+            Button(String(localized: "Send", bundle: .module), systemImage: "paperplane") { Task { await model.tap(item) } }
+            Button(model.isFavourite(item) ? String(localized: "Remove from favourites", bundle: .module) : String(localized: "Add to favourites", bundle: .module),
                    systemImage: model.isFavourite(item) ? "star.slash" : "star") {
                 Task { await model.toggleFavourite(item) }
             }

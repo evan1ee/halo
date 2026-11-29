@@ -69,7 +69,7 @@ public final class ShareHandoffViewModel {
     }
 
     static func message(for error: HaloError) -> String {
-        if error == .invalidInput("SHARE_TOO_LARGE") { return "That file is too large to send." }
+        if error == .invalidInput("SHARE_TOO_LARGE") { return String(localized: "That file is too large to send.", bundle: .module) }
         return HaloErrorCopy.message(for: error)
     }
 }

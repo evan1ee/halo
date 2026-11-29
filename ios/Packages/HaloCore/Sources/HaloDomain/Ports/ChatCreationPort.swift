@@ -38,7 +38,7 @@ public protocol ChatCreationPort: Sendable {
 
 extension ChatCreationPort {
     public func openOrCreateSavedRoom() async throws(HaloError) -> RoomID {
-        try await createRoom(name: "Saved Messages", invite: [])
+        try await createRoom(name: "Saved Messages", invite: [])  // l10n:exempt: room name stored on the server
     }
 
     public func joinRoom(_ idOrAlias: String) async throws(HaloError) -> RoomID {

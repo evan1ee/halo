@@ -58,7 +58,7 @@ public final class StorageSettingsViewModel {
             let breakdown = try await actions.loadSizes()
             state = .loaded(breakdown)
         } catch {
-            state = .failed("Storage sizes couldn't be read.")
+            state = .failed(String(localized: "Storage sizes couldn't be read.", bundle: .module))
         }
     }
 
@@ -73,12 +73,12 @@ public final class StorageSettingsViewModel {
             let result = try await actions.clearMediaCache()
             state = .loaded(result.breakdown)
             if result.freedBytes > 0 {
-                statusMessage = "Cleared \(Self.formatBytes(result.freedBytes)) from the media cache."
+                statusMessage = String(localized: "Cleared \(Self.formatBytes(result.freedBytes)) from the media cache.", bundle: .module)
             } else {
-                statusMessage = "Media cache is already empty."
+                statusMessage = String(localized: "Media cache is already empty.", bundle: .module)
             }
         } catch {
-            errorMessage = "The media cache couldn't be cleared. Try again."
+            errorMessage = String(localized: "The media cache couldn't be cleared. Try again.", bundle: .module)
         }
     }
 
@@ -95,7 +95,7 @@ public final class StorageSettingsViewModel {
             try await actions.applyRetention(next)
         } catch {
             preferences.mediaCacheRetention = previous
-            errorMessage = "That retention setting couldn't be applied. Try again."
+            errorMessage = String(localized: "That retention setting couldn't be applied. Try again.", bundle: .module)
         }
     }
 
@@ -127,7 +127,7 @@ public struct StorageSettingsSection: View {
         Section {
             sectionRows
         } header: {
-            Text("Storage")
+            Text("Storage", bundle: .module)
         } footer: {
             Text(footerText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -141,14 +141,14 @@ public struct StorageSettingsSection: View {
             if selectedMaxSize != updated.maxSize { selectedMaxSize = updated.maxSize }
             if selectedExpiry != updated.expiry { selectedExpiry = updated.expiry }
         }
-        .alert("Clear media cache?", isPresented: $confirmingClear) {
-            Button("Clear cache", role: .destructive) {
+        .alert(String(localized: "Clear media cache?", bundle: .module), isPresented: $confirmingClear) {
+            Button(String(localized: "Clear cache", bundle: .module), role: .destructive) {
                 Task { await model.clearMediaCache() }
             }
             .accessibilityIdentifier("confirm-clear-cache")
-            Button("Cancel", role: .cancel) {}
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         } message: {
-            Text("Cached photos, videos and files will be removed and downloaded again when needed. Your encryption keys, drafts and unsent messages are never touched.")
+            Text("Cached photos, videos and files will be removed and downloaded again when needed. Your encryption keys, drafts and unsent messages are never touched.", bundle: .module)
         }
     }
 
@@ -158,7 +158,7 @@ public struct StorageSettingsSection: View {
         case .loading:
             HStack(spacing: HaloSpacing.s) {
                 ProgressView()
-                Text("Calculating storage…")
+                Text("Calculating storage…", bundle: .module)
                     .font(HaloTypography.body)
                     .foregroundStyle(HaloColor.textSecondary)
             }
@@ -169,18 +169,18 @@ public struct StorageSettingsSection: View {
                     .font(HaloTypography.body)
                     .foregroundStyle(HaloColor.danger)
                     .fixedSize(horizontal: false, vertical: true)
-                Button("Try again") { Task { await model.load() } }
+                Button(String(localized: "Try again", bundle: .module)) { Task { await model.load() } }
                     .font(HaloTypography.meta.weight(.medium))
                     .accessibilityIdentifier("storage-retry")
             }
         case .loaded(let breakdown):
-            sizeRow(title: "Media cache", bytes: breakdown.mediaCacheBytes, id: "storage-media-cache")
-            sizeRow(title: "Messages & room state", bytes: breakdown.messagesBytes, id: "storage-messages")
-            sizeRow(title: "Encryption keys", bytes: breakdown.cryptoKeysBytes, id: "storage-crypto-keys")
-            sizeRow(title: "Halo database", bytes: breakdown.haloDatabaseBytes, id: "storage-halo-db")
+            sizeRow(title: String(localized: "Media cache", bundle: .module), bytes: breakdown.mediaCacheBytes, id: "storage-media-cache")
+            sizeRow(title: String(localized: "Messages & room state", bundle: .module), bytes: breakdown.messagesBytes, id: "storage-messages")
+            sizeRow(title: String(localized: "Encryption keys", bundle: .module), bytes: breakdown.cryptoKeysBytes, id: "storage-crypto-keys")
+            sizeRow(title: String(localized: "Halo database", bundle: .module), bytes: breakdown.haloDatabaseBytes, id: "storage-halo-db")
         }
 
-        Picker("Keep media up to", selection: $selectedMaxSize) {
+        Picker(String(localized: "Keep media up to", bundle: .module), selection: $selectedMaxSize) {
             ForEach(MediaCacheSizeLimit.allCases) { limit in
                 Text(limit.title).tag(limit)
             }
@@ -193,7 +193,7 @@ public struct StorageSettingsSection: View {
             Task { await model.setRetention(policy) }
         }
 
-        Picker("Remove unused media after", selection: $selectedExpiry) {
+        Picker(String(localized: "Remove unused media after", bundle: .module), selection: $selectedExpiry) {
             ForEach(MediaCacheExpiry.allCases) { expiry in
                 Text(expiry.title).tag(expiry)
             }
@@ -210,7 +210,7 @@ public struct StorageSettingsSection: View {
             confirmingClear = true
         } label: {
             HStack(spacing: HaloSpacing.s) {
-                Text(model.isClearing ? "Clearing media cache…" : "Clear media cache")
+                Text(model.isClearing ? String(localized: "Clearing media cache…", bundle: .module) : String(localized: "Clear media cache", bundle: .module))
                 if model.isClearing {
                     Spacer()
                     ProgressView().controlSize(.small)
@@ -241,7 +241,7 @@ public struct StorageSettingsSection: View {
     }
 
     private var footerText: String {
-        "Media cache holds downloaded photos, videos and files. Older or excess cached media is trimmed automatically according to your limits. Clearing the media cache never touches encryption keys, drafts or unsent messages."
+        String(localized: "Media cache holds downloaded photos, videos and files. Older or excess cached media is trimmed automatically according to your limits. Clearing the media cache never touches encryption keys, drafts or unsent messages.", bundle: .module)
     }
 }
 

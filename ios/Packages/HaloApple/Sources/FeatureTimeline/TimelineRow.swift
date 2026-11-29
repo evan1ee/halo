@@ -8,6 +8,8 @@ import Observation
 /// One displayed row. Text is prepared here so the view only lays it out.
 public struct TimelineRow: Equatable, Identifiable, Sendable {
     public enum Style: Equatable, Sendable { case message, ownMessage, notice, emote, placeholder, state, divider, marker }
+    /// Why a `.placeholder` row stands where the message would.
+    public enum Placeholder: Equatable, Sendable { case deleted, unreadable, unsupported }
 
     /// A message of the conversation (not a room event, divider or marker).
     public var isConversation: Bool { [.message, .ownMessage, .notice, .emote, .placeholder].contains(style) }
@@ -80,14 +82,16 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
         /// Plain-text representation for Copy and Share in "View source".
         public var formattedText: String {
             var parts: [String] = []
-            if let sender { parts.append("Sender: \(sender)") }
-            if let eventID { parts.append("Event: \(eventID)") }
-            parts.append("Body:\n\(body)")
-            if let formattedBody { parts.append("Formatted body (HTML):\n\(formattedBody)") }
+            if let sender { parts.append("Sender: \(sender)") }  // l10n:exempt: technical source view
+            if let eventID { parts.append("Event: \(eventID)") }  // l10n:exempt: technical source view
+            parts.append("Body:\n\(body)")  // l10n:exempt: technical source view
+            if let formattedBody { parts.append("Formatted body (HTML):\n\(formattedBody)") }  // l10n:exempt: technical source view
             return parts.joined(separator: "\n\n")
         }
     }
 
+    /// Set for `.placeholder` rows.
+    public var placeholder: Placeholder?
     /// Set for text messages and notices.
     public let source: Source?
     /// A known bot's message read as a structured card (BOT_MESSAGES Layer 2); `nil` for everything else.
@@ -115,7 +119,7 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     /// The first three, for the avatars under the message.
     public var readers: [Reader] { Array(allReaders.prefix(3)) }
     /// "Seen" / "Seen by 3" for the footer of a confirmed message someone has read; `nil` otherwise.
-    public var seenLabel: String? { seenBy == 0 ? nil : seenBy == 1 ? "Seen" : "Seen by \(seenBy)" }
+    public var seenLabel: String? { seenBy == 0 ? nil : seenBy == 1 ? String(localized: "Seen", bundle: .module) : String(localized: "Seen by \(seenBy)", bundle: .module) }
 
     public struct Reader: Equatable, Sendable, Identifiable {
         public let id: String
@@ -283,8 +287,9 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
         id: String, style: Style, sender: String?, text: String, image: Image? = nil, status: String? = nil,
         eventID: EventID? = nil, isOwn: Bool = false, reactions: [Chip] = [], reply: Reply? = nil, styled: AttributedString? = nil,
         richText: RichTextDocument? = nil,
-        failedLocalID: String? = nil, isSticker: Bool = false, file: FileTile? = nil, audio: Audio? = nil, video: Video? = nil, location: Location? = nil, poll: PollDetails? = nil, forwardPayload: ForwardPayload? = nil, source: Source? = nil, card: BotCard? = nil
+        failedLocalID: String? = nil, isSticker: Bool = false, file: FileTile? = nil, audio: Audio? = nil, video: Video? = nil, location: Location? = nil, poll: PollDetails? = nil, forwardPayload: ForwardPayload? = nil, source: Source? = nil, card: BotCard? = nil, placeholder: Placeholder? = nil
     ) {
+        self.placeholder = placeholder
         self.card = card
         self.source = source
         self.forwardPayload = forwardPayload

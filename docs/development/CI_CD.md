@@ -8,7 +8,7 @@ Decision: D36 (Linux CI for everything that can run on Linux; Apple builds on th
 |---|---|---|---|---|
 | `docs.yml` | PR, push to main | ubuntu | `scripts/validate-docs.sh` | **Phase 0** (script exists) |
 | `swift-linux.yml` | PR | ubuntu + Docker `swift` image | build + test (warnings as errors) `HaloFoundation`, `HaloDomain`, `HaloTestSupport`, `HaloApplication` (the `HaloCore` package); `HaloPersistence` is in `HaloApple` (ADR-0022) and runs in the iOS Simulator tests | **M0 (in place)** |
-| `boundaries.yml` | PR | ubuntu | `scripts/check-boundaries.sh` (forbidden imports, upstream types in public API) | **M0 (in place)** |
+| `boundaries.yml` | PR | ubuntu | `scripts/check-boundaries.sh` (forbidden imports, upstream types in public API); `scripts/check_localisation.py` and its tests (AC-UX-10) | **M0 (in place)** |
 | `scenarios.yml` | PR touching read state, the adapter or `infra/test`; nightly; by hand | ubuntu + Docker Compose (`infra/test`) | fault proxy unit tests → `infra/test/run.sh scenarios` (S01–S22, F01–F06) → a client broken on purpose must fail F02–F06 | **in place** (M17-6) |
 | `handoff.yml` | PR (every push to it) | ubuntu | `scripts/check_handoff.py commit <head sha>`: the tip commit updates `HANDOFF.md`, which has every required section (AGENTS.md §18) | **in place** |
 | `secrets.yml` | PR | ubuntu | gitleaks 8.30.1, pinned by checksum, over the full history | **M0 (in place)** |
@@ -18,7 +18,7 @@ Decision: D36 (Linux CI for everything that can run on Linux; Apple builds on th
 macOS runners aren't used by default (cost on private repos). Manual `macos-build.yml` (workflow_dispatch, TD-04) runs the full simulator suite for release candidates **[DECISION D71: Q-CI-MAC deferred, no macOS job for now; `scripts/prepush.sh` is the only Mac gate]**.
 
 ## 2. Local validation (`scripts/prepush.sh`, in place since M0)
-Handoff structure → docs validation → boundaries → package tests (local `swift`, or the `swift:6.2-noble` Docker image) → gitleaks → SwiftLint (once
+Handoff structure → docs validation → boundaries → design tokens → localisation → package tests (local `swift`, or the `swift:6.2-noble` Docker image) → gitleaks → SwiftLint (once
 `.swiftlint.yml` exists). Steps whose tool is missing are listed as SKIPPED, never reported as passed. For adapter changes (M0b): the
 simulator FFI smoke + contract tests.
 

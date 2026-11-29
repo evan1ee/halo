@@ -19,16 +19,16 @@ public enum BotCard: Sendable, Equatable {
         switch self {
         case .todoList(let title, let rows):
             let open = rows.filter { !$0.isDone }.count
-            return open == 0 ? "\(title) · all done" : "\(title) · \(open) open"
+            return open == 0 ? coreString("\(title) · all done") : coreString("\(title) · \(open) open")
         case .taskAdded(let id, _, let title):
-            return "Task #\(id): \(title)"
+            return coreString("Task #\(id): \(title)")
         case .reminderSet(let id, let when, let title):
-            if let when, !when.isEmpty { return "Reminder #\(id) (\(when)): \(title)" }
-            return "Reminder #\(id): \(title)"
+            if let when, !when.isEmpty { return coreString("Reminder #\(id) (\(when)): \(title)") }
+            return coreString("Reminder #\(id): \(title)")
         case .taskDone(let title):
-            return "Done: \(title)"
+            return coreString("Done: \(title)")
         case .taskDeleted(let title):
-            return "Deleted: \(title)"
+            return coreString("Deleted: \(title)")
         }
     }
 }
@@ -78,7 +78,7 @@ public enum BotTemplates {
 
     /// `Added Task <b>#{id}</b> for {owner}: <i>"{title}"</i>`
     static func taskAddedV1(_ html: String) -> BotCard? {
-        let head = "Added Task <b>#"
+        let head = "Added Task <b>#"  // l10n:exempt: bot message template matched verbatim
         guard html.hasPrefix(head), let close = html.range(of: "</b>") else { return nil }
         let id = String(html[html.index(html.startIndex, offsetBy: head.count)..<close.lowerBound])
         guard isID(id) else { return nil }
@@ -93,7 +93,7 @@ public enum BotTemplates {
 
     /// `<b>Reminder #{id} set!</b> {when} for: <i>"{title}"</i>`
     static func reminderSetV1(_ html: String) -> BotCard? {
-        guard let marker = html.range(of: "Reminder #"), html[..<marker.lowerBound].count <= 8,
+        guard let marker = html.range(of: "Reminder #"), html[..<marker.lowerBound].count <= 8,  // l10n:exempt: bot message template matched verbatim
             html[..<marker.lowerBound].hasSuffix("<b>") || html[..<marker.lowerBound].isEmpty,
             let setEnd = html.range(of: " set!</b>", range: marker.upperBound..<html.endIndex)
         else { return nil }
@@ -106,10 +106,10 @@ public enum BotTemplates {
     }
 
     /// `✅ Marked task as done: <i>"{title}"</i>`
-    static func taskDoneV1(_ html: String) -> BotCard? { simple(html, head: "✅ Marked task as done: ").map(BotCard.taskDone) }
+    static func taskDoneV1(_ html: String) -> BotCard? { simple(html, head: "✅ Marked task as done: ").map(BotCard.taskDone) }  // l10n:exempt: bot message template matched verbatim
 
     /// `🗑 Deleted task: <i>"{title}"</i>`
-    static func taskDeletedV1(_ html: String) -> BotCard? { simple(html, head: "🗑 Deleted task: ").map(BotCard.taskDeleted) }
+    static func taskDeletedV1(_ html: String) -> BotCard? { simple(html, head: "🗑 Deleted task: ").map(BotCard.taskDeleted) }  // l10n:exempt: bot message template matched verbatim
 
     // MARK: Helpers
 

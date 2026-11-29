@@ -25,23 +25,23 @@ struct RoomLifecycleBanner: View {
 
     private var title: String {
         switch state {
-        case .upgraded: "This room has been upgraded"
-        case .left: "You left this room"
-        case .banned: "You were banned from this room"
-        case .knocked: "Join request sent"
+        case .upgraded: String(localized: "This room has been upgraded", bundle: .module)
+        case .left: String(localized: "You left this room", bundle: .module)
+        case .banned: String(localized: "You were banned from this room", bundle: .module)
+        case .knocked: String(localized: "Join request sent", bundle: .module)
         }
     }
 
     private var detail: String {
         switch state {
         case .upgraded(let successor):
-            successor.reason ?? "New messages now go to the replacement room."
+            successor.reason ?? String(localized: "New messages now go to the replacement room.", bundle: .module)
         case .left:
-            "You can't send new messages here. Forget this room to remove it."
+            String(localized: "You can't send new messages here. Forget this room to remove it.", bundle: .module)
         case .banned:
-            "You can't rejoin or send messages here. Forget this room to remove it."
+            String(localized: "You can't rejoin or send messages here. Forget this room to remove it.", bundle: .module)
         case .knocked:
-            "Waiting for a room administrator to accept your request."
+            String(localized: "Waiting for a room administrator to accept your request.", bundle: .module)
         }
     }
 
@@ -95,7 +95,7 @@ struct RoomLifecycleBanner: View {
             HStack(spacing: HaloSpacing.s) {
                 ProgressView()
                     .controlSize(.small)
-                Text("Updating…")
+                Text("Updating…", bundle: .module)
                     .font(HaloTypography.caption)
                     .foregroundStyle(HaloColor.textSecondary)
             }
@@ -117,7 +117,7 @@ struct RoomLifecycleBanner: View {
                 Button(role: .destructive) {
                     onForget()
                 } label: {
-                    Text("Forget room")
+                    Text("Forget room", bundle: .module)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .buttonStyle(.borderedProminent)
@@ -126,7 +126,7 @@ struct RoomLifecycleBanner: View {
                 Button(role: .destructive) {
                     onCancelKnock()
                 } label: {
-                    Text("Cancel request")
+                    Text("Cancel request", bundle: .module)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .buttonStyle(.bordered)
@@ -139,7 +139,7 @@ struct RoomLifecycleBanner: View {
         Button {
             onOpenSuccessor(successorID)
         } label: {
-            Text("Go to new room")
+            Text("Go to new room", bundle: .module)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(.borderedProminent)
@@ -150,7 +150,7 @@ struct RoomLifecycleBanner: View {
         Button(role: .destructive) {
             onLeaveAndForget()
         } label: {
-            Text("Leave old room")
+            Text("Leave old room", bundle: .module)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(.bordered)

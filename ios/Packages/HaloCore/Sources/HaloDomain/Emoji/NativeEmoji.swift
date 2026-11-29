@@ -3,13 +3,19 @@ import Foundation
 /// Pure Unicode emoji detection, extraction, and searchable native emoji catalog.
 public enum NativeEmoji: Sendable {
     public enum Category: String, CaseIterable, Sendable, Identifiable {
-        case smileys = "Smileys"
-        case gestures = "Gestures"
-        case symbols = "Hearts & Symbols"
-        case celebration = "Food & Celebration"
-        case nature = "Nature & Travel"
+        case smileys, gestures, symbols, celebration, nature
 
         public var id: String { rawValue }
+
+        public var title: String {
+            switch self {
+            case .smileys: coreString("Smileys")
+            case .gestures: coreString("Gestures")
+            case .symbols: coreString("Hearts & Symbols")
+            case .celebration: coreString("Food & Celebration")
+            case .nature: coreString("Nature & Travel")
+            }
+        }
     }
 
     public struct Entry: Equatable, Sendable, Identifiable {

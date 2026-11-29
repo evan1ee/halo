@@ -23,16 +23,16 @@ extension MessageSearchEngine {
     /// Settings → Message search.
     func settingsStatus() -> SearchIndexSettingsActions.Status? {
         guard isAttached else { return nil }
-        let chats = "\(status.completeRooms) of \(status.totalRooms) chats"
+        let chats = String(localized: "\(status.completeRooms) of \(status.totalRooms) chats")
         let progress: String = switch status.phase {
-        case .done: status.isComplete ? "Complete" : chats
-        case .indexing: "Reading · \(chats)"
-        case .paused(.busy): "Reading · \(chats)"
-        case .paused: "Paused · \(chats)"
-        case .unavailable: "Not available now"
-        case .stopped: "Starting"
+        case .done: status.isComplete ? String(localized: "Complete") : chats
+        case .indexing: String(localized: "Reading · \(chats)")
+        case .paused(.busy): String(localized: "Reading · \(chats)")
+        case .paused: String(localized: "Paused · \(chats)")
+        case .unavailable: String(localized: "Not available now")
+        case .stopped: String(localized: "Starting")
         }
-        return .init(progress: progress, size: StorageSize(name: "Search index (\(status.statistics.messages.formatted()) messages)", bytes: status.statistics.bytes))
+        return .init(progress: progress, size: StorageSize(name: String(localized: "Search index (\(status.statistics.messages.formatted()) messages)"), bytes: status.statistics.bytes))
     }
 }
 
@@ -42,7 +42,7 @@ extension AppRoot {
         let media = media
         return MessageSearchViewModel(
             coordinator: search.coordinator,
-            roomName: { [roomList] room in roomList.roomName(for: room) ?? "Room" },
+            roomName: { [roomList] room in roomList.roomName(for: room) ?? String(localized: "Room") },
             roomAvatar: { [roomList] room in roomList.roomAvatar(for: room) },
             thumbnail: { ref, size in
                 try? await media.thumbnail(ref, width: size, height: size)  // best-effort: missing or offline thumbnails keep their placeholder

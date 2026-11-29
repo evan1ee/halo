@@ -388,7 +388,7 @@ public final class MatrixRoomPort: RoomPort {
     }
 
     private static func exportMessage(_ event: HaloDomain.TimelineEvent, eventID: EventID) -> RoomExportMessage? {
-        let senderName = event.senderName ?? event.sender?.rawValue ?? "Unknown"
+        let senderName = event.senderName ?? event.sender?.rawValue ?? String(localized: "Unknown", bundle: .module)
         let senderID = event.sender?.rawValue
         switch event.kind {
         case .text(let body, _):
@@ -412,9 +412,9 @@ public final class MatrixRoomPort: RoomPort {
         case .poll(let details):
             return RoomExportMessage(eventID: eventID.rawValue, senderID: senderID, senderName: senderName, timestamp: event.timestamp, kind: "poll", body: details.question)
         case .redacted:
-            return RoomExportMessage(eventID: eventID.rawValue, senderID: senderID, senderName: senderName, timestamp: event.timestamp, kind: "redacted", body: "[Message deleted]")
+            return RoomExportMessage(eventID: eventID.rawValue, senderID: senderID, senderName: senderName, timestamp: event.timestamp, kind: "redacted", body: String(localized: "[Message deleted]", bundle: .module))  // l10n:exempt: export kind identifier; the body is looked up
         case .undecryptable:
-            return RoomExportMessage(eventID: eventID.rawValue, senderID: senderID, senderName: senderName, timestamp: event.timestamp, kind: "undecryptable", body: "[Unable to decrypt]")
+            return RoomExportMessage(eventID: eventID.rawValue, senderID: senderID, senderName: senderName, timestamp: event.timestamp, kind: "undecryptable", body: String(localized: "[Unable to decrypt]", bundle: .module))  // l10n:exempt: export kind identifier; the body is looked up
         case .membership, .call, .otherState, .unsupported:
             return nil
         }
@@ -514,7 +514,7 @@ final class GalleryCollector: TimelineListener, Sendable {
                   case .media(let attachment) = event.kind else { continue }
             result.append(RoomMediaItem(
                 eventID: eventID,
-                senderName: event.senderName ?? event.sender?.rawValue ?? "Unknown",
+                senderName: event.senderName ?? event.sender?.rawValue ?? String(localized: "Unknown", bundle: .module),
                 timestamp: event.timestamp,
                 attachment: attachment))
         }

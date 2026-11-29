@@ -42,11 +42,11 @@ struct NotificationPrimingContent: View {
                 .accessibilityHidden(true)
 
             VStack(spacing: HaloSpacing.s) {
-                Text("Know when it matters")
+                Text("Know when it matters", bundle: .module)
                     .font(HaloTypography.title)
                     .foregroundStyle(HaloColor.textPrimary)
                     .multilineTextAlignment(.center)
-                Text("Halo only alerts you for the rooms and mentions you care about.")
+                Text("Halo only alerts you for the rooms and mentions you care about.", bundle: .module)
                     .font(HaloTypography.body)
                     .foregroundStyle(HaloColor.textSecondary)
                     .multilineTextAlignment(.center)
@@ -55,13 +55,13 @@ struct NotificationPrimingContent: View {
             VStack(alignment: .leading, spacing: HaloSpacing.m) {
                 benefitRow(
                     icon: Self.benefitSymbols[0],
-                    title: "Messages and mentions",
-                    detail: "Get notified right away when someone writes to you or mentions you."
+                    title: String(localized: "Messages and mentions", bundle: .module),
+                    detail: String(localized: "Get notified right away when someone writes to you or mentions you.", bundle: .module)
                 )
                 benefitRow(
                     icon: Self.benefitSymbols[1],
-                    title: "An honest unread badge",
-                    detail: "Your app icon badge stays accurate and clears the moment you read on any device."
+                    title: String(localized: "An honest unread badge", bundle: .module),
+                    detail: String(localized: "Your app icon badge stays accurate and clears the moment you read on any device.", bundle: .module)
                 )
             }
             .padding(HaloSpacing.l)
@@ -76,7 +76,7 @@ struct NotificationPrimingContent: View {
                         isRequesting = false
                     }
                 } label: {
-                    Text(isRequesting ? "Requesting…" : "Turn on notifications")
+                    Text(isRequesting ? String(localized: "Requesting…", bundle: .module) : String(localized: "Turn on notifications", bundle: .module))
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.borderedProminent)
@@ -86,7 +86,7 @@ struct NotificationPrimingContent: View {
                 Button {
                     onNotNow()
                 } label: {
-                    Text("Not now")
+                    Text("Not now", bundle: .module)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.bordered)

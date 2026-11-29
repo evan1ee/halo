@@ -246,7 +246,7 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
 
     public func recentMessages(in room: RoomID, limit: Int) async throws(HaloError) -> [SearchRecentMessage] {
         let types = ["m.room.message", "m.room.encrypted", "m.poll.start", "org.matrix.msc3381.poll.start"]
-        let filter = #"{"types":["\#(types.joined(separator: #"",""#))"]}"#
+        let filter = #"{"types":["\#(types.joined(separator: #"",""#))"]}"#  // l10n:exempt: request body
         return try await messages(in: room, limit: limit, filter: filter).compactMap { event in
             let content = event["content"] as? [String: Any] ?? [:]
             guard !content.isEmpty else { return nil }  // deleted

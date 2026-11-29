@@ -82,20 +82,20 @@ extension AppRoot {
             security: { [weak self] in
                 guard let self else { return [] }
                 return [
-                    StorageSize(name: "This device", text: self.recovery.deviceStatus),
-                    StorageSize(name: "Recovery key", text: self.recovery.recoveryStatus),
-                    StorageSize(name: "Message key backup", text: self.recovery.backupStatus),
+                    StorageSize(name: String(localized: "This device"), text: self.recovery.deviceStatus),
+                    StorageSize(name: String(localized: "Recovery key"), text: self.recovery.recoveryStatus, recoveryKey: self.recovery.recoveryState),
+                    StorageSize(name: String(localized: "Message key backup"), text: self.recovery.backupStatus),
                 ]
             },
             setUpRecovery: { [weak self] in
-                guard let self else { return .failure(SettingsMessage("Unavailable")) }
+                guard let self else { return .failure(SettingsMessage(String(localized: "Unavailable"))) }
                 switch await self.recovery.setUpRecovery() {
                 case .success(let key): return .success(key)
                 case .failure(let failure): return .failure(SettingsMessage(failure.text, offersReplace: failure.backupExists))
                 }
             },
             replaceRecovery: { [weak self] in
-                guard let self else { return .failure(SettingsMessage("Unavailable")) }
+                guard let self else { return .failure(SettingsMessage(String(localized: "Unavailable"))) }
                 switch await self.recovery.replaceRecovery() {
                 case .success(let key): return .success(key)
                 case .failure(let failure): return .failure(SettingsMessage(failure.text))
@@ -103,18 +103,18 @@ extension AppRoot {
             },
             resetIdentity: IdentityResetActions(
                 prepare: { [weak self] in
-                    guard let self else { return .failure(SettingsMessage("Unavailable")) }
+                    guard let self else { return .failure(SettingsMessage(String(localized: "Unavailable"))) }
                     switch await self.recovery.prepareIdentityReset() {
                     case .success(.nothingToReset): return .success(.nothing)
                     case .success(.password): return .success(.password)
                     case .success(.approveInBrowser(let url)):
-                        guard let url = URL(string: url) else { return .failure(SettingsMessage("The approval page couldn't be opened.")) }
+                        guard let url = URL(string: url) else { return .failure(SettingsMessage(String(localized: "The approval page couldn't be opened."))) }
                         return .success(.browser(url))
                     case .failure(let failure): return .failure(SettingsMessage(failure.text))
                     }
                 },
                 reset: { [weak self] password in
-                    guard let self else { return .failure(SettingsMessage("Unavailable")) }
+                    guard let self else { return .failure(SettingsMessage(String(localized: "Unavailable"))) }
                     switch await self.recovery.resetIdentity(password: password) {
                     case .success(let key): return .success(key)
                     case .failure(let failure): return .failure(SettingsMessage(failure.text))
@@ -124,7 +124,7 @@ extension AppRoot {
             ),
             notificationDefaults: notificationDefaults(),
             notificationStatus: { [weak self] in
-                guard let self else { return "Unknown" }
+                guard let self else { return String(localized: "Unknown") }
                 return await self.notificationStatus()
             },
             openSystemSettings: {
@@ -140,19 +140,19 @@ extension AppRoot {
     func diagnosticsReport() async -> String {
         let info = Bundle.main.infoDictionary
         var lines = [
-            "Halo \(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))",
+            "Halo \(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))",  // l10n:exempt: diagnostics report stays English
             "iOS \(ProcessInfo.processInfo.operatingSystemVersionString)",
         ]
-        lines.append("Bot messages shown as plain text (no template matched), this launch: \(unrecognisedBots.count)")
+        lines.append("Bot messages shown as plain text (no template matched), this launch: \(unrecognisedBots.count)")  // l10n:exempt: diagnostics report stays English
         if let auditPort {
             let events = (try? await auditPort.all().count).map(String.init) ?? "unavailable"  // best-effort: the closure's nil or false is the failure the Settings screen shows
             let unexplained = (try? await auditPort.unexplainedCount()).map(String.init) ?? "unavailable"  // best-effort: the closure's nil or false is the failure the Settings screen shows
-            lines.append("Read-state audit: \(events) events, \(unexplained) unexplained")
+            lines.append("Read-state audit: \(events) events, \(unexplained) unexplained")  // l10n:exempt: diagnostics report stays English
         } else {
-            lines.append("Read-state audit: off in this build")
+            lines.append("Read-state audit: off in this build")  // l10n:exempt: diagnostics report stays English
         }
         let reports = await storedMetricPayloads()
-        lines.append("Crash and performance reports from iOS: \(reports.count)")
+        lines.append("Crash and performance reports from iOS: \(reports.count)")  // l10n:exempt: diagnostics report stays English
         return lines.joined(separator: "\n")
     }
 
@@ -322,7 +322,7 @@ extension AppRoot {
                 return snapshot.packs.filter { $0.source == .userEnabled }.map { pack in
                     .init(
                         id: pack.ref.room.rawValue + separator + pack.ref.stateKey, name: pack.displayName,
-                        detail: "\(pack.stickers.count) \(pack.stickers.count == 1 ? "sticker" : "stickers")"
+                        detail: String(localized: "\(pack.stickers.count) stickers")
                     )
                 }
             },

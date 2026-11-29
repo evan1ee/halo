@@ -28,14 +28,14 @@ public struct LoadingState: View {
             }
             .redacted(reason: .placeholder)
             .allowsHitTesting(false)
-            .accessibilityLabel("Loading conversations")
+            .accessibilityLabel(String(localized: "Loading conversations", bundle: .module))
         case .timeline(let count):
             VStack(alignment: .leading, spacing: HaloSpacing.m) {
                 ForEach(0..<max(1, count), id: \.self) { index in
                     let isOwn = index.isMultiple(of: 2)
                     HStack {
                         if isOwn { Spacer(minLength: 60) }
-                        Text(isOwn ? "Placeholder sent message" : "Placeholder received message text here")
+                        Text(isOwn ? String(localized: "Placeholder sent message", bundle: .module) : String(localized: "Placeholder received message text here", bundle: .module))
                             .font(HaloTypography.body)
                             .padding(.horizontal, HaloSpacing.m)
                             .padding(.vertical, HaloSpacing.s)
@@ -51,7 +51,7 @@ public struct LoadingState: View {
             .padding(HaloSpacing.l)
             .redacted(reason: .placeholder)
             .allowsHitTesting(false)
-            .accessibilityLabel("Loading messages")
+            .accessibilityLabel(String(localized: "Loading messages", bundle: .module))
         case .rows(let count):
             VStack(alignment: .leading, spacing: HaloSpacing.m) {
                 ForEach(0..<max(1, count), id: \.self) { index in
@@ -62,7 +62,7 @@ public struct LoadingState: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .redacted(reason: .placeholder)
             .allowsHitTesting(false)
-            .accessibilityLabel("Loading")
+            .accessibilityLabel(String(localized: "Loading", bundle: .module))
         case .grid(let columns, let count):
             let columnCount = max(1, columns)
             let gridItems = Array(repeating: GridItem(.flexible(), spacing: HaloSpacing.xs), count: columnCount)
@@ -77,16 +77,16 @@ public struct LoadingState: View {
             .frame(maxWidth: .infinity, alignment: .top)
             .redacted(reason: .placeholder)
             .allowsHitTesting(false)
-            .accessibilityLabel("Loading media")
+            .accessibilityLabel(String(localized: "Loading media", bundle: .module))
         case .detail(let rows):
             VStack(spacing: HaloSpacing.l) {
                 VStack(spacing: HaloSpacing.s) {
                     Circle()
                         .fill(HaloColor.bgSecondary)
                         .frame(width: 80, height: 80)
-                    Text("Display name placeholder")
+                    Text("Display name placeholder", bundle: .module)
                         .font(HaloTypography.title)
-                    Text("Secondary detail placeholder")
+                    Text("Secondary detail placeholder", bundle: .module)
                         .font(HaloTypography.meta)
                 }
                 .frame(maxWidth: .infinity)
@@ -95,9 +95,9 @@ public struct LoadingState: View {
                 VStack(alignment: .leading, spacing: HaloSpacing.m) {
                     ForEach(0..<max(1, rows), id: \.self) { index in
                         VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
-                            Text(index.isMultiple(of: 2) ? "Detail row title" : "Additional setting")
+                            Text(index.isMultiple(of: 2) ? String(localized: "Detail row title", bundle: .module) : String(localized: "Additional setting", bundle: .module))
                                 .font(HaloTypography.bodyEmphasis)
-                            Text("Placeholder description value")
+                            Text("Placeholder description value", bundle: .module)
                                 .font(HaloTypography.meta)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -113,7 +113,7 @@ public struct LoadingState: View {
             .padding(.horizontal, HaloSpacing.l)
             .redacted(reason: .placeholder)
             .allowsHitTesting(false)
-            .accessibilityLabel("Loading details")
+            .accessibilityLabel(String(localized: "Loading details", bundle: .module))
         }
     }
 
@@ -124,13 +124,13 @@ public struct LoadingState: View {
                 .frame(width: 40, height: 40)
             VStack(alignment: .leading, spacing: HaloSpacing.xs) {
                 HStack {
-                    Text(index.isMultiple(of: 2) ? "Conversation name" : "Project channel")
+                    Text(index.isMultiple(of: 2) ? String(localized: "Conversation name", bundle: .module) : String(localized: "Project channel", bundle: .module))
                         .font(HaloTypography.bodyEmphasis)
                     Spacer()
                     Text("10:42")
                         .font(HaloTypography.caption)
                 }
-                Text("Latest message preview placeholder text")
+                Text("Latest message preview placeholder text", bundle: .module)
                     .font(HaloTypography.meta)
                     .lineLimit(1)
             }

@@ -275,17 +275,17 @@ public final class TimelineViewModel {
 
     public func runLeaveAndForget() async {
         guard let leaveAndForgetRoom, !isActingOnLifecycle else { return }
-        await runLifecycleAction(verb: "leave this room", leaveAndForgetRoom)
+        await runLifecycleAction(verb: String(localized: "leave this room", bundle: .module), leaveAndForgetRoom)
     }
 
     public func runForgetRoom() async {
         guard let forgetCurrentRoom, !isActingOnLifecycle else { return }
-        await runLifecycleAction(verb: "forget this room", forgetCurrentRoom)
+        await runLifecycleAction(verb: String(localized: "forget this room", bundle: .module), forgetCurrentRoom)
     }
 
     public func runCancelKnock() async {
         guard let cancelCurrentKnock, !isActingOnLifecycle else { return }
-        await runLifecycleAction(verb: "cancel your request", cancelCurrentKnock)
+        await runLifecycleAction(verb: String(localized: "cancel your request", bundle: .module), cancelCurrentKnock)
     }
 
     private func runLifecycleAction(verb: String, _ work: @Sendable () async throws(HaloError) -> Void) async {
@@ -297,8 +297,8 @@ public final class TimelineViewModel {
             lifecycleClosedRoom = true
         } catch {
             lifecycleError = error == .network(retryable: true)
-                ? "You appear to be offline. Try again."
-                : "Couldn't \(verb). Try again."
+                ? String(localized: "You appear to be offline. Try again.", bundle: .module)
+                : String(localized: "Couldn't \(verb). Try again.", bundle: .module)
         }
     }
 
@@ -668,16 +668,16 @@ public final class TimelineViewModel {
                 try? await Task.sleep(for: .milliseconds(10))
             }
             await coordinator.returnToLive()
-            jumpError = "That message can't be shown."
+            jumpError = String(localized: "That message can't be shown.", bundle: .module)
             return false
         } catch {
             if error == .notFound || error == .forbidden {
-                jumpError = "That message isn't available any more."
+                jumpError = String(localized: "That message isn't available any more.", bundle: .module)
                 return false
             }
             if await page(to: target) { return true }
             if case .unsupported = error { return false }
-            jumpError = "That message isn't on this device, and the server can't be reached."
+            jumpError = String(localized: "That message isn't on this device, and the server can't be reached.", bundle: .module)
             return false
         }
     }

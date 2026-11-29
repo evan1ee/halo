@@ -8,16 +8,22 @@ import Foundation
 /// ISO 3166 region codes. Search matches the curated `NativeEmoji` shortcodes first, then the Unicode scalar names.
 public enum EmojiKeyboard: Sendable {
     public enum Section: String, CaseIterable, Sendable, Identifiable {
-        case smileys = "Smileys & People"
-        case nature = "Animals & Nature"
-        case food = "Food & Drink"
-        case activity = "Activity"
-        case travel = "Travel & Places"
-        case objects = "Objects"
-        case symbols = "Symbols"
-        case flags = "Flags"
+        case smileys, nature, food, activity, travel, objects, symbols, flags
 
         public var id: String { rawValue }
+
+        public var title: String {
+            switch self {
+            case .smileys: coreString("Smileys & People")
+            case .nature: coreString("Animals & Nature")
+            case .food: coreString("Food & Drink")
+            case .activity: coreString("Activity")
+            case .travel: coreString("Travel & Places")
+            case .objects: coreString("Objects")
+            case .symbols: coreString("Symbols")
+            case .flags: coreString("Flags")
+            }
+        }
     }
 
     /// The emoji of `section`, in code-point order (flags in region-code order).
@@ -87,6 +93,7 @@ public enum EmojiKeyboard: Sendable {
     ]
 
     /// ISO 3166-1 alpha-2 codes of the region flags.
+    // l10n:exempt: region codes
     private static let regionCodes = """
         AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF \
         CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET EU FI FJ FK FM FO FR GA GB GD GE GF GG GH \
@@ -135,7 +142,7 @@ public enum EmojiKeyboard: Sendable {
         (table[section] ?? []).compactMap { emoji -> (emoji: String, name: String)? in
             if section == .flags {
                 let code = String(String.UnicodeScalarView(emoji.unicodeScalars.compactMap { Unicode.Scalar($0.value - 0x1F1E6 + 65) }))
-                return (emoji, "flag \(code.lowercased())")
+                return (emoji, coreString("flag \(code.lowercased())"))
             }
             guard let name = emoji.unicodeScalars.first?.properties.name else { return nil }
             return (emoji, name.lowercased())

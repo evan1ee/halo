@@ -95,10 +95,10 @@ public struct LatestMessagePreview: Sendable, Equatable {
         } else {
             body = text
         }
-        if isOwn { return (isReply ? "You replied: " : "You: ") + body }
+        if isOwn { return (isReply ? coreString("You replied: ") : coreString("You: ")) + body }
         let named = !isDirect ? senderName.flatMap { $0.isEmpty ? nil : $0 } : nil
-        if mentionsMe { return (named.map { "\($0) mentioned you: " } ?? "Mentioned you: ") + body }
-        if isReply { return (named.map { "\($0) replied: " } ?? "Replied: ") + body }
+        if mentionsMe { return (named.map { coreString("\($0) mentioned you: ") } ?? coreString("Mentioned you: ")) + body }
+        if isReply { return (named.map { coreString("\($0) replied: ") } ?? coreString("Replied: ")) + body }
         if let named { return "\(named): \(body)" }
         return body
     }
@@ -129,10 +129,10 @@ public enum FocusChats: String, Sendable, Equatable, CaseIterable {
 
     public var title: String {
         switch self {
-        case .people: "People"
-        case .rooms: "Rooms"
-        case .favourites: "Favourites"
-        case .unread: "Unread"
+        case .people: coreString("People")
+        case .rooms: coreString("Rooms")
+        case .favourites: coreString("Favourites")
+        case .unread: coreString("Unread")
         }
     }
 }

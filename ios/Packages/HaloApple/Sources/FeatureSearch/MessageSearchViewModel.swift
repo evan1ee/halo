@@ -52,7 +52,7 @@ public final class MessageSearchViewModel {
                 return date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, calendar: calendar, timeZone: calendar.timeZone))
             }
             if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) {
-                return "Yesterday"
+                return String(localized: "Yesterday", bundle: .module)
             }
             let startOfToday = calendar.startOfDay(for: now)
             if let weekAgo = calendar.date(byAdding: .day, value: -6, to: startOfToday), date >= weekAgo, date < startOfToday {
@@ -200,7 +200,7 @@ public final class MessageSearchViewModel {
         isLoading = snapshot.isLoading
         hasMore = snapshot.hasMore
         errorMessage = snapshot.error.map { error in
-            error == .storage(.unavailable) ? "Search isn't ready yet. Try again in a moment." : "Search couldn't complete."
+            error == .storage(.unavailable) ? String(localized: "Search isn't ready yet. Try again in a moment.", bundle: .module) : String(localized: "Search couldn't complete.", bundle: .module)
         }
         guard let preparedHits = prepared.preparedHits else {
             // Keep existing rows steady on screen while the instant local lookup for the new keystroke completes (~1 ms).
@@ -240,28 +240,28 @@ public final class MessageSearchViewModel {
         guard status.totalRooms > 0, !status.isComplete || missing > 0 else { return nil }
         var parts: [String] = []
         if !status.isComplete {
-            let chats = "\(status.completeRooms) of \(status.totalRooms) chats complete"
+            let chats = String(localized: "\(status.completeRooms) of \(status.totalRooms) chats complete", bundle: .module)
             if let date = status.searchedBackTo {
-                parts.append("Searched back to \(date.formatted(.dateTime.month(.wide).year().locale(locale))) · \(chats)")
+                parts.append(String(localized: "Searched back to \(date.formatted(.dateTime.month(.wide).year().locale(locale))) · \(chats)", bundle: .module))
             } else {
-                parts.append("Reading your chats · \(chats)")
+                parts.append(String(localized: "Reading your chats · \(chats)", bundle: .module))
             }
             if case .paused(let reason) = status.phase, let text = pauseText(reason) { parts.append(text) }
         }
         if missing > 0 {
-            parts.append(missing == 1 ? "1 message can't be searched: its key isn't on this device." : "\(missing) messages can't be searched: their keys aren't on this device.")
+            parts.append(String(localized: "\(missing) messages can't be searched: their keys aren't on this device.", bundle: .module))
         }
         return Coverage(text: parts.joined(separator: "\n"), undecryptable: missing, canVerify: missing > 0 && canVerify)
     }
 
     nonisolated static func pauseText(_ reason: SearchIndexPolicy.Pause) -> String? {
         switch reason {
-        case .user: "Paused in Settings."
-        case .lowPower: "Paused in Low Power Mode."
-        case .hot: "Paused while your iPhone is warm."
-        case .mobileData: "Paused on mobile data."
-        case .offline: "Paused while offline."
-        case .storageFull: "Paused: no space left."
+        case .user: String(localized: "Paused in Settings.", bundle: .module)
+        case .lowPower: String(localized: "Paused in Low Power Mode.", bundle: .module)
+        case .hot: String(localized: "Paused while your iPhone is warm.", bundle: .module)
+        case .mobileData: String(localized: "Paused on mobile data.", bundle: .module)
+        case .offline: String(localized: "Paused while offline.", bundle: .module)
+        case .storageFull: String(localized: "Paused: no space left.", bundle: .module)
         case .busy, .background: nil
         }
     }

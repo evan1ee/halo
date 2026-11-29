@@ -17,15 +17,15 @@ struct ArticleTab: View {
                 .imageScale(.large)
                 .foregroundStyle(HaloColor.accent)
                 .accessibilityHidden(true)
-            Text("Write an article")
+            Text("Write an article", bundle: .module)
                 .font(HaloTypography.headline)
                 .foregroundStyle(HaloColor.textPrimary)
-            Text("A longer message with headings, lists, quotes, links and code, written in Markdown.")
+            Text("A longer message with headings, lists, quotes, links and code, written in Markdown.", bundle: .module)
                 .font(HaloTypography.meta)
                 .foregroundStyle(HaloColor.textSecondary)
                 .multilineTextAlignment(.center)
             Button { composing = true } label: {
-                Label(model.articleDraft.isEmpty ? "New article" : "Continue article", systemImage: "square.and.pencil")
+                Label(model.articleDraft.isEmpty ? String(localized: "New article", bundle: .module) : String(localized: "Continue article", bundle: .module), systemImage: "square.and.pencil")
                     .frame(maxWidth: 260)
             }
             .buttonStyle(.borderedProminent)
@@ -59,9 +59,9 @@ struct ArticleComposer: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                Picker("Mode", selection: $mode) {
-                    Text("Write").tag(Mode.write)
-                    Text("Preview").tag(Mode.preview)
+                Picker(String(localized: "Mode", bundle: .module), selection: $mode) {
+                    Text("Write", bundle: .module).tag(Mode.write)
+                    Text("Preview", bundle: .module).tag(Mode.preview)
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal, HaloSpacing.l)
@@ -82,15 +82,15 @@ struct ArticleComposer: View {
                 }
             }
             .background(HaloColor.bgPrimary)
-            .navigationTitle("Article")
+            .navigationTitle(String(localized: "Article", bundle: .module))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
+                    Button(String(localized: "Close", bundle: .module)) { dismiss() }
                         .accessibilityIdentifier("article-close")
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Send") { send() }
+                    Button(String(localized: "Send", bundle: .module)) { send() }
                         .disabled(!ArticleMarkdown.canSend(model.articleDraft) || sending)
                         .accessibilityIdentifier("article-send")
                 }
@@ -109,7 +109,7 @@ struct ArticleComposer: View {
                     .padding(.horizontal, HaloSpacing.m)
                     .accessibilityIdentifier("article-editor")
                 if model.articleDraft.isEmpty {
-                    Text("# Title\n\nWrite in Markdown: **bold**, _italic_, `code`, [links](https://), lists and > quotes.")
+                    Text("# Title\n\nWrite in Markdown: **bold**, _italic_, `code`, [links](https://), lists and > quotes.", bundle: .module)
                         .font(HaloTypography.code)
                         .foregroundStyle(HaloColor.textSecondary)
                         .padding(.horizontal, HaloSpacing.m + 5)
@@ -143,22 +143,22 @@ struct ArticleComposer: View {
                 .font(HaloTypography.codeMeta)
                 .foregroundStyle(tooLong ? HaloColor.danger : HaloColor.textSecondary)
                 .padding(.trailing, HaloSpacing.m)
-                .accessibilityLabel(tooLong ? "\(count) characters, too long" : "\(count) characters")
+                .accessibilityLabel(tooLong ? String(localized: "\(count) characters, too long", bundle: .module) : String(localized: "\(count) characters", bundle: .module))
         }
         .background(HaloColor.bgSecondary)
     }
 
     private static let buttons: [(format: ArticleMarkdown.Format, systemImage: String, label: String)] = [
-        (.heading, "textformat.size", "Heading"),
-        (.bold, "bold", "Bold"),
-        (.italic, "italic", "Italic"),
-        (.strikethrough, "strikethrough", "Strikethrough"),
-        (.link, "link", "Link"),
-        (.bulletList, "list.bullet", "Bulleted list"),
-        (.numberedList, "list.number", "Numbered list"),
-        (.quote, "text.quote", "Quote"),
-        (.code, "chevron.left.forwardslash.chevron.right", "Inline code"),
-        (.codeBlock, "curlybraces", "Code block"),
+        (.heading, "textformat.size", String(localized: "Heading", bundle: .module)),
+        (.bold, "bold", String(localized: "Bold", bundle: .module)),
+        (.italic, "italic", String(localized: "Italic", bundle: .module)),
+        (.strikethrough, "strikethrough", String(localized: "Strikethrough", bundle: .module)),
+        (.link, "link", String(localized: "Link", bundle: .module)),
+        (.bulletList, "list.bullet", String(localized: "Bulleted list", bundle: .module)),
+        (.numberedList, "list.number", String(localized: "Numbered list", bundle: .module)),
+        (.quote, "text.quote", String(localized: "Quote", bundle: .module)),
+        (.code, "chevron.left.forwardslash.chevron.right", String(localized: "Inline code", bundle: .module)),
+        (.codeBlock, "curlybraces", String(localized: "Code block", bundle: .module)),
     ]
 
     /// Runs a formatting-bar action on the editor's selection (the end of the text when there is none).
@@ -199,7 +199,7 @@ struct ArticlePreview: View {
             VStack(alignment: .leading, spacing: HaloSpacing.m) {
                 let blocks = ArticleMarkdown.blocks(markdown)
                 if blocks.isEmpty {
-                    Text("Nothing to preview yet.")
+                    Text("Nothing to preview yet.", bundle: .module)
                         .font(HaloTypography.body)
                         .foregroundStyle(HaloColor.textSecondary)
                 }

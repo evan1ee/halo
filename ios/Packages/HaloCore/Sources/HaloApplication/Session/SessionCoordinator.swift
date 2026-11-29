@@ -51,7 +51,7 @@ public actor SessionCoordinator {
     private let discoveryTimeout: Duration
     private let restoreTimeout: Duration
 
-    public init(port: any SessionPort, keychain: any KeychainPort, deviceDisplayName: String = "Halo (iPhone)", discoveryTimeout: Duration = .seconds(20), restoreTimeout: Duration = .seconds(30)) {
+    public init(port: any SessionPort, keychain: any KeychainPort, deviceDisplayName: String = "Halo (iPhone)", discoveryTimeout: Duration = .seconds(20), restoreTimeout: Duration = .seconds(30)) {  // l10n:exempt: device name stored on the server
         self.discoveryTimeout = discoveryTimeout
         self.restoreTimeout = restoreTimeout
         self.port = port

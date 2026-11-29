@@ -36,7 +36,6 @@ What the documents claimed and the code doesn't have. Evidence is a search or fi
 | GA-16 | Every timeline change rebuilds every row on the main actor (rows are cached since M19-2; the passes over all items and the main actor remain) | `TimelineViewModel+Mapping.apply` | M19-2 |
 | GA-17 | The room list is replaced as a whole on every change (ROOM_LIST §4 forbids it; the adapter sends only changes since M19-3) | `.diff(.reset(list))` | M19-3 |
 | GA-22 | No way to report a message or room (App Review 1.2) | no `reportContent` | M20-7 |
-| GA-24 | Localisation isn't ready: 12 catalog keys, about 376 literals in views (AC-UX-10 was ticked) | `Localizable.xcstrings` | M21-6 |
 | GA-26 | Release builds have no push gateway; the privacy manifests and labels don't mention KLIPY search | `Base`/Release config, `PrivacyInfo.xcprivacy` | M22-1, M22-3 |
 | GA-29 | A half-open connection hides new messages for 39 s (now 24 s: request timeout 15 s, M18-11) | `FaultTests.halfOpenSync` | M18-11 |
 | GA-31 | Messages of a type Halo doesn't know are missing from the timeline instead of showing their fallback text | `InteropTests.incoming` | M20-19 |
@@ -136,7 +135,7 @@ What the documents claimed and the code doesn't have. Evidence is a search or fi
 | [x] **M21-3 Motion and system settings** (*built 2026-11-28; notes: [archive](development/ROADMAP_NOTES.md#m21-3)*): all animation through `HaloMotion`; Reduce Motion, Reduce Transparency, Increase Contrast, Bold Text | R · M | Lint for raw `withAnimation`; AC-MOT-2; screenshots per setting |
 | [x] **M21-4 Visual regression tests** (*built 2026-11-29; notes: [archive](development/ROADMAP_NOTES.md#m21-4)*) for components and key screens (light, dark, contrast, AX5, RTL, iPad) | R · M | Run in `prepush.sh`; approach without a new dependency or justified (AGENTS §11) |
 | [ ] **M21-5 VoiceOver, Voice Control, full keyboard** on the golden path; audit every root screen | R · M · 📱 | AC-UX-8, AC-UX-9 |
-| [ ] **M21-6 Localisation**: a catalog per package, all strings, plurals; pseudo-language UI run; Beta 2 languages (Q-L10N) | R · L | AC-UX-10; lint: no new literal outside a catalog |
+| [x] **M21-6 Localisation** (*built 2026-11-29, removes GA-24; English only for Beta 1 (D111); notes: [archive](development/ROADMAP_NOTES.md#m21-6)*): a catalog per package, all strings, plurals; pseudo-language UI run; Beta 2 languages (Q-L10N) | R · L | AC-UX-10; lint: no new literal outside a catalog |
 | [ ] **M21-7 Copy**: one voice; one error map instead of the three private ones | R · S | DESIGN_SYSTEM §12 review; `HaloErrorCopy` the only source |
 | [ ] **M21-8 iPad and large screens**: split, inspector, drag and drop, keyboard; landscape media on iPhone | R · M · 📱 | HANDOFF §5 iPad checks passed |
 | [ ] **M21-9 First run without an account**: explain, and where to get one (Q-SIGNUP) | R · S | No dead end on the sign-in screen |
@@ -176,7 +175,7 @@ Halo is ready for external testers (Beta 2) when all rows hold except those mark
 | First five minutes | First message in ≤ 3 min, no dead ends | AC-UX-5 (3 people) | open |
 | States | Every screen × every state | AC-UX-6 | ✅ (M21-1) |
 | Accessibility | Zero audit issues on root screens; VoiceOver + AX5 golden path | AC-UX-8, AC-UX-9 | partly |
-| Language | AC-UX-10 | M21-6 | open (GA-24) |
+| Language | AC-UX-10 | M21-6 | ✅ English (M21-6); Beta 2 languages open (D111) |
 | Stability | Beta: crash-free sessions ≥ 99.5 %, no hang > 2 s. **1.0: ≥ 99.8 %, no hang > 1 s in the last 14 days** | TestFlight + MetricKit | not measured (no build in the field yet) |
 | Compliance | Manifests, labels, export, licences, legal, report/block | AC-UX-12, M22 | open |
 
@@ -258,7 +257,7 @@ Detailed history in `git log`, [CODEBASE_REVIEW.md](CODEBASE_REVIEW.md), [develo
 - **M11 Design system:** `HaloDesignSystem` tokens/components/haptics, WCAG AA contrast tests, `check-design-tokens.sh`.
 - **M12 Navigation (D85):** single `NavigationStack`, `ChatsRouter` + `@SceneStorage`, `.searchable` messages, unified routing.
 - **M13 Core-flow polish:** first-run priming/checklist, skeleton rows, swipe-to-reply, double-tap 👍, `HaloErrorCopy`; `ActionState` was added but isn't used (GA-13).
-- **M14–M15 AX, L10n & ship prep (partly: GA-24, GA-25, GA-26):** VoiceOver/AX5, `HaloUITests`, first `Localizable.xcstrings` keys, `PrivacyInfo.xcprivacy`, feedback/What's New, `docs/release/` drafts (D115).
+- **M14–M15 AX, L10n & ship prep (partly: GA-26; GA-24 and GA-25 closed in M21):** VoiceOver/AX5, `HaloUITests`, first `Localizable.xcstrings` keys, `PrivacyInfo.xcprivacy`, feedback/What's New, `docs/release/` drafts (D115).
 - **M16 System & iPad:** Share extension + direct send (D87/D92), Siri/Spotlight + Send-by-Siri (D88), unread widgets (D89/D93), Focus filter (D90), iPad 3-column layout + shortcuts + drag & drop (D91), composer panels + KLIPY + voice/location/poll/article (D97–D106).
 - **Architecture & Tech Debt (ADR-0022, Phases A–D, TD-12):** two-manifest consolidation (`HaloCore` + `HaloApple`), swift-format/SwiftLint, `PreferencesPort`, `bot_action` table, AES-256-GCM `halo.sqlite` field encryption (D108).
 - **After M16:** one unread count for icon, widgets and list, background refresh, offline reads, account data changed from the server's copy, clean contract runs (D118–D120, PR #88).

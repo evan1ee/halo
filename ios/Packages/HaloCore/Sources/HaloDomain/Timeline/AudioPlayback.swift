@@ -18,9 +18,9 @@ public enum AudioPlaybackRate: Double, CaseIterable, Sendable, Equatable {
     /// Spoken VoiceOver description.
     public var spokenLabel: String {
         switch self {
-        case .one: "1 times speed"
-        case .onePointFive: "1.5 times speed"
-        case .two: "2 times speed"
+        case .one: coreString("1 times speed")
+        case .onePointFive: coreString("1.5 times speed")
+        case .two: coreString("2 times speed")
         }
     }
 
@@ -171,15 +171,15 @@ public enum AudioPlaybackMath {
 
     /// Natural spoken duration for VoiceOver (`"0 seconds"`, `"1 minute, 5 seconds"`).
     public static func spokenTime(_ seconds: TimeInterval) -> String {
-        guard seconds.isFinite, seconds > 0 else { return "0 seconds" }
+        guard seconds.isFinite, seconds > 0 else { return coreString("0 seconds") }
         let whole = Int(seconds.rounded(.down))
         let hours = whole / 3600
         let minutes = (whole % 3600) / 60
         let secs = whole % 60
         var parts: [String] = []
-        if hours > 0 { parts.append(hours == 1 ? "1 hour" : "\(hours) hours") }
-        if minutes > 0 { parts.append(minutes == 1 ? "1 minute" : "\(minutes) minutes") }
-        if secs > 0 || parts.isEmpty { parts.append(secs == 1 ? "1 second" : "\(secs) seconds") }
+        if hours > 0 { parts.append(coreCount(hours, one: "1 hour", "\(hours) hours")) }
+        if minutes > 0 { parts.append(coreCount(minutes, one: "1 minute", "\(minutes) minutes")) }
+        if secs > 0 || parts.isEmpty { parts.append(coreCount(secs, one: "1 second", "\(secs) seconds")) }
         return parts.joined(separator: ", ")
     }
 }

@@ -82,7 +82,7 @@ public final class TimelineMediaModel {
         guard let file = target, media != nil, openingRow == nil else { return }
         openFileError = nil
         if let size = file.size, size > Self.openSizeLimit {
-            openFileError = "This file is too large to open here yet (\(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)))."
+            openFileError = String(localized: "This file is too large to open here yet (\(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file))).", bundle: .module)
             return
         }
         openingRow = row.id
@@ -109,8 +109,8 @@ public final class TimelineMediaModel {
             } catch {
                 guard !Task.isCancelled, self.openingRow == rowID else { return }
                 self.openFileError = (error as? HaloError) == .network(retryable: true)
-                    ? "Can't reach the server. The file wasn't opened."
-                    : "The file couldn't be opened."
+                    ? String(localized: "Can't reach the server. The file wasn't opened.", bundle: .module)
+                    : String(localized: "The file couldn't be opened.", bundle: .module)
             }
         }
         openFileTask = task
@@ -126,7 +126,7 @@ public final class TimelineMediaModel {
     public func downloadFileToTemp(_ file: TimelineRow.FileTile) async throws -> URL {
         guard let media else { throw HaloError.notFound }
         if let size = file.size, size > Self.openSizeLimit {
-            throw HaloError.invalidInput("File exceeds the size limit")
+            throw HaloError.invalidInput("File exceeds the size limit")  // l10n:exempt: error detail for logs
         }
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("halo-open-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -149,13 +149,13 @@ public final class TimelineMediaModel {
         guard let video = row.video, media != nil, openingVideoRow == nil else { return }
         openFileError = nil
         if let size = video.size, size > Self.openSizeLimit {
-            openFileError = "This video is too large to open here yet (\(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)))."
+            openFileError = String(localized: "This video is too large to open here yet (\(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file))).", bundle: .module)
             return
         }
         audioPlayer.stop()
         openingVideoRow = row.id
         let rowID = row.id
-        let title = row.isOwn ? "You" : (row.sender ?? "Video")
+        let title = row.isOwn ? String(localized: "You", bundle: .module) : (row.sender ?? String(localized: "Video", bundle: .module))
         let task = Task { [weak self] in
             guard let self else { return }
             defer {
@@ -178,8 +178,8 @@ public final class TimelineMediaModel {
             } catch {
                 guard !Task.isCancelled, self.openingVideoRow == rowID else { return }
                 self.openFileError = (error as? HaloError) == .network(retryable: true)
-                    ? "Can't reach the server. The video wasn't opened."
-                    : "The video couldn't be opened."
+                    ? String(localized: "Can't reach the server. The video wasn't opened.", bundle: .module)
+                    : String(localized: "The video couldn't be opened.", bundle: .module)
             }
         }
         openVideoTask = task
@@ -200,7 +200,7 @@ public final class TimelineMediaModel {
     public func downloadVideoToTemp(_ video: TimelineRow.Video) async throws -> URL {
         guard let media else { throw HaloError.notFound }
         if let size = video.size, size > Self.openSizeLimit {
-            throw HaloError.invalidInput("Video exceeds the size limit")
+            throw HaloError.invalidInput("Video exceeds the size limit")  // l10n:exempt: error detail for logs
         }
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("halo-video-\(UUID().uuidString)", isDirectory: true)
@@ -232,7 +232,7 @@ public final class TimelineMediaModel {
     public func downloadAudioToTemp(_ audio: TimelineRow.Audio) async throws -> URL {
         guard let media else { throw HaloError.notFound }
         if let size = audio.size, size > Self.openSizeLimit {
-            throw HaloError.invalidInput("Audio exceeds the size limit")
+            throw HaloError.invalidInput("Audio exceeds the size limit")  // l10n:exempt: error detail for logs
         }
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("halo-audio-\(UUID().uuidString)", isDirectory: true)

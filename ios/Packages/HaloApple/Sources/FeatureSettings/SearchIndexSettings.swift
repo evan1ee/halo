@@ -45,22 +45,22 @@ struct SearchIndexSettingsSection: View {
     var body: some View {
         Section {
             if let status {
-                LabeledContent("Progress", value: status.progress).accessibilityIdentifier("search-progress")
+                LabeledContent(String(localized: "Progress", bundle: .module), value: status.progress).accessibilityIdentifier("search-progress")
                 LabeledContent(status.size.name, value: status.size.formatted)
             }
-            Toggle("Pause reading older messages", isOn: $paused)
+            Toggle(String(localized: "Pause reading older messages", bundle: .module), isOn: $paused)
                 .accessibilityIdentifier("search-pause")
                 .onChange(of: paused) { _, value in actions.setPaused(value) }
-            Toggle("Use mobile data", isOn: $mobileData)
+            Toggle(String(localized: "Use mobile data", bundle: .module), isOn: $mobileData)
                 .accessibilityIdentifier("search-mobile-data")
                 .onChange(of: mobileData) { _, value in actions.setUsesMobileData(value) }
-            Button(rebuilding ? "Deleting…" : "Delete and rebuild search index", role: .destructive) { confirming = true }
+            Button(rebuilding ? String(localized: "Deleting…", bundle: .module) : String(localized: "Delete and rebuild search index", bundle: .module), role: .destructive) { confirming = true }
                 .disabled(rebuilding)
                 .accessibilityIdentifier("search-rebuild")
         } header: {
-            Text("Message search")
+            Text("Message search", bundle: .module)
         } footer: {
-            Text("Halo reads your chats back to their start so you can search them, encrypted ones included. The index stays on this device and is unreadable while it is locked.")
+            Text("Halo reads your chats back to their start so you can search them, encrypted ones included. The index stays on this device and is unreadable while it is locked.", bundle: .module)
         }
         .task {
             paused = actions.isPaused()
@@ -70,8 +70,8 @@ struct SearchIndexSettingsSection: View {
                 do { try await Task.sleep(for: .seconds(2)) } catch { return }
             }
         }
-        .confirmationDialog("Delete the search index?", isPresented: $confirming, titleVisibility: .visible) {
-            Button("Delete and rebuild", role: .destructive) {
+        .confirmationDialog(String(localized: "Delete the search index?", bundle: .module), isPresented: $confirming, titleVisibility: .visible) {
+            Button(String(localized: "Delete and rebuild", bundle: .module), role: .destructive) {
                 rebuilding = true
                 Task {
                     _ = await actions.rebuild()
@@ -80,7 +80,7 @@ struct SearchIndexSettingsSection: View {
                 }
             }
         } message: {
-            Text("Your messages stay. Halo reads them again, which can take a while.")
+            Text("Your messages stay. Halo reads them again, which can take a while.", bundle: .module)
         }
     }
 }

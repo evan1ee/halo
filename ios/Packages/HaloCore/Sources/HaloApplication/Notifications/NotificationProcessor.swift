@@ -78,7 +78,7 @@ public struct NotificationProcessor: Sendable {
             let committed = commit(record, membership: .joined, isEncrypted: true, mode: mode)
             guard case .recorded(let fallback) = committed else { return .suppressed(outcome: "duplicate") }
             return .deliver(
-                title: roomName ?? "Halo", body: "Encrypted message", threadID: room.rawValue,
+                title: roomName ?? coreString("Halo"), body: coreString("Encrypted message"), threadID: room.rawValue,
                 badge: fallback?.badge, outcome: "encrypted", attentionCounts: fallback?.attentionCounts)
 
         case .suppressed:

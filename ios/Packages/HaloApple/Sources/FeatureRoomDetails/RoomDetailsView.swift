@@ -57,7 +57,7 @@ public struct RoomDetailsView: View {
             case .loading:
                 LoadingState(.detail(rows: 5))
             case .failed(let text):
-                ErrorState(title: "Couldn't load the room", message: text) {
+                ErrorState(title: String(localized: "Couldn't load the room", bundle: .module), message: text) {
                     Task { await model.load() }
                 }
             case .loaded(let details, let members): list(details, members)
@@ -101,19 +101,19 @@ public struct RoomDetailsView: View {
                     } else {
                         AvatarLoader(name: details.name ?? "?", ref: details.avatar, size: 80) { await model.avatarData($0) }
                     }
-                    Text(details.name ?? "Unnamed room").font(.title3.bold()).multilineTextAlignment(.center)
+                    Text(details.name ?? String(localized: "Unnamed room", bundle: .module)).font(.title3.bold()).multilineTextAlignment(.center)
                     if let topic = details.topic, !topic.isEmpty {
                         Text(topic).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     }
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 4)
-                Label(details.isEncrypted ? "Encrypted" : "Not encrypted", systemImage: details.isEncrypted ? "lock.fill" : "lock.open")
+                Label(details.isEncrypted ? String(localized: "Encrypted", bundle: .module) : String(localized: "Not encrypted", bundle: .module), systemImage: details.isEncrypted ? "lock.fill" : "lock.open")
                 Label(model.memberCountText, systemImage: "person.2")
             }
             if let successor = details.successor {
-                Section("Upgraded room") {
-                    Text(successor.reason ?? "This room has been replaced by a newer version.")
+                Section(String(localized: "Upgraded room", bundle: .module)) {
+                    Text(successor.reason ?? String(localized: "This room has been replaced by a newer version.", bundle: .module))
                         .font(HaloTypography.meta)
                         .foregroundStyle(HaloColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -121,7 +121,7 @@ public struct RoomDetailsView: View {
                         Button {
                             onOpenSuccessor(successor.roomID)
                         } label: {
-                            Label("Go to new room", systemImage: "arrow.up.circle.fill")
+                            Label(String(localized: "Go to new room", bundle: .module), systemImage: "arrow.up.circle.fill")
                         }
                         .accessibilityIdentifier("roomDetailsOpenSuccessor")
                     }
@@ -130,9 +130,9 @@ public struct RoomDetailsView: View {
             if details.canEditDetails || details.canInvite {
                 Section {
                     if details.canEditDetails {
-                        let photoLabel = model.hasAvatar ? "Change photo" : "Choose photo"
+                        let photoLabel = model.hasAvatar ? String(localized: "Change photo", bundle: .module) : String(localized: "Choose photo", bundle: .module)
                         Button { draftName = details.name ?? ""; draftTopic = details.topic ?? ""; editing = true } label: {
-                            Label("Edit name and topic", systemImage: "pencil")
+                            Label(String(localized: "Edit name and topic", bundle: .module), systemImage: "pencil")
                         }
                         .accessibilityIdentifier("editRoom")
                         PhotosPicker(selection: $picked, matching: .images) {
@@ -141,60 +141,60 @@ public struct RoomDetailsView: View {
                         .accessibilityIdentifier("changeRoomPhoto")
                         if model.hasAvatar {
                             Button(role: .destructive) { Task { await model.removePhoto() } } label: {
-                                Label("Remove photo", systemImage: "trash")
+                                Label(String(localized: "Remove photo", bundle: .module), systemImage: "trash")
                             }
                             .accessibilityIdentifier("removeRoomPhoto")
                         }
                     }
                     if details.canInvite {
                         Button { inviteText = ""; inviting = true } label: {
-                            Label("Invite someone", systemImage: "person.badge.plus")
+                            Label(String(localized: "Invite someone", bundle: .module), systemImage: "person.badge.plus")
                         }
                         .accessibilityIdentifier("inviteToRoom")
                     }
                 }
             }
-            Section("Notifications") {
-                Picker("Notify me for", selection: Binding(get: { details.notificationMode }, set: { mode in Task { await model.setNotificationMode(mode) } })) {
-                    Text("All messages").tag(RoomNotificationChoice.allMessages)
-                    Text("Mentions and keywords").tag(RoomNotificationChoice.mentionsAndKeywords)
-                    Text("Mute").tag(RoomNotificationChoice.mute)
+            Section(String(localized: "Notifications", bundle: .module)) {
+                Picker(String(localized: "Notify me for", bundle: .module), selection: Binding(get: { details.notificationMode }, set: { mode in Task { await model.setNotificationMode(mode) } })) {
+                    Text("All messages", bundle: .module).tag(RoomNotificationChoice.allMessages)
+                    Text("Mentions and keywords", bundle: .module).tag(RoomNotificationChoice.mentionsAndKeywords)
+                    Text("Mute", bundle: .module).tag(RoomNotificationChoice.mute)
                 }
                 .accessibilityIdentifier("roomNotificationMode")
             }
-            Section("Media & Files") {
+            Section(String(localized: "Media & Files", bundle: .module)) {
                 if let onSearchInRoom {
                     Button(action: onSearchInRoom) {
-                        Label("Search in chat", systemImage: "magnifyingglass")
+                        Label(String(localized: "Search in chat", bundle: .module), systemImage: "magnifyingglass")
                     }
                     .accessibilityIdentifier("roomDetailsSearch")
                 }
                 NavigationLink {
                     RoomMediaGalleryView(model: model)
                 } label: {
-                    Label("Photos, videos & files", systemImage: "photo.on.rectangle.angled")
+                    Label(String(localized: "Photos, videos & files", bundle: .module), systemImage: "photo.on.rectangle.angled")
                 }
                 .accessibilityIdentifier("roomMediaGallery")
                 if model.canExportEncryptedRoom {
                     NavigationLink {
                         RoomEncryptedExportView(model: model)
                     } label: {
-                        Label("Export encrypted history", systemImage: "lock.doc")
+                        Label(String(localized: "Export encrypted history", bundle: .module), systemImage: "lock.doc")
                     }
                     .accessibilityIdentifier("roomEncryptedExport")
                 }
             }
-            Section("Members") {
+            Section(String(localized: "Members", bundle: .module)) {
                 ForEach(members) { member in
                     memberRow(member)
                 }
                 if model.hasMoreMembers {
-                    Button("Show more members") { Task { await model.loadMoreMembers() } }
+                    Button(String(localized: "Show more members", bundle: .module)) { Task { await model.loadMoreMembers() } }
                         .accessibilityIdentifier("roomMoreMembers")
                 }
             }
             if !model.bannedMembers.isEmpty {
-                Section("Banned") {
+                Section(String(localized: "Banned", bundle: .module)) {
                     ForEach(model.bannedMembers) { banned in
                         bannedRow(banned)
                     }
@@ -210,12 +210,12 @@ public struct RoomDetailsView: View {
                         Button { model.dismissActionError() } label: { Image(systemName: "xmark").font(HaloTypography.caption.weight(.semibold)) }
                             .buttonStyle(.plain)
                             .foregroundStyle(HaloColor.textSecondary)
-                            .accessibilityLabel("Dismiss")
+                            .accessibilityLabel(String(localized: "Dismiss", bundle: .module))
                     }
                 }
             }
             Section {
-                Button("Leave room", role: .destructive) { model.confirmsLeave = true }.accessibilityIdentifier("leaveRoom")
+                Button(String(localized: "Leave room", bundle: .module), role: .destructive) { model.confirmsLeave = true }.accessibilityIdentifier("leaveRoom")
             }
         }
         .sheet(item: $shownMember) { member in
@@ -226,7 +226,7 @@ public struct RoomDetailsView: View {
             isPresented: Binding(get: { pendingModeration != nil }, set: { if !$0 { pendingModeration = nil; moderationReason = "" } }),
             presenting: pendingModeration
         ) { pending in
-            TextField("Reason (optional)", text: $moderationReason)
+            TextField(String(localized: "Reason (optional)", bundle: .module), text: $moderationReason)
             Button(moderationConfirmLabel(pending), role: pending.action == .unban ? nil : .destructive) {
                 let reason = moderationReason
                 pendingModeration = nil
@@ -240,33 +240,33 @@ public struct RoomDetailsView: View {
                 }
             }
             .accessibilityIdentifier("confirmModeration")
-            Button("Cancel", role: .cancel) {
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {
                 pendingModeration = nil
                 moderationReason = ""
             }
         } message: { pending in
             Text(moderationAlertMessage(pending))
         }
-        .alert("Edit room", isPresented: $editing) {
-            TextField("Name", text: $draftName)
-            TextField("Topic", text: $draftTopic)
-            Button("Save") {
+        .alert(String(localized: "Edit room", bundle: .module), isPresented: $editing) {
+            TextField(String(localized: "Name", bundle: .module), text: $draftName)
+            TextField(String(localized: "Topic", bundle: .module), text: $draftTopic)
+            Button(String(localized: "Save", bundle: .module)) {
                 let saved = draftName.trimmingCharacters(in: .whitespacesAndNewlines)
                 Task { if await model.saveDetails(name: draftName, topic: draftTopic) { onRenamed(saved) } }
             }
-            Button("Cancel", role: .cancel) {}
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         }
-        .alert("Invite someone", isPresented: $inviting) {
-            TextField("@name:server", text: $inviteText)
-            Button("Invite") { Task { _ = await model.invite(inviteText) } }
-            Button("Cancel", role: .cancel) {}
+        .alert(String(localized: "Invite someone", bundle: .module), isPresented: $inviting) {
+            TextField(String(localized: "@name:server", bundle: .module), text: $inviteText)
+            Button(String(localized: "Invite", bundle: .module)) { Task { _ = await model.invite(inviteText) } }
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         }
-        .alert("Leave this room?", isPresented: $model.confirmsLeave) {
-            Button("Leave", role: .destructive) { Task { await model.leave() } }
-            Button("Leave and forget", role: .destructive) { Task { await model.leaveAndForget() } }
-            Button("Cancel", role: .cancel) {}
+        .alert(String(localized: "Leave this room?", bundle: .module), isPresented: $model.confirmsLeave) {
+            Button(String(localized: "Leave", bundle: .module), role: .destructive) { Task { await model.leave() } }
+            Button(String(localized: "Leave and forget", bundle: .module), role: .destructive) { Task { await model.leaveAndForget() } }
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         } message: {
-            Text(model.leavingStrandsRoom ? "You are the only administrator. Nobody will be able to manage the room after you leave." : "You will stop receiving its messages.")
+            Text(model.leavingStrandsRoom ? String(localized: "You are the only administrator. Nobody will be able to manage the room after you leave.", bundle: .module) : String(localized: "You will stop receiving its messages.", bundle: .module))
         }
     }
 
@@ -290,7 +290,7 @@ public struct RoomDetailsView: View {
 
             if isBusy {
                 ProgressView().controlSize(.small)
-                    .accessibilityLabel("Updating membership")
+                    .accessibilityLabel(String(localized: "Updating membership", bundle: .module))
             } else if !actions.isEmpty {
                 Menu {
                     if actions.canRemove {
@@ -298,7 +298,7 @@ public struct RoomDetailsView: View {
                             moderationReason = ""
                             pendingModeration = PendingModeration(member: member, action: .remove)
                         } label: {
-                            Label(member.isInvited ? "Cancel invitation" : "Remove from room", systemImage: "person.badge.minus")
+                            Label(member.isInvited ? String(localized: "Cancel invitation", bundle: .module) : String(localized: "Remove from room", bundle: .module), systemImage: "person.badge.minus")
                         }
                     }
                     if actions.canBan {
@@ -306,7 +306,7 @@ public struct RoomDetailsView: View {
                             moderationReason = ""
                             pendingModeration = PendingModeration(member: member, action: .ban)
                         } label: {
-                            Label("Ban from room", systemImage: "hand.raised.slash")
+                            Label(String(localized: "Ban from room", bundle: .module), systemImage: "hand.raised.slash")
                         }
                     }
                 } label: {
@@ -318,7 +318,7 @@ public struct RoomDetailsView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(model.moderatingUserID != nil)
-                .accessibilityLabel("Moderate \(member.title)")
+                .accessibilityLabel(String(localized: "Moderate \(member.title)", bundle: .module))
                 .accessibilityIdentifier("moderate-\(member.userID)")
             }
         }
@@ -328,7 +328,7 @@ public struct RoomDetailsView: View {
                     moderationReason = ""
                     pendingModeration = PendingModeration(member: member, action: .remove)
                 } label: {
-                    Label(member.isInvited ? "Cancel invitation" : "Remove from room", systemImage: "person.badge.minus")
+                    Label(member.isInvited ? String(localized: "Cancel invitation", bundle: .module) : String(localized: "Remove from room", bundle: .module), systemImage: "person.badge.minus")
                 }
             }
             if actions.canBan {
@@ -336,19 +336,19 @@ public struct RoomDetailsView: View {
                     moderationReason = ""
                     pendingModeration = PendingModeration(member: member, action: .ban)
                 } label: {
-                    Label("Ban from room", systemImage: "hand.raised.slash")
+                    Label(String(localized: "Ban from room", bundle: .module), systemImage: "hand.raised.slash")
                 }
             }
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if actions.canBan {
-                Button("Ban", role: .destructive) {
+                Button(String(localized: "Ban", bundle: .module), role: .destructive) {
                     moderationReason = ""
                     pendingModeration = PendingModeration(member: member, action: .ban)
                 }
             }
             if actions.canRemove {
-                Button(member.isInvited ? "Cancel" : "Remove", role: .destructive) {
+                Button(member.isInvited ? String(localized: "Cancel", bundle: .module) : String(localized: "Remove", bundle: .module), role: .destructive) {
                     moderationReason = ""
                     pendingModeration = PendingModeration(member: member, action: .remove)
                 }
@@ -383,19 +383,19 @@ public struct RoomDetailsView: View {
         guard let pending = pendingModeration else { return "" }
         switch pending.action {
         case .remove:
-            return pending.member.isInvited ? "Cancel invitation?" : "Remove \(pending.member.title)?"
+            return pending.member.isInvited ? String(localized: "Cancel invitation?", bundle: .module) : String(localized: "Remove \(pending.member.title)?", bundle: .module)
         case .ban:
-            return "Ban \(pending.member.title)?"
+            return String(localized: "Ban \(pending.member.title)?", bundle: .module)
         case .unban:
-            return "Unban \(pending.member.title)?"
+            return String(localized: "Unban \(pending.member.title)?", bundle: .module)
         }
     }
 
     private func moderationConfirmLabel(_ pending: PendingModeration) -> String {
         switch pending.action {
-        case .remove: pending.member.isInvited ? "Cancel invitation" : "Remove"
-        case .ban: "Ban"
-        case .unban: "Unban"
+        case .remove: pending.member.isInvited ? String(localized: "Cancel invitation", bundle: .module) : String(localized: "Remove", bundle: .module)
+        case .ban: String(localized: "Ban", bundle: .module)
+        case .unban: String(localized: "Unban", bundle: .module)
         }
     }
 
@@ -403,12 +403,12 @@ public struct RoomDetailsView: View {
         switch pending.action {
         case .remove:
             return pending.member.isInvited
-                ? "\(pending.member.title) will no longer be invited to this room."
-                : "\(pending.member.title) will be removed from the room and can rejoin only if invited or permitted."
+                ? String(localized: "\(pending.member.title) will no longer be invited to this room.", bundle: .module)
+                : String(localized: "\(pending.member.title) will be removed from the room and can rejoin only if invited or permitted.", bundle: .module)
         case .ban:
-            return "\(pending.member.title) will be removed and prevented from rejoining until unbanned."
+            return String(localized: "\(pending.member.title) will be removed and prevented from rejoining until unbanned.", bundle: .module)
         case .unban:
-            return "\(pending.member.title) will be allowed to rejoin this room if invited or permitted."
+            return String(localized: "\(pending.member.title) will be allowed to rejoin this room if invited or permitted.", bundle: .module)
         }
     }
 }
@@ -430,7 +430,7 @@ private struct MemberIdentityRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: HaloSpacing.xs) {
                         if member.isInvited {
-                            Text("Invited").font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary)
+                            Text("Invited", bundle: .module).font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary)
                         }
                         if let roleLabel {
                             roleBadge(roleLabel)
@@ -443,7 +443,7 @@ private struct MemberIdentityRow: View {
                     .font(HaloTypography.body)
                     .lineLimit(1)
                 if member.isInvited {
-                    Text("Invited").font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary)
+                    Text("Invited", bundle: .module).font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary)
                 }
                 Spacer(minLength: HaloSpacing.xs)
                 if let roleLabel {
@@ -511,14 +511,14 @@ private struct BannedMemberRow: View {
     private var trailingControl: some View {
         if isBusy {
             ProgressView().controlSize(.small)
-                .accessibilityLabel("Unbanning")
+                .accessibilityLabel(String(localized: "Unbanning", bundle: .module))
         } else if canUnban {
-            Button("Unban", action: onUnban)
+            Button(String(localized: "Unban", bundle: .module), action: onUnban)
                 .font(HaloTypography.meta.weight(.medium))
                 .foregroundStyle(HaloColor.accent)
                 .frame(minHeight: 44)
                 .disabled(isDisabled)
-                .accessibilityLabel("Unban \(member.title)")
+                .accessibilityLabel(String(localized: "Unban \(member.title)", bundle: .module))
                 .accessibilityIdentifier("unban-\(member.userID)")
         }
     }

@@ -65,7 +65,7 @@ public struct RoomListView<SearchResults: View>: View {
                 let showMediaGallery = onMediaGallery != nil
                     && model.effectiveFilter == .all
                     && showsRoomMatches
-                    && (trimmedQuery.isEmpty || "Media Gallery".localizedCaseInsensitiveContains(trimmedQuery))
+                    && (trimmedQuery.isEmpty || String(localized: "Media Gallery", bundle: .module).localizedCaseInsensitiveContains(trimmedQuery))
                 let hasRoomSection = trimmedQuery.isEmpty || !visibleRows.isEmpty || showMediaGallery
                 List {
                     if hasRoomSection {
@@ -80,7 +80,7 @@ public struct RoomListView<SearchResults: View>: View {
                                             .background(HaloColor.accent, in: Circle())
                                         VStack(alignment: .leading, spacing: HaloSpacing.xs) {
                                             HStack {
-                                                Text("Media Gallery")
+                                                Text("Media Gallery", bundle: .module)
                                                     .font(HaloTypography.bodyEmphasis)
                                                 Spacer()
                                                 Image(systemName: "chevron.right")
@@ -88,7 +88,7 @@ public struct RoomListView<SearchResults: View>: View {
                                                     .foregroundStyle(.tertiary)
                                             }
                                             // No line limit on either text: at large Dynamic Type they wrap instead of clipping.
-                                            Text("Photos, videos & files across rooms")
+                                            Text("Photos, videos & files across rooms", bundle: .module)
                                                 .font(HaloTypography.meta)
                                                 .foregroundStyle(HaloColor.textSecondary)
                                         }
@@ -108,19 +108,19 @@ public struct RoomListView<SearchResults: View>: View {
                                         AvatarView(name: row.name, ref: model.invitePreviews[row.id]?.avatar ?? row.avatar, size: 52, showsOuterFrame: false) { [model] in await model.avatarData($0) }
                                         VStack(alignment: .leading, spacing: 6) {
                                             Text(row.name).fontWeight(.bold).lineLimit(1)
-                                            Text(row.inviter.map { "Invitation from \($0)" } ?? "Invitation").font(.caption).foregroundStyle(.secondary)
+                                            Text(row.inviter.map { String(localized: "Invitation from \($0)", bundle: .module) } ?? String(localized: "Invitation", bundle: .module)).font(.caption).foregroundStyle(.secondary)
                                             if let preview = model.invitePreviews[row.id] {
                                                 if let topic = preview.topic, !topic.isEmpty { Text(topic).font(.caption) }
                                                 if let members = preview.memberCount {
-                                                    Text(members == 1 ? "1 member" : "\(members) members").font(.caption).foregroundStyle(.secondary)
+                                                    Text(String(localized: "\(members) members", bundle: .module)).font(.caption).foregroundStyle(.secondary)
                                                 }
                                             } else {
-                                                Button("Show details") { Task { await model.previewInvite(row.id) } }.font(.caption)
+                                                Button(String(localized: "Show details", bundle: .module)) { Task { await model.previewInvite(row.id) } }.font(.caption)
                                                     .accessibilityIdentifier("previewInvite-\(row.name)")
                                             }
                                             HStack {
-                                                Button("Accept") { Task { await model.acceptInvite(row.id) } }.buttonStyle(.borderedProminent)
-                                                Button("Decline", role: .destructive) { Task { await model.declineInvite(row.id) } }.buttonStyle(.bordered)
+                                                Button(String(localized: "Accept", bundle: .module)) { Task { await model.acceptInvite(row.id) } }.buttonStyle(.borderedProminent)
+                                                Button(String(localized: "Decline", bundle: .module), role: .destructive) { Task { await model.declineInvite(row.id) } }.buttonStyle(.bordered)
                                             }
                                         }
                                         .alignmentGuide(.listRowSeparatorLeading) { dimensions in
@@ -134,7 +134,7 @@ public struct RoomListView<SearchResults: View>: View {
                                 }
                             }
                             if model.canShowMore && trimmedQuery.isEmpty {
-                                Button("Show more rooms") {
+                                Button(String(localized: "Show more rooms", bundle: .module)) {
                                     Task { await model.showMore() }
                                 }
                                 .frame(maxWidth: .infinity, alignment: .center)
@@ -143,7 +143,7 @@ public struct RoomListView<SearchResults: View>: View {
                             }
                         } header: {
                             if !trimmedQuery.isEmpty {
-                                Text("Chats")
+                                Text("Chats", bundle: .module)
                             }
                         }
                         .listSectionSeparator(.hidden, edges: .top)
@@ -180,7 +180,7 @@ public struct RoomListView<SearchResults: View>: View {
                     }
                 }
             case .failed(let message):
-                ErrorState(title: "Couldn't load rooms", message: message) {
+                ErrorState(title: String(localized: "Couldn't load rooms", bundle: .module), message: message) {
                     Task { await model.retry() }
                 }
             }
@@ -192,12 +192,12 @@ public struct RoomListView<SearchResults: View>: View {
     /// What an empty list says: no rooms at all, or nothing matching the chosen filter.
     static func emptyTitle(_ filter: RoomListFilter) -> String {
         switch filter {
-        case .all: "No rooms yet"
-        case .unread: "All caught up"
-        case .people: "No direct chats"
-        case .rooms: "No group rooms"
-        case .favourites: "No favourites"
-        case .invites: "No invitations"
+        case .all: String(localized: "No rooms yet", bundle: .module)
+        case .unread: String(localized: "All caught up", bundle: .module)
+        case .people: String(localized: "No direct chats", bundle: .module)
+        case .rooms: String(localized: "No group rooms", bundle: .module)
+        case .favourites: String(localized: "No favourites", bundle: .module)
+        case .invites: String(localized: "No invitations", bundle: .module)
         }
     }
 
@@ -205,9 +205,9 @@ public struct RoomListView<SearchResults: View>: View {
         if model.isFocusFiltering, let chats = model.focusChats {
             HStack(spacing: 8) {
                 Image(systemName: "moon.fill").font(.footnote).foregroundStyle(.secondary).accessibilityHidden(true)
-                Text("Focus: showing \(chats.title.lowercased()) only").font(.footnote).foregroundStyle(.secondary)
+                Text("Focus: showing \(chats.title.lowercased()) only", bundle: .module).font(.footnote).foregroundStyle(.secondary)
                 Spacer()
-                Button("Show all chats") { model.suspendFocusFilter() }
+                Button(String(localized: "Show all chats", bundle: .module)) { model.suspendFocusFilter() }
                     .font(.footnote)
                     .frame(minHeight: 44)  // the footnote text alone is a ~16 pt tap target; HIG asks for 44
                     .contentShape(.rect)
@@ -263,7 +263,7 @@ public struct RoomListView<SearchResults: View>: View {
         .foregroundStyle(HaloColor.textPrimary)
 
         content
-            .accessibilityAction(named: row.hasUnread ? "Mark read" : "Mark unread") {
+            .accessibilityAction(named: row.hasUnread ? String(localized: "Mark read", bundle: .module) : String(localized: "Mark unread", bundle: .module)) {
                 Task {
                     if row.hasUnread {
                         await model.markRead(row.id)
@@ -272,42 +272,42 @@ public struct RoomListView<SearchResults: View>: View {
                     }
                 }
             }
-            .accessibilityAction(named: row.isMuted ? "Unmute" : "Mute") {
+            .accessibilityAction(named: row.isMuted ? String(localized: "Unmute", bundle: .module) : String(localized: "Mute", bundle: .module)) {
                 Task { await model.toggleMute(row) }
             }
-            .accessibilityAction(named: row.isFavourite ? "Unfavourite" : "Favourite") {
+            .accessibilityAction(named: row.isFavourite ? String(localized: "Unfavourite", bundle: .module) : String(localized: "Favourite", bundle: .module)) {
                 Task { await model.toggleFavourite(row) }
             }
             .swipeActions(edge: .leading) {
                 Button { Task { await model.markRead(row.id) } } label: {
-                    Label("Read", systemImage: "envelope.open")
+                    Label(String(localized: "Read", bundle: .module), systemImage: "envelope.open")
                 }
                 .tint(HaloColor.accent)
                 Button { Task { await model.toggleFavourite(row) } } label: {
-                    Label(row.isFavourite ? "Unfavourite" : "Favourite", systemImage: row.isFavourite ? "star.slash" : "star.fill")
+                    Label(row.isFavourite ? String(localized: "Unfavourite", bundle: .module) : String(localized: "Favourite", bundle: .module), systemImage: row.isFavourite ? "star.slash" : "star.fill")
                 }
                 .tint(HaloColor.warning)
             }
             .swipeActions(edge: .trailing) {
                 Button { Task { await model.markUnread(row.id) } } label: {
-                    Label("Unread", systemImage: "envelope.badge")
+                    Label(String(localized: "Unread", bundle: .module), systemImage: "envelope.badge")
                 }
                 .tint(HaloColor.attention)
                 Button { Task { await model.toggleMute(row) } } label: {
-                    Label(row.isMuted ? "Unmute" : "Mute", systemImage: row.isMuted ? "bell" : "bell.slash")
+                    Label(row.isMuted ? String(localized: "Unmute", bundle: .module) : String(localized: "Mute", bundle: .module), systemImage: row.isMuted ? "bell" : "bell.slash")
                 }
                 .tint(HaloColor.textSecondary)
             }
             .contextMenu {
                 if let onRoomInfo {
-                    Button("Room info", systemImage: "info.circle") { onRoomInfo(row.id) }
+                    Button(String(localized: "Room info", bundle: .module), systemImage: "info.circle") { onRoomInfo(row.id) }
                 }
-                Button("Mark as read", systemImage: "envelope.open") { Task { await model.markRead(row.id) } }
-                Button("Mark as unread", systemImage: "envelope.badge") { Task { await model.markUnread(row.id) } }
-                Button(row.isFavourite ? "Unfavourite" : "Favourite", systemImage: row.isFavourite ? "star.slash" : "star") {
+                Button(String(localized: "Mark as read", bundle: .module), systemImage: "envelope.open") { Task { await model.markRead(row.id) } }
+                Button(String(localized: "Mark as unread", bundle: .module), systemImage: "envelope.badge") { Task { await model.markUnread(row.id) } }
+                Button(row.isFavourite ? String(localized: "Unfavourite", bundle: .module) : String(localized: "Favourite", bundle: .module), systemImage: row.isFavourite ? "star.slash" : "star") {
                     Task { await model.toggleFavourite(row) }
                 }
-                Button(row.isMuted ? "Unmute" : "Mute", systemImage: row.isMuted ? "bell" : "bell.slash") {
+                Button(row.isMuted ? String(localized: "Unmute", bundle: .module) : String(localized: "Mute", bundle: .module), systemImage: row.isMuted ? "bell" : "bell.slash") {
                     Task { await model.toggleMute(row) }
                 }
             }
@@ -320,12 +320,12 @@ public struct RoomListFilterMenu: View {
     @Bindable private var model: RoomListViewModel
 
     private static let options: [(filter: RoomListFilter, title: String, symbol: String)] = [
-        (.all, "All", "tray.full"),
-        (.unread, "Unread", "envelope.badge"),
-        (.people, "People", "person.2"),
-        (.rooms, "Rooms", "bubble.left.and.bubble.right"),
-        (.favourites, "Favourites", "star"),
-        (.invites, "Invites", "envelope.open"),
+        (.all, String(localized: "All", bundle: .module), "tray.full"),
+        (.unread, String(localized: "Unread", bundle: .module), "envelope.badge"),
+        (.people, String(localized: "People", bundle: .module), "person.2"),
+        (.rooms, String(localized: "Rooms", bundle: .module), "bubble.left.and.bubble.right"),
+        (.favourites, String(localized: "Favourites", bundle: .module), "star"),
+        (.invites, String(localized: "Invites", bundle: .module), "envelope.open"),
     ]
 
     public init(model: RoomListViewModel) { self.model = model }
@@ -347,7 +347,7 @@ public struct RoomListFilterMenu: View {
         } label: {
             Image(systemName: model.filter == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
         }
-        .accessibilityLabel("Filter rooms")
+        .accessibilityLabel(String(localized: "Filter rooms", bundle: .module))
         .accessibilityIdentifier("room-filter-menu")
     }
 }

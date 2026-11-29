@@ -101,6 +101,78 @@ final class HaloUITests: XCTestCase {
         try audit(app)
     }
 
+    /// AC-UX-10: with the double-length pseudo-language every string Halo looks up appears twice ("Done Done"), so a label
+    /// that stays single was written in English past the catalogs, and the audit reports text the longer strings clip. Walks
+    /// the screens reachable without writing anything: sign-in when signed out, else the chat list and Settings. The pictures
+    /// are attached to the result for a look by eye.
+    @MainActor
+    func testPseudoLanguageShowsNoHardcodedOrClippedText() throws {
+        let english = try catalogEnglish()
+        let app = XCUIApplication()
+        app.terminate()
+        app.launchArguments = ["-NSDoubleLocalizedStrings", "YES"]
+        app.launch()
+        // The same sheets as `dismissFirstRunSheets`, found without relying on their whole (doubled) English labels.
+        for _ in 0..<3 {
+            let whatsNew = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Continue")).firstMatch
+            let isWhatsNew = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "What's New")).firstMatch
+            let skip = app.buttons["skip-notifications"]
+            if isWhatsNew.waitForExistence(timeout: 1.5), whatsNew.exists { whatsNew.tap(); continue }
+            if skip.exists { skip.tap(); continue }
+            break
+        }
+        func check(_ name: String) throws {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "pseudo-\(name)"
+            shot.lifetime = .keepAlways
+            add(shot)
+            // Product and server-side names that are the same words on purpose.
+            let allowed: Set<String> = ["Halo", "Saved Messages"]
+            let shown = app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
+                + app.switches.allElementsBoundByIndex
+            let single = Set(shown.filter(\.exists).map(\.label)).intersection(english).subtracting(allowed)
+            XCTAssertTrue(single.isEmpty, "\(name): shown in English, past the catalogs: \(single.sorted())")
+            var clipped: [String] = []
+            try app.performAccessibilityAudit(for: .textClipped) { issue in
+                // "May be clipped at larger Dynamic Type sizes" is a forecast about text size, which the English audits and
+                // the AX5 snapshots cover; it comes and goes with the scroll position. No element: rows under the search
+                // field (D96).
+                guard let element = issue.element, !issue.detailedDescription.contains("larger Dynamic Type") else { return true }
+                clipped.append("'\(element.label)' \(element.frame) \(issue.detailedDescription)")
+                return true
+            }
+            XCTAssertTrue(clipped.isEmpty, "\(name): clipped with doubled text:\n" + clipped.joined(separator: "\n"))
+        }
+        if chatsRoot(app).waitForExistence(timeout: 10) {
+            try check("chats")
+            chatsRoot(app).tap()
+            XCTAssertTrue(app.switches.firstMatch.waitForExistence(timeout: 5), "Settings didn't open")
+            for page in 1...5 {
+                try check("settings-\(page)")
+                app.swipeUp()
+            }
+        } else {
+            XCTAssertTrue(app.staticTexts["Halo"].waitForExistence(timeout: 5), "Expected either Sign in or Chats root screen")
+            try check("sign-in")
+        }
+    }
+
+    /// Every English value of every String Catalog (read from the source tree, which a simulator can see).
+    private func catalogEnglish() throws -> Set<String> {
+        let ios = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        guard let files = FileManager.default.enumerator(at: ios, includingPropertiesForKeys: nil) else {
+            throw XCTSkip("The source tree isn't visible from this device.")
+        }
+        var values: Set<String> = []
+        for case let url as URL in files where url.lastPathComponent == "Localizable.xcstrings" {
+            let catalog = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+            let strings = try XCTUnwrap(catalog["strings"] as? [String: Any])
+            values.formUnion(strings.keys.filter { !$0.contains("%") && $0.count >= 3 })
+        }
+        if values.isEmpty { throw XCTSkip("The source tree isn't visible from this device.") }
+        return values
+    }
+
     /// Optional golden-path test against a running `infra/dev` homeserver.
     /// Set `HALO_UI_TEST_HOMESERVER`, `HALO_UI_TEST_USER`, and `HALO_UI_TEST_PASSWORD` to run.
     @MainActor

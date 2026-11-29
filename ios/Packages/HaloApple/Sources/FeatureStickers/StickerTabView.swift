@@ -20,9 +20,9 @@ public struct StickerTabView: View {
     public var body: some View {
         VStack(spacing: 0) {
             if klipy != nil {
-                Picker("Sticker source", selection: $source) {
-                    Text("My stickers").tag(Source.packs.rawValue)
-                    Text("KLIPY").tag(Source.klipy.rawValue)
+                Picker(String(localized: "Sticker source", bundle: .module), selection: $source) {
+                    Text("My stickers", bundle: .module).tag(Source.packs.rawValue)
+                    Text("KLIPY", bundle: .module).tag(Source.klipy.rawValue)
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal, HaloSpacing.m)

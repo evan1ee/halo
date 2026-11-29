@@ -42,7 +42,7 @@ public final class StickerPackSettingsModel {
         if await actions.remove(id) {
             await load()
         } else {
-            error = "The pack couldn't be removed. Check your connection and try again."
+            error = String(localized: "The pack couldn't be removed. Check your connection and try again.", bundle: .module)
         }
     }
 }
@@ -60,14 +60,14 @@ public struct StickerPackSettingsView: View {
             } else if model.rows.isEmpty, model.error == nil {
                 EmptyState(
                     icon: "face.smiling",
-                    title: "No packs added",
-                    message: "Sticker packs you enable appear here."
+                    title: String(localized: "No packs added", bundle: .module),
+                    message: String(localized: "Sticker packs you enable appear here.", bundle: .module)
                 )
             } else {
                 List {
                     if let error = model.error {
                         Section {
-                            ErrorState(layout: .inline, title: "Couldn't remove pack", message: error)
+                            ErrorState(layout: .inline, title: String(localized: "Couldn't remove pack", bundle: .module), message: error)
                                 .listRowInsets(EdgeInsets())
                                 .listRowBackground(Color.clear)
                         }
@@ -79,16 +79,16 @@ public struct StickerPackSettingsView: View {
                                 Text(row.detail).font(.caption).foregroundStyle(.secondary)
                             }
                             .swipeActions {
-                                Button("Remove", role: .destructive) { Task { await model.remove(row.id) } }
+                                Button(String(localized: "Remove", bundle: .module), role: .destructive) { Task { await model.remove(row.id) } }
                             }
                         }
                     } footer: {
-                        Text("Removing a pack only takes it out of your list. The room that holds it and its stickers are not touched.")
+                        Text("Removing a pack only takes it out of your list. The room that holds it and its stickers are not touched.", bundle: .module)
                     }
                 }
             }
         }
-        .navigationTitle("Sticker packs")
+        .navigationTitle(String(localized: "Sticker packs", bundle: .module))
         .task { await model.load() }
     }
 }

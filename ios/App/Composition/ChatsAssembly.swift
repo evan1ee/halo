@@ -90,7 +90,7 @@ extension AppRoot {
                 .map { summary in
                     ForwardTarget(
                         id: summary.id,
-                        name: summary.name ?? "Unnamed room",
+                        name: summary.name ?? String(localized: "Unnamed room"),
                         isDirect: summary.isDirect,
                         isEncrypted: summary.isEncrypted,
                         avatar: summary.avatar

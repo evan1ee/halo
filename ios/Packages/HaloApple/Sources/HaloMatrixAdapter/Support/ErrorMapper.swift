@@ -88,7 +88,7 @@ enum ErrorMapper {
     /// stays an internal error that may pass. The text is never copied into the error.
     static func buildFailure(_ message: String) -> HaloError {
         let text = message.lowercased()
-        let damage = ["store cipher", "aead", "not a database", "malformed", "corrupt", "disk i/o error", "disk image"]
+        let damage = ["store cipher", "aead", "not a database", "malformed", "corrupt", "disk i/o error", "disk image"]  // l10n:exempt: SDK error text match
         return damage.contains(where: text.contains) ? .storage(.corrupted) : .internal(code: "SDK_BUILD")
     }
 

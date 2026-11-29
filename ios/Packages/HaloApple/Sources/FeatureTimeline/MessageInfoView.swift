@@ -32,11 +32,11 @@ struct MessageInfoView: View {
                 .padding(HaloSpacing.m)
             }
             .background(HaloColor.bgPrimary)
-            .navigationTitle("Message info")
+            .navigationTitle(String(localized: "Message info", bundle: .module))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button(String(localized: "Done", bundle: .module)) { dismiss() }
                 }
             }
         }
@@ -59,26 +59,26 @@ struct MessageInfoContent: View {
     @State private var copiedEventID = false
 
     private var summaryText: String {
-        if row.isSticker { return row.text.isEmpty ? "Sticker" : "Sticker: \(row.text)" }
-        if let poll = row.poll { return "Poll: \(poll.question)" }
+        if row.isSticker { return row.text.isEmpty ? String(localized: "Sticker", bundle: .module) : String(localized: "Sticker: \(row.text)", bundle: .module) }
+        if let poll = row.poll { return String(localized: "Poll: \(poll.question)", bundle: .module) }
         if let video = row.video { return video.caption ?? video.filename }
-        if let audio = row.audio { return audio.isVoice ? "Voice message" : audio.name }
+        if let audio = row.audio { return audio.isVoice ? String(localized: "Voice message", bundle: .module) : audio.name }
         if let file = row.file { return file.name }
         if let location = row.location { return location.title }
-        if row.image != nil, !row.showsText { return "Photo" }
+        if row.image != nil, !row.showsText { return String(localized: "Photo", bundle: .module) }
         return row.text
     }
 
     private var deliverySummary: String {
         if let delivery = row.delivery {
             switch delivery {
-            case .sending: return "Sending…"
-            case .failed: return row.status ?? "Not sent"
-            case .sent: return "Sent"
-            case .read: return row.seenBy == 1 ? "Read by 1 person" : "Read by \(row.seenBy) people"
+            case .sending: return String(localized: "Sending…", bundle: .module)
+            case .failed: return row.status ?? String(localized: "Not sent", bundle: .module)
+            case .sent: return String(localized: "Sent", bundle: .module)
+            case .read: return String(localized: "Read by \(row.seenBy) people", bundle: .module)
             }
         }
-        return "Received"
+        return String(localized: "Received", bundle: .module)
     }
 
     private var deliveryColor: Color {
@@ -96,9 +96,9 @@ struct MessageInfoContent: View {
             card {
                 VStack(alignment: .leading, spacing: HaloSpacing.s) {
                     HStack(alignment: .center, spacing: HaloSpacing.s) {
-                        SenderAvatar(name: row.sender ?? (row.isOwn ? "You" : "?"), ref: row.avatar, model: model, size: 36)
+                        SenderAvatar(name: row.sender ?? (row.isOwn ? String(localized: "You", bundle: .module) : "?"), ref: row.avatar, model: model, size: 36)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(row.sender ?? (row.isOwn ? "You" : "Unknown"))
+                            Text(row.sender ?? (row.isOwn ? String(localized: "You", bundle: .module) : String(localized: "Unknown", bundle: .module)))
                                 .font(HaloTypography.headline)
                                 .foregroundStyle(HaloColor.textPrimary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -124,21 +124,21 @@ struct MessageInfoContent: View {
                 }
             }
 
-            sectionHeader("Details")
+            sectionHeader(String(localized: "Details", bundle: .module))
             card {
                 VStack(alignment: .leading, spacing: HaloSpacing.s) {
                     if let timestamp = row.timestamp {
-                        infoRow(title: "Sent", value: formatTimestamp(timestamp))
+                        infoRow(title: String(localized: "Sent", bundle: .module), value: formatTimestamp(timestamp))
                     } else if let time = row.time {
-                        infoRow(title: "Sent", value: time)
+                        infoRow(title: String(localized: "Sent", bundle: .module), value: time)
                     }
                     Divider()
-                    infoRow(title: "Status", value: deliverySummary, valueColor: deliveryColor)
+                    infoRow(title: String(localized: "Status", bundle: .module), value: deliverySummary, valueColor: deliveryColor)
                     if let isRoomEncrypted {
                         Divider()
                         infoRow(
-                            title: "Encryption",
-                            value: isRoomEncrypted ? "End-to-end encrypted" : "Not encrypted",
+                            title: String(localized: "Encryption", bundle: .module),
+                            value: isRoomEncrypted ? String(localized: "End-to-end encrypted", bundle: .module) : String(localized: "Not encrypted", bundle: .module),
                             valueColor: isRoomEncrypted ? HaloColor.textPrimary : HaloColor.warning
                         )
                     }
@@ -146,26 +146,26 @@ struct MessageInfoContent: View {
                         Divider()
                         if let onViewEditHistory {
                             Button(action: onViewEditHistory) {
-                                infoRow(title: "Edited", value: "View edit history", valueColor: HaloColor.accent)
+                                infoRow(title: String(localized: "Edited", bundle: .module), value: String(localized: "View edit history", bundle: .module), valueColor: HaloColor.accent)
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("message-info-edit-history")
                         } else {
-                            infoRow(title: "Edited", value: "Yes")
+                            infoRow(title: String(localized: "Edited", bundle: .module), value: String(localized: "Yes", bundle: .module))
                         }
                     }
                     if isPinned {
                         Divider()
-                        infoRow(title: "Pinned", value: "Pinned in room")
+                        infoRow(title: String(localized: "Pinned", bundle: .module), value: String(localized: "Pinned in room", bundle: .module))
                     }
                     if let eventType = row.eventType {
                         Divider()
-                        infoRow(title: "Type", value: eventType, monospaced: true)
+                        infoRow(title: String(localized: "Type", bundle: .module), value: eventType, monospaced: true)
                     }
                     if let eventID = row.eventID?.rawValue {
                         Divider()
                         VStack(alignment: .leading, spacing: HaloSpacing.xs) {
-                            Text("Event ID")
+                            Text("Event ID", bundle: .module)
                                 .font(HaloTypography.meta)
                                 .foregroundStyle(HaloColor.textSecondary)
                             Text(eventID)
@@ -178,7 +178,7 @@ struct MessageInfoContent: View {
                                 UIPasteboard.general.string = eventID
                                 copiedEventID = true
                             } label: {
-                                Label(copiedEventID ? "Copied" : "Copy event ID", systemImage: copiedEventID ? "checkmark" : "doc.on.doc")
+                                Label(copiedEventID ? String(localized: "Copied", bundle: .module) : String(localized: "Copy event ID", bundle: .module), systemImage: copiedEventID ? "checkmark" : "doc.on.doc")
                                     .font(HaloTypography.meta)
                                     .foregroundStyle(HaloColor.accent)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -191,10 +191,10 @@ struct MessageInfoContent: View {
                 }
             }
 
-            sectionHeader(row.allReaders.isEmpty ? "Read by" : "Read by (\(row.allReaders.count))")
+            sectionHeader(row.allReaders.isEmpty ? String(localized: "Read by", bundle: .module) : String(localized: "Read by (\(row.allReaders.count))", bundle: .module))
             card {
                 if row.allReaders.isEmpty {
-                    Text("No read receipts yet")
+                    Text("No read receipts yet", bundle: .module)
                         .font(HaloTypography.body)
                         .foregroundStyle(HaloColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -214,7 +214,7 @@ struct MessageInfoContent: View {
             }
 
             if !row.reactions.isEmpty {
-                sectionHeader("Reactions")
+                sectionHeader(String(localized: "Reactions", bundle: .module))
                 card {
                     ReactionFlowLayout(alignment: .leading, spacing: HaloSpacing.xs) {
                         ForEach(row.reactions) { chip in
@@ -237,7 +237,7 @@ struct MessageInfoContent: View {
                         HStack(spacing: HaloSpacing.s) {
                             Image(systemName: "chevron.left.forwardslash.chevron.right")
                                 .foregroundStyle(HaloColor.accent)
-                            Text("View source")
+                            Text("View source", bundle: .module)
                                 .font(HaloTypography.body)
                                 .foregroundStyle(HaloColor.accent)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -272,7 +272,7 @@ struct MessageInfoContent: View {
     }
 
     @ViewBuilder
-    private func infoRow(title: LocalizedStringKey, value: String, valueColor: Color = HaloColor.textSecondary, monospaced: Bool = false) -> some View {
+    private func infoRow(title: String, value: String, valueColor: Color = HaloColor.textSecondary, monospaced: Bool = false) -> some View {
         if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
                 Text(title)
@@ -323,7 +323,7 @@ struct MessageInfoReaderRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let formattedReadAt {
-                    Text("Read \(formattedReadAt)")
+                    Text("Read \(formattedReadAt)", bundle: .module)
                         .font(HaloTypography.caption)
                         .foregroundStyle(HaloColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)

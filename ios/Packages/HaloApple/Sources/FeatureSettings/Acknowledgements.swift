@@ -34,7 +34,7 @@ public enum Acknowledgements {
             name: "GRDB.swift", version: "7.12.0", license: "MIT",
             repository: "https://github.com/groue/GRDB.swift"),
         Acknowledgement(
-            name: "matrix-rust-components-swift", version: "26.11.17", license: "Apache-2.0",
+            name: "matrix-rust-components-swift", version: "26.11.17", license: "Apache-2.0",  // l10n:exempt: licence identifier
             repository: "https://github.com/element-hq/matrix-rust-components-swift"),
     ]
 

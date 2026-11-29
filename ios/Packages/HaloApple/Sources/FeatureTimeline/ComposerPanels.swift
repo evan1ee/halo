@@ -77,8 +77,8 @@ struct ExpressionPanel: View {
                         items: tabs.map { tab in
                             switch tab {
                             case .gifs: .init(tab: tab, title: "GIFs", identifier: "panel-tab-gifs")
-                            case .stickers: .init(tab: tab, title: "Stickers", identifier: "panel-tab-stickers")
-                            case .emoji: .init(tab: tab, title: "Emoji", identifier: "panel-tab-emoji")
+                            case .stickers: .init(tab: tab, title: String(localized: "Stickers", bundle: .module), identifier: "panel-tab-stickers")
+                            case .emoji: .init(tab: tab, title: String(localized: "Emoji", bundle: .module), identifier: "panel-tab-emoji")
                             }
                         },
                         selection: tab
@@ -87,7 +87,7 @@ struct ExpressionPanel: View {
                 .frame(maxWidth: .infinity)
                 .overlay(alignment: .trailing) {
                     if tab.wrappedValue == .emoji {
-                        ComposerCircleButton(systemImage: "delete.left", label: "Delete") { model.deleteBackward() }
+                        ComposerCircleButton(systemImage: "delete.left", label: String(localized: "Delete", bundle: .module)) { model.deleteBackward() }
                             .padding(.trailing, HaloSpacing.m)
                             .accessibilityIdentifier("emoji-delete")
                     }
@@ -124,7 +124,7 @@ struct EmojiPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PanelSearchField(text: $search, placeholder: "Search emoji", identifier: "emoji-search")
+            PanelSearchField(text: $search, placeholder: String(localized: "Search emoji", bundle: .module), identifier: "emoji-search")
                 .padding(.horizontal, HaloSpacing.m)
                 .padding(.top, HaloSpacing.s)
             ScrollViewReader { proxy in
@@ -136,15 +136,15 @@ struct EmojiPanel: View {
                     LazyVStack(alignment: .leading, spacing: HaloSpacing.s) {
                         if search.trimmingCharacters(in: .whitespaces).isEmpty {
                             if !model.recentEmoji.isEmpty {
-                                section("Recently used", model.recentEmoji).id("recent")
+                                section(String(localized: "Recently used", bundle: .module), model.recentEmoji).id("recent")
                             }
                             ForEach(EmojiKeyboard.Section.allCases) { section in
-                                self.section(section.rawValue, EmojiKeyboard.emoji(in: section)).id(section.id)
+                                self.section(section.title, EmojiKeyboard.emoji(in: section)).id(section.id)
                             }
                         } else {
                             let hits = EmojiKeyboard.search(search)
                             if hits.isEmpty {
-                                Text("No emoji found").font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
+                                Text("No emoji found", bundle: .module).font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
                                     .frame(maxWidth: .infinity).padding(.top, HaloSpacing.l)
                             } else {
                                 grid(hits)
@@ -163,10 +163,10 @@ struct EmojiPanel: View {
     private func categoryStrip(_ proxy: ScrollViewProxy) -> some View {
         HStack(spacing: 0) {
             if !model.recentEmoji.isEmpty {
-                categoryButton("clock", label: "Recently used") { proxy.scrollTo("recent", anchor: .top) }
+                categoryButton("clock", label: String(localized: "Recently used", bundle: .module)) { proxy.scrollTo("recent", anchor: .top) }
             }
             ForEach(EmojiKeyboard.Section.allCases) { section in
-                categoryButton(Self.symbol(section), label: section.rawValue) { proxy.scrollTo(section.id, anchor: .top) }
+                categoryButton(Self.symbol(section), label: section.title) { proxy.scrollTo(section.id, anchor: .top) }
             }
         }
         .padding(.horizontal, HaloSpacing.s)
@@ -241,11 +241,11 @@ struct AttachmentPanel: View {
 
             PanelTabPill(
                 items: [
-                    .init(tab: .gallery, title: "Gallery", systemImage: "photo.on.rectangle", identifier: "attach-tab-gallery"),
-                    .init(tab: .file, title: "File", systemImage: "doc", identifier: "attach-tab-file"),
-                    .init(tab: .location, title: "Location", systemImage: "mappin.and.ellipse", identifier: "attach-tab-location"),
-                    .init(tab: .poll, title: "Poll", systemImage: "chart.bar.xaxis", identifier: "attach-tab-poll"),
-                    .init(tab: .article, title: "Article", systemImage: "doc.richtext", identifier: "attach-tab-article"),
+                    .init(tab: .gallery, title: String(localized: "Gallery", bundle: .module), systemImage: "photo.on.rectangle", identifier: "attach-tab-gallery"),
+                    .init(tab: .file, title: String(localized: "File", bundle: .module), systemImage: "doc", identifier: "attach-tab-file"),
+                    .init(tab: .location, title: String(localized: "Location", bundle: .module), systemImage: "mappin.and.ellipse", identifier: "attach-tab-location"),
+                    .init(tab: .poll, title: String(localized: "Poll", bundle: .module), systemImage: "chart.bar.xaxis", identifier: "attach-tab-poll"),
+                    .init(tab: .article, title: String(localized: "Article", bundle: .module), systemImage: "doc.richtext", identifier: "attach-tab-article"),
                 ],
                 selection: $tab,
                 stacked: true
@@ -312,7 +312,7 @@ private struct GalleryTab: View {
                         preferredItemEncoding: .current,
                         photoLibrary: .shared()
                     ) {
-                        Text("Photos & Videos")
+                        Text("Photos & Videos", bundle: .module)
                     }
                     .photosPickerStyle(.inline)
                     .photosPickerDisabledCapabilities([.stagingArea, .selectionActions])
@@ -320,7 +320,7 @@ private struct GalleryTab: View {
                     .accessibilityIdentifier("photo-button")
                 }
             } else {
-                ContentUnavailableView("Media can't be sent here", systemImage: "photo.badge.exclamationmark")
+                ContentUnavailableView(String(localized: "Media can't be sent here", bundle: .module), systemImage: "photo.badge.exclamationmark")
             }
         }
         .fullScreenCover(isPresented: Binding(
@@ -431,15 +431,15 @@ private struct FileTab: View {
                 .imageScale(.large)
                 .foregroundStyle(HaloColor.accent)
                 .accessibilityHidden(true)
-            Text("Send a file as it is")
+            Text("Send a file as it is", bundle: .module)
                 .font(HaloTypography.headline)
                 .foregroundStyle(HaloColor.textPrimary)
-            Text("Documents, audio, video or anything else up to 50 MB.")
+            Text("Documents, audio, video or anything else up to 50 MB.", bundle: .module)
                 .font(HaloTypography.meta)
                 .foregroundStyle(HaloColor.textSecondary)
                 .multilineTextAlignment(.center)
             Button { choosingFile = true } label: {
-                Label("Choose from Files", systemImage: "folder").frame(maxWidth: 260)
+                Label(String(localized: "Choose from Files", bundle: .module), systemImage: "folder").frame(maxWidth: 260)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
@@ -447,7 +447,7 @@ private struct FileTab: View {
             .accessibilityIdentifier("file-button")
             if model.canSendImages, UIPasteboard.general.hasImages {
                 Button { pasteImage() } label: {
-                    Label("Paste image", systemImage: "doc.on.clipboard").frame(maxWidth: 260)
+                    Label(String(localized: "Paste image", bundle: .module), systemImage: "doc.on.clipboard").frame(maxWidth: 260)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
@@ -495,16 +495,16 @@ private struct LocationTab: View {
                 if let current {
                     Button { send(OutgoingLocation(latitude: current.coordinate.latitude, longitude: current.coordinate.longitude,
                                                    accuracy: current.horizontalAccuracy, isOwnLocation: true)) } label: {
-                        Label("Send my current location", systemImage: "location.fill").frame(maxWidth: .infinity)
+                        Label(String(localized: "Send my current location", bundle: .module), systemImage: "location.fill").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("send-current-location")
                 } else if access == .denied || access == .restricted {
-                    Text("Location access is off for Halo. You can still send the pinned place.")
+                    Text("Location access is off for Halo. You can still send the pinned place.", bundle: .module)
                         .font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
                 }
                 Button { if let center { send(OutgoingLocation(latitude: center.latitude, longitude: center.longitude, isOwnLocation: false)) } } label: {
-                    Label("Send the pinned place", systemImage: "mappin").frame(maxWidth: .infinity)
+                    Label(String(localized: "Send the pinned place", bundle: .module), systemImage: "mappin").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
                 .disabled(center == nil)
@@ -555,15 +555,15 @@ private struct PollTab: View {
                 .imageScale(.large)
                 .foregroundStyle(HaloColor.accent)
                 .accessibilityHidden(true)
-            Text("Ask the room")
+            Text("Ask the room", bundle: .module)
                 .font(HaloTypography.headline)
                 .foregroundStyle(HaloColor.textPrimary)
-            Text("A question with up to 20 answers. Votes show as they come in, or only when you end the poll.")
+            Text("A question with up to 20 answers. Votes show as they come in, or only when you end the poll.", bundle: .module)
                 .font(HaloTypography.meta)
                 .foregroundStyle(HaloColor.textSecondary)
                 .multilineTextAlignment(.center)
             Button { composing = true } label: {
-                Label("Create a poll", systemImage: "plus").frame(maxWidth: 260)
+                Label(String(localized: "Create a poll", bundle: .module), systemImage: "plus").frame(maxWidth: 260)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
@@ -597,14 +597,14 @@ struct PollComposer: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Question") {
-                    TextField("Ask a question", text: $question, axis: .vertical)
+                Section(String(localized: "Question", bundle: .module)) {
+                    TextField(String(localized: "Ask a question", bundle: .module), text: $question, axis: .vertical)
                         .lineLimit(1...4)
                         .accessibilityIdentifier("poll-question")
                 }
                 Section {
                     ForEach(answers.indices, id: \.self) { index in
-                        TextField("Answer \(index + 1)", text: $answers[index])
+                        TextField(String(localized: "Answer \(index + 1)", bundle: .module), text: $answers[index])
                             .focused($focusedAnswer, equals: index)
                             .submitLabel(index == answers.count - 1 ? .done : .next)
                             .onSubmit { focusedAnswer = index + 1 < answers.count ? index + 1 : nil }
@@ -615,31 +615,31 @@ struct PollComposer: View {
                         answers.remove(atOffsets: offsets)
                     }
                     if answers.count < OutgoingPoll.maximumAnswers {
-                        Button("Add an answer", systemImage: "plus.circle.fill") {
+                        Button(String(localized: "Add an answer", bundle: .module), systemImage: "plus.circle.fill") {
                             answers.append("")
                             focusedAnswer = answers.count - 1
                         }
                         .accessibilityIdentifier("poll-add-answer")
                     }
                 } header: {
-                    Text("Answers")
+                    Text("Answers", bundle: .module)
                 } footer: {
-                    Text("At least two. Swipe to remove one.")
+                    Text("At least two. Swipe to remove one.", bundle: .module)
                 }
                 if let error = model.sendError, !sending {
                     Section { Text(error).foregroundStyle(HaloColor.danger) }
                 }
                 Section {
-                    Toggle("Multiple answers", isOn: $multiple)
-                    Toggle("Hide results until the poll ends", isOn: $hidden)
+                    Toggle(String(localized: "Multiple answers", bundle: .module), isOn: $multiple)
+                    Toggle(String(localized: "Hide results until the poll ends", bundle: .module), isOn: $hidden)
                 }
             }
-            .navigationTitle("New poll")
+            .navigationTitle(String(localized: "New poll", bundle: .module))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(String(localized: "Cancel", bundle: .module)) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Send") {
+                    Button(String(localized: "Send", bundle: .module)) {
                         sending = true
                         Task {
                             if await model.createPoll(poll) {

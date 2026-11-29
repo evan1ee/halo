@@ -46,20 +46,20 @@ public struct RoomRow<AvatarContent: View>: View {
         indicator: UnreadIndicator.Style
     ) -> String {
         var parts: [String] = [name]
-        if isFavourite { parts.append("Favourite") }
-        if isMuted { parts.append("Muted") }
+        if isFavourite { parts.append(String(localized: "Favourite", bundle: .module)) }
+        if isMuted { parts.append(String(localized: "Muted", bundle: .module)) }
         switch indicator {
         case .none:
             break
         case .dot, .approximate:
-            parts.append("unread messages")
+            parts.append(String(localized: "unread messages", bundle: .module))
         case .count(let n):
-            parts.append(n == 1 ? "1 unread message" : "\(n) unread messages")
+            parts.append(String(localized: "\(n) unread messages", bundle: .module))
         case .mentions(let n):
-            parts.append(n == 1 ? "1 mention" : "\(n) mentions")
+            parts.append(String(localized: "\(n) mentions", bundle: .module))
         }
         if let preview, !preview.isEmpty {
-            parts.append("last message \(preview)")
+            parts.append(String(localized: "last message \(preview)", bundle: .module))
         }
         if let timestamp, !timestamp.isEmpty {
             parts.append(timestamp)
@@ -138,7 +138,7 @@ public struct RoomRow<AvatarContent: View>: View {
                 Image(systemName: "star.fill")
                     .foregroundStyle(HaloColor.warning)
                     .imageScale(.small)
-                    .accessibilityLabel("Favourite")
+                    .accessibilityLabel(String(localized: "Favourite", bundle: .module))
             }
             Text(name)
                 .font(hasUnread ? HaloTypography.body.weight(.bold) : HaloTypography.bodyEmphasis)
@@ -148,7 +148,7 @@ public struct RoomRow<AvatarContent: View>: View {
                 Image(systemName: "bell.slash")
                     .foregroundStyle(HaloColor.textSecondary)
                     .imageScale(.small)
-                    .accessibilityLabel("Muted")
+                    .accessibilityLabel(String(localized: "Muted", bundle: .module))
             }
         }
     }

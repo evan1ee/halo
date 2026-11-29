@@ -106,3 +106,8 @@ built 2026-11-28, closes UX-20 and removes GA-25: expanded `HaloMotion` with `an
 **Visual regression tests**
 
 built 2026-11-29: `HaloVisualRegressionTests` renders 8 component and screen scenarios in 6 modes and compares text fingerprints with committed baselines, no new dependency and no binary file; found and fixed the notification priming icons overlapping their titles at AX5; limits in TEST_STRATEGY §7b
+
+## M21-6
+**Localisation**
+
+built 2026-11-29, removes GA-24, closes TD-20: a String Catalog in every module that shows text (16 package modules), the app, widget and Share extensions, App Shortcuts and the permission texts (about 1,500 strings, English plural forms). HaloCore looks strings up with `coreString` / `coreCount` (D129). `scripts/check_localisation.py` (15 unit tests) runs in `prepush.sh` and `boundaries.yml`; `scripts/sync-strings.py` rebuilds the catalogs. Places that branched on English text use typed state (recovery-key buttons, placeholder-row icons, media, emoji and theme titles, Matrix-link errors). Found on the way: iOS ignores a catalog whose only written values are plural forms ("1 unread messages"), and the theme names were made from code names. `testPseudoLanguageShowsNoHardcodedOrClippedText` walks sign-in, or the chat list and Settings, with doubled strings

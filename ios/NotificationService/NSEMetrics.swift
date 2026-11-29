@@ -24,7 +24,7 @@ struct NSEMetrics {
             "totalMs": Self.milliseconds(ContinuousClock.now - start),
             "footprintMB": Self.footprintMB(),
         ]
-        for (name, ms) in steps { object["\(name)Ms"] = ms }
+        for (name, ms) in steps { object["\(name)Ms"] = ms }  // l10n:exempt: metric key
         guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]),
               let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return }
         let file = container.appendingPathComponent("nse-metrics.jsonl")

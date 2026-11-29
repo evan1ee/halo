@@ -121,15 +121,15 @@ public final class AuthViewModel {
 enum AuthMessages {
     static func text(_ error: HaloError) -> String {
         switch error {
-        case .unauthorized: "Wrong username or password, or the session expired."
-        case .network: "Can't reach the server. Check the connection and try again."
-        case .notFound: "No Matrix homeserver found at that address."
-        case .invalidInput: "Check the entered address."
-        case .unsupported("NO_SLIDING_SYNC"): "This server doesn't support the sync Halo needs."
-        case .unsupported: "This server doesn't offer a sign-in method Halo supports."
-        case .storage(.unavailable): "Secure storage isn't available yet. Unlock the device and try again."
-        case .storage(.corrupted): "Halo's saved data on this phone can't be opened."
-        default: "Something went wrong (\(error.code))."
+        case .unauthorized: String(localized: "Wrong username or password, or the session expired.", bundle: .module)
+        case .network: String(localized: "Can't reach the server. Check the connection and try again.", bundle: .module)
+        case .notFound: String(localized: "No Matrix homeserver found at that address.", bundle: .module)
+        case .invalidInput: String(localized: "Check the entered address.", bundle: .module)
+        case .unsupported("NO_SLIDING_SYNC"): String(localized: "This server doesn't support the sync Halo needs.", bundle: .module)
+        case .unsupported: String(localized: "This server doesn't offer a sign-in method Halo supports.", bundle: .module)
+        case .storage(.unavailable): String(localized: "Secure storage isn't available yet. Unlock the device and try again.", bundle: .module)
+        case .storage(.corrupted): String(localized: "Halo's saved data on this phone can't be opened.", bundle: .module)
+        default: String(localized: "Something went wrong (\(error.code)).", bundle: .module)
         }
     }
 }

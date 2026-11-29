@@ -64,7 +64,7 @@ public final class MatrixChatCreationPort: ChatCreationPort {
                 throw HaloError.network(retryable: true)
             }
             let created = try await client.createRoom(request: CreateRoomParameters(
-                name: "Saved Messages", isEncrypted: true, visibility: .private, preset: .privateChat, invite: []))
+                name: "Saved Messages", isEncrypted: true, visibility: .private, preset: .privateChat, invite: []))  // l10n:exempt: room name stored on the server
             try await accountData.update(Self.savedRoomAccountDataType) { current in
                 var content = current ?? [:]
                 content["room_id"] = created

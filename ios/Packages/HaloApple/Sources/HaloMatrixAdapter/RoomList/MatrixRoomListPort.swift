@@ -611,7 +611,7 @@ public final class MatrixRoomListPort: RoomListPort {
         // The SDK skips messages it can't decrypt when it picks the latest event, so an encrypted room often ends on a
         // membership change: say it as a sentence (no "Name:" prefix) rather than leave the line empty.
         case .remote(_, _, let isOwn, _, .roomMembership(_, let name, let change, _)):
-            return membershipLine(who: isOwn ? "You" : (name ?? "Someone"), change).map { LatestMessagePreview(text: $0, senderName: nil, isOwn: false) }
+            return membershipLine(who: isOwn ? String(localized: "You", bundle: .module) : (name ?? String(localized: "Someone", bundle: .module)), change).map { LatestMessagePreview(text: $0, senderName: nil, isOwn: false) }
         case .remote(_, let sender, let isOwn, let profile, let content):
             return previewText(content).map {
                 LatestMessagePreview(
@@ -643,11 +643,11 @@ public final class MatrixRoomListPort: RoomListPort {
     /// "Ann joined", "You left"; `nil` for changes not worth a preview line.
     static func membershipLine(who: String, _ change: MatrixRustSDK.MembershipChange?) -> String? {
         switch change {
-        case .joined, .invitationAccepted: "\(who) joined"
-        case .left: "\(who) left"
-        case .invited: "\(who) was invited"
-        case .kicked, .kickedAndBanned: "\(who) was removed"
-        case .banned: "\(who) was banned"
+        case .joined, .invitationAccepted: String(localized: "\(who) joined", bundle: .module)
+        case .left: String(localized: "\(who) left", bundle: .module)
+        case .invited: String(localized: "\(who) was invited", bundle: .module)
+        case .kicked, .kickedAndBanned: String(localized: "\(who) was removed", bundle: .module)
+        case .banned: String(localized: "\(who) was banned", bundle: .module)
         default: nil
         }
     }
@@ -673,19 +673,19 @@ public final class MatrixRoomListPort: RoomListPort {
             case .notice(let notice): return single(notice.body)
             case .emote(let emote): return "* " + single(emote.body)
             // A caption or a file's name says more than the kind alone ("Photo: at the beach", "File: report.pdf").
-            case .image(let image): return labelled("Photo", image.caption)
-            case .video(let video): return labelled("Video", video.caption)
-            case .audio(let audio): return labelled("Audio", audio.caption)
-            case .file(let file): return labelled("File", file.filename)
-            case .gallery: return "Photos"
-            case .location: return "Location"
+            case .image(let image): return labelled(String(localized: "Photo", bundle: .module), image.caption)
+            case .video(let video): return labelled(String(localized: "Video", bundle: .module), video.caption)
+            case .audio(let audio): return labelled(String(localized: "Audio", bundle: .module), audio.caption)
+            case .file(let file): return labelled(String(localized: "File", bundle: .module), file.filename)
+            case .gallery: return String(localized: "Photos", bundle: .module)
+            case .location: return String(localized: "Location", bundle: .module)
             case .other(_, let body): return single(body)
             }
-        case .sticker(let body, _, _): return labelled("Sticker", body)
-        case .poll(let question, _, _, _, _, _, _): return "Poll: " + single(question)
-        case .redacted: return "Message deleted"
-        case .unableToDecrypt: return "Encrypted message"
-        case .liveLocation: return "Live location"
+        case .sticker(let body, _, _): return labelled(String(localized: "Sticker", bundle: .module), body)
+        case .poll(let question, _, _, _, _, _, _): return String(localized: "Poll: ", bundle: .module) + single(question)
+        case .redacted: return String(localized: "Message deleted", bundle: .module)
+        case .unableToDecrypt: return String(localized: "Encrypted message", bundle: .module)
+        case .liveLocation: return String(localized: "Live location", bundle: .module)
         case .other: return nil
         }
     }

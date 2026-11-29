@@ -17,9 +17,9 @@ public struct WhatsNewView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: HaloSpacing.l) {
                     VStack(alignment: .leading, spacing: HaloSpacing.xs) {
-                        Text("What's New in Halo")
+                        Text("What's New in Halo", bundle: .module)
                             .font(.largeTitle.bold())
-                        Text("Version \(version)")
+                        Text("Version \(version)", bundle: .module)
                             .font(HaloTypography.meta)
                             .foregroundStyle(HaloColor.textSecondary)
                     }
@@ -27,23 +27,23 @@ public struct WhatsNewView: View {
 
                     featureRow(
                         symbol: "bell.badge",
-                        title: "Honest unread badges",
-                        detail: "Your badge and unread counts reflect what you've actually read across devices, with built-in diagnostics."
+                        title: String(localized: "Honest unread badges", bundle: .module),
+                        detail: String(localized: "Your badge and unread counts reflect what you've actually read across devices, with built-in diagnostics.", bundle: .module)
                     )
                     featureRow(
                         symbol: "bubble.left.and.bubble.right",
-                        title: "Native iOS navigation & gestures",
-                        detail: "Search chats and messages in one place, swipe to reply or mark read, and double-tap to react."
+                        title: String(localized: "Native iOS navigation & gestures", bundle: .module),
+                        detail: String(localized: "Search chats and messages in one place, swipe to reply or mark read, and double-tap to react.", bundle: .module)
                     )
                     featureRow(
                         symbol: "checklist",
-                        title: "Stickers & bot cards",
-                        detail: "Browse custom sticker packs and act on structured bot checklists right in the timeline."
+                        title: String(localized: "Stickers & bot cards", bundle: .module),
+                        detail: String(localized: "Browse custom sticker packs and act on structured bot checklists right in the timeline.", bundle: .module)
                     )
                     featureRow(
                         symbol: "ladybug",
-                        title: "Beta feedback",
-                        detail: "On TestFlight, take a screenshot to send feedback directly, or use Settings → Send feedback to share an optional diagnostics archive."
+                        title: String(localized: "Beta feedback", bundle: .module),
+                        detail: String(localized: "On TestFlight, take a screenshot to send feedback directly, or use Settings → Send feedback to share an optional diagnostics archive.", bundle: .module)
                     )
                 }
                 .padding(.horizontal, HaloSpacing.xl)
@@ -51,7 +51,7 @@ public struct WhatsNewView: View {
             }
             .safeAreaInset(edge: .bottom) {
                 Button(action: onContinue) {
-                    Text("Continue")
+                    Text("Continue", bundle: .module)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
@@ -92,23 +92,23 @@ struct FeedbackSheetView: View {
     @State private var zipError = false
 
     private var feedbackSummary: String {
-        "Halo \(version) (\(build)) feedback:\n\n"
+        "Halo \(version) (\(build)) feedback:\n\n"  // l10n:exempt: feedback mail template for the developer
     }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    Text("Share feedback or a bug report. Diagnostics are never attached automatically — tap below only if you want to include a redacted diagnostics archive.")
+                    Text("Share feedback or a bug report. Diagnostics are never attached automatically — tap below only if you want to include a redacted diagnostics archive.", bundle: .module)
                         .font(HaloTypography.meta)
                         .foregroundStyle(HaloColor.textSecondary)
                 }
-                Section("Optional diagnostics") {
+                Section(String(localized: "Optional diagnostics", bundle: .module)) {
                     if let url = diagnosticsURL {
-                        ShareLink(item: url, subject: Text("Halo \(version) (\(build)) feedback")) {
-                            Label("Share feedback with diagnostics (.zip)", systemImage: "square.and.arrow.up")
+                        ShareLink(item: url, subject: Text("Halo \(version) (\(build)) feedback", bundle: .module)) {
+                            Label(String(localized: "Share feedback with diagnostics (.zip)", bundle: .module), systemImage: "square.and.arrow.up")
                         }
-                        Button("Remove diagnostics attachment", role: .destructive) {
+                        Button(String(localized: "Remove diagnostics attachment", bundle: .module), role: .destructive) {
                             diagnosticsURL = nil
                         }
                     } else if let exportDiagnosticsZip {
@@ -126,30 +126,30 @@ struct FeedbackSheetView: View {
                             }
                         } label: {
                             HStack {
-                                Label("Prepare diagnostics (.zip)", systemImage: "doc.zipper")
+                                Label(String(localized: "Prepare diagnostics (.zip)", bundle: .module), systemImage: "doc.zipper")
                                 Spacer()
                                 if preparingZip { ProgressView() }
                             }
                         }
                         .disabled(preparingZip)
                         if zipError {
-                            Text("Couldn't prepare diagnostics archive. You can still share feedback without it.")
+                            Text("Couldn't prepare diagnostics archive. You can still share feedback without it.", bundle: .module)
                                 .font(HaloTypography.caption)
                                 .foregroundStyle(HaloColor.danger)
                         }
                     }
                 }
                 Section {
-                    ShareLink(item: feedbackSummary, subject: Text("Halo \(version) (\(build)) feedback")) {
-                        Label("Share feedback text", systemImage: "square.and.arrow.up")
+                    ShareLink(item: feedbackSummary, subject: Text("Halo \(version) (\(build)) feedback", bundle: .module)) {
+                        Label(String(localized: "Share feedback text", bundle: .module), systemImage: "square.and.arrow.up")
                     }
                 }
             }
-            .navigationTitle("Send feedback")
+            .navigationTitle(String(localized: "Send feedback", bundle: .module))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
+                    Button(String(localized: "Done", bundle: .module)) { dismiss() }
                 }
             }
         }

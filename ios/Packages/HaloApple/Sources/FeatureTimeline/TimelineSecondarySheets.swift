@@ -38,7 +38,7 @@ struct NativeEmojiPicker: View {
             HStack(spacing: 8) {
                 HStack(spacing: 6) {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField("Search emoji", text: $search)
+                    TextField(String(localized: "Search emoji", bundle: .module), text: $search)
                         .textFieldStyle(.plain)
                         .autocorrectionDisabled()
                         .accessibilityIdentifier("emoji-search")
@@ -67,7 +67,7 @@ struct NativeEmojiPicker: View {
                 LazyVStack(alignment: .leading, spacing: 14) {
                     if search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         if !recents.isEmpty {
-                            sectionHeader("Recent")
+                            sectionHeader(String(localized: "Recent", bundle: .module))
                             LazyVGrid(columns: columns, spacing: 12) {
                                 ForEach(recents, id: \.self) { emoji in
                                     emojiButton(emoji)
@@ -77,7 +77,7 @@ struct NativeEmojiPicker: View {
                         ForEach(NativeEmoji.Category.allCases) { category in
                             let items = NativeEmoji.catalog.filter { $0.category == category }
                             if !items.isEmpty {
-                                sectionHeader(category.rawValue)
+                                sectionHeader(category.title)
                                 LazyVGrid(columns: columns, spacing: 12) {
                                     ForEach(items) { entry in
                                         emojiButton(entry.emoji)
@@ -89,10 +89,10 @@ struct NativeEmojiPicker: View {
                         let hits = NativeEmoji.search(search)
                         if hits.isEmpty {
                             if let direct = NativeEmoji.firstEmoji(in: search) {
-                                sectionHeader("Use emoji")
+                                sectionHeader(String(localized: "Use emoji", bundle: .module))
                                 emojiButton(direct)
                             } else {
-                                Text("No matching emoji. Tap 😀+ to use the iOS emoji keyboard.")
+                                Text("No matching emoji. Tap 😀+ to use the iOS emoji keyboard.", bundle: .module)
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
                                     .padding(.vertical, 12)
@@ -196,27 +196,27 @@ struct EditHistoryView: View {
                 case .failed(let text):
                     ErrorState(
                         icon: "clock.badge.exclamationmark",
-                        title: "Edit history unavailable",
+                        title: String(localized: "Edit history unavailable", bundle: .module),
                         message: text
                     )
                 case .loaded(let versions) where versions.isEmpty:
                     EmptyState(
                         icon: "clock",
-                        title: "No edits yet",
-                        message: "Previous versions of this message will appear here."
+                        title: String(localized: "No edits yet", bundle: .module),
+                        message: String(localized: "Previous versions of this message will appear here.", bundle: .module)
                     )
                 case .loaded(let versions):
                     List(versions) { version in
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(version.text.isEmpty ? "(no text)" : version.text)
-                            Text([version.isCurrent ? "Current" : nil, version.time].compactMap { $0 }.joined(separator: " · "))
+                            Text(version.text.isEmpty ? String(localized: "(no text)", bundle: .module) : version.text)
+                            Text([version.isCurrent ? String(localized: "Current", bundle: .module) : nil, version.time].compactMap { $0 }.joined(separator: " · "))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }
                 }
             }
-            .navigationTitle("Edit history")
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .navigationTitle(String(localized: "Edit history", bundle: .module))
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(String(localized: "Done", bundle: .module)) { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
     }
@@ -230,11 +230,11 @@ struct MessageSourceView: View {
     var body: some View {
         NavigationStack {
             List {
-                if let sender = source.sender { LabeledContent("Sender", value: sender) }
-                if let eventID = source.eventID { LabeledContent("Event", value: eventID) }
-                Section("Body") { Text(source.body).textSelection(.enabled) }
+                if let sender = source.sender { LabeledContent(String(localized: "Sender", bundle: .module), value: sender) }
+                if let eventID = source.eventID { LabeledContent(String(localized: "Event", bundle: .module), value: eventID) }
+                Section(String(localized: "Body", bundle: .module)) { Text(source.body).textSelection(.enabled) }
                 if let formatted = source.formattedBody {
-                    Section("Formatted body (HTML)") { Text(formatted).font(.system(.footnote, design: .monospaced)).textSelection(.enabled) }
+                    Section(String(localized: "Formatted body (HTML)", bundle: .module)) { Text(formatted).font(.system(.footnote, design: .monospaced)).textSelection(.enabled) }
                 }
                 #if canImport(UIKit)
                 Section {
@@ -242,16 +242,16 @@ struct MessageSourceView: View {
                         UIPasteboard.general.string = source.formattedText
                         copied = true
                     } label: {
-                        Label(copied ? "Copied" : "Copy source", systemImage: copied ? "checkmark" : "doc.on.doc")
+                        Label(copied ? String(localized: "Copied", bundle: .module) : String(localized: "Copy source", bundle: .module), systemImage: copied ? "checkmark" : "doc.on.doc")
                     }
                     .accessibilityIdentifier("copyMessageSource")
                 }
                 #endif
             }
-            .navigationTitle("Message source")
+            .navigationTitle(String(localized: "Message source", bundle: .module))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { ShareLink(item: source.formattedText) }
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(String(localized: "Done", bundle: .module)) { dismiss() } }
             }
             .task(id: copied) {
                 guard copied else { return }

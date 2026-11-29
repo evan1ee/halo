@@ -44,12 +44,12 @@ enum NotificationMapper {
     }
 
     static func result(_ item: NotificationItem, mode: NotificationMode = .allMessages) -> NotificationFetchResult {
-        let sender = item.senderInfo.displayName ?? "Someone"
+        let sender = item.senderInfo.displayName ?? String(localized: "Someone", bundle: .module)
         switch item.event {
         case .invite(let inviter):
             return .display(NotificationDisplay(
                 title: item.roomInfo.displayName,
-                body: "\(item.senderInfo.displayName ?? inviter) invited you",
+                body: String(localized: "\(item.senderInfo.displayName ?? inviter) invited you", bundle: .module),
                 timestamp: rawEventTimestamp(item.rawEvent),
                 mode: mode, isInvite: true))
         case .timeline(let event):
@@ -61,7 +61,7 @@ enum NotificationMapper {
             case .roomMessage(let type, _):
                 return .display(stamped(shape(sender: sender, room: item.roomInfo.displayName, isDirect: item.roomInfo.isDirect, text: text(of: type)), event: event, item: item, mode: mode))
             case .sticker:
-                return .display(stamped(shape(sender: sender, room: item.roomInfo.displayName, isDirect: item.roomInfo.isDirect, text: "Sticker"), event: event, item: item, mode: mode))
+                return .display(stamped(shape(sender: sender, room: item.roomInfo.displayName, isDirect: item.roomInfo.isDirect, text: String(localized: "Sticker", bundle: .module)), event: event, item: item, mode: mode))
             default:
                 return .suppressed
             }
@@ -99,12 +99,12 @@ enum NotificationMapper {
         case .text(let content): content.body
         case .notice(let content): content.body
         case .emote(let content): "* \(content.body)"
-        case .image: "Image"
-        case .video: "Video"
-        case .audio: "Audio"
-        case .file: "File"
-        case .gallery: "Gallery"
-        case .location: "Location"
+        case .image: String(localized: "Image", bundle: .module)
+        case .video: String(localized: "Video", bundle: .module)
+        case .audio: String(localized: "Audio", bundle: .module)
+        case .file: String(localized: "File", bundle: .module)
+        case .gallery: String(localized: "Gallery", bundle: .module)
+        case .location: String(localized: "Location", bundle: .module)
         case .other(_, let body): body
         }
     }

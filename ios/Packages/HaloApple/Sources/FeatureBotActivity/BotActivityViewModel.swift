@@ -109,7 +109,7 @@ public final class BotActivityViewModel: Identifiable {
         for entry in entries where roomFilter == nil || entry.key.room == roomFilter {
             guard botFilter == nil || entry.key.bot == botFilter else { continue }
             let item = Item(
-                key: entry.key, title: entry.title ?? "Task #\(entry.key.id)", roomName: name(of: entry.key.room), botName: Self.botName(entry.key.bot),
+                key: entry.key, title: entry.title ?? String(localized: "Task #\(entry.key.id)", bundle: .module), roomName: name(of: entry.key.room), botName: Self.botName(entry.key.bot),
                 detail: entry.detail, asOf: entry.asOf, sourceEventID: entry.sourceRedacted ? nil : entry.sourceEventID, sourceDeleted: entry.sourceRedacted,
                 canTick: actions != nil && entry.key.kind == .todo && entry.status == .open && entry.sourceEventID != nil && !entry.sourceRedacted,
                 tickState: actionStates[entry.key])
@@ -123,7 +123,7 @@ public final class BotActivityViewModel: Identifiable {
         return result
     }
 
-    private func name(of room: RoomID) -> String { roomName(room) ?? "Unknown room" }
+    private func name(of room: RoomID) -> String { roomName(room) ?? String(localized: "Unknown room", bundle: .module) }
 
     static func botName(_ id: String) -> String {
         id.hasPrefix("@") ? String(id.dropFirst().prefix { $0 != ":" }) : id

@@ -6,6 +6,7 @@ import PackageDescription
 // MatrixRustSDK, and no Feature* target depends on infrastructure or another Feature*.
 let package = Package(
     name: "HaloApple",
+    defaultLocalization: "en",
     platforms: [.iOS(.v26), .macOS(.v26)],
     products: [
         .library(name: "HaloPersistence", targets: ["HaloPersistence"]),
@@ -53,7 +54,8 @@ let package = Package(
             dependencies: [
                 .product(name: "HaloDomain", package: "HaloCore"),
                 .product(name: "HaloFoundation", package: "HaloCore"),
-            ]
+            ],
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "HaloPlatformTests",
@@ -71,7 +73,8 @@ let package = Package(
                 .product(name: "HaloDomain", package: "HaloCore"),
                 .product(name: "HaloFoundation", package: "HaloCore"),
                 .product(name: "MatrixRustSDK", package: "matrix-rust-components-swift"),
-            ]
+            ],
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "HaloMatrixAdapterTests",
@@ -102,7 +105,8 @@ let package = Package(
                 "HaloDesignSystem",
                 .product(name: "HaloDomain", package: "HaloCore"),
                 .product(name: "HaloFoundation", package: "HaloCore"),
-            ]
+            ],
+            resources: [.process("Resources")]
         ),
         .testTarget(name: "HaloBotRenderingTests", dependencies: ["HaloBotRendering"]),
 
@@ -114,7 +118,8 @@ let package = Package(
                 .product(name: "HaloApplication", package: "HaloCore"),
                 .product(name: "HaloDomain", package: "HaloCore"),
                 .product(name: "HaloFoundation", package: "HaloCore"),
-            ]
+            ],
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "FeatureOnboardingTests",
@@ -131,7 +136,8 @@ let package = Package(
                 .product(name: "HaloApplication", package: "HaloCore"),
                 .product(name: "HaloDomain", package: "HaloCore"),
                 .product(name: "HaloFoundation", package: "HaloCore"),
-            ]
+            ],
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "FeatureRoomListTests",
@@ -149,7 +155,8 @@ let package = Package(
                 .product(name: "HaloApplication", package: "HaloCore"),
                 .product(name: "HaloDomain", package: "HaloCore"),
                 .product(name: "HaloFoundation", package: "HaloCore"),
-            ]
+            ],
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "FeatureTimelineTests",
@@ -166,7 +173,8 @@ let package = Package(
                 .product(name: "HaloApplication", package: "HaloCore"),
                 .product(name: "HaloDomain", package: "HaloCore"),
                 .product(name: "HaloFoundation", package: "HaloCore"),
-            ]
+            ],
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "FeatureMediaTests",
@@ -183,7 +191,8 @@ let package = Package(
                 .product(name: "HaloApplication", package: "HaloCore"),
                 .product(name: "HaloDomain", package: "HaloCore"),
                 .product(name: "HaloFoundation", package: "HaloCore"),
-            ]
+            ],
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "FeatureRoomDetailsTests",
@@ -200,7 +209,8 @@ let package = Package(
                 .product(name: "HaloApplication", package: "HaloCore"),
                 .product(name: "HaloDomain", package: "HaloCore"),
                 .product(name: "HaloFoundation", package: "HaloCore"),
-            ]
+            ],
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "FeatureProfileTests",
@@ -217,7 +227,8 @@ let package = Package(
                 .product(name: "HaloApplication", package: "HaloCore"),
                 .product(name: "HaloDomain", package: "HaloCore"),
                 .product(name: "HaloFoundation", package: "HaloCore"),
-            ]
+            ],
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "FeatureSearchTests",
@@ -234,7 +245,8 @@ let package = Package(
                 .product(name: "HaloApplication", package: "HaloCore"),
                 .product(name: "HaloDomain", package: "HaloCore"),
                 .product(name: "HaloFoundation", package: "HaloCore"),
-            ]
+            ],
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "FeatureStickersTests",
@@ -251,7 +263,8 @@ let package = Package(
                 .product(name: "HaloApplication", package: "HaloCore"),
                 .product(name: "HaloDomain", package: "HaloCore"),
                 .product(name: "HaloFoundation", package: "HaloCore"),
-            ]
+            ],
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "FeatureBotActivityTests",
@@ -269,7 +282,7 @@ let package = Package(
                 .product(name: "HaloDomain", package: "HaloCore"),
                 .product(name: "HaloFoundation", package: "HaloCore"),
             ],
-            resources: [.copy("Resources/acknowledgements.csv")]
+            resources: [.copy("Resources/acknowledgements.csv"), .process("Resources/Localizable.xcstrings")]
         ),
         .testTarget(
             name: "FeatureSettingsTests",

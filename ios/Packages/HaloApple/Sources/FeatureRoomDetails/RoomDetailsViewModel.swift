@@ -129,13 +129,13 @@ public final class RoomDetailsViewModel: Identifiable {
     /// Exports recent room messages into a passphrase-encrypted `.halo-export.json` archive (D32, R-P2-EXPORT).
     public func exportEncryptedRoom(passphrase: String, limit: Int = 500) async -> EncryptedRoomExportResult? {
         guard let encryptor else {
-            roomExportError = "Encrypted export is not available."
+            roomExportError = String(localized: "Encrypted export is not available.", bundle: .module)
             return nil
         }
         guard !isExportingRoom else { return nil }
         let minLen = type(of: encryptor).minimumPassphraseLength
         guard passphrase.count >= minLen else {
-            roomExportError = "Passphrase must be at least \(minLen) characters."
+            roomExportError = String(localized: "Passphrase must be at least \(minLen) characters.", bundle: .module)
             return nil
         }
         isExportingRoom = true
@@ -178,7 +178,7 @@ public final class RoomDetailsViewModel: Identifiable {
             roomExportError = Self.text(error)
             return nil
         } catch {
-            roomExportError = "Couldn't create encrypted export."
+            roomExportError = String(localized: "Couldn't create encrypted export.", bundle: .module)
             return nil
         }
     }
@@ -378,8 +378,8 @@ public final class RoomDetailsViewModel: Identifiable {
 
     private static func photoText(_ error: HaloError) -> String {
         switch error {
-        case .forbidden: "You don't have permission to change this room's photo."
-        case .invalidInput: "That photo couldn't be used. Try another one."
+        case .forbidden: String(localized: "You don't have permission to change this room's photo.", bundle: .module)
+        case .invalidInput: String(localized: "That photo couldn't be used. Try another one.", bundle: .module)
         default: text(error)
         }
     }
@@ -413,7 +413,7 @@ public final class RoomDetailsViewModel: Identifiable {
 
     /// Grammatically pluralised member count ("1 member" / "3 members").
     public var memberCountText: String {
-        joinedMemberCount == 1 ? "1 member" : "\(joinedMemberCount) members"
+        String(localized: "\(joinedMemberCount) members", bundle: .module)
     }
 
     /// Whether leaving needs a warning: the user is the only administrator of a room with other people (FR-4).
@@ -431,7 +431,7 @@ public final class RoomDetailsViewModel: Identifiable {
     /// Saves a new name and topic (FR-7). An empty name is refused.
     public func saveDetails(name: String, topic: String) async -> Bool {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines), topic = topic.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { actionError = "The room needs a name."; return false }
+        guard !name.isEmpty else { actionError = String(localized: "The room needs a name.", bundle: .module); return false }
         guard case .loaded(let details, let members) = content else { return false }
         do throws(HaloError) {
             try await port.setDetails(name: name, topic: topic, in: room)
@@ -444,7 +444,7 @@ public final class RoomDetailsViewModel: Identifiable {
     /// Invites one person by Matrix ID (FR-5); the text must be a complete ID.
     public func invite(_ text: String) async -> Bool {
         guard let user = try? UserID(text.trimmingCharacters(in: .whitespacesAndNewlines)) else {
-            actionError = "Enter a full Matrix ID, like @name:server."
+            actionError = String(localized: "Enter a full Matrix ID, like @name:server.", bundle: .module)
             return false
         }
         do throws(HaloError) {
@@ -474,9 +474,9 @@ public final class RoomDetailsViewModel: Identifiable {
 
     private static func text(_ error: HaloError) -> String {
         switch error {
-        case .network: "You appear to be offline. Try again."
-        case .forbidden: "You don't have permission to do that."
-        default: "That didn't work. Try again."
+        case .network: String(localized: "You appear to be offline. Try again.", bundle: .module)
+        case .forbidden: String(localized: "You don't have permission to do that.", bundle: .module)
+        default: String(localized: "That didn't work. Try again.", bundle: .module)
         }
     }
 }

@@ -16,7 +16,7 @@ public actor PushCoordinator {
     private var registered: Data?
     private var sessionTask: Task<Void, Never>?
 
-    public init(port: any PushPort, session: SessionCoordinator, appID: String, gatewayURL: URL, deviceName: String = "Halo (iPhone)") {
+    public init(port: any PushPort, session: SessionCoordinator, appID: String, gatewayURL: URL, deviceName: String = "Halo (iPhone)") {  // l10n:exempt: device name stored on the server
         self.port = port
         self.session = session
         self.appID = appID

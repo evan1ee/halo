@@ -69,7 +69,7 @@ struct LocationCardView: View {
         }
         .buttonStyle(ScrollFriendlyTapButtonStyle())
         .accessibilityLabel("\(location.title), \(location.subtitle)")
-        .accessibilityHint("Opens in Apple Maps")
+        .accessibilityHint(String(localized: "Opens in Apple Maps", bundle: .module))
         .task(id: snapshotCacheKey) {
             if let cached = LocationSnapshotCache.shared.image(forKey: snapshotCacheKey) {
                 snapshot = cached

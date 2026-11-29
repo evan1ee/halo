@@ -35,7 +35,7 @@ struct ClientServerGET: Sendable {
         if !query.isEmpty { components.queryItems = query }
         guard let url = components.url else { throw URLError(.badURL) }
         var request = URLRequest(url: url, timeoutInterval: 20)
-        request.setValue("Bearer \(sdkSession.accessToken)", forHTTPHeaderField: "Authorization")
+        request.setValue("Bearer \(sdkSession.accessToken)", forHTTPHeaderField: "Authorization")  // l10n:exempt: HTTP header
         let (data, response) = try await fetch(request)
         switch response.statusCode {
         case 200: return data

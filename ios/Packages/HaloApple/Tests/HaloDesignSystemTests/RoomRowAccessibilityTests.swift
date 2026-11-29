@@ -79,19 +79,18 @@ struct RoomRowAccessibilityTests {
         #expect(RoomRow<EmptyView>.splitPreviewPrefix("First line\nSecond: line") == nil)
     }
 
-    @Test("Localizable.xcstrings exists and is a valid String Catalog with English source language")
+    @Test("the module's own catalog holds the counted strings, in English")
     func stringCatalogIsValid() throws {
         let catalog = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("ios/App/Resources/Localizable.xcstrings")
+            .appendingPathComponent("Sources/HaloDesignSystem/Resources/Localizable.xcstrings")
         let data = try Data(contentsOf: catalog)
         let json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         #expect(json["sourceLanguage"] as? String == "en")
         #expect(json["version"] as? String == "1.0")
         let strings = try #require(json["strings"] as? [String: Any])
         #expect(strings["%lld unread messages"] != nil)
-        #expect(strings["%lld members"] != nil)
-        #expect(strings["Chats"] != nil)
+        #expect(strings["%lld mentions"] != nil)
+        #expect(strings["Favourite"] != nil)
     }
 }

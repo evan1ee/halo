@@ -28,7 +28,7 @@ public struct StickerPanelView: View {
             HStack(spacing: 10) {
                 HStack(spacing: 6) {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
-                    TextField("Search stickers", text: $model.query, axis: .vertical)
+                    TextField(String(localized: "Search stickers", bundle: .module), text: $model.query, axis: .vertical)
                         .lineLimit(1...2)
                         .textFieldStyle(.plain)
                         .accessibilityIdentifier("sticker-search")
@@ -37,7 +37,7 @@ public struct StickerPanelView: View {
                             Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Clear search")
+                        .accessibilityLabel(String(localized: "Clear search", bundle: .module))
                     }
                 }
                 .padding(.horizontal, 10).padding(.vertical, 7)
@@ -49,7 +49,7 @@ public struct StickerPanelView: View {
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(.rect)
                     }
-                    .accessibilityLabel("New sticker pack")
+                    .accessibilityLabel(String(localized: "New sticker pack", bundle: .module))
                     .accessibilityIdentifier("new-pack")
                 }
             }
@@ -66,14 +66,14 @@ public struct StickerPanelView: View {
             if let notice = model.unavailableNotice {
                 HStack(spacing: 8) {
                     Text(notice).font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("unavailable-packs")
-                    Button("Remove") { Task { await model.removeUnavailablePacks() } }
+                    Button(String(localized: "Remove", bundle: .module)) { Task { await model.removeUnavailablePacks() } }
                         .font(.caption.bold())
                         .accessibilityIdentifier("remove-unavailable-packs")
                 }
                 .padding(.horizontal, 12).padding(.bottom, 6)
             }
             if model.isIncomplete {
-                Text("Some packs couldn't be loaded.").font(.caption).foregroundStyle(.secondary)
+                Text("Some packs couldn't be loaded.", bundle: .module).font(.caption).foregroundStyle(.secondary)
                     .padding(.horizontal, 12).padding(.bottom, 6)
             }
             if model.isLoading {
@@ -84,17 +84,17 @@ public struct StickerPanelView: View {
                     ContentUnavailableView.search(text: model.query)
                 } else if model.snapshot.phase == .failed {
                     ErrorState(
-                        title: "Couldn't load stickers",
-                        message: "Check your connection and try again."
+                        title: String(localized: "Couldn't load stickers", bundle: .module),
+                        message: String(localized: "Check your connection and try again.", bundle: .module)
                     ) {
                         Task { await model.retryLoad() }
                     }
                 } else {
                     EmptyState(
                         icon: "face.smiling",
-                        title: "No sticker packs yet",
-                        message: "Create a pack to send stickers here.",
-                        actionTitle: model.canCreatePack ? "New sticker pack" : nil,
+                        title: String(localized: "No sticker packs yet", bundle: .module),
+                        message: String(localized: "Create a pack to send stickers here.", bundle: .module),
+                        actionTitle: model.canCreatePack ? String(localized: "New sticker pack", bundle: .module) : nil,
                         onAction: model.canCreatePack ? { newPack = model.beginNewPack() } : nil
                     )
                 }
@@ -106,8 +106,8 @@ public struct StickerPanelView: View {
                             .listRowBackground(Color.clear)
                             .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 8, trailing: 8))
                     } else {
-                        section("Favourites", model.snapshot.favourites)
-                        section("Recent", model.snapshot.recents)
+                        section(String(localized: "Favourites", bundle: .module), model.snapshot.favourites)
+                        section(String(localized: "Recent", bundle: .module), model.snapshot.recents)
                         ForEach(model.snapshot.packs) { pack in section(pack.displayName, pack.stickers) }
                     }
                 }
@@ -122,13 +122,13 @@ public struct StickerPanelView: View {
         #if canImport(UIKit)
         .sheet(item: $newPack) { NewPackView(model: $0) }
         #endif
-        .alert("Stickers aren't encrypted", isPresented: Binding(get: { model.pendingNotice != nil }, set: { if !$0 { model.cancelNotice() } })) {
-            Button("Send anyway") {
+        .alert(String(localized: "Stickers aren't encrypted", bundle: .module), isPresented: Binding(get: { model.pendingNotice != nil }, set: { if !$0 { model.cancelNotice() } })) {
+            Button(String(localized: "Send anyway", bundle: .module)) {
                 Task { if await model.confirmNotice() { sent() } }
             }
-            Button("Cancel", role: .cancel) { model.cancelNotice() }
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) { model.cancelNotice() }
         } message: {
-            Text("Your messages in this room are end-to-end encrypted, but this sticker's image is not. Sticker images are stored as ordinary media on your homeserver, so who can see them depends on the homeserver's media storage and access controls. This applies to sticker images only, not to your other messages.")
+            Text("Your messages in this room are end-to-end encrypted, but this sticker's image is not. Sticker images are stored as ordinary media on your homeserver, so who can see them depends on the homeserver's media storage and access controls. This applies to sticker images only, not to your other messages.", bundle: .module)
         }
         .task { await model.start() }
         .onDisappear { Task { await model.stop() } }
@@ -185,10 +185,10 @@ private struct StickerCell: View {
         .disabled(model.isSending)
         .accessibilityLabel(sticker.body ?? sticker.shortcode)
         .contextMenu(menuItems: {
-            Button(model.isFavourite(sticker) ? "Remove from favourites" : "Add to favourites", systemImage: model.isFavourite(sticker) ? "star.slash" : "star") {
+            Button(model.isFavourite(sticker) ? String(localized: "Remove from favourites", bundle: .module) : String(localized: "Add to favourites", bundle: .module), systemImage: model.isFavourite(sticker) ? "star.slash" : "star") {
                 Task { await model.toggleFavourite(sticker) }
             }
-            Button("Send", systemImage: "paperplane") { Task { if await model.tap(sticker) { onSent() } } }
+            Button(String(localized: "Send", bundle: .module), systemImage: "paperplane") { Task { if await model.tap(sticker) { onSent() } } }
         }, preview: { preview })
         .task { data = await model.thumbnail(for: sticker) }
         #if canImport(UIKit)

@@ -34,11 +34,13 @@ struct RowView: View {
         showingActions = true
     }
 
-    /// The icon for a placeholder row, from its wording (set by the view model).
-    static func placeholderSymbol(_ text: String) -> String {
-        if text == "Message deleted" { return "trash" }
-        if text == "Unsupported event" || text.hasPrefix("Sticker (") { return "questionmark.square.dashed" }
-        return "lock"
+    /// The icon for a placeholder row.
+    static func placeholderSymbol(_ placeholder: TimelineRow.Placeholder?) -> String {
+        switch placeholder {
+        case .deleted: "trash"
+        case .unsupported: "questionmark.square.dashed"
+        case .unreadable, nil: "lock"
+        }
     }
 
     @ViewBuilder private var reactionBar: some View {
@@ -70,7 +72,7 @@ struct RowView: View {
                             Button { Task { await model.jumpToReplyOriginal(from: row) } } label: {
                                 VStack(alignment: .leading, spacing: 0) {
                                     if let name = reply.sender { Text(name).font(.caption2.bold()) }
-                                    Text(reply.snippet ?? "Original message unavailable").font(.caption).lineLimit(2)
+                                    Text(reply.snippet ?? String(localized: "Original message unavailable", bundle: .module)).font(.caption).lineLimit(2)
                                 }
                                 .foregroundStyle(.secondary)
                                 .padding(.leading, 6)
@@ -88,10 +90,10 @@ struct RowView: View {
                                         ThumbnailView(image: image, model: model, isSticker: false)
                                     }
                                     .buttonStyle(ScrollFriendlyTapButtonStyle())
-                                    .accessibilityLabel("Image")
+                                    .accessibilityLabel(String(localized: "Image", bundle: .module))
                                 } else {
                                     ThumbnailView(image: image, model: model, isSticker: row.isSticker)
-                                        .accessibilityLabel(row.isSticker ? row.text : "Image")
+                                        .accessibilityLabel(row.isSticker ? row.text : String(localized: "Image", bundle: .module))
                                 }
                             }
                             if let file = row.file {
@@ -147,7 +149,7 @@ struct RowView: View {
                                         }
                                     },
                                     tick: { id in Task { await model.tickBotTask(bot: row.source?.sender, id: id) } })
-                                Button("Show original") { showingOriginal = true }.font(.caption2)
+                                Button(String(localized: "Show original", bundle: .module)) { showingOriginal = true }.font(.caption2)
                             } else if let url = row.klipyURL, model.showsKlipyMedia {
                                 KlipyMessageMedia(url: url, model: model)
                                     .opacity(row.status == nil ? 1 : 0.6)
@@ -169,7 +171,7 @@ struct RowView: View {
                                 .background(row.style == .ownMessage ? HaloColor.bubbleOwn : HaloColor.bubbleOther, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
                                 .opacity(row.status == nil ? 1 : 0.6)
                                 .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
-                                if row.card != nil { Button("Show card") { showingOriginal = false }.font(.caption2) }
+                                if row.card != nil { Button(String(localized: "Show card", bundle: .module)) { showingOriginal = false }.font(.caption2) }
                             }
                         }
                         .contentShape(.rect)
@@ -180,7 +182,7 @@ struct RowView: View {
                                     Image(systemName: "pin.fill")
                                         .font(.caption2)
                                         .foregroundStyle(HaloColor.textSecondary)
-                                        .accessibilityLabel("Pinned")
+                                        .accessibilityLabel(String(localized: "Pinned", bundle: .module))
                                 }
                                 if case .failed = row.delivery, let status = row.status {
                                     Text(status).font(.caption2).foregroundStyle(HaloColor.danger)
@@ -203,22 +205,22 @@ struct RowView: View {
                     .frame(maxWidth: .infinity, alignment: row.style == .ownMessage ? .trailing : .leading)
                     .accessibilityActions {
                         if row.eventID != nil {
-                            Button("Reply") { model.beginReply(row) }
+                            Button(String(localized: "Reply", bundle: .module)) { model.beginReply(row) }
                             if row.canForward, model.canForward {
-                                Button("Forward") { model.beginForward(row) }
+                                Button(String(localized: "Forward", bundle: .module)) { model.beginForward(row) }
                             }
-                            Button("Message info") { showingInfo = true }
-                            Button("React thumbs up") { Task { await model.toggleReaction(on: row, key: "👍") } }
-                            Button("More reactions") { model.beginReactionPicker(row) }
+                            Button(String(localized: "Message info", bundle: .module)) { showingInfo = true }
+                            Button(String(localized: "React thumbs up", bundle: .module)) { Task { await model.toggleReaction(on: row, key: "👍") } }
+                            Button(String(localized: "More reactions", bundle: .module)) { model.beginReactionPicker(row) }
                             if row.isOwn {
-                                if row.canEdit { Button("Edit") { model.beginEdit(row) } }
-                                Button("Delete") { confirmingDelete = true }
+                                if row.canEdit { Button(String(localized: "Edit", bundle: .module)) { model.beginEdit(row) } }
+                                Button(String(localized: "Delete", bundle: .module)) { confirmingDelete = true }
                             }
                         } else if row.failedLocalID != nil {
-                            Button("Message info") { showingInfo = true }
-                            if row.canSendAnyway { Button("Send anyway") { Task { await model.sendAnyway(row) } } }
-                            Button("Try again") { Task { await model.retry(row) } }
-                            Button("Delete") { Task { await model.discard(row) } }
+                            Button(String(localized: "Message info", bundle: .module)) { showingInfo = true }
+                            if row.canSendAnyway { Button(String(localized: "Send anyway", bundle: .module)) { Task { await model.sendAnyway(row) } } }
+                            Button(String(localized: "Try again", bundle: .module)) { Task { await model.retry(row) } }
+                            Button(String(localized: "Delete", bundle: .module)) { Task { await model.discard(row) } }
                         }
                     }
                 }
@@ -247,7 +249,7 @@ struct RowView: View {
                                     }
                                 },
                                 tick: { id in Task { await model.tickBotTask(bot: row.source?.sender, id: id) } })
-                            Button("Show original") { showingOriginal = true }.font(.caption2)
+                            Button(String(localized: "Show original", bundle: .module)) { showingOriginal = true }.font(.caption2)
                         } else {
                             if let richText = row.richText {
                                 RichTextMessageView(document: richText, isOwn: false)
@@ -257,7 +259,7 @@ struct RowView: View {
                                 Text(row.styled ?? AttributedString(row.text)).font(.callout).foregroundStyle(.secondary)
                                     .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
                             }
-                            if row.card != nil { Button("Show card") { showingOriginal = false }.font(.caption2) }
+                            if row.card != nil { Button(String(localized: "Show card", bundle: .module)) { showingOriginal = false }.font(.caption2) }
                         }
                     }
                     .contentShape(.rect)
@@ -293,7 +295,7 @@ struct RowView: View {
                 // with their name, instead of a full-width line of italics.
                 VStack(alignment: row.isOwn ? .trailing : .leading, spacing: 2) {
                     if !row.isOwn, !row.continuesRun, let sender = row.sender { Text(sender).font(.caption).foregroundStyle(.secondary) }
-                    Label(row.text, systemImage: Self.placeholderSymbol(row.text))
+                    Label(row.text, systemImage: Self.placeholderSymbol(row.placeholder))
                         .font(.footnote).italic().foregroundStyle(.secondary)
                         .padding(.horizontal, 10).padding(.vertical, 6)
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.secondary.opacity(0.4)))
@@ -345,17 +347,17 @@ struct RowView: View {
                     replyHaptic += 1
                     model.beginReply(row)
                 } label: {
-                    Label("Reply", systemImage: "arrowshape.turn.up.left")
+                    Label(String(localized: "Reply", bundle: .module), systemImage: "arrowshape.turn.up.left")
                 }
                 .tint(HaloColor.accent)
             }
         }
         .haloFeedback(.reaction, trigger: reactionHaptic)
         .haloFeedback(.swipeThreshold, trigger: replyHaptic)
-        .alert("Delete this message for everyone?", isPresented: $confirmingDelete) {
-            Button("Delete", role: .destructive) { Task { await model.delete(row) } }
-            Button("Cancel", role: .cancel) {}
-        } message: { Text("It can't be undone.") }
+        .alert(String(localized: "Delete this message for everyone?", bundle: .module), isPresented: $confirmingDelete) {
+            Button(String(localized: "Delete", bundle: .module), role: .destructive) { Task { await model.delete(row) } }
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
+        } message: { Text("It can't be undone.", bundle: .module) }
     }
 }
 
@@ -375,11 +377,11 @@ private struct MessageActionsSheet: View {
     private var previewText: String {
         if let location = row.location { return location.title }
         if let poll = row.poll { return "📊 \(poll.question)" }
-        if let video = row.video { return video.caption ?? "Video" }
-        if let audio = row.audio { return audio.isVoice ? "Voice message" : audio.name }
+        if let video = row.video { return video.caption ?? String(localized: "Video", bundle: .module) }
+        if let audio = row.audio { return audio.isVoice ? String(localized: "Voice message", bundle: .module) : audio.name }
         if let file = row.file { return file.name }
-        if row.isSticker { return "Sticker" }
-        if row.image != nil, !row.showsText { return "Photo" }
+        if row.isSticker { return String(localized: "Sticker", bundle: .module) }
+        if row.image != nil, !row.showsText { return String(localized: "Photo", bundle: .module) }
         return row.text
     }
 
@@ -387,9 +389,9 @@ private struct MessageActionsSheet: View {
         VStack(spacing: 0) {
             // Message header preview: avatar, sender, 1-line snippet, timestamp
             HStack(spacing: HaloSpacing.s) {
-                SenderAvatar(name: row.sender ?? (row.isOwn ? "You" : "?"), ref: row.avatar, model: model, size: 34)
+                SenderAvatar(name: row.sender ?? (row.isOwn ? String(localized: "You", bundle: .module) : "?"), ref: row.avatar, model: model, size: 34)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(row.sender ?? (row.isOwn ? "You" : "Message"))
+                    Text(row.sender ?? (row.isOwn ? String(localized: "You", bundle: .module) : String(localized: "Message", bundle: .module)))
                         .font(HaloTypography.headline)
                         .foregroundStyle(HaloColor.textPrimary)
                         .lineLimit(1)
@@ -437,7 +439,7 @@ private struct MessageActionsSheet: View {
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("More reactions")
+                    .accessibilityLabel(String(localized: "More reactions", bundle: .module))
                 }
                 .padding(.horizontal, HaloSpacing.m)
                 .padding(.vertical, HaloSpacing.xs)
@@ -446,18 +448,18 @@ private struct MessageActionsSheet: View {
 
                 ScrollView {
                     VStack(spacing: 0) {
-                        actionRow("Reply", systemImage: "arrowshape.turn.up.left") {
+                        actionRow(String(localized: "Reply", bundle: .module), systemImage: "arrowshape.turn.up.left") {
                             dismiss()
                             model.beginReply(row)
                         }
                         if row.canForward, model.canForward {
-                            actionRow("Forward", systemImage: "arrowshape.turn.up.right") {
+                            actionRow(String(localized: "Forward", bundle: .module), systemImage: "arrowshape.turn.up.right") {
                                 dismiss()
                                 model.beginForward(row)
                             }
                         }
                         if let onOpenThread, let eventID = row.eventID {
-                            actionRow("Reply in thread", systemImage: "bubble.left.and.text.bubble.right") {
+                            actionRow(String(localized: "Reply in thread", bundle: .module), systemImage: "bubble.left.and.text.bubble.right") {
                                 dismiss()
                                 onOpenThread(eventID)
                             }
@@ -465,20 +467,20 @@ private struct MessageActionsSheet: View {
                         #if canImport(UIKit)
                         if row.file == nil, row.audio == nil, !row.isSticker,
                            let text = row.video?.caption ?? (row.video == nil ? (row.source?.body ?? (row.showsText ? row.text : nil)) : nil) {
-                            actionRow("Copy", systemImage: "doc.on.doc") {
+                            actionRow(String(localized: "Copy", bundle: .module), systemImage: "doc.on.doc") {
                                 UIPasteboard.general.string = text
                                 dismiss()
                             }
                         }
                         #endif
                         if row.audio != nil || row.video != nil {
-                            actionRow("Open file", systemImage: "square.and.arrow.up") {
+                            actionRow(String(localized: "Open file", bundle: .module), systemImage: "square.and.arrow.up") {
                                 dismiss()
                                 Task { await model.openFile(row) }
                             }
                         }
                         if let image = row.image, let onSaveAsSticker {
-                            actionRow("Add to Stickers", systemImage: "face.smiling") {
+                            actionRow(String(localized: "Add to Stickers", bundle: .module), systemImage: "face.smiling") {
                                 let isSticker = row.isSticker
                                 let filename = row.text.isEmpty ? "sticker.png" : row.text
                                 dismiss()
@@ -504,34 +506,34 @@ private struct MessageActionsSheet: View {
                             }
                         }
                         let pinned = model.isPinned(row)
-                        actionRow(pinned ? "Unpin" : "Pin", systemImage: pinned ? "pin.slash" : "pin") {
+                        actionRow(pinned ? String(localized: "Unpin", bundle: .module) : String(localized: "Pin", bundle: .module), systemImage: pinned ? "pin.slash" : "pin") {
                             dismiss()
                             Task { await model.togglePin(row) }
                         }
-                        actionRow("Message info", systemImage: "info.circle") {
+                        actionRow(String(localized: "Message info", bundle: .module), systemImage: "info.circle") {
                             dismiss()
                             onViewInfo()
                         }
                         if row.isEdited {
-                            actionRow("View edit history", systemImage: "clock.arrow.circlepath") {
+                            actionRow(String(localized: "View edit history", bundle: .module), systemImage: "clock.arrow.circlepath") {
                                 dismiss()
                                 Task { await model.showEditHistory(row) }
                             }
                         }
                         if row.source != nil {
-                            actionRow("View source", systemImage: "chevron.left.forwardslash.chevron.right") {
+                            actionRow(String(localized: "View source", bundle: .module), systemImage: "chevron.left.forwardslash.chevron.right") {
                                 dismiss()
                                 onViewSource()
                             }
                         }
                         if row.isOwn, row.canEdit {
-                            actionRow("Edit", systemImage: "pencil") {
+                            actionRow(String(localized: "Edit", bundle: .module), systemImage: "pencil") {
                                 dismiss()
                                 model.beginEdit(row)
                             }
                         }
                         if row.isOwn {
-                            actionRow("Delete", systemImage: "trash", isDestructive: true) {
+                            actionRow(String(localized: "Delete", bundle: .module), systemImage: "trash", isDestructive: true) {
                                 dismiss()
                                 onRequestDelete()
                             }
@@ -541,21 +543,21 @@ private struct MessageActionsSheet: View {
                 }
             } else if row.failedLocalID != nil {
                 VStack(spacing: 0) {
-                    actionRow("Message info", systemImage: "info.circle") {
+                    actionRow(String(localized: "Message info", bundle: .module), systemImage: "info.circle") {
                         dismiss()
                         onViewInfo()
                     }
                     if row.canSendAnyway {
-                        actionRow("Send anyway", systemImage: "paperplane") {
+                        actionRow(String(localized: "Send anyway", bundle: .module), systemImage: "paperplane") {
                             dismiss()
                             Task { await model.sendAnyway(row) }
                         }
                     }
-                    actionRow("Try again", systemImage: "arrow.clockwise") {
+                    actionRow(String(localized: "Try again", bundle: .module), systemImage: "arrow.clockwise") {
                         dismiss()
                         Task { await model.retry(row) }
                     }
-                    actionRow("Delete", systemImage: "trash", isDestructive: true) {
+                    actionRow(String(localized: "Delete", bundle: .module), systemImage: "trash", isDestructive: true) {
                         dismiss()
                         Task { await model.discard(row) }
                     }
@@ -630,15 +632,15 @@ struct ReadersView: View {
                     formattedReadAt: reader.readAt.map(model.formatInfoTimestamp)
                 )
             }
-            .navigationTitle("Seen by")
+            .navigationTitle(String(localized: "Seen by", bundle: .module))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if let onOpenInfo {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Message info") { onOpenInfo() }
+                        Button(String(localized: "Message info", bundle: .module)) { onOpenInfo() }
                     }
                 }
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(String(localized: "Done", bundle: .module)) { dismiss() } }
             }
         }
         .presentationDetents([.medium, .large])
@@ -662,21 +664,21 @@ struct DeliveryIndicator: View {
                 .controlSize(.mini)
                 .frame(width: size, height: size)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Sending")
+                .accessibilityLabel(String(localized: "Sending", bundle: .module))
                 .accessibilityIdentifier("delivery-sending")
         case .failed:
             Image(systemName: "exclamationmark.circle.fill")
                 .font(HaloTypography.caption)
                 .foregroundStyle(HaloColor.danger)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(row.status ?? "Not sent")
+                .accessibilityLabel(row.status ?? String(localized: "Not sent", bundle: .module))
                 .accessibilityIdentifier("delivery-failed")
         case .sent:
             Image(systemName: "checkmark.circle")
                 .font(HaloTypography.caption)
                 .foregroundStyle(HaloColor.textSecondary)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Sent")
+                .accessibilityLabel(String(localized: "Sent", bundle: .module))
                 .accessibilityIdentifier("delivery-sent")
         case .read:
             Button(action: showReaders) { ReceiptAvatars(row: row, model: model) }
@@ -707,7 +709,7 @@ struct ReceiptAvatars: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Seen by \(row.readers.map(\.name).joined(separator: ", "))" + (row.seenBy > row.readers.count ? " and \(row.seenBy - row.readers.count) more" : ""))
+        .accessibilityLabel(String(localized: "Seen by \(row.readers.map(\.name).joined(separator: ", "))", bundle: .module) + (row.seenBy > row.readers.count ? String(localized: " and \(row.seenBy - row.readers.count) more", bundle: .module) : ""))
     }
 }
 
