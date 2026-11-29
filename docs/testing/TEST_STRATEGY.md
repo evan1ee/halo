@@ -149,8 +149,24 @@ Rules: same device and OS for baseline and gate; median of 5 unless p95 is named
 
 ## 7b. UI and accessibility tests
 `HaloUITests` runs the golden path against `infra/dev` and `XCUIApplication.performAccessibilityAudit()` on every root screen
-(AC-UX-8); a pseudo-language launch argument checks clipping (AC-UX-10; not run yet, ROADMAP M21-6). Visual regression tests: ROADMAP M21-4. Screenshots for App Store Connect come from the same
+(AC-UX-8); a pseudo-language launch argument checks clipping (AC-UX-10; not run yet, ROADMAP M21-6). Screenshots for App Store Connect come from the same
 target with fixture data (Q-APPSTORE).
+
+**Visual regression tests** (`HaloVisualRegressionTests`, M21-4) are part of `HaloApple-Package`, so `prepush.sh` runs them. They add no
+dependency and commit no image: `ImageRenderer` draws each scenario in six modes (light, dark, Increase Contrast with Reduce Transparency and
+Bold Text, AX5, right-to-left, 820 pt iPad width), and each render is reduced to a text fingerprint (pixel size, mean colour, edge energy, a
+16 × 16 luminance and chroma grid) in `Baselines/visual-baselines.json`. A run fails on a fingerprint outside the tolerance, a blank render, or
+a broken mode rule (dark not darker, contrast or RTL identical to light, AX5 not taller, iPad taller than iPhone).
+Scenarios: room rows, states and banners, bot card, sign-in, notification priming, in-room search bar, rich messages with a poll and an upgrade
+banner, room preview.
+
+- **Record** after an intended change, then review the pictures and the JSON diff:
+  `cd ios/Packages/HaloApple && TEST_RUNNER_HALO_SNAPSHOT_DIR=<folder for PNGs> TEST_RUNNER_HALO_WRITE_VISUAL_BASELINES=$PWD/Tests/HaloVisualRegressionTests/Baselines/visual-baselines.json xcodebuild -scheme HaloApple-Package -destination 'platform=iOS Simulator,name=<device>' -only-testing:HaloVisualRegressionTests test`
+- Baselines belong to the iOS release they were recorded on (the file's `environment`; system fonts and symbols change between releases). The
+  device model doesn't matter: width and scale are fixed (checked 2026-11-29 on iPhone Air, iPhone 17 and iPad Pro 11-inch, iOS 27.0).
+- **Not covered:** `ImageRenderer` draws no `ScrollView` content (screens expose their column as a subview) and draws UIKit-backed controls
+  (`TextField`, `ProgressView`) as a placeholder box, so only their place and size are checked. The grid is coarse: a change of a few points or
+  one small glyph can pass. Navigation bars, lists and sheets are covered by the UI tests.
 
 ## 8. Device checklist (per TestFlight release)
 Encrypted DM push on the lock screen · read on another client → banner gone and the icon badge matches Halo's count while Halo stays in the background (ADR-0015) · airplane mode 1 h → recover · force-quit during sync · low-power mode · 300-room account cold start · sticker send/receive with Element Web · bot card tick with the real bot · VoiceOver golden path and AX5 text size (AC-UX-9) · light/dark/Increase Contrast walk-through of every tab.
