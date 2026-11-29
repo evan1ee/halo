@@ -51,7 +51,7 @@ What the documents claimed and the code doesn't have. Evidence is a search or fi
 | [x] **M17-2 MetricKit** payloads (crash, hang, CPU, memory, disk) kept on the device and included in the diagnostics export | R · S | Unit test round-trips a payload; export reviewed: no content or raw IDs; limited in size and age |
 | [x] **M17-3 Scale fixture**: own accounts with 300 and 1,000 rooms, one 10,000-member room, one 20,000-event media room | R · M | Script in `infra/dev`, idempotent, never touches the shared contract accounts, removable |
 | [ ] **M17-4 Measure classic sync at scale** (V-SCALE-1; *fixtures measured 2026-11-25, TEST_STRATEGY §7; open: iPhone and energy 📱, a real public-server account 👤; G-SCALE accepted, D125*): first sync time, bytes, memory, store size; incremental sync; idle energy | R · M · 📱👤 | Table in TEST_STRATEGY §7 for both fixtures and one real public-server account; **G-SCALE** decided (Q-SYNC-SCALE) |
-| [ ] **M17-5 Repeatable performance suite** with the budgets of TEST_STRATEGY §7 (*`scripts/perf.py` built, simulator baseline recorded; open: the device baseline 📱*) | R · M · 📱 | One command prints budget / measured / pass; same device, Release build; over 20 % worse fails |
+| [x] **M17-5 Repeatable performance suite** with the budgets of TEST_STRATEGY §7 (*`scripts/perf.py` built; simulator baseline, and the iPhone 16 baseline on a small account 2026-11-29, optimised Debug app; the scale accounts on a device stay with M17-4*) | R · M · 📱 | One command prints budget / measured / pass; same device, Release build; over 20 % worse fails |
 | [x] **M17-6 Fault injection and scenarios in CI**: `infra/test` with a proxy (drop, latency, 5xx, 429, half-open) and `scenarios.yml` | R · M | The scenario driver runs on Linux CI; offline, reconnect and rate-limit cases red/green on demand |
 | [ ] **M17-7 Interoperability matrix** (V-INTEROP-1; *wire level automated and green but for GA-30/GA-31; open: the signed checklist in Element Web and Element X 👤, INTEGRATION_TESTS §4*): every message kind, both directions, Element Web + Element X | R · M | Second-client checks automated where possible, the rest a signed checklist; gaps become tasks |
 | [x] **M17-8 Search index spike** (V-SEARCH-2, V-SEARCH-3; *passed on the simulator 2026-11-25, design corrected in ADR-0024; the iPhone run belongs to M19-11*): what Halo's own index costs at 1,000 rooms, and whether encrypted history decrypts while paging | R · M | Numbers in TEST_STRATEGY §7; pass or fail against MESSAGE_SEARCH §4 recorded in OPEN_QUESTIONS; feeds G-SCALE |
@@ -167,7 +167,7 @@ Halo is ready for external testers (Beta 2) when all rows hold except those mark
 | Correctness | AC-U1–U7 green; AC-U8 soak with zero unexplained findings | Scenario suite, auditor | U1–U7 ✅ · soak open |
 | Reliability | AC-REL-1–7 | M18, M17-6 | open |
 | Security | AC-SEC-1–5; no high finding open | M18-12 | open |
-| Performance | All budgets (NFR-1, 2, 11–15) on an iPhone 15-class device, Release build | G-PERF | 2 of 7 measured, on a small account and a Debug build |
+| Performance | All budgets (NFR-1, 2, 11–15) on an iPhone 15-class device, Release build | G-PERF | NFR-1, 2, 11, 12, 13 measured on an iPhone 16, small account, optimised Debug app; NFR-14 and 15 (energy) not |
 | Scale | G-SCALE decided and met | V-SCALE-1 | accepted (D125), conditions open |
 | Seamless | AC-MOT-1, AC-MOT-2 | M19-9, M21-3 | ✅ on simulator (M19-9 device check open 📱) |
 | Messaging | Every R task of M20; interop matrix green | M17-7 | open |

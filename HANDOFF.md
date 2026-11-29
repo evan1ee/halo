@@ -1,20 +1,21 @@
 # Halo — Session Handoff
 
-Last updated: 2026-11-29 · Branch: `fix/connection-and-launch` (PRs #1–#120 merged; these fixes in their pull request)
+Last updated: 2026-11-29 · Branch: `main` (PRs #1–#121 merged)
 
 State and next steps only; history is in `git log`, facts in `docs/`. Updated in the last commit of every push (AGENTS.md §18).
 
 ## 1. Current status
 - **Roadmap:** M0–M16 are built and merged. Re-planned 2026-11-25 to a production release (D121): M17 measure → M18 security and reliability → M19 performance → M20 messaging → M21 experience → M22 beta and launch, with gates G-SCALE, G-PERF, G-SHIP ([docs/ROADMAP.md](docs/ROADMAP.md)). The audit behind it found 26 gaps (ROADMAP §2); Halo isn't a release candidate yet.
-- **Milestones:** M0–M16 built (M14–M15 partly: GA-26). **M17** done except device/founder parts (M17-4/5/7). **M18** non-founder/non-device tasks merged (#92–#100); M18-6/M18-12 need 👤, M18-10 needs 📱. **M19** merged (#101); M19-6/8/10 need 📱. **M20** all non-gated R tasks merged (#91, #102–#114); left: M20-7 report/block (`Q-REPORT` 👤) and M20-19 unknown msgtypes (GA-31, upstream SDK 📤, Halo mapper ready). **M21 in progress:** M21-1 (#115), M21-3 (#116) merged; M21-4 (#117), M21-6 (#118, removes GA-24, closes TD-20), M21-7 (#119, closes TD-22), M21-9 (#120) merged; M21-5 part built. Left in M21: M21-2 (👤), M21-5 (📱), M21-8 (📱). M21-10 (C, file splits) is skipped (founder, 2026-11-29). Architecture audit: all P1 plus S-6, F-08, P-1/2, P-4/5 done. Per-task build notes: [docs/development/ROADMAP_NOTES.md](docs/development/ROADMAP_NOTES.md). Dev Mac: Xcode 27.2, Swift 6.4.2, simulator `iPhone Air` (`HALO_SIM="iPhone Air"`), physical iPhone 16 (`00008140-000222592ED0801C`), iPhone 17e (`00008150-001149800E7B401C`).
+- **Milestones:** M0–M16 built (M14–M15 partly: GA-26). **M17** done except device/founder parts (M17-4/7); M17-5 closed with the iPhone 16 baseline. **M18** non-founder/non-device tasks merged (#92–#100); M18-6/M18-12 need 👤, M18-10 needs 📱. **M19** merged (#101); M19-6/8/10 need 📱. **M20** all non-gated R tasks merged (#91, #102–#114); left: M20-7 report/block (`Q-REPORT` 👤) and M20-19 unknown msgtypes (GA-31, upstream SDK 📤, Halo mapper ready). **M21 in progress:** M21-1 (#115), M21-3 (#116) merged; M21-4 (#117), M21-6 (#118, removes GA-24, closes TD-20), M21-7 (#119, closes TD-22), M21-9 (#120) merged; M21-5 part built. Left in M21: M21-2 (👤), M21-5 (📱), M21-8 (📱). M21-10 (C, file splits) is skipped (founder, 2026-11-29). Architecture audit: all P1 plus S-6, F-08, P-1/2, P-4/5 done. Per-task build notes: [docs/development/ROADMAP_NOTES.md](docs/development/ROADMAP_NOTES.md). Dev Mac: Xcode 27.2, Swift 6.4.2, simulator `iPhone Air` (`HALO_SIM="iPhone Air"`), physical iPhone 16 (`00008140-000222592ED0801C`), iPhone 17e (`00008150-001149800E7B401C`).
 - **Last checks (fixes, 2026-11-29):** `HALO_SIM="iPhone Air" scripts/prepush.sh` passed on the pushed code (HaloCore 514 Swift Testing tests, `HaloApple-Package` 515 passed and 75 skipped, `Halo-Debug` build, `HaloUITests` 14 passed and 19 environment-gated skips, gitleaks, SwiftLint 0 violations in 342 files); HaloCore on Linux 513 passed; `contract-test.sh session remoteLogoutDuringSync` 2/2; `infra/test/run.sh faults` 14/14 (sync fixes). One earlier prepush failed in the pseudo-language UI test while the simulator was used by hand. iPhone 16 (build without the sign-out fix): launch recorded with no placeholder; launch opens on Chats (2 tests) and room-opens-at-newest passed.
 - **Checks before that (M21-9):** `HALO_SIM="iPhone Air" scripts/prepush.sh` passed on the pushed code (508 HaloCore Swift Testing tests, `HaloApple-Package` 510 passed and 75 skipped, `Halo-Debug` build, `HaloUITests` 13 passed and 17 environment-gated skips, gitleaks, SwiftLint 0 violations in 342 files). Signed-out iPhone 16e: `testSignInExplainsWhereToGetAnAccount`, the sign-in pseudo-language walk and both sign-in audits passed; light, dark and AX5 looks; the sign-in error appears about 20 s after an unreachable address (M21-7 fix). iPhone 16 (signed in): launch audit, launch opens on Chats (2 tests), empty room and room-opens-at-newest passed; message search failed (test fixed, §5) and now passes its filter step, then skips: no result for "e". The sign-up test skips on signed-in devices.
 - **Checks before that (M21-7):** full `prepush.sh` passed; HaloCore's 507 Swift Testing tests passed on Linux (`swift:6.2-noble`, warnings as errors).
 - **Earlier checks:** PR #115: all CI green, `prepush.sh` passed, `infra/test/run.sh interop` 7/7 live Synapse tests (known issue GA-31).
-- **CI:** PRs #1–#120 merged. `scenarios.yml` (Synapse behind the fault proxy); Linux CI runs `HaloCore` tests; `.github/workflows/pushkin.yml` runs `infra/sygnal/` unit tests; manual-dispatch `.github/workflows/macos-build.yml` (TD-04) runs full iOS Simulator tests + `HaloUITests` before TestFlight uploads.
+- **CI:** PRs #1–#121 merged. `scenarios.yml` (Synapse behind the fault proxy); Linux CI runs `HaloCore` tests; `.github/workflows/pushkin.yml` runs `infra/sygnal/` unit tests; manual-dispatch `.github/workflows/macos-build.yml` (TD-04) runs full iOS Simulator tests + `HaloUITests` before TestFlight uploads.
 
 ## 2. Completed work (last 3 sessions)
 Summary only; older history lives in `git log`.
+- **M17-5 device baseline (2026-11-29):** `scripts/perf.py --device` on the iPhone 16 (small account): every budget measured there passes; saved in `perf-baseline.json`, numbers in TEST_STRATEGY §7.
 - **Founder's iPhone reports (2026-11-29):** the flash when the chat list loads (the placeholder matches the list and shows only after 500 ms; confirmed gone on a recording from the iPhone 16) and the frequent "Offline" banner (quick retry; shown after 4 s offline). Cause on the founder's real-server phone unknown. Signing out offline sat on a spinner: each server step now gets 2 s, then local sign-out finishes (FR-8; not yet timed on an offline phone).
 - **M21-5, part (2026-11-29):** composer, panel tabs and empty sticker panel fixed at large text; root-screen audits added (opt-in; findings open, ROADMAP_NOTES).
 - **M21-9 First run without an account (2026-11-29, merged #120):** "No account yet?" on the sign-in screen explains Matrix accounts and links to servers.joinmatrix.org (D130, the founder's answer to Q-SIGNUP); opening it puts the keyboard away. Fixed the pseudo-language UI test's signed-out branch, which had never run. Details: ROADMAP_NOTES.
@@ -50,18 +51,14 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D130), [docs/adr/R
 - **D96:** the accessibility audit skips contrast under the floating search field and `element == nil` `.contrast`/`.textClipped` while that field is on screen; every resolved element above it still fails.
 
 ## 4. Modified files (this push)
-- **Sync:** `SyncCoordinator.swift`, `SyncEnergyPolicy.swift`, `MatrixSessionPort.swift`; their tests; `docs/matrix/SYNC_ENGINE.md`.
-- **Sign-out:** `SessionCoordinator.swift`, `MatrixSessionPort.swift`, `FakeSessionPort.swift`, `App/AppRoot.swift`; `SessionCoordinatorTests`, `AdapterSmokeTests`; `docs/features/AUTHENTICATION.md`.
-- **Screens:** `LoadingState.swift`, `ComposerPanelArea.swift`, `TimelineComposer.swift`, `StickerPanelView.swift`.
-- **Tests:** `RoomListPlaceholderTests`, `ComposerLargeTextTests`, `UITests/HaloUITests.swift`.
-- **Docs:** `docs/ROADMAP.md`, `docs/design/DESIGN_SYSTEM.md`, `docs/testing/TEST_STRATEGY.md`, `docs/development/ROADMAP_NOTES.md`, `HANDOFF.md`.
+- **Docs:** `docs/testing/{TEST_STRATEGY.md,perf-baseline.json}`, `docs/ROADMAP.md`, `HANDOFF.md`.
 - Earlier pushes: see `git log`.
 
 ## 5. Outstanding issues
 Non-founder limits and environment notes: [docs/development/OUTSTANDING_ISSUES.md](docs/development/OUTSTANDING_ISSUES.md).
 
 **Not done, for future action (from the M18–M21 work; remove a line when done)**
-- **Offline banner on real phones (2026-11-29):** the iPhone 16 reached no server in a three-minute run (nothing from it in the dev Synapse log; this Mac answered at its LAN address), so its banner is correct: check the phone's Wi-Fi, Local Network permission for Halo and the server address it signed in with. Its chats show `contractpeer` as another sender, so it isn't signed in as `contractpeer`. On the founder's other phone (real server), if the banner still shows, collect diagnostics (Settings → Diagnostics). A debug build on the simulator showed a blank white screen for a few seconds before the list; not measured on a device Release build.
+- **Offline banner on real phones (2026-11-29):** on the iPhone 16 it was first right (the phone reached no server); after signing in again at 20:10 it synced with the dev server without failed syncs. Time the offline sign-out there with the network off. On the founder's other phone (real server), if the banner still shows, collect diagnostics (Settings → Diagnostics). A debug build on the simulator showed a blank white screen for a few seconds before the list; not measured on a device Release build.
 - **M21-5 open audit findings** and the hand checks: ROADMAP_NOTES M21-5.
 - **Message search, seen on the iPhone 16 (2026-11-29):** with many matching chats, the filters and message hits start below all of them (the UI test assumed otherwise; fixed). Whether that order is wanted is a design call (MESSAGE_SEARCH §5). The phone, showing "Offline", found no message for "e"; not investigated.
 - **`HaloUITests.testComposerPanelsSwapWithKeyboard` needs the live KLIPY service (2026-11-29):** failed once in a full `prepush` ("Couldn't load GIFs"), passed alone minutes later; the testing key allows 100 requests an hour.
@@ -76,7 +73,7 @@ Non-founder limits and environment notes: [docs/development/OUTSTANDING_ISSUES.m
 
 **Needs the founder (`👤`) or physical device (`📱`)**
 - 📱 **Message search on the iPhone:** lock the phone while it reads (index unreadable, search and reading go on after unlock), the processing task on the charger (Xcode: `e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"one.mbm.halo.search"]`), file protection `complete`, energy, first sync of `scale1000`, no `0xdead10cc` when the app goes to the background while it reads (the second SDK client uses the stores in the App Group); VoiceOver of the results.
-- 📱 **M17-4/M17-5 on the iPhone 16:** `scripts/perf.py --device 00008140-000222592ED0801C --save-baseline` (signed-in account), one hour idle for energy (NFR-15), first sync of `scale1000` with and without the search index (needs the phone signed in to the scale server: `HALO_SCALE_BIND=0.0.0.0`).
+- 📱 **M17-4 on the iPhone 16:** one hour idle for energy (NFR-15), first sync of `scale1000` with and without the search index (needs the phone signed in to the scale server: `HALO_SCALE_BIND=0.0.0.0`).
 - 👤 **M17-4:** first sync and catch-up of one real public-server account. 👤 **M17-7:** the Element Web / Element X checklist, about an hour.
 - 📱 **M17-1/M17-2:** the NSE interval and a MetricKit payload on a device (Xcode → Debug → Simulate MetricKit Payloads, then Settings → Diagnostics → Export).
 - 👤 **Q-KLIPY-PROD:** the KLIPY key is a testing key (100 requests/hour); request production access in KLIPY's Partner Panel before Beta 1.
@@ -97,7 +94,7 @@ Non-founder limits and environment notes: [docs/development/OUTSTANDING_ISSUES.m
 
 ## 6. Next steps
 Queue: [docs/ROADMAP.md](docs/ROADMAP.md) §3.
-1. **M21** has no open required task that this Mac can finish alone: M21-2 (👤), M21-5 (📱), M21-8 (📱) remain. The founder skipped M21-10 (2026-11-29): don't start it unasked. The founder asked to continue with the device work on the connected iPhone 16. Next: M21-8's landscape media, the M17-5 baseline (`scripts/perf.py --device`), then M21-5's open findings.
+1. **M21** has no open required task that this Mac can finish alone: M21-2 (👤), M21-5 (📱), M21-8 (📱) remain. The founder skipped M21-10 (2026-11-29): don't start it unasked. The founder asked to continue with the device work on the connected iPhone 16. Next: M21-8's landscape media (iPhone is portrait only in `ios/project.yml`), then M21-5's open findings.
 2. Return to **M20-7 Report and block** (removes GA-22) once founder decides `Q-REPORT`, and **M20-19 Unknown message types** (removes GA-31) once upstream `matrix-rust-sdk` delivers custom `msgtype` events in timelines (📤).
 3. Remaining optional P2 audit items (S-3, F-03, F-06, F-07, S-5) and open M18/M19/M21 device/founder items: M18-10 (📱), M18-12 (👤), M18-6 (👤), Q-VERIFY; M19-6/8/10 (📱); M21-2 (👤), M21-5 (📱), M21-8 (📱).
 4. Founder: the device and hand checks of §5; long lead times: push gateway (M22-1), legal (M22-4), KLIPY production key, filtering entitlement, artwork.

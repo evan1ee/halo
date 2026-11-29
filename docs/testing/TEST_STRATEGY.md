@@ -67,17 +67,20 @@ Targets in [../REQUIREMENTS.md](../REQUIREMENTS.md) NFR-1..3; measured with sign
 - **Timeline memory (`testTimelineScrollPerformanceMetric` in `S10 scroll test`, 5 iterations):** `Memory Peak Physical` **76.8–78.1 MB** avg (`76,778–78,108 kB`, RSD 0.51–0.69%); `Absolute Memory Physical` **76.7–78.0 MB** avg — well below the 200 MB budget.
 - **NFR-2 scroll hitch ratio (`XCTOSSignpostMetric.scrollingAndDecelerationMetric`):** did not emit hitch-ratio lines in non-interactive `xcodebuild` (device diagnostics timed out waiting for interactive auth); measure interactively via Xcode Test Navigator / Instruments Animation Hitches on device.
 
-**Release budgets (gate G-PERF, ROADMAP M19).** Reference: iPhone 15-class device, **Release** build, signed in, Wi-Fi; scale rows on the M17-3 fixtures. Targets are the NFRs; the two baselines above are a **Debug** build on a small account and don't count for the gate.
+**Device baseline of the suite (M17-5, 2026-11-29, the same iPhone 16 and iOS, `scripts/perf.py --device <udid> --label small --save-baseline`, one run at `f33ccd7`, small `infra/dev` account, optimised `Halo-Debug`):** all within budget.
+Launch → first frame 0.33 s, → rows 0.44 s; room open p95 0.195 s (30 opens); scroll hitch ratio 0 ms/s; peak memory 75 MB media scrolling and 72 MB over 50 room cycles, growth 2.4 MB; no launch, scroll or cycle with a hang ≥ 250 ms; 0.03 s CPU in an idle minute.
+
+**Release budgets (gate G-PERF, ROADMAP M19).** Reference: iPhone 15-class device, **Release** build, signed in, Wi-Fi; scale rows on the M17-3 fixtures. Targets are the NFRs; the baselines above are a **Debug** build (the suite's optimised) on a small account and don't count for the gate.
 
 | Budget | Target | Measured by | Baseline |
 |---|---|---|---|
-| NFR-1 launch → interactive list, 300 and 1,000 rooms | ≤ 1 s / record | `XCTApplicationLaunchMetric` + M17-1 signpost | small account 0.357 s (Debug) |
-| NFR-2 scrolling, mixed media | hitch ratio ≤ 5 ms/s **[ASSUMPTION]** | Instruments Animation Hitches, 3 runs | none |
-| NFR-11 room open p95 | ≤ 250 ms | signpost, 30 opens | simulator, scale300 (M19-4, 2026-11-26): p95 0.339 s → 0.238 s after the landing waits went from 80 + 60 ms to 16 + 32 ms; the 10× D95 landing check passed 10 of 10 there; a device number is open |
-| NFR-12 memory | ≤ 200 / 300 MB, ≤ 10 % growth over 50 cycles | `XCTMemoryMetric` | 76.8–78.1 MB, one small room |
-| NFR-13 main thread | no hang ≥ 250 ms | `main-thread-hang` signpost in the scripted sessions (`scripts/perf.py`); MetricKit in the field | see `perf-baseline.json` |
+| NFR-1 launch → interactive list, 300 and 1,000 rooms | ≤ 1 s / record | `XCTApplicationLaunchMetric` + M17-1 signpost | iPhone 16, small account: rows 0.44 s |
+| NFR-2 scrolling, mixed media | hitch ratio ≤ 5 ms/s **[ASSUMPTION]** | `XCTHitchMetric` (`scripts/perf.py`); Instruments Animation Hitches, 3 runs | iPhone 16, small account: 0 ms/s, one suite run |
+| NFR-11 room open p95 | ≤ 250 ms | signpost, 30 opens | iPhone 16, small account: 0.195 s. Simulator, scale300 (M19-4, 2026-11-26): p95 0.339 s → 0.238 s after the landing waits went from 80 + 60 ms to 16 + 32 ms; the 10× D95 landing check passed 10 of 10 there |
+| NFR-12 memory | ≤ 200 / 300 MB, ≤ 10 % growth over 50 cycles | `XCTMemoryMetric` | iPhone 16, small account: 75 / 72 MB, +2.4 MB |
+| NFR-13 main thread | no hang ≥ 250 ms | `main-thread-hang` signpost in the scripted sessions (`scripts/perf.py`); MetricKit in the field | iPhone 16, small account: none |
 | NFR-14 sync at scale | ≤ 60 s first, ≤ 10 s after 24 h | `scripts/scale-measure.py` | table below (simulator) |
-| NFR-15 energy | ≤ 4 %/h idle foreground | Xcode energy log, 1 h | none |
+| NFR-15 energy | ≤ 4 %/h idle foreground | Xcode energy log, 1 h | none (iPhone 16, small account: 0.03 s CPU in an idle minute) |
 | Message search (MESSAGE_SEARCH §4, M19-11): first results p95 at 300,000 messages; sync budgets with the index on | ≤ 200 ms; NFR-14/15 | store test with generated messages; `scripts/scale-measure.py` | ≤ 109 ms, 164 MB for 300,000 messages (simulator, table below) |
 
 **Scale (M17-4, V-SCALE-1), 2026-11-25.** `scripts/scale-measure.py` on the M17-3 fixture server; adapter and SDK as the app uses them, iPhone Air simulator on the dev Mac, no network latency: the work is
