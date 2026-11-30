@@ -76,6 +76,7 @@ SF Symbols only (MVP). Halo-specific glyphs (app icon, empty-state illustrations
 | `Banner` | offline, unverified device, soft logout, push disabled |
 | `EmptyState` | icon, title, message, optional action |
 | `ErrorState` | inline (tile/row) and full-screen with retry |
+| `haloToolbarTitle()` | the glass capsule title in the navigation bar's principal slot: min height 44, grows with the text, header trait, large content viewer; the bar still clamps its Dynamic Type (M21-5) |
 | `LoadingState` | skeleton rows/bubbles (no spinners for lists) |
 
 ## 8. Loading, empty and error states
@@ -94,7 +95,7 @@ System (default), Light, Dark. P2: accent colour choices.
 ## 11. Apple-native patterns (D84)
 | Pattern | Rule |
 |---|---|
-| Materials (iOS 26) | Navigation bars, toolbars, sheets and menus keep the system Liquid Glass material; never paint an opaque background behind them. Floating controls (composer, jump pills, sticker preview) use system materials; Reduce Transparency falls back automatically. |
+| Materials (iOS 26) | Navigation bars, toolbars, sheets and menus keep the system Liquid Glass material; never paint an opaque background behind them. Floating controls (composer, sticker preview) use system materials; Reduce Transparency falls back automatically. The "Jump to unread" pill is the exception: `textPrimary` on an opaque `bgElevated` capsule in every mode, because it floats over bubbles and must pass contrast. |
 | Titles | Large titles on the root ("Chats") and on Settings, Stickers and Activity; inline titles on deeper screens. No empty titles. |
 | Primary actions | Compose top-trailing (`square.and.pencil`), secondary destinations in a more menu (D85); destructive actions last, red, with confirmation. |
 | Room top bar | Search (`magnifyingglass`, `⌘F`) and the room avatar (Room info, `⌘I`) share one Liquid Glass capsule at the trailing edge: one pill with two 44 pt buttons, not two circles (founder, 2026-11-29). In-chat search opens in the composer's place, never as a bar under the navigation bar. |

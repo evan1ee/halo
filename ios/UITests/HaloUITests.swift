@@ -56,6 +56,27 @@ final class HaloUITests: XCTestCase {
         }
     }
 
+    /// Waits until the screen has stopped moving: the frames of its first labels and cells are the same in four reads in a row.
+    /// The audit measures contrast and clipping against what is drawn, so it must not start while a list is still decelerating
+    /// after a swipe or a timeline is still scrolling to its newest message (M21-5). Each read is a round trip to the app, so
+    /// the loop needs no sleep; it gives up after `maxReads` and lets the audit report what it sees.
+    @MainActor
+    private func waitUntilStill(_ app: XCUIApplication, maxReads: Int = 60) {
+        func signature() -> [CGRect] {
+            let cells = app.cells.allElementsBoundByIndex.prefix(4).map(\.frame)
+            let labels = app.staticTexts.allElementsBoundByIndex.prefix(12).map(\.frame)
+            return Array(cells) + Array(labels)
+        }
+        var previous = signature()
+        var equalReads = 0
+        for _ in 0..<maxReads {
+            let current = signature()
+            equalReads = current == previous ? equalReads + 1 : 0
+            if equalReads >= 4 { return }
+            previous = current
+        }
+    }
+
     /// The Chats root screen (identified by the root toolbar's Settings avatar button; the header intentionally has no title).
     @MainActor
     private func chatsRoot(_ app: XCUIApplication) -> XCUIElement {
@@ -126,6 +147,7 @@ final class HaloUITests: XCTestCase {
         dismissFirstRunSheets(app)
         guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
         func check(_ screen: String) throws {
+            waitUntilStill(app)
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "audit-\(screen)"
             shot.lifetime = .keepAlways
@@ -158,7 +180,7 @@ final class HaloUITests: XCTestCase {
                 try check("sticker-library")
                 app.navigationBars.buttons.element(boundBy: 0).tap()
             }
-            app.swipeUp()
+            app.swipeUp(velocity: .slow)  // no fling: the audit must not run on a list that is still coasting
         }
         XCTAssertTrue(openedLibrary, "The sticker library wasn't reached")
     }
@@ -1710,6 +1732,26 @@ final class HaloUITests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
         print("ICON_BADGE_TRACE \(trace.joined(separator: " "))")
+    }
+
+    /// AC-UX-8 (M21-5): the row's double tap (like) and long press (actions) must not turn its names, times and delivery marks
+    /// into tiny tap targets. Audits only hit areas, so it runs without the opt-in; it skips when signed out or when the first
+    /// chat has no message.
+    @MainActor
+    func testTimelineTextAndMarksAreNotTinyTapTargets() throws {
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openFirstChat(app)
+        waitUntilStill(app)
+        var failures: [String] = []
+        try app.performAccessibilityAudit(for: .hitRegion) { issue in
+            let element = issue.element
+            failures.append("\(element?.elementType.rawValue ?? 0) '\(element?.label ?? "?")' id='\(element?.identifier ?? "")' \(element.map { "\($0.frame)" } ?? "")")
+            return true
+        }
+        XCTAssertTrue(failures.isEmpty, "Tiny tap targets in the timeline:\n" + failures.joined(separator: "\n"))
+        returnToChatList(app)
     }
 }
 

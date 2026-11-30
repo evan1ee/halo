@@ -69,14 +69,9 @@ public struct GlobalMediaGalleryView: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text(currentDateTitle)
-                    .font(HaloTypography.headline)
-                    .foregroundStyle(HaloColor.textPrimary)
-                    .lineLimit(1)
                     .haloNumericTextTransition(reduceMotion: reduceMotion)
                     .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: currentDateTitle)
-                    .padding(.horizontal, HaloSpacing.m)
-                    .frame(height: 44)
-                    .glassEffect(.regular, in: .capsule)
+                    .haloToolbarTitle()
             }
             .sharedBackgroundVisibility(.hidden)
             #if os(iOS)

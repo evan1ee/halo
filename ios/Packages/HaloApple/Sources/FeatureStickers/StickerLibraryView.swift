@@ -112,12 +112,7 @@ public struct StickerLibraryView: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text("Stickers", bundle: .module)
-                    .font(HaloTypography.headline)
-                    .foregroundStyle(HaloColor.textPrimary)
-                    .lineLimit(1)
-                    .padding(.horizontal, HaloSpacing.m)
-                    .frame(height: 44)
-                    .glassEffect(.regular, in: .capsule)
+                    .haloToolbarTitle()
             }
             .sharedBackgroundVisibility(.hidden)
             if model.canCreatePack {
@@ -357,12 +352,7 @@ public struct StickerPackDetailView: View {
                 .toolbar {
                     ToolbarItem(placement: .principal) {
                         Text(pack.displayName)
-                            .font(HaloTypography.headline)
-                            .foregroundStyle(HaloColor.textPrimary)
-                            .lineLimit(1)
-                            .padding(.horizontal, HaloSpacing.m)
-                            .frame(height: 44)
-                            .glassEffect(.regular, in: .capsule)
+                            .haloToolbarTitle()
                     }
                     .sharedBackgroundVisibility(.hidden)
                     ToolbarItemGroup(placement: .primaryAction) {

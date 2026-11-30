@@ -82,7 +82,7 @@ struct RowView: View {
                         if row.continuesRun { Color.clear.frame(width: 28, height: 1) } else { SenderAvatar(name: row.sender ?? "?", ref: row.avatar, model: model) }
                     }
                     VStack(alignment: row.style == .ownMessage ? .trailing : .leading, spacing: 2) {
-                        if let sender = row.sender, row.style == .message, !row.continuesRun { Text(sender).font(.caption).foregroundStyle(.secondary) }
+                        if let sender = row.sender, row.style == .message, !row.continuesRun { Text(sender).font(.caption).foregroundStyle(.secondary).timelineMetadata() }
                         if let reply = row.reply, !quotesInTextBubble {
                             // No text bubble of its own to hold the quote (a photo, sticker, file…): the quote gets a small bubble above it.
                             ReplyQuoteCard(reply: reply) { Task { await model.jumpToReplyOriginal(from: row) } }
@@ -197,9 +197,9 @@ struct RowView: View {
                                         .accessibilityLabel(String(localized: "Pinned", bundle: .module))
                                 }
                                 if case .failed = row.delivery, let status = row.status {
-                                    Text(status).font(.caption2).foregroundStyle(HaloColor.danger)
+                                    Text(status).font(.caption2).foregroundStyle(HaloColor.danger).timelineMetadata()
                                 } else if row.endsRun, let time = row.time {
-                                    Text(time).font(.caption2).foregroundStyle(HaloColor.textSecondary)
+                                    Text(time).font(.caption2).foregroundStyle(HaloColor.textSecondary).timelineMetadata()
                                 }
                                 if let delivery = row.delivery {
                                     DeliveryIndicator(delivery: delivery, row: row, model: model) { showingReaders = true }
@@ -306,7 +306,7 @@ struct RowView: View {
                 // A deleted, unreadable or unknown message still belongs to its sender: a quiet outlined bubble on their side,
                 // with their name, instead of a full-width line of italics.
                 VStack(alignment: row.isOwn ? .trailing : .leading, spacing: 2) {
-                    if !row.isOwn, !row.continuesRun, let sender = row.sender { Text(sender).font(.caption).foregroundStyle(.secondary) }
+                    if !row.isOwn, !row.continuesRun, let sender = row.sender { Text(sender).font(.caption).foregroundStyle(.secondary).timelineMetadata() }
                     Label(row.text, systemImage: Self.placeholderSymbol(row.placeholder))
                         .font(.footnote).italic().foregroundStyle(.secondary)
                         .padding(.horizontal, 10).padding(.vertical, 6)
@@ -659,6 +659,15 @@ struct ReadersView: View {
     }
 }
 
+extension View {
+    /// A sender's name, a time or a delivery mark: read-only text and glyphs inside a row that takes a double tap (to like) and
+    /// a long press (the actions). Left as part of that row they count as small tap targets for the accessibility audit
+    /// ("Hit area is too small", AC-UX-8, M21-5); the row's gestures still work everywhere else on it.
+    func timelineMetadata() -> some View {
+        accessibilityRespondsToUserInteraction(false)
+    }
+}
+
 /// The state of an own message beside its time, the same for every kind of message (TIMELINE FR-6): a small spinner while it
 /// is sending, a circle with a check once the server has it, the readers' pictures (tap for the list) once someone has read
 /// it, and a warning while it isn't sent. Unconfirmed things look unconfirmed (AGENTS §4.4).
@@ -678,6 +687,7 @@ struct DeliveryIndicator: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(String(localized: "Sending", bundle: .module))
                 .accessibilityIdentifier("delivery-sending")
+                .timelineMetadata()
         case .failed:
             Image(systemName: "exclamationmark.circle.fill")
                 .font(HaloTypography.caption)
@@ -685,6 +695,7 @@ struct DeliveryIndicator: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(row.status ?? String(localized: "Not sent", bundle: .module))
                 .accessibilityIdentifier("delivery-failed")
+                .timelineMetadata()
         case .sent:
             Image(systemName: "checkmark.circle")
                 .font(HaloTypography.caption)
@@ -692,12 +703,20 @@ struct DeliveryIndicator: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(String(localized: "Sent", bundle: .module))
                 .accessibilityIdentifier("delivery-sent")
+                .timelineMetadata()
         case .read:
-            Button(action: showReaders) { ReceiptAvatars(row: row, model: model) }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("delivery-read")
+            // The pictures are 17 pt; the button reaches 14 pt past them on every side (a 45 pt target, AC-UX-8, M21-5) and the
+            // negative padding gives that space back, so the row's layout doesn't change.
+            Button(action: showReaders) {
+                ReceiptAvatars(row: row, model: model).padding(Self.hitSlop).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("delivery-read")
+            .padding(-Self.hitSlop)
         }
     }
+
+    private static let hitSlop: CGFloat = 14
 }
 
 /// Up to three small pictures of the people who have read up to this message, and "+N" for the rest (TIMELINE FR-6).

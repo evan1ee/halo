@@ -393,13 +393,10 @@ public struct TimelineView: View {
                         } label: {
                             Label(String(localized: "Jump to unread", bundle: .module), systemImage: "arrow.up")
                                 .font(.footnote.bold()).padding(.horizontal, 12).padding(.vertical, 6)
-                                .background {
-                                    if reduceTransparency || colorSchemeContrast == .increased {
-                                        Capsule().fill(HaloColor.bgElevated)
-                                    } else {
-                                        Capsule().fill(.regularMaterial)
-                                    }
-                                }
+                                // Plain text on an opaque pill, not the tint on material: the pill floats over bubbles of any colour, and
+                                // blue on a see-through pill over a lavender bubble failed the audit's contrast check (AC-UX-8, M21-5).
+                                .foregroundStyle(HaloColor.textPrimary)
+                                .background(HaloColor.bgElevated, in: Capsule())
                                 .overlay {
                                     if reduceTransparency || colorSchemeContrast == .increased {
                                         Capsule().strokeBorder(HaloColor.textSecondary.opacity(0.45), lineWidth: 1)

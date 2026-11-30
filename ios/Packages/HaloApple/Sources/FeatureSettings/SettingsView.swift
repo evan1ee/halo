@@ -403,12 +403,7 @@ public struct SettingsView: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text("Settings", bundle: .module)
-                    .font(HaloTypography.headline)
-                    .foregroundStyle(HaloColor.textPrimary)
-                    .lineLimit(1)
-                    .padding(.horizontal, HaloSpacing.m)
-                    .frame(height: 44)
-                    .glassEffect(.regular, in: .capsule)
+                    .haloToolbarTitle()
             }
             .sharedBackgroundVisibility(.hidden)
         }
@@ -732,12 +727,7 @@ public struct AcknowledgementsView: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text("Acknowledgements", bundle: .module)
-                    .font(HaloTypography.headline)
-                    .foregroundStyle(HaloColor.textPrimary)
-                    .lineLimit(1)
-                    .padding(.horizontal, HaloSpacing.m)
-                    .frame(height: 44)
-                    .glassEffect(.regular, in: .capsule)
+                    .haloToolbarTitle()
             }
             .sharedBackgroundVisibility(.hidden)
         }

@@ -165,6 +165,21 @@ still open, not yet judged real or system-drawn: small hit areas in the timeline
 titles; contrast on "Set up recovery key", "Jump to unread" and some timestamps; the capped panel tabs report "partially
 unsupported". Not done: VoiceOver, Voice Control and hardware keyboard by hand 👤📱.
 
+second step 2026-11-30 (iPhone 16 and simulator): fixed, tests first. Timeline sender names, times, the failed-status text and the
+sending/sent/failed marks count as no interaction (`timelineMetadata()`): the row's double tap and long press made them tiny tap
+targets (6 "Hit area is too small" findings); the "Seen by" receipt avatars button has a 45 pt tap area. "Jump to unread" is
+`textPrimary` on an opaque `bgElevated` capsule in every mode (blue on a see-through pill over a lavender own bubble failed
+contrast). New `haloToolbarTitle()` (min height 44, header trait, large content viewer) for the glass titles of Settings,
+Acknowledgements, the sticker library, a sticker pack and the media gallery; the audit still reports "Dynamic Type partially
+unsupported" for it because the bar clamps it. New `testTimelineTextAndMarksAreNotTinyTapTargets` (not gated; failed first with 6
+findings on the device and with the receipt button on the simulator); audits wait until the screen is still. Still open: Settings
+pages report many contrast, Dynamic Type and clipped findings, often with `element == nil` and frames that don't match the
+screenshot, even on black text on white rows: probably an audit artefact (the Dynamic Type part reflows the List before contrast
+is measured). Next experiment: run the `.contrast` audit alone first, then the other types. Also open: "photo check …" and
+"contractpeer" contrast under the top bar glass in the timeline and the sticker panel; the panel tabs Emoji/GIFs/Stickers are capped
+on purpose; "may be clipped" on plain Label rows (Profile, Sessions, Change password, Sticker library) judged system forecasts, not
+proven; toggle labels "partially unsupported" at normal size only.
+
 ## M21-8
 **iPad and large screens**
 
