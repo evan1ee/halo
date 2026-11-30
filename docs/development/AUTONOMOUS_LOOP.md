@@ -17,7 +17,7 @@ The agent first reads AGENTS.md, HANDOFF.md and this file (AGENTS.md §0).
    (AGENTS.md §0 steps 3–4). Verify every SDK API in the pinned source (ios/SDKVERSION.md).
 3. **Implement** in small commits with tests (AGENTS.md §12), on a work branch (§3).
 4. **Verify**, reporting real output (AGENTS.md §0 step 5):
-   - `scripts/prepush.sh`;
+   - `scripts/prepush.sh` (`HALO_UI_TESTS="testA testB"` limits `HaloUITests` to the tests the change touches, founder 2026-11-30);
    - the app build (`xcodebuild -project ios/Halo.xcodeproj -scheme Halo-Debug -destination 'platform=iOS Simulator,name=iPhone 17' build`),
      which `prepush.sh` doesn't run;
    - the adapter contract tests the change touches, against `infra/dev`: `scripts/contract-test.sh <test> …` (no argument: the

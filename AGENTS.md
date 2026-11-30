@@ -108,7 +108,7 @@ Before adding or upgrading **any** dependency: (1) justify it in the PR/commit; 
 | Secret scan | `gitleaks git --redact .` (gitleaks 8.30.1) | **M0 (in place)** |
 | Rust licence gate | `scripts/rust-license-inventory.py --sdk <checkout at ios/SDKVERSION.md sdk_commit> --check docs/security/inventory/rust-deps-matrix-sdk-ffi.csv` | **M0 (in place)** |
 | Dev homeserver | `docker compose -f infra/dev/docker-compose.yml up -d && infra/dev/smoke.sh` | **M0 (in place)** |
-| All local checks | `scripts/prepush.sh` (lists what it skipped) | **M0 (in place)** |
+| All local checks | `scripts/prepush.sh` (lists what it skipped; `HALO_UI_TESTS="testA testB"` runs only those `HaloUITests`) | **M0 (in place)** |
 | Session handoff (§18) | `python3 scripts/check_handoff.py structure` · `… commit HEAD`; hook: `scripts/install-hooks.sh` | **in place** |
 Commands that don't exist yet must not be reported as run.
 

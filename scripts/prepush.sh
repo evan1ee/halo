@@ -35,15 +35,22 @@ if [[ "$(uname)" == Darwin ]] && command -v xcodebuild >/dev/null; then
   xcrun simctl bootstatus "$udid" -b >/dev/null 2>&1 &&
     xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences AutomaticMinimizationEnabled -bool NO ||
     skipped+=("software keyboard on $sim (the keyboard UI tests may skip)")
+  # HALO_UI_TESTS="testA testB" runs only those HaloUITests (the ones the change touches, founder 2026-11-30);
+  # unset runs the whole target.
+  ui_only=(-only-testing:HaloUITests)
+  if [[ -n "${HALO_UI_TESTS:-}" ]]; then
+    ui_only=(); for t in $HALO_UI_TESTS; do ui_only+=("-only-testing:HaloUITests/HaloUITests/$t"); done
+    skipped+=("HaloUITests other than: $HALO_UI_TESTS")
+  fi
   if [[ -f ios/Halo.xcodeproj/project.pbxproj ]]; then
     step "xcodebuild build Halo-Debug (iOS Simulator)" xcodebuild -project ios/Halo.xcodeproj -scheme Halo-Debug \
       -destination "platform=iOS Simulator,name=$sim" -quiet build
     step "xcodebuild test HaloUITests (iOS Simulator)" xcodebuild -project ios/Halo.xcodeproj -scheme Halo-Debug \
-      -destination "platform=iOS Simulator,name=$sim" -only-testing:HaloUITests test -quiet
+      -destination "platform=iOS Simulator,name=$sim" "${ui_only[@]}" test -quiet
   elif command -v xcodegen >/dev/null; then
     step "xcodegen + build Halo-Debug (iOS Simulator)" bash -c 'cd ios && xcodegen generate -q && xcodebuild -project Halo.xcodeproj -scheme Halo-Debug -destination "platform=iOS Simulator,name=$1" -quiet build' _ "$sim"
     step "xcodebuild test HaloUITests (iOS Simulator)" xcodebuild -project ios/Halo.xcodeproj -scheme Halo-Debug \
-      -destination "platform=iOS Simulator,name=$sim" -only-testing:HaloUITests test -quiet
+      -destination "platform=iOS Simulator,name=$sim" "${ui_only[@]}" test -quiet
   else skipped+=("app build and UI tests (no ios/Halo.xcodeproj; install xcodegen)"); fi
 else skipped+=("HaloApple tests and app build (not macOS / no xcodebuild)"); fi
 
