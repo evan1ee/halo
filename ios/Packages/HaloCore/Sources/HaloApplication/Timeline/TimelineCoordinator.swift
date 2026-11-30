@@ -166,9 +166,18 @@ public actor TimelineCoordinator {
         subscribe()
     }
 
-    /// Sending happens at the newest messages, where the message will be.
-    private func sendingSession() async throws(HaloError) -> any TimelineSession {
+    /// The session for sending: the timeline returns to the newest messages first, where the message will be. Callers send
+    /// through it (`try await timeline.sendingSession().send(text:)`) instead of the coordinator forwarding every message type.
+    /// Throws `.cancelled` when the timeline isn't open.
+    public func sendingSession() async throws(HaloError) -> any TimelineSession {
         await returnToLive()
+        guard let session, case .live = status else { throw .cancelled }
+        return session
+    }
+
+    /// The session of the open timeline as shown (a focused one stays focused), for reactions, edits, pins, poll votes and
+    /// the other actions on an event. Throws `.cancelled` when the timeline isn't open.
+    public func openSession() throws(HaloError) -> any TimelineSession {
         guard let session, case .live = status else { throw .cancelled }
         return session
     }
@@ -192,12 +201,6 @@ public actor TimelineCoordinator {
         publish()
     }
 
-    /// Sends a message into the open timeline; the local echo arrives as a diff. Throws `.cancelled` when the timeline isn't open.
-    public func send(_ text: String, mentions: [Mention] = []) async throws(HaloError) {
-        let session = try await sendingSession()
-        try await session.send(text: text, mentions: mentions)
-    }
-
     /// The user started, kept up or stopped typing. `true` is sent at most every `typingInterval`; `false` goes out at
     /// once, but only if a `true` was sent. Failures are ignored: a missed typing notice isn't worth an error.
     public func setTyping(_ isTyping: Bool) async {
@@ -213,125 +216,10 @@ public actor TimelineCoordinator {
         try? await session.setTyping(isTyping)  // best-effort: typing notices and paging are not worth an error; the next one retries
     }
 
-    /// Sends a sticker into the open timeline (no local echo: it shows when the server confirms).
-    public func sendSticker(_ sticker: Sticker) async throws(HaloError) {
-        let session = try await sendingSession()
-        try await session.sendSticker(sticker)
-    }
-
-    /// Uploads and sends an image into the open timeline; returns when it is sent.
-    public func sendImage(_ image: OutgoingImage) async throws(HaloError) {
-        let session = try await sendingSession()
-        try await session.sendImage(image)
-    }
-
-    /// Uploads and sends a file, audio or video clip into the open timeline; returns when it is sent.
-    public func sendFile(_ file: OutgoingFile) async throws(HaloError) {
-        let session = try await sendingSession()
-        try await session.sendFile(file)
-    }
-
-    /// Sends a static location into the open timeline (D100).
-    public func sendLocation(_ location: OutgoingLocation) async throws(HaloError) {
-        let session = try await sendingSession()
-        try await session.sendLocation(location)
-    }
-
-    /// Starts a poll in the open timeline (D100).
-    public func createPoll(_ poll: OutgoingPoll) async throws(HaloError) {
-        let session = try await sendingSession()
-        try await session.createPoll(poll)
-    }
-
-    /// Casts or changes the signed-in user's vote on a confirmed poll (MESSAGING FR-10, M20-4).
-    public func votePoll(pollEventID: EventID, answers: [String]) async throws(HaloError) {
-        guard let session, case .live = status else { throw .cancelled }
-        try await session.votePoll(pollEventID: pollEventID, answers: answers)
-    }
-
-    /// Ends the signed-in user's own poll (MESSAGING FR-10, M20-4).
-    public func endPoll(pollEventID: EventID, fallbackText: String) async throws(HaloError) {
-        guard let session, case .live = status else { throw .cancelled }
-        try await session.endPoll(pollEventID: pollEventID, fallbackText: fallbackText)
-    }
-
-    /// The people who can be mentioned in the open room.
-    public func members() async throws(HaloError) -> [RoomMember] {
-        guard let session, case .live = status else { throw .cancelled }
-        return try await session.members()
-    }
-
-    /// Replies to a confirmed event of the open timeline.
-    public func reply(to event: EventID, text: String, mentions: [Mention] = []) async throws(HaloError) {
-        let session = try await sendingSession()
-        try await session.reply(to: event, text: text, mentions: mentions)
-    }
-
-    /// Reacts to (or un-reacts from) a confirmed event of the open timeline.
-    public func toggleReaction(on event: EventID, key: String) async throws(HaloError) {
-        guard let session, case .live = status else { throw .cancelled }
-        try await session.toggleReaction(on: event, key: key)
-    }
-
     /// Event IDs currently pinned in the open room.
     public func pinnedEventIDs() async -> [EventID] {
         guard let session else { return [] }
         return await session.pinnedEventIDs()
-    }
-
-    /// Pins a confirmed event in the open room (`m.room.pinned_events`).
-    public func pin(event: EventID) async throws(HaloError) {
-        guard let session, case .live = status else { throw .cancelled }
-        try await session.pin(event: event)
-    }
-
-    /// Unpins a confirmed event from the open room (`m.room.pinned_events`).
-    public func unpin(event: EventID) async throws(HaloError) {
-        guard let session, case .live = status else { throw .cancelled }
-        try await session.unpin(event: event)
-    }
-
-    /// Adds a reaction unless the user already has it; `true` when one was sent.
-    @discardableResult
-    public func addReaction(on event: EventID, key: String) async throws(HaloError) -> Bool {
-        guard let session, case .live = status else { throw .cancelled }
-        return try await session.addReaction(on: event, key: key)
-    }
-
-    /// Edits the user's own message.
-    public func edit(event: EventID, newText: String) async throws(HaloError) {
-        guard let session, case .live = status else { throw .cancelled }
-        try await session.edit(event: event, newText: newText)
-    }
-
-    /// The versions of an edited message, oldest first. Throws `.cancelled` when the timeline isn't open.
-    public func editHistory(of event: EventID) async throws(HaloError) -> [EditRevision] {
-        guard let session, case .live = status else { throw .cancelled }
-        return try await session.editHistory(of: event)
-    }
-
-    /// Deletes the user's own message.
-    public func delete(event: EventID) async throws(HaloError) {
-        guard let session, case .live = status else { throw .cancelled }
-        try await session.delete(event: event)
-    }
-
-    /// Sends a failed message again.
-    public func retrySend(localID: String) async throws(HaloError) {
-        guard let session, case .live = status else { throw .cancelled }
-        try await session.retrySend(localID: localID)
-    }
-
-    /// Sends a message again after the person accepted the encryption risk that stopped it (AC-SEC-2).
-    public func sendAnyway(localID: String) async throws(HaloError) {
-        guard let session, case .live = status else { throw .cancelled }
-        try await session.sendAnyway(localID: localID)
-    }
-
-    /// Deletes a message that was never sent.
-    public func abortSend(localID: String) async throws(HaloError) {
-        guard let session, case .live = status else { throw .cancelled }
-        try await session.abortSend(localID: localID)
     }
 
     /// The latest event ID in the room's timeline (including non-row events such as poll votes, R-01/R-06).
@@ -377,12 +265,6 @@ public actor TimelineCoordinator {
         guard session != nil, snapshot.identityAlerts != alerts else { return }
         snapshot.identityAlerts = alerts
         if case .live = status { publish() }
-    }
-
-    /// Accepts `user`'s current identity (FR-7). The alert ends when the SDK reports the new state.
-    public func acceptIdentity(of user: UserID) async throws(HaloError) {
-        guard let session, case .live = status else { throw .cancelled }
-        try await session.acceptIdentity(of: user)
     }
 
     private func applyTyping(_ users: [UserID]) {

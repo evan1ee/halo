@@ -76,7 +76,7 @@ public final class TimelineViewModel {
             bot: bot,
             id: id,
             rows: rows,
-            toggleReaction: { [coordinator] eventID, key in try await coordinator.toggleReaction(on: eventID, key: key) },
+            toggleReaction: { [coordinator] eventID, key in try await coordinator.openSession().toggleReaction(on: eventID, key: key) },
             onError: { [composer] message in composer.sendError = message }
         )
     }
@@ -118,7 +118,7 @@ public final class TimelineViewModel {
         guard !composer.membersRequested else { return }
         composer.membersRequested = true
         Task {
-            if let loaded = try? await coordinator.members() { composer.members = loaded } else { composer.membersRequested = false }  // best-effort: a read or a cache; a miss changes nothing the person sees
+            if let loaded = try? await coordinator.openSession().members() { composer.members = loaded } else { composer.membersRequested = false }  // best-effort: a read or a cache; a miss changes nothing the person sees
         }
     }
 

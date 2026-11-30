@@ -106,16 +106,16 @@ struct TimelineCoordinatorTests {
         let room = try RoomID("!r:x.org")
         port.addRoom(room, items: [item("1", "one")])
         let coordinator = TimelineCoordinator(port: port, room: room)
-        await #expect(throws: HaloError.cancelled) { try await coordinator.send("too early") }
+        await #expect(throws: HaloError.cancelled) { try await coordinator.sendingSession().send(text: "too early") }
         await coordinator.open()
         _ = await wait(coordinator) { if case .live = $0 { true } else { false } }
-        try await coordinator.send("hello")
+        try await coordinator.sendingSession().send(text: "hello")
         let done = await wait(coordinator) { status in
             guard case .live(let s) = status, s.items.count == 2, case .event(let e) = s.items[1].content else { return false }
             return e.sendState == .sent
         }
         #expect(items(done) == ["one", "hello"])
-        await #expect(throws: HaloError.invalidInput("EMPTY_MESSAGE")) { try await coordinator.send("  ") }
+        await #expect(throws: HaloError.invalidInput("EMPTY_MESSAGE")) { try await coordinator.sendingSession().send(text: "  ") }
     }
 
 
@@ -136,7 +136,7 @@ struct TimelineCoordinatorTests {
         let both = await wait(coordinator) { if case .live(let s) = $0 { s.identityAlerts.count == 2 } else { false } }
         #expect(both != nil)
 
-        try await coordinator.acceptIdentity(of: bob)
+        try await coordinator.openSession().acceptIdentity(of: bob)
         let left = await wait(coordinator) { if case .live(let s) = $0 { s.identityAlerts == [IdentityAlert(user: carol, kind: .verifiedBefore)] } else { false } }
         #expect(left != nil)
         #expect(port.acceptedIdentities(in: room) == [bob])
@@ -148,10 +148,10 @@ struct TimelineCoordinatorTests {
         let room = try RoomID("!r:x.org")
         port.addRoom(room)
         let coordinator = TimelineCoordinator(port: port, room: room)
-        await #expect(throws: HaloError.cancelled) { try await coordinator.sendAnyway(localID: "txn1") }
+        await #expect(throws: HaloError.cancelled) { try await coordinator.openSession().sendAnyway(localID: "txn1") }
         await coordinator.open()
         _ = await wait(coordinator) { if case .live = $0 { true } else { false } }
-        try await coordinator.sendAnyway(localID: "txn1")
+        try await coordinator.openSession().sendAnyway(localID: "txn1")
         #expect(port.sentAnyway(in: room) == ["txn1"])
     }
 
@@ -161,7 +161,7 @@ struct TimelineCoordinatorTests {
         let room = try RoomID("!r:x.org")
         port.addRoom(room)
         let coordinator = TimelineCoordinator(port: port, room: room)
-        await #expect(throws: HaloError.cancelled) { try await coordinator.acceptIdentity(of: try UserID("@bob:x.org")) }
+        await #expect(throws: HaloError.cancelled) { try await coordinator.openSession().acceptIdentity(of: try UserID("@bob:x.org")) }
     }
 
     @Test("typing: others' typing shows in the snapshot; our notices are throttled and stopped on false and close")
@@ -201,12 +201,29 @@ struct TimelineCoordinatorTests {
         port.addRoom(room)
         let coordinator = TimelineCoordinator(port: port, room: room)
         let someEvent = try EventID("$e")
-        await #expect(throws: HaloError.cancelled) { try await coordinator.toggleReaction(on: someEvent, key: "👍") }
-        await #expect(throws: HaloError.cancelled) { try await coordinator.edit(event: someEvent, newText: "x") }
-        await #expect(throws: HaloError.cancelled) { try await coordinator.delete(event: someEvent) }
+        await #expect(throws: HaloError.cancelled) { try await coordinator.openSession().toggleReaction(on: someEvent, key: "👍") }
+        await #expect(throws: HaloError.cancelled) { try await coordinator.openSession().edit(event: someEvent, newText: "x") }
+        await #expect(throws: HaloError.cancelled) { try await coordinator.openSession().delete(event: someEvent) }
         await coordinator.open()
         _ = await wait(coordinator) { if case .live = $0 { true } else { false } }
-        await #expect(throws: HaloError.notFound) { try await coordinator.delete(event: someEvent) }  // unknown event
+        await #expect(throws: HaloError.notFound) { try await coordinator.openSession().delete(event: someEvent) }  // unknown event
+    }
+
+    @Test("the session accessors throw cancelled before the timeline is live and after it is closed")
+    func sessionAccessorsRefuseWhenNotLive() async throws {
+        let port = FakeTimelinePort()
+        let room = try RoomID("!r:x.org")
+        port.addRoom(room)
+        let coordinator = TimelineCoordinator(port: port, room: room)
+        await #expect(throws: HaloError.cancelled) { _ = try await coordinator.openSession() }
+        await #expect(throws: HaloError.cancelled) { _ = try await coordinator.sendingSession() }
+        await coordinator.open()
+        _ = await wait(coordinator) { if case .live = $0 { true } else { false } }
+        _ = try await coordinator.openSession()
+        _ = try await coordinator.sendingSession()
+        await coordinator.close()
+        await #expect(throws: HaloError.cancelled) { _ = try await coordinator.openSession() }
+        await #expect(throws: HaloError.cancelled) { _ = try await coordinator.sendingSession() }
     }
 
     @Test("a failed echo can be retried or deleted; both refuse when closed or when the echo is gone")
@@ -220,15 +237,15 @@ struct TimelineCoordinatorTests {
         }
         port.addRoom(room, items: [failed(1), failed(2)])
         let coordinator = TimelineCoordinator(port: port, room: room)
-        await #expect(throws: HaloError.cancelled) { try await coordinator.retrySend(localID: "txn1") }
-        await #expect(throws: HaloError.cancelled) { try await coordinator.abortSend(localID: "txn1") }
+        await #expect(throws: HaloError.cancelled) { try await coordinator.openSession().retrySend(localID: "txn1") }
+        await #expect(throws: HaloError.cancelled) { try await coordinator.openSession().abortSend(localID: "txn1") }
         await coordinator.open()
         _ = await wait(coordinator) { if case .live = $0 { true } else { false } }
-        try await coordinator.retrySend(localID: "txn1")
+        try await coordinator.openSession().retrySend(localID: "txn1")
         #expect(port.retried(in: room) == ["txn1"])
-        try await coordinator.abortSend(localID: "txn2")
-        await #expect(throws: HaloError.notFound) { try await coordinator.abortSend(localID: "txn2") }
-        await #expect(throws: HaloError.notFound) { try await coordinator.retrySend(localID: "txn1") }  // sent meanwhile
+        try await coordinator.openSession().abortSend(localID: "txn2")
+        await #expect(throws: HaloError.notFound) { try await coordinator.openSession().abortSend(localID: "txn2") }
+        await #expect(throws: HaloError.notFound) { try await coordinator.openSession().retrySend(localID: "txn1") }  // sent meanwhile
     }
 
     @Test("a sticker goes through the open timeline; it refuses when closed and passes errors on")
@@ -238,13 +255,13 @@ struct TimelineCoordinatorTests {
         port.addRoom(room)
         let coordinator = TimelineCoordinator(port: port, room: room)
         let sticker = Sticker(pack: PackRef(room: room, stateKey: "p"), shortcode: "wave", body: nil, url: "mxc://x.org/w", info: nil)
-        await #expect(throws: HaloError.cancelled) { try await coordinator.sendSticker(sticker) }
+        await #expect(throws: HaloError.cancelled) { try await coordinator.sendingSession().sendSticker(sticker) }
         await coordinator.open()
         _ = await wait(coordinator) { if case .live = $0 { true } else { false } }
-        try await coordinator.sendSticker(sticker)
+        try await coordinator.sendingSession().sendSticker(sticker)
         #expect(port.sentStickers(in: room) == [sticker])
         port.failNextSticker(with: .network(retryable: true), in: room)
-        await #expect(throws: HaloError.network(retryable: true)) { try await coordinator.sendSticker(sticker) }
+        await #expect(throws: HaloError.network(retryable: true)) { try await coordinator.sendingSession().sendSticker(sticker) }
     }
 
     @Test("opening with threadRoot calls openThread with the root event ID (M10 Threads)")
@@ -272,11 +289,11 @@ struct TimelineCoordinatorSharesTests {
         for await status in await coordinator.statuses() { if case .live = status { break } }
         let location = OutgoingLocation(latitude: 1, longitude: 2, isOwnLocation: true)
         let poll = OutgoingPoll(question: "Q", answers: ["a", "b"])
-        try await coordinator.sendLocation(location)
-        try await coordinator.createPoll(poll)
+        try await coordinator.sendingSession().sendLocation(location)
+        try await coordinator.sendingSession().createPoll(poll)
         #expect(port.sentLocations(in: room) == [location] && port.sentPolls(in: room) == [poll])
-        await #expect(throws: HaloError.invalidInput("POLL_TOO_FEW_ANSWERS")) { try await coordinator.createPoll(OutgoingPoll(question: "Q", answers: ["a"])) }
+        await #expect(throws: HaloError.invalidInput("POLL_TOO_FEW_ANSWERS")) { try await coordinator.sendingSession().createPoll(OutgoingPoll(question: "Q", answers: ["a"])) }
         await coordinator.close()
-        await #expect(throws: HaloError.cancelled) { try await coordinator.sendLocation(location) }
+        await #expect(throws: HaloError.cancelled) { try await coordinator.sendingSession().sendLocation(location) }
     }
 }

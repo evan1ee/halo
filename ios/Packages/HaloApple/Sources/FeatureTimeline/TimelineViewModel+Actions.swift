@@ -71,7 +71,7 @@ extension TimelineViewModel {
         guard row.isEdited, let id = row.eventID else { return }
         editHistory = .loading
         do {
-            let revisions = try await coordinator.editHistory(of: id)
+            let revisions = try await coordinator.openSession().editHistory(of: id)
             guard editHistory == .loading else { return }  // closed meanwhile
             let versions = revisions.enumerated().map { index, revision in
                 EditVersion(
@@ -97,14 +97,14 @@ extension TimelineViewModel {
         defer { isSending = false }
         do {
             if let editing {
-                try await coordinator.edit(event: editing, newText: text)
+                try await coordinator.openSession().edit(event: editing, newText: text)
                 composer.finishEdit()
                 return
             } else if let id = replyingTo?.eventID {
-                try await coordinator.reply(to: id, text: text, mentions: pendingMentions)
+                try await coordinator.sendingSession().reply(to: id, text: text, mentions: pendingMentions)
                 replyingTo = nil
             } else {
-                try await coordinator.send(text, mentions: pendingMentions)
+                try await coordinator.sendingSession().send(text: text, mentions: pendingMentions)
             }
             pendingMentions = []
             draft = ""
@@ -212,7 +212,7 @@ extension TimelineViewModel {
         while let video = pendingVideos.first {
             let outgoing = video.with(caption: caption)
             do {
-                try await coordinator.sendFile(outgoing)
+                try await coordinator.sendingSession().sendFile(outgoing)
                 pendingVideos.removeFirst()
                 TimelineComposerModel.cleanUpStagedVideo(video)
                 if caption != nil {
@@ -239,7 +239,7 @@ extension TimelineViewModel {
         while let photo = pendingPhotos.first {
             let outgoing = photo.with(caption: caption)
             do {
-                try await coordinator.sendImage(outgoing)
+                try await coordinator.sendingSession().sendImage(outgoing)
                 pendingPhotos.removeFirst()
                 if caption != nil {
                     caption = nil
@@ -260,7 +260,7 @@ extension TimelineViewModel {
         defer { isSendingImage = false }
         do {
             let image = try await Self.prepare(imagePreparer, data, filename)
-            try await coordinator.sendImage(image)
+            try await coordinator.sendingSession().sendImage(image)
         } catch {
             sendError = HaloErrorCopy.message(for: error, during: .sendPicture)
         }
@@ -285,7 +285,7 @@ extension TimelineViewModel {
         sendError = nil
         defer { isSendingFile = false }
         do {
-            try await coordinator.sendFile(file)
+            try await coordinator.sendingSession().sendFile(file)
         } catch {
             sendError = HaloErrorCopy.message(for: error, during: .sendFile)
         }
@@ -351,7 +351,7 @@ extension TimelineViewModel {
     public func pin(eventID id: EventID) async {
         sendError = nil
         do {
-            try await coordinator.pin(event: id)
+            try await coordinator.openSession().pin(event: id)
             var updated = await coordinator.pinnedEventIDs()
             if !updated.contains(id) { updated.append(id) }
             pinnedEventIDs = updated
@@ -363,7 +363,7 @@ extension TimelineViewModel {
     public func unpin(eventID id: EventID) async {
         sendError = nil
         do {
-            try await coordinator.unpin(event: id)
+            try await coordinator.openSession().unpin(event: id)
             pinnedEventIDs = await coordinator.pinnedEventIDs().filter { $0 != id }
         } catch {
             sendError = HaloErrorCopy.message(for: error, during: .unpinMessage)
@@ -375,7 +375,7 @@ extension TimelineViewModel {
     public func sendLocation(_ location: OutgoingLocation) async -> Bool {
         sendError = nil
         do {
-            try await coordinator.sendLocation(location)
+            try await coordinator.sendingSession().sendLocation(location)
             return true
         } catch {
             sendError = HaloErrorCopy.message(for: error, during: .sendLocation)
@@ -397,10 +397,10 @@ extension TimelineViewModel {
         }
         do {
             if let id = replyingTo?.eventID {
-                try await coordinator.reply(to: id, text: text)
+                try await coordinator.sendingSession().reply(to: id, text: text)
                 replyingTo = nil
             } else {
-                try await coordinator.send(text)
+                try await coordinator.sendingSession().send(text: text)
             }
             articleDraft = ""
             return true
@@ -415,7 +415,7 @@ extension TimelineViewModel {
     public func createPoll(_ poll: OutgoingPoll) async -> Bool {
         sendError = nil
         do {
-            try await coordinator.createPoll(poll)
+            try await coordinator.sendingSession().createPoll(poll)
             return true
         } catch {
             sendError = HaloErrorCopy.message(for: error, during: .sendPoll)
@@ -434,7 +434,7 @@ extension TimelineViewModel {
             pollErrors[eventID] = nil
             pendingPollVotes[eventID] = next
             do {
-                try await coordinator.votePoll(pollEventID: eventID, answers: next)
+                try await coordinator.openSession().votePoll(pollEventID: eventID, answers: next)
             } catch {
                 if let previousPending {
                     pendingPollVotes[eventID] = previousPending
@@ -453,7 +453,7 @@ extension TimelineViewModel {
             pollErrors[eventID] = nil
             endingPolls.insert(eventID)
             do {
-                try await coordinator.endPoll(pollEventID: eventID, fallbackText: poll.endFallbackText())
+                try await coordinator.openSession().endPoll(pollEventID: eventID, fallbackText: poll.endFallbackText())
             } catch {
                 endingPolls.remove(eventID)
                 pollErrors[eventID] = HaloErrorCopy.message(for: error as? HaloError ?? .internal(code: "POLL_END"), during: .endPoll)
@@ -484,7 +484,7 @@ extension TimelineViewModel {
 
     /// Accepts the contact's current identity (FR-7). The notice goes when the SDK reports the new state.
     public func acceptIdentity(of user: UserID) async {
-        do { try await coordinator.acceptIdentity(of: user) } catch {
+        do { try await coordinator.openSession().acceptIdentity(of: user) } catch {
             sendError = String(localized: "Couldn't accept the new identity. Try again.", bundle: .module)
         }
     }
@@ -496,7 +496,7 @@ extension TimelineViewModel {
 
     /// Sends a sticker from the sticker panel. Throws so the panel can say it failed.
     public func sendSticker(_ sticker: Sticker) async throws(HaloError) {
-        try await coordinator.sendSticker(sticker)
+        try await coordinator.sendingSession().sendSticker(sticker)
     }
 
     /// Sends a KLIPY GIF or sticker: a message whose body is the item's KLIPY URL, unchanged (KLIPY's rules forbid
@@ -505,10 +505,10 @@ extension TimelineViewModel {
     public func sendKlipy(_ item: KlipyItem) async throws(HaloError) {
         guard KlipyLink.mediaURL(in: item.shared.url) != nil else { throw .invalidInput("NOT_KLIPY_MEDIA") }
         if let id = replyingTo?.eventID {
-            try await coordinator.reply(to: id, text: item.shared.url)
+            try await coordinator.sendingSession().reply(to: id, text: item.shared.url)
             replyingTo = nil
         } else {
-            try await coordinator.send(item.shared.url)
+            try await coordinator.sendingSession().send(text: item.shared.url)
         }
     }
 
@@ -528,7 +528,7 @@ extension TimelineViewModel {
     /// Reacts to a confirmed message, or removes the user's reaction.
     public func toggleReaction(on row: TimelineRow, key: String) async {
         guard let id = row.eventID else { return }
-        await perform("react:\(id.rawValue):\(key)") { try await coordinator.toggleReaction(on: id, key: key) }
+        await perform("react:\(id.rawValue):\(key)") { try await coordinator.openSession().toggleReaction(on: id, key: key) }
     }
 
     /// Opens the emoji picker for a confirmed message.
@@ -556,25 +556,25 @@ extension TimelineViewModel {
     /// Deletes the user's own confirmed message.
     public func delete(_ row: TimelineRow) async {
         guard let id = row.eventID, row.isOwn else { return }
-        await perform("delete:\(id.rawValue)") { try await coordinator.delete(event: id) }
+        await perform("delete:\(id.rawValue)") { try await coordinator.openSession().delete(event: id) }
     }
 
     /// Sends a message that failed again.
     public func retry(_ row: TimelineRow) async {
         guard let id = row.failedLocalID else { return }
-        await perform("retry:\(id)") { try await coordinator.retrySend(localID: id) }
+        await perform("retry:\(id)") { try await coordinator.openSession().retrySend(localID: id) }
     }
 
     /// Sends a message again after the person accepted the encryption risk that stopped it (AC-SEC-2).
     public func sendAnyway(_ row: TimelineRow) async {
         guard let id = row.failedLocalID, row.canSendAnyway else { return }
-        await perform("sendAnyway:\(id)") { try await coordinator.sendAnyway(localID: id) }
+        await perform("sendAnyway:\(id)") { try await coordinator.openSession().sendAnyway(localID: id) }
     }
 
     /// Deletes a message that failed to send, so it never goes out.
     public func discard(_ row: TimelineRow) async {
         guard let id = row.failedLocalID else { return }
-        await perform("abort:\(id)") { try await coordinator.abortSend(localID: id) }
+        await perform("abort:\(id)") { try await coordinator.openSession().abortSend(localID: id) }
     }
 
     /// Loads an own, confirmed text message into the composer for editing.

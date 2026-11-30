@@ -59,7 +59,7 @@ public actor BotActionCoordinator {
             return
         }
         do {
-            try await coordinator.addReaction(on: source, key: "👍")
+            _ = try await coordinator.openSession().addReaction(on: source, key: "👍")
         } catch {
             set(entry.key, .failed)
             await coordinator.close()
