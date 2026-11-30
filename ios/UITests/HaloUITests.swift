@@ -7,14 +7,32 @@ final class HaloUITests: XCTestCase {
     }
 
     @MainActor
-    private func audit(_ app: XCUIApplication, screen: String = "") throws {
+    private func audit(_ app: XCUIApplication, screen: String = "", includeTextSize: Bool = false) throws {
         var failures: [String] = []
         // iOS 26 floats the search field over the bottom of the chat list and blurs the strip around it, so the text of a
         // row resting under it is measured through system glass. That row passes once scrolled up; only contrast findings
         // for text reaching the field's top edge are skipped (founder decision, 2026-11-22).
         let searchField = app.searchFields.firstMatch
         let glassTop = searchField.exists ? searchField.frame.minY : .infinity
-        try app.performAccessibilityAudit { issue in
+        // D96 (amended 2026-11-30): the same glass rule at the top. Text scrolled under the navigation bar's / toolbar's glass is
+        // measured through it, so a contrast finding whose element reaches above the bottom of the top bar is skipped. These
+        // screens draw no bar background, so the bottom is the lowest of the navigation bar and its buttons.
+        var topBarBottom: CGFloat = 0
+        let navigationBar = app.navigationBars.firstMatch
+        if navigationBar.exists { topBarBottom = max(topBarBottom, navigationBar.frame.maxY) }
+        for button in app.navigationBars.buttons.allElementsBoundByIndex where button.exists && button.frame.minY < 160 {
+            topBarBottom = max(topBarBottom, button.frame.maxY)
+        }
+        // ...and floating pills found by identifier: "Jump to unread" and the panel's tabs. A finding whose element overlaps one
+        // is measured against the pill covering it. Findings fully in the content area still fail.
+        let windowFrame = app.windows.firstMatch.frame
+        var pillFrames: [CGRect] = []
+        let jump = app.descendants(matching: .any)["jump-to-unread"].firstMatch
+        if jump.exists { pillFrames.append(jump.frame) }
+        for tab in app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "panel-tab-")).allElementsBoundByIndex where tab.exists {
+            pillFrames.append(tab.frame)
+        }
+        let handler: (XCUIAccessibilityAuditIssue) throws -> Bool = { issue in
             // WCAG 2.1 SC 1.4.3 exempts inactive/disabled controls (e.g. SwiftUI .borderedProminent .disabled(true)).
             if issue.auditType == .contrast, let element = issue.element, !element.isEnabled {
                 return true
@@ -41,6 +59,21 @@ final class HaloUITests: XCTestCase {
                [.button, .staticText].contains(element.elementType), element.label == "Search", element.identifier.isEmpty {
                 return true
             }
+            // D96 (amended 2026-11-30): contrast under the top bar's glass or a floating pill is measured through the glass.
+            if issue.auditType == .contrast, let element = issue.element,
+               element.frame.minY < topBarBottom || pillFrames.contains(where: { $0.intersects(element.frame) }) {
+                return true
+            }
+            // D96 (amended 2026-11-30): text not wholly on screen (a footer below the bottom edge) is measured against nothing.
+            if issue.auditType == .contrast, let element = issue.element, !windowFrame.contains(element.frame) {
+                return true
+            }
+            // D132: the glass title capsule and the panel's tabs sit in bars that iOS doesn't let grow; like Apple's own bar items
+            // they show the Large Content Viewer on a long press instead. Only their text-size findings are skipped.
+            if issue.auditType == .dynamicType || issue.auditType == .textClipped, let element = issue.element,
+               element.identifier == "toolbar-title" || element.identifier.hasPrefix("panel-tab-") {
+                return true
+            }
             // Ignore Apple's system keyboard predictive-text cells (TextInputUI), outside Halo's view hierarchy.
             if issue.detailedDescription.contains("TUIPredictionViewCell") {
                 return true
@@ -50,6 +83,24 @@ final class HaloUITests: XCTestCase {
             let frame = issue.element.map { "\($0.frame)" } ?? "?"
             failures.append("\(issue.compactDescription) | \(issue.detailedDescription) | label='\(label)' type=\(type) frame=\(frame)")
             return true
+        }
+        // A pass that runs out of time on the device ("Audit failed to complete in time", code -56) found nothing yet: it is run
+        // once more before the test fails on it (M21-5, seen on the iPhone 16).
+        func runAudit(_ types: XCUIAccessibilityAuditType) throws {
+            do { try app.performAccessibilityAudit(for: types, handler) } catch let error as NSError where error.code == -56 {
+                waitUntilStill(app)
+                try app.performAccessibilityAudit(for: types, handler)
+            }
+        }
+        // Contrast is measured first on the screen as drawn; the Dynamic Type checks enlarge text and may reflow it.
+        try runAudit(.contrast)
+        waitUntilStill(app)
+        try runAudit(XCUIAccessibilityAuditType.all.subtracting([.contrast, .dynamicType, .textClipped]))
+        waitUntilStill(app)
+        // D131: Apple's Dynamic Type checks are forecasts about larger text ("partially unsupported", "may be clipped at larger
+        // Dynamic Type sizes"). They run only in the largest-text run, where real clipping is measured.
+        if includeTextSize {
+            try runAudit([.dynamicType, .textClipped])
         }
         if !failures.isEmpty {
             XCTFail("Accessibility audit \(screen) found \(failures.count) issue(s):\n" + failures.joined(separator: "\n"))
@@ -152,7 +203,7 @@ final class HaloUITests: XCTestCase {
             shot.name = "audit-\(screen)"
             shot.lifetime = .keepAlways
             add(shot)
-            try audit(app, screen: screen)
+            try audit(app, screen: screen, includeTextSize: textSize != nil)
         }
         try check("chats")
 

@@ -20,6 +20,7 @@ private struct HaloToolbarTitleModifier: ViewModifier {
             .glassEffect(.regular, in: .capsule)
             .accessibilityAddTraits(.isHeader)
             .accessibilityShowsLargeContentViewer()
+            .accessibilityIdentifier("toolbar-title")
     }
 }
 

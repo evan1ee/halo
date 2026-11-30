@@ -156,7 +156,7 @@ Rules: same device and OS for baseline and gate; median of 5 unless p95 is named
 variant (Chats, a chat, the sticker panel, Settings, the sticker library) still report findings, so they run only with
 `TEST_RUNNER_HALO_RUN_AUDITS=1` (M21-5). Screenshots for App Store Connect come from the same target with fixture data (Q-APPSTORE).
 Each audit first calls `waitUntilStill(app)` (the element frames are equal in four reads in a row, no sleep), and the Settings walk
-swipes slowly. `testTimelineTextAndMarksAreNotTinyTapTargets` runs the hit-region audit on the first chat and is not gated.
+swipes slowly. The audit skips contrast findings under the top bar's glass and under the floating pills (D96, amended 2026-11-30), and runs in passes: contrast alone, then the other types, then (largest-text run only) the Dynamic Type forecasts (`.dynamicType`, `.textClipped`, D131); a pass that times out on a device is retried once; the title capsule and panel tabs are exempt from text-size findings at AX sizes (D132). `testTimelineTextAndMarksAreNotTinyTapTargets` runs the hit-region audit on the first chat and is not gated.
 `HALO_UI_TESTS="testA testB" scripts/prepush.sh` runs only those `HaloUITests` (run the UI tests a change touches); unset runs the
 whole target, and the skipped rest is listed under SKIPPED.
 

@@ -180,6 +180,14 @@ is measured). Next experiment: run the `.contrast` audit alone first, then the o
 on purpose; "may be clipped" on plain Label rows (Profile, Sessions, Change password, Sticker library) judged system forecasts, not
 proven; toggle labels "partially unsupported" at normal size only.
 
+audit passes 2026-11-30 (iPhone 16, founder, D96 amended, D131, D132): `audit` now measures contrast alone first, then the other types,
+then (largest-text run only) `.dynamicType`/`.textClipped`; the screen is still between passes and a pass that times out
+(code -56) is retried once. Contrast alone cut the Settings contrast findings from 26 to 6, so most were the Dynamic Type reflow.
+Contrast under the top bar's glass, under a floating pill or outside the window is skipped. The title capsule and panel tabs keep
+bar size with the Large Content Viewer (D132). Result: the default-size audit passes everywhere; at AX5 only Settings fails:
+"may be clipped" on Profile, Sessions ("Ses-sions" breaks mid-word), Change password, Sticker library, plus element-less
+text-size findings on settings-2, -3, -4, -6, -11, -12, -13. Next: identify them (`app.debugDescription` at AX5), then the hand checks.
+
 ## M21-8
 **iPad and large screens**
 
