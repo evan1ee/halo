@@ -5,6 +5,7 @@
     scripts/perf.py --accounts scale300     # only some of them (scale300, scale1000, scalebig)
     scripts/perf.py --device <udid>         # a physical device, with the account it is signed in to (label it: --label small)
     scripts/perf.py --save-baseline         # accept these values as the baseline of this device
+    scripts/perf.py --device <udid> --tests test2RoomOpen   # only some tests (to bisect one number); the others show "not measured"
 
 Optimised code in the Debug app (its Info.plist may reach local servers): -O, whole module, no DEBUG flag. Exit status 1 when a value is more
 than 20 % (and the noise floor) worse than the baseline of the same device, or, on a physical device, over its budget. A simulator shows trends only: two runs on
@@ -100,13 +101,15 @@ def main():
     parser.add_argument("--device")
     parser.add_argument("--label", default="signed-in account")
     parser.add_argument("--save-baseline", action="store_true")
+    parser.add_argument("--tests", nargs="*", help="device only: run just these tests (e.g. test2RoomOpen)")
     parser.add_argument("--keep", action="store_true", help="keep the result bundles and print where they are")
     options = parser.parse_args()
     work = tempfile.mkdtemp(prefix="halo-perf-")
     results, ok = {}, True
     if options.device:
         key = f"device {options.device[:8]}"
-        values, passed = measure(f"platform=iOS,id={options.device}", sorted({t for ts in TESTS.values() for t in ts}), {}, os.path.join(work, "device.xcresult"))
+        tests = options.tests or sorted({t for ts in TESTS.values() for t in ts})
+        values, passed = measure(f"platform=iOS,id={options.device}", tests, {}, os.path.join(work, "device.xcresult"))
         results[options.label], ok = evaluate(values), passed
     else:
         udid, passwords = simulator(), json.load(open(os.path.join(SCALE, "passwords.json")))
@@ -128,6 +131,8 @@ def main():
     for account, found in results.items():
         for name, test, _, _, unit, budget, noise in MEASURES:
             if not options.device and test not in TESTS[account]:
+                continue
+            if options.tests and test not in options.tests:
                 continue
             value, before = found.get(name), known.get(account, {}).get(name)
             show = lambda v: "—" if v is None else f"{v:.3g} {unit}".strip()

@@ -31,7 +31,7 @@ anonymised room snapshots (hashed ids, counts only), and the stored MetricKit pa
 - **[DECISION D59]** No third-party crash SDK in the personal phase. Use Xcode Organizer / TestFlight crash reports
   and MetricKit (`MXMetricManager`) payloads saved to the diagnostics folder.
 - Decided for the public release too (D114).
-- **Built (M17-2):** `MetricKitRecorder` (HaloPlatform) subscribes at launch in the app; `MetricPayloadStore` keeps each payload's JSON in the app's own
+- **Built (M17-2):** `MetricKitRecorder` (HaloPlatform) subscribes at launch in the app and turns each payload into JSON on a thread of its own with a 64 MB stack (`LargeStackThread`, D140: on MetricKit's queue a deep call-stack tree overflowed the stack and crashed the app at every launch that redelivered it); `MetricPayloadStore` keeps each payload's JSON in the app's own
   `Application Support/diagnostics/metrickit` (not the App Group, excluded from backups, `completeUntilFirstUserAuthentication`): at most 30 days, 40
   payloads, 2 MB, 512 KB each. They describe the device and app, not the account, so signing out keeps them.
 - **Privacy:** call stacks hold binary names and offsets only. An Objective-C exception's message, format string and arguments may quote app data and are
