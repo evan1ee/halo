@@ -94,11 +94,14 @@ public struct ComposerInputState: Equatable, Sendable {
     /// The keyboard now covers the panel that was being replaced, so it can go.
     public mutating func keyboardCoversLingeringPanel() { lingeringPanel = nil }
 
-    /// The system keyboard is about to hide (the user dismissed it, or a panel's search ended).
+    /// The system keyboard is about to hide (a panel's search ended, or the field lost focus).
+    ///
+    /// It doesn't end keyboard mode: the field's own focus does (`fieldUnfocused`). A hardware keyboard's first key hides
+    /// the on-screen keyboard while the field keeps typing; ending the mode here took the field's focus away after one
+    /// character (an iPhone 16 typing through key events, 2026-11-30).
     public mutating func keyboardWillHide() {
         panelSearching = false
         lingeringPanel = nil
-        if mode == .keyboard { mode = .idle }
     }
 
     /// Closes whatever is open: a tap or a drag on the timeline, the back gesture, or sending from a panel that closes.

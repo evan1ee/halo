@@ -42,12 +42,14 @@ struct ComposerInputStateTests {
         #expect(!state.panelSearching && state.panel == .expression)
     }
 
-    @Test("the keyboard hiding by itself (interactive dismissal) ends keyboard mode")
-    func keyboardHides() {
+    @Test("the on-screen keyboard hiding while the field keeps focus (a hardware keyboard's first key) keeps keyboard mode")
+    func keyboardHidesFieldKeepsFocus() {
         var state = ComposerInputState(mode: .keyboard)
         state.keyboardWillShow()
         #expect(!state.panelSearching)
         state.keyboardWillHide()
+        #expect(state.mode == .keyboard && state.wantsFieldFocus)
+        state.fieldUnfocused()  // the field letting go is what ends keyboard mode
         #expect(state.mode == .idle)
     }
 
