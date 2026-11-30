@@ -297,7 +297,7 @@ struct RefreshDelegateTests {
 
     @Test("defaultMediaRetentionPolicy matches D55 / V-MEDIA-1 (1 GiB, 50 MiB max file, 30 days, daily cleanup)")
     func mediaRetentionPolicyDefaults() {
-        let policy = MatrixSessionPort.defaultMediaRetentionPolicy
+        let policy = MatrixStoragePort.defaultMediaRetentionPolicy
         #expect(policy.maxCacheSize == 1_073_741_824)
         #expect(policy.maxFileSize == 52_428_800)
         #expect(policy.lastAccessExpiry == TimeInterval(30 * 86_400))

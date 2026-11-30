@@ -74,7 +74,7 @@ struct StorageContractTests {
         _ = try await handle.send(msg: messageEventContentFromMarkdown(md: "unsent-storage-sentinel"))
 
         let before = try await storage.storeSizes()
-        let beforeSDKMedia = try await session.sdkStoreSizes().mediaStore ?? 0
+        let beforeSDKMedia = try await storage.sdkStoreSizes().mediaStore ?? 0
         #expect(beforeSDKMedia >= UInt64(payload.count), "expected SDK mediaStore >= 512 KiB, got \(beforeSDKMedia)")
         #expect(before.mediaCacheBytes >= Int64(payload.count), "expected cached media bytes >= 512 KiB, got \(before.mediaCacheBytes)")
         #expect(before.cryptoKeysBytes > 0, "crypto store must be non-empty")
@@ -87,7 +87,7 @@ struct StorageContractTests {
         try await storage.clearMediaCache(restoring: customRetention)
 
         let after = try await storage.storeSizes()
-        let afterSDKMedia = try await session.sdkStoreSizes().mediaStore ?? 0
+        let afterSDKMedia = try await storage.sdkStoreSizes().mediaStore ?? 0
         let sdkFreedFraction = Double(Int64(beforeSDKMedia) - Int64(afterSDKMedia)) / Double(max(1, Int64(beforeSDKMedia)))
         #expect(
             sdkFreedFraction >= 0.95,

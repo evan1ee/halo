@@ -6,7 +6,7 @@ import Synchronization
 
 /// `MessageIndexSourcePort` over the SDK (ADR-0024). *Live lane:* per-room event listeners in the app's client deliver what sync brings,
 /// decrypted; an event without a key arrives as `m.room.encrypted` with its ID. *History lane:* event-focused timelines in a client of its
-/// own (`MatrixSessionPort.searchHistoryClient`), which the indexer drops every few rooms.
+/// own (`SearchHistoryClients`), which the indexer drops every few rooms.
 public final class MatrixMessageIndexSource: MessageIndexSourcePort {
     /// Polls are another event type; a listener per room and type costs about 7 KB, so only the most recent rooms get one.
     static let pollRooms = 200
@@ -276,7 +276,7 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
     // MARK: History lane
 
     public func history(in id: RoomID, from event: EventID, pages: Int) async throws(HaloError) -> SearchHistorySlice {
-        let client = try await session.searchHistoryClient()
+        let client = try await session.searchHistory.client(from: session)
         do {
             guard let room = try client.getRoom(roomId: id.rawValue) else { throw HaloError.notFound }
             // Keys of older messages come from the backup, after the decryption failed; without a backup there is nothing to wait for.
@@ -321,7 +321,7 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
         } catch is ClientServerGET.Forbidden { throw .forbidden } catch { throw ErrorMapper.map(error) }
     }
 
-    public func endBatch() async { await session.dropHistoryClient() }
+    public func endBatch() async { await session.searchHistory.drop() }
 
     public func stop() async {
         let (handles, tasks) = state.withLock { state in
@@ -335,7 +335,7 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
         }
         for handle in handles { handle.cancel() }
         for task in tasks { task?.cancel() }
-        await session.dropHistoryClient()
+        await session.searchHistory.drop()
     }
 }
 

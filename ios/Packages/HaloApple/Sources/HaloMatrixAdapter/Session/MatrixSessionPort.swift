@@ -55,9 +55,8 @@ public actor MatrixSessionPort: SessionPort {
     /// Set when a room's send queue reported an error (which disables that queue); the next successful sync re-enables them.
     private var sendQueueErrors: SendQueueErrors?
     private var sendQueueErrorsHandle: TaskHandle?
-    /// The client of the search history lane, if one is open (`historyClient`).
-    private var historyClient: Client?
-    private var historyCaches: [URL] = []
+    /// The second client for search history (ADR-0024); it lives on its own actor, off this one.
+    nonisolated let searchHistory = SearchHistoryClients()
     /// The signed-in store's passphrase, for a second client on the same stores.
     private var passphrase: String?
     /// Registers subscribers synchronously, so `sessionUpdates()` never misses an event (F-06).
@@ -67,20 +66,6 @@ public actor MatrixSessionPort: SessionPort {
 
     public static let oauthRedirectURI = "one.mbm.halo:/oauth/callback"
     public static let oauthClientURI = "https://halo.mbm.one"
-
-    /// Maps domain `MediaCacheRetention` (D55) to the SDK's `MediaRetentionPolicy`.
-    static func sdkRetentionPolicy(for retention: MediaCacheRetention) -> MediaRetentionPolicy {
-        MediaRetentionPolicy(
-            maxCacheSize: retention.maxSize.bytes,
-            maxFileSize: MediaCacheRetention.maxFileSizeBytes,
-            lastAccessExpiry: retention.expiry.seconds,
-            cleanupFrequency: MediaCacheRetention.cleanupFrequencySeconds
-        )
-    }
-
-    /// SDK media cache retention defaults (D55, V-MEDIA-1): 1 GiB total cache, 50 MiB max single file,
-    /// 30-day unaccessed expiry, daily cleanup. Applied to main-app sessions only (not the NSE).
-    static let defaultMediaRetentionPolicy = sdkRetentionPolicy(for: .defaultPolicy)
 
     /// - Parameters:
     ///   - baseDirectory: where per-login SDK stores live (the App Group container in the app).
@@ -515,35 +500,6 @@ public actor MatrixSessionPort: SessionPort {
         } catch let error as HaloError { throw error } catch { throw ErrorMapper.map(error) }
     }
 
-    /// Downloads media for a reference made by `TimelineMapper.ref`.
-    func mediaData(_ ref: MediaRef, thumbnail: (width: Int, height: Int)?) async throws(HaloError) -> Data {
-        guard let client else { throw .unauthorized(soft: false) }
-        do {
-            let source = try MediaSource.fromJson(json: ref.token)
-            if let thumbnail {
-                return try await client.getMediaThumbnail(mediaSource: source, width: UInt64(thumbnail.width), height: UInt64(thumbnail.height))
-            }
-            return try await client.getMediaContent(mediaSource: source)
-        } catch { throw ErrorMapper.map(error) }
-    }
-
-    /// Downloads media straight to a file (decrypting it there) and moves it into `directory` (M19-5): the SDK writes the bytes to
-    /// its own temporary file as they arrive, so a 100 MB video is never one block in memory. `useCache: true` serves already-cached
-    /// files (including own uploads and previously opened files within `defaultMediaRetentionPolicy.maxFileSize`) without a network request.
-    func mediaFile(_ ref: MediaRef, name: String, mimeType: String?, in directory: URL) async throws(HaloError) -> URL {
-        guard let client else { throw .unauthorized(soft: false) }
-        let target = directory.appendingPathComponent(MatrixMediaPort.safeFileName(name))
-        do {
-            let source = try MediaSource.fromJson(json: ref.token)
-            let handle = try await client.getMediaFile(
-                mediaSource: source, filename: target.lastPathComponent, mimeType: mimeType ?? "application/octet-stream", useCache: true,
-                tempDir: directory.path)
-            if try handle.persist(path: target.path) { return target }
-            // Not moved (the file is already where it should be, or the name is taken): use the SDK's own path.
-            return URL(fileURLWithPath: try handle.path())
-        } catch { throw ErrorMapper.map(error) }
-    }
-
     /// The signed-in user's Matrix ID, used to tell own reactions from others'.
     func ownUserID() throws(HaloError) -> String {
         guard let client else { throw .unauthorized(soft: false) }
@@ -558,46 +514,26 @@ public actor MatrixSessionPort: SessionPort {
 
     // MARK: Search history client (ADR-0024)
 
-    /// A second client for reading history for search: the same account, keys and state store, an event cache of its own, no sync, no
-    /// send queue. What its event-focused timelines load is never dropped by the SDK (F-FFI-26), so `dropHistoryClient` drops it all.
-    func searchHistoryClient() async throws(HaloError) -> Client {
-        if let historyClient { return historyClient }
+    /// What `SearchHistoryClients` needs to open a second client on the signed-in account's stores.
+    struct HistorySnapshot: Sendable {
+        let client: Client
+        let storeID: String
+        let passphrase: String
+        let generation: UInt64
+        let baseDirectory: URL
+        let keychain: SessionKeychainAccess
+    }
+
+    /// The signed-in session as the history lane needs it; `.unauthorized` when nobody is signed in.
+    func historySnapshot() throws(HaloError) -> HistorySnapshot {
         guard let client, let storeID, let passphrase else { throw .unauthorized(soft: false) }
-        let generation = sessionGeneration
-        let data = baseDirectory.appendingPathComponent(storeID, isDirectory: true).appendingPathComponent("data")
-        let directory = Self.historyCacheDirectory(storeID)
-        let caches = directory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        // Caches of clients dropped a while ago; the last one may still be closing its files.
-        if historyCaches.isEmpty { try? FileManager.default.removeItem(at: directory) }
-        while historyCaches.count > 1 { try? FileManager.default.removeItem(at: historyCaches.removeFirst()) }
-        do {
-            try FileManager.default.createDirectory(at: caches, withIntermediateDirectories: true)
-            let session = try client.session()
-            let keychain = sessionKeychainAccess()
-            let delegate = RefreshDelegate(
-                storeID: storeID, passphrase: passphrase, initialSession: session, readStoredSession: keychain.read, onRefresh: keychain.refreshed)
-            let made = try await ClientBuilder()
-                .homeserverUrl(url: session.homeserverUrl)
-                .sessionPaths(dataPath: data.path, cachePath: caches.path)
-                .sqliteStore(config: SqliteStoreBuilder(dataPath: data.path, cachePath: caches.path).passphrase(passphrase: passphrase))
-                .slidingSyncVersionBuilder(versionBuilder: .none)
-                .autoEnableBackups(autoEnableBackups: true)
-                .crossProcessLockConfig(crossProcessLockConfig: .multiProcess(holderName: "search"))
-                .setSessionDelegate(sessionDelegate: delegate)
-                .build()
-            try await made.restoreSession(session: session)
-            guard generation == sessionGeneration else { throw HaloError.cancelled }
-            historyCaches.append(caches)
-            historyClient = made
-            return made
-        } catch { throw ErrorMapper.map(error) }
+        return HistorySnapshot(
+            client: client, storeID: storeID, passphrase: passphrase, generation: sessionGeneration,
+            baseDirectory: baseDirectory, keychain: sessionKeychainAccess())
     }
 
-    func dropHistoryClient() { historyClient = nil }
-
-    private static func historyCacheDirectory(_ storeID: String) -> URL {
-        URL.cachesDirectory.appendingPathComponent("search-history", isDirectory: true).appendingPathComponent(storeID, isDirectory: true)
-    }
+    /// Whether `generation` is still the current session: a client built for an older one must not be handed out.
+    func isCurrent(generation: UInt64) -> Bool { generation == sessionGeneration }
 
     /// The SDK's encryption object for the signed-in client.
     /// The SDK's end-to-end identity of `userID`, asking the server when the device doesn't know it yet.
@@ -615,40 +551,6 @@ public actor MatrixSessionPort: SessionPort {
     func sessionVerificationController() async throws(HaloError) -> SessionVerificationController {
         guard let client else { throw .unauthorized(soft: false) }
         do { return try await client.getSessionVerificationController() } catch { throw ErrorMapper.map(error) }
-    }
-
-    /// Reads the SDK's store sizes (`cryptoStore`, `stateStore`, `eventCacheStore`, `mediaStore`) (M20-13).
-    func sdkStoreSizes() async throws(HaloError) -> StoreSizes {
-        guard let client else { throw .unauthorized(soft: false) }
-        do { return try await client.getStoreSizes() } catch { throw ErrorMapper.map(error) }
-    }
-
-    /// Applies a `MediaCacheRetention` policy to the signed-in client's media store (D55, M20-13).
-    func applyMediaRetention(_ retention: MediaCacheRetention) async throws(HaloError) {
-        guard let client else { throw .unauthorized(soft: false) }
-        do {
-            try await client.setMediaRetentionPolicy(policy: Self.sdkRetentionPolicy(for: retention))
-        } catch {
-            throw ErrorMapper.map(error)
-        }
-    }
-
-    /// Clears ONLY the SDK's media store without touching `cryptoStore` (keys) or `stateStore` (unsent messages),
-    /// then restores `retention` (SETTINGS AC-SET-3, M20-13).
-    func clearMediaStore(restoring retention: MediaCacheRetention) async throws(HaloError) {
-        guard let client else { throw .unauthorized(soft: false) }
-        let zeroPolicy = MediaRetentionPolicy(
-            maxCacheSize: 0,
-            maxFileSize: 0,
-            lastAccessExpiry: 0,
-            cleanupFrequency: 0
-        )
-        do {
-            try await client.setMediaRetentionPolicy(policy: zeroPolicy)
-            try await client.setMediaRetentionPolicy(policy: Self.sdkRetentionPolicy(for: retention))
-        } catch {
-            throw ErrorMapper.map(error)
-        }
     }
 
     /// Active session's store directory ID, if signed in (used to avoid deleting the active store's open SQLite files).
@@ -670,7 +572,7 @@ public actor MatrixSessionPort: SessionPort {
             sendQueueErrorsHandle?.cancel()
             sendQueueErrorsHandle = client.subscribeToSendQueueStatus(listener: errors)
             sendQueueErrors = errors
-            let retention = Self.sdkRetentionPolicy(for: mediaRetention())
+            let retention = MatrixStoragePort.sdkRetentionPolicy(for: mediaRetention())
             try? await client.setMediaRetentionPolicy(policy: retention)  // best-effort: cache retention config must not block session restore; SDK default policy stays active (audit S-6)
         }
         authDelegateHandle?.cancel()
@@ -681,7 +583,6 @@ public actor MatrixSessionPort: SessionPort {
         authDelegateHandle = try? client.setDelegate(delegate: auth)  // best-effort: SDK returns TaskHandle? on non-throwing builds; auth errors still surface on next sync call
         reportedAuthErrorGeneration = nil
         delegate?.seed(session)
-        historyClient = nil
         self.client = client
         self.storeID = storeID
         self.passphrase = passphrase
@@ -712,8 +613,8 @@ public actor MatrixSessionPort: SessionPort {
         sendQueueErrorsHandle?.cancel()
         sendQueueErrorsHandle = nil
         sendQueueErrors = nil
-        historyClient = nil
-        historyCaches = []
+        let history = searchHistory, generation = sessionGeneration
+        Task { await history.discard(upTo: generation) }
         passphrase = nil
     }
 
@@ -757,11 +658,11 @@ public actor MatrixSessionPort: SessionPort {
     /// How one session's SDK clients reach the shared Keychain: reading the stored session, and persisting a refreshed
     /// token pair and telling the app. Both end when the session is let go of: a logout still running after sign-out
     /// (AUTHENTICATION FR-8) must not write its token back or pick up the next session's.
-    func sessionKeychainAccess() -> (read: (@Sendable () -> StoredSession?)?, refreshed: @Sendable (StoredSession) -> Void) {
+    func sessionKeychainAccess() -> SessionKeychainAccess {
         let gate = keychainGate
         let persist = persistRefreshedSession
         let read = readStoredSession.map { read -> @Sendable () -> StoredSession? in { gate.isOpen ? read() : nil } }
-        return (read, { [weak self] stored in
+        return SessionKeychainAccess(read: read, refreshed: { [weak self] stored in
             gate.whileOpen {
                 persist?(stored)
                 guard let self else { return }
@@ -799,8 +700,14 @@ public actor MatrixSessionPort: SessionPort {
 
     private static func removeStore(_ base: URL, _ storeID: String) {
         try? FileManager.default.removeItem(at: base.appendingPathComponent(storeID, isDirectory: true))
-        try? FileManager.default.removeItem(at: historyCacheDirectory(storeID))
+        try? FileManager.default.removeItem(at: SearchHistoryClients.cacheDirectory(storeID))
     }
+}
+
+/// The Keychain side of one session's SDK clients: reading the stored session and persisting a refreshed one.
+struct SessionKeychainAccess: Sendable {
+    let read: (@Sendable () -> StoredSession?)?
+    let refreshed: @Sendable (StoredSession) -> Void
 }
 
 /// Whether a session's clients may still use the shared Keychain. `close` waits for a write in progress, so the sign-out

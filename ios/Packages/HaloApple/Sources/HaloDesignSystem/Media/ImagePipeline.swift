@@ -151,7 +151,7 @@ public struct DecodedImage<Content: View, Placeholder: View>: View {
             guard let data else { image = nil; return }
             if let hit = ImagePipeline.cached(data, maxPixel: maxPixel) { image = hit; return }
             image = await ImagePipeline.decode(data, maxPixel: maxPixel)
-            LaunchTrace.noteLimited("decode:late px=\(maxPixel)", limit: 30)
+            LaunchTrace.noteLimited("decode:late px=\(maxPixel)", limit: 30)  // l10n:exempt: debug trace
         }
         #else
         placeholder()

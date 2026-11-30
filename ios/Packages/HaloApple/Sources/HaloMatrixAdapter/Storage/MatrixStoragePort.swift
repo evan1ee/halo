@@ -23,8 +23,28 @@ public final class MatrixStoragePort: StoragePort, Sendable {
         self.temporaryDirectory = temporaryDirectory
     }
 
+    /// Maps domain `MediaCacheRetention` (D55) to the SDK's `MediaRetentionPolicy`.
+    static func sdkRetentionPolicy(for retention: MediaCacheRetention) -> MediaRetentionPolicy {
+        MediaRetentionPolicy(
+            maxCacheSize: retention.maxSize.bytes,
+            maxFileSize: MediaCacheRetention.maxFileSizeBytes,
+            lastAccessExpiry: retention.expiry.seconds,
+            cleanupFrequency: MediaCacheRetention.cleanupFrequencySeconds
+        )
+    }
+
+    /// SDK media cache retention defaults (D55, V-MEDIA-1): 1 GiB total cache, 50 MiB max single file,
+    /// 30-day unaccessed expiry, daily cleanup. Applied to main-app sessions only (not the NSE).
+    static let defaultMediaRetentionPolicy = sdkRetentionPolicy(for: .defaultPolicy)
+
+    /// Reads the SDK's store sizes (`cryptoStore`, `stateStore`, `eventCacheStore`, `mediaStore`) (M20-13).
+    func sdkStoreSizes() async throws(HaloError) -> StoreSizes {
+        let client = try await session.signedInClient()
+        do { return try await client.getStoreSizes() } catch { throw ErrorMapper.map(error) }
+    }
+
     public func storeSizes() async throws(HaloError) -> StoreSizeBreakdown {
-        let sdk = try await session.sdkStoreSizes()
+        let sdk = try await sdkStoreSizes()
         let haloBytes = Self.directorySize(of: haloDatabaseDirectory)
         let tempMediaBytes = Self.mediaTempSize(in: temporaryDirectory)
         let mediaBytes = Int64(sdk.mediaStore ?? 0) + tempMediaBytes
@@ -39,7 +59,7 @@ public final class MatrixStoragePort: StoragePort, Sendable {
     }
 
     public func clearMediaCache(restoring retention: MediaCacheRetention) async throws(HaloError) {
-        try await session.clearMediaStore(restoring: retention)
+        try await clearMediaStore(restoring: retention)
         Self.removeMediaTempFiles(in: temporaryDirectory)
         // Clean up stale cache folders from inactive/orphaned sessions only (never active open SQLite files or data/).
         let activeID = await session.activeStoreID()
@@ -47,7 +67,30 @@ public final class MatrixStoragePort: StoragePort, Sendable {
     }
 
     public func applyMediaRetention(_ retention: MediaCacheRetention) async throws(HaloError) {
-        try await session.applyMediaRetention(retention)
+        let client = try await session.signedInClient()
+        do {
+            try await client.setMediaRetentionPolicy(policy: Self.sdkRetentionPolicy(for: retention))
+        } catch {
+            throw ErrorMapper.map(error)
+        }
+    }
+
+    /// Clears ONLY the SDK's media store without touching `cryptoStore` (keys) or `stateStore` (unsent messages),
+    /// then restores `retention` (SETTINGS AC-SET-3, M20-13).
+    private func clearMediaStore(restoring retention: MediaCacheRetention) async throws(HaloError) {
+        let client = try await session.signedInClient()
+        let zeroPolicy = MediaRetentionPolicy(
+            maxCacheSize: 0,
+            maxFileSize: 0,
+            lastAccessExpiry: 0,
+            cleanupFrequency: 0
+        )
+        do {
+            try await client.setMediaRetentionPolicy(policy: zeroPolicy)
+            try await client.setMediaRetentionPolicy(policy: Self.sdkRetentionPolicy(for: retention))
+        } catch {
+            throw ErrorMapper.map(error)
+        }
     }
 
     // MARK: Disk helpers
