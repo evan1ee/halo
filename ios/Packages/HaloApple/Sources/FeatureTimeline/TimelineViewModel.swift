@@ -179,7 +179,6 @@ public final class TimelineViewModel {
         get { mediaState.previewsHidden }
         set { mediaState.previewsHidden = newValue }
     }
-    var thumbnailMemory: TimelineThumbnailMemory { mediaState.thumbnailMemory }
     var knownPhotoRefs: [String: MediaRef] {
         get { mediaState.knownPhotoRefs }
         set { mediaState.knownPhotoRefs = newValue }
@@ -337,16 +336,15 @@ public final class TimelineViewModel {
     ///   - drafts: when given together with `room`, the unsent text is kept per room (MESSAGING FR-5).
     ///   - images: prepares picked photos for sending; without it the composer offers no photo button.
     ///   - receipts: when given together with `room`, the newest visible confirmed event is reported as read.
-    ///   - thumbnails: the pictures already shown, shared by the app's timelines; a model of its own when not given.
     public init(
         coordinator: TimelineCoordinator, media: MediaLoader? = nil, previewsAllowed: (@Sendable () async -> Bool)? = nil, receipts: ReadReceiptCoordinator? = nil, room: RoomID? = nil,
         drafts: DraftCoordinator? = nil, images: (any ImagePreparing)? = nil, videos: (any VideoPreparing)? = nil, readThrough: (@Sendable () async -> Date?)? = nil, dwell: Duration = TimelineViewModel.seenDwell, sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
-        locale: Locale = .current, timeZone: TimeZone = .current, thumbnails: TimelineThumbnailMemory? = nil,
+        locale: Locale = .current, timeZone: TimeZone = .current,
         now: @escaping @Sendable () -> Date = { Date() },
         audioPlayer: AudioPlaybackController? = nil
     ) {
         self.coordinator = coordinator
-        self.mediaState = TimelineMediaModel(media: media, thumbnails: thumbnails, audioPlayer: audioPlayer)
+        self.mediaState = TimelineMediaModel(media: media, audioPlayer: audioPlayer)
         self.media = media
         self.previewsAllowed = previewsAllowed
         self.receipts = receipts

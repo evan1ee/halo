@@ -106,7 +106,7 @@ extension AppRoot {
         await stickers.reset()
         await klipy.reset()
         preparedTimelines.dropAll()
-        thumbnailMemory.removeAll()  // another account's pictures must not paint
+        media.clearCache()  // another account's pictures must not paint (read without waiting since D136)
         roomListPort.clearEventTimeCache()
         await timelinePort.dropWarm()
         await search.detach(deletingIndex: true)

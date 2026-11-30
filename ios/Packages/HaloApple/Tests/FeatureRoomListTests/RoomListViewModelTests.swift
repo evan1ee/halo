@@ -597,7 +597,7 @@ struct RoomListFirstPaintTests {
         #expect(f.model.content == shown)
     }
 
-    @Test("an idle list (sign-out, account switch) clears the rows and the avatar cache")
+    @Test("an idle list (sign-out, account switch) clears the rows and the loader's cached bytes")
     func idleClears() async throws {
         let ref = MediaRef(token: "a")
         let media = FakeMediaPort()

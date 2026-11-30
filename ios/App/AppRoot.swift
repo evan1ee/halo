@@ -53,8 +53,6 @@ final class AppRoot {
 
     /// The timeline of a room chosen in the chat list, started before its screen is pushed (M19-9, D-MOT-2).
     lazy var preparedTimelines = PreparedTimelines { [unowned self] room in makeTimeline(room: room) }
-    /// The pictures the timelines have shown, one bounded store for all of them (M19-9): a re-opened room paints them at once.
-    let thumbnailMemory = TimelineThumbnailMemory(byteLimit: 32 * 1024 * 1024)
     private var memoryWarning: (any NSObjectProtocol)?
 
     let attentionCache: AttentionCache
@@ -201,7 +199,6 @@ final class AppRoot {
         botActivity = BotActivityCoordinator(timelines: timelinePort)
         let media = MediaLoader(port: MatrixMediaPort(session: session))
         self.media = media
-        let thumbnailMemory = self.thumbnailMemory
         storage = StorageCoordinator(
             port: MatrixStoragePort(
                 session: session,
@@ -209,11 +206,8 @@ final class AppRoot {
             ),
             currentRetention: { preferencesPort.load().mediaCacheRetention },
             clearMemoryCaches: {
-                await media.clearCache()
-                await MainActor.run {
-                    thumbnailMemory.removeAll()
-                    ImagePipeline.clearCache()
-                }
+                media.clearCache()
+                await MainActor.run { ImagePipeline.clearCache() }
             }
         )
         previewPolicy = MatrixMediaPreviewPolicyPort(session: session)
@@ -289,7 +283,7 @@ final class AppRoot {
         ) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.preparedTimelines.dropAll()
-                self?.thumbnailMemory.removeAll()
+                self?.media.clearCache()  // the encoded pictures; ImagePipeline's decoded ones are the system's to purge (D136)
             }
         }
         log.info("app launched")

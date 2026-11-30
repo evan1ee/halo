@@ -75,8 +75,7 @@ extension AppRoot {
             drafts: threadRoot == nil ? drafts : nil,
             images: ImagePreparer(),
             videos: VideoPreparer(),
-            readThrough: readThroughClosure,
-            thumbnails: thumbnailMemory
+            readThrough: readThroughClosure
         )
         model.unrecognisedBotMessages = unrecognisedBots
         model.botActivity = threadRoot == nil ? botActivity : nil

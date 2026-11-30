@@ -14,9 +14,8 @@ public final class TimelineMediaModel {
 
     /// Owns inline playback of voice messages and audio files for this room so playback survives scrolling (MEDIA_ATTACHMENTS FR-3, M20-2).
     public let audioPlayer: AudioPlaybackController
-    /// Pictures already shown (`TimelineThumbnailMemory`) and the photo reference last seen per row, to carry a sent photo
-    /// from its local echo to the confirmed message.
-    let thumbnailMemory: TimelineThumbnailMemory
+    /// Pictures come from the session's `MediaLoader`, whose byte cache also answers without waiting (D136). The photo
+    /// reference last seen per row carries a sent photo from its local echo to the confirmed message.
     let media: MediaLoader?
     var knownPhotoRefs: [String: MediaRef] = [:]
 
@@ -34,11 +33,9 @@ public final class TimelineMediaModel {
 
     public init(
         media: MediaLoader? = nil,
-        thumbnails: TimelineThumbnailMemory? = nil,
         audioPlayer: AudioPlaybackController? = nil
     ) {
         self.media = media
-        self.thumbnailMemory = thumbnails ?? TimelineThumbnailMemory()
         self.audioPlayer = audioPlayer ?? AudioPlaybackController()
     }
 
@@ -49,10 +46,29 @@ public final class TimelineMediaModel {
     }
 
     /// Carries already-shown photo thumbnails from local echo references to confirmed server references.
+    ///
+    /// A photo you send is first a local echo whose source is a local-only reference; once the server has it, the same
+    /// message carries the real `mxc:` reference. The picture already on screen answers for the new reference, so
+    /// confirming a send never loads anything (docs/features/MEDIA_ATTACHMENTS.md §Sending).
     func adoptChangedPhotoReferences(rows: [TimelineRow]) {
-        for change in TimelineThumbnailMemory.changedReferences(rows: rows, known: &knownPhotoRefs) {
-            thumbnailMemory.adopt(change.old, as: change.new)
+        guard let media else { return }
+        for change in Self.changedReferences(rows: rows, known: &knownPhotoRefs) {
+            media.alias(change.old, as: change.new)
         }
+    }
+
+    /// Rows whose photo reference differs from the one last seen for the same row ID: the local echo that became a confirmed
+    /// message. Returns the pairs to alias; `known` is updated to the current references.
+    static func changedReferences(rows: [TimelineRow], known: inout [String: MediaRef]) -> [(old: MediaRef, new: MediaRef)] {
+        var changes: [(old: MediaRef, new: MediaRef)] = []
+        var current: [String: MediaRef] = [:]
+        for row in rows {
+            guard let image = row.image?.ref else { continue }
+            current[row.id] = image
+            if let old = known[row.id], old != image { changes.append((old, image)) }
+        }
+        known = current
+        return changes
     }
 
     // MARK: Previews
@@ -280,8 +296,11 @@ public final class TimelineMediaModel {
         return full
     }
 
+    /// Picture sizes of the timeline's loads; `cachedThumbnail(for:)` reads the same keys.
+    private static let thumbnailPixels = 600
+
     public func thumbnail(for image: TimelineRow.Image) async -> Data? {
-        if let known = thumbnailMemory.data(for: image.ref) { return known }
+        if let known = cachedThumbnail(for: image) { return known }
         guard let media else { return nil }
         let loaded: Data?
         if let thumbRef = image.thumbnailRef, let direct = try? await media.cachedContent(thumbRef) {  // best-effort: falls back to server thumbnail
@@ -289,14 +308,19 @@ public final class TimelineMediaModel {
         } else if image.isOwn, let ownCached = try? await media.cachedContent(image.ref) {  // best-effort: SDK caches own uploads under MediaFormat::File (M19-5)
             loaded = ownCached
         } else {
-            loaded = try? await media.thumbnail(image.ref, width: 600, height: 600)  // best-effort: a picture that can't load shows its placeholder; nothing changes
+            loaded = try? await media.thumbnail(image.ref, width: Self.thumbnailPixels, height: Self.thumbnailPixels)  // best-effort: a picture that can't load shows its placeholder; nothing changes
         }
-        guard let loaded else { return nil }
-        thumbnailMemory.store(loaded, for: image.ref)
         return loaded
     }
 
-    func cachedThumbnail(for image: TimelineRow.Image) -> Data? { thumbnailMemory.data(for: image.ref) }
+    /// The picture if the loader already holds it, so a photo paints on its first frame (M19-9): the same keys
+    /// `thumbnail(for:)` loads through, in the same order.
+    func cachedThumbnail(for image: TimelineRow.Image) -> Data? {
+        guard let media else { return nil }
+        if let thumbRef = image.thumbnailRef, let data = media.cachedContentData(thumbRef) { return data }
+        if image.isOwn, let data = media.cachedContentData(image.ref) { return data }
+        return media.cachedThumbnail(image.ref, width: Self.thumbnailPixels, height: Self.thumbnailPixels)
+    }
 
     public func fullImageFile(for image: TimelineRow.Image, filename: String = "photo.jpg") async -> URL? {
         guard let media else { return nil }

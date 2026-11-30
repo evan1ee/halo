@@ -157,25 +157,18 @@ public final class RoomListViewModel {
     /// The avatar's image bytes (a small thumbnail); `nil` when there is no loader or the download failed, so the row keeps its initials.
     public func avatarData(_ ref: MediaRef) async -> Data? {
         guard let media else { return nil }
-        guard let data = try? await media.thumbnail(ref, width: 96, height: 96) else { return nil }  // best-effort: a picture that can't load shows its placeholder; nothing changes
-        storeAvatar(ref, data)
-        return data
+        return try? await media.thumbnail(ref, width: Self.avatarPixels, height: Self.avatarPixels)  // best-effort: a picture that can't load shows its placeholder; nothing changes
     }
 
-    /// An avatar already fetched (by the first-paint prefetch or an earlier row), so a row can show its picture in its first frame.
-    public func cachedAvatar(_ ref: MediaRef) -> Data? { avatarCache[ref] }
+    /// An avatar already fetched (by the first-paint prefetch or an earlier row), so a row can show its picture in its first
+    /// frame. Read from the session's `MediaLoader`, the one byte cache (D136), at the size the row loads with.
+    public func cachedAvatar(_ ref: MediaRef) -> Data? { media?.cachedThumbnail(ref, width: Self.avatarPixels, height: Self.avatarPixels) }
 
-    /// Derived, rebuildable image bytes (AGENTS §4.1); not observed, a row reads it once when it is created.
-    @ObservationIgnored private var avatarCache: [MediaRef: Data] = [:]
-    private static let avatarCacheLimit = 300
+    /// The size avatars are loaded at; `cachedAvatar` reads the same key.
+    private static let avatarPixels = 96
     private static let prefetchedAvatarCount = 10
     /// The chat-list row's avatar size in points (`RoomListView`).
     public static let rowAvatarSize: CGFloat = 52
-
-    private func storeAvatar(_ ref: MediaRef, _ data: Data) {
-        if avatarCache.count >= Self.avatarCacheLimit { avatarCache.removeAll() }  // simple: start over rather than track recency
-        avatarCache[ref] = data
-    }
     private var tasks: [Task<Void, Never>] = []
     private var hasStarted = false
     private var roomStates: [RoomID: RoomReadState] = [:]
@@ -432,7 +425,7 @@ public final class RoomListViewModel {
             allMatchingRows = []
             roomNamesByID = [:]
             roomAvatarsByID = [:]
-            avatarCache = [:]
+            media?.clearCache()  // the avatars' bytes too: they are read without waiting
             hasFirstContent = false
             launchCoverTask?.cancel()
             launchCoverTask = nil
@@ -503,15 +496,14 @@ public final class RoomListViewModel {
         guard let media else { return }
         var refs: [MediaRef] = []
         for row in rows.prefix(Self.prefetchedAvatarCount) {
-            if let ref = row.avatar, avatarCache[ref] == nil, !refs.contains(ref) { refs.append(ref) }
+            if let ref = row.avatar, media.cachedThumbnail(ref, width: Self.avatarPixels, height: Self.avatarPixels) == nil, !refs.contains(ref) { refs.append(ref) }
         }
         guard !refs.isEmpty else { return }
         let gate = PrefetchGate(count: refs.count)
         for ref in refs {
-            Task { [weak self] in
-                let data = try? await media.thumbnail(ref, width: 96, height: 96)  // best-effort: a picture that can't load keeps its initials
+            Task {
+                let data = try? await media.thumbnail(ref, width: Self.avatarPixels, height: Self.avatarPixels)  // best-effort: a picture that can't load keeps its initials
                 if let data {
-                    self?.storeAvatar(ref, data)
                     // Decoded here too, off the main actor: bytes alone still left the row's first frame with initials
                     // until its own decode finished (seen on the iPhone 16 as a flash at the list's top left).
                     _ = await ImagePipeline.decode(data, maxPixel: AvatarCircle.imagePixelSize(size: Self.rowAvatarSize, showsOuterFrame: false))
