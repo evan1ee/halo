@@ -14,6 +14,12 @@ struct ColorContrastTests {
         let r: Double
         let g: Double
         let b: Double
+        var a: Double = 1
+
+        /// This colour laid over `below` (source-over), as it shows on screen.
+        func over(_ below: RGB) -> RGB {
+            RGB(r: r * a + below.r * (1 - a), g: g * a + below.g * (1 - a), b: b * a + below.b * (1 - a))
+        }
     }
 
     private enum Mode: String, CaseIterable {
@@ -36,7 +42,10 @@ struct ColorContrastTests {
         var rgb: RGB?
         appearance.performAsCurrentDrawingAppearance {
             if let srgb = color.usingColorSpace(.sRGB) {
-                rgb = RGB(r: Double(srgb.redComponent), g: Double(srgb.greenComponent), b: Double(srgb.blueComponent))
+                rgb = RGB(
+                    r: Double(srgb.redComponent), g: Double(srgb.greenComponent), b: Double(srgb.blueComponent),
+                    a: Double(srgb.alphaComponent)
+                )
             }
         }
         return try #require(rgb, "Could not convert \(name) to sRGB")
@@ -54,7 +63,7 @@ struct ColorContrastTests {
         let resolved = color.resolvedColor(with: traits)
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         #expect(resolved.getRed(&r, green: &g, blue: &b, alpha: &a))
-        return RGB(r: Double(r), g: Double(g), b: Double(b))
+        return RGB(r: Double(r), g: Double(g), b: Double(b), a: Double(a))
         #endif
     }
 
@@ -111,6 +120,18 @@ struct ColorContrastTests {
         }
     }
 
+    @Test("A reply's quote card reads on both bubbles: text on it, laid over each bubble on the screen background, meets AA")
+    func quoteCardTextMeetsWCAGAA() throws {
+        for mode in Mode.allCases {
+            let screen = try resolve("BgPrimary", mode: mode)
+            for bubble in ["BubbleOwn", "BubbleOther"] {
+                let card = try resolve("BubbleQuote", mode: mode).over(try resolve(bubble, mode: mode).over(screen))
+                let ratio = contrastRatio(try resolve("TextPrimary", mode: mode), card)
+                #expect(ratio >= 4.5, "\(mode.rawValue): TextPrimary on BubbleQuote over \(bubble) is \(String(format: "%.2f", ratio)):1")
+            }
+        }
+    }
+
     @Test("Every semantic token asset exists in the bundle")
     func allTokensPresent() throws {
         let names = [
@@ -120,7 +141,7 @@ struct ColorContrastTests {
             "Attention", "OnAttention",
             "Mention", "OnMention",
             "Success", "Warning", "Danger",
-            "BubbleOwn", "BubbleOther",
+            "BubbleOwn", "BubbleOther", "BubbleQuote",
         ]
         for name in names {
             _ = try resolve(name, mode: .light)

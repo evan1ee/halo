@@ -238,6 +238,16 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     /// Whether this confirmed message can be forwarded to another chat (MESSAGING FR-8, M20-6).
     public var canForward: Bool { eventID != nil && forwardPayload != nil }
 
+    /// Whether a reply's quote sits inside its text bubble (TIMELINE FR-8): only when that bubble is all the message shows. A photo,
+    /// sticker, file, bot card, GIF or jumbo emoji has no bubble of its own around it, so its quote gets a small bubble above it.
+    /// `showingOriginal` and `showsKlipyMedia` are the row's display choices, which decide whether the text bubble is drawn.
+    public func quotesReplyInTextBubble(showingOriginal: Bool, showsKlipyMedia: Bool) -> Bool {
+        guard reply != nil, image == nil, showsText, !isJumboEmoji else { return false }
+        if card != nil, !showingOriginal { return false }
+        if klipyURL != nil, showsKlipyMedia { return false }
+        return true
+    }
+
     static func looksLikeFilename(_ text: String) -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !trimmed.contains(where: \.isWhitespace), let dot = trimmed.lastIndex(of: "."), dot != trimmed.startIndex else { return false }
