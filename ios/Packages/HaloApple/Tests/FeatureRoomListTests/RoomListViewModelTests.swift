@@ -386,25 +386,28 @@ struct RoomListWarmTests {
         #expect(model.invitePreviews[id] == nil)
     }
 
-    @Test("sync indicator appears only while offline or retrying, and clears once running (ROOM_LIST FR-7)")
+    @Test("the sync notice follows the connection state: none while launching, connecting or connected (ROOM_LIST FR-7)")
+    func syncNoticeMapping() {
+        for quiet in [ConnectionState.initializing, .connecting, .connected] {
+            #expect(RoomListViewModel.syncNotice(for: quiet) == nil)
+        }
+        #expect(RoomListViewModel.syncNotice(for: .reconnecting) == .init(text: "Reconnecting…", icon: "arrow.triangle.2.circlepath"))
+        #expect(RoomListViewModel.syncNotice(for: .offline(.noNetwork)) == .init(text: "Offline — waiting for network", icon: "wifi.slash"))
+        #expect(
+            RoomListViewModel.syncNotice(for: .offline(.serverUnreachable))
+                == .init(text: "Can't reach the server — retrying", icon: "exclamationmark.icloud"))
+    }
+
+    @Test("the sync indicator appears with trouble that outlasted the grace and clears once connected")
     func syncIndicator() async {
-        let syncPort = FakeSyncPort()
         let session = SessionCoordinator(port: FakeSessionPort(), keychain: InMemoryKeychain())
-        let sync = SyncCoordinator(port: syncPort, session: session, sleep: { _ in })
-        await sync.begin()
         let rooms = RoomListCoordinator(port: FakeRoomListPort())
         let readState = await makeReadState(rooms: rooms)
-        let model = RoomListViewModel(session: session, rooms: rooms, readState: readState, sync: sync)
-        await model.start()
+        let model = RoomListViewModel(session: session, rooms: rooms, readState: readState)
         #expect(model.syncNotice == nil)
-        syncPort.report(.offline)
-        for _ in 0..<200_000 where model.syncNotice?.isOffline != true { await Task.yield() }
-        #expect(model.syncNotice == .init(text: "Offline — waiting to reconnect", isOffline: true))
-        syncPort.report(.failed)
-        for _ in 0..<200_000 where model.syncNotice?.isOffline != false { await Task.yield() }
-        #expect(model.syncNotice == .init(text: "Sync interrupted — retrying…", isOffline: false))
-        syncPort.report(.running)
-        for _ in 0..<200_000 where model.syncNotice != nil { await Task.yield() }
+        model.connectionChanged(.reconnecting)
+        #expect(model.syncNotice?.text == "Reconnecting…")
+        model.connectionChanged(.connected)
         #expect(model.syncNotice == nil)
     }
 

@@ -23,7 +23,7 @@ struct SyncCoordinatorTests {
         await session.start()
         let port = FakeSyncPort()
         let sleeps = Sleeps()
-        let coordinator = SyncCoordinator(port: port, session: session, sleep: { sleeps.record($0) })
+        let coordinator = SyncCoordinator(port: port, session: session, sleep: { if $0 != ConnectionStateMachine.grace { sleeps.record($0) } })  // restart delays only; a grace period ends at once
         await coordinator.begin()
         return (coordinator, port, session, sleeps)
     }
@@ -86,7 +86,17 @@ struct SyncCoordinatorTests {
         #expect(sleeps.durations.withLock { $0 } == [.seconds(1), .seconds(1)])  // counter reset after running
     }
 
-    /// A coordinator whose offline grace period ends only when the test says so.
+    private func untilConnection(_ coordinator: SyncCoordinator, _ state: ConnectionState) async {
+        for await value in await coordinator.connectionStates() where value == state { return }
+    }
+
+    /// Reports `status` as the loop and waits until the coordinator has taken it (reports are coalesced when sent back to back).
+    private func report(_ status: SyncStatus, _ port: FakeSyncPort, _ coordinator: SyncCoordinator) async {
+        port.report(status)
+        _ = await eventually { await coordinator.status == status }
+    }
+
+    /// A coordinator whose grace period ends only when the test says so.
     private func makeWithHeldGrace() async throws -> (SyncCoordinator, FakeSyncPort, Sleeps, AsyncStream<Void>.Continuation) {
         let sessionPort = FakeSessionPort()
         let url = try #require(URL(string: "https://example.org"))
@@ -100,56 +110,98 @@ struct SyncCoordinatorTests {
         let (gate, release) = AsyncStream<Void>.makeStream()
         let coordinator = SyncCoordinator(port: port, session: session, sleep: { duration in
             sleeps.record(duration)
-            if duration == SyncCoordinator.offlineGrace {
+            if duration == ConnectionStateMachine.grace {
                 for await _ in gate { return }
                 throw CancellationError()
             }
         })
         await coordinator.begin()
         await coordinator.setForeground(true)
-        await until(coordinator, .running)
+        await untilConnection(coordinator, .connected)
         return (coordinator, port, sleeps, release)
     }
 
-    private func graceCount(_ sleeps: Sleeps) -> Int { sleeps.durations.withLock { $0.filter { $0 == SyncCoordinator.offlineGrace }.count } }
+    private func graceCount(_ sleeps: Sleeps) -> Int { sleeps.durations.withLock { $0.filter { $0 == ConnectionStateMachine.grace }.count } }
 
-    @Test("a dropped request that the next one replaces never says offline (founder report on iPhone)")
+    @Test("a dropped request that the next one replaces never tells the user anything (founder report on iPhone)")
     func briefOutageIsQuiet() async throws {
         let (coordinator, port, sleeps, release) = try await makeWithHeldGrace()
-        port.report(.offline)
+        await report(.unreachable, port, coordinator)
         #expect(await eventually { graceCount(sleeps) == 1 })
-        #expect(await coordinator.status == .running)
-        port.report(.running)
+        #expect(await coordinator.connection == .connected)
+        await report(.running, port, coordinator)
         for _ in 0..<1_000 { await Task.yield() }
         release.yield()  // the grace period that was running would end now
         for _ in 0..<1_000 { await Task.yield() }
-        #expect(await coordinator.status == .running)
+        #expect(await coordinator.connection == .connected)
+    }
+
+    @Test("launch regression: one failed request with a slow retry in flight is reconnecting, never offline")
+    func slowRetryIsNotOffline() async throws {
+        let (coordinator, port, sleeps, release) = try await makeWithHeldGrace()
+        let seen = Mutex<[ConnectionState]>([])
+        let recorder = Task {
+            for await state in await coordinator.connectionStates() { seen.withLock { $0.append(state) } }
+        }
+        defer { recorder.cancel() }
+        await report(.unreachable, port, coordinator)
+        await report(.connecting, port, coordinator)  // the retry is in flight and takes a while
+        #expect(await eventually { graceCount(sleeps) == 1 })
+        release.yield()
+        await untilConnection(coordinator, .reconnecting)
+        await report(.running, port, coordinator)
+        await untilConnection(coordinator, .connected)
+        #expect(!seen.withLock { $0 }.contains { if case .offline = $0 { true } else { false } })
     }
 
     @Test("an outage that outlasts the grace period is reported once, however often the loop reports it")
     func lastingOutageIsReported() async throws {
         let (coordinator, port, sleeps, release) = try await makeWithHeldGrace()
-        port.report(.offline)
+        await report(.offline, port, coordinator)
         #expect(await eventually { graceCount(sleeps) == 1 })
         port.report(.offline)
         for _ in 0..<1_000 { await Task.yield() }
         #expect(graceCount(sleeps) == 1)
         release.yield()
-        await until(coordinator, .offline)
-        port.report(.running)
-        await until(coordinator, .running)
+        await untilConnection(coordinator, .offline(.noNetwork))
+        await report(.running, port, coordinator)
+        await untilConnection(coordinator, .connected)
     }
 
-    @Test("stopping during the grace period leaves no late offline notice")
+    @Test("stopping during the grace period leaves no late notice")
     func stopCancelsTheNotice() async throws {
         let (coordinator, port, sleeps, release) = try await makeWithHeldGrace()
-        port.report(.offline)
+        await report(.offline, port, coordinator)
         #expect(await eventually { graceCount(sleeps) == 1 })
         await coordinator.setForeground(false)
         await until(coordinator, .stopped)
         release.yield()
         for _ in 0..<1_000 { await Task.yield() }
         #expect(await coordinator.status == .stopped)
+        #expect(await coordinator.connection == .initializing)
+    }
+
+    @Test("a report that arrives while the app is in the background is ignored")
+    func staleReportIsIgnored() async throws {
+        let (coordinator, port, _, _) = try await makeWithHeldGrace()
+        await coordinator.setForeground(false)
+        await until(coordinator, .stopped)
+        port.report(.unreachable)
+        for _ in 0..<1_000 { await Task.yield() }
+        #expect(await coordinator.status == .stopped)
+        #expect(await coordinator.connection == .initializing)
+    }
+
+    @Test("signing out resets the connection state")
+    func signOutResets() async throws {
+        let (coordinator, port, session, _) = try await make()
+        await signIn(session)
+        await coordinator.setForeground(true)
+        await until(coordinator, .running)
+        await report(.offline, port, coordinator)  // `make` ends every grace period at once
+        await untilConnection(coordinator, .offline(.noNetwork))
+        await session.logout()
+        await untilConnection(coordinator, .initializing)
     }
 
     @Test("the backoff doubles up to 60 s")

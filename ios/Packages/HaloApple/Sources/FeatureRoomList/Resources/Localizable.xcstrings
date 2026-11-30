@@ -83,6 +83,16 @@
         }
       }
     },
+    "Can't reach the server — retrying" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server — retrying"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "en" : {
@@ -443,12 +453,12 @@
         }
       }
     },
-    "Offline — waiting to reconnect" : {
+    "Offline — waiting for network" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Offline — waiting to reconnect"
+            "value" : "Offline — waiting for network"
           }
         }
       }
@@ -499,6 +509,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Read"
+          }
+        }
+      }
+    },
+    "Reconnecting…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnecting…"
           }
         }
       }
@@ -609,16 +629,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show more rooms"
-          }
-        }
-      }
-    },
-    "Sync interrupted — retrying…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sync interrupted — retrying…"
           }
         }
       }

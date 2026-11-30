@@ -26,7 +26,7 @@ public final class MatrixSyncPort: SyncPort {
         await session.stopSync()
         // Stopping the service reports `.idle` or `.terminated` through the observer; a stop on a never-started
         // loop reports nothing, so settle the status here.
-        if status == .idle || status == .running || status == .offline { publish(.stopped) }
+        if status != .stopped, status != .failed { publish(.stopped) }
     }
 
     public func syncOnce() async throws(HaloError) {

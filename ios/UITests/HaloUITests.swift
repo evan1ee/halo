@@ -623,6 +623,24 @@ final class HaloUITests: XCTestCase {
         XCTAssertLessThan(rowsShown, 15, "A signed-in launch reaches the chat list without waiting on the network")
     }
 
+    /// Founder report (2026-11-30): a launch flashed "Offline — waiting to reconnect" until sync connected. A signed-in
+    /// launch never shows the sync indicator while the connection is coming up (ConnectionStateMachine, ROOM_LIST FR-7).
+    @MainActor
+    func testLaunchShowsNoOfflineBanner() throws {
+        let app = XCUIApplication()
+        app.terminate()
+        app.launch()
+        dismissFirstRunSheets(app)
+        guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
+        let indicator = app.descendants(matching: .any)["sync-indicator"].firstMatch
+        let deadline = Date().addingTimeInterval(8)
+        while Date() < deadline {
+            XCTAssertFalse(indicator.exists, "No sync banner while the connection comes up at launch")
+            if indicator.exists { return }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+        }
+    }
+
     /// ROOM_LIST §8 (founder report, 2026-11-30: the chat list flashed at launch): a signed-in launch with cached chats
     /// keeps one chat list from its first frame. Read from `LaunchTrace` (debug builds, `-halo.debug.launchTrace`): no
     /// skeleton becomes visible, the list of rows appears once and never goes away, it never falls back to loading, and no

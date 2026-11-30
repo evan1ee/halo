@@ -11,18 +11,23 @@ public actor SyncCoordinator {
         .seconds(min(60, 1 << min(max(failures - 1, 0), 6)))
     }
 
-    /// How long the loop may be offline before Halo says so. One dropped request that the next replaces (a connection closed
-    /// while the app was suspended, a change of network) isn't news.
-    public static let offlineGrace: Duration = .seconds(4)
-
+    /// The loop's last raw report, for diagnostics and tests. What the user is told is `connection`.
     public private(set) var status: SyncStatus = .idle {
         didSet { if status != oldValue { broadcaster.publish(status) } }
+    }
+
+    /// What the user is told about the connection, derived from the loop's reports by `ConnectionStateMachine`
+    /// (one dropped request that the next replaces, a slow catch-up, a change of network aren't news).
+    public private(set) var connection: ConnectionState = .initializing {
+        didSet { if connection != oldValue { connectionBroadcaster.publish(connection) } }
     }
 
     private let port: any SyncPort
     private let session: SessionCoordinator
     private let sleep: Sleep
     private var broadcaster = SnapshotBroadcaster<SyncStatus>()
+    private var connectionBroadcaster = SnapshotBroadcaster<ConnectionState>()
+    private var machine = ConnectionStateMachine()
     private var isForeground = false
     private var isSessionReady = false
     private var applied = false
@@ -30,7 +35,7 @@ public actor SyncCoordinator {
     private var failures = 0
     private var observers: [Task<Void, Never>] = []
     private var restart: Task<Void, Never>?
-    private var offlineNotice: Task<Void, Never>?
+    private var graceTask: Task<Void, Never>?
 
     private let beforeStart: (@Sendable () async -> Void)?
 
@@ -45,10 +50,12 @@ public actor SyncCoordinator {
     deinit {
         observers.forEach { $0.cancel() }
         restart?.cancel()
-        offlineNotice?.cancel()
+        graceTask?.cancel()
     }
 
     public func statuses() -> AsyncStream<SyncStatus> { broadcaster.subscribe(current: status) }
+
+    public func connectionStates() -> AsyncStream<ConnectionState> { connectionBroadcaster.subscribe(current: connection) }
 
     /// Starts following the session and the port. Call once at launch.
     public func begin() async {
@@ -95,17 +102,21 @@ public actor SyncCoordinator {
 
     private func setSessionReady(_ ready: Bool) async {
         isSessionReady = ready
+        // An account switch or sign-out must not leak the previous account's connection state.
+        if !ready { feed(.reset) }
         await reconcile()
     }
 
     private func portReported(_ reported: SyncStatus) async {
-        if reported == .offline {
-            if status != .offline, offlineNotice == nil { noticeOfflineAfterGrace() }
-            return
+        switch reported {
+        case .idle, .stopped:
+            break
+        default:
+            // A late report from a loop that is no longer wanted (backgrounded, signed out) says nothing about the next one.
+            guard shouldRun else { return }
         }
-        offlineNotice?.cancel()
-        offlineNotice = nil
         status = reported
+        feed(.loop(reported))
         switch reported {
         case .running:
             failures = 0
@@ -116,17 +127,27 @@ public actor SyncCoordinator {
         }
     }
 
-    private func noticeOfflineAfterGrace() {
-        offlineNotice = Task { [weak self, sleep] in
-            do { try await sleep(Self.offlineGrace) } catch { return }
-            await self?.noticeOffline()
+    /// Runs the machine and carries out the grace timer it asks for.
+    private func feed(_ input: ConnectionStateMachine.Input) {
+        let effect = machine.apply(input)
+        connection = machine.state
+        switch effect {
+        case .none: break
+        case .cancelGrace:
+            graceTask?.cancel()
+            graceTask = nil
+        case .startGrace(let epoch):
+            graceTask?.cancel()
+            graceTask = Task { [weak self, sleep] in
+                do { try await sleep(ConnectionStateMachine.grace) } catch { return }
+                await self?.graceElapsed(epoch: epoch)
+            }
         }
     }
 
-    private func noticeOffline() {
+    private func graceElapsed(epoch: UInt64) {
         guard !Task.isCancelled else { return }  // the loop reported something else while this call waited for the actor
-        offlineNotice = nil
-        status = .offline
+        feed(.graceElapsed(epoch: epoch))
     }
 
     private var shouldRun: Bool { isForeground && isSessionReady }
@@ -143,6 +164,7 @@ public actor SyncCoordinator {
                 guard shouldRun else { continue }
                 do { try await port.start() } catch {
                     status = .failed
+                    feed(.loop(.failed))
                     if error.isRetryable { scheduleRestart() }
                     // A non-retryable error (e.g. no session) is not retried; the next session or phase change tries again.
                     return

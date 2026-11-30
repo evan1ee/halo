@@ -30,7 +30,7 @@ public final class FakeSyncPort: SyncPort {
     public func onSyncOnce(_ body: (@Sendable () -> Void)?) { state.withLock { $0.onSyncOnce = body } }
     public func failNextSyncOnce(with error: HaloError) { state.withLock { $0.nextSyncOnceError = error } }
 
-    /// Sets the status as if the SDK had reported it (e.g. `.offline`, `.failed`).
+    /// Sets the status as if the SDK had reported it (e.g. `.connecting`, `.unreachable`, `.offline` for no network, `.failed`).
     public func report(_ status: SyncStatus) { set(status) }
 
     public func start() async throws(HaloError) {

@@ -12,6 +12,7 @@ public struct RoomListView<SearchResults: View>: View {
     private let onRoomInfo: ((RoomID) -> Void)?
     private let onMediaGallery: (() -> Void)?
     private let searchResults: SearchResults
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var previousTopIDs: [RoomID]?
 
     /// `onSelect` is called when a room is tapped; `onRoomInfo` opens the room info page from a row's context menu;
@@ -182,6 +183,7 @@ public struct RoomListView<SearchResults: View>: View {
                         }
                     }
                 }
+                .animation(HaloMotion.standard(reduceMotion: reduceMotion), value: model.syncNotice)
                 .safeAreaInset(edge: .bottom) {
                     if let message = model.actionError {
                         HaloBanner(
@@ -245,7 +247,7 @@ public struct RoomListView<SearchResults: View>: View {
     @ViewBuilder private var syncIndicator: some View {
         if let notice = model.syncNotice {
             HStack(spacing: 8) {
-                Image(systemName: notice.isOffline ? "wifi.slash" : "arrow.triangle.2.circlepath")
+                Image(systemName: notice.icon)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)

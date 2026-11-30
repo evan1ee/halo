@@ -9,10 +9,13 @@ every room carries real server notification/highlight counts alongside the SDK's
 ```mermaid
 stateDiagram-v2
   [*] --> Idle
-  Idle --> Starting: SyncPort.start()
-  Starting --> Running: syncOnceV2 succeeds
-  Running --> Offline: retryable network error (exponential backoff 1 s … 60 s)
-  Offline --> Running: syncOnceV2 succeeds
+  Idle --> Connecting: SyncPort.start(), first request in flight
+  Connecting --> Running: syncOnceV2 succeeds
+  Connecting --> Unreachable: retryable error / timeout / SDK generic error
+  Running --> Unreachable: retryable error (exponential backoff 1 s … 60 s)
+  Unreachable --> Connecting: retry request starts
+  Running --> Offline: NWPathMonitor reports no path
+  Offline --> Connecting: path returns (loop woken)
   Running --> Failed: non-retryable non-auth error
   Failed --> Starting: SyncCoordinator backoff (1 s … 60 s)
   Running --> Stopped: background / logout / M_UNKNOWN_TOKEN (R-10)
@@ -25,8 +28,36 @@ stateDiagram-v2
   - When `NWPathMonitor` reports no network path (`offline`), the loop sleeps interruptibly instead of spinning HTTP retries and wakes immediately when connectivity returns.
   - Empty idle long-poll responses (after catch-up, with no changed rooms, membership changes, pending receipt confirmations, or background sync waiters) skip the 1,000-room FFI scan/diff in `MatrixRoomListPort` and skip redundant read-state re-evaluation/widget writes in `ReadStateCoordinator`.
   - Resolved receipt event timestamps are cached in a derived, rebuildable `EventTimeCache` (`halo-event-times.json`, excluded from backup and erased on sign-out) so relaunches make zero repeat `GET /event` calls for unread rooms (GA-28).
-- Recoverable offline errors (and the SDK's generic unreachable-host error) transition to `.offline` and back off in-loop (1 s → 60 s normal, 3–5 s → 120 s under Low Power / thermal stress); upon recovery, send queues are re-enabled (`enableAllSendQueues(enable: true)`). `SyncCoordinator` publishes `.offline` only after the loop has been offline for `offlineGrace` (4 s), so one dropped request that the retry replaces shows no banner.
+- Recoverable errors (and the SDK's generic unreachable-host error) report `.unreachable` and back off in-loop (1 s → 60 s normal, 3–5 s → 120 s under Low Power / thermal stress); upon recovery, send queues are re-enabled (`enableAllSendQueues(enable: true)`). The loop reports `.connecting` before the first request and before each retry, and `.offline` only for a missing network path. A loop that was stopped or belongs to an older session (`sessionGeneration`) reports nothing.
 - Auth errors (`M_UNKNOWN_TOKEN`, hard or soft logout) stop sync immediately and emit `.loggedOut` / `.softLoggedOut` via `ClientDelegate` and `runSync` (R-10), so `SyncCoordinator` never retries a revoked session.
+
+## 1a. Connection lifecycle and presentation (D135)
+
+What happens from launch to a live connection, and what the user sees at each step:
+
+| Step | Where | Raw `SyncStatus` | Presented `ConnectionState` | Banner |
+|---|---|---|---|---|
+| App launch, before a session is known | `AppRoot.begin` → `SyncCoordinator.begin` | `idle` | `initializing` | none |
+| Session restore (no server discovery, D103) | `SessionCoordinator` → `.ready` | `idle` | `initializing` | none |
+| SDK client ready, loop starting (search gate ≤ 1.5 s, M19-11) | `SyncCoordinator.reconcile` → `SyncPort.start` | `idle` | `initializing` | none |
+| Initial catch-up request (`timeoutMs: 0`) in flight | `MatrixSessionPort.runSync` | `connecting` | `connecting` | none |
+| First response | `runSync` | `running` | `connected` | none |
+| One request fails, retry pending or in flight | `runSync` | `unreachable` → `connecting` | unchanged for 4 s, then `reconnecting` | none, then "Reconnecting…" |
+| Two or more failures over 4 s, path present | `runSync` | `unreachable` | `offline(.serverUnreachable)` | "Can't reach the server — retrying" |
+| No network path (`NWPathMonitor`) for 4 s | `DeviceConditions` → `runSync` | `offline` | `offline(.noNetwork)` | "Offline — waiting for network" |
+| Path returns | `conditionsChanged` wakes the loop | `connecting` | `reconnecting` | "Reconnecting…" |
+| Any successful response | `runSync` | `running` | `connected` | dismissed at once |
+| Background, sign-out, account switch | `SyncCoordinator` stop / session not ready | `stopped` | `initializing` | none |
+
+Rules (`ConnectionStateMachine`, HaloDomain, pure; `SyncCoordinator` owns the only instance):
+- Matrix connectivity comes from the sync loop's own results; `NWPathMonitor` only says whether there is a path at all. No state is inferred from a timer alone: the 4 s grace (`ConnectionStateMachine.grace`) only delays presenting trouble the loop has reported.
+- `initializing` and `connecting` are never shown as offline; a single failure whose retry is still running shows "Reconnecting…", never "Offline".
+- The grace runs from the first trouble since the last success; a success, a stop or a session change ends it (an epoch drops a stale grace).
+- Reports that arrive while the coordinator isn't running a loop (background, no ready session) are ignored; `MatrixSessionPort` drops reports of a cancelled loop or an older session generation. A session that stops being ready resets the state to `initializing`, so one account's state never reaches the next.
+- `offline(.serverUnreachable)` stays until a success (no flicker between backoff attempts); `offline(.noNetwork)` turns into `reconnecting` when the path returns and a request starts.
+- Only the chat list shows the banner (ROOM_LIST FR-7). Message search pauses on the device path itself (`SearchIndexPolicy`); that is a search status, not a connection banner.
+
+**Root cause of the launch "Offline" (founder, 2026-11-30):** the loop reported `.offline` for every retryable failure and nothing when the retry began; `SyncCoordinator` started a 4 s timer at the first `.offline` and then showed Offline even while the retry, a full catch-up that takes seconds on a real account, was running and receiving. One dropped or timed-out launch request was enough. A no-path and an unreachable server were also reported alike.
 
 ## 2. SyncCoordinator rules
 1. `scenePhase == .active` → `start()`; `.background` → flush receipt outbox → `stop()`.

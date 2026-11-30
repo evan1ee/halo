@@ -59,7 +59,8 @@ public final class RoomListViewModel {
 
     public struct SyncNotice: Equatable, Sendable {
         public let text: String
-        public let isOffline: Bool
+        /// The SF Symbol shown beside the text.
+        public let icon: String
     }
 
     public private(set) var content: Content = .idle
@@ -83,7 +84,7 @@ public final class RoomListViewModel {
         guard case .loaded(_, let rows) = content else { return [] }
         return Set(rows.filter { !$0.isInvite }.map(\.id))
     }
-    /// Non-nil while sync is offline or retrying after an error (ROOM_LIST FR-7); `nil` while healthy.
+    /// Non-nil once trouble outlasted the grace period (ROOM_LIST FR-7, `ConnectionStateMachine`); `nil` while launching, connecting or healthy.
     public private(set) var syncNotice: SyncNotice?
 
     /// The list filter (ROOM_LIST FR-2). Applied here to the rooms the coordinator holds; with classic sync every room is present.
@@ -312,9 +313,9 @@ public final class RoomListViewModel {
         let snapshots = await rooms.readSnapshots()
         var follow: [Task<Void, Never>] = []
         if let sync {
-            let syncStatuses = await sync.statuses()
+            let connections = await sync.connectionStates()
             follow.append(Task { [weak self] in
-                for await status in syncStatuses { self?.syncChanged(status) }
+                for await state in connections { self?.connectionChanged(state) }
             })
         }
         follow.append(Task { [weak self] in
@@ -382,15 +383,19 @@ public final class RoomListViewModel {
         if arrived, content == .loading, case .loaded = lastStatus { await listChanged(lastStatus) }
     }
 
-    func syncChanged(_ status: SyncStatus) {
-        syncNotice = Self.syncNotice(for: status)
+    func connectionChanged(_ state: ConnectionState) {
+        syncNotice = Self.syncNotice(for: state)
     }
 
-    static func syncNotice(for status: SyncStatus) -> SyncNotice? {
-        switch status {
-        case .offline: SyncNotice(text: String(localized: "Offline — waiting to reconnect", bundle: .module), isOffline: true)
-        case .failed: SyncNotice(text: String(localized: "Sync interrupted — retrying…", bundle: .module), isOffline: false)
-        case .idle, .running, .stopped: nil
+    static func syncNotice(for state: ConnectionState) -> SyncNotice? {
+        switch state {
+        case .initializing, .connecting, .connected: nil
+        case .reconnecting:
+            SyncNotice(text: String(localized: "Reconnecting…", bundle: .module), icon: "arrow.triangle.2.circlepath")
+        case .offline(.noNetwork):
+            SyncNotice(text: String(localized: "Offline — waiting for network", bundle: .module), icon: "wifi.slash")
+        case .offline(.serverUnreachable):
+            SyncNotice(text: String(localized: "Can't reach the server — retrying", bundle: .module), icon: "exclamationmark.icloud")
         }
     }
 

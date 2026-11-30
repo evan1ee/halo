@@ -309,7 +309,8 @@ public actor MatrixSessionPort: SessionPort {
 
     /// Starts the classic `/sync` loop (`Client.syncOnceV2`, sliding sync off): the unread evidence is the server's counts
     /// plus the SDK's own, per room. Own loop, not `Client.syncV2`, so errors and backoff are visible: a retryable error (or the SDK's generic
-    /// sync error, which is what an unreachable server produces) reports `.offline` and retries; any other ends the loop with `.failed` (`SyncCoordinator` restarts it).
+    /// sync error, which is what an unreachable server produces) reports `.unreachable` and retries; no network path reports `.offline` and waits; a request in flight after
+    /// the start or a failure reports `.connecting`; any other error ends the loop with `.failed` (`SyncCoordinator` restarts it).
     func startSync() async throws(HaloError) {
         guard let client else { throw .unauthorized(soft: false) }
         guard syncTask == nil else { return }
@@ -420,11 +421,12 @@ public actor MatrixSessionPort: SessionPort {
             let conditions = syncConditions()
             let schedule = SyncEnergyPolicy.schedule(for: conditions)
             if conditions.offline {
-                publish(status: .offline)
+                publish(status: .offline, generation: generation)
                 recovering = true
                 await sleepInterruptibly(for: schedule.maximumBackoff)
                 continue
             }
+            if first || recovering { publish(status: .connecting, generation: generation) }
             do {
                 let signpost = HaloSignpost.begin(first ? .syncCatchUp : .syncLongPoll)
                 let timeout = SyncEnergyPolicy.pollMilliseconds(isFirst: first, isRecovering: recovering, schedule: schedule)
@@ -440,7 +442,7 @@ public actor MatrixSessionPort: SessionPort {
                 let queueFailed = sendQueueErrors?.take() == true
                 if sendsMessages, recovering || queueFailed { await client.enableAllSendQueues(enable: true) }
                 recovering = false
-                publish(status: .running)
+                publish(status: .running, generation: generation)
                 let joined = Set(response.rooms.joined)
                 let invited = Set(response.rooms.invited)
                 let left = Set(response.rooms.left)
@@ -463,16 +465,22 @@ public actor MatrixSessionPort: SessionPort {
                 // With the server unreachable the SDK's sync fails with a generic error (found by the `offlineSend` contract
                 // test), so that one is retried like a network error; everything else (forbidden, unsupported) ends the loop.
                 guard mapped.isRetryable || mapped == .internal(code: "SDK_GENERIC") else {
-                    publish(status: .failed)
+                    publish(status: .failed, generation: generation)
                     syncTask = nil
                     return
                 }
-                publish(status: .offline)
+                publish(status: .unreachable, generation: generation)
                 recovering = true
                 await sleepInterruptibly(for: backoff)
                 backoff = SyncEnergyPolicy.nextBackoff(current: backoff, schedule: schedule)
             }
         }
+    }
+
+    /// A loop's report; dropped once the loop is cancelled or its session generation is superseded, so a dying loop can't speak for the next one.
+    private func publish(status: SyncStatus, generation: UInt64) {
+        guard !Task.isCancelled, generation == sessionGeneration else { return }
+        publish(status: status)
     }
 
     private func publish(status: SyncStatus) { for observer in statusObservers.values { observer(status) } }

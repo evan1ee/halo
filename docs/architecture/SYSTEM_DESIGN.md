@@ -53,7 +53,7 @@ flowchart TB
 |---|---|
 | `AppContainer` | Builds adapters and coordinators once per signed-in account; injects them into feature view models |
 | `SessionCoordinator` | Login, restore, logout, soft logout; owns the adapter's client lifecycle |
-| `SyncCoordinator` | Starts/stops `SyncService` on scene-phase changes, exposes `SyncStatus`, triggers reconciliation on (re)connect |
+| `SyncCoordinator` | Starts/stops the sync loop on scene-phase and session changes, exposes the raw `SyncStatus` and the presented `ConnectionState` (the only source of the connection banner, D135; [../matrix/SYNC_ENGINE.md](../matrix/SYNC_ENGINE.md) §1a), triggers reconciliation on (re)connect |
 | `ReadStateCoordinator` | Combines room snapshots + local read intents → `RoomReadState` via `ReadStatePolicy`; publishes attention; triggers badge updates and notification clearing |
 | `ReceiptOutboxProcessor` | Durable, ordered, retrying sending of receipts and fully-read markers |
 | `NotificationCoordinator` | Pusher registration, clearing delivered notifications, setting the badge |

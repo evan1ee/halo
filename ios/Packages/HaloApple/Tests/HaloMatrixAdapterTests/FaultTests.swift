@@ -15,7 +15,7 @@ struct FaultTests {
     func outage() async throws {
         let stage = try await TestStage()
         try await stage.proxy.fault(["action": "refuse"])
-        try await stage.wait(60, "sync reports the outage") { [.offline, .failed].contains(stage.sync.last) }
+        try await stage.wait(60, "sync reports the outage") { [.offline, .unreachable, .failed].contains(stage.sync.last) }
         try await stage.peer.send("missed", to: stage.room)
         try await Task.sleep(for: .seconds(5))
         let back = ContinuousClock.now
@@ -243,7 +243,7 @@ struct FaultTests {
         let stage = try await TestStage()
         // Messages sent while this device is offline come back as a gap after the newest few: exporting them needs `/messages`.
         try await stage.proxy.fault(["action": "refuse"])
-        try await stage.wait(60, "sync reports the outage") { [.offline, .failed].contains(stage.sync.last) }
+        try await stage.wait(60, "sync reports the outage") { [.offline, .unreachable, .failed].contains(stage.sync.last) }
         for index in 0..<40 { _ = try await stage.peer.send("history \(index)", to: stage.room) }
         try await stage.proxy.heal()
         try await stage.wait(60, "the newest message") { stage.mirror.shows("history 39") }
