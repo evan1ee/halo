@@ -60,7 +60,8 @@ public actor MatrixSessionPort: SessionPort {
     private var historyCaches: [URL] = []
     /// The signed-in store's passphrase, for a second client on the same stores.
     private var passphrase: String?
-    private var events: [UUID: AsyncStream<SessionEvent>.Continuation] = [:]
+    /// Registers subscribers synchronously, so `sessionUpdates()` never misses an event (F-06).
+    private nonisolated let events = SessionEventBroadcaster()
     /// Pending OIDC / OAuth 2.0 login flow awaiting the redirect callback URL (AUTHENTICATION FR-3).
     private var pendingOAuth: (client: Client, storeID: String, passphrase: String, authData: OAuthAuthorizationData)?
 
@@ -293,16 +294,7 @@ public actor MatrixSessionPort: SessionPort {
         if let failure { throw failure }
     }
 
-    public nonisolated func sessionUpdates() -> AsyncStream<SessionEvent> {
-        let (stream, continuation) = AsyncStream<SessionEvent>.makeStream(bufferingPolicy: .unbounded)
-        let id = UUID()
-        Task { await self.register(continuation, id: id) }
-        continuation.onTermination = { [weak self] _ in
-            guard let self else { return }
-            Task { await self.unregister(id) }
-        }
-        return stream
-    }
+    public nonisolated func sessionUpdates() -> AsyncStream<SessionEvent> { events.subscribe() }
 
     // MARK: Classic sync (V-RS-7 / D73)
 
@@ -659,9 +651,6 @@ public actor MatrixSessionPort: SessionPort {
 
     // MARK: Internals
 
-    private func register(_ continuation: AsyncStream<SessionEvent>.Continuation, id: UUID) { events[id] = continuation }
-    private func unregister(_ id: UUID) { events[id] = nil }
-
     private func adopt(_ client: Client, storeID: String, passphrase: String, session: Session, generation: UInt64) async {
         // If `logout()` or a newer login/restore superseded this generation while `restoreSession` was in flight,
         // discard the client instead of installing it behind the coordinator's back (R-12).
@@ -721,7 +710,7 @@ public actor MatrixSessionPort: SessionPort {
     }
 
     fileprivate func emit(_ event: SessionEvent) {
-        for continuation in events.values { continuation.yield(event) }
+        events.emit(event)
     }
 
     private func makeClient(
