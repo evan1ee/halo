@@ -5,9 +5,6 @@ import SwiftUI
 #if canImport(UIKit)
 import UIKit
 #endif
-#if canImport(Photos)
-import Photos
-#endif
 
 /// Full-screen native video player streaming directly from a disk file URL (MEDIA_ATTACHMENTS FR-2, M19-5, M20-3).
 ///
@@ -28,6 +25,7 @@ public struct VideoPlayerSheet: View {
     @State private var toastTask: Task<Void, Never>?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.saveToPhotos) private var saveToPhotosAction
 
     public init(
         fileURL: URL,
@@ -193,23 +191,8 @@ public struct VideoPlayerSheet: View {
 
     #if canImport(UIKit)
     private func saveToPhotos() async {
-        #if canImport(Photos)
-        let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
-        guard status == .authorized || status == .limited else {
-            showToast(String(localized: "Allow Photos access in Settings", bundle: .module))
-            return
-        }
-        let sourceURL = fileURL
-        do {
-            try await PHPhotoLibrary.shared().performChanges {
-                let request = PHAssetCreationRequest.forAsset()
-                request.addResource(with: .video, fileURL: sourceURL, options: nil)
-            }
-            showToast(String(localized: "Saved to Photos", bundle: .module))
-        } catch {
-            showToast(String(localized: "Couldn't save video", bundle: .module))
-        }
-        #endif
+        let outcome = await saveToPhotosAction(fileURL, kind: .video)
+        showToast(SaveToPhotosAction.message(for: outcome, kind: .video))
     }
     #endif
 

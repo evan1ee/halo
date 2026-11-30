@@ -21,6 +21,7 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
     public static let searchHistoryOnMobileDataKey = "halo.search.onMobileData"
     public static let mediaCacheMaxSizeKey = "halo.mediaCache.maxSize"
     public static let mediaCacheExpiryKey = "halo.mediaCache.expiry"
+    public static let recentEmojiKey = "halo.emoji.recents"
 
     public init(defaults: UserDefaults = .standard) {
         box = Box(defaults: defaults)
@@ -41,7 +42,8 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
             followFocusFilter: d.bool(forKey: Self.followFocusFilterKey),
             searchHistoryPaused: d.bool(forKey: Self.searchHistoryPausedKey),
             searchHistoryOnMobileData: d.bool(forKey: Self.searchHistoryOnMobileDataKey),
-            mediaCacheRetention: MediaCacheRetention(maxSize: maxSize, expiry: expiry)
+            mediaCacheRetention: MediaCacheRetention(maxSize: maxSize, expiry: expiry),
+            recentEmoji: d.stringArray(forKey: Self.recentEmojiKey) ?? []
         )
     }
 
@@ -59,5 +61,6 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
         d.set(snapshot.searchHistoryOnMobileData, forKey: Self.searchHistoryOnMobileDataKey)
         d.set(snapshot.mediaCacheRetention.maxSize.rawValue, forKey: Self.mediaCacheMaxSizeKey)
         d.set(snapshot.mediaCacheRetention.expiry.rawValue, forKey: Self.mediaCacheExpiryKey)
+        d.set(snapshot.recentEmoji, forKey: Self.recentEmojiKey)
     }
 }

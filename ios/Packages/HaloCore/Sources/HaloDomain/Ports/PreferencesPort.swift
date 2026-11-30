@@ -41,6 +41,10 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
     public var searchHistoryOnMobileData: Bool
     /// SDK media cache retention policy (D55: defaults to 1 GB / 30 days, M20-13).
     public var mediaCacheRetention: MediaCacheRetention
+    /// Emoji picked most recently in the composer and reaction picker, newest first, at most `recentEmojiLimit`.
+    public var recentEmoji: [String]
+
+    public static let recentEmojiLimit = 16
 
     public init(
         privateReceipts: Bool = false,
@@ -53,8 +57,10 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
         followFocusFilter: Bool = false,
         searchHistoryPaused: Bool = false,
         searchHistoryOnMobileData: Bool = false,
-        mediaCacheRetention: MediaCacheRetention = .defaultPolicy
+        mediaCacheRetention: MediaCacheRetention = .defaultPolicy,
+        recentEmoji: [String] = []
     ) {
+        self.recentEmoji = recentEmoji
         self.searchHistoryPaused = searchHistoryPaused
         self.searchHistoryOnMobileData = searchHistoryOnMobileData
         self.privateReceipts = privateReceipts

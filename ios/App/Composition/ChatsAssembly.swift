@@ -80,6 +80,7 @@ extension AppRoot {
         model.unrecognisedBotMessages = unrecognisedBots
         model.botActivity = threadRoot == nil ? botActivity : nil
         model.sendsTypingNotices = { [preferences] in preferences.sendTypingNotices }
+        model.preferences = preferences
         model.forwarder = ForwardCoordinator(timeline: timelinePort, media: MatrixMediaPort(session: matrixSession))
         model.loadForwardTargets = { @Sendable [roomCoordinator] in
             let allRooms = await roomCoordinator.rooms

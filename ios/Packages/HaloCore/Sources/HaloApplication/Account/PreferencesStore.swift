@@ -1,3 +1,4 @@
+import Foundation
 import HaloDomain
 import Observation
 
@@ -68,6 +69,25 @@ public final class PreferencesStore {
     public var mediaCacheRetention: MediaCacheRetention {
         get { snapshot.mediaCacheRetention }
         set { update { $0.mediaCacheRetention = newValue } }
+    }
+
+    public var recentEmoji: [String] {
+        get { snapshot.recentEmoji }
+        set { update { $0.recentEmoji = newValue } }
+    }
+
+    /// Moves `emoji` to the front of the recents (added if new), keeping at most `PreferencesSnapshot.recentEmojiLimit`.
+    public func recordRecentEmoji(_ emoji: String) {
+        recentEmoji = Self.recents(recentEmoji, adding: emoji)
+    }
+
+    /// `list` with `emoji` (trimmed) first and no duplicate, cut to the limit; `list` unchanged for a blank `emoji`.
+    nonisolated public static func recents(_ list: [String], adding emoji: String) -> [String] {
+        let trimmed = emoji.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return list }
+        var next = list.filter { $0 != trimmed }
+        next.insert(trimmed, at: 0)
+        return Array(next.prefix(PreferencesSnapshot.recentEmojiLimit))
     }
 
     private func update(_ mutate: (inout PreferencesSnapshot) -> Void) {

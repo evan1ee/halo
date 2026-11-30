@@ -371,6 +371,14 @@ private struct RootView: View {
         }
         .onOpenURL { url in Task { await root.matrixLinks.handle(url) } }
         // A tap on a `matrix.to` link in a message stays in Halo; a web link goes to the system (M18-9).
+        // The media viewers' Save button: the Photos code is in HaloPlatform (audit F-07).
+        .environment(\.saveToPhotos, SaveToPhotosAction { url, kind in
+            switch await SystemPhotoLibrary.save(fileURL: url, kind: kind == .photo ? .photo : .video) {
+            case .saved: .saved
+            case .notAllowed: .notAllowed
+            case .failed: .failed
+            }
+        })
         .environment(\.openURL, OpenURLAction { url in
             guard MatrixLink.parse(url) != nil else { return .systemAction }
             Task { await root.matrixLinks.handle(url) }

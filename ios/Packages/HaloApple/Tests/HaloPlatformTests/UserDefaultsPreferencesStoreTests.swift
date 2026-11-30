@@ -23,7 +23,8 @@ struct UserDefaultsPreferencesStoreTests {
             appearance: .dark,
             chatsInSystemSearch: true,
             followFocusFilter: true,
-            mediaCacheRetention: MediaCacheRetention(maxSize: .mb500, expiry: .days7)
+            mediaCacheRetention: MediaCacheRetention(maxSize: .mb500, expiry: .days7),
+            recentEmoji: ["🚀", "🎉"]
         )
         store.save(updated)
         #expect(store.load() == updated)
@@ -54,7 +55,9 @@ struct UserDefaultsPreferencesStoreTests {
         defaults.set("sepia", forKey: "halo.appearance")
         defaults.set("10tb", forKey: UserDefaultsPreferencesStore.mediaCacheMaxSizeKey)
         defaults.set("forever", forKey: UserDefaultsPreferencesStore.mediaCacheExpiryKey)
+        defaults.set(["👍", "❤️"], forKey: "halo.emoji.recents")
         let stored = store.load()
+        #expect(stored.recentEmoji == ["👍", "❤️"])
         #expect(stored.privateReceipts && !stored.sendTypingNotices && stored.botSenders == ["@bot:x.org"])
         #expect(stored.appearance == .system)
         #expect(stored.mediaCacheRetention == .defaultPolicy)

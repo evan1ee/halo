@@ -93,6 +93,21 @@ struct ChatsRouterTests {
         #expect(saved.appearance == .dark)
         #expect(saved.privacyBlur == false)
     }
+
+    @Test("Emoji recents: newest first, no duplicates, blanks ignored, at most 16, saved through the port (audit F-07)")
+    @MainActor
+    func recentEmoji() {
+        let fake = FakePreferencesPort(initial: PreferencesSnapshot(recentEmoji: ["👍", "❤️"]))
+        let store = PreferencesStore(port: fake)
+        store.recordRecentEmoji(" ❤️ ")
+        #expect(store.recentEmoji == ["❤️", "👍"])
+        store.recordRecentEmoji("  ")
+        #expect(store.recentEmoji == ["❤️", "👍"])
+        for index in 0..<20 { store.recordRecentEmoji("e\(index)") }
+        #expect(store.recentEmoji.count == PreferencesSnapshot.recentEmojiLimit)
+        #expect(store.recentEmoji.first == "e19")
+        #expect(fake.load().recentEmoji == store.recentEmoji)
+    }
 }
 
 @Suite("ChatsRouter on iPad (M16, D91)")

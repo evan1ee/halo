@@ -1365,6 +1365,16 @@ struct MediaPreviewPolicyTests {
         let rejected = await vm.pickCustomReaction(from: "not emoji")
         #expect(!rejected)
 
+        // With device preferences, recents are shared by every conversation and saved through the port (audit F-07).
+        let prefs = FakePreferencesPort()
+        let store = PreferencesStore(port: prefs)
+        vm.preferences = store
+        let other = TimelineViewModel(coordinator: TimelineCoordinator(port: port, room: room))
+        other.preferences = store
+        vm.insertEmoji("🍕")
+        #expect(other.recentEmoji == ["🍕"])
+        #expect(prefs.load().recentEmoji == ["🍕"])
+
         await vm.stop()
     }
 

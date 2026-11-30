@@ -30,8 +30,12 @@ public final class TimelineComposerModel {
     /// Users picked from the suggestions for the message being written.
     public internal(set) var pendingMentions: [Mention] = []
 
-    /// Most recently used native emoji for reactions and composer input (persisted per device, newest first, max 16).
-    public internal(set) var recentEmoji: [String] = UserDefaults.standard.stringArray(forKey: "halo.emoji.recents") ?? []
+    /// Most recently used native emoji for reactions and composer input (newest first, max 16). Kept in the device
+    /// preferences when `preferences` is set, so every conversation shares them; in memory only otherwise (tests, previews).
+    public var recentEmoji: [String] { preferences?.recentEmoji ?? localRecentEmoji }
+    /// The device preferences that keep the emoji recents across conversations and launches (audit F-07).
+    @ObservationIgnored public var preferences: PreferencesStore?
+    private var localRecentEmoji: [String] = []
 
     public internal(set) var isSending = false
     public internal(set) var sendError: String?
@@ -116,12 +120,11 @@ public final class TimelineComposerModel {
     }
 
     func recordRecentEmoji(_ emoji: String) {
-        let trimmed = emoji.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        recentEmoji.removeAll { $0 == trimmed }
-        recentEmoji.insert(trimmed, at: 0)
-        if recentEmoji.count > 16 { recentEmoji.removeLast(recentEmoji.count - 16) }
-        UserDefaults.standard.set(recentEmoji, forKey: "halo.emoji.recents")
+        if let preferences {
+            preferences.recordRecentEmoji(emoji)
+        } else {
+            localRecentEmoji = PreferencesStore.recents(localRecentEmoji, adding: emoji)
+        }
     }
 
     /// Restores a persisted draft without triggering typing/save callbacks.

@@ -3,9 +3,6 @@ import SwiftUI
 #if canImport(UIKit)
 import UIKit
 #endif
-#if canImport(Photos)
-import Photos
-#endif
 
 /// Item shown in Halo's single shared full-screen paged media viewer (ADR-0022 step 3, S9).
 public struct PagedMediaItem: Identifiable, Hashable, Sendable {
@@ -42,6 +39,7 @@ public struct PagedPhotoViewer: View {
     @State private var toastTask: Task<Void, Never>?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.saveToPhotos) private var saveToPhotos
 
     private let loadImageFile: @Sendable (PagedMediaItem) async -> URL?
     private let exportItem: @Sendable (PagedMediaItem) async -> URL?
@@ -374,22 +372,8 @@ public struct PagedPhotoViewer: View {
 
     private func saveCurrentToPhotos() async {
         guard let url = currentFileURL else { return }
-        #if canImport(Photos)
-        let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
-        guard status == .authorized || status == .limited else {
-            showToast(String(localized: "Allow Photos access in Settings", bundle: .module))
-            return
-        }
-        do {
-            try await PHPhotoLibrary.shared().performChanges {
-                let request = PHAssetCreationRequest.forAsset()
-                request.addResource(with: .photo, fileURL: url, options: nil)
-            }
-            showToast(String(localized: "Saved to Photos", bundle: .module))
-        } catch {
-            showToast(String(localized: "Couldn't save photo", bundle: .module))
-        }
-        #endif
+        let outcome = await saveToPhotos(url, kind: .photo)
+        showToast(SaveToPhotosAction.message(for: outcome, kind: .photo))
     }
     #endif
 

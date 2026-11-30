@@ -126,6 +126,11 @@ public final class TimelineViewModel {
     public func pickEmojiSuggestion(_ entry: NativeEmoji.Entry) { composer.pickEmojiSuggestion(entry) }
     public func insertEmoji(_ emoji: String) { composer.insertEmoji(emoji) }
     public var recentEmoji: [String] { composer.recentEmoji }
+    /// The device preferences that keep the emoji recents (audit F-07); `nil` keeps them in memory for this model only.
+    public var preferences: PreferencesStore? {
+        get { composer.preferences }
+        set { composer.preferences = newValue }
+    }
     func recordRecentEmoji(_ emoji: String) { composer.recordRecentEmoji(emoji) }
 
     /// "Alice is typing…", or `nil` when nobody else is.
