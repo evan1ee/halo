@@ -23,13 +23,15 @@ Show every conversation, sorted by activity, with indicators you can trust.
 - FR-9 **Preset Global Media Gallery entry** **[DECISION D83]**: the room list presents a preset virtual room entry for the global media gallery (D34, R-P2-GALLERY) instead of a dedicated tab. It is strictly a local UI entry—**not** a Matrix room (no server room ID, no Matrix sync state, excluded from `ReadStateCoordinator` / unread counts / app badge, and does not expose Matrix room actions such as mark read/unread, mute, room details, or leave). Tapping it opens the global media gallery view to display and organize media across rooms.
 
 ## 4. Non-functional requirements
-NFR-1 (cold start ≤ 1 s for 300 rooms); diff application without full reloads (*not met: the list is sent as one reset on every change*, ROADMAP M19-3); stable row identity (room id).
+NFR-1 (cold start ≤ 1 s for 300 rooms); diff application without full reloads (*not met: the list is sent as one reset on every change*, ROADMAP M19-3); stable row identity (room id); one stable `List` from launch to loaded: skeleton rows live inside it, a shown list is never replaced (D134).
 
 ## 5. User flows
 Launch → list from cache → sync updates rows in place → tap → timeline. Swipe → action → the row updates when the state returns.
 
+**Launch (D134).** On a restored launch the root keeps the launch background over the already-built chat shell until the list has its first content, at most 800 ms (`RoomListViewModel.holdsLaunchCover`, `launchCoverLimit`); the shell is built once, behind the cover. A fresh sign-in has no cover. The list is one `List`: skeleton rows (`RoomListPlaceholderRows`) are rows inside it, hidden for `LoadingState.roomListDelay` (500 ms) and then shown without animation. Before the first rows are published, the avatars of the first 10 rows are fetched in parallel through `MediaLoader`, waiting at most 150 ms (`avatarPrefetchLimit`); a MainActor bytes cache (`cachedAvatar`, ≤ 300 entries) lets `AvatarView` draw the picture in its first frame. The session → list start runs on the coordinator actor. The startup pipeline as a whole: [../architecture/SYSTEM_DESIGN.md](../architecture/SYSTEM_DESIGN.md) §3. Measured on the iPhone 16: [../testing/TEST_STRATEGY.md](../testing/TEST_STRATEGY.md) §7.
+
 ## 6. State transitions
-`Loading(cached) → Loaded → Updating`; filter changes reset paging. Indicator transitions follow [../matrix/UNREAD_STATE.md](../matrix/UNREAD_STATE.md) §6.
+`Idle → Loading → Loaded → Updating`; filter changes reset paging. Launch cover (restored launch only): `cover on → cover off` with the first content (rows, or 0 rooms after a restore), or after 800 ms, when the skeleton shows in the list. `Loaded → Loading` never shows the skeleton again: a resubscription keeps the rows. `→ Idle` (sign-out, account switch) clears rows and the avatar cache, so no stale rows cross accounts. A fresh sign-in shows the skeleton, not the empty state, until the first sync response (`RoomReadSnapshot.present != nil`); a restored launch with 0 rooms shows the empty state at once (D134). Indicator transitions follow [../matrix/UNREAD_STATE.md](../matrix/UNREAD_STATE.md) §6.
 
 ## 7. Data models
 `RoomSummary { id, name, avatar, isDirect, isEncrypted, latest: LatestEventPreview?, membership, isFavourite, mode }` +
@@ -49,9 +51,10 @@ Room upgraded (tombstone) → show the successor (*not built*, ROADMAP M20-8); a
 - AC-RL-2 The order matches the SDK's sort (recency) after updates; no duplicate rows.
 - AC-RL-3 Cold-start performance per NFR-1 (measured).
 - AC-RL-4 With 1,000 rooms, a change in one room updates one row and moves at most that row.
+- AC-RL-5 Launch with caches (D134): no skeleton is visible, the rows `List` is built once and never removed, there is no loading state after loaded, cached avatars are drawn in their first frame (no initials frame, no late avatar), and the launch cover lifts with the rows; after home and reactivate nothing is rebuilt and no cover or loading shows. Verified by `testSignedInLaunchKeepsOneChatList` on the iPhone 16 (2026-11-30). Not verified: offline or slow network, 300/1,000 rooms on a device, Release.
 
 ## 12. Test requirements
-Unit: view-model diff application, filter switching, swipe actions with fakes. Snapshot: row variants (all indicator states, dark/light, AX sizes). Integration: S-RL-1 (list matches server rooms).
+Unit: view-model diff application, filter switching, swipe actions with fakes. Snapshot: row variants (all indicator states, dark/light, AX sizes). Integration: S-RL-1 (list matches server rooms). Launch (D134): `RoomListFirstPaintTests` (cover and its 800 ms bound, never loaded → skeleton, `.idle` clears rows and avatars, fresh sign-in shows the skeleton until the first sync response, avatar prefetch bound and cache); UI: `testSignedInLaunchKeepsOneChatList` reads the debug `launch-trace`.
 
 ## 13. Open questions
 V-RL-1.

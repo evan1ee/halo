@@ -27,6 +27,7 @@ struct HaloApp: App {
 
     init() {
         // iOS may prewarm the process long before the user opens the app; that time isn't a launch.
+        LaunchTrace.note("app:init")
         let coldStart = ProcessInfo.processInfo.environment["ActivePrewarm"] == "1" ? nil : HaloSignpost.begin(.coldStart)
         // Not in a view: a background launch (silent push, app refresh) connects no scene, so no view ever appears.
         MainThreadHangs.startIfAsked()
@@ -264,15 +265,25 @@ private struct RootView: View {
         Group {
             switch root.auth.screen {
             case .signedIn:
-                if Self.isPad {
-                    splitShell
-                } else {
-                    NavigationStack(path: $router.path) {
-                        roomListRoot
-                            .navigationDestination(for: ChatsRoute.self) { route in
-                                destination(for: route)
-                            }
+                // Built once, behind the launch background, and uncovered in the frame its rows are there (no animation).
+                Group {
+                    if Self.isPad {
+                        splitShell
+                    } else {
+                        NavigationStack(path: $router.path) {
+                            roomListRoot
+                                .navigationDestination(for: ChatsRoute.self) { route in
+                                    destination(for: route)
+                                }
+                        }
                     }
+                }
+                .accessibilityHidden(root.roomList.holdsLaunchCover)
+                .overlay {
+                    if root.roomList.holdsLaunchCover { HaloColor.bgPrimary.ignoresSafeArea() }
+                }
+                .onChange(of: root.roomList.holdsLaunchCover, initial: true) {
+                    LaunchTrace.note(root.roomList.holdsLaunchCover ? "cover:on" : "cover:off")
                 }
             case .launching:
                 // Restoring a stored session takes a fraction of a second: show the plain background the system launch
@@ -313,6 +324,13 @@ private struct RootView: View {
         .onChange(of: root.openChat.pending, initial: true) { openRequestedChat() }
         // The avatar button's cached name and photo: shown on the first frame once signed in, forgotten on sign-out.
         .onChange(of: root.auth.screen, initial: true) {
+            if LaunchTrace.isEnabled {
+                switch root.auth.screen {
+                case .signedIn: LaunchTrace.note("root:signedIn")
+                case .launching: LaunchTrace.note("root:launching")
+                default: LaunchTrace.note("root:other")
+                }
+            }
             switch root.auth.screen {
             case .signedIn:
                 if ownAvatar == nil, ownName.isEmpty, let cached = OwnProfileCache.load(user: root.signedInUserID) {
@@ -328,6 +346,16 @@ private struct RootView: View {
                 break
             }
         }
+        .onChange(of: scenePhase, initial: true) {
+            if LaunchTrace.isEnabled { LaunchTrace.note("phase:\(scenePhase)") }
+        }
+        #if DEBUG
+        .overlay(alignment: .topLeading) {
+            if LaunchTrace.isEnabled {
+                LaunchTraceView().frame(width: 1, height: 1).allowsHitTesting(false)
+            }
+        }
+        #endif
         .onChange(of: root.auth.screen) { openRequestedChat() }
         .onContinueUserActivity(CSSearchableItemActionType) { activity in
             let identifier = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String

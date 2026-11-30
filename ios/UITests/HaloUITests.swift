@@ -623,6 +623,76 @@ final class HaloUITests: XCTestCase {
         XCTAssertLessThan(rowsShown, 15, "A signed-in launch reaches the chat list without waiting on the network")
     }
 
+    /// ROOM_LIST §8 (founder report, 2026-11-30: the chat list flashed at launch): a signed-in launch with cached chats
+    /// keeps one chat list from its first frame. Read from `LaunchTrace` (debug builds, `-halo.debug.launchTrace`): no
+    /// skeleton becomes visible, the list of rows appears once and never goes away, it never falls back to loading, and no
+    /// avatar that has drawn its picture is drawn as initials again.
+    @MainActor
+    func testSignedInLaunchKeepsOneChatList() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-halo.debug.launchTrace", "YES"]
+        // The first launch fills the caches the second one shows (the SDK's store, the avatar files).
+        app.launch()
+        dismissFirstRunSheets(app)
+        guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
+        _ = app.staticTexts["settle"].waitForExistence(timeout: 3)
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 10))
+        let traceElement = app.descendants(matching: .any)["launch-trace"].firstMatch
+        XCTAssertTrue(traceElement.waitForExistence(timeout: 5))
+        _ = app.staticTexts["settle"].waitForExistence(timeout: 4)
+        let events = ((traceElement.value as? String) ?? "").split(separator: ";").map(String.init)
+        let note = XCTAttachment(string: events.joined(separator: "\n"))
+        note.name = "launch-trace"
+        note.lifetime = .keepAlways
+        add(note)
+        let names = events.map { $0.split(separator: ":", maxSplits: 1).last.map(String.init) ?? "" }
+        XCTAssertFalse(names.isEmpty, "The launch trace recorded the launch")
+        XCTAssertFalse(names.contains("skeleton:visible"), "Cached chats show without a skeleton")
+        XCTAssertEqual(names.filter { $0 == "rows:appear" }.count, 1, "The chat list is built once")
+        XCTAssertFalse(names.contains("rows:disappear"), "The chat list is never taken down")
+        XCTAssertFalse(names.contains("avatar:reset"), "A drawn avatar picture is never replaced by initials")
+        XCTAssertFalse(names.contains("avatar:late"), "Cached avatars are drawn with their row, not after it")
+        // The chat screen is uncovered only once its rows are there: the first frame shows the list, not an empty screen.
+        // Both notes can come from the same SwiftUI update, in either order: compare their times, not their places.
+        let times = events.map { Int($0.split(separator: ":", maxSplits: 1).first ?? "") ?? -1 }
+        if let uncovered = names.firstIndex(of: "cover:off"), let loaded = names.firstIndex(where: { $0.hasPrefix("list:loaded") }) {
+            // Up to 8 ms (one frame at 120 Hz): the view's note of the same update can land a millisecond after the root's.
+            // Later only when the cover held for its whole limit (800 ms, D134): then the list's skeleton takes over.
+            let coveredFrom = names.firstIndex(of: "cover:on").map { times[$0] } ?? times[uncovered]
+            let heldToLimit = times[uncovered] - coveredFrom >= 750
+            XCTAssertTrue(times[loaded] - times[uncovered] <= 8 || heldToLimit,
+                          "The launch cover lifts with the rows in the list, or only after its limit")
+        } else {
+            XCTFail("The launch cover lifted over a loaded list")
+        }
+        if let firstLoaded = names.firstIndex(where: { $0.hasPrefix("list:loaded") }) {
+            let after = names[firstLoaded...]
+            XCTAssertFalse(after.contains("list:loading") || after.contains("list:idle"), "A shown list never falls back to loading")
+        } else {
+            XCTFail("The chat list loaded")
+        }
+
+        // Back from the background: the same list stays (no rebuild, no loading, no avatar reset).
+        XCUIDevice.shared.press(.home)
+        _ = app.wait(for: .runningBackground, timeout: 5)
+        app.activate()
+        XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 5))
+        _ = app.staticTexts["settle"].waitForExistence(timeout: 3)
+        let resumed = ((traceElement.value as? String) ?? "").split(separator: ";").map(String.init)
+        let resumedNames = resumed.map { $0.split(separator: ":", maxSplits: 1).last.map(String.init) ?? "" }
+        let afterResume = Array(resumedNames.dropFirst(names.count))
+        let resumeNote = XCTAttachment(string: afterResume.joined(separator: "\n"))
+        resumeNote.name = "launch-trace-after-resume"
+        resumeNote.lifetime = .keepAlways
+        add(resumeNote)
+        XCTAssertTrue(afterResume.contains { $0.hasPrefix("phase:active") }, "The trace saw the app come back")
+        for unwanted in ["rows:appear", "rows:disappear", "list:loading", "list:idle", "avatar:reset", "skeleton:visible", "cover:on"] {
+            XCTAssertFalse(afterResume.contains(unwanted), "After coming back from the background: \(unwanted)")
+        }
+    }
+
     /// Diagnostic: attaches to Halo as it is on screen (no relaunch), records what it shows and whether it still answers.
     /// Run with `-only-testing:HaloUITests/HaloUITests/testInspectRunningApp` after putting the app in the state to check.
     @MainActor

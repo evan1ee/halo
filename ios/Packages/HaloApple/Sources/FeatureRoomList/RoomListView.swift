@@ -12,6 +12,7 @@ public struct RoomListView<SearchResults: View>: View {
     private let onRoomInfo: ((RoomID) -> Void)?
     private let onMediaGallery: (() -> Void)?
     private let searchResults: SearchResults
+    @State private var previousTopIDs: [RoomID]?
 
     /// `onSelect` is called when a room is tapped; `onRoomInfo` opens the room info page from a row's context menu;
     /// `onMediaGallery` opens the preset non-Matrix Global Media Gallery entry (D83);
@@ -55,9 +56,15 @@ public struct RoomListView<SearchResults: View>: View {
     public var body: some View {
         Group {
             switch model.content {
-            case .idle, .loading:
-                LoadingState(.roomList())
-            case .loaded(_, let rows):
+            case .failed(let message):
+                ErrorState(title: String(localized: "Couldn't load rooms", bundle: .module), message: message) {
+                    Task { await model.retry() }
+                }
+            case .idle, .loading, .loaded:
+                // One `List` for loading and loaded: rows replace the placeholders in place, and nothing is swapped or animated.
+                let loadedRows: [RoomListViewModel.Row]? = if case .loaded(_, let rows) = model.content { rows } else { nil }
+                let isLoaded = loadedRows != nil
+                let rows = loadedRows ?? []
                 let trimmedQuery = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
                 let visibleRows = trimmedQuery.isEmpty
                     ? rows
@@ -66,7 +73,7 @@ public struct RoomListView<SearchResults: View>: View {
                     && model.effectiveFilter == .all
                     && showsRoomMatches
                     && (trimmedQuery.isEmpty || String(localized: "Media Gallery", bundle: .module).localizedCaseInsensitiveContains(trimmedQuery))
-                let hasRoomSection = trimmedQuery.isEmpty || !visibleRows.isEmpty || showMediaGallery
+                let hasRoomSection = isLoaded && (trimmedQuery.isEmpty || !visibleRows.isEmpty || showMediaGallery)
                 List {
                     if hasRoomSection {
                         Section {
@@ -105,7 +112,7 @@ public struct RoomListView<SearchResults: View>: View {
                             ForEach(visibleRows) { row in
                                 if row.isInvite {
                                     HStack(alignment: .top, spacing: HaloSpacing.m) {
-                                        AvatarView(name: row.name, ref: model.invitePreviews[row.id]?.avatar ?? row.avatar, size: 52, showsOuterFrame: false) { [model] in await model.avatarData($0) }
+                                        AvatarView(name: row.name, ref: model.invitePreviews[row.id]?.avatar ?? row.avatar, size: 52, showsOuterFrame: false, cached: { [model] in model.cachedAvatar($0) }) { [model] in await model.avatarData($0) }
                                         VStack(alignment: .leading, spacing: 6) {
                                             Text(row.name).fontWeight(.bold).lineLimit(1)
                                             Text(row.inviter.map { String(localized: "Invitation from \($0)", bundle: .module) } ?? String(localized: "Invitation", bundle: .module)).font(.caption).foregroundStyle(.secondary)
@@ -148,7 +155,11 @@ public struct RoomListView<SearchResults: View>: View {
                         }
                         .listSectionSeparator(.hidden, edges: .top)
                     }
-                    searchResults
+                    if isLoaded {
+                        searchResults
+                    } else {
+                        RoomListPlaceholderRows()
+                    }
                 }
                 .listStyle(.plain)
                 .scrollDismissesKeyboard(.interactively)
@@ -156,8 +167,10 @@ public struct RoomListView<SearchResults: View>: View {
                 .contentMargins(.top, 8, for: .scrollContent)
                 .refreshable { await model.refresh() }
                 .accessibilityIdentifier("room-list")
+                .onAppear { LaunchTrace.note("rows:appear") }
+                .onDisappear { LaunchTrace.note("rows:disappear") }
                 .overlay {
-                    if trimmedQuery.isEmpty && visibleRows.isEmpty && !showMediaGallery {
+                    if isLoaded && trimmedQuery.isEmpty && visibleRows.isEmpty && !showMediaGallery {
                         EmptyState(icon: "bubble.left.and.bubble.right", title: Self.emptyTitle(model.effectiveFilter))
                     }
                 }
@@ -179,14 +192,26 @@ public struct RoomListView<SearchResults: View>: View {
                         )
                     }
                 }
-            case .failed(let message):
-                ErrorState(title: String(localized: "Couldn't load rooms", bundle: .module), message: message) {
-                    Task { await model.retry() }
-                }
             }
         }
         .task { await model.start() }
         .onAppear { Task { await model.refresh() } }
+        .onChange(of: model.content, initial: true) { traceContent() }
+    }
+
+    private func traceContent() {
+        guard LaunchTrace.isEnabled else { return }
+        switch model.content {
+        case .idle: LaunchTrace.note("list:idle")
+        case .loading: LaunchTrace.note("list:loading")
+        case .failed: LaunchTrace.note("list:failed")
+        case .loaded(_, let rows):
+            let top = rows.prefix(5)
+            LaunchTrace.note("list:loaded n=\(rows.count) top=\(top.map { String($0.name.prefix(3)) }.joined(separator: "|"))")  // l10n:exempt: debug trace
+            let ids = top.map(\.id)
+            if let previousTopIDs, previousTopIDs != ids { LaunchTrace.note("list:reorder") }
+            previousTopIDs = ids
+        }
     }
 
     /// What an empty list says: no rooms at all, or nothing matching the chosen filter.
@@ -232,6 +257,7 @@ public struct RoomListView<SearchResults: View>: View {
             .padding(.bottom, 2)
             .background(HaloColor.bgSecondary, ignoresSafeAreaEdges: [])
             .accessibilityIdentifier("sync-indicator")
+            .transition(.opacity)
         }
     }
 
@@ -257,7 +283,7 @@ public struct RoomListView<SearchResults: View>: View {
                 indicator: Self.indicatorStyle(row.display),
                 previewIdentifier: "preview-\(row.name)"
             ) {
-                AvatarView(name: row.name, ref: row.avatar, size: 52, showsOuterFrame: false) { [model] in await model.avatarData($0) }
+                AvatarView(name: row.name, ref: row.avatar, size: 52, showsOuterFrame: false, cached: { [model] in model.cachedAvatar($0) }) { [model] in await model.avatarData($0) }
             }
         }
         .foregroundStyle(HaloColor.textPrimary)
@@ -352,12 +378,13 @@ public struct RoomListFilterMenu: View {
     }
 }
 
-/// Loads the avatar bytes for a row, then shows `AvatarCircle`.
+/// Loads the avatar bytes for a row, then shows `AvatarCircle`. A picture the caller already has (`cached`) is there in the first frame.
 public struct AvatarView: View {
     let name: String
     let ref: MediaRef?
     let size: CGFloat
     let showsOuterFrame: Bool
+    let cached: (@MainActor (MediaRef) -> Data?)?
     let load: @Sendable (MediaRef) async -> Data?
     @State private var data: Data?
 
@@ -366,21 +393,40 @@ public struct AvatarView: View {
         ref: MediaRef?,
         size: CGFloat = 44,
         showsOuterFrame: Bool = true,
+        cached: (@MainActor (MediaRef) -> Data?)? = nil,
         load: @escaping @Sendable (MediaRef) async -> Data?
     ) {
         self.name = name
         self.ref = ref
         self.size = size
         self.showsOuterFrame = showsOuterFrame
+        self.cached = cached
         self.load = load
+        _data = State(initialValue: ref.flatMap { cached?($0) })
     }
 
     public var body: some View {
         AvatarCircle(name: name, imageData: data, size: size, showsOuterFrame: showsOuterFrame)
+            .onAppear {
+                LaunchTrace.noteLimited("avatar:appear", limit: 20)
+            }
             .task(id: ref) {
+                guard let ref else {
+                    data = nil
+                    return
+                }
+                if let hit = cached?(ref) {
+                    data = hit
+                    return
+                }
+                if data != nil { LaunchTrace.note("avatar:reset") }
+                let appearedEmpty = data == nil
                 data = nil
-                guard let ref else { return }
                 data = await load(ref)
+                if data != nil {
+                    LaunchTrace.note("avatar:image")
+                    if appearedEmpty { LaunchTrace.note("avatar:late") }
+                }
             }
     }
 }

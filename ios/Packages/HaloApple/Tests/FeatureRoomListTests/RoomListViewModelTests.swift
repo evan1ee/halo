@@ -542,3 +542,144 @@ struct RoomListFocusTests {
         #expect(model.isFocusFiltering)
     }
 }
+
+@MainActor
+@Suite("RoomListViewModel first paint")
+struct RoomListFirstPaintTests {
+    private func room(_ id: String, avatar: MediaRef? = nil) throws -> RoomSummary {
+        RoomSummary(id: try RoomID(id), name: "Room", isDirect: false, isEncrypted: false, membership: .joined, avatar: avatar)
+    }
+
+    private struct Fixture {
+        let model: RoomListViewModel
+        let coordinator: RoomListCoordinator
+        let port: FakeRoomListPort
+    }
+
+    private func fixture(
+        rooms: [RoomSummary] = [], media: FakeMediaPort? = nil,
+        launchCoverLimit: Duration = .seconds(60), avatarPrefetchLimit: Duration = .seconds(60)
+    ) async -> Fixture {
+        let port = FakeRoomListPort(rooms: rooms)
+        let coordinator = RoomListCoordinator(port: port)
+        let readState = await makeReadState(rooms: coordinator)
+        let model = RoomListViewModel(
+            session: SessionCoordinator(port: FakeSessionPort(), keychain: InMemoryKeychain()),
+            rooms: coordinator, readState: readState, media: media.map { MediaLoader(port: $0) },
+            launchCoverLimit: launchCoverLimit, avatarPrefetchLimit: avatarPrefetchLimit)
+        return Fixture(model: model, coordinator: coordinator, port: port)
+    }
+
+    /// Starts the coordinator and waits for its first loaded status.
+    private func loadedStatus(_ f: Fixture) async -> RoomListCoordinator.Status? {
+        await f.coordinator.start()
+        for await status in await f.coordinator.statuses() {
+            if case .loaded = status { return status }
+        }
+        return nil
+    }
+
+    @Test("rows that are shown stay while the list resubscribes")
+    func loadedRowsSurviveLoading() async throws {
+        let f = await fixture(rooms: [try room("!a:x.org")])
+        let status = try #require(await loadedStatus(f))
+        await f.model.listChanged(status)
+        let shown = f.model.content
+        guard case .loaded = shown else { Issue.record("not loaded"); return }
+        await f.model.listChanged(.loading)
+        #expect(f.model.content == shown)
+    }
+
+    @Test("an idle list (sign-out, account switch) clears the rows and the avatar cache")
+    func idleClears() async throws {
+        let ref = MediaRef(token: "a")
+        let media = FakeMediaPort()
+        media.add(ref, data: Data([9]))
+        let f = await fixture(rooms: [try room("!a:x.org", avatar: ref)], media: media)
+        let status = try #require(await loadedStatus(f))
+        await f.model.listChanged(status)
+        #expect(f.model.cachedAvatar(ref) == Data([9]))
+        #expect(f.model.hasFirstContent)
+        await f.model.listChanged(.idle)
+        #expect(f.model.content == .idle)
+        #expect(f.model.cachedAvatar(ref) == nil)
+        #expect(!f.model.hasFirstContent)
+    }
+
+    @Test("a fresh sign-in keeps loading, not 'no rooms', until the first sync response arrives")
+    func freshSignInWaitsForSync() async throws {
+        let f = await fixture()
+        f.model.sessionStateObserved(.launching)
+        f.model.sessionStateObserved(.signedOut(failure: nil))
+        let status = try #require(await loadedStatus(f))
+        await f.model.listChanged(status)
+        #expect(f.model.content == .loading)
+        #expect(!f.model.hasFirstContent)
+        f.port.emitSyncComplete()
+        for await snapshot in await f.coordinator.readSnapshots() where snapshot.present != nil {
+            await f.model.snapshotChanged(snapshot)
+            break
+        }
+        #expect(f.model.content == .loaded(count: 0, rows: []))
+        #expect(f.model.hasFirstContent)
+    }
+
+    @Test("a restored launch shows an empty list at once")
+    func restoredEmptyListShowsAtOnce() async throws {
+        let f = await fixture()
+        f.model.sessionStateObserved(.launching)
+        f.model.sessionStateObserved(.restoring)
+        let status = try #require(await loadedStatus(f))
+        await f.model.listChanged(status)
+        #expect(f.model.content == .loaded(count: 0, rows: []))
+    }
+
+    @Test("the launch cover holds from a restore until the first rows, and never on a fresh sign-in")
+    func launchCover() async throws {
+        let user = try UserID("@me:x.org")
+        let f = await fixture(rooms: [try room("!a:x.org")])
+        f.model.sessionStateObserved(.launching)
+        f.model.sessionStateObserved(.restoring)
+        #expect(f.model.holdsLaunchCover)
+        f.model.sessionStateObserved(.ready(user))
+        #expect(f.model.holdsLaunchCover)
+        await f.model.listChanged(try #require(await loadedStatus(f)))
+        #expect(!f.model.holdsLaunchCover)
+
+        let fresh = await fixture()
+        fresh.model.sessionStateObserved(.launching)
+        fresh.model.sessionStateObserved(.signedOut(failure: nil))
+        fresh.model.sessionStateObserved(.ready(user))
+        #expect(!fresh.model.holdsLaunchCover)
+    }
+
+    @Test("the launch cover only bounds the wait: it lets go after its limit")
+    func launchCoverExpires() async throws {
+        let f = await fixture(launchCoverLimit: .zero)
+        f.model.sessionStateObserved(.launching)
+        #expect(f.model.holdsLaunchCover)
+        f.model.sessionStateObserved(.ready(try UserID("@me:x.org")))
+        #expect(!f.model.holdsLaunchCover)
+    }
+
+    @Test("the avatars of the first ten rows are in the cache when the first rows appear, and no more")
+    func prefetchesTopAvatars() async throws {
+        let media = FakeMediaPort()
+        var rooms: [RoomSummary] = []
+        var refs: [MediaRef] = []
+        for index in 0..<12 {
+            let ref = MediaRef(token: "t\(index)")
+            media.add(ref, data: Data([UInt8(index)]))
+            refs.append(ref)
+            rooms.append(try room("!r\(index):x.org", avatar: ref))
+        }
+        let f = await fixture(rooms: rooms, media: media)
+        let status = try #require(await loadedStatus(f))
+        await f.model.listChanged(status)
+        guard case .loaded = f.model.content else { Issue.record("not loaded"); return }
+        for index in 0..<10 { #expect(f.model.cachedAvatar(refs[index]) == Data([UInt8(index)])) }
+        #expect(f.model.cachedAvatar(refs[10]) == nil)
+        #expect(f.model.cachedAvatar(refs[11]) == nil)
+        #expect(media.thumbnailCalls == 10)
+    }
+}

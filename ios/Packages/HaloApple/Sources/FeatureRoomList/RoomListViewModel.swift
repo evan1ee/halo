@@ -63,6 +63,21 @@ public final class RoomListViewModel {
     }
 
     public private(set) var content: Content = .idle
+    /// Whether the list has shown rows (or an error) at least once since the session became ready.
+    public private(set) var hasFirstContent = false
+    /// Whether the app should keep the launch background over the chat screen: the session was restored at launch, the
+    /// rows are not there yet, and the cover has not outlasted `launchCoverLimit`. It only bounds the wait; it never adds one.
+    public var holdsLaunchCover: Bool { restoredAtLaunch == true && !hasFirstContent && !launchCoverExpired }
+    /// `true` after `.launching`/`.restoring`, `false` after sign-in states; `nil` before the session was seen.
+    private var restoredAtLaunch: Bool?
+    private var launchCoverExpired = false
+    private var launchCoverTask: Task<Void, Never>?
+    /// Whether a sync response has been applied (`RoomReadSnapshot.present`); until then an empty list may just be "not synced yet".
+    private var syncArrived = false
+    private let launchCoverLimit: Duration
+    private let avatarPrefetchLimit: Duration
+    /// Orders concurrent `listChanged` runs: only the newest one publishes.
+    private var listRun = 0
     /// Joined room IDs currently known to the room list (used by state restoration to prune left rooms, NAVIGATION §4).
     public var joinedRoomIDs: Set<RoomID> {
         guard case .loaded(_, let rows) = content else { return [] }
@@ -141,7 +156,22 @@ public final class RoomListViewModel {
     /// The avatar's image bytes (a small thumbnail); `nil` when there is no loader or the download failed, so the row keeps its initials.
     public func avatarData(_ ref: MediaRef) async -> Data? {
         guard let media else { return nil }
-        return try? await media.thumbnail(ref, width: 96, height: 96)  // best-effort: a picture that can't load shows its placeholder; nothing changes
+        guard let data = try? await media.thumbnail(ref, width: 96, height: 96) else { return nil }  // best-effort: a picture that can't load shows its placeholder; nothing changes
+        storeAvatar(ref, data)
+        return data
+    }
+
+    /// An avatar already fetched (by the first-paint prefetch or an earlier row), so a row can show its picture in its first frame.
+    public func cachedAvatar(_ ref: MediaRef) -> Data? { avatarCache[ref] }
+
+    /// Derived, rebuildable image bytes (AGENTS §4.1); not observed, a row reads it once when it is created.
+    @ObservationIgnored private var avatarCache: [MediaRef: Data] = [:]
+    private static let avatarCacheLimit = 300
+    private static let prefetchedAvatarCount = 10
+
+    private func storeAvatar(_ ref: MediaRef, _ data: Data) {
+        if avatarCache.count >= Self.avatarCacheLimit { avatarCache.removeAll() }  // simple: start over rather than track recency
+        avatarCache[ref] = data
     }
     private var tasks: [Task<Void, Never>] = []
     private var hasStarted = false
@@ -193,8 +223,10 @@ public final class RoomListViewModel {
         session: SessionCoordinator, rooms: RoomListCoordinator, readState: ReadStateCoordinator,
         sync: SyncCoordinator? = nil, receipts: ReadReceiptCoordinator? = nil,
         actions: (any RoomPort)? = nil, media: MediaLoader? = nil,
-        pageSize: Int = 50
+        pageSize: Int = 50, launchCoverLimit: Duration = .milliseconds(800), avatarPrefetchLimit: Duration = .milliseconds(150)
     ) {
+        self.launchCoverLimit = launchCoverLimit
+        self.avatarPrefetchLimit = avatarPrefetchLimit
         self.pageSize = max(1, pageSize)
         self.visibleLimit = max(1, pageSize)
         self.media = media
@@ -264,7 +296,10 @@ public final class RoomListViewModel {
         }
     }
 
-    isolated deinit { tasks.forEach { $0.cancel() } }
+    isolated deinit {
+        tasks.forEach { $0.cancel() }
+        launchCoverTask?.cancel()
+    }
 
     /// Starts following the session, the list, and the single read-state stream (R-05). Call once when the screen appears.
     public func start() async {
@@ -274,6 +309,7 @@ public final class RoomListViewModel {
         let listStatuses = await rooms.statuses()
         let readStates = await readState.states()
         let summaries = await rooms.summaryChanges()
+        let snapshots = await rooms.readSnapshots()
         var follow: [Task<Void, Never>] = []
         if let sync {
             let syncStatuses = await sync.statuses()
@@ -288,9 +324,13 @@ public final class RoomListViewModel {
         follow.append(Task { [weak self] in
             for await _ in summaries { await self?.summariesChanged() }
         })
+        follow.append(Task { [weak self] in
+            for await snapshot in snapshots { await self?.snapshotChanged(snapshot) }
+        })
+        let coordinator = rooms
         tasks = follow + [
             Task { [weak self] in
-                for await state in sessionStates { await self?.sessionChanged(state) }
+                await Self.followSession(sessionStates, rooms: coordinator) { state in self?.sessionStateObserved(state) }
             },
             Task { [weak self] in
                 for await status in listStatuses { await self?.listChanged(status) }
@@ -298,8 +338,48 @@ public final class RoomListViewModel {
         ]
     }
 
-    func sessionChanged(_ state: SessionCoordinator.State) async {
-        if case .ready = state { await rooms.start() } else { await rooms.stop() }
+    /// Starts and stops the list with the session on the coordinator actor, so neither waits for the main actor (which is
+    /// busy building the first screen at launch). Only the view model's bookkeeping hops to the main actor, in order.
+    @concurrent
+    private static func followSession(
+        _ states: AsyncStream<SessionCoordinator.State>, rooms: RoomListCoordinator,
+        observe: @MainActor @Sendable (SessionCoordinator.State) -> Void
+    ) async {
+        for await state in states {
+            if case .ready = state { await rooms.start() } else { await rooms.stop() }
+            await observe(state)
+        }
+    }
+
+    /// Bookkeeping for the launch cover: how this launch got its session, and when the cover's time is up.
+    func sessionStateObserved(_ state: SessionCoordinator.State) {
+        switch state {
+        case .launching, .restoring:
+            restoredAtLaunch = true
+        case .signedOut, .discovering, .choosingMethod, .authenticating:
+            restoredAtLaunch = false
+        case .ready:
+            guard restoredAtLaunch == true, !hasFirstContent, !launchCoverExpired, launchCoverTask == nil else { return }
+            let limit = launchCoverLimit
+            if limit <= .zero {
+                launchCoverExpired = true
+                return
+            }
+            launchCoverTask = Task { [weak self] in
+                do { try await Task.sleep(for: limit) } catch { return }
+                self?.launchCoverExpired = true
+            }
+        case .restoreFailed, .softLoggedOut, .signingOut:
+            break
+        }
+    }
+
+    /// The first sync response (`present != nil`) ends the "not synced yet" doubt about an empty list.
+    func snapshotChanged(_ snapshot: RoomReadSnapshot) async {
+        let arrived = snapshot.present != nil
+        guard arrived != syncArrived else { return }
+        syncArrived = arrived
+        if arrived, content == .loading, case .loaded = lastStatus { await listChanged(lastStatus) }
     }
 
     func syncChanged(_ status: SyncStatus) {
@@ -337,17 +417,31 @@ public final class RoomListViewModel {
 
     func listChanged(_ status: RoomListCoordinator.Status) async {
         lastStatus = status
+        listRun += 1
+        let run = listRun
         switch status {
         case .idle:
+            // The session is gone or changed (sign-out, account switch): nothing of the old account may stay on screen.
             allMatchingRows = []
             roomNamesByID = [:]
             roomAvatarsByID = [:]
+            avatarCache = [:]
+            hasFirstContent = false
+            launchCoverTask?.cancel()
+            launchCoverTask = nil
             content = .idle
         case .loading:
+            // A resubscription (after a diff that didn't apply) keeps the rows it already shows; they refresh with its first diff.
+            if case .loaded = content { return }
             content = .loading
         case .loaded(let count):
             let bots = botSenders()
             let currentRooms = await rooms.rooms
+            // A new sign-in has no rooms until its first sync response: "no rooms yet" would be a lie, so keep loading.
+            if currentRooms.isEmpty, !syncArrived, restoredAtLaunch == false {
+                content = .loading
+                return
+            }
             let currentStates = await readState.roomStates
             roomStates = currentStates
             var names: [RoomID: String] = Dictionary(minimumCapacity: currentRooms.count)
@@ -370,7 +464,12 @@ public final class RoomListViewModel {
             allMatchingRows = matching
             let visible = Array(matching.prefix(visibleLimit))
             canShowMore = matching.count > visible.count
+            if !hasFirstContent {
+                await prefetchAvatars(for: visible)
+                guard run == listRun else { return }  // a newer change arrived meanwhile and publishes instead
+            }
             content = .loaded(count: effectiveFilter == .all ? count : matching.count, rows: visible)
+            markFirstContent()
             let invited = Set(rows.filter(\.isInvite).map(\.id))
             invitePreviews = invitePreviews.filter { invited.contains($0.key) }  // accepted or declined: the preview goes with it
             // Only a change at the top of the list asks for new timelines; most sync updates leave it as it is.
@@ -379,7 +478,67 @@ public final class RoomListViewModel {
                 warmedTop = top
                 Task { await warm(top) }
             }
-        case .failed: content = .failed(String(localized: "The room list couldn't be loaded.", bundle: .module))
+        case .failed:
+            content = .failed(String(localized: "The room list couldn't be loaded.", bundle: .module))
+            markFirstContent()
         }
+    }
+
+    private func markFirstContent() {
+        hasFirstContent = true
+        launchCoverTask?.cancel()
+        launchCoverTask = nil
+    }
+
+    /// Fetches the avatars of the first rows so their pictures are in the first frame. Waits for them for at most
+    /// `avatarPrefetchLimit`; whatever finishes later still lands in the cache.
+    private func prefetchAvatars(for rows: [Row]) async {
+        guard let media else { return }
+        var refs: [MediaRef] = []
+        for row in rows.prefix(Self.prefetchedAvatarCount) {
+            if let ref = row.avatar, avatarCache[ref] == nil, !refs.contains(ref) { refs.append(ref) }
+        }
+        guard !refs.isEmpty else { return }
+        let gate = PrefetchGate(count: refs.count)
+        for ref in refs {
+            Task { [weak self] in
+                let data = try? await media.thumbnail(ref, width: 96, height: 96)  // best-effort: a picture that can't load keeps its initials
+                if let data { self?.storeAvatar(ref, data) }
+                gate.oneFinished()
+            }
+        }
+        let limit = avatarPrefetchLimit
+        let timer = Task {
+            do { try await Task.sleep(for: limit) } catch { return }
+            gate.open()
+        }
+        await gate.wait()
+        timer.cancel()
+    }
+}
+
+/// Lets `prefetchAvatars` wait until every fetch finished or the limit opened it, whichever comes first.
+@MainActor
+private final class PrefetchGate {
+    private var remaining: Int
+    private var isOpen = false
+    private var waiter: CheckedContinuation<Void, Never>?
+
+    init(count: Int) { remaining = count }
+
+    func oneFinished() {
+        remaining -= 1
+        if remaining <= 0 { open() }
+    }
+
+    func open() {
+        isOpen = true
+        waiter?.resume()
+        waiter = nil
+    }
+
+    func wait() async {
+        if isOpen { return }
+        await withCheckedContinuation { waiter = $0 }
     }
 }

@@ -83,7 +83,7 @@ SF Symbols only (MVP). Halo-specific glyphs (app icon, empty-state illustrations
 Every screen spec ([SCREEN_SPECIFICATIONS.md](SCREEN_SPECIFICATIONS.md)) defines all three. Rules: show cached content first; skeletons only when nothing is cached;
 errors inline where the data is; never a blank screen.
 The chat list's placeholder appears only after 500 ms (`LoadingState.roomListDelay`): cached chats go from the launch screen
-straight to the list.
+straight to the list. Skeleton rows live inside the real list (`RoomListPlaceholderRows`, hidden for those 500 ms, then shown without animation); a shown list is never replaced by a skeleton, not by a resubscription either, and the list is never swapped for a separate skeleton `List` (D134).
 
 ## 9. Accessibility checklist (per component)
 VoiceOver label + value + hint (e.g. RoomRow: "Alice, 3 unread messages, last message 'see you', 10:42"); minimum hit target 44×44;

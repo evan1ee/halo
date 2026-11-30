@@ -17,7 +17,6 @@ public struct LoadingState: View {
     public static let roomListDelay: Duration = .milliseconds(500)
 
     private let style: Style
-    @State private var roomListIsDue = false
 
     public init(_ style: Style = .roomList()) {
         self.style = style
@@ -26,25 +25,10 @@ public struct LoadingState: View {
     public var body: some View {
         switch style {
         case .roomList(let count):
-            // The chat list's own style, margins and row measures: anything else reads as a flash when the rooms arrive.
-            List {
-                ForEach(0..<max(1, count), id: \.self) { index in
-                    placeholderRow(index: index, avatarSize: 52)
-                        .frame(minHeight: 56, alignment: .top)
-                        .alignmentGuide(.listRowSeparatorLeading) { _ in 52 + HaloSpacing.m }
-                }
-                .listSectionSeparator(.hidden, edges: .top)
-            }
-            .listStyle(.plain)
-            .contentMargins(.top, 8, for: .scrollContent)
-            .redacted(reason: .placeholder)
-            .allowsHitTesting(false)
-            .accessibilityLabel(String(localized: "Loading conversations", bundle: .module))
-            .opacity(roomListIsDue ? 1 : 0)
-            .task {
-                do { try await Task.sleep(for: Self.roomListDelay) } catch { return }
-                roomListIsDue = true
-            }
+            // The chat list's own style and margins; the rows are the ones the chat list shows in its own `List` while loading.
+            List { RoomListPlaceholderRows(count: count) }
+                .listStyle(.plain)
+                .contentMargins(.top, 8, for: .scrollContent)
         case .timeline(let count):
             VStack(alignment: .leading, spacing: HaloSpacing.m) {
                 ForEach(0..<max(1, count), id: \.self) { index in
@@ -71,7 +55,7 @@ public struct LoadingState: View {
         case .rows(let count):
             VStack(alignment: .leading, spacing: HaloSpacing.m) {
                 ForEach(0..<max(1, count), id: \.self) { index in
-                    placeholderRow(index: index)
+                    Self.placeholderRow(index: index)
                 }
             }
             .padding(.vertical, HaloSpacing.s)
@@ -133,7 +117,7 @@ public struct LoadingState: View {
         }
     }
 
-    private func placeholderRow(index: Int, avatarSize: CGFloat = 40) -> some View {
+    fileprivate static func placeholderRow(index: Int, avatarSize: CGFloat = 40) -> some View {
         HStack(alignment: avatarSize > 40 ? .top : .center, spacing: HaloSpacing.m) {
             Circle()
                 .fill(HaloColor.bgSecondary)
@@ -152,6 +136,44 @@ public struct LoadingState: View {
             }
         }
         .padding(.vertical, avatarSize > 40 ? HaloSpacing.xs : HaloSpacing.xxs)
+    }
+}
+
+/// The chat list's loading rows, for use inside a `List`: the same measures as the real rows, redacted, and invisible for
+/// `LoadingState.roomListDelay` so chats that arrive quickly never flash a placeholder. The chat list keeps one `List` for
+/// loading and loaded, so the rows are replaced in place instead of the whole list being swapped.
+public struct RoomListPlaceholderRows: View {
+    private let count: Int
+    @State private var isDue = false
+
+    public init(count: Int = 8) { self.count = count }
+
+    public var body: some View {
+        ForEach(0..<max(1, count), id: \.self) { index in
+            // One element for VoiceOver, one timer and one trace for the whole block: the first row speaks for it.
+            LoadingState.placeholderRow(index: index, avatarSize: 52)
+                .frame(minHeight: 56, alignment: .top)
+                .alignmentGuide(.listRowSeparatorLeading) { _ in 52 + HaloSpacing.m }
+                .opacity(isDue ? 1 : 0)
+                .listRowSeparator(isDue ? .automatic : .hidden)
+                .redacted(reason: .placeholder)
+                .allowsHitTesting(false)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(String(localized: "Loading conversations", bundle: .module))
+                .accessibilityHidden(index != 0)
+                .onAppear { if index == 0 { LaunchTrace.note("skeleton:appear") } }
+                .onDisappear { if index == 0 { LaunchTrace.note("skeleton:disappear") } }
+                .task(id: index) {
+                    guard index == 0 else { return }
+                    do { try await Task.sleep(for: LoadingState.roomListDelay) } catch { return }
+                    // The sleep can end just before the rows replace the placeholder; a busy main actor then resumes this
+                    // after the placeholder has gone (cancelled), and it must not count as shown.
+                    guard !Task.isCancelled else { return }
+                    isDue = true
+                    LaunchTrace.note("skeleton:visible")
+                }
+        }
+        .listSectionSeparator(.hidden, edges: .top)
     }
 }
 

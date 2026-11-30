@@ -81,6 +81,29 @@ stateDiagram-v2
 
 - **Foreground (`Syncing`)**: `SyncService.start()`; on its state reaching running → `ReadStateCoordinator.reconcileAll()` and `ReceiptOutboxProcessor.flush()`.
 - **Background (`Suspending`)**: begin a background task; flush the outbox; `SyncService.stop()`; persist the badge.
+- **Startup to the first list (D134)**: the root shows the launch background, builds the chat shell once behind it, and lifts it with the list's first content (at most 800 ms). The list starts on the coordinator actor, not behind the main actor; sync then updates rows in place.
+
+```mermaid
+sequenceDiagram
+  participant OS as System launch screen
+  participant Root as App root
+  participant Coord as Coordinator actor
+  participant SDK as SDK store
+  participant Media as MediaLoader
+  participant List as Chat list
+  OS->>Root: process starts, launch background (.launching)
+  Root->>Root: session restore (D103), .ready
+  Root->>Coord: start list (followSession, off the main actor)
+  Root->>List: build shell once, under the launch cover
+  Coord->>SDK: scan client.rooms(), no network
+  SDK-->>Coord: first reset
+  Coord->>Media: avatars of the first 10 rows, wait at most 150 ms
+  Media-->>Coord: bytes, cached on the MainActor
+  Coord-->>List: rows published
+  List->>Root: first content, cover off (at most 800 ms)
+  Coord-->>List: sync updates rows in place
+```
+
 - **NSE**: build a client with `NotificationProcessSetup.MultipleProcesses` **[VERIFIED F-FFI-10]**, call `get_notification(room_id, event_id)`, then run the notification pipeline ([../matrix/PUSH_NOTIFICATIONS.md](../matrix/PUSH_NOTIFICATIONS.md)).
 
 ## 4. Multi-account readiness
