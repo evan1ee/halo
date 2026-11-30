@@ -134,7 +134,7 @@ What the documents claimed and the code doesn't have. Evidence is a search or fi
 | [ ] **M21-2 Flow walk-through**: install → first message; notification → reply; send photo; find an old message; recover from offline; new device | R · M | Steps counted and reduced; no dead end; AC-UX-5 with three people 👤 |
 | [x] **M21-3 Motion and system settings** (*built 2026-11-28; notes: [archive](development/ROADMAP_NOTES.md#m21-3)*): all animation through `HaloMotion`; Reduce Motion, Reduce Transparency, Increase Contrast, Bold Text | R · M | Lint for raw `withAnimation`; AC-MOT-2; screenshots per setting |
 | [x] **M21-4 Visual regression tests** (*built 2026-11-29; notes: [archive](development/ROADMAP_NOTES.md#m21-4)*) for components and key screens (light, dark, contrast, AX5, RTL, iPad) | R · M | Run in `prepush.sh`; approach without a new dependency or justified (AGENTS §11) |
-| [ ] **M21-5 VoiceOver, Voice Control, full keyboard** on the golden path; audit every root screen (*part built 2026-11-29; notes: [archive](development/ROADMAP_NOTES.md#m21-5)*) | R · M · 📱 | AC-UX-8, AC-UX-9 |
+| [ ] **M21-5 VoiceOver, Voice Control, full keyboard** on the golden path; audit every root screen (*AC-UX-8 met by the signed-in audits on the iPhone 16, 2026-11-30; only the AC-UX-9 hand checks remain 👤📱: VoiceOver-only golden path, Voice Control, hardware keyboard; notes: [archive](development/ROADMAP_NOTES.md#m21-5)*) | R · M · 📱 | AC-UX-8, AC-UX-9 |
 | [x] **M21-6 Localisation** (*built 2026-11-29, removes GA-24; English only for Beta 1 (D111); notes: [archive](development/ROADMAP_NOTES.md#m21-6)*): a catalog per package, all strings, plurals; pseudo-language UI run; Beta 2 languages (Q-L10N) | R · L | AC-UX-10; lint: no new literal outside a catalog |
 | [x] **M21-7 Copy** (*built 2026-11-29; notes: [archive](development/ROADMAP_NOTES.md#m21-7)*): one voice; one error map instead of the private ones | R · S | DESIGN_SYSTEM §12 review; `HaloErrorCopy` the only source |
 | [ ] **M21-8 iPad and large screens**: split, inspector, drag and drop, keyboard; landscape media on iPhone (*landscape media built 2026-11-29; notes: [archive](development/ROADMAP_NOTES.md#m21-8); open: iPad checks 👤📱*) | R · M · 📱 | HANDOFF §5 iPad checks passed |
@@ -174,7 +174,7 @@ Halo is ready for external testers (Beta 2) when all rows hold except those mark
 | Native feel | No raw colours or fixed font sizes outside `HaloDesignSystem` | AC-UX-1 | ✅ |
 | First five minutes | First message in ≤ 3 min, no dead ends | AC-UX-5 (3 people) | open |
 | States | Every screen × every state | AC-UX-6 | ✅ (M21-1) |
-| Accessibility | Zero audit issues on root screens; VoiceOver + AX5 golden path | AC-UX-8, AC-UX-9 | partly |
+| Accessibility | Zero audit issues on root screens; VoiceOver + AX5 golden path | AC-UX-8, AC-UX-9 | AC-UX-8 ✅ (iPhone 16 audits); AC-UX-9 hand checks open 👤📱 |
 | Language | AC-UX-10 | M21-6 | ✅ English (M21-6); Beta 2 languages open (D111) |
 | Stability | Beta: crash-free sessions ≥ 99.5 %, no hang > 2 s. **1.0: ≥ 99.8 %, no hang > 1 s in the last 14 days** | TestFlight + MetricKit | not measured (no build in the field yet) |
 | Compliance | Manifests, labels, export, licences, legal, report/block | AC-UX-12, M22 | open |

@@ -75,6 +75,11 @@ final class HaloUITests: XCTestCase {
                 return true
             }
             // Ignore Apple's system keyboard predictive-text cells (TextInputUI), outside Halo's view hierarchy.
+            // D96 (amended 2026-11-30, founder): "Potentially inaccessible text" without an element can't be located; on the
+            // iPhone 16 one came and went on a different Settings page each run, with or without a change. With an element it fails.
+            if issue.element == nil, issue.compactDescription.contains("Potentially inaccessible text") {
+                return true
+            }
             if issue.detailedDescription.contains("TUIPredictionViewCell") {
                 return true
             }
@@ -189,7 +194,7 @@ final class HaloUITests: XCTestCase {
     @MainActor
     private func auditSignedInScreens(textSize: String?) throws {
         guard ProcessInfo.processInfo.environment["HALO_RUN_AUDITS"] == "1" else {
-            throw XCTSkip("Set TEST_RUNNER_HALO_RUN_AUDITS=1: these screens still have findings (M21-5).")
+            throw XCTSkip("Set TEST_RUNNER_HALO_RUN_AUDITS=1: about 3 minutes each, best on a signed-in device (M21-5).")
         }
         continueAfterFailure = true  // one run names every screen with a finding
         let app = XCUIApplication()

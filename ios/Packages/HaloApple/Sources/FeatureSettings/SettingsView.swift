@@ -119,6 +119,25 @@ public struct SettingsConfiguration {
     }
 }
 
+/// At accessibility text sizes a row's icon and title side by side leave the title a narrow column that breaks words
+/// ("Ses-sions"); the icon moves above the title instead, as in Apple's own Settings (M21-5, AX5 audit).
+private struct AccessibilityStackedLabels: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    func body(content: Content) -> some View {
+        if typeSize.isAccessibilitySize { content.labelStyle(StackedLabelStyle()) } else { content }
+    }
+}
+
+private struct StackedLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
+            configuration.icon
+            configuration.title
+        }
+    }
+}
+
 public struct SettingsView: View {
     private let config: SettingsConfiguration
     private var version: String { config.version }
@@ -134,6 +153,7 @@ public struct SettingsView: View {
     private var reconcile: (@Sendable () async -> Void)? { config.reconcile }
     private var unexplainedAuditCount: (@Sendable () async -> Int?)? { config.unexplainedAuditCount }
     @State private var unexplainedCount: Int?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var makeProfileView: (@MainActor () -> AnyView)? { config.makeProfileView }
     private var stickerPacks: StickerPackSettingsActions? { config.stickerPacks }
     private var devices: DevicesSettingsActions? { config.devices }
@@ -350,9 +370,12 @@ public struct SettingsView: View {
             if let diagnostics {
                 Section {
                     NavigationLink { DiagnosticsView(report: diagnostics, exportZip: exportDiagnosticsZip, reconcile: reconcile) } label: {
-                        HStack {
+                        // At accessibility sizes the count goes under the title: side by side the title was squeezed to a
+                        // narrow column that broke "Diagnostics" mid-word.
+                        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: HaloSpacing.xs)) : AnyLayout(HStackLayout())
+                        layout {
                             Label(String(localized: "Diagnostics", bundle: .module), systemImage: "stethoscope")
-                            Spacer()
+                            if !dynamicTypeSize.isAccessibilitySize { Spacer() }
                             if let count = unexplainedCount {
                                 if count > 0 {
                                     Text("\(count) unexplained", bundle: .module)
@@ -396,6 +419,7 @@ public struct SettingsView: View {
                     .accessibilityIdentifier("sign-out")
             }
         }
+        .modifier(AccessibilityStackedLabels())
         .scrollEdgeEffectHidden(true, for: .top)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)

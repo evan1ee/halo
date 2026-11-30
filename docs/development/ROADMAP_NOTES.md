@@ -188,6 +188,19 @@ bar size with the Large Content Viewer (D132). Result: the default-size audit pa
 "may be clipped" on Profile, Sessions ("Ses-sions" breaks mid-word), Change password, Sticker library, plus element-less
 text-size findings on settings-2, -3, -4, -6, -11, -12, -13. Next: identify them (`app.debugDescription` at AX5), then the hand checks.
 
+third step 2026-11-30 (iPhone 16, founder, D96 amended again): cause found. At accessibility text sizes the Settings List's labels
+put the icon above the title (`AccessibilityStackedLabels`/`StackedLabelStyle`) and the Diagnostics row puts its "N unexplained"
+count under the title; side by side the titles were squeezed and broke mid-word ("Ses-sions", "Di-agnostics"), which the AX5 audit
+reported as "may be clipped" on Profile, Sessions, Change password and Sticker library; the element-less findings on settings-2 to -14
+went away with the same fix. Normal sizes are unchanged. D96: "Potentially inaccessible text" findings without an element are
+skipped (one came and went on a different Settings page in each iPhone 16 run, with or without a change); with an element they still
+fail. Result on the iPhone 16: `testSignedInRootScreensPassAccessibilityAudit` and `...AtLargestText` both passed (Chats, a chat,
+the sticker panel, every Settings page, the sticker library); sign-in and launch audits passed in every run. One earlier
+AtLargestText run had the test runner exit unexpectedly 44 s in (before Settings); the rerun alone passed. The two tests pass but stay
+opt-in (`TEST_RUNNER_HALO_RUN_AUDITS=1`): each takes about 3 minutes and needs a signed-in device. AC-UX-8 is met by tests on the
+signed-in root screens on the iPhone 16. Only the hand checks of AC-UX-9 remain 👤📱: VoiceOver-only golden path (sign in, open a
+room, send, react, leave), Voice Control, a full hardware keyboard; plus a look at the new "Jump to unread" capsule.
+
 ## M21-8
 **iPad and large screens**
 
