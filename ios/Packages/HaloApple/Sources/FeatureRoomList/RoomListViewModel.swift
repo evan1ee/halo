@@ -169,6 +169,8 @@ public final class RoomListViewModel {
     @ObservationIgnored private var avatarCache: [MediaRef: Data] = [:]
     private static let avatarCacheLimit = 300
     private static let prefetchedAvatarCount = 10
+    /// The chat-list row's avatar size in points (`RoomListView`).
+    public static let rowAvatarSize: CGFloat = 52
 
     private func storeAvatar(_ ref: MediaRef, _ data: Data) {
         if avatarCache.count >= Self.avatarCacheLimit { avatarCache.removeAll() }  // simple: start over rather than track recency
@@ -508,7 +510,12 @@ public final class RoomListViewModel {
         for ref in refs {
             Task { [weak self] in
                 let data = try? await media.thumbnail(ref, width: 96, height: 96)  // best-effort: a picture that can't load keeps its initials
-                if let data { self?.storeAvatar(ref, data) }
+                if let data {
+                    self?.storeAvatar(ref, data)
+                    // Decoded here too, off the main actor: bytes alone still left the row's first frame with initials
+                    // until its own decode finished (seen on the iPhone 16 as a flash at the list's top left).
+                    _ = await ImagePipeline.decode(data, maxPixel: AvatarCircle.imagePixelSize(size: Self.rowAvatarSize, showsOuterFrame: false))
+                }
                 gate.oneFinished()
             }
         }

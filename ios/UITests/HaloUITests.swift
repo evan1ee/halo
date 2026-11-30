@@ -672,6 +672,12 @@ final class HaloUITests: XCTestCase {
         XCTAssertFalse(names.contains("rows:disappear"), "The chat list is never taken down")
         XCTAssertFalse(names.contains("avatar:reset"), "A drawn avatar picture is never replaced by initials")
         XCTAssertFalse(names.contains("avatar:late"), "Cached avatars are drawn with their row, not after it")
+        // A picture decoded after the cover lifted was drawn as initials first (founder, 2026-11-30: a flash at the top
+        // left of the chat list): every picture on the first screen is decoded while the cover is up.
+        if let uncovered = names.firstIndex(of: "cover:off") {
+            let lateDecodes = names[uncovered...].filter { $0.hasPrefix("decode:late") }
+            XCTAssertTrue(lateDecodes.isEmpty, "Pictures decoded after the chat list was shown: \(lateDecodes)")
+        }
         // The chat screen is uncovered only once its rows are there: the first frame shows the list, not an empty screen.
         // Both notes can come from the same SwiftUI update, in either order: compare their times, not their places.
         let times = events.map { Int($0.split(separator: ":", maxSplits: 1).first ?? "") ?? -1 }

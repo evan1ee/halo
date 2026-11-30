@@ -113,7 +113,7 @@ public struct RoomListView<SearchResults: View>: View {
                             ForEach(visibleRows) { row in
                                 if row.isInvite {
                                     HStack(alignment: .top, spacing: HaloSpacing.m) {
-                                        AvatarView(name: row.name, ref: model.invitePreviews[row.id]?.avatar ?? row.avatar, size: 52, showsOuterFrame: false, cached: { [model] in model.cachedAvatar($0) }) { [model] in await model.avatarData($0) }
+                                        AvatarView(name: row.name, ref: model.invitePreviews[row.id]?.avatar ?? row.avatar, size: RoomListViewModel.rowAvatarSize, showsOuterFrame: false, cached: { [model] in model.cachedAvatar($0) }) { [model] in await model.avatarData($0) }
                                         VStack(alignment: .leading, spacing: 6) {
                                             Text(row.name).fontWeight(.bold).lineLimit(1)
                                             Text(row.inviter.map { String(localized: "Invitation from \($0)", bundle: .module) } ?? String(localized: "Invitation", bundle: .module)).font(.caption).foregroundStyle(.secondary)
@@ -285,7 +285,7 @@ public struct RoomListView<SearchResults: View>: View {
                 indicator: Self.indicatorStyle(row.display),
                 previewIdentifier: "preview-\(row.name)"
             ) {
-                AvatarView(name: row.name, ref: row.avatar, size: 52, showsOuterFrame: false, cached: { [model] in model.cachedAvatar($0) }) { [model] in await model.avatarData($0) }
+                AvatarView(name: row.name, ref: row.avatar, size: RoomListViewModel.rowAvatarSize, showsOuterFrame: false, cached: { [model] in model.cachedAvatar($0) }) { [model] in await model.avatarData($0) }
             }
         }
         .foregroundStyle(HaloColor.textPrimary)

@@ -323,6 +323,9 @@ private struct RootView: View {
         .onChange(of: root.preferences.followFocusFilter) { applyFocusFilter() }
         .onChange(of: root.openChat.pending, initial: true) { openRequestedChat() }
         // The avatar button's cached name and photo: shown on the first frame once signed in, forgotten on sign-out.
+        .onChange(of: root.recovery.needsRecovery, initial: true) { LaunchTrace.note("own:border=\(root.recovery.needsRecovery)") }
+        .onChange(of: ownName, initial: true) { LaunchTrace.note("own:name=\(ownName.isEmpty ? "empty" : "set")") }
+        .onChange(of: ownAvatar, initial: true) { LaunchTrace.note("own:avatar=\(ownAvatar == nil ? "nil" : "set")") }
         .onChange(of: root.auth.screen, initial: true) {
             if LaunchTrace.isEnabled {
                 switch root.auth.screen {

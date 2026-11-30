@@ -4,6 +4,10 @@ import HaloDomain
 import HaloFoundation
 import HaloTestSupport
 import Testing
+#if canImport(UIKit)
+import HaloDesignSystem
+import UIKit
+#endif
 @testable import FeatureRoomList
 
 @MainActor
@@ -685,4 +689,24 @@ struct RoomListFirstPaintTests {
         #expect(f.model.cachedAvatar(refs[11]) == nil)
         #expect(media.thumbnailCalls == 10)
     }
+
+    #if canImport(UIKit)
+    @Test("the first rows' avatars are decoded at row size before the rows appear, so no row draws initials first")
+    func prefetchDecodesTopAvatars() async throws {
+        let png = try #require(UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        }.pngData())
+        let media = FakeMediaPort()
+        let ref = MediaRef(token: "decoded")
+        media.add(ref, data: png)
+        let f = await fixture(rooms: [try room("!pic:x.org", avatar: ref)], media: media)
+        let status = try #require(await loadedStatus(f))
+        let pixels = AvatarCircle.imagePixelSize(size: RoomListViewModel.rowAvatarSize, showsOuterFrame: false)
+        ImagePipeline.evictAll()
+        await f.model.listChanged(status)
+        guard case .loaded = f.model.content else { Issue.record("not loaded"); return }
+        #expect(ImagePipeline.cached(png, maxPixel: pixels) != nil)
+    }
+    #endif
 }

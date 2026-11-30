@@ -97,7 +97,7 @@ sequenceDiagram
   Root->>List: build shell once, under the launch cover
   Coord->>SDK: scan client.rooms(), no network
   SDK-->>Coord: first reset
-  Coord->>Media: avatars of the first 10 rows, wait at most 150 ms
+  Coord->>Media: avatars of the first 10 rows, fetched and decoded, wait at most 150 ms
   Media-->>Coord: bytes, cached on the MainActor
   Coord-->>List: rows published
   List->>Root: first content, cover off (at most 800 ms)
