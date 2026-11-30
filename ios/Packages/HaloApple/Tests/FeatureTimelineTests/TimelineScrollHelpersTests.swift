@@ -150,3 +150,67 @@ struct BottomFollowStateTests {
     }
 }
 
+
+/// The keyboard measured on an iPhone 16 (2026-11-30): the list's bottom inset 90 pt at rest, 384 pt with the keyboard up;
+/// closing, SwiftUI shrank the frame to 468 pt (inset 0) and grew it back to 852 pt.
+@Suite("ViewportEdgeFollow")
+struct ViewportEdgeFollowTests {
+    private func viewport(offset: Double, height: Double = 852, bottom: Double = 90, content: Double = 3414) -> TimelineViewport {
+        TimelineViewport(offsetY: offset, contentHeight: content, containerWidth: 393, containerHeight: height, topInset: 122, bottomInset: bottom)
+    }
+
+    @Test("scrolled up, the keyboard's inset growing moves the offset by the same amount, frame by frame")
+    func scrolledUpFollowsInsetGrowth() throws {
+        // Before this rule the content stayed put and the keyboard covered 294 pt of it (iPhone 16 trace).
+        var current = viewport(offset: 2413)
+        for inset in [105.5, 139.1, 178.3, 251.0, 382.4, 384.0] {
+            let next = viewport(offset: current.offsetY, bottom: inset)
+            let target = try #require(ViewportEdgeFollow.offset(from: current, to: next))
+            #expect(abs(target - (current.offsetY + (inset - current.bottomInset))) < 0.001)
+            current = viewport(offset: target, bottom: inset)
+        }
+        #expect(abs(current.offsetY - (2413 + 294)) < 0.001)
+    }
+
+    @Test("scrolled up, the frame shrinking and growing back while closing keeps the content at the edge")
+    func scrolledUpFollowsFrameGrowth() throws {
+        let open = viewport(offset: 2707, bottom: 384)
+        // The frame shrinks by the inset it drops: the edge stays, nothing moves.
+        let shrunk = viewport(offset: 2707, height: 468, bottom: 0)
+        #expect(ViewportEdgeFollow.offset(from: open, to: shrunk) == nil)
+        // It grows back: the offset goes down by as much, so the same messages stay just above the composer.
+        let grown = viewport(offset: 2707, height: 716, bottom: 0)
+        let target = try #require(ViewportEdgeFollow.offset(from: shrunk, to: grown))
+        #expect(abs(target - (2707 - 248)) < 0.001)
+    }
+
+    @Test("at the newest message the content's end stays at the edge, also for the spring's sub-point last steps")
+    func atBottomKeepsTheEnd() throws {
+        // Before this rule SwiftUI's anchor stopped 5 pt short and the follow scroll aimed at the newest row's bottom.
+        let resting = viewport(offset: 3414 + 382.6 - 852, bottom: 382.6)
+        let step = viewport(offset: resting.offsetY, bottom: 382.9)
+        let target = try #require(ViewportEdgeFollow.offset(from: resting, to: step))
+        #expect(abs(target - step.bottomOffset) < 0.001)
+    }
+
+    @Test("leaves the list alone when the edge didn't move, the width changed, or the room is too short to scroll")
+    func noMoveCases() {
+        let base = viewport(offset: 2000)
+        // History arrived above (taller content), same edge.
+        #expect(ViewportEdgeFollow.offset(from: base, to: viewport(offset: 2000, content: 4000)) == nil)
+        // A rotation: positions don't carry over to the re-flowed rows.
+        let rotated = TimelineViewport(offsetY: 2000, contentHeight: 3414, containerWidth: 852, containerHeight: 393, topInset: 60, bottomInset: 90)
+        #expect(ViewportEdgeFollow.offset(from: base, to: rotated) == nil)
+        // A short room stays at its top whatever the keyboard does.
+        let short = viewport(offset: -122, content: 300)
+        #expect(ViewportEdgeFollow.offset(from: short, to: viewport(offset: -122, bottom: 384, content: 300)) == nil)
+    }
+
+    @Test("never scrolls past the top")
+    func clampsToTheTop() throws {
+        // Scrolled near the top with the keyboard up, closing: the content would have to go above the top, so it stops there.
+        let top = viewport(offset: -100, bottom: 384)
+        let closed = try #require(ViewportEdgeFollow.offset(from: top, to: viewport(offset: -100, bottom: 90)))
+        #expect(closed == -122)
+    }
+}

@@ -80,6 +80,49 @@ struct ShortRoomGeometry: Equatable {
     let canLoadEarlier: Bool
 }
 
+/// Where the conversation's scroll view is, as one geometry callback saw it.
+struct TimelineViewport: Equatable {
+    var offsetY: Double
+    var contentHeight: Double
+    var containerWidth: Double
+    var containerHeight: Double
+    var topInset: Double
+    var bottomInset: Double
+
+    /// The content's y at the viewport's bottom edge (just above the composer).
+    var visibleBottom: Double { offsetY + containerHeight - bottomInset }
+    /// The content offset that shows the content's end at the viewport's bottom edge.
+    var bottomOffset: Double { max(-topInset, contentHeight + bottomInset - containerHeight) }
+    /// The content's end is (within 8 pt) at the viewport's bottom edge.
+    var isAtBottom: Bool { contentHeight + bottomInset - (offsetY + containerHeight) <= 8 }
+}
+
+/// Keeps what the reader sees just above the composer in place when the viewport's bottom edge moves: the keyboard or a
+/// panel opening and closing, the message field growing a line (COMPOSER_PANELS §3, TIMELINE §6).
+///
+/// The edge moves two ways, measured per frame on an iPhone 16 (2026-11-30): opening, SwiftUI grows the list's bottom inset
+/// frame by frame (90 → 384 pt); closing, it shrinks the list's frame and grows it back. Its bottom scroll anchor followed
+/// only at the newest message, and coarsely: near the end of the keyboard's motion it moved the offset every few frames
+/// (a 6.7 pt flicker) and stopped 5 pt short (a 5.7 pt creep afterwards). Scrolled up into history nothing followed: the
+/// keyboard covered 294 pt of what the reader was reading. One rule for every position instead: the edge moved by `d`, the
+/// offset moves by `d` in the same layout pass, so the messages and the composer move as one, whatever the animation.
+enum ViewportEdgeFollow {
+    /// The content offset that keeps the content at the viewport's bottom edge where it was (at the newest message: the
+    /// content's end at the edge), or `nil` when the edge didn't move, the width changed (a rotation re-flows the rows, so
+    /// positions don't carry over), or the offset is already there. Not for a list the user or an animation is scrolling.
+    static func offset(from old: TimelineViewport, to new: TimelineViewport) -> Double? {
+        guard abs(new.containerWidth - old.containerWidth) < 0.5 else { return nil }
+        let oldEdge = old.containerHeight - old.bottomInset
+        let newEdge = new.containerHeight - new.bottomInset
+        // Exact, not rounded: the keyboard's spring ends in steps of a fraction of a point, and skipping those left the
+        // content 1.7 pt behind the composer.
+        guard abs(newEdge - oldEdge) > 0.01 else { return nil }
+        let kept = old.isAtBottom ? new.bottomOffset : old.visibleBottom - newEdge
+        let target = min(max(kept, -new.topInset), new.bottomOffset)
+        return abs(target - new.offsetY) > 0.01 ? target : nil
+    }
+}
+
 /// Coordinates bottom-pinning and programmatic jump-to-bottom so tapping the floating down-arrow during an ongoing
 /// deceleration or scroll animation isn't immediately cancelled by intermediate non-bottom geometry callbacks.
 struct BottomFollowState: Equatable {
@@ -193,4 +236,133 @@ private struct ScrollSafeLongPress: UIGestureRecognizerRepresentable {
     }
 }
 #endif
+#endif
+
+#if canImport(UIKit)
+/// The conversation list's UIKit scroll view. SwiftUI's `List` can't move its content by an offset (`ScrollPosition`'s
+/// `scrollTo(y:)` does nothing on it, and binding one switches its bottom anchor off; tried 2026-11-30), so
+/// `ViewportEdgeFollow` sets the offset here.
+@MainActor
+final class TimelineScrollViewHandle {
+    private weak var found: UIScrollView?
+    fileprivate weak var locator: TimelineScrollViewLocator.LocatorView?
+    private var observer: EdgeObserver?
+    /// The viewport as last seen, the baseline of `ViewportEdgeFollow`; kept current while scrolling too.
+    private var last: TimelineViewport?
+    /// Whether the edge rule applies now: the room has landed and nothing is scrolling the list.
+    var followsEdge = false
+
+    /// The list's scroll view, looked up again once the list has been laid out if it wasn't there yet.
+    var scrollView: UIScrollView? {
+        if found?.window == nil {
+            found = locator?.locate()
+            last = nil
+            observer?.removeFromSuperview()
+            observer = nil
+        }
+        return found
+    }
+
+    /// Sets the content offset now, without animation.
+    func setOffsetY(_ y: Double) {
+        guard let scrollView else { return }
+        scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: y), animated: false)
+        last = TimelineViewport(scrollView)
+    }
+
+    /// The viewport may have moved: SwiftUI changed the list's bottom inset (its geometry callback reports each frame of
+    /// that) or resized its frame (it reports only the final size, while UIKit's frame grows frame by frame, so the
+    /// `EdgeObserver` inside the scroll view reports those). Applies `ViewportEdgeFollow` in the same layout pass.
+    func viewportChanged() {
+        guard let scroll = scrollView else { return }
+        if observer == nil {
+            let watch = EdgeObserver { [weak self] in self?.viewportChanged() }
+            scroll.addSubview(watch)
+            watch.frame = CGRect(x: 0, y: 0, width: 1, height: scroll.bounds.height)
+            observer = watch
+        }
+        let now = TimelineViewport(scroll)
+        defer { last = TimelineViewport(scroll) }
+        guard followsEdge, let old = last, let target = ViewportEdgeFollow.offset(from: old, to: now) else { return }
+        scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: target), animated: false)
+    }
+
+    /// A 1-pt wide, invisible view resized with the scroll view (autoresizing), so UIKit tells it about every change of the
+    /// scroll view's height in the layout pass that made it.
+    private final class EdgeObserver: UIView {
+        private let onResize: () -> Void
+        private var height: CGFloat = 0
+
+        init(onResize: @escaping () -> Void) {
+            self.onResize = onResize
+            super.init(frame: .zero)
+            autoresizingMask = [.flexibleHeight]
+            isUserInteractionEnabled = false
+            isAccessibilityElement = false
+            accessibilityElementsHidden = true
+            alpha = 0
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            guard bounds.height != height else { return }
+            height = bounds.height
+            onResize()
+        }
+    }
+}
+
+extension TimelineViewport {
+    @MainActor init(_ scroll: UIScrollView) {
+        self.init(
+            offsetY: Double(scroll.contentOffset.y), contentHeight: Double(scroll.contentSize.height),
+            containerWidth: Double(scroll.bounds.width), containerHeight: Double(scroll.bounds.height),
+            topInset: Double(scroll.adjustedContentInset.top), bottomInset: Double(scroll.adjustedContentInset.bottom))
+    }
+}
+
+/// Finds the list's scroll view for a `TimelineScrollViewHandle`. Placed as the list's background it lies inside the list's
+/// frame (the scroll view itself reaches under the bars), so the scroll view is the nearest collection view that covers it.
+struct TimelineScrollViewLocator: UIViewRepresentable {
+    let handle: TimelineScrollViewHandle
+
+    func makeUIView(context: Context) -> LocatorView {
+        let view = LocatorView()
+        handle.locator = view
+        return view
+    }
+
+    func updateUIView(_ uiView: LocatorView, context: Context) { handle.locator = uiView }
+
+    final class LocatorView: UIView {
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isUserInteractionEnabled = false
+            isAccessibilityElement = false
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        func locate() -> UIScrollView? {
+            guard let window, bounds.width > 0 else { return nil }
+            let mine = convert(bounds, to: window)
+            let center = CGPoint(x: mine.midX, y: mine.midY)
+            func collectionViews(in view: UIView) -> [UICollectionView] {
+                ((view as? UICollectionView).map { [$0] } ?? []) + view.subviews.flatMap(collectionViews)
+            }
+            var ancestor = superview
+            while let view = ancestor {
+                let covering = collectionViews(in: view).filter { candidate in
+                    let frame = candidate.convert(candidate.bounds, to: window)
+                    return frame.contains(center) && abs(frame.width - mine.width) < 1
+                }
+                if let list = covering.max(by: { $0.bounds.height < $1.bounds.height }) { return list }
+                ancestor = view.superview
+            }
+            return nil
+        }
+    }
+}
 #endif

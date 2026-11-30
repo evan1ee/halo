@@ -118,7 +118,10 @@ struct Composer: View {
             .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 22, style: .continuous))
             #if DEBUG
             .overlay(alignment: .topLeading) {
-                if ComposerMotionTrace.isEnabled { ComposerMotionTrace().frame(width: 1, height: 1) }
+                if ComposerMotionTrace.isEnabled {
+                    ComposerMotionTrace().frame(width: 1, height: 1)
+                    ComposerMotionTrace(identifier: "timeline-trace", scrollViewIdentifier: "timeline").frame(width: 1, height: 1)
+                }
             }
             #endif
 

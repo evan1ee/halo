@@ -934,6 +934,89 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 5), "Should return to Chats root")
     }
 
+    /// COMPOSER_PANELS AC-CP1 / TIMELINE §6: while the keyboard opens and closes, the conversation moves with the composer on
+    /// every drawn frame (no jump, no lag, no settling afterwards), at the newest message and scrolled up into history alike,
+    /// so what the reader sees above the composer stays the same. Both positions come from `ComposerMotionTrace`
+    /// (presentation layers, matched by display-frame time).
+    @MainActor
+    func testTimelineMovesWithKeyboard() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-halo.debug.composerTrace", "YES"]
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openFirstChat(app)
+        let composer = app.descendants(matching: .any)["composer"].firstMatch
+        XCTAssertTrue(composer.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["timeline-trace"].firstMatch.waitForExistence(timeout: 5))
+        _ = app.staticTexts["settle"].waitForExistence(timeout: 1.5)
+
+        func trace(_ id: String) -> [Int: Double] {
+            let element = app.descendants(matching: .any)[id].firstMatch
+            guard element.exists, let text = element.value as? String else { return [:] }
+            var frames: [Int: Double] = [:]
+            for sample in text.split(separator: ",") {
+                let parts = sample.split(separator: "@")
+                if parts.count == 2, let time = Int(parts[0]), let y = Double(parts[1]) { frames[time] = y }
+            }
+            return frames
+        }
+        var results: [(label: String, drift: Double, moved: Double)] = []
+        /// The largest per-frame change in the distance between the composer and the conversation's content, against the
+        /// distance at rest, over the last 240 frames (the whole keyboard movement and the settling after it).
+        func measure(_ label: String) {
+            let field = trace("composer-trace")
+            let content = trace("timeline-trace")
+            let times = Set(field.keys).intersection(content.keys).sorted()
+            let gaps = times.compactMap { time -> Double? in
+                guard let fieldY = field[time], let contentY = content[time] else { return nil }
+                return fieldY - contentY
+            }
+            let fieldYs = times.compactMap { field[$0] }
+            guard let settled = gaps.last, let low = fieldYs.min(), let high = fieldYs.max() else {
+                results.append((label, .infinity, 0))
+                return
+            }
+            let drift = gaps.map { abs($0 - settled) }.max() ?? 0
+            results.append((label, drift, high - low))
+            let frames = zip(times, gaps).map { "\($0.0): field \(String(format: "%.1f", field[$0.0] ?? 0)) gap \(String(format: "%.1f", $0.1))" }
+            let note = XCTAttachment(string: "\(label): drift \(String(format: "%.1f", drift)) pt, composer moved \(String(format: "%.1f", high - low)) pt over \(times.count) frames\n" + frames.joined(separator: "\n"))
+            note.name = "timeline-keyboard-\(label)"
+            note.lifetime = .keepAlways
+            add(note)
+        }
+        func openAndClose(_ label: String) {
+            composer.tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+            _ = app.staticTexts["settle"].waitForExistence(timeout: 1.5)
+            measure("\(label)-open")
+            // A tap on the conversation's empty edge closes the keyboard without scrolling it.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.4)).tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+            _ = app.staticTexts["settle"].waitForExistence(timeout: 1.5)
+            measure("\(label)-close")
+        }
+
+        openAndClose("newest")
+        // Scrolled up into history (the "jump to bottom" button shows): the same messages stay above the composer.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)))
+        _ = app.staticTexts["settle"].waitForExistence(timeout: 1.5)
+        let scrolledUp = app.buttons["jump-to-bottom"].exists
+        if scrolledUp { openAndClose("history") }
+
+        for result in results {
+            XCTAssertGreaterThan(result.moved, 150, "\(result.label): the composer moved with the keyboard")
+            XCTAssertLessThan(result.drift, 1.5, "\(result.label): the conversation moves with the composer on every frame")
+        }
+        if !scrolledUp {
+            let note = XCTAttachment(string: "The first chat is too short to scroll up: only the newest-message case was checked.")
+            note.name = "timeline-keyboard-history-not-checked"
+            note.lifetime = .keepAlways
+            add(note)
+        }
+        returnToChatList(app)
+    }
+
     /// Cold-launch performance metric (ROADMAP M15, SR-06, NFR-1).
     /// Opt-in via `HALO_RUN_PERF_TESTS=1` so routine `prepush.sh` runs stay fast.
     /// COMPOSER_PANELS (D97/D98) simulator check: the expression panel opens in place of the keyboard, switches tabs,
@@ -951,7 +1034,7 @@ final class HaloUITests: XCTestCase {
         func recordFrameDrift(_ label: String) {
             let trace = app.descendants(matching: .any)["composer-trace"].firstMatch
             guard trace.exists, let text = trace.value as? String else { return }
-            let ys = text.split(separator: ",").compactMap { Double($0) }
+            let ys = text.split(separator: ",").compactMap { Double($0.split(separator: "@").last ?? "") }
             guard let settled = ys.last else { return }
             let drift = ys.map { abs($0 - settled) }.max() ?? 0
             frameDrifts[label] = drift

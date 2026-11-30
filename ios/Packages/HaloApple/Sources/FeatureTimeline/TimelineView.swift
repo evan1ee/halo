@@ -57,6 +57,10 @@ public struct TimelineView: View {
     @State private var scrollMoving = false
     /// The user's finger is actively dragging the list (never re-anchor mid-drag).
     @State private var scrollInteracting = false
+    #if canImport(UIKit)
+    /// The list's scroll view, moved by `ViewportEdgeFollow` while scrolled up.
+    @State private var scrollHandle = TimelineScrollViewHandle()
+    #endif
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
@@ -220,6 +224,20 @@ public struct TimelineView: View {
                 .listSectionSeparator(.hidden)
                 .listRowSeparatorTint(.clear)
                 .defaultScrollAnchor(.bottom)
+                #if canImport(UIKit)
+                .background { TimelineScrollViewLocator(handle: scrollHandle) }
+                // The keyboard, a panel or a taller message field moved the viewport's bottom edge: the content at that edge
+                // stays there, in the same layout pass (`ViewportEdgeFollow`, `TimelineScrollViewHandle.viewportChanged`).
+                .onScrollGeometryChange(for: TimelineViewport.self) { geometry in
+                    TimelineViewport(
+                        offsetY: geometry.contentOffset.y, contentHeight: geometry.contentSize.height,
+                        containerWidth: geometry.containerSize.width, containerHeight: geometry.containerSize.height,
+                        topInset: geometry.contentInsets.top, bottomInset: geometry.contentInsets.bottom)
+                } action: { _, _ in
+                    scrollHandle.followsEdge = landed && !scrollMoving
+                    scrollHandle.viewportChanged()
+                }
+                #endif
                 // A short room sits just above the composer instead of at the top (`ShortRoomAlignment`).
                 .contentMargins(.top, shortRoomTopMargin, for: .scrollContent)
                 .onScrollGeometryChange(for: ShortRoomGeometry.self) { geometry in
@@ -253,7 +271,18 @@ public struct TimelineView: View {
                     }
                     if bottomFollow.onScrollGeometryChanged(atBottom: atBottom, scrollMoving: scrollMoving), !model.isFocused,
                        let last = rows.last?.id {
+                        // To the content's end, where the bottom anchor keeps it. The newest row's bottom is 5.7 pt lower (its
+                        // row insets): aiming there made the two disagree while the keyboard rose, so the list flickered
+                        // between them and crept 5.7 pt after the keyboard stopped (iPhone 16, 2026-11-30).
+                        #if canImport(UIKit)
+                        if let scroll = scrollHandle.scrollView {
+                            scrollHandle.setOffsetY(Double(scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height))
+                        } else {
+                            proxy.scrollTo(last, anchor: .bottom)
+                        }
+                        #else
                         proxy.scrollTo(last, anchor: .bottom)
+                        #endif
                     }
                 }
                 // A finger dragging the conversation puts the keyboard or a panel away (COMPOSER_PANELS §3). A real drag
@@ -263,6 +292,9 @@ public struct TimelineView: View {
                 }, including: input.state.mode == .idle && input.state.displayedPanel == nil ? .subviews : .all)
                 .onScrollPhaseChange { _, phase in
                     scrollMoving = phase == .interacting || phase == .decelerating || phase == .animating
+                    #if canImport(UIKit)
+                    scrollHandle.followsEdge = landed && !scrollMoving
+                    #endif
                     scrollInteracting = phase == .interacting
                     if phase == .interacting {
                         jumpToBottomTask?.cancel()
