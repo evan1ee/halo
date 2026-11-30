@@ -15,7 +15,7 @@ Decision: D36 (Linux CI for everything that can run on Linux; Apple builds on th
 | `pushkin.yml` | PR touching `infra/sygnal/` or the pinned Sygnal version | ubuntu + Python | pushkin unit tests over Synapse notification fixtures: count-only → background push; **no payload contains `aps.badge`**; no counts in event payloads (ADR-0015) | M1 |
 | `licenses.yml` | PR touching `Package.resolved`, `ios/SDKVERSION.md` or `core/` | ubuntu (+ Rust) | check out `sdk_commit` from `ios/SDKVERSION.md`, `scripts/rust-license-inventory.py --check` (inventory diff + allowlist) | **M0 (in place)** |
 
-macOS runners aren't used by default (cost on private repos). Manual `macos-build.yml` (workflow_dispatch, TD-04) runs the full simulator suite for release candidates **[DECISION D71: Q-CI-MAC deferred, no macOS job for now; `scripts/prepush.sh` is the only Mac gate]**.
+macOS runners aren't used by default (cost on private repos). Manual `macos-build.yml` (workflow_dispatch, TD-04) runs the full simulator suite for release candidates **[DECISION D71: Q-CI-MAC deferred, no macOS job for now; `scripts/prepush.sh` is the only Mac gate]**. The scale gate (`scripts/scale-gate.sh`, D139) runs on the dev Mac before a release candidate, not in that workflow: it needs the M17-3 fixture server (Synapse with 1,000-room accounts in Docker), which GitHub's macOS runners can't host. Its budget logic is unit-tested in prepush (`scripts/test_scale_budgets.py`).
 
 ## 2. Local validation (`scripts/prepush.sh`, in place since M0)
 Handoff structure → docs validation → boundaries → design tokens → localisation → package tests (local `swift`, or the `swift:6.2-noble` Docker image) → gitleaks → SwiftLint (once

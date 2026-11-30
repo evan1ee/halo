@@ -3,12 +3,15 @@
 
     scripts/scale-measure.py [scale300|scale1000|scalebig …]     (default: all three)
     scripts/scale-measure.py --search [scale1000|scalebig]       message search reads the full history (M19-11); prints raw JSON
+    scripts/scale-measure.py --gate [scale300|scale1000 …]      also judges the budgets of scale_budgets.py; exit status 1 if one is missed (D139)
 
 HALO_SCALE_SEARCH=1 (default) measures with message search as shipped, =paginate without it, =0 also without automatic back-pagination. Needs `infra/dev/scale-fixtures.py up` to have finished. HALO_SIM picks the simulator. Numbers from a simulator run on the Mac's CPU and
 network: they show the amount of work (bytes, requests, memory, store) and trends, not what an iPhone takes (TEST_STRATEGY §7).
 Raw results go to ~/.config/halo-dev/scale/results-<time>.json; no identifiers or passwords are printed.
 """
 import json, os, re, subprocess, sys, time, urllib.request
+
+import scale_budgets
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = os.environ.get("HALO_SCALE_DIR", os.path.expanduser("~/.config/halo-dev/scale"))
@@ -22,8 +25,10 @@ def traffic(stats, only=""):
 
 
 def main():
-    search = "--search" in sys.argv
-    accounts = [a for a in sys.argv[1:] if a != "--search"] or (["scale1000", "scalebig"] if search else list(ROOMS))
+    search, gate = "--search" in sys.argv, "--gate" in sys.argv
+    if search and gate:
+        raise SystemExit("--gate judges the sync measurements, not --search")
+    accounts = [a for a in sys.argv[1:] if a not in ("--search", "--gate")] or (["scale1000", "scalebig"] if search else list(ROOMS))
     if any(a not in ROOMS for a in accounts):
         raise SystemExit(__doc__)
     passwords = json.load(open(os.path.join(DIR, "passwords.json")))
@@ -82,6 +87,11 @@ def main():
     for title, value in rows:
         print(f"| {title} | " + " | ".join(value(r) for r in results) + " |")
     print(f"raw: {out}", file=sys.stderr)
+    if gate:
+        failures = scale_budgets.judge_all(results)
+        print("\n".join(["scale gate: FAILED"] + failures) if failures else "scale gate: passed", file=sys.stderr)
+        if failures:
+            raise SystemExit(1)
 
 
 main()

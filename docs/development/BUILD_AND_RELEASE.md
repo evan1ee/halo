@@ -30,6 +30,7 @@ Archive from Xcode or `xcodebuild archive` on the founder's Mac; upload with Xco
 3. Licence notices regenerated; Acknowledgements screen checked.
 4. Export compliance answered (V-LEGAL in LICENSE_COMPLIANCE §5).
 5. Device checklist ([../testing/TEST_STRATEGY.md](../testing/TEST_STRATEGY.md) §8).
+   Scale gate: `scripts/scale-gate.sh` with the M17-3 fixture server up (sync at 300 and 1,000 rooms against `scripts/scale_budgets.py`, the long-history timeline through `scripts/perf.py`; D139).
 6. Archive → upload → release notes (features, SDK version, known issues).
 7. Auditor reports from the previous Beta reviewed (AC-U8).
 8. Privacy report of the archive checked: privacy manifests of the app and all three extensions present and true (AC-UX-12).

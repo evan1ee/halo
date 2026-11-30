@@ -13,6 +13,7 @@ step "boundaries unit tests" python3 scripts/test_check_boundaries.py
 step "design tokens" scripts/check-design-tokens.sh
 step "localisation" python3 scripts/check_localisation.py
 step "localisation unit tests" python3 scripts/test_check_localisation.py
+step "scale gate budget unit tests" python3 scripts/test_scale_budgets.py
 
 if command -v swift >/dev/null; then
   step "swift test HaloCore" swift test --package-path ios/Packages/HaloCore -Xswiftc -warnings-as-errors

@@ -81,7 +81,7 @@ Launch → first frame 0.33 s, → rows 0.44 s; room open p95 0.195 s (30 opens)
 | NFR-11 room open p95 | ≤ 250 ms | signpost, 30 opens | iPhone 16, small account: 0.195 s. Simulator, scale300 (M19-4, 2026-11-26): p95 0.339 s → 0.238 s after the landing waits went from 80 + 60 ms to 16 + 32 ms; the 10× D95 landing check passed 10 of 10 there |
 | NFR-12 memory | ≤ 200 / 300 MB, ≤ 10 % growth over 50 cycles | `XCTMemoryMetric` | iPhone 16, small account: 75 / 72 MB, +2.4 MB |
 | NFR-13 main thread | no hang ≥ 250 ms | `main-thread-hang` signpost in the scripted sessions (`scripts/perf.py`); MetricKit in the field | iPhone 16, small account: none |
-| NFR-14 sync at scale | ≤ 60 s first, ≤ 10 s after 24 h | `scripts/scale-measure.py` | table below (simulator) |
+| NFR-14 sync at scale | ≤ 60 s first, ≤ 10 s after 24 h | `scripts/scale-measure.py`; gated by `scripts/scale-gate.sh` (D139) | table below (simulator) |
 | NFR-15 energy | ≤ 4 %/h idle foreground | Xcode energy log, 1 h | none (iPhone 16, small account: 0.03 s CPU in an idle minute) |
 | Message search (MESSAGE_SEARCH §4, M19-11): first results p95 at 300,000 messages; sync budgets with the index on | ≤ 200 ms; NFR-14/15 | store test with generated messages; `scripts/scale-measure.py` | ≤ 109 ms, 164 MB for 300,000 messages (simulator, table below) |
 
