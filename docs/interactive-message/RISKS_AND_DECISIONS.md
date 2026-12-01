@@ -39,7 +39,7 @@
 | IMQ-7 | Effects | live arrivals only, Reduce Motion respected · also trigger on emoji-only messages | live arrivals only |
 | IMQ-8 | Offer the patch upstream | yes (extend #7512 to event types; new PR for queued raw send) · no | yes: every upstream merge removes part of the carry |
 | IMQ-9 | Dice trust model | sender's client rolls · commit–reveal | sender rolls; no fairness claim |
-| Q-SDK-HOST | Where the patched XCFramework is hosted ([OPEN_QUESTIONS](../OPEN_QUESTIONS.md)) | private fork of `matrix-rust-components-swift` · private assets repo · local path | private fork of `matrix-rust-components-swift` |
+| ~~Q-SDK-HOST~~ | ~~Where the patched XCFramework is hosted~~ | — | **Decided (founder, 2026-12-01):** private copy of `matrix-rust-components-swift` ([OPEN_QUESTIONS](../OPEN_QUESTIONS.md)) |
 
 ## 3. Validation items
 

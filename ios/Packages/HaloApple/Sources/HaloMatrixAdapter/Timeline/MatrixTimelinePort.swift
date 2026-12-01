@@ -29,6 +29,19 @@ public final class MatrixTimelinePort: TimelinePort {
 
     public init(session: MatrixSessionPort) { self.session = session }
 
+    /// What every conversation timeline shows (D152, ADR-0027): the SDK's default events plus any `m.room.message` with a
+    /// custom `msgtype`, which the mapper shows as its fallback text (GA-31, M20-19). The patched SDK keeps its default filter
+    /// for everything else, so edits, reactions and redactions stay folded into their targets.
+    static func filter() -> TimelineFilter { .includeCustom(eventTypes: [], msgtypes: [], allCustomMsgtypes: true) }
+
+    /// A room's live timeline: the settings of the SDK's `room.timeline()` (live focus, read receipts on all events, daily
+    /// date dividers, no UTD hook) with `filter()`.
+    static func liveConfiguration() -> TimelineConfiguration {
+        TimelineConfiguration(
+            focus: .live(hideThreadedEvents: false), filter: filter(), internalIdPrefix: nil, dateDividerMode: .daily,
+            trackReadReceipts: .allEvents, reportUtds: false)
+    }
+
     /// One warm-up runs at a time; a request arriving meanwhile replaces any waiting one and runs after it.
     public func warm(_ rooms: [RoomID]) async {
         let wanted = Array(rooms.prefix(Self.warmLimit))
@@ -58,7 +71,8 @@ public final class MatrixTimelinePort: TimelinePort {
         }
         for id in wanted {
             let needed = warmState.withLock { state in state.client === client && state.timelines[id] == nil && state.open[id, default: 0] == 0 }
-            guard needed, let room = try? await session.room(id), let timeline = try? await room.timeline() else { continue }  // best-effort: a read; the caller falls back to a default and nothing changes
+            guard needed, let room = try? await session.room(id),
+                  let timeline = try? await room.timelineWithConfiguration(configuration: Self.liveConfiguration()) else { continue }  // best-effort: a read; the caller falls back to a default and nothing changes
             // Kept only with its first page: a failed load would otherwise be served later as an empty room.
             guard (try? await timeline.paginateBackwards(numEvents: 20)) != nil else { continue }  // best-effort: a read; the caller falls back to a default and nothing changes
             warmState.withLock { state in
@@ -109,7 +123,7 @@ public final class MatrixTimelinePort: TimelinePort {
         let release: @Sendable () -> Void = { [weak self] in self?.closed(id) }
         if let ready { return MatrixTimelineSession(pinStore: pinStore, session: session, roomID: id, room: room, timeline: ready, ownUserID: own, release: release) }
         do {
-            let timeline = try await room.timeline()
+            let timeline = try await room.timelineWithConfiguration(configuration: Self.liveConfiguration())
             // Classic sync (D73) doesn't pre-fill a timeline the way sliding sync did: it starts empty and fills from the
             // server. Like a warm timeline, the first page is put in place before the first snapshot, so history never
             // arrives above the newest row right after the opening scroll. Bounded, so a room that needs the network
@@ -127,7 +141,7 @@ public final class MatrixTimelinePort: TimelinePort {
         let own = try await session.ownUserID()
         let config = TimelineConfiguration(
             focus: .thread(rootEventId: rootEvent.rawValue),
-            filter: .all,
+            filter: Self.filter(),
             internalIdPrefix: "thread-\(rootEvent.rawValue)",
             dateDividerMode: .daily,
             trackReadReceipts: .allEvents,
@@ -147,7 +161,7 @@ public final class MatrixTimelinePort: TimelinePort {
         let own = try await session.ownUserID()
         let config = TimelineConfiguration(
             focus: .event(eventId: event.rawValue, numContextEvents: 30, threadMode: .automatic(hideThreadedEvents: false)),
-            filter: .all, internalIdPrefix: "focus-\(event.rawValue)", dateDividerMode: .daily, trackReadReceipts: .disabled, reportUtds: false)
+            filter: Self.filter(), internalIdPrefix: "focus-\(event.rawValue)", dateDividerMode: .daily, trackReadReceipts: .disabled, reportUtds: false)
         do {
             let timeline = try await room.timelineWithConfiguration(configuration: config)
             return MatrixTimelineSession(pinStore: pinStore, session: session, roomID: id, room: room, timeline: timeline, ownUserID: own)

@@ -30,4 +30,4 @@ Format: [TEMPLATE.md](TEMPLATE.md). Numbering is sequential and never reused. An
 | [0024](0024-message-search-index.md) | Own full-text index for message search (encrypted rooms, full history) | Accepted; built (M19-11), iPhone open |
 | [0025](0025-composer-stays-in-feature-timeline.md) | The composer stays in `FeatureTimeline`; `FeatureComposer` is retired | Accepted |
 | [0026](0026-notification-keywords-over-push-rules.md) | Notification keywords over the push-rules API (direct HTTP, the SDK has no keyword calls) | Accepted |
-| [0027](0027-patched-sdk-ffi-build.md) | Build the SDK's FFI from source with a small Halo patch (custom timeline types, queued raw send) | Accepted; hosting open (Q-SDK-HOST) |
+| [0027](0027-patched-sdk-ffi-build.md) | Build the SDK's FFI from source with a small Halo patch (custom timeline types, queued raw send) | Accepted (hosted in a private copy of `matrix-rust-components-swift`) |

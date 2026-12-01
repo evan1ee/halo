@@ -1,6 +1,6 @@
 # ADR-0027: Build the SDK's FFI from source with a small Halo patch
 
-- **Status:** Accepted (founder direction, 2026-12-01; hosting open: Q-SDK-HOST) · **Date:** 2026-12-01
+- **Status:** Accepted (founder direction, 2026-12-01; hosting decided: a private copy of `matrix-rust-components-swift`, Q-SDK-HOST) · **Date:** 2026-12-01
 - **Decision IDs:** D152 (supersedes D113; amends D44)
 - **Validation:** V-SDKPATCH-1, V-SDKPATCH-2, V-SDKPATCH-3
 
@@ -49,8 +49,8 @@ re-apply on each monthly bump. It also unblocks GA-31/M20-19 (unknown msgtypes) 
 ## Trade-offs
 - Halo now builds the SDK binary itself: a Rust toolchain on the build machine, a 30–60 minute build, ~30–40 GB of build
   output, and the build's reproducibility becomes Halo's job (it was Element's).
-- The XCFramework can't be committed (AGENTS §16), so it must be hosted somewhere CI and other machines can fetch with an
-  exact checksum (Q-SDK-HOST).
+- The XCFramework can't be committed (AGENTS §16): it is a GitHub release asset of the private repo
+  `evan1ee/matrix-rust-components-swift` (Q-SDK-HOST), which every machine and CI run fetches with a token and an exact checksum.
 - Each SDK bump adds steps: re-apply, rebuild, publish, re-pin ([../development/BUILD_AND_RELEASE.md](../development/BUILD_AND_RELEASE.md) §3).
 - Halo carries code that upstream may shape differently; the adapter isolates that (only `HaloMatrixAdapter` sees it).
 
