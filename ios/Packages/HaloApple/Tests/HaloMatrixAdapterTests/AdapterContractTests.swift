@@ -574,6 +574,92 @@ struct AdapterContractTests {
         try await rooms.leave(roomID)
     }
 
+    @Test("Multi-redaction: own messages go, a peer's message needs the power level (M20-16; creates a room and cleans up after itself)",
+          .enabled(if: env["HALO_DEV_PEER_USER"] != nil))
+    func multiRedaction() async throws {
+        let server = env["HALO_DEV_SERVER"] ?? ""
+        let user = env["HALO_DEV_USER"] ?? ""
+        let peerName = env["HALO_DEV_PEER_USER"] ?? ""
+        let peer = PeerInviter(server: server)
+        try await peer.login(peerName, env["HALO_DEV_PEER_PASSWORD"] ?? "")
+        let roomID = try RoomID(try await peer.createRoom(name: "Redaction fixture", invite: "@\(user):halo.localhost"))
+
+        let session = port()
+        let details = try await session.loginDetails(server: server)
+        _ = try await session.loginPassword(PasswordCredentials(username: user, password: env["HALO_DEV_PASSWORD"] ?? "", deviceDisplayName: "contract"), on: details)
+        let client = try await session.signedInClient()
+        Cleanup.current.leave(roomID.rawValue, as: client)
+        try await MatrixSyncPort(session: session).start()
+        try await waitForRoom(roomID.rawValue, in: session)
+        try await MatrixRoomPort(session: session).acceptInvite(roomID)
+        var timeline: (any TimelineSession)?
+        for _ in 0..<60 {
+            if let opened = try? await MatrixTimelinePort(session: session).open(room: roomID) { timeline = opened; break }
+            try await Task.sleep(for: .seconds(1))
+        }
+        let opened = try #require(timeline)
+        let stream = opened.items()
+        let marker = String(UUID().uuidString.prefix(6))
+        let peerEvent = try await peer.send("peer \(marker)", to: roomID.rawValue)
+        try await opened.send(text: "first \(marker)", mentions: [])
+        try await opened.send(text: "second \(marker)", mentions: [])
+
+        // The room's events as the timeline shows them.
+        let items = Mutex<[HaloDomain.TimelineItem]>([])
+        let follow = Task {
+            var local: [HaloDomain.TimelineItem] = []
+            for await diff in stream {
+                try? ListReducer.apply(diff, to: &local)
+                items.withLock { $0 = local }
+            }
+        }
+        defer { follow.cancel() }
+        @Sendable func eventID(containing text: String) -> EventID? {
+            items.withLock { $0 }.lazy.compactMap { item -> HaloDomain.TimelineEvent? in if case .event(let e) = item.content { e } else { nil } }
+                .first { if case .text(let body, _) = $0.kind { body.contains(text) } else { false } }?.eventID
+        }
+        try await within(seconds: 60) {
+            while eventID(containing: "second \(marker)") == nil || eventID(containing: "peer \(marker)") == nil { try await Task.sleep(for: .milliseconds(100)) }
+        }
+        let first = try #require(eventID(containing: "first \(marker)")), second = try #require(eventID(containing: "second \(marker)"))
+        let theirs = try EventID(peerEvent)
+
+        // A regular member (power level 0): own messages only. This is what the multi-select bar reads to switch Delete off,
+        // because the homeserver doesn't refuse a redaction of someone else's message: it accepts the request and ignores it.
+        #expect(await opened.redactionPermissions() == .ownOnly)
+
+        // One batch, in timeline order, of what the user may delete: both own messages go.
+        for id in [first, second] { try await opened.delete(event: id) }
+        for id in [first, second] {
+            try await within(seconds: 60) {
+                while try await peer.body(of: id.rawValue, in: roomID.rawValue) != nil { try await Task.sleep(for: .milliseconds(200)) }
+            }
+        }
+        // The peer's message is not offered for deletion, and is never requested: a redaction the server refuses (403) isn't reported
+        // by `delete` (it is sent from the room's queue) and would hold up everything the user sends after it.
+        #expect(try await peer.body(of: peerEvent, in: roomID.rawValue) == "peer \(marker)")
+
+        // Moderator (power level 50): the peer's messages can now be deleted, in one batch with the older one.
+        try await peer.setPowerLevel(of: "@\(user):halo.localhost", to: 50, in: roomID.rawValue)
+        var permissions = await opened.redactionPermissions()
+        for _ in 0..<60 where !permissions.canRedactOther {
+            try await Task.sleep(for: .seconds(1))
+            permissions = await opened.redactionPermissions()
+        }
+        #expect(permissions == RedactionPermissions(canRedactOwn: true, canRedactOther: true))
+        let later = try await peer.send("later \(marker)", to: roomID.rawValue)
+        try await within(seconds: 60) {
+            while eventID(containing: "later \(marker)") == nil { try await Task.sleep(for: .milliseconds(100)) }
+        }
+        for id in [theirs.rawValue, later] { try await opened.delete(event: try EventID(id)) }
+        for id in [peerEvent, later] {
+            try await within(seconds: 60) {
+                while try await peer.body(of: id, in: roomID.rawValue) != nil { try await Task.sleep(for: .milliseconds(200)) }
+            }
+        }
+        try await MatrixRoomPort(session: session).leave(roomID)
+    }
+
     @Test("Invitations: the room arrives as invited, accepting joins it, declining removes it (a peer account creates the rooms)",
           .enabled(if: env["HALO_DEV_PEER_USER"] != nil))
     func invitations() async throws {
@@ -1892,12 +1978,37 @@ private final class PeerInviter: @unchecked Sendable {
 
     func leaveAtEnd(_ room: String) { Cleanup.current.leave(room, server: server, token: token) }
 
-    private func call(_ method: String, _ path: String, body: [String: Any]) async throws -> [String: Any] {
+    /// Sends a text message and returns its event ID.
+    func send(_ text: String, to room: String) async throws -> String {
+        let id = room.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? room
+        let reply = try await call("PUT", "/rooms/\(id)/send/m.room.message/\(UUID().uuidString)", body: ["msgtype": "m.text", "body": text])
+        return try #require(reply["event_id"] as? String)
+    }
+
+    /// The `body` of an event as the server has it, or `nil` once it was redacted (a redacted event has no content).
+    func body(of event: String, in room: String) async throws -> String? {
+        let id = room.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? room
+        let eventID = event.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? event
+        let reply = try await call("GET", "/rooms/\(id)/event/\(eventID)", body: nil)
+        return (reply["content"] as? [String: Any])?["body"] as? String
+    }
+
+    /// Sets `user`'s power level in `room` (the peer created it, so it may).
+    func setPowerLevel(of user: String, to level: Int, in room: String) async throws {
+        let id = room.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? room
+        var levels = try await call("GET", "/rooms/\(id)/state/m.room.power_levels", body: nil)
+        var users = levels["users"] as? [String: Any] ?? [:]
+        users[user] = level
+        levels["users"] = users
+        _ = try await call("PUT", "/rooms/\(id)/state/m.room.power_levels", body: levels)
+    }
+
+    private func call(_ method: String, _ path: String, body: [String: Any]?) async throws -> [String: Any] {
         var request = URLRequest(url: try #require(URL(string: server + "/_matrix/client/v3" + path)))
         request.httpMethod = method
         if !token.isEmpty { request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        if let body { request.httpBody = try JSONSerialization.data(withJSONObject: body) }
         let (data, _) = try await URLSession.shared.data(for: request)
         return (try JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
     }

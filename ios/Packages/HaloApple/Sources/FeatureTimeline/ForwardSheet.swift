@@ -9,7 +9,10 @@ import SwiftUI
 /// Drives the multi-target Forward sheet with encryption-downgrade confirmation and partial-failure retry (MESSAGING FR-8, M20-6).
 @MainActor @Observable
 public final class ForwardViewModel {
-    public let payload: ForwardPayload
+    /// The messages being forwarded, in timeline order: one for a single message, several from multi-select (M20-16).
+    public let payloads: [ForwardPayload]
+    /// The first message, which is the only one of a single forward.
+    public var payload: ForwardPayload { payloads[0] }
     public private(set) var sourceIsEncrypted = false
     public private(set) var targets: [ForwardTarget] = []
     public var query = ""
@@ -23,13 +26,26 @@ public final class ForwardViewModel {
     @ObservationIgnored private let forwarder: ForwardCoordinator
     @ObservationIgnored private let loadTargets: @Sendable () async -> (sourceIsEncrypted: Bool, targets: [ForwardTarget])
     @ObservationIgnored private let actions = ActionGuard()
+    /// After a partly failed batch: per chat, the messages (by index) still to send, so a retry never repeats one that arrived.
+    @ObservationIgnored private var remaining: [RoomID: Set<Int>] = [:]
 
     public init(
         payload: ForwardPayload,
         forwarder: ForwardCoordinator,
         loadTargets: @escaping @Sendable () async -> (sourceIsEncrypted: Bool, targets: [ForwardTarget])
     ) {
-        self.payload = payload
+        self.payloads = [payload]
+        self.forwarder = forwarder
+        self.loadTargets = loadTargets
+    }
+
+    /// Several messages, forwarded in the order given (MESSAGING FR-11, M20-16). `payloads` must not be empty.
+    public init(
+        payloads: [ForwardPayload],
+        forwarder: ForwardCoordinator,
+        loadTargets: @escaping @Sendable () async -> (sourceIsEncrypted: Bool, targets: [ForwardTarget])
+    ) {
+        self.payloads = payloads.isEmpty ? [.text("")] : payloads
         self.forwarder = forwarder
         self.loadTargets = loadTargets
     }
@@ -95,6 +111,10 @@ public final class ForwardViewModel {
     private func performForward() async {
         let destinations = selected
         guard !destinations.isEmpty else { return }
+        if payloads.count > 1 {
+            await performBatchForward(to: destinations)
+            return
+        }
         await actions.run("forward") {
             isSending = true
             errorMessage = nil
@@ -128,10 +148,44 @@ public final class ForwardViewModel {
     }
 }
 
+extension ForwardViewModel {
+    /// Forwards the selected messages to every chosen chat. A failure doesn't stop the rest; the chats that missed messages stay
+    /// selected and one sentence says how many, and Forward again sends only the messages that didn't arrive.
+    fileprivate func performBatchForward(to destinations: [RoomID]) async {
+        await actions.run("forward") {
+            isSending = true
+            errorMessage = nil
+            defer { isSending = false }
+            let outcome = await forwarder.forward(payloads, to: destinations, only: remaining)
+            if outcome.isCompleteSuccess {
+                selected = []
+                remaining = [:]
+                completed = true
+                return
+            }
+            remaining = outcome.failures.mapValues { Set($0.keys) }
+            let failedSet = Set(outcome.failedRoomIDs)
+            selected = destinations.filter { failedSet.contains($0) }
+            let byID = Dictionary(uniqueKeysWithValues: targets.map { ($0.id, $0.name) })
+            let failedNames = selected.compactMap { byID[$0] }.joined(separator: ", ")
+            if outcome.delivered == 0 {
+                let anyNetwork = outcome.failures.values.contains { $0.values.contains { if case .network = $0 { return true } else { return false } } }
+                errorMessage = anyNetwork
+                    ? HaloErrorCopy.message(for: .network(retryable: true), during: .forward)
+                    : String(localized: "Couldn't forward the messages to \(failedNames). Tap Forward to retry.", bundle: .module)
+            } else {
+                errorMessage = String(localized: "Couldn't forward \(outcome.failedCount) of \(outcome.attempted) messages to \(failedNames). Tap Forward to retry the rest.", bundle: .module)
+            }
+        }
+    }
+}
+
 /// Searchable multi-target chat picker for forwarding a message (MESSAGING FR-8, AC-M4, M20-6).
 struct ForwardSheet: View {
     @State var model: ForwardViewModel
     let onDismiss: () -> Void
+    /// Called once when every message arrived, before `onDismiss` (multi-select ends its selection then).
+    var onCompleted: (() -> Void)?
 
     private var sendTitle: String {
         model.selected.count > 1 ? String(localized: "Forward (\(model.selected.count))", bundle: .module) : String(localized: "Forward", bundle: .module)
@@ -141,9 +195,17 @@ struct ForwardSheet: View {
         NavigationStack {
             List {
                 Section {
-                    ForwardPreviewBanner(payload: model.payload)
+                    if model.payloads.count > 1 {
+                        ForwardPreviewBanner(messageCount: model.payloads.count)
+                    } else {
+                        ForwardPreviewBanner(payload: model.payload)
+                    }
                 } header: {
-                    Text("Message", bundle: .module)
+                    if model.payloads.count > 1 {
+                        Text("Messages", bundle: .module)
+                    } else {
+                        Text("Message", bundle: .module)
+                    }
                 }
 
                 if let error = model.errorMessage {
@@ -227,7 +289,10 @@ struct ForwardSheet: View {
             }
             .task { await model.load() }
             .onChange(of: model.completed) { _, done in
-                if done { onDismiss() }
+                if done {
+                    onCompleted?()
+                    onDismiss()
+                }
             }
         }
         .accessibilityIdentifier("forward-sheet")
@@ -248,18 +313,30 @@ struct ForwardSheet: View {
 
 /// Preview header rendered inside `ForwardSheet` (also unit-snapshotted in Light, Dark, and AX5).
 struct ForwardPreviewBanner: View {
-    let payload: ForwardPayload
+    let summary: String
+    let systemImage: String
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    init(payload: ForwardPayload) {
+        summary = payload.previewSummary
+        systemImage = payload.systemImage
+    }
+
+    /// Several messages from multi-select (M20-16).
+    init(messageCount: Int) {
+        summary = String(localized: "\(messageCount) messages", bundle: .module)
+        systemImage = "text.bubble"
+    }
 
     var body: some View {
         HStack(spacing: HaloSpacing.s) {
-            Image(systemName: payload.systemImage)
+            Image(systemName: systemImage)
                 .font(HaloTypography.bodyEmphasis)
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(HaloColor.accent)
                 .frame(width: 24, height: 24)
                 .accessibilityHidden(true)
-            Text(payload.previewSummary)
+            Text(summary)
                 .font(HaloTypography.body)
                 .foregroundStyle(HaloColor.textPrimary)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2)
@@ -267,7 +344,7 @@ struct ForwardPreviewBanner: View {
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(String(localized: "Forwarding: \(payload.previewSummary)", bundle: .module))
+        .accessibilityLabel(String(localized: "Forwarding: \(summary)", bundle: .module))
         .accessibilityIdentifier("forward-preview")
     }
 }

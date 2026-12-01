@@ -1767,6 +1767,16 @@
         }
       }
     },
+    "The messages couldn't be deleted." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The messages couldn't be deleted."
+          }
+        }
+      }
+    },
     "The messages couldn't be loaded." : {
       "localizations" : {
         "en" : {
@@ -2183,6 +2193,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You don't have permission to decline this invitation."
+          }
+        }
+      }
+    },
+    "You don't have permission to delete these messages." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't have permission to delete these messages."
           }
         }
       }

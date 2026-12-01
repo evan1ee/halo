@@ -20,6 +20,8 @@ public final class TimelineViewModel {
     public let botState = TimelineBotTaskModel()
     public let composer = TimelineComposerModel()
     public let mediaState: TimelineMediaModel
+    /// Selecting several messages to copy, forward or delete together (MESSAGING FR-11, M20-16).
+    public let selection = TimelineSelectionModel()
 
     /// User IDs of bots whose messages may become cards (Settings → Bots, BOT_MESSAGES §3).
     public var botSenders: Set<String> {
@@ -411,6 +413,28 @@ public final class TimelineViewModel {
                 // If disabled mid-draft, still clear any typing notice already sent; no-op when none was sent.
                 Task { [coordinator = self.coordinator] in await coordinator.setTyping(false) }
             }
+        }
+        configureSelection()
+    }
+
+    /// Wires multi-select to this timeline: its rows, the room's redaction power levels, and one redaction at a time (M20-16).
+    private func configureSelection() {
+        selection.rows = { [weak self] in
+            guard let self, case .live(let rows, _, _, _) = self.content else { return [] }
+            return rows
+        }
+        selection.loadPermissions = { [weak self] in
+            guard let coordinator = self?.coordinator, let session = try? await coordinator.openSession() else { return .ownOnly }  // best-effort: a read; without it only own messages are offered
+            return await session.redactionPermissions()
+        }
+        selection.deleteEvent = { [weak self] id throws(HaloError) in
+            guard let self else { throw .cancelled }
+            try await self.coordinator.openSession().delete(event: id)
+        }
+        selection.forwardingAvailable = { [weak self] in self?.canForward ?? false }
+        selection.makeForwardModel = { [weak self] payloads in
+            guard let self, !payloads.isEmpty, let forwarder = self.forwarder, let load = self.loadForwardTargets else { return nil }
+            return ForwardViewModel(payloads: payloads, forwarder: forwarder, loadTargets: load)
         }
     }
 

@@ -179,15 +179,17 @@ public struct TimelineView: View {
                         .listRowBackground(Color.clear)
                     }
                     ForEach(rows) { row in
-                        RowView(
-                            row: row,
-                            model: model,
-                            onOpenThread: onOpenThread,
-                            onOpenPhoto: { rowID in
-                                viewerPhoto = model.viewerPhotos.first(where: { $0.id == rowID })
-                            },
-                            onSaveAsSticker: onSaveAsSticker
-                        )
+                        SelectableRow(row: row, selection: model.selection) {
+                            RowView(
+                                row: row,
+                                model: model,
+                                onOpenThread: onOpenThread,
+                                onOpenPhoto: { rowID in
+                                    viewerPhoto = model.viewerPhotos.first(where: { $0.id == rowID })
+                                },
+                                onSaveAsSticker: onSaveAsSticker
+                            )
+                        }
                             .background(isRowHighlighted(row) ? HaloColor.accent.opacity(0.18) : .clear, in: .rect(cornerRadius: 8))
                             .animation(HaloMotion.highlightFade(reduceMotion: reduceMotion), value: isRowHighlighted(row))
                             // The pill's target: whether the first row that was unread at open is on screen.
@@ -581,6 +583,9 @@ public struct TimelineView: View {
                     onForget: { Task { await model.runForgetRoom() } },
                     onCancelKnock: { Task { await model.runCancelKnock() } }
                 )
+            } else if model.selection.isSelecting {
+                // Several messages are being selected: the bar replaces the composer until Cancel or the action is done (M20-16).
+                SelectionBar(selection: model.selection)
             } else {
                 VStack(spacing: 0) {
                     Composer(
@@ -647,6 +652,11 @@ public struct TimelineView: View {
         .sheet(item: Binding(get: { model.forwardingRow }, set: { if $0 == nil { model.cancelForward() } })) { row in
             if let forwardVM = model.makeForwardViewModel(for: row) {
                 ForwardSheet(model: forwardVM) { model.cancelForward() }
+            }
+        }
+        .sheet(isPresented: Binding(get: { model.selection.forwardModel != nil }, set: { if !$0 { model.selection.endForward() } })) {
+            if let forwardVM = model.selection.forwardModel {
+                ForwardSheet(model: forwardVM, onDismiss: { model.selection.endForward() }, onCompleted: { model.selection.forwardCompleted() })
             }
         }
         // A model started ahead of this screen (M19-9) becomes an opened room now; for any other model this does nothing.
