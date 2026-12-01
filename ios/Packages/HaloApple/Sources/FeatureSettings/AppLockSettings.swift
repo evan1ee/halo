@@ -7,19 +7,27 @@ import SwiftUI
 /// on and off) and how long Halo may stay in the background before it asks again. The rows go inside the Security section.
 struct AppLockSettingsRows: View {
     let appLock: AppLockCoordinator
+    @State private var shown: Bool
+
+    init(appLock: AppLockCoordinator) {
+        self.appLock = appLock
+        _shown = State(initialValue: appLock.isEnabled)
+    }
 
     var body: some View {
         Group {
-            Toggle(
-                String(localized: "App Lock", bundle: .module),
-                isOn: Binding(
-                    get: { appLock.isEnabled },
-                    set: { value in Task { await appLock.setEnabled(value) } }
-                )
-            )
-            // Read while a check runs, so the row redraws (and an unchanged switch snaps back) when it ends.
-            .disabled(appLock.isAuthenticating)
-            .accessibilityIdentifier("app-lock-toggle")
+            Toggle(String(localized: "App Lock", bundle: .module), isOn: $shown)
+                // The switch moves only after the device's check: it snaps back when the check is dismissed or fails.
+                .disabled(appLock.isAuthenticating)
+                .onChange(of: shown) { _, value in
+                    guard value != appLock.isEnabled else { return }
+                    Task {
+                        await appLock.setEnabled(value)
+                        shown = appLock.isEnabled
+                    }
+                }
+                .onChange(of: appLock.isEnabled) { _, value in shown = value }
+                .accessibilityIdentifier("app-lock-toggle")
             if appLock.isEnabled {
                 Picker(
                     String(localized: "Lock after", bundle: .module),

@@ -49,7 +49,7 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
             mediaCacheRetention: MediaCacheRetention(maxSize: maxSize, expiry: expiry),
             recentEmoji: d.stringArray(forKey: Self.recentEmojiKey) ?? [],
             linkPreviews: d.bool(forKey: Self.linkPreviewsKey),
-            linkPreviewsInEncryptedChats: d.bool(forKey: Self.linkPreviewsInEncryptedChatsKey)
+            linkPreviewsInEncryptedChats: d.bool(forKey: Self.linkPreviewsInEncryptedChatsKey),
             appLockEnabled: d.bool(forKey: Self.appLockEnabledKey),
             appLockDelay: AppLockDelay(rawValue: d.string(forKey: Self.appLockDelayKey) ?? "") ?? .default
         )

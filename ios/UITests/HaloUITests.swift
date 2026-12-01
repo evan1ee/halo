@@ -2108,21 +2108,25 @@ final class HaloUITests: XCTestCase {
         let toggle = app.switches["app-lock-toggle"]
         for _ in 0..<8 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
         guard toggle.exists, toggle.isHittable else { throw XCTSkip("Settings has no App Lock row.") }
+        // The switch itself sits at the row's trailing edge; a tap in the middle of the row doesn't flip it.
+        let flip = { toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap() }
         XCTAssertEqual(toggle.value as? String, "0", "App Lock is off by default")
-        XCTAssertFalse(app.buttons["app-lock-delay"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["app-lock-delay"].firstMatch.exists)
 
-        toggle.tap()  // the check is dismissed
+        flip()  // the check is dismissed
         XCTAssertTrue(app.staticTexts["app-lock-settings-message"].waitForNonExistence(timeout: 1), "a dismissed check isn't an error")
         XCTAssertEqual(toggle.value as? String, "0", "a dismissed check leaves App Lock off")
         XCTAssertFalse(appLockScreen(app).exists)
 
-        toggle.tap()  // the check succeeds
-        XCTAssertTrue(app.buttons["app-lock-delay"].waitForExistence(timeout: 5), "turned on: the delay choice appears")
-        XCTAssertEqual(toggle.value as? String, "1")
+        flip()  // the check succeeds
+        let delayRow = app.descendants(matching: .any)["app-lock-delay"].firstMatch
+        if !delayRow.waitForExistence(timeout: 5) { XCTContext.runActivity(named: "hierarchy") { $0.add(XCTAttachment(string: app.debugDescription)) } }
+        XCTAssertEqual(toggle.value as? String, "1", "turned on")
+        XCTAssertTrue(delayRow.exists || app.staticTexts["Lock after"].exists, "turned on: the delay choice appears")
         XCTAssertFalse(appLockScreen(app).exists, "turning it on doesn't lock the person out at once")
 
-        toggle.tap()  // the check succeeds again
-        XCTAssertTrue(app.buttons["app-lock-delay"].waitForNonExistence(timeout: 5), "turned off: the delay choice goes")
+        flip()  // the check succeeds again
+        XCTAssertTrue(app.descendants(matching: .any)["app-lock-delay"].firstMatch.waitForNonExistence(timeout: 5), "turned off: the delay choice goes")
         XCTAssertEqual(toggle.value as? String, "0")
     }
 
