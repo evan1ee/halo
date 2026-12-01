@@ -63,6 +63,7 @@ public enum HaloErrorCopy {
         case .sendMessage, .sendArticle, .readPicture, .sendPicture, .prepareVideo, .sendVideo, .sendFile, .sendPoll, .votePoll,
              .endPoll, .sendLocation, .sendSticker, .sendGIF, .forward:
             sending(error, activity)
+        case .appLock: appLock(error)
         case .createPack, .renamePack, .addStickers, .deleteSticker, .deletePack: stickerPack(error, activity)
         }
     }

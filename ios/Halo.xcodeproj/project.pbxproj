@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0AD3119E9FF90E8BDCE05574 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 083EDA135D1C20AAAFD7F996 /* InfoPlist.xcstrings */; };
 		0C1CAE82816D985693B4C8BF /* FeatureMedia in Frameworks */ = {isa = PBXBuildFile; productRef = 84318732D188D72FB105A06B /* FeatureMedia */; };
 		10757F510EC7D763B9EB1108 /* BotsAssembly.swift in Sources */ = {isa = PBXBuildFile; fileRef = E564C282FF13C235D2277912 /* BotsAssembly.swift */; };
 		123BF7EF1A3DD146A8963956 /* FeatureTimeline in Frameworks */ = {isa = PBXBuildFile; productRef = CA58B4AA249ADB3B7D52F822 /* FeatureTimeline */; };
@@ -57,6 +58,7 @@
 		BE3EF4909E03BC002C1F56F2 /* FeatureOnboarding in Frameworks */ = {isa = PBXBuildFile; productRef = 18A49619EE2B183955D7BF78 /* FeatureOnboarding */; };
 		BFDC2DA771B6EF949662D118 /* FeatureSearch in Frameworks */ = {isa = PBXBuildFile; productRef = 83A1C3851D85E1665CD115AC /* FeatureSearch */; };
 		C6BD8DC5AF51B09789033F38 /* FeatureSettings in Frameworks */ = {isa = PBXBuildFile; productRef = 7D43312B40716CAB6D1A8628 /* FeatureSettings */; };
+		CB0D37CFA53E82B73CA79849 /* HaloDesignSystem in Frameworks */ = {isa = PBXBuildFile; productRef = BC90EC4EF562E7CAA4A5BDA2 /* HaloDesignSystem */; };
 		CCB0B01A6280350891123F8F /* SettingsAssembly.swift in Sources */ = {isa = PBXBuildFile; fileRef = C16D71590F85662C76E571D5 /* SettingsAssembly.swift */; };
 		CD91777DE3051ABFC38DAEA0 /* HaloApplication in Frameworks */ = {isa = PBXBuildFile; productRef = FE20A87397D67554B36F46E5 /* HaloApplication */; };
 		CFCE5E387A9CB8CF8F6CA759 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = CA7ADFA3DD899A545A8E13A0 /* PrivacyInfo.xcprivacy */; };
@@ -122,6 +124,7 @@
 
 /* Begin PBXFileReference section */
 		00E5F896F554FF077CD1F42C /* FocusFilterIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusFilterIntent.swift; sourceTree = "<group>"; };
+		083EDA135D1C20AAAFD7F996 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		0F8074686EE2413DD3A76477 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		26BC78D89D8CCE4267C675AB /* HaloApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HaloApp.swift; sourceTree = "<group>"; };
 		364A4573FF5AC59B3F1FC07A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -206,6 +209,7 @@
 				9067C731764BB58FFC00D618 /* HaloPlatform in Frameworks */,
 				893A111F57D5CC0E45304B56 /* HaloMatrixAdapter in Frameworks */,
 				A433ADD563812FE2A548A97A /* FeatureRoomList in Frameworks */,
+				CB0D37CFA53E82B73CA79849 /* HaloDesignSystem in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -308,6 +312,7 @@
 			children = (
 				4BDC8814C4AFFBC100878182 /* HaloShareExtension.entitlements */,
 				9FDC762E3C7658C6F5B852B9 /* Info.plist */,
+				083EDA135D1C20AAAFD7F996 /* InfoPlist.xcstrings */,
 				F80846AA4BBCB36C3CDA53C5 /* Localizable.xcstrings */,
 				37DF13476047C551C8A5B76A /* PrivacyInfo.xcprivacy */,
 				DA48BA22FDC622EB8DE52D0C /* ShareViewController.swift */,
@@ -450,6 +455,7 @@
 				F8E0087D6F4EFF35897B1003 /* HaloPlatform */,
 				6FFFB9200F1E6376548971EE /* HaloMatrixAdapter */,
 				945ED676299D9C9D82A81D79 /* FeatureRoomList */,
+				BC90EC4EF562E7CAA4A5BDA2 /* HaloDesignSystem */,
 			);
 			productName = HaloShareExtension;
 			productReference = 40A03C813EBE2E6108907E04 /* HaloShareExtension.appex */;
@@ -564,6 +570,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0AD3119E9FF90E8BDCE05574 /* InfoPlist.xcstrings in Resources */,
 				881EF42BD2390CBD2DA343BC /* Localizable.xcstrings in Resources */,
 				841C80FBBAC957C8292082FE /* PrivacyInfo.xcprivacy in Resources */,
 			);
@@ -1292,6 +1299,10 @@
 		B84FBDA7CBAD6737BE7C8ACE /* HaloFoundation */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = HaloFoundation;
+		};
+		BC90EC4EF562E7CAA4A5BDA2 /* HaloDesignSystem */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HaloDesignSystem;
 		};
 		C3E6E033024B8F8416C982EB /* FeatureBotActivity */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -15,7 +15,7 @@ struct HaloErrorCopyTests {
         .invalidInput("TOO_MANY_IMAGES"), .invalidInput("PASSWORD"), .invalidInput("RECOVERY_KEY"),
         .invalidInput("RECOVERY_BACKUP_EXISTS"), .invalidInput("POLL_DUPLICATE_ANSWERS"),
         .invalidInput("SHARE_TOO_LARGE"), .invalidInput("SHARE_EMPTY"),
-        .unsupported("MISSING_MSC"), .unsupported("NO_SLIDING_SYNC"),
+        .unsupported("MISSING_MSC"), .unsupported("NO_SLIDING_SYNC"), .unsupported("NO_PASSCODE"),
         .storage(.unavailable), .storage(.corrupted), .storage(.migrationFailed),
         .cancelled, .internal(code: "INTERNAL_500"),
     ]
@@ -106,6 +106,9 @@ struct HaloErrorCopyTests {
         (.addStickers, .invalidInput("TOO_MANY_IMAGES"), "A pack can hold at most 120 stickers."),
         (.shareToHalo, .invalidInput("SHARE_TOO_LARGE"), "That is too large to send. The limit is 50 MB."),
         (.searchMessages, .storage(.unavailable), "Search isn't ready yet. Try again in a moment."),
+        (.appLock, .unsupported("NO_PASSCODE"), "Set a passcode for this device in Settings first. App Lock uses it."),
+        (.appLock, .forbidden, "Couldn't confirm it's you. Try again."),
+        (.appLock, .internal(code: "LA_1"), "That didn't work. Try again."),
     ])
     func specificCopy(activity: HaloErrorCopy.Activity, error: HaloError, expected: String) {
         #expect(HaloErrorCopy.message(for: error, during: activity) == expected)

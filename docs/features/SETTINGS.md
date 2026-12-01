@@ -14,7 +14,7 @@ One place for account, notifications, privacy, appearance, storage, diagnostics 
 | Section | Items |
 |---|---|
 | Account | Profile, sessions (built: list, ADR-0018; sign out one or all others with the password, `POST /delete_devices` with password authentication like ADR-0019, M18-13; an account-page (OIDC) account is pointed to its account page), change password (built, ADR-0019), sign out |
-| Security | Verification status (verify row, built), recovery key setup/change (built), key backup state and identity reset ("Lost your recovery key?", built, M18-3), App Lock (candidate, ROADMAP M20-15) |
+| Security | Verification status (verify row, built), recovery key setup/change (built), key backup state and identity reset ("Lost your recovery key?", built, M18-3), **App Lock** (built, D147, M20-15): a switch (off by default; turning it on or off needs the device's check: Face ID or Touch ID, passcode as fallback) and, while it is on, "Lock after": Immediately, 1 minute (default), 5, 15 minutes, 1 hour |
 | Notifications | Permission status, push health, defaults for DMs/groups (built: all messages / mentions and keywords), name and @room mention toggles (built), keywords: add and remove your own, not case sensitive, whole words, up to 25 (built, ADR-0026, M20-14) |
 | Privacy | Read receipts: public / private (D7); typing notices on/off; media previews (built) |
 | Link previews | Two switches in their own section, **both off by default** (D148, M20-17, built): "Link previews" lets the homeserver fetch the first web link of a message for a card under it; "In encrypted chats" (disabled until the first is on) also covers end-to-end encrypted chats. The footer says the homeserver sees the link and the phone never contacts the site. `PreferencesSnapshot.linkPreviews` / `linkPreviewsInEncryptedChats` (`halo.linkPreviews`, `halo.linkPreviews.encrypted`) |
@@ -23,7 +23,7 @@ One place for account, notifications, privacy, appearance, storage, diagnostics 
 | Bots | Allowlisted bot user IDs for template cards (synced as `one.mbm.halo.bot_allowlist`, an edit changes only what the user changed, D120; see BOT_MESSAGES §3) |
 | Storage | SDK store sizes (`getStoreSizes()` breakdown: Media cache, Messages & room state, Encryption keys, Halo database), clear media cache (clears SDK media store via retention cleanup, Halo media temp files, and in-memory caches without touching keys, drafts or unsent messages, AC-SET-3), and media cache retention limits (D55: 1 GB / 30 days default, configurable size and expiry persisted through `PreferencesStore` and applied to the SDK — **built** 2026-11-28, ROADMAP M20-13). Message search has a section of its own: progress, size, pause, mobile data, delete and rebuild (MESSAGE_SEARCH FR-14) |
 | Diagnostics | Auditor summary (debug/TestFlight), "Reconcile now", "Export diagnostics (.zip)" (`DiagnosticsZipArchive`, built) |
-| Privacy (app switcher) | "Hide content in app switcher" (D61, built) |
+| Privacy (app switcher) | "Hide content in app switcher" (D61, built); with App Lock on the cover is always shown, whatever this says (D147) |
 | Focus | "Follow Focus filters" (D104, built, default **off**): only while on does a Focus's Halo filter (D90) narrow the chat list |
 | Setup | First-run checklist (SCREEN_SPECIFICATIONS S15, built) |
 | Feedback | "Send feedback": share sheet with an optional diagnostics `.zip` the user chooses to attach (built) |
@@ -50,6 +50,7 @@ Notification permission revoked in iOS Settings → status shows "Off" with a li
 ## 11. Acceptance criteria
 - AC-SET-1 The acknowledgements list matches the generated inventory for the build.
 - AC-SET-3 "Clear media cache" frees at least 95 % of the size it showed and never removes keys, drafts or unsent messages.
+- AC-SET-4 App Lock (D147, M20-15): off by default; the switch moves only after the device authenticated the person (on and off); a device without a passcode keeps it off and says why; a dismissed check changes nothing and shows no error. With it on, a cold start is locked, the lock comes after the chosen delay measured from the background (changing the date or restarting can't keep Halo open), the lock screen shows no chat name, and the app-switcher cover is always on. The unread-chats widget then shows counts only and the Share extension asks the device before showing chats. Notifications keep iOS's own preview setting.
 - AC-SET-2 Switching to private receipts makes later receipts `m.read.private` (verified on the server).
 
 ## 12. Test requirements

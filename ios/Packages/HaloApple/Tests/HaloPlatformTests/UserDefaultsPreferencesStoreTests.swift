@@ -26,7 +26,9 @@ struct UserDefaultsPreferencesStoreTests {
             mediaCacheRetention: MediaCacheRetention(maxSize: .mb500, expiry: .days7),
             recentEmoji: ["🚀", "🎉"],
             linkPreviews: true,
-            linkPreviewsInEncryptedChats: true
+            linkPreviewsInEncryptedChats: true,
+            appLockEnabled: true,
+            appLockDelay: .fifteenMinutes
         )
         store.save(updated)
         #expect(store.load() == updated)
@@ -48,6 +50,7 @@ struct UserDefaultsPreferencesStoreTests {
         // no bots, appearance follows the system, Siri/Spotlight off (D88), Focus filters off (D104), media cache 1 GB / 30 days (D55).
         let fresh = store.load()
         #expect(!fresh.privateReceipts && fresh.sendTypingNotices && fresh.privacyBlur)
+        #expect(!fresh.appLockEnabled && fresh.appLockDelay == .oneMinute, "App Lock is off by default, with a one-minute delay (D147)")
         #expect(fresh.botSenders.isEmpty && fresh.appearance == .system)
         #expect(!fresh.chatsInSystemSearch && !fresh.followFocusFilter)
         #expect(fresh.mediaCacheRetention == .defaultPolicy)

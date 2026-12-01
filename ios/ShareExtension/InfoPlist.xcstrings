@@ -1,0 +1,17 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSFaceIDUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halo uses Face ID to open the share sheet when App Lock is on."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

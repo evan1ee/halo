@@ -191,6 +191,16 @@
         }
       }
     },
+    "App Lock" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Lock"
+          }
+        }
+      }
+    },
     "Appearance" : {
       "localizations" : {
         "en" : {
@@ -611,6 +621,16 @@
         }
       }
     },
+    "Face ID, Touch ID or your passcode opens Halo. Widgets then show counts only, and sharing to Halo asks first. Notifications follow your iOS preview setting." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face ID, Touch ID or your passcode opens Halo. Widgets then show counts only, and sharing to Halo asks first. Notifications follow your iOS preview setting."
+          }
+        }
+      }
+    },
     "Flushes pending read receipts and re-evaluates unread state and the app badge." : {
       "localizations" : {
         "en" : {
@@ -817,6 +837,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Link previews"
+          }
+        }
+      }
+    },
+    "Lock after" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lock after"
           }
         }
       }

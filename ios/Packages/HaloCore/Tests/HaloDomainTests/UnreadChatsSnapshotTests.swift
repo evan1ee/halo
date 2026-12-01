@@ -31,4 +31,31 @@ struct UnreadChatsSnapshotTests {
         #expect(UnreadChatsSnapshot(counts: [:], names: names, updatedAt: nil).summary == "Open Halo to see your unread chats.")
         #expect(UnreadChatsSnapshot(counts: [:], names: names, updatedAt: now).summary == "No unread messages.")
     }
+
+    @Test("with App Lock on there are no rows and no names, only the counts (M20-15, D147)")
+    func appLockHidesNames() {
+        let counts = ["!a:x": 4, "!b:x": 1, "!c:x": 2]
+        let locked = UnreadChatsSnapshot(counts: counts, names: names, updatedAt: now, appLockEnabled: true)
+        #expect(locked.rows.isEmpty)
+        #expect(locked.namesHidden && !locked.namesAvailable)
+        #expect(locked.totals.totalUnread == 7 && locked.totals.chatCount == 3)
+        #expect(locked.summary == "7 unread messages in 3 chats.")
+        for name in names.values {
+            #expect(!locked.summary.contains(name))
+            #expect(!locked.rows.contains { $0.name == name })
+        }
+        #expect(!locked.summary.contains("!a:x"))
+    }
+
+    @Test("with App Lock on and nothing unread it says so; before the app ever wrote counts it says to open Halo")
+    func appLockEmptyStates() {
+        #expect(UnreadChatsSnapshot(counts: [:], names: names, updatedAt: now, appLockEnabled: true).summary == "No unread messages.")
+        #expect(UnreadChatsSnapshot(counts: [:], names: names, updatedAt: nil, appLockEnabled: true).summary == "Open Halo to see your unread chats.")
+    }
+
+    @Test("with App Lock off the names show as before")
+    func appLockOff() {
+        let snapshot = UnreadChatsSnapshot(counts: ["!a:x": 4], names: names, updatedAt: now, appLockEnabled: false)
+        #expect(snapshot.rows.map(\.name) == ["Alpha"] && !snapshot.namesHidden)
+    }
 }

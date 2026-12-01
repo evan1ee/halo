@@ -24,6 +24,8 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
     public static let recentEmojiKey = "halo.emoji.recents"
     public static let linkPreviewsKey = "halo.linkPreviews"
     public static let linkPreviewsInEncryptedChatsKey = "halo.linkPreviews.encrypted"
+    public static let appLockEnabledKey = "halo.appLock.enabled"
+    public static let appLockDelayKey = "halo.appLock.delay"
 
     public init(defaults: UserDefaults = .standard) {
         box = Box(defaults: defaults)
@@ -47,7 +49,9 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
             mediaCacheRetention: MediaCacheRetention(maxSize: maxSize, expiry: expiry),
             recentEmoji: d.stringArray(forKey: Self.recentEmojiKey) ?? [],
             linkPreviews: d.bool(forKey: Self.linkPreviewsKey),
-            linkPreviewsInEncryptedChats: d.bool(forKey: Self.linkPreviewsInEncryptedChatsKey)
+            linkPreviewsInEncryptedChats: d.bool(forKey: Self.linkPreviewsInEncryptedChatsKey),
+            appLockEnabled: d.bool(forKey: Self.appLockEnabledKey),
+            appLockDelay: AppLockDelay(rawValue: d.string(forKey: Self.appLockDelayKey) ?? "") ?? .default
         )
     }
 
@@ -68,5 +72,7 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
         d.set(snapshot.recentEmoji, forKey: Self.recentEmojiKey)
         d.set(snapshot.linkPreviews, forKey: Self.linkPreviewsKey)
         d.set(snapshot.linkPreviewsInEncryptedChats, forKey: Self.linkPreviewsInEncryptedChatsKey)
+        d.set(snapshot.appLockEnabled, forKey: Self.appLockEnabledKey)
+        d.set(snapshot.appLockDelay.rawValue, forKey: Self.appLockDelayKey)
     }
 }

@@ -87,6 +87,7 @@ extension AppRoot {
                     StorageSize(name: String(localized: "Message key backup"), text: self.recovery.backupStatus),
                 ]
             },
+            appLock: appLock,
             setUpRecovery: { [weak self] in
                 guard let self else { return .failure(SettingsMessage(String(localized: "Unavailable"))) }
                 switch await self.recovery.setUpRecovery() {

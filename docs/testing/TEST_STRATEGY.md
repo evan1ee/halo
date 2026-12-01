@@ -163,9 +163,11 @@ swipes slowly. The audit skips contrast findings under the top bar's glass and u
 `HALO_UI_TESTS="testA testB" scripts/prepush.sh` runs only those `HaloUITests` (run the UI tests a change touches); unset runs the
 whole target, and the skipped rest is listed under SKIPPED.
 
+**App Lock** (D147, M20-15). The unit tests hold the behaviour: `AppLockPolicyTests` (each delay, the date set back or forward, a restart, a first launch, a cold start inside the delay), `AppLockCoordinatorTests` (turning on and off needs the check, a failed or dismissed check, no passcode, the shared flag, the stamp across processes), `ShareGateModelTests`, `UnreadChatsSnapshotTests` (no names with App Lock on), `AppLockPlatformTests`. The simulator's Face ID and passcode can't be answered from a UI test, so Debug builds read launch arguments (compiled out of Beta and Release): `-halo.debug.authResult success|fail|cancel|nopasscode` (comma-separated answers in order, the last repeats), `-halo.debug.appLockReset YES` (forget the switch, delay and stamp), and UserDefaults' own `-halo.appLock.enabled YES -halo.appLock.delay immediately|oneMinute|fiveMinutes|fifteenMinutes|oneHour`. `testAppLockCoversTheAppUntilUnlocked`, `testAppLockStaysOpenInsideTheDelay` (both also run signed out) and `testAppLockSwitchNeedsTheDeviceCheck` (signed in) use them and reset App Lock afterwards. A real prompt, the app-switcher picture and the extension's prompt are device checks (HANDOFF §5).
+
 **Localisation** (AC-UX-10, M21-6) has two checks. `scripts/check_localisation.py` (in `prepush.sh` and Linux CI; it also requires `SWIFT_EMIT_LOC_STRINGS` in `ios/project.yml`, so an Xcode build leaves the catalogs alone) reads the sources and fails on
 a user-facing literal that isn't looked up, a key missing from its module's String Catalog, an unused key, a missing English value or plural
-form, a title made from a code name, or a permission text that differs from `InfoPlist.xcstrings`.
+form, a title made from a code name, or a permission text (app or Share extension) that differs from its `InfoPlist.xcstrings`.
 `testPseudoLanguageShowsNoHardcodedOrClippedText` launches with `-NSDoubleLocalizedStrings YES` and walks sign-in (signed out) or the chat list
 and Settings (signed in): a catalog string shown once, or text the longer strings clip, fails; the screenshots are attached for review.
 - **Not covered:** other screens in the pseudo-language run (the visual and UI tests show them in English only). The system flag also doubles

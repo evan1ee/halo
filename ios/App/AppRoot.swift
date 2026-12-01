@@ -22,6 +22,8 @@ import UIKit
 final class AppRoot {
     let preferencesPort: any PreferencesPort
     let preferences: PreferencesStore
+    /// App Lock (M20-15, D147): the lock screen, the delay, and the check through Face ID, Touch ID or the passcode.
+    let appLock: AppLockCoordinator
     let auth: AuthViewModel
     let roomList: RoomListViewModel
     /// The "Send to…" sheet for what the share extension staged (M16).
@@ -120,10 +122,24 @@ final class AppRoot {
     private(set) var hasBegun = false
 
     init() {
+        let suite = "group.\(HaloShared.namespace())"
+        let appLockFlag = AppLockSharedFlag(suiteName: suite)
+        #if DEBUG
+        ScriptedAuthenticationPort.resetIfRequested(sharedFlag: appLockFlag)  // before anything reads the preferences
+        #endif
         let preferencesPort = UserDefaultsPreferencesStore()
         self.preferencesPort = preferencesPort
         let preferences = PreferencesStore(port: preferencesPort)
         self.preferences = preferences
+        let authentication: any AuthenticationPort
+        #if DEBUG
+        authentication = ScriptedAuthenticationPort() ?? LocalAuthenticationPort()  // UI tests script the device's check
+        #else
+        authentication = LocalAuthenticationPort()
+        #endif
+        appLock = AppLockCoordinator(
+            preferences: preferences, authentication: authentication, clock: SystemAppLockClock(),
+            state: UserDefaultsAppLockStateStore(), sharedFlag: appLockFlag)
 
         let namespace = Bundle.main.bundleIdentifier ?? "one.mbm.halo"
         let ringLog = RingLogSink(capacity: 500, forwarding: OSLogSink(subsystem: namespace))
@@ -163,7 +179,6 @@ final class AppRoot {
         self.passwordPort = MatrixAccountPasswordPort(session: session)
         botAllowlistPort = MatrixBotAllowlistPort(session: session)
 
-        let suite = "group.\(HaloShared.namespace())"
         attentionCache = AttentionCache(suiteName: suite)
         let legacyStorageName = "notificationRecords.v1"
         UserDefaults(suiteName: suite)?.removeObject(forKey: legacyStorageName)
