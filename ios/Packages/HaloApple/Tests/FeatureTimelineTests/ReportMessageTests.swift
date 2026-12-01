@@ -34,5 +34,9 @@ struct ReportMessageTests {
         #expect(model(wired: true).reportModel(for: mine) == nil)
         #expect(model(wired: true).reportModel(for: unsent) == nil)
         #expect(model(wired: false).reportModel(for: theirs) == nil)
+        #expect(model(wired: true).canReport(theirs))
+        #expect(!model(wired: true).canReport(mine))
+        #expect(!model(wired: true).canReport(unsent))
+        #expect(!model(wired: false).canReport(theirs))
     }
 }

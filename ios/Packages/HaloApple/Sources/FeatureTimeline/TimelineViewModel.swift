@@ -262,8 +262,13 @@ public final class TimelineViewModel {
 
     /// The report model for another person's message, or `nil` for your own, an unsent one, or when reporting isn't wired.
     public func reportModel(for row: TimelineRow) -> ReportModel? {
-        guard let makeReport, !row.isOwn, row.style != .ownMessage, let eventID = row.eventID else { return nil }
+        guard let makeReport, canReport(row), let eventID = row.eventID else { return nil }
         return makeReport(eventID, row.senderID ?? row.source?.sender, row.sender)
+    }
+
+    /// Whether "Report…" is offered for `row`: another person's sent message, with reporting wired. Builds nothing.
+    public func canReport(_ row: TimelineRow) -> Bool {
+        makeReport != nil && !row.isOwn && row.style != .ownMessage && row.eventID != nil
     }
 
     /// Leaves and forgets the current room (e.g. an upgraded room).

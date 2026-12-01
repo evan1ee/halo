@@ -555,7 +555,7 @@ private struct MessageActionsSheet: View {
                                 dismiss()
                                 onRequestDelete()
                             }
-                        } else if model.reportModel(for: row) != nil {
+                        } else if model.canReport(row) {
                             actionRow(String(localized: "Report…", bundle: .module), systemImage: "exclamationmark.bubble", isDestructive: true) {
                                 dismiss()
                                 onRequestReport()
