@@ -44,6 +44,7 @@ struct HaloApp: App {
         WindowGroup {
             RootView(root: root)
         }
+        .commands { HaloCommands() }
         .backgroundTask(.appRefresh(BackgroundRefreshScheduler.identifier())) { [root] in
             BackgroundRefreshScheduler.schedule(interval: root.backgroundRefreshInterval)
             _ = await root.refreshInBackground()
@@ -51,13 +52,70 @@ struct HaloApp: App {
     }
 }
 
+/// What the keyboard shortcuts call in the front window (D145). Set by `RootView` as a focused scene value.
+struct ShortcutActions {
+    var hasOpenRoom: Bool
+    var newChat: @MainActor () -> Void
+    var openSettings: @MainActor () -> Void
+    /// ⌘F: the open chat's search, or the chat list's when no chat is open.
+    var search: @MainActor () -> Void
+    /// ⌘I: Room info of the open chat (the inspector on a regular-width iPad, a page elsewhere).
+    var toggleRoomInfo: @MainActor () -> Void
+    var setFilter: @MainActor (RoomListFilter) -> Void
+}
+
+private struct ShortcutActionsKey: FocusedValueKey { typealias Value = ShortcutActions }
+
+extension FocusedValues {
+    var haloShortcuts: ShortcutActions? {
+        get { self[ShortcutActionsKey.self] }
+        set { self[ShortcutActionsKey.self] = newValue }
+    }
+}
+
+/// Every keyboard shortcut of the app, in one command set (D145): ⌘N new chat, ⌘, Settings, ⌘F search, ⌘I Room info, ⌘1–⌘6
+/// the chat-list filters. Shortcuts on views only fire in the focused column or while a menu is open.
+private struct HaloCommands: Commands {
+    @FocusedValue(\.haloShortcuts) private var actions
+
+    var body: some Commands {
+        CommandGroup(replacing: .newItem) {
+            Button("New chat") { actions?.newChat() }
+                .keyboardShortcut("n", modifiers: .command)
+                .disabled(actions == nil)
+            Button("Search") { actions?.search() }
+                .keyboardShortcut("f", modifiers: .command)
+                .disabled(actions == nil)
+            Button("Room info") { actions?.toggleRoomInfo() }
+                .keyboardShortcut("i", modifiers: .command)
+                .disabled(actions == nil)
+        }
+        CommandGroup(replacing: .appSettings) {
+            Button("Settings") { actions?.openSettings() }
+                .keyboardShortcut(",", modifiers: .command)
+                .disabled(actions == nil)
+        }
+        CommandMenu(String(localized: "Filter")) {
+            ForEach(Array(RootView.filterOptions.enumerated()), id: \.element.title) { index, option in
+                Button(option.title) { actions?.setFilter(option.filter) }
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+                    .disabled(actions == nil)
+            }
+        }
+    }
+}
+
 private struct RootView: View {
     let root: AppRoot
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var router = ChatsRouter(replacesDetail: UIDevice.current.userInterfaceIdiom == .pad)
     @State private var compactColumn: NavigationSplitViewColumn = .sidebar
     @State private var searchPresented = false
     @State private var pendingRoomSearch: RoomID?
+    /// The room whose info is docked as the trailing inspector (iPad, D91); `inspectorModel` is its view model.
+    @State private var inspectorRoom: RoomID?
+    @State private var inspectorModel: RoomDetailsViewModel?
     @State private var searchModel: MessageSearchViewModel
     @State private var newChat: NewChatViewModel?
     @State private var roomPreview: RoomPreviewViewModel?
@@ -142,13 +200,8 @@ private struct RootView: View {
         OwnProfileCache.save(.init(user: user, name: ownName.isEmpty ? nil : ownName, avatar: ownAvatar))
     }
 
-    /// ⌘1…⌘6 pick the room-list filters in menu order (hardware keyboard on iPad, M16 D91).
-    private static func filterShortcut(for filter: RoomListFilter) -> KeyEquivalent {
-        let index = filterOptions.firstIndex { $0.filter == filter } ?? 0
-        return KeyEquivalent(Character("\(index + 1)"))
-    }
 
-    private static let filterOptions: [(filter: RoomListFilter, title: String, symbol: String)] = [
+    fileprivate static let filterOptions: [(filter: RoomListFilter, title: String, symbol: String)] = [
         (.all, String(localized: "All"), "tray.full"),
         (.unread, String(localized: "Unread"), "envelope.badge"),
         (.people, String(localized: "People"), "person.2"),
@@ -163,6 +216,7 @@ private struct RootView: View {
                         model: root.roomList,
                         searchQuery: searchModel.query,
                         showsRoomMatches: searchModel.filter == .all,
+                        selectedRoom: Self.isPad && horizontalSizeClass == .regular ? openRoom : nil,
                         onRoomInfo: { router.openRoomInfo($0) },
                         onMediaGallery: { router.push(.globalMediaGallery) },
                         onSelect: { room in
@@ -183,13 +237,6 @@ private struct RootView: View {
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
                     .searchable(text: $searchModel.query, isPresented: $searchPresented, prompt: Self.isPad ? "Search" : "Search chats & messages")  // the iPad sidebar is too narrow for the long prompt at large text sizes
-                    .background {
-                        // ⌘F starts a search (hardware keyboard).
-                        Button("Search") { searchPresented = true }
-                            .keyboardShortcut("f", modifiers: .command)
-                            .opacity(0)
-                            .accessibilityHidden(true)
-                    }
                     .onSubmit(of: .search) { searchModel.submit() }
                     .task {
                         await searchModel.start()
@@ -213,7 +260,6 @@ private struct RootView: View {
                             .accessibilityLabel("Settings")
                             .accessibilityValue(root.recovery.needsRecovery ? "Verification needed" : "")
                             .accessibilityIdentifier("settings")
-                            .keyboardShortcut(",", modifiers: .command)
                         }
                         .sharedBackgroundVisibility(.hidden)
                         ToolbarItemGroup(placement: .topBarTrailing) {
@@ -249,6 +295,8 @@ private struct RootView: View {
         NavigationSplitView(preferredCompactColumn: $compactColumn) {
             roomListRoot
         } detail: {
+            // The inspector hangs on the stack, not on a pushed room screen: presented from inside a destination it tore the
+            // stack's content down ("Select a chat") while the router's path still held the room.
             NavigationStack(path: $router.path) {
                 ContentUnavailableView("Select a chat", systemImage: "bubble.left.and.bubble.right")
                     .navigationDestination(for: ChatsRoute.self) { route in
@@ -256,10 +304,69 @@ private struct RootView: View {
                     }
             }
         }
+        .inspector(isPresented: Binding(
+            get: { inspectorModel != nil },
+            set: { if !$0 { inspectorRoom = nil } }
+        )) {
+            if let model = inspectorModel, let room = inspectorRoom {
+                roomInfoInspector(model, room: room).inspectorColumnWidth(min: 300, ideal: 340, max: 420)
+            }
+        }
         .onChange(of: router.path, initial: true) { compactColumn = router.path.isEmpty ? .sidebar : .detail }
+        .onChange(of: router.path) { _, new in
+            // The inspector follows the room on screen and closes with it.
+            if inspectorRoom != nil {
+                if case .room(let room, _) = new.last { inspectorRoom = room } else { inspectorRoom = nil }
+            }
+        }
+        .onChange(of: inspectorRoom) { _, room in inspectorModel = room.map { root.makeRoomDetails(room: $0) } }
+    }
+
+    private func roomInfoInspector(_ model: RoomDetailsViewModel, room: RoomID) -> some View {
+        NavigationStack {
+            RoomDetailsView(
+                model: model,
+                profileSheet: { member, dismissProfile in
+                    root.makeUserProfile(member: member, onOpenRoom: { target in
+                        dismissProfile()
+                        openOrPreviewRoom(target)
+                    }).map { AnyView(UserProfileView(model: $0)) }
+                },
+                onOpenSuccessor: { openOrPreviewRoom($0) },
+                onSearchInRoom: { pendingRoomSearch = room },
+                onLeft: { inspectorRoom = nil; router.removeRoom(room) }
+            )
+        }
     }
 
     private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    /// The room on screen (the last room on the path), `nil` on the chat list or a top-level destination.
+    private var openRoom: RoomID? {
+        for route in router.path.reversed() { if case .room(let room, _) = route { return room } }
+        return nil
+    }
+
+    /// The hardware-keyboard actions of this window (D145): the app's command set calls them through a focused scene value, so
+    /// they work wherever the focus is, and ⌘F / ⌘I address the open chat when there is one.
+    private var shortcutActions: ShortcutActions {
+        ShortcutActions(
+            hasOpenRoom: openRoom != nil,
+            newChat: { startNewChat() },
+            openSettings: { router.push(.settings) },
+            search: {
+                if let room = openRoom { pendingRoomSearch = room } else { searchPresented = true }
+            },
+            toggleRoomInfo: {
+                guard let room = openRoom else { return }
+                switch RoomInfoPresentation.style(isPad: Self.isPad, regularWidth: horizontalSizeClass == .regular) {
+                case .inspector: inspectorRoom = inspectorRoom == room ? nil : room
+                case .page: router.openRoomInfo(room)
+                }
+            },
+            setFilter: { root.roomList.filter = $0 }
+        )
+    }
 
     var body: some View {
         Group {
@@ -278,6 +385,7 @@ private struct RootView: View {
                         }
                     }
                 }
+                .focusedSceneValue(\.haloShortcuts, shortcutActions)
                 .accessibilityHidden(root.roomList.holdsLaunchCover)
                 .overlay {
                     if root.roomList.holdsLaunchCover { HaloColor.bgPrimary.ignoresSafeArea() }
@@ -529,6 +637,13 @@ private struct RootView: View {
         }
     }
 
+    private func startNewChat() {
+        newChat = root.makeNewChat { room in
+            newChat = nil
+            router.openRoom(room)
+        }
+    }
+
     /// Opens (creating once) the private Saved Messages room straight from the menu.
     private func openSavedMessages() async {
         let model = root.makeNewChat { room in router.openRoom(room) }
@@ -549,20 +664,13 @@ private struct RootView: View {
                         }
                     }
                     .accessibilityIdentifier("filter-\(option.title)")
-                    .keyboardShortcut(Self.filterShortcut(for: option.filter), modifiers: .command)
                 }
             }
             Section {
-                Button {
-                    newChat = root.makeNewChat { room in
-                        newChat = nil
-                        router.openRoom(room)
-                    }
-                } label: {
+                Button { startNewChat() } label: {
                     Label("New chat", systemImage: "square.and.pencil")
                 }
                 .accessibilityIdentifier("compose-chat")
-                .keyboardShortcut("n", modifiers: .command)
                 Button {
                     Task { await openSavedMessages() }
                 } label: {
@@ -612,12 +720,16 @@ private struct RootView: View {
                 room: room,
                 jumpTo: focus,
                 pendingRoomSearch: $pendingRoomSearch,
+                inspectorRoom: $inspectorRoom,
                 openRoom: { openOrPreviewRoom($0) },
                 openRoomInfo: { router.openRoomInfo(room) },
                 openThread: { router.openThread(room: room, rootEvent: $0) },
                 openThreadMessage: { router.openThread(room: room, rootEvent: $0, focus: $1) },
                 onRoomClosed: { router.removeRoom(room) }
             )
+            // On iPad another chat replaces the room in place, and a screen keeps its `@State` view models while its identity
+            // stands: without this the detail kept showing the first chat.
+            .id(room)
         case .roomInfo(let room):
             RoomDetailsScreen(
                 root: root,
@@ -679,10 +791,10 @@ private struct TimelineScreen: View {
     @State private var stickers: StickerPanelViewModel
     @State private var klipyGIFs: KlipyPanelModel?
     @State private var klipyStickers: KlipyPanelModel?
-    @State private var details: RoomDetailsViewModel?
     @State private var stickerToSave: PendingStickerSave?
     @State private var title = ""
     @Binding private var pendingRoomSearch: RoomID?
+    @Binding private var inspectorRoom: RoomID?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     private let root: AppRoot
@@ -698,6 +810,7 @@ private struct TimelineScreen: View {
         room: RoomID,
         jumpTo: EventID? = nil,
         pendingRoomSearch: Binding<RoomID?> = .constant(nil),
+        inspectorRoom: Binding<RoomID?> = .constant(nil),
         openRoom: @escaping @MainActor (RoomID) -> Void,
         openRoomInfo: @escaping @MainActor () -> Void,
         openThread: @escaping @MainActor (EventID) -> Void,
@@ -712,6 +825,7 @@ private struct TimelineScreen: View {
         self.root = root
         self.room = room
         _pendingRoomSearch = pendingRoomSearch
+        _inspectorRoom = inspectorRoom
         let timeline = root.makeRoomTimeline(room: room, jumpTo: jumpTo)
         _model = State(initialValue: timeline)
         _roomSearch = State(initialValue: root.makeRoomSearch(room: room, timeline: timeline))
@@ -737,38 +851,9 @@ private struct TimelineScreen: View {
 
     private func toggleRoomInfo() {
         if usesInspector {
-            if details != nil {
-                details = nil
-            } else {
-                details = root.makeRoomDetails(room: room)
-            }
+            inspectorRoom = inspectorRoom == room ? nil : room
         } else {
             openRoomInfo()
-        }
-    }
-
-    private func roomDetailsInspectorView(_ model: RoomDetailsViewModel) -> some View {
-        NavigationStack {
-            RoomDetailsView(
-                model: model,
-                profileSheet: { member, dismissProfile in
-                    root.makeUserProfile(member: member, onOpenRoom: { room in
-                        dismissProfile()
-                        details = nil
-                        openRoom(room)
-                    }).map { AnyView(UserProfileView(model: $0)) }
-                },
-                onRenamed: { title = $0 },
-                onOpenSuccessor: { successor in
-                    details = nil
-                    openRoom(successor)
-                },
-                onSearchInRoom: {
-                    details = nil
-                    roomSearch.open()
-                },
-                onLeft: { details = nil; dismiss() }
-            )
         }
     }
 
@@ -814,7 +899,6 @@ private struct TimelineScreen: View {
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .keyboardShortcut("f", modifiers: .command)
                     .accessibilityLabel("Search in chat")
                     .accessibilityIdentifier("room-search-button")
                     Button { toggleRoomInfo() } label: {
@@ -825,7 +909,6 @@ private struct TimelineScreen: View {
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .keyboardShortcut("i", modifiers: .command)
                     .accessibilityLabel("Room info")
                     .accessibilityIdentifier("roomInfo")
                 }
@@ -839,14 +922,10 @@ private struct TimelineScreen: View {
             pendingRoomSearch = nil
             roomSearch.open()
         }
-        .modifier(RoomInfoInspector(
-            enabled: UIDevice.current.userInterfaceIdiom == .pad,
-            isPresented: Binding(
-                get: { usesInspector && details != nil },
-                set: { if !$0 { details = nil; Task { title = await root.roomName(room) ?? title } } }
-            ),
-            content: { if let model = details { roomDetailsInspectorView(model).inspectorColumnWidth(min: 300, ideal: 340, max: 420) } }
-        ))
+        .onChange(of: inspectorRoom) { _, new in
+            // A rename made in the inspector shows in the title when it closes.
+            if new == nil { Task { title = await root.roomName(room) ?? title } }
+        }
         .task { title = await root.roomName(room) ?? String(localized: "Unnamed room") }
         .onAppear { Task { title = await root.roomName(room) ?? title } }
     }
@@ -914,24 +993,6 @@ private struct OwnProfileCache: Codable {
     }
 
     static func clear() { try? FileManager.default.removeItem(at: url) }
-}
-
-/// Room info as an iPad inspector column (D91). On iPhone the modifier isn't applied at all: an `.inspector` in compact
-/// width is itself a sheet presenter, and next to the room's real Room-info sheet it popped the room screen out of the
-/// navigation stack without updating the router's path (founder: "tap room avatar, then auto exit"; the next tap crashed
-/// with `AnyNavigationPath.Error.comparisonTypeMismatch`).
-private struct RoomInfoInspector<Inspector: View>: ViewModifier {
-    let enabled: Bool
-    @Binding var isPresented: Bool
-    @ViewBuilder let content: () -> Inspector
-
-    func body(content base: Content) -> some View {
-        if enabled {
-            base.inspector(isPresented: $isPresented) { content() }
-        } else {
-            base
-        }
-    }
 }
 
 /// Focused thread timeline pushed on the single `NavigationStack` (M10 Threads, D85).

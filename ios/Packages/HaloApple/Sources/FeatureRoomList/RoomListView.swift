@@ -9,6 +9,7 @@ public struct RoomListView<SearchResults: View>: View {
     private let searchQuery: String
     private let showsRoomMatches: Bool
     private let onSelect: (RoomID) -> Void
+    private let selectedRoom: RoomID?
     private let onRoomInfo: ((RoomID) -> Void)?
     private let onMediaGallery: (() -> Void)?
     private let searchResults: SearchResults
@@ -23,6 +24,7 @@ public struct RoomListView<SearchResults: View>: View {
         model: RoomListViewModel,
         searchQuery: String = "",
         showsRoomMatches: Bool = true,
+        selectedRoom: RoomID? = nil,
         onRoomInfo: ((RoomID) -> Void)? = nil,
         onMediaGallery: (() -> Void)? = nil,
         onSelect: @escaping (RoomID) -> Void = { _ in },
@@ -31,6 +33,7 @@ public struct RoomListView<SearchResults: View>: View {
         self.model = model
         self.searchQuery = searchQuery
         self.showsRoomMatches = showsRoomMatches
+        self.selectedRoom = selectedRoom
         self.onRoomInfo = onRoomInfo
         self.onMediaGallery = onMediaGallery
         self.onSelect = onSelect
@@ -290,7 +293,12 @@ public struct RoomListView<SearchResults: View>: View {
         }
         .foregroundStyle(HaloColor.textPrimary)
 
+        // The chat open beside the sidebar (iPad, D145). A `List(selection:)` in a `NavigationSplitView` sidebar made the split view
+        // reset the detail's stack on every tap, so the highlight and the selected trait are drawn here.
+        let isOpen = selectedRoom == row.id
         content
+            .accessibilityAddTraits(isOpen ? .isSelected : [])
+            .listRowBackground(isOpen ? HaloColor.accent.opacity(0.18) : nil)
             .accessibilityAction(named: row.hasUnread ? String(localized: "Mark read", bundle: .module) : String(localized: "Mark unread", bundle: .module)) {
                 Task {
                     if row.hasUnread {
