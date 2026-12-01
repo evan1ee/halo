@@ -8,6 +8,26 @@ final class HaloPerformanceTests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         guard env["HALO_RUN_PERF_TESTS"] == "1" else { throw XCTSkip("Run by scripts/perf.py (HALO_RUN_PERF_TESTS=1).") }
+        Self.logThermalState("start", of: name)
+    }
+
+    override func tearDown() {
+        if env["HALO_RUN_PERF_TESTS"] == "1" { Self.logThermalState("end", of: name) }
+        super.tearDown()
+    }
+
+    /// The device's thermal state, as one line `scripts/perf.py` reads from the test log: a hot phone slows itself down, and a number
+    /// measured hot says more about the phone than about Halo. The runner shares the device, so its state is the app's.
+    private static func logThermalState(_ moment: String, of test: String) {
+        let state = switch ProcessInfo.processInfo.thermalState {
+        case .nominal: "nominal"
+        case .fair: "fair"
+        case .serious: "serious"
+        case .critical: "critical"
+        @unknown default: "unknown"
+        }
+        let short = test.split(separator: " ").last.map { String($0.dropLast()) } ?? test
+        print("halo-perf-thermal \(short) \(moment) \(state)")
     }
 
     /// Signs in on a fresh simulator (`HALO_PERF_SERVER/USER/PASSWORD`) and waits until the account has synced; first in order.

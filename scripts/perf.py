@@ -46,6 +46,39 @@ MEASURES = [
 def run(command, **options): return subprocess.run(command, check=True, text=True, capture_output=True, **options).stdout
 
 
+# The device's thermal state at the start and end of each test (`halo-perf-thermal <test> <start|end> <state>` lines in the test log).
+# A hot phone slows itself down, so a number measured at "serious" or "critical" says more about the phone than about Halo.
+THERMAL_ORDER = ["nominal", "fair", "serious", "critical"]
+THERMAL = {}
+
+
+def read_thermal(lines):
+    """{test: [states in log order]} from the test log's `halo-perf-thermal` lines."""
+    found = {}
+    for line in lines:
+        match = re.search(r"halo-perf-thermal (\w+) (start|end) (\w+)", line)
+        if match:
+            found.setdefault(match.group(1), []).append(match.group(3))
+    return found
+
+
+def hottest(states):
+    known = [s for s in states if s in THERMAL_ORDER]
+    return max(known, key=THERMAL_ORDER.index) if known else None
+
+
+def thermal_report(found):
+    """One line for the report, and whether the run was too hot to be a baseline (serious or critical)."""
+    if not found:
+        return "Thermal state: not recorded.", False
+    worst = hottest([s for states in found.values() for s in states])
+    parts = ", ".join(f"{test} {'→'.join(states)}" for test, states in sorted(found.items()))
+    hot = worst in ("serious", "critical")
+    flag = " **The phone was hot: these numbers say more about it than about Halo.**" if hot else (
+        " (warm: compare with care)" if worst == "fair" else "")
+    return f"Thermal state: {parts}.{flag}", hot
+
+
 def simulator():
     devices = [d for group in json.loads(run(["xcrun", "simctl", "list", "devices", "available", "-j"]))["devices"].values() for d in group]
     found = next((d["udid"] for d in devices if d["name"] == SIMULATOR), None)
@@ -68,6 +101,8 @@ def measure(destination, tests, env, bundle):
             print("  " + line[:220], file=sys.stderr)
     if result.returncode:
         print(f"  xcodebuild exit {result.returncode}", file=sys.stderr)
+    for test, states in read_thermal(result.stdout.splitlines()).items():
+        THERMAL.setdefault(test, []).extend(states)
     values = {}
     for test in json.loads(run(["xcrun", "xcresulttool", "get", "test-results", "metrics", "--path", bundle, "--compact"])):
         name = re.sub(r"\(\)$", "", test["testIdentifier"].split("/")[-1])
@@ -148,6 +183,12 @@ def main():
             else:
                 verdict = "pass"
             print(f"| {name} | {account} | {'record' if budget is None else '≤ ' + show(budget)} | {show(value)} | {show(before)} | {verdict} |")
+    line, hot = thermal_report(THERMAL)
+    print("\n" + line)
+    if options.save_baseline and hot:
+        print("perf: not saving a baseline measured on a hot phone (thermal state serious or critical)", file=sys.stderr)
+        options.save_baseline = False
+        ok = False
     if options.save_baseline:
         for account, found in results.items():
             baselines.setdefault(key, {}).setdefault(account, {}).update({k: round(v, 4) for k, v in found.items()})
