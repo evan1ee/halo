@@ -26,3 +26,6 @@ infra/**/data/
 infra/**/secrets/
 # Diagnostics exports
 *.halo-diagnostics.zip
+
+# App Review server settings (D146)
+review.env
