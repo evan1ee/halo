@@ -1,0 +1,247 @@
+import Foundation
+import HaloDomain
+import HaloFoundation
+import Testing
+
+/// Interactive Messages domain (docs/interactive-message/PROTOCOL.md, ADR-0028): codec, reduction, kind modules.
+@Suite("Interactive messages (M23-3)")
+struct InteractiveMessageTests {
+    // MARK: Fixtures
+
+    static let ann = try! UserID("@ann:example.org")  // swiftlint:disable:this force_try
+    static let bob = try! UserID("@bob:example.org")  // swiftlint:disable:this force_try
+    static let rootID = try! EventID("$root")  // swiftlint:disable:this force_try
+
+    static func json(_ object: [String: Any]) -> Data {
+        try! JSONSerialization.data(withJSONObject: object)  // swiftlint:disable:this force_try
+    }
+
+    static func listRootEvent() -> Data {
+        json(["type": "m.room.message", "content": [
+            "msgtype": "m.text", "body": "☑️ Checklist: Groceries\n• Milk", "m.mentions": [:] as [String: Any],
+            "one.mbm.halo.interactive": ["kind": "organize.list", "v": 1, "data": [
+                "title": "Groceries", "mode": "checklist", "items": [["id": "k3f9q2", "text": "Milk"]],
+            ] as [String: Any]] as [String: Any],
+        ] as [String: Any]])
+    }
+
+    static func updateEvent(op: String, opID: String, data: [String: Any], type: String = InteractiveCodec.updateEventType,
+                            msgtype: String? = nil) -> Data {
+        var content: [String: Any] = [
+            "m.relates_to": ["rel_type": "m.reference", "event_id": "$root"],
+            "one.mbm.halo.interactive": ["kind": "organize.list", "v": 1, "op": op, "op_id": opID, "data": data] as [String: Any],
+        ]
+        if let msgtype { content["msgtype"] = msgtype; content["body"] = "update" }
+        return json(["type": type, "content": content])
+    }
+
+    static func event(_ id: String, _ sender: UserID, _ timestamp: Int64, _ json: Data, redacted: Bool = false) -> InteractiveEvent {
+        InteractiveEvent(eventID: try! EventID(id), sender: sender, timestamp: timestamp,  // swiftlint:disable:this force_try
+                         envelope: InteractiveCodec.decode(event: json)!, isRedacted: redacted)  // swiftlint:disable:this force_unwrapping
+    }
+
+    static var root: InteractiveEvent { event("$root", ann, 1_000, listRootEvent()) }
+
+    static func list(_ events: [InteractiveEvent]) -> ListModule.State? {
+        guard case .list(let state) = InteractiveTimelineState([root] + events)[rootID] else { return nil }
+        return state
+    }
+
+    // MARK: Codec
+
+    @Test("roles: root, custom-type update, notice update (contingency), notify-update")
+    func roles() throws {
+        let root = try #require(InteractiveCodec.decode(event: Self.listRootEvent()))
+        #expect(root.role == .root && root.kind == .list && root.version == 1 && root.relatesTo == nil)
+        let update = try #require(InteractiveCodec.decode(event: Self.updateEvent(op: "item.check", opID: "a", data: ["item": "k3f9q2", "checked": true])))
+        #expect(update.role == .update && update.relatesTo == Self.rootID && update.op == "item.check" && update.opID == "a")
+        let notice = InteractiveCodec.decode(event: Self.updateEvent(op: "item.check", opID: "b", data: [:], type: "m.room.message", msgtype: "m.notice"))
+        #expect(notice?.role == .update)
+        let notify = InteractiveCodec.decode(event: Self.updateEvent(op: "item.assign", opID: "c", data: [:], type: "m.room.message", msgtype: "m.text"))
+        #expect(notify?.role == .notifyUpdate)
+    }
+
+    @Test("non-interactive and malformed events are not interactive")
+    func rejects() {
+        let plain = Self.json(["type": "m.room.message", "content": ["msgtype": "m.text", "body": "hi"]])
+        #expect(InteractiveCodec.decode(event: plain) == nil)
+        func object(_ object: [String: Any]) -> Data {
+            Self.json(["type": "m.room.message", "content": ["msgtype": "m.text", "body": "x", "one.mbm.halo.interactive": object]])
+        }
+        #expect(InteractiveCodec.decode(event: object(["kind": "Organize.List", "v": 1, "data": [:] as [String: Any]])) == nil, "kind syntax")
+        #expect(InteractiveCodec.decode(event: object(["kind": "organize.list", "v": true, "data": [:] as [String: Any]])) == nil, "v is a bool")
+        #expect(InteractiveCodec.decode(event: object(["kind": "organize.list", "v": "1", "data": [:] as [String: Any]])) == nil, "v is a string")
+        #expect(InteractiveCodec.decode(event: object(["kind": "organize.list", "v": 0, "data": [:] as [String: Any]])) == nil, "v below 1")
+        #expect(InteractiveCodec.decode(event: object(["kind": "organize.list", "v": 1, "data": [1, 2]])) == nil, "data not an object")
+        #expect(InteractiveCodec.decode(event: object(["kind": "organize.list", "v": 1, "op": "x", "data": [:] as [String: Any]])) == nil, "root with an op")
+        // An update without its relation or op_id.
+        let noRelation = Self.json(["type": InteractiveCodec.updateEventType, "content": [
+            "one.mbm.halo.interactive": ["kind": "organize.list", "v": 1, "op": "item.check", "op_id": "a", "data": [:] as [String: Any]],
+        ]])
+        #expect(InteractiveCodec.decode(event: noRelation) == nil)
+        #expect(InteractiveCodec.decode(event: Self.updateEvent(op: "item.check", opID: "", data: [:])) == nil)
+        // Too large.
+        let big = object(["kind": "organize.list", "v": 1, "data": ["title": String(repeating: "x", count: InteractiveCodec.maximumContentBytes)]])
+        #expect(InteractiveCodec.decode(event: big) == nil)
+    }
+
+    @Test("random bytes and random JSON never crash the decoder")
+    func fuzz() {
+        var generator = SeededRandomNumberGenerator(seed: 7)
+        for _ in 0..<2_000 {
+            let bytes = Data((0..<Int.random(in: 0..<200, using: &generator)).map { _ in UInt8.random(in: 0...255, using: &generator) })
+            _ = InteractiveCodec.decode(event: bytes)
+        }
+        let values: [Any] = [1, "s", true, NSNull(), [1], ["k": "v"], -5, 1.5]
+        for _ in 0..<2_000 {
+            var object: [String: Any] = [:]
+            for key in ["kind", "v", "op", "op_id", "data"] where Bool.random(using: &generator) {
+                object[key] = values[Int.random(in: 0..<values.count, using: &generator)]
+            }
+            if Bool.random(using: &generator) { object["kind"] = "organize.list" }
+            let event = Self.json(["type": Bool.random(using: &generator) ? "m.room.message" : InteractiveCodec.updateEventType,
+                                   "content": ["msgtype": "m.text", "one.mbm.halo.interactive": object,
+                                               "m.relates_to": ["rel_type": "m.reference", "event_id": "$root"]] as [String: Any]])
+            if let envelope = InteractiveCodec.decode(event: event) {
+                _ = InteractiveTimelineState([InteractiveEvent(eventID: Self.rootID, sender: Self.ann, timestamp: 0, envelope: envelope)])
+            }
+        }
+    }
+
+    @Test("encode then decode gives the same object")
+    func roundTrip() throws {
+        let roll = DiceModule.Roll(sides: 6, values: [3, 5])
+        let outgoing = try DiceModule.outgoing(roll)
+        let event = Self.json(["type": "m.room.message", "content": [
+            "msgtype": "m.text", "body": outgoing.body,
+            InteractiveCodec.contentKey: try JSONSerialization.jsonObject(with: outgoing.payload),
+        ]])
+        let envelope = try #require(InteractiveCodec.decode(event: event))
+        #expect(DiceModule.decode(envelope) == roll)
+        #expect(outgoing.body == "🎲 rolled 3 + 5 = 8 (2 dice)")
+    }
+
+    // MARK: Kinds
+
+    @Test("dice: seeded rolls stay in range; limits enforced; fallback text")
+    func dice() throws {
+        var generator = SeededRandomNumberGenerator(seed: 42)
+        for _ in 0..<200 {
+            let roll = try DiceModule.roll(count: 5, sides: 20, using: &generator)
+            #expect(DiceModule.isValid(roll))
+        }
+        #expect(throws: HaloError.invalidInput("DICE")) { try DiceModule.roll(count: 6, sides: 6, using: &generator) }
+        #expect(throws: HaloError.invalidInput("DICE")) { try DiceModule.roll(count: 1, sides: 3, using: &generator) }
+        #expect(!DiceModule.isValid(.init(sides: 6, values: [7])))
+        #expect(DiceModule.fallback(.init(sides: 6, values: [5])) == "🎲 rolled 5 (1 die)")
+        #expect(DiceModule.fallback(.init(sides: 20, values: [12])) == "🎲 rolled 12 (1 die, d20)")
+    }
+
+    @Test("effect: known names decode, fallback text, text limit")
+    func effect() throws {
+        let outgoing = try EffectModule.outgoing(.fireworks, text: "  Happy new year!  ")
+        #expect(outgoing.body == "🎆 Happy new year!")
+        #expect(try EffectModule.outgoing(.heart, text: nil).body == "❤️ sent love")
+        #expect(throws: HaloError.invalidInput("EFFECT_TEXT")) { try EffectModule.outgoing(.heart, text: String(repeating: "a", count: 201)) }
+    }
+
+    @Test("unknown kind and newer version render as fallback")
+    func fallbackKinds() throws {
+        func root(_ kind: String, _ version: Int) -> InteractiveEvent {
+            Self.event("$r", Self.ann, 0, Self.json(["type": "m.room.message", "content": [
+                "msgtype": "m.text", "body": "x",
+                "one.mbm.halo.interactive": ["kind": kind, "v": version, "data": [:] as [String: Any]] as [String: Any],
+            ] as [String: Any]]))
+        }
+        let id = try EventID("$r")
+        #expect(InteractiveTimelineState([root("play.chess", 1)])[id] == .fallback(.unknownKind))
+        #expect(InteractiveTimelineState([root("play.dice", 2)])[id] == .fallback(.newerVersion))
+        #expect(InteractiveTimelineState([root("play.dice", 1)])[id] == .fallback(.invalid))
+    }
+
+    // MARK: List reduction
+
+    @Test("ticks, last writer wins in server order, duplicates by op_id apply once")
+    func listOrder() throws {
+        let tick = Self.event("$a", Self.bob, 2_000, Self.updateEvent(op: "item.check", opID: "op1", data: ["item": "k3f9q2", "checked": true]))
+        let untick = Self.event("$b", Self.ann, 3_000, Self.updateEvent(op: "item.check", opID: "op2", data: ["item": "k3f9q2", "checked": false]))
+        let replay = Self.event("$c", Self.bob, 4_000, Self.updateEvent(op: "item.check", opID: "op1", data: ["item": "k3f9q2", "checked": true]))
+        let state = try #require(Self.list([replay, untick, tick]))
+        #expect(state.items[0].isChecked == false, "op2 is last; the replayed op1 is a duplicate")
+        #expect(state.lastChange?.sender == Self.ann)
+        let state2 = try #require(Self.list([tick]))
+        #expect(state2.items[0].isChecked && state2.items[0].checkedBy == Self.bob)
+        #expect(InteractiveTimelineState([Self.root, tick]).hiddenEventIDs == [try EventID("$a")])
+    }
+
+    @Test("permissions: only the creator closes, edits others' items or assigns others")
+    func listPermissions() throws {
+        let add = Self.event("$1", Self.bob, 2_000, Self.updateEvent(op: "item.add", opID: "1", data: ["item": ["id": "bobitm", "text": "Eggs"]]))
+        let bobEditsAnns = Self.event("$2", Self.bob, 3_000, Self.updateEvent(op: "item.edit", opID: "2", data: ["item": "k3f9q2", "text": "Oat milk"]))
+        let bobEditsOwn = Self.event("$3", Self.bob, 3_100, Self.updateEvent(op: "item.edit", opID: "3", data: ["item": "bobitm", "text": "Brown eggs"]))
+        let bobCloses = Self.event("$4", Self.bob, 3_200, Self.updateEvent(op: "list.close", opID: "4", data: [:]))
+        let bobAssignsAnn = Self.event("$5", Self.bob, 3_300, Self.updateEvent(op: "item.assign", opID: "5", data: ["item": "k3f9q2", "assignee": "@ann:example.org"]))
+        let bobTakes = Self.event("$6", Self.bob, 3_400, Self.updateEvent(op: "item.assign", opID: "6", data: ["item": "bobitm", "assignee": "@bob:example.org"]))
+        let state = try #require(Self.list([add, bobEditsAnns, bobEditsOwn, bobCloses, bobAssignsAnn, bobTakes]))
+        #expect(state.items.map(\.text) == ["Milk", "Brown eggs"])
+        #expect(!state.isClosed)
+        #expect(state.items[0].assignee == nil && state.items[1].assignee == Self.bob)
+
+        let annCloses = Self.event("$7", Self.ann, 5_000, Self.updateEvent(op: "list.close", opID: "7", data: [:]))
+        let lateTick = Self.event("$8", Self.bob, 6_000, Self.updateEvent(op: "item.check", opID: "8", data: ["item": "k3f9q2", "checked": true]))
+        let closed = try #require(Self.list([add, annCloses, lateTick]))
+        #expect(closed.isClosed && !closed.items[0].isChecked, "a closed list takes no item changes")
+    }
+
+    @Test("removal is a tombstone; a reused item ID is ignored; redacted ops don't apply")
+    func listTombstones() throws {
+        let remove = Self.event("$1", Self.ann, 2_000, Self.updateEvent(op: "item.remove", opID: "1", data: ["item": "k3f9q2"]))
+        let readd = Self.event("$2", Self.bob, 3_000, Self.updateEvent(op: "item.add", opID: "2", data: ["item": ["id": "k3f9q2", "text": "Again"]]))
+        let redacted = Self.event("$3", Self.bob, 4_000, Self.updateEvent(op: "item.add", opID: "3", data: ["item": ["id": "zzzzzz", "text": "Gone"]]), redacted: true)
+        let state = try #require(Self.list([remove, readd, redacted]))
+        #expect(state.items.isEmpty)
+    }
+
+    @Test("any permutation of the same events gives the same state")
+    func permutations() throws {
+        var generator = SeededRandomNumberGenerator(seed: 99)
+        let users = [Self.ann, Self.bob]
+        let ops = ["item.check", "item.add", "item.edit", "item.remove", "item.assign", "list.close", "list.reopen"]
+        var events: [InteractiveEvent] = []
+        for index in 0..<40 {
+            let op = ops[Int.random(in: 0..<ops.count, using: &generator)]
+            let item = ["k3f9q2", "aaaaaa", "bbbbbb"][Int.random(in: 0..<3, using: &generator)]
+            let data: [String: Any] = switch op {
+            case "item.add": ["item": ["id": item, "text": "T\(index)"]]
+            case "item.check": ["item": item, "checked": Bool.random(using: &generator)]
+            case "item.edit": ["item": item, "text": "E\(index)"]
+            case "item.assign": ["item": item, "assignee": users[Int.random(in: 0...1, using: &generator)].rawValue]
+            default: ["item": item]
+            }
+            // Equal timestamps on purpose: the event ID breaks the tie.
+            events.append(Self.event("$e\(index)", users[Int.random(in: 0...1, using: &generator)], Int64(Int.random(in: 0..<10, using: &generator)),
+                                     Self.updateEvent(op: op, opID: "o\(Int.random(in: 0..<30, using: &generator))", data: data)))
+        }
+        let expected = Self.list(events)
+        for _ in 0..<50 {
+            #expect(Self.list(events.shuffled(using: &generator)) == expected)
+        }
+    }
+
+    @Test("outgoing list root, silent op and assignment")
+    func listOutgoing() throws {
+        var generator = SeededRandomNumberGenerator(seed: 1)
+        let id = ListModule.newItemID(using: &generator)
+        #expect(id.count == 6)
+        let root = ListModule.Root(title: "Groceries", mode: .checklist, items: [.init(id: id, text: "Milk")])
+        let outgoing = try ListModule.outgoingRoot(root)
+        #expect(outgoing.role == .root && outgoing.body == "☑️ Checklist: Groceries\n• Milk")
+        struct Check: Encodable { let item: String; let checked: Bool }
+        let tick = try ListModule.outgoingOperation(.check, data: Check(item: id, checked: true), root: Self.rootID, opID: "x")
+        #expect(tick.role == .update && tick.relatesTo == Self.rootID)
+        let item = try #require(Self.list([])?.items.first)
+        let assign = try ListModule.outgoingAssignment(item: item, to: Self.bob, assigneeName: "Bob", root: Self.rootID, opID: "y")
+        #expect(assign.role == .notifyUpdate && assign.mentions == [Self.bob] && assign.body == "📌 assigned “Milk” to Bob")
+        #expect(throws: HaloError.invalidInput("LIST")) { try ListModule.outgoingRoot(.init(title: " ", mode: .todo, items: [])) }
+    }
+}

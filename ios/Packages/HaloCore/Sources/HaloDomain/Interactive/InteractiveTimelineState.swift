@@ -1,0 +1,62 @@
+import Foundation
+import HaloFoundation
+
+/// Every interactive object in a loaded timeline and its current state (docs/interactive-message/ARCHITECTURE.md §6.1).
+/// A pure function of the snapshot, recomputed on each change like `BotTaskTracker`: it never holds state that could go stale.
+public struct InteractiveTimelineState: Sendable, Equatable {
+    public enum Object: Sendable, Equatable {
+        case dice(DiceModule.Roll)
+        case effect(EffectModule.Root)
+        case list(ListModule.State)
+        /// Render the fallback text: a kind this version doesn't know, a newer major version, or invalid data (PROTOCOL §9).
+        case fallback(FallbackReason)
+    }
+
+    public enum FallbackReason: Sendable, Equatable {
+        case unknownKind
+        /// Halo should be updated to show it.
+        case newerVersion
+        case invalid
+    }
+
+    /// Root event ID → object.
+    public private(set) var objects: [EventID: Object] = [:]
+    /// Events that are operations: their timeline items have no row (IMD-5). Notify-updates are messages and keep theirs.
+    public private(set) var hiddenEventIDs: Set<EventID> = []
+
+    public init() {}
+
+    /// `events` are the interactive events of the loaded items, in any order; redacted ones flagged.
+    public init(_ events: [InteractiveEvent]) {
+        var operationsByRoot: [EventID: [InteractiveEvent]] = [:]
+        for event in events where event.envelope.role != .root {
+            if event.envelope.role == .update { hiddenEventIDs.insert(event.eventID) }
+            if let root = event.envelope.relatesTo { operationsByRoot[root, default: []].append(event) }
+        }
+        for root in events where root.envelope.role == .root && !root.isRedacted {
+            objects[root.eventID] = Self.object(for: root, in: operationsByRoot[root.eventID] ?? [])
+        }
+    }
+
+    public subscript(root: EventID) -> Object? { objects[root] }
+
+    static func object(for root: InteractiveEvent, in events: [InteractiveEvent]) -> Object {
+        let envelope = root.envelope
+        let known: [InteractiveKind: Int] = [DiceModule.kind: DiceModule.version, EffectModule.kind: EffectModule.version,
+                                             ListModule.kind: ListModule.version]
+        guard let supported = known[envelope.kind] else { return .fallback(.unknownKind) }
+        guard envelope.version <= supported else { return .fallback(.newerVersion) }
+        switch envelope.kind {
+        case DiceModule.kind:
+            return DiceModule.decode(envelope).map(Object.dice) ?? .fallback(.invalid)
+        case EffectModule.kind:
+            return EffectModule.decode(envelope).map(Object.effect) ?? .fallback(.invalid)
+        case ListModule.kind:
+            guard let list = ListModule.decodeRoot(envelope) else { return .fallback(.invalid) }
+            let operations = InteractiveReducer.operations(for: root, in: events)
+            return .list(ListModule.reduce(list, creator: root.sender, operations: operations))
+        default:
+            return .fallback(.unknownKind)
+        }
+    }
+}

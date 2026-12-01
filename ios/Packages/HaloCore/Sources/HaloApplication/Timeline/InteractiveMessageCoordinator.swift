@@ -1,0 +1,141 @@
+import Foundation
+import HaloDomain
+import HaloFoundation
+
+/// Turns what a person does with an interactive card into messages (ADR-0028, docs/interactive-message/ARCHITECTURE.md §4,
+/// §6.4): builds the envelope with a fresh `op_id`, sends it through the open timeline, and remembers own operations as
+/// pending until their update item is in the timeline, so a tick looks pending (not done) until it is (AGENTS §4.4).
+public actor InteractiveMessageCoordinator {
+    public struct PendingOperation: Sendable, Equatable {
+        public let opID: String
+        public let root: EventID
+        public let op: ListModule.Op
+        public let itemID: String?
+        /// The intended value for checks (`true` = ticked), so the card can show the pending tick.
+        public let checked: Bool?
+        public internal(set) var failure: HaloError?
+        let sequence: Int
+    }
+
+    private let session: any TimelineSession
+    private var random: AnyGenerator
+    private let makeOpID: @Sendable () -> String
+    private var pending: [String: PendingOperation] = [:]
+    private var sequence = 0
+
+    public init(session: any TimelineSession, random: any RandomNumberGenerator & Sendable = SystemRandomNumberGenerator(),
+                makeOpID: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() }) {
+        self.session = session
+        self.random = AnyGenerator(base: random)
+        self.makeOpID = makeOpID
+    }
+
+    // MARK: Roots
+
+    @discardableResult
+    public func rollDice(count: Int, sides: Int) async throws(HaloError) -> DiceModule.Roll {
+        let roll = try DiceModule.roll(count: count, sides: sides, using: &random)
+        try await session.sendInteractive(try DiceModule.outgoing(roll))
+        return roll
+    }
+
+    public func sendEffect(_ effect: EffectModule.Effect, text: String?) async throws(HaloError) {
+        try await session.sendInteractive(try EffectModule.outgoing(effect, text: text))
+    }
+
+    public func createList(title: String, mode: ListModule.Mode, items: [String]) async throws(HaloError) {
+        var used = Set<String>()
+        var rootItems: [ListModule.RootItem] = []
+        for text in items.map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) }) where !text.isEmpty {
+            var id = ListModule.newItemID(using: &random)
+            while !used.insert(id).inserted { id = ListModule.newItemID(using: &random) }
+            rootItems.append(.init(id: id, text: text))
+        }
+        let root = ListModule.Root(title: title.trimmingCharacters(in: .whitespacesAndNewlines), mode: mode, items: rootItems)
+        try await session.sendInteractive(try ListModule.outgoingRoot(root))
+    }
+
+    // MARK: List operations
+
+    private struct ItemData: Encodable { let item: String }
+    private struct CheckData: Encodable { let item: String; let checked: Bool }
+    private struct EditData: Encodable { let item: String; let text: String }
+    private struct AddData: Encodable { let item: ListModule.RootItem }
+    private struct AssignData: Encodable { let item: String; let assignee: String? }
+    private struct EmptyData: Encodable {}
+
+    public func check(item: String, checked: Bool, in root: EventID) async throws(HaloError) {
+        try await send(.check, data: CheckData(item: item, checked: checked), root: root, item: item, checked: checked)
+    }
+
+    public func addItem(_ text: String, to root: EventID) async throws(HaloError) {
+        let item = ListModule.RootItem(id: ListModule.newItemID(using: &random), text: text.trimmingCharacters(in: .whitespacesAndNewlines))
+        try await send(.add, data: AddData(item: item), root: root, item: item.id)
+    }
+
+    public func editItem(_ item: String, text: String, in root: EventID) async throws(HaloError) {
+        try await send(.edit, data: EditData(item: item, text: text.trimmingCharacters(in: .whitespacesAndNewlines)), root: root, item: item)
+    }
+
+    public func removeItem(_ item: String, from root: EventID) async throws(HaloError) {
+        try await send(.remove, data: ItemData(item: item), root: root, item: item)
+    }
+
+    /// Assigning someone else sends a message that notifies them; taking an item or giving it back is silent.
+    public func assign(_ item: ListModule.Item, to assignee: UserID?, assigneeName: String, me: UserID, in root: EventID) async throws(HaloError) {
+        if let assignee, assignee != me {
+            let opID = makeOpID()
+            try await track(opID, root: root, op: .assign, item: item.id, checked: nil) { () async throws(HaloError) in
+                try await session.sendInteractive(try ListModule.outgoingAssignment(item: item, to: assignee, assigneeName: assigneeName, root: root, opID: opID))
+            }
+        } else {
+            try await send(.assign, data: AssignData(item: item.id, assignee: assignee?.rawValue), root: root, item: item.id)
+        }
+    }
+
+    public func setClosed(_ closed: Bool, list root: EventID) async throws(HaloError) {
+        try await send(closed ? .close : .reopen, data: EmptyData(), root: root, item: nil)
+    }
+
+    // MARK: Pending state
+
+    /// Own operations on `root` that aren't in the timeline yet, oldest first; failed ones carry their error.
+    public func pendingOperations(for root: EventID) -> [PendingOperation] {
+        pending.values.filter { $0.root == root }.sorted { $0.sequence < $1.sequence }
+    }
+
+    /// Drops pending operations whose update is now in the timeline (by `op_id`). Call with each snapshot's events.
+    public func reconcile(with events: [InteractiveEvent]) {
+        guard !pending.isEmpty else { return }
+        for event in events { if let opID = event.envelope.opID { pending.removeValue(forKey: opID) } }
+    }
+
+    /// Forgets a failed operation the person discarded.
+    public func discard(opID: String) { pending.removeValue(forKey: opID) }
+
+    private func send<Payload: Encodable>(_ op: ListModule.Op, data: Payload, root: EventID, item: String?, checked: Bool? = nil) async throws(HaloError) {
+        let opID = makeOpID()
+        let message = try ListModule.outgoingOperation(op, data: data, root: root, opID: opID)
+        try await track(opID, root: root, op: op, item: item, checked: checked) { () async throws(HaloError) in
+            try await session.sendInteractive(message)
+        }
+    }
+
+    private func track(_ opID: String, root: EventID, op: ListModule.Op, item: String?, checked: Bool?,
+                       _ body: () async throws(HaloError) -> Void) async throws(HaloError) {
+        sequence += 1
+        pending[opID] = PendingOperation(opID: opID, root: root, op: op, itemID: item, checked: checked, sequence: sequence)
+        do {
+            try await body()
+        } catch {
+            pending[opID]?.failure = error
+            throw error
+        }
+    }
+}
+
+/// A concrete generator over any generator, so it can be passed `inout` to the generic random APIs.
+private struct AnyGenerator: RandomNumberGenerator, Sendable {
+    var base: any RandomNumberGenerator & Sendable
+    mutating func next() -> UInt64 { base.next() }
+}

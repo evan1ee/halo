@@ -54,13 +54,16 @@ public struct TimelineEvent: Sendable, Equatable {
     public let eventType: String?
     /// Why a failed own message wasn't sent, when the SDK says; `nil` otherwise.
     public let sendFailure: SendFailure?
+    /// The Halo interactive object of a remote root, update or notify-update (ADR-0028); `nil` for everything else.
+    public let interactive: InteractiveEnvelope?
 
     public init(
         eventID: EventID?, sender: UserID?, senderName: String?, timestamp: Date, isOwn: Bool, kind: TimelineEventKind,
         sendState: SendState = .sent, reactions: [ReactionSummary] = [], replyTo: ReplyPreview? = nil, formattedBody: String? = nil,
         localID: String? = nil, senderAvatar: MediaRef? = nil, readBy: [UserID] = [], readReceipts: [ReadReceiptEntry] = [],
-        eventType: String? = nil, sendFailure: SendFailure? = nil
+        eventType: String? = nil, sendFailure: SendFailure? = nil, interactive: InteractiveEnvelope? = nil
     ) {
+        self.interactive = interactive
         self.sendFailure = sendFailure
         if !readReceipts.isEmpty {
             self.readReceipts = readReceipts

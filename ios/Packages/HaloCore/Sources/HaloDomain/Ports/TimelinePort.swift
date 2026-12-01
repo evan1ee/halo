@@ -110,6 +110,10 @@ public protocol TimelineSession: Sendable {
     func votePoll(pollEventID: EventID, answers: [String]) async throws(HaloError)
     /// Ends the signed-in user's own poll (`m.poll.end`, MESSAGING FR-10, M20-4).
     func endPoll(pollEventID: EventID, fallbackText: String) async throws(HaloError)
+    /// Sends an interactive message (ADR-0028, docs/interactive-message/PROTOCOL.md §3) through the send queue: a root or a
+    /// notify-update as `m.text` with its fallback body, mentions and the Halo object; an update as the silent
+    /// `one.mbm.halo.interactive.update` event with an `m.reference` to its root. Returns once it is queued.
+    func sendInteractive(_ message: OutgoingInteractive) async throws(HaloError)
 
     /// Sends a failed local echo again (`TimelineEvent.localID`). Throws `.notFound` if the echo is gone (it was sent or deleted meanwhile).
     func retrySend(localID: String) async throws(HaloError)
@@ -157,4 +161,5 @@ extension TimelineSession {
     public func unpin(event: EventID) async throws(HaloError) { throw .unsupported("PIN_NOT_SUPPORTED") }
     public func votePoll(pollEventID: EventID, answers: [String]) async throws(HaloError) { throw .unsupported("POLL_VOTE") }
     public func endPoll(pollEventID: EventID, fallbackText: String) async throws(HaloError) { throw .unsupported("POLL_END") }
+    public func sendInteractive(_ message: OutgoingInteractive) async throws(HaloError) { throw .unsupported("INTERACTIVE") }
 }
