@@ -1931,12 +1931,18 @@ final class HaloUITests: XCTestCase {
         message(second).tap()
         XCTAssertEqual(count.label, "2 selected")
 
-        UIPasteboard.general.string = ""
         app.buttons["selection-copy"].tap()
         XCTAssertTrue(app.otherElements["selection-bar"].waitForNonExistence(timeout: 3), "selection ends after Copy")
-        guard let copied = UIPasteboard.general.string, !copied.isEmpty else { throw XCTSkip("The test runner can't read this device's pasteboard.") }
-        XCTAssertEqual(copied, "\(first)\n\(second)")
-        UIPasteboard.general.items = []
+        // The runner may not read the pasteboard, so the copied text is pasted into the message field, as a person would.
+        XCTAssertTrue(composer.waitForExistence(timeout: 3))
+        composer.tap()
+        composer.press(forDuration: 1.0)
+        let paste = app.menuItems["Paste"]
+        XCTAssertTrue(paste.waitForExistence(timeout: 3))
+        paste.tap()
+        let pasted = (composer.value as? String) ?? ""
+        XCTAssertTrue(pasted.contains("\(first)\n\(second)"), "the field holds both messages in order: \(pasted)")
+        composer.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: pasted.count + 2))
     }
 
     /// M20-14: Settings → Notifications → Keywords adds a keyword (it shows in the list, the field clears) and removes it again.
