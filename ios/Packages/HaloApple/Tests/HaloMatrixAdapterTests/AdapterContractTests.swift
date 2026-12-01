@@ -1316,7 +1316,9 @@ struct AdapterContractTests {
         // Find the image through the timeline, like the UI does.
         let timeline = try await MatrixTimelinePort(session: session).open(room: try RoomID(env["HALO_DEV_TIMELINE_ROOM"] ?? ""))
         let attachment: MediaAttachment? = try await within(seconds: 60) {
-            let pagination = Task { for _ in 0..<20 { if (try? await timeline.paginateBackwards(count: 20)) == true { break } } }
+            // blue.png is the room's first message and other tests keep adding to the room (500+ events by 2026-12-01), so a fixed
+            // number of pages stopped reaching it: page back until the start, bounded by `within`.
+            let pagination = Task { while !Task.isCancelled { if (try? await timeline.paginateBackwards(count: 100)) == true { break } } }
             defer { pagination.cancel() }
             var items: [HaloDomain.TimelineItem] = []
             for await diff in timeline.items() {
