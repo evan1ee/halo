@@ -12,6 +12,9 @@ HALO_BG_REFRESH_TASK = $(HALO_NAMESPACE).refresh
 HALO_BG_SEARCH_TASK = $(HALO_NAMESPACE).search
 // KLIPY GIF/sticker search key (D98): empty here; set it in the git-ignored Local.xcconfig. Without it KLIPY is hidden.
 HALO_KLIPY_API_KEY =
+// Halo's support address (D141, Q-APPSTORE): shown on the report screen and the support page (docs/release/SUPPORT.md).
+// Leave it empty to omit the line from the report screen.
+HALO_SUPPORT_ADDRESS = halo@mbm.one
 
 IPHONEOS_DEPLOYMENT_TARGET = 26.0
 SWIFT_VERSION = 6

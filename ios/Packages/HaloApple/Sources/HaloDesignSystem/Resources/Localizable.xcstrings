@@ -95,12 +95,42 @@
         }
       }
     },
+    "Also block %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also block %@"
+          }
+        }
+      }
+    },
+    "Also leave the room" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also leave the room"
+          }
+        }
+      }
+    },
     "Can't play video" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Can't play video"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
           }
         }
       }
@@ -205,6 +235,16 @@
         }
       }
     },
+    "Details (optional)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details (optional)"
+          }
+        }
+      }
+    },
     "Dismiss" : {
       "localizations" : {
         "en" : {
@@ -225,6 +265,16 @@
         }
       }
     },
+    "Done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
     "Export media" : {
       "localizations" : {
         "en" : {
@@ -241,6 +291,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Favourite"
+          }
+        }
+      }
+    },
+    "Harassment or hate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Harassment or hate"
+          }
+        }
+      }
+    },
+    "If the admin doesn't act, write to %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the admin doesn't act, write to %@."
+          }
+        }
+      }
+    },
+    "Inappropriate content" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inappropriate content"
           }
         }
       }
@@ -355,6 +435,16 @@
         }
       }
     },
+    "Other" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other"
+          }
+        }
+      }
+    },
     "Placeholder description value" : {
       "localizations" : {
         "en" : {
@@ -425,6 +515,36 @@
         }
       }
     },
+    "Report message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report message"
+          }
+        }
+      }
+    },
+    "Report room" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report room"
+          }
+        }
+      }
+    },
+    "Report sent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report sent"
+          }
+        }
+      }
+    },
     "Save as Sticker" : {
       "localizations" : {
         "en" : {
@@ -465,6 +585,26 @@
         }
       }
     },
+    "Send report" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send report"
+          }
+        }
+      }
+    },
+    "Sending report" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sending report"
+          }
+        }
+      }
+    },
     "Share media" : {
       "localizations" : {
         "en" : {
@@ -481,6 +621,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Share video"
+          }
+        }
+      }
+    },
+    "Spam" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spam"
           }
         }
       }
@@ -521,6 +671,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unread (approximate)"
+          }
+        }
+      }
+    },
+    "Why are you reporting this message?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Why are you reporting this message?"
+          }
+        }
+      }
+    },
+    "Why are you reporting this room?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Why are you reporting this room?"
+          }
+        }
+      }
+    },
+    "Your report goes to the admin of %@. Halo doesn't see reports." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your report goes to the admin of %@. Halo doesn't see reports."
           }
         }
       }

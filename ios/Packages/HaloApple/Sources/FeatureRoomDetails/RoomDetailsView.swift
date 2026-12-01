@@ -1,3 +1,4 @@
+import HaloApplication
 import HaloDesignSystem
 import HaloDomain
 import HaloFoundation
@@ -29,6 +30,7 @@ public struct RoomDetailsView: View {
     private let onRenamed: @MainActor (String) -> Void
     private let profileSheet: (@MainActor (RoomMemberInfo, @escaping @MainActor () -> Void) -> AnyView?)?
     @State private var shownMember: RoomMemberInfo?
+    @State private var reporting: ReportModel?
 
     /// `onLeft` runs after the user left the room (the caller pops the room and info pages from the stack).
     /// `onOpenSuccessor` opens or previews the replacement room when this room was upgraded (GA-23, M20-8).
@@ -215,9 +217,15 @@ public struct RoomDetailsView: View {
                 }
             }
             Section {
+                if model.reportContext != nil {
+                    Button(String(localized: "Report room…", bundle: .module), role: .destructive) { reporting = model.makeReport() }
+                        .accessibilityIdentifier("reportRoom")
+                        .accessibilityLabel(String(localized: "Report room", bundle: .module))
+                }
                 Button(String(localized: "Leave room", bundle: .module), role: .destructive) { model.confirmsLeave = true }.accessibilityIdentifier("leaveRoom")
             }
         }
+        .sheet(item: $reporting) { report in RoomReportSheet(model: report) }
         .sheet(item: $shownMember) { member in
             if let view = profileSheet?(member, { shownMember = nil }) { view }
         }

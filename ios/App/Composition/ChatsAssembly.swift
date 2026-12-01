@@ -37,6 +37,11 @@ extension AppRoot {
         )
     }
 
+    /// Where reports go and Halo's support address (`HALO_SUPPORT_ADDRESS`, empty omits it); `nil` before sign-in (M20-7, D141).
+    var reportContext: ReportContext? {
+        ReportContext(account: signedInUser, supportAddress: Bundle.main.object(forInfoDictionaryKey: "HaloSupportAddress") as? String)
+    }
+
     /// The room's display name for the timeline's title; `nil` while the list doesn't know it.
     func roomName(_ room: RoomID) async -> String? {
         await roomCoordinator.rooms.first { $0.id == room }?.name
@@ -44,10 +49,12 @@ extension AppRoot {
 
     /// The room info sheet for `room` (ROOM_MANAGEMENT).
     func makeRoomDetails(room: RoomID) -> RoomDetailsViewModel {
-        RoomDetailsViewModel(
+        let model = RoomDetailsViewModel(
             port: roomPort, room: room, images: ImagePreparer(maximumDimension: 512),
             media: media, encryptor: CryptoKitRoomExportEncryptor()
         )
+        model.reportContext = reportContext
+        return model
     }
 
     /// Preview sheet for joining, knocking on, or managing a room by ID or alias (ROOM_MANAGEMENT FR-11, M20-8).
@@ -81,6 +88,19 @@ extension AppRoot {
         model.botActivity = threadRoot == nil ? botActivity : nil
         model.sendsTypingNotices = { [preferences] in preferences.sendTypingNotices }
         model.preferences = preferences
+        if let context = reportContext {
+            model.makeReport = { [roomPort, profilePort, roomCoordinator, search] event, senderID, senderName in
+                let sender = senderID.flatMap { try? UserID($0) }
+                let followUp = sender.map { user in
+                    ReportModel.FollowUp(name: senderName ?? user.rawValue, activity: .viewProfile) { () async throws(HaloError) in
+                        try await profilePort.ignore(user)
+                        await roomCoordinator.refreshIgnoredUsers()
+                        await search.refreshIgnoredUsers()
+                    }
+                }
+                return ReportModel(subject: .message(event), room: room, rooms: roomPort, context: context, followUp: followUp)
+            }
+        }
         model.forwarder = ForwardCoordinator(timeline: timelinePort, media: MatrixMediaPort(session: matrixSession))
         model.loadForwardTargets = { @Sendable [roomCoordinator] in
             let allRooms = await roomCoordinator.rooms

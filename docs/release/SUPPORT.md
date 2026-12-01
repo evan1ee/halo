@@ -14,4 +14,4 @@
 - **How do I report a bug?** Go to **Settings → Send feedback** to export an optional, redacted diagnostics archive (no message content or raw Matrix IDs) and share it with us.
 
 ## Contact
-Need help? Reach out at `[support@YOUR_DOMAIN]` or `[https://YOUR_DOMAIN/issues]`.
+Need help? Reach out at `halo@mbm.one` or `[https://YOUR_DOMAIN/issues]`.

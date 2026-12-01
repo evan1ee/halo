@@ -923,6 +923,26 @@
         }
       }
     },
+    "Report room" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report room"
+          }
+        }
+      }
+    },
+    "Report room…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report room…"
+          }
+        }
+      }
+    },
     "Request pending" : {
       "localizations" : {
         "en" : {

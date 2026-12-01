@@ -256,6 +256,16 @@ public final class TimelineViewModel {
     public var loadRoomLifecycle: (@Sendable () async -> RoomBannerState?)?
     /// Queries whether this room is encrypted; injected by composition root (M20-9).
     public var loadRoomEncrypted: (@Sendable () async -> Bool?)?
+    /// Builds the report sheet's model for a message: its event, then the sender's ID and shown name (M20-7, D141); injected by the
+    /// composition root. `nil` hides "Report…".
+    public var makeReport: (@MainActor (EventID, _ senderID: String?, _ senderName: String?) -> ReportModel)?
+
+    /// The report model for another person's message, or `nil` for your own, an unsent one, or when reporting isn't wired.
+    public func reportModel(for row: TimelineRow) -> ReportModel? {
+        guard let makeReport, !row.isOwn, row.style != .ownMessage, let eventID = row.eventID else { return nil }
+        return makeReport(eventID, row.senderID ?? row.source?.sender, row.sender)
+    }
+
     /// Leaves and forgets the current room (e.g. an upgraded room).
     public var leaveAndForgetRoom: (@Sendable () async throws(HaloError) -> Void)?
     /// Forgets the current left or banned room.
