@@ -141,6 +141,10 @@ final class AppRoot {
             readStoredSession: {
                 (try? keychain.readSync(.session)).flatMap { try? JSONDecoder().decode(StoredSession.self, from: $0) }
             },
+            // Written inside the SDK's refresh lock, so the notification extension that refreshes next reads this pair (AC-REL-6).
+            persistRefreshedSession: { refreshed in
+                if let encoded = try? JSONEncoder().encode(refreshed) { try? keychain.writeSync(encoded, for: .session) }
+            },
             syncConditions: { conditionsBox.syncConditions },
             mediaRetention: { preferencesPort.load().mediaCacheRetention }
         )
