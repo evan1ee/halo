@@ -1,6 +1,6 @@
 # Halo — Session Handoff
 
-Last updated: 2026-12-01 · Branch: `main` (PRs #1–#125 merged; this push is a direct commit, D75: simulator launch and idle analysis, docs only)
+Last updated: 2026-12-01 · Branch: `main` (PRs #1–#125 merged; this push is a direct commit, D75: founder decisions D141–D144, docs only)
 
 State and next steps only; history is in `git log`, facts in `docs/`. Updated in the last commit of every push (AGENTS.md §18).
 
@@ -64,7 +64,8 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D140), [docs/adr/R
 - **D131:** `.dynamicType`/`.textClipped` forecasts run only in the largest-text audit (founder). **D132:** the glass title capsule and the panel tabs keep bar size at AX sizes with the Large Content Viewer (founder).
 
 ## 4. Modified files (this push)
-- **Simulator analysis (docs only):** `docs/testing/TEST_STRATEGY.md` (§7 NFR-1, -13, -15 rows), `docs/testing/perf-baseline.json` (simulator scale300 idle CPU); `HANDOFF.md`.
+- **Founder decisions (docs only):** `DECISION_LOG.md` (D141–D144), `OPEN_QUESTIONS.md` (Q-REPORT, Q-VERIFY, Q-REVIEW), `features/MESSAGE_SEARCH.md` §5; `HANDOFF.md`.
+- **Simulator analysis (previous push, docs only):** `docs/testing/TEST_STRATEGY.md` (§7 NFR-1, -13, -15 rows), `docs/testing/perf-baseline.json` (simulator scale300 idle CPU); `HANDOFF.md`.
 - **Device re-measure (previous push):** `infra/dev/docker-compose.yml` and `docker-compose.scale.yml` (`restart: unless-stopped` for Postgres and Synapse); docs `MOTION_AUDIT.md`, `DEVELOPMENT_SETUP.md` (Mac address after a restart).
 - **MetricKit (D140, previous push):** new `HaloPlatform/LargeStackThread.swift`, test `LargeStackThreadTests`; `HaloPlatform/MetricKitRecorder.swift`; `scripts/perf.py` (`--tests`); docs `DECISION_LOG.md` (D140), `LOGGING_AND_DIAGNOSTICS.md`; `HANDOFF.md`.
 - Earlier pushes: see `git log`.
@@ -79,7 +80,7 @@ Non-founder limits and environment notes: [docs/development/OUTSTANDING_ISSUES.m
 - **In-chat search on a device (2026-11-29):** the composer-place search was checked on the iPhone Air simulator only; check the keyboard hand-over (search opened over an open panel, closing with the keyboard up) on the iPhone 16.
 - **Offline banner on real phones (2026-11-29):** on the iPhone 16 it was first right (the phone reached no server); after signing in again at 20:10 it synced with the dev server without failed syncs. Time the offline sign-out there with the network off. On the founder's other phone (real server), if the banner still shows, collect diagnostics (Settings → Diagnostics). A debug build on the simulator showed a blank white screen for a few seconds before the list; not measured on a device Release build.
 - **M21-5 (2026-11-30):** both signed-in audits pass on the iPhone 16 (AC-UX-8). Only the AC-UX-9 hand checks remain 👤📱: VoiceOver-only golden path (sign in, open a room, send, react, leave), Voice Control, a full hardware keyboard. The new "Jump to unread" look has not been reviewed by hand. Notes: ROADMAP_NOTES M21-5.
-- **Message search, seen on the iPhone 16 (2026-11-29):** with many matching chats, the filters and message hits start below all of them (the UI test assumed otherwise; fixed). Whether that order is wanted is a design call (MESSAGE_SEARCH §5). The phone, showing "Offline", found no message for "e"; not investigated.
+- **Message search, seen on the iPhone 16 (2026-11-29):** with many matching chats, the filters and message hits start below all of them (the UI test assumed otherwise; fixed). The founder kept that order (D144). The phone, showing "Offline", found no message for "e"; not investigated.
 - **`testSentPhotoStaysVisibleAndShowsDeliveryState` on the iPhone 16 (2026-11-30):** its text step passes since D137; the photo step skips on the phone (the test runner can't write an image to the pasteboard there), so the paste-and-send part is covered on the simulator only.
 - **`HaloUITests.testComposerPanelsSwapWithKeyboard` needs the live KLIPY service (2026-11-29):** failed once in a full `prepush` ("Couldn't load GIFs"), passed alone minutes later; the testing key allows 100 requests an hour.
 - **M21-4:** the baselines hold for iOS 27.0 only (re-record after a runtime upgrade); `TextField` and `ProgressView` are placeholder boxes in the pictures; the manual `macos-build.yml` runs `macos-15` with simulator `iPhone 16`, which likely can't build or match these baselines (not run).
@@ -88,7 +89,7 @@ Non-founder limits and environment notes: [docs/development/OUTSTANDING_ISSUES.m
 - **Task leftovers M18-1 … M20-5** (device/upstream remainders, one block per task) and the **engineering watch-list** (flakes, search limits, scale server, APNs stall, dev-account debris, S29): moved verbatim to [docs/development/OUTSTANDING_ISSUES.md](docs/development/OUTSTANDING_ISSUES.md).
 
 **Waiting for the founder before work can pass a point**
-- 👤 **Q-VERIFY** before M18 ends · **Q-REPORT**, **Q-REVIEW** later.
+- Q-REPORT (D141), Q-VERIFY (D142) and Q-REVIEW (D143) decided 2026-12-01.
 
 
 **Needs the founder (`👤`) or physical device (`📱`)**
@@ -116,7 +117,7 @@ Non-founder limits and environment notes: [docs/development/OUTSTANDING_ISSUES.m
 Queue: [docs/ROADMAP.md](docs/ROADMAP.md) §3.
 0. **M21-5:** only the AC-UX-9 hand checks remain (VoiceOver, Voice Control, hardware keyboard 👤📱); they need the founder. Possible follow-up from the founder's reference: the time inside the bubble, bottom right; Halo keeps it under the bubble (not changed).
 1. **M21** has no open required task that this Mac can finish alone: M21-2 (👤), M21-5 hand checks (👤📱), M21-8 (📱, iPad checks) remain. The founder skipped M21-10 (2026-11-29): don't start it unasked. The founder should pick between the device checks on the connected iPhone 16 (HANDOFF §5) and the P2 audit items of step 3; until then the founder chose (2026-11-30) to continue with the P2 items, so the loop takes them.
-2. Return to **M20-7 Report and block** (removes GA-22) once founder decides `Q-REPORT`, and **M20-19 Unknown message types** (removes GA-31) once upstream `matrix-rust-sdk` delivers custom `msgtype` events in timelines (📤).
+2. **M20-7 Report and block** (removes GA-22) is unblocked: Q-REPORT decided (D141), in progress; and **M20-19 Unknown message types** (removes GA-31) once upstream `matrix-rust-sdk` delivers custom `msgtype` events in timelines (📤).
 3. **Architecture audit closed** (all P1/P2, the scale gate last, D139). Open: the iPhone 16 measures slower than its baseline at every commit, including the baseline's own (phone state, not code; MOTION_AUDIT). Turn the phone's VPN off, check its Accessibility settings (Voice Control, Full Keyboard Access, VoiceOver, Switch Control), Low Power Mode and free storage, then re-run `scripts/perf.py --device … --label small --tests test1ColdStart test2RoomOpen` and compare with `f0ad401`; re-baseline only once the numbers are explained. The cycle hang needs a hot phone (0 when cool). Possible launch follow-ups (D134): the large-account main-thread hang and a Release build with Instruments (📱); then and the open M18/M19/M21 device/founder items: M18-10 (📱), M18-12 (👤), M18-6 (👤), Q-VERIFY; M19-6/8/10 (📱); M21-2 (👤), M21-5 hand checks (👤📱), M21-8 (📱).
 4. Founder: the device and hand checks of §5; long lead times: push gateway (M22-1), legal (M22-4), KLIPY production key, filtering entitlement, artwork.
 
@@ -130,7 +131,7 @@ D130) are done; M21-5's audits pass on the iPhone 16 (AC-UX-8). Left in M21: M21
 F-03 (MatrixSessionPort split), S-5 (one image byte cache, D136), F-07 (platform side effects, D138), the scale gate (#12, D139), F-06 (SessionEventBroadcaster), S-3 (TimelineCoordinator pass-throughs) and the launch first paint (D134) are done. The founder chose (2026-11-30) to
 continue with the P2 architecture items.
 Next task: explain why the iPhone 16 is slower than its baseline at every commit (HANDOFF §6 step 3, MOTION_AUDIT); after a Mac restart the phone signs in again at the new `http://<mac-ip>:8008`. Launch follow-ups (large account, Release, Instruments) are optional.
-M20-7 waits on Q-REPORT.
+M20-7 Report and block is unblocked (D141).
 
 Rules learned in the audit (keep them true):
 - Badge counts and totals only through BadgeCalculator (AGENTS §4.2); no `+=` on counts anywhere else.

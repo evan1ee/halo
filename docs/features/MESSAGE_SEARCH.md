@@ -36,7 +36,7 @@ NFR-14 and NFR-15 hold with the index on: at 1,000 rooms first sync ≤ 60 s, ca
 First results ≤ 200 ms p95 at 300,000 messages (simulator: ≤ 52 ms). NFR-4: no message text, file name, address or query in logs. Protection at rest: [../security/SECURITY.md](../security/SECURITY.md) §4.
 
 ## 5. User flows
-Pull down on the chat list → type → matching chats and conversation-style message hits (52 pt room avatar, room title, Messages-style relative date, `<sender>: <highlighted snippet>` or an inline attachment card with thumbnail and `FORMAT (SIZE)` subtitle) → tap a hit → the room or thread at that message. Scrolling dismisses the keyboard interactively.
+Pull down on the chat list → type → matching chats and conversation-style message hits (52 pt room avatar, room title, Messages-style relative date, `<sender>: <highlighted snippet>` or an inline attachment card with thumbnail and `FORMAT (SIZE)` subtitle) → tap a hit → the room or thread at that message. Scrolling dismisses the keyboard interactively. Every matching chat is listed above the message hits, however many there are (founder, D144).
 First use on a large account: results appear at once for what is indexed, with the coverage notice.
 
 ## 6. State transitions
