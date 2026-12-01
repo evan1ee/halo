@@ -18,6 +18,7 @@ step "TLS bypass check (SECURITY §5)" scripts/check-tls.sh
 step "TLS check unit tests" python3 scripts/test_check_tls.py
 step "log scan unit tests (SECURITY §6)" python3 scripts/test_log_scan.py
 step "advisory check unit tests (SECURITY §9)" python3 scripts/test_advisory_check.py
+step "public-server test script unit tests" python3 scripts/test_public_test.py
 step "sensitive-logging lint rule tests" python3 scripts/test_swiftlint_rules.py
 
 if command -v swift >/dev/null; then
