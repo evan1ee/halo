@@ -8,7 +8,7 @@ Decisions: D44, ADR-0002. All API names below are **[VERIFIED]** at rev `7ff8855
 | Phase | Source | Why |
 |---|---|---|
 | M0 → G-FFI | Swift package `element-hq/matrix-rust-components-swift`, pinned by **exact version + checksum** (currently `26.11.17`) **[VERIFIED F-LIC-4, SOURCES pinned refs]** | No Rust toolchain needed; Apache-2.0; the upstream FFI unmodified |
-| Before the first external TestFlight | Build the same FFI **from source at a pinned rev** with `cargo xtask swift build-framework` **[VERIFIED F-FFI-2]** (reproducible, auditable, our own feature selection) | Supply-chain control; licence inventory matches what we ship ([OPEN Q-SDK-BUILD]: decide the exact timing) |
+| From Interactive Messages IM-0b (**[DECISION D152]**, ADR-0027) | Build the FFI **from source at the pinned rev** with `cargo xtask swift build-framework` **[VERIFIED F-FFI-2]**, same features and profile as the prebuilt package, plus Halo's **bindings-only patch** (custom event types and msgtypes in the Timeline filter; queued raw send). Hosting: Q-SDK-HOST | The prebuilt FFI can't show custom event types or queue raw sends; the SDK crates below the bindings already can (ADR-0027). Until the first patched build is pinned, the prebuilt `26.11.17` stays in use |
 | If G-FFI fails | Halo-owned crate `core/halo-ffi` over `matrix-sdk` + `matrix-sdk-ui` | ADR-0003 |
 
 **Version mapping.** The prebuilt package version is date-based; record the matching upstream SDK commit
@@ -67,6 +67,7 @@ Every FFI call can throw `ClientError` (and specific errors such as `RoomListErr
 
 ## 10. API compatibility policy
 - Bumps at most monthly, on a branch, following [../development/BUILD_AND_RELEASE.md](../development/BUILD_AND_RELEASE.md) §3.
+- With the ADR-0027 patch, each bump re-applies the patch, rebuilds and re-pins ([../development/BUILD_AND_RELEASE.md](../development/BUILD_AND_RELEASE.md) §3); if upstream ships an equivalent, the patch is dropped.
 - Compile errors are allowed **only** inside `HaloMatrixAdapter`. If a bump needs a port change, that is a
   versioned contract change ([PORTS_CONTRACT.md](PORTS_CONTRACT.md) §4).
 - The adapter's contract tests run against the dev Synapse on every bump.

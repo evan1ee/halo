@@ -141,6 +141,8 @@ Halo mapper ready 2026-11-28: `TimelineMapper` maps `MessageType.other(_, body)`
 
 Upstream check 2026-12-01: still blocked. Tracked upstream as matrix-org/matrix-rust-sdk#7211 (no way to show a custom `msgtype` from the FFI); the fix, matrix-org/matrix-rust-sdk#7512 (opt-in to custom msgtypes in the UI timeline and FFI), is an open draft (last updated 2026-11-18). No commit on the timeline crate since 2026-11-15 changes this, so a bump past 26.11.17 (latest 26.12.01) wouldn't help. Re-check when #7512 merges, then bump and run `InteropTests.incoming`.
 
+Path chosen 2026-12-01 (D152, ADR-0027): Halo's bindings patch adds a timeline filter that can admit all unknown msgtypes, so M20-19 can close on the first patched build without waiting for #7512 (set `all_unknown_msgtypes`, then run `InteropTests.incoming`).
+
 ## M21-1
 **State matrix**
 
