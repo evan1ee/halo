@@ -30,11 +30,11 @@
 
 | ID | Question | Options | Recommendation |
 |---|---|---|---|
-| IMQ-1 | Namespace | `one.mbm.halo.interactive` · `com.halo.interactive` | `one.mbm.halo.interactive` (IMD-1) |
+| IMQ-1 | Namespace | `one.mbm.halo.interactive` · `com.halo.interactive` | `one.mbm.halo.interactive` (IMD-1) — **Answered 2026-12-02 (D153):** `one.mbm.halo.interactive` |
 | ~~IMQ-2~~ | ~~Accept that updates mark chats unread~~ | — | **Resolved by D152**: updates use a custom event type |
 | IMQ-3 | Bot-card replacement: approve changing D18/D21/D22 and AGENTS §17 for the founder's bot; legacy cutoff | ADR at IM-7 · keep bots on legacy cards | ADR at IM-7, cutoff one release after the bot ships IMP |
-| IMQ-4 | Composer entry point | 5th attachment tab (changes D100) · a "+" sheet · long-press on send | a 5th tab "More" opening the category sheet; Poll stays where it is |
-| IMQ-5 | Roadmap slot | before 1.0 · after the M22 launch (D122 "smaller 1.0") | IM-0/IM-0b now (they also close GA-31); IM-1+ per founder; the patched SDK must pass V-SDKPATCH-3 before any release ships it |
+| IMQ-4 | Composer entry point | 5th attachment tab (changes D100) · a "+" sheet · long-press on send | a 5th tab "More" opening the category sheet; Poll stays where it is — **Answered 2026-12-02 (D154):** a 5th attachment tab "More" |
+| IMQ-5 | Roadmap slot | before 1.0 · after the M22 launch (D122 "smaller 1.0") | IM-0/IM-0b now (they also close GA-31); IM-1+ per founder; the patched SDK must pass V-SDKPATCH-3 before any release ships it — **Answered 2026-12-02 (D155):** M23-4 onwards before 1.0 |
 | IMQ-6 | Spend in unencrypted rooms | allow with warning · block | allow with a one-time warning |
 | IMQ-7 | Effects | live arrivals only, Reduce Motion respected · also trigger on emoji-only messages | live arrivals only |
 | IMQ-8 | Offer the patch upstream | yes (extend #7512 to event types; new PR for queued raw send) · no | yes: every upstream merge removes part of the carry |

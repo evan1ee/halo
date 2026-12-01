@@ -144,17 +144,17 @@ What the documents claimed and the code doesn't have. Evidence is a search or fi
 ### M23 — Interactive Messages
 **Goal:** people play, express, organise and split costs inside a chat — dice, effects, shared checklists, ledgers and native polls as SwiftUI
 cards in the timeline, end-to-end encrypted, readable as text in every other Matrix client — and these replace bot cards. **Depends on:** M23-2
-for everything after it; slot of M23-3 onwards relative to M22 is open (IMQ-5: before 1.0 or after launch). **Risk:** a patched SDK binary
+for everything after it; built before 1.0, the release candidate waits for the M23 exit (D155). **Risk:** a patched SDK binary
 (ADR-0027, R2–R5 in [RISKS_AND_DECISIONS](interactive-message/RISKS_AND_DECISIONS.md)). **Plan:** [interactive-message/](interactive-message/PRODUCT_OVERVIEW.md)
 (product, SDK audit, architecture, protocol, roadmap IM-0…IM-7, risks). Each task is one branch and one pull request (D75), behind a Debug setting
 until M23-4 ships.
 
 | Task | Class · size | Done when |
 |---|---|---|
-| [ ] **M23-1 Decisions and spikes** (IM-0): founder answers IMQ-1, IMQ-4, IMQ-5; ADR "Interactive Message Protocol" (IMD-1…IMD-7); spikes IMV-1, IMV-2, IMV-8 as contract tests | C · S · 👤 | ADR accepted; spikes pass three runs in a row |
+| [x] **M23-1 Decisions and spikes** (IM-0; *done 2026-12-02: ADR-0028 accepted (D153), IMQ-4 → D154, IMQ-5 → D155; IMV-1, IMV-2, IMV-8 pass three runs*): founder answers IMQ-1, IMQ-4, IMQ-5; ADR "Interactive Message Protocol" (IMD-1…IMD-7); spikes IMV-1, IMV-2, IMV-8 as contract tests | C · S · 👤 | ADR accepted; spikes pass three runs in a row |
 | [ ] **M23-2 Patched SDK build** (IM-0b, D152, ADR-0027; *built 2026-12-02: pinned `26.11.17-halo.2` from the private repo; V-SDKPATCH-1 and -2 passed, -3 first pass on the simulator (NSE memory on a phone open 📱); M20-19 closes with it; patch not yet offered upstream (IMQ-8)*): bindings-only patch (`TimelineFilter.includeCustom`, `Timeline.sendRawQueued`), XCFramework hosted in the private copy of `matrix-rust-components-swift` (Q-SDK-HOST), pinned by checksum; `ios/SDKVERSION.md` and licence inventory updated; patch offered upstream (IMQ-8) | C · M | V-SDKPATCH-1, -2, -3 pass; `InteropTests.incoming` passes without its known issue (closes M20-19, GA-31) |
 | [ ] **M23-3 Foundation** (IM-1; *built 2026-12-02: domain, coordinator, adapter send/read, hidden updates; IMV-1, IMV-2 and IMV-8 passed; rows carry the per-snapshot state; IMV-4 simulator first pass shows no cost (iPhone 16 📱 open)*): envelope, codec, registry, reducer and timeline state in `HaloDomain`; `sendInteractive` on `TimelineSession`; extractor in the adapter; coordinator; hidden update items; fallback for unknown kinds | C · L | Codec, reducer and permutation property tests on Linux; IMV-1, IMV-2 permanent contract tests; IMV-4 within the M19 budgets; plain messages render as before |
-| [ ] **M23-4 Play: dice, fireworks, firecrackers** (IM-2): dice card, `EffectsOverlay`, composer entry point (IMQ-4) | C · M | Two accounts see the same roll; an effect plays once on live arrival, never from history or with Reduce Motion; Element shows the sentence (IMV-3) |
+| [ ] **M23-4 Play: dice, fireworks, firecrackers** (IM-2): dice card, `EffectsOverlay`, composer entry point (5th attachment tab "More", D154) | C · M | Two accounts see the same roll; an effect plays once on live arrival, never from history or with Reduce Motion; Element shows the sentence (IMV-3) |
 | [ ] **M23-5 Express: heart, celebration, animated effects** (IM-3) | C · S | As M23-4 per effect; ≤ 2 hitches during an effect on the iPhone 16 📱 |
 | [ ] **M23-6 Polls from the same entry point** (IM-4): opens the existing poll composer (M20-4) | C · S | Existing poll UI tests pass from the new entry point |
 | [ ] **M23-7 Organize: checklist, todo, task assignment** (IM-5): list card, update events, notify-update for assignment | C · L | Two accounts and a second device converge after offline ticks; a tick changes neither unread nor preview (IMV-5); assignee highlighted (IMV-7); contiguity (IMV-6) |
@@ -220,7 +220,7 @@ wrong. P2: workaround exists. P3: polish. A P0 stops a rollout; fixed forward (B
 | M20 | Messaging completeness | R tasks; interop matrix | — |
 | M21 | Experience, accessibility, language | AC-UX-1–11; AC-MOT-2 | — |
 | M22 | Beta, compliance, launch | Release plan exits | **G-SHIP** |
-| M23 | Interactive Messages (slot: IMQ-5) | M23 exit; V-SDKPATCH-1–3 | — |
+| M23 | Interactive Messages (in 1.0, D155) | M23 exit; V-SDKPATCH-1–3 | before RC |
 
 ## 7. Gates
 | Gate | When | Status | Summary |
@@ -244,7 +244,7 @@ flowchart LR
   ART["M22-6 Artwork and pages 👤"] --> B2
   STORE["M22-8 Store presence 👤"] --> RC
   SDKP["M23-2 Patched SDK"] --> M2019["M20-19"]
-  SDKP --> IMF["M23-3…8 Interactive Messages"] -.->|IMQ-5| RC
+  SDKP --> IMF["M23-3…8 Interactive Messages"] --> RC
   IMF --> BOT["M23-9 Bot-card replacement (P)"]
 ```
 

@@ -1,7 +1,7 @@
 # Feature: Interactive Messages
 
 > Priority: C (D122) · Milestone: M23 · Owner modules: `HaloDomain/Interactive`, `HaloMatrixAdapter` (send, extract),
-> `FeatureTimeline` (cards, hidden updates) · Decisions: D152 / ADR-0027 (patched SDK), ADR-0028 (protocol, Proposed) ·
+> `FeatureTimeline` (cards, hidden updates) · Decisions: D152 / ADR-0027 (patched SDK), ADR-0028 (protocol, D153), D154 (5th attachment tab), D155 (in 1.0) ·
 > Design: [../interactive-message/](../interactive-message/PRODUCT_OVERVIEW.md)
 
 ## 1. Purpose

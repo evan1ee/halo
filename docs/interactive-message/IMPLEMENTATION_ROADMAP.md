@@ -1,7 +1,7 @@
 # Interactive Messages — Implementation Roadmap
 
 > Status: proposal for review (2026-12-01; revised after D152 / [ADR-0027](../adr/0027-patched-sdk-ffi-build.md)). Each milestone is
-> one feature branch and one pull request (D75), behind a Debug setting until IM-2 ships. IMQ-5 decides the slot of IM-1+
+> one feature branch and one pull request (D75), behind a Debug setting until IM-2 ships. IMQ-5 is answered (D155): IM-1+ ship in 1.0
 > relative to M22. In the project [ROADMAP](../ROADMAP.md) these are milestone **M23**: IM-0 = M23-1, IM-0b = M23-2,
 > IM-1…IM-6 = M23-3…M23-8, IM-7 = M23-9.
 
@@ -66,7 +66,7 @@ and bot replacement come last because they need persistence and decision changes
 
 ### IM-2 — Play: dice, fireworks, firecrackers
 - `DiceModule` (injected RNG; `SystemRandomNumberGenerator` in production), `EffectModule`; dice card with roll animation;
-  `EffectsOverlay` + `EffectPlayer`; composer entry point (IMQ-4).
+  `EffectsOverlay` + `EffectPlayer`; composer entry point: the 5th attachment tab "More" (D154).
 - **Acceptance:** two simulators (two accounts) see the same value; an effect plays once on live arrival, never from
   history or with Reduce Motion; Element shows the sentence (IMV-3); VoiceOver reads the result; light/dark/AX5 pictures.
 

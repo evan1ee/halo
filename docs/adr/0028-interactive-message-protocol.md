@@ -1,8 +1,8 @@
 # ADR-0028: Interactive Message Protocol (IMP v1)
 
-- **Status:** Proposed (2026-12-01). Built against the recommended answers; founder to confirm IMQ-1 (namespace), IMQ-4 (entry
-  point) and IMQ-5 (roadmap slot). Accepting it moves IMD-1…IMD-7 into DECISION_LOG.
-- **Decision IDs (proposed):** IMD-1…IMD-7 ([../interactive-message/RISKS_AND_DECISIONS.md](../interactive-message/RISKS_AND_DECISIONS.md))
+- **Status:** Accepted (founder, 2026-12-02): IMQ-1 `one.mbm.halo.interactive`, IMQ-4 a 5th attachment tab (D154), IMQ-5
+  before 1.0 (D155). IMD-1…IMD-7 are D153 in DECISION_LOG.
+- **Decision IDs:** D153 (IMD-1…IMD-7) ([../interactive-message/RISKS_AND_DECISIONS.md](../interactive-message/RISKS_AND_DECISIONS.md))
 - **Depends on:** D152 / [ADR-0027](0027-patched-sdk-ffi-build.md) (custom event types in the Timeline, queued raw send)
 - **Validation:** IMV-1…IMV-8; V-SDKPATCH-1, V-SDKPATCH-2
 
