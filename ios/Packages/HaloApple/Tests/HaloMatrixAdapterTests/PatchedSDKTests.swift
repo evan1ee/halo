@@ -184,6 +184,91 @@ extension InteropTests {
         #expect(InteractiveCodec.decode(type: "m.room.message", content: assignment)?.role == .notifyUpdate)
     }
 
+    @Test("Roots keep their object after a restart: own and peer, clear and encrypted (IMV-1, ADR-0028)", .timeLimit(.minutes(5)))
+    func interactiveRootsAfterRestart() async throws {
+        let user = env["HALO_FAULT_USER"] ?? "", password = env["HALO_FAULT_PASSWORD"] ?? ""
+        let direct = env["HALO_FAULT_DIRECT"] ?? "", server = env["HALO_FAULT_SERVER"] ?? ""
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("halo-imv1-\(UUID().uuidString)")
+        Cleanup.current.add { try? FileManager.default.removeItem(at: directory) }  // best-effort: test cleanup
+        let peer = try await TestPeer(server: direct, user: user + "peer", password: password)
+        Cleanup.current.add { await peer.logout() }
+        let clear = try await peer.makeRoom(), encrypted = try await peer.makeEncryptedRoom()
+        let joined = try await TestPeer(server: direct, user: user, password: password)
+        try await joined.join(clear)
+        try await joined.join(encrypted)
+        await joined.logout()
+        let tag = UUID().uuidString.prefix(8)
+        func texts(_ mirror: TimelineMirror) -> Set<String> {
+            Set(mirror.interactiveEvents().compactMap { $0.interactive.flatMap(EffectModule.decode)?.text })
+        }
+        func signIn(_ name: String, as account: String, into folder: URL) async throws -> (MatrixSessionPort, StoredSession, SyncFollower) {
+            let session = MatrixSessionPort(baseDirectory: folder)
+            let details = try await session.loginDetails(server: server)
+            let stored = try await session.loginPassword(PasswordCredentials(username: account, password: password, deviceDisplayName: name), on: details)
+            let sync = SyncFollower(MatrixSyncPort(session: session))
+            try await sync.start()
+            return (session, stored, sync)
+        }
+        func open(_ room: RoomID, on session: MatrixSessionPort) async throws -> (any TimelineSession, TimelineMirror) {
+            var opened: (any TimelineSession)?
+            for _ in 0..<60 where opened == nil {
+                opened = try? await MatrixTimelinePort(session: session).open(room: room)  // best-effort: retried until the room has synced
+                if opened == nil { try await Task.sleep(for: .milliseconds(500)) }
+            }
+            let timeline = try #require(opened)
+            return (timeline, TimelineMirror(timeline.items()))
+        }
+
+        // The peer's encrypted root comes from an SDK client of its own (plain HTTP can't encrypt); its clear root over HTTP.
+        let (peerSession, _, peerSync) = try await signIn("imv1-peer", as: user + "peer",
+                                                          into: FileManager.default.temporaryDirectory.appendingPathComponent("halo-imv1-peer-\(UUID().uuidString)"))
+        Cleanup.current.add {
+            await peerSync.stop()
+            try? await peerSession.logout()  // best-effort: test cleanup
+        }
+        let peerOutgoing = try EffectModule.outgoing(.heart, text: "peer-clear-\(tag)")
+        try await peer.send(["msgtype": "m.text", "body": peerOutgoing.body, InteractiveCodec.contentKey: try JSONSerialization.jsonObject(with: peerOutgoing.payload)], to: clear)
+
+        let expectedClear: Set = ["own-clear-\(tag)", "peer-clear-\(tag)"], expectedEncrypted: Set = ["own-enc-\(tag)", "peer-enc-\(tag)"]
+        let stored: StoredSession
+        do {
+            let (session, signedIn, sync) = try await signIn("imv1", as: user, into: directory)
+            stored = signedIn
+            let (clearTimeline, clearMirror) = try await open(clear, on: session)
+            let (encryptedTimeline, encryptedMirror) = try await open(encrypted, on: session)
+            let (peerTimeline, _) = try await open(encrypted, on: peerSession)
+            try await clearTimeline.sendInteractive(try EffectModule.outgoing(.celebration, text: "own-clear-\(tag)"))
+            try await encryptedTimeline.sendInteractive(try EffectModule.outgoing(.celebration, text: "own-enc-\(tag)"))
+            try await peerTimeline.sendInteractive(try EffectModule.outgoing(.heart, text: "peer-enc-\(tag)"))
+            _ = try await clearMirror.wait(seconds: 60, "clear roots before the restart") { texts($0).isSuperset(of: expectedClear) ? true : nil }
+            _ = try await encryptedMirror.wait(seconds: 90, "encrypted roots before the restart") { texts($0).isSuperset(of: expectedEncrypted) ? true : nil }
+            await peerTimeline.close()
+            await clearTimeline.close()
+            await encryptedTimeline.close()
+            await sync.stop()
+        }
+
+        // A fresh launch on the same store: the objects are read again from the stored (decrypted) events, not the cache.
+        InteractiveEventExtractor.clearCache()
+        let restarted = MatrixSessionPort(baseDirectory: directory)
+        Cleanup.current.add { try? await restarted.logout() }  // best-effort: test cleanup
+        try await restarted.restore(stored)
+        let sync = SyncFollower(MatrixSyncPort(session: restarted))
+        Cleanup.current.add { await sync.stop() }
+        try await sync.start()
+        let (clearAgain, clearMirror) = try await open(clear, on: restarted)
+        let (encryptedAgain, encryptedMirror) = try await open(encrypted, on: restarted)
+        Cleanup.current.add {
+            await clearAgain.close()
+            await encryptedAgain.close()
+        }
+        _ = try await clearMirror.wait(seconds: 60, "clear roots after the restart") { texts($0).isSuperset(of: expectedClear) ? true : nil }
+        _ = try await encryptedMirror.wait(seconds: 60, "encrypted roots after the restart") { texts($0).isSuperset(of: expectedEncrypted) ? true : nil }
+        for event in clearMirror.interactiveEvents() + encryptedMirror.interactiveEvents() {
+            #expect(event.interactive?.role == .root && event.interactive?.kind == .effect)
+        }
+    }
+
     // MARK: Helpers
 
     static func update(root: String) -> [String: Any] {

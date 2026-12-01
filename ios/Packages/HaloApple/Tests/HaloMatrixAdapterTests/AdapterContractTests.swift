@@ -1897,6 +1897,16 @@ final class TimelineMirror: Sendable {
         }
     }
 
+    /// The remote events whose Halo object the adapter read (ADR-0028), oldest first.
+    func interactiveEvents() -> [HaloDomain.TimelineEvent] {
+        items.withLock { items in
+            items.compactMap { item in
+                if case .event(let event) = item.content, event.eventID != nil, event.interactive != nil { return event }
+                return nil
+            }
+        }
+    }
+
     /// The poll matching `question`, if the timeline holds it with a server event ID.
     func poll(question: String) -> (eventID: EventID, details: PollDetails)? {
         items.withLock { items in

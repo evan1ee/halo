@@ -50,7 +50,7 @@ Interactive Messages (contract tests against `infra/dev` unless noted):
 
 | ID | What must be shown | How | Blocks |
 |---|---|---|---|
-| IMV-1 | `latestJson()` of a remote root holds the `one.mbm.halo.interactive` object, unencrypted and encrypted, own and peer, after restart | Contract test with a client restart | IM-1 |
+| IMV-1 | `latestJson()` of a remote root holds the `one.mbm.halo.interactive` object, unencrypted and encrypted, own and peer, after restart | Contract test with a client restart (**passed 2026-12-02**, three runs: `interactiveRootsAfterRestart`) | IM-1 |
 | IMV-2 | An update event's `m.reference` arrives intact (cleartext wrapper in encrypted rooms; `/relations/$root/m.reference` lists it); a notify-update's injected relation too, with no duplicate row after its echo | Contract test + raw event via the Synapse admin API | IM-1 |
 | IMV-3 | Element Web and Element X show roots and notify-updates as readable text and show nothing for update events | Interop checklist 👤 | IM-2 |
 | IMV-4 | `latestJson()` + check + decode per item and per-snapshot reduction fit room-open p95 and memory with 100 interactive items | `perf.py` scenario, iPhone 16 and simulator | IM-1 exit |

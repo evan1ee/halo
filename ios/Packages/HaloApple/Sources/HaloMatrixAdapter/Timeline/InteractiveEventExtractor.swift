@@ -31,10 +31,14 @@ enum InteractiveEventExtractor {
         let isEdited = if case .msgLike(let msgLike) = event.content, case .message(let message) = msgLike.kind { message.isEdited } else { false }
         let key = isEdited ? id + "#edited" : id
         if let cached = cache.withLock({ $0.entries[key] }) { return cached }
-        let envelope = read(event, isEdited: isEdited)
+        // An own message the server confirmed has its event ID before its raw JSON (that comes with sync): read it again later.
+        guard case .read(let envelope) = read(event, isEdited: isEdited) else { return nil }
         cache.withLock { $0.insert(envelope, for: key) }
         return envelope
     }
+
+    /// Forgets every read object, as a new process would (contract tests that restart a session in the same process).
+    static func clearCache() { cache.withLock { $0 = Cache() } }
 
     static func isCandidate(_ content: TimelineItemContent) -> Bool {
         guard case .msgLike(let msgLike) = content else { return false }
@@ -51,14 +55,20 @@ enum InteractiveEventExtractor {
         }
     }
 
-    private static func read(_ event: EventTimelineItem, isEdited: Bool) -> InteractiveEnvelope? {
+    private enum Reading {
+        case noJSONYet
+        /// The object the event holds, if any.
+        case read(InteractiveEnvelope?)
+    }
+
+    private static func read(_ event: EventTimelineItem, isEdited: Bool) -> Reading {
         let provider = event.lazyProvider
-        if let json = provider.latestJson(), json.contains(InteractiveCodec.contentKey),
-           let envelope = InteractiveCodec.decode(event: Data(json.utf8)) {
-            return envelope
+        guard let json = provider.latestJson() else { return .noJSONYet }
+        if json.contains(InteractiveCodec.contentKey), let envelope = InteractiveCodec.decode(event: Data(json.utf8)) {
+            return .read(envelope)
         }
         // Edited by another client: the card keeps the original payload (PROTOCOL §8). Rare, so the costlier debug read is fine.
-        guard isEdited, let original = provider.debugInfo().originalJson, original.contains(InteractiveCodec.contentKey) else { return nil }
-        return InteractiveCodec.decode(event: Data(original.utf8))
+        guard isEdited, let original = provider.debugInfo().originalJson, original.contains(InteractiveCodec.contentKey) else { return .read(nil) }
+        return .read(InteractiveCodec.decode(event: Data(original.utf8)))
     }
 }

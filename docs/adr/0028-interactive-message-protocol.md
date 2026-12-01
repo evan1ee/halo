@@ -62,5 +62,7 @@ relations work; a pure, ordered fold gives the same state on every device withou
   payload and relation; edits and reactions don't.
 - [VERIFIED 2026-12-01, V-SDKPATCH-2] A queued custom event shows one local echo item, is encrypted in an encrypted room
   with the relation in clear, and is delivered once.
-- [ASSUMPTION IMV-1] Decrypted remote roots expose the namespaced object through `latestJson()` after a restart.
+- [VERIFIED 2026-12-02, IMV-1] Remote roots expose the namespaced object through `latestJson()`, own and peer, clear and
+  encrypted (decrypted), also after a restart (`InteropTests.interactiveRootsAfterRestart`, three runs in a row). An own
+  root confirmed by the server has its event ID before its raw JSON, so the extractor doesn't cache an item without JSON.
 - [ASSUMPTION IMV-5] An update event changes neither unread count in encrypted rooms.

@@ -19,7 +19,8 @@ See [PRODUCT_OVERVIEW](../interactive-message/PRODUCT_OVERVIEW.md) §5.
   (patched `Timeline.sendRawQueued`); it has no row of its own.
 - FR-IM-3 A notify-update (assigning someone else) is an `m.text` message that mentions the person and references the root.
 - FR-IM-4 Timelines open with the `includeCustom` filter listing the update type, so updates are loaded with the history.
-- FR-IM-5 The adapter reads the object from each remote text/notice/update item's raw JSON once per event (cache).
+- FR-IM-5 The adapter reads the object from each remote text/notice/update item's raw JSON once per event (cache); an item
+  without raw JSON yet (an own message just confirmed by the server) is read again when its synced copy arrives.
 - FR-IM-6 State per object is a pure reduction of loaded events (PROTOCOL §6), recomputed per snapshot
   (`InteractiveTimelineState`).
 - FR-IM-7 An unknown kind, a newer major version or invalid data shows the fallback text (newer version: "Update Halo").
@@ -60,7 +61,7 @@ duplicate `op_id` (applied once); ops on a closed list (ignored); focused timeli
 ## 12. Test requirements
 Unit: `InteractiveMessageTests` (HaloDomainTests, Linux). View model: `TimelineViewModelTests.interactiveUpdatesAreHidden`.
 Contract (`infra/test/run.sh interop`): `sendInteractiveContract`, `customEventTypeInTimeline`, `queuedRawSend`,
-`queuedRawSendSurvivesKill`.
+`queuedRawSendSurvivesKill`, `interactiveRootsAfterRestart` (IMV-1).
 
 ## 13. Open questions
 IMQ-1…IMQ-9 in [RISKS_AND_DECISIONS](../interactive-message/RISKS_AND_DECISIONS.md); IMV-1…IMV-8.

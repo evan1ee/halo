@@ -6,7 +6,7 @@ State and next steps only; history is in `git log`, facts in `docs/`. Updated in
 
 ## 1. Current status
 - **Roadmap:** M0–M16 built. M17–M20 non-device/non-founder tasks merged (M17-5 baseline closed). **M21 in progress:** M21-1/3/4/6/7/9 merged; left: M21-2 (👤), M21-5 hand checks (👤📱), M21-8 (📱); M21-10 skipped (founder). Architecture audit P1/P2 + scale gate (#12) closed. Details: [docs/ROADMAP.md](docs/ROADMAP.md), [docs/development/ROADMAP_NOTES.md](docs/development/ROADMAP_NOTES.md).
-- **Active branch (`feat/im-0b-patched-sdk`):** M23 Interactive Messages. **M23-2 built:** the app pins Halo's own SDK build `26.11.17-halo.2` (SDK `b93751e` + bindings patch, D152/ADR-0027) from the private repo `evan1ee/matrix-rust-components-swift` over SSH (framework committed there; private release assets can't be fetched by SwiftPM). V-SDKPATCH-1/2 pass; V-SDKPATCH-3 first pass on the simulator (NSE memory 📱 open). GA-31/M20-19 fixed. **M23-1:** ADR-0028 Proposed (IMQ-1/4/5 open). **M23-3 started:** domain (`HaloDomain/Interactive`), `InteractiveMessageCoordinator`, `TimelineSession.sendInteractive` (+ contract test), adapter extractor, hidden update rows; no cards yet.
+- **Active branch (`feat/im-0b-patched-sdk`):** M23 Interactive Messages. **M23-2 built:** the app pins Halo's own SDK build `26.11.17-halo.2` (SDK `b93751e` + bindings patch, D152/ADR-0027) from the private repo `evan1ee/matrix-rust-components-swift` over SSH (framework committed there; private release assets can't be fetched by SwiftPM). V-SDKPATCH-1/2 pass; V-SDKPATCH-3 first pass on the simulator (NSE memory 📱 open). GA-31/M20-19 fixed. **M23-1:** ADR-0028 Proposed (IMQ-1/4/5 open). **M23-3 started:** domain (`HaloDomain/Interactive`), `InteractiveMessageCoordinator`, `TimelineSession.sendInteractive` (+ contract test), adapter extractor (IMV-1 passed: roots keep their object after a restart, own/peer, clear/encrypted), hidden update rows; no cards yet.
 - **Environment:** Xcode 27.2, Swift 6.4.2; simulator `HALO_SIM="iPhone Air"`; devices: iPhone 16 (`00008140-000222592ED0801C`), iPhone 17e (`00008150-001149800E7B401C`).
 - **CI:** Linux CI (`HaloCore`), `scenarios.yml`, `pushkin.yml`, manual `macos-build.yml` (iOS Simulator + `HaloUITests`).
 
@@ -42,7 +42,7 @@ Non-founder limits and test-harness notes: [docs/development/OUTSTANDING_ISSUES.
 
 ## 6. Next steps
 Queue: [docs/ROADMAP.md](docs/ROADMAP.md) §3.
-1. M23-3: cards and composer entry point need the founder's IMQ-1/IMQ-4/IMQ-5 answers (ADR-0028); IMV-1 contract test (decrypted root JSON after restart); IMV-4 perf with 100 interactive items. NSE memory on the iPhone 16 for V-SDKPATCH-3 📱.
+1. M23-3: cards and composer entry point need the founder's IMQ-1/IMQ-4/IMQ-5 answers (ADR-0028); IMV-2 (`/relations` lists the update; a notify-update's echo makes no duplicate row); IMV-4 perf with 100 interactive items. NSE memory on the iPhone 16 for V-SDKPATCH-3 📱.
 2. Investigate the iPhone 16 perf gap vs `f0ad401` (`scripts/perf.py --device … --label small --tests test1ColdStart test2RoomOpen`).
 3. Founder: run `infra/review/seed.py` & `check.py`, pick device checks from §5, and advance external lead-time items (Sygnal, legal, KLIPY prod, filtering entitlement, brand).
 
