@@ -239,6 +239,12 @@ struct TestPeer: Sendable {
         return (try JSONSerialization.jsonObject(with: answer) as? [String: Any])?["content_uri"] as? String ?? ""
     }
 
+    /// The IDs of the events that relate to `event` with `relType`, as the server's relations API lists them (newest first).
+    func relations(of event: String, _ relType: String, in room: RoomID) async throws -> [String] {
+        let url = base.replacingOccurrences(of: "/client/v3", with: "/client/v1") + "/rooms/\(room.rawValue)/relations/\(event)/\(relType)"
+        return (try await Self.call("GET", url, token, nil)["chunk"] as? [[String: Any]] ?? []).compactMap { $0["event_id"] as? String }
+    }
+
     func logout() async { _ = try? await Self.call("POST", base + "/logout", token, [:]) }
 
     private static func call(_ method: String, _ url: String, _ token: String?, _ body: [String: Any]?) async throws -> [String: Any] {

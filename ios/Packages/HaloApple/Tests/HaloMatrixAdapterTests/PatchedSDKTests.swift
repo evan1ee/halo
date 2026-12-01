@@ -269,6 +269,54 @@ extension InteropTests {
         }
     }
 
+    @Test("Updates and notify-updates keep their reference: /relations lists both, the notify-update is one row (IMV-2)", .timeLimit(.minutes(4)))
+    func interactiveRelations() async throws {
+        let stage = try await TestStage()
+        let encrypted = try await stage.peer.makeEncryptedRoom()
+        let joined = try await TestPeer(server: stage.direct, user: stage.user, password: stage.password)
+        try await joined.join(encrypted)
+        await joined.logout()
+        let me = try UserID(try await stage.session.signedInClient().userId())
+        let peerID = try UserID(try #require(try await stage.peer.events(in: stage.room).first { $0["type"] as? String == "m.room.create" }?["sender"] as? String))
+
+        for (room, isEncrypted) in [(stage.room, false), (encrypted, true)] {
+            var opened: (any TimelineSession)?
+            for _ in 0..<60 where opened == nil {
+                opened = try? await MatrixTimelinePort(session: stage.session).open(room: room)  // best-effort: retried until the room has synced
+                if opened == nil { try await Task.sleep(for: .milliseconds(500)) }
+            }
+            let timeline = try #require(opened)
+            defer { Task { await timeline.close() } }
+            let mirror = TimelineMirror(timeline.items())
+            let title = "Venue \(UUID().uuidString.prefix(6))"
+            let list = ListModule.Root(title: title, mode: .todo, items: [.init(id: "aaaaaa", text: "Book")])
+            try await timeline.sendInteractive(try ListModule.outgoingRoot(list))
+            let root = try await mirror.wait(seconds: 60, "the own root, confirmed") { mirror in
+                mirror.interactiveEvents().first { $0.isOwn && $0.interactive.flatMap(ListModule.decodeRoot)?.title == title }?.eventID
+            }
+
+            struct Check: Encodable { let item: String; let checked: Bool }
+            try await timeline.sendInteractive(try ListModule.outgoingOperation(.check, data: Check(item: "aaaaaa", checked: true), root: root, opID: "c-\(title)"))
+            let item = ListModule.reduce(list, creator: me, operations: []).items[0]
+            let notify = try ListModule.outgoingAssignment(item: item, to: peerID, assigneeName: "Peer", root: root, opID: "a-\(title)")
+            try await timeline.sendInteractive(notify)
+
+            var related: [String] = []
+            try await stage.wait(60, "both in /relations (encrypted: \(isEncrypted))") {
+                related = try await stage.peer.relations(of: root.rawValue, "m.reference", in: room)
+                return related.count >= 2
+            }
+            #expect(related.count == 2, "the update and the notify-update, nothing else")
+            let readBack = try await mirror.wait(seconds: 60, "both read back with their object") { mirror -> [InteractiveRole]? in
+                let roles = mirror.interactiveEvents().filter { $0.interactive?.relatesTo == root }.compactMap { $0.interactive?.role }
+                return roles.count >= 2 ? roles : nil
+            }
+            #expect(Set(readBack) == [.update, .notifyUpdate])
+            try await Task.sleep(for: .seconds(3))  // a duplicate row from the echo would show up now
+            #expect(mirror.rows(showing: notify.body) == 1, "the notify-update's echo and remote copy are one row")
+        }
+    }
+
     // MARK: Helpers
 
     static func update(root: String) -> [String: Any] {

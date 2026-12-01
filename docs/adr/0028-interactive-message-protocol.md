@@ -65,4 +65,6 @@ relations work; a pure, ordered fold gives the same state on every device withou
 - [VERIFIED 2026-12-02, IMV-1] Remote roots expose the namespaced object through `latestJson()`, own and peer, clear and
   encrypted (decrypted), also after a restart (`InteropTests.interactiveRootsAfterRestart`, three runs in a row). An own
   root confirmed by the server has its event ID before its raw JSON, so the extractor doesn't cache an item without JSON.
+- [VERIFIED 2026-12-02, IMV-2] An update's and a notify-update's `m.reference` reach the server intact (relations API),
+  clear and encrypted; a notify-update's local echo and remote copy are one row (`InteropTests.interactiveRelations`).
 - [ASSUMPTION IMV-5] An update event changes neither unread count in encrypted rooms.
