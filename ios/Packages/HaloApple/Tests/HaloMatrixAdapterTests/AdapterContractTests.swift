@@ -491,6 +491,51 @@ struct AdapterContractTests {
         try await rooms.leave(roomID)
     }
 
+    @Test("Low priority: the m.lowpriority tag is set, comes back in the room list, and is removed again (M20-18, D149; creates a room and cleans up after itself)")
+    func lowPriority() async throws {
+        let session = port()
+        let details = try await session.loginDetails(server: env["HALO_DEV_SERVER"] ?? "")
+        _ = try await session.loginPassword(
+            PasswordCredentials(username: env["HALO_DEV_USER"] ?? "", password: env["HALO_DEV_PASSWORD"] ?? "", deviceDisplayName: "contract-lowprio"),
+            on: details)
+        try await MatrixSyncPort(session: session).start()
+        let client = try await session.signedInClient()
+        let roomID = try RoomID(try await client.createRoom(request: CreateRoomParameters(name: "Low priority fixture", isEncrypted: false, visibility: .private, preset: .privateChat)))
+        Cleanup.current.leave(roomID.rawValue, as: client)
+        let rooms = MatrixRoomPort(session: session)
+
+        func summary() async -> RoomSummary? {
+            var iterator = MatrixRoomListPort(session: session).rooms(filter: .all).makeAsyncIterator()
+            var items: [RoomSummary] = []
+            guard let diff = await iterator.next() else { return nil }
+            try? RoomListReducer.apply(diff, to: &items)
+            return items.first { $0.id == roomID }
+        }
+        func expect(lowPriority: Bool, favourite: Bool, _ label: String) async throws {
+            var seen = await summary()
+            for _ in 0..<30 where seen == nil || seen?.isLowPriority != lowPriority || seen?.isFavourite != favourite {
+                try await Task.sleep(for: .seconds(1))
+                seen = await summary()
+            }
+            #expect(seen?.isLowPriority == lowPriority && seen?.isFavourite == favourite, "\(label): low priority \(String(describing: seen?.isLowPriority)), favourite \(String(describing: seen?.isFavourite))")
+        }
+
+        try await expect(lowPriority: false, favourite: false, "new room")
+        try await rooms.setLowPriority(true, in: roomID)
+        try await expect(lowPriority: true, favourite: false, "set")
+        // Setting it again changes nothing.
+        try await rooms.setLowPriority(true, in: roomID)
+        try await expect(lowPriority: true, favourite: false, "set twice")
+        // A room is never a favourite and low priority at once (the SDK's tag rule, as in Element).
+        try await rooms.setFavourite(true, in: roomID)
+        try await expect(lowPriority: false, favourite: true, "favourite replaces it")
+        try await rooms.setLowPriority(true, in: roomID)
+        try await expect(lowPriority: true, favourite: false, "low priority replaces the favourite")
+        try await rooms.setLowPriority(false, in: roomID)
+        try await expect(lowPriority: false, favourite: false, "removed")
+        try await rooms.leave(roomID)
+    }
+
     @Test("Report: a message and a room are reported to the homeserver (M20-7, D141; creates a room and cleans up after itself)")
     func report() async throws {
         let session = port()

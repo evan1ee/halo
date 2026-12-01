@@ -24,6 +24,7 @@ private actor StubMultiRoomGalleryPort: RoomPort {
     func invitePreview(_ room: RoomID) async throws(HaloError) -> RoomInvitePreview { throw HaloError.notFound }
     func declineInvite(_ room: RoomID) async throws(HaloError) {}
     func setFavourite(_ favourite: Bool, in room: RoomID) async throws(HaloError) {}
+    func setLowPriority(_ lowPriority: Bool, in room: RoomID) async throws(HaloError) {}
     func leave(_ room: RoomID) async throws(HaloError) {}
 
     func mediaGallery(in room: RoomID, limit: Int) async throws(HaloError) -> [RoomMediaItem] {

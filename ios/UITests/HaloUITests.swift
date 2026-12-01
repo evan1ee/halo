@@ -1928,6 +1928,80 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(row.waitForNonExistence(timeout: 10), "the keyword is gone after Remove")
     }
 
+    /// Tags the account's room called `name` `m.lowpriority` on the dev homeserver (`on`), or removes the tag; the room must exist.
+    /// Skips when the homeserver settings (`HALO_UI_TEST_*`) aren't given.
+    private static func tagLowPriority(room name: String, on: Bool) async throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let server = env["HALO_UI_TEST_HOMESERVER"],
+              let user = env["HALO_UI_TEST_USER"], let password = env["HALO_UI_TEST_PASSWORD"] else {
+            throw XCTSkip("Set HALO_UI_TEST_HOMESERVER, HALO_UI_TEST_USER, HALO_UI_TEST_PASSWORD: the room is tagged on the dev homeserver.")
+        }
+        let base = server.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        func call(_ method: String, _ path: String, token: String? = nil, body: [String: Any]? = nil) async throws -> [String: Any] {
+            guard let url = URL(string: base + path) else { throw XCTSkip("The homeserver address isn't a URL.") }
+            var request = URLRequest(url: url)
+            request.httpMethod = method
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+            if let body { request.httpBody = try JSONSerialization.data(withJSONObject: body) }
+            let (data, _) = try await URLSession.shared.data(for: request)
+            return (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+        }
+        func encoded(_ id: String) -> String { id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? id }
+        let login = try await call("POST", "/_matrix/client/v3/login", body: [
+            "type": "m.login.password", "identifier": ["type": "m.id.user", "user": user], "password": password,
+            "initial_device_display_name": "Halo UI test fixtures"])
+        guard let token = login["access_token"] as? String, let me = login["user_id"] as? String else { throw XCTSkip("The test account can't sign in.") }
+        defer { Task { _ = try? await call("POST", "/_matrix/client/v3/logout", token: token, body: [:]) } }
+        for room in (try await call("GET", "/_matrix/client/v3/joined_rooms", token: token))["joined_rooms"] as? [String] ?? [] {
+            let state = try await call("GET", "/_matrix/client/v3/rooms/\(encoded(room))/state/m.room.name", token: token)
+            guard state["name"] as? String == name else { continue }
+            let path = "/_matrix/client/v3/user/\(encoded(me))/rooms/\(encoded(room))/tags/m.lowpriority"
+            _ = try await call(on ? "PUT" : "DELETE", path, token: token, body: on ? ["order": 0.5] : nil)
+            return
+        }
+        throw XCTSkip("The account doesn't have the room \(name).")
+    }
+
+    /// M20-18: a chat tagged low priority is listed in the collapsible "Low priority" section (collapsed at launch, opens and
+    /// closes on a tap) and not in the main list; "Mark all read" is in the ⋯ menu and, when it has anything to do, leaves no row
+    /// with an unread indicator.
+    @MainActor
+    func testLowPrioritySectionCollapsesAndMarkAllReadClearsUnread() async throws {
+        let name = "Low priority fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 2)
+        try await Self.tagLowPriority(room: name, on: true)
+        let app = XCUIApplication()
+        app.terminate()
+        app.launch()
+        dismissFirstRunSheets(app)
+        guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
+        if app.buttons["focus-show-all"].exists { app.buttons["focus-show-all"].tap() }
+        let header = app.buttons["low-priority-section"]
+        XCTAssertTrue(header.waitForExistence(timeout: 60), "the Low priority section shows once the tag has synced")
+        let row = app.collectionViews.firstMatch.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ",")).firstMatch
+        XCTAssertFalse(row.exists, "the section starts collapsed: its chats aren't listed")
+        header.tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "tapping the header lists the chat")
+        header.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5), "tapping it again collapses the section")
+
+        // Mark all read: the menu item, then no row keeps an unread indicator.
+        app.buttons["more-menu"].tap()
+        let markAll = app.buttons["mark-all-read"]
+        XCTAssertTrue(markAll.waitForExistence(timeout: 5), "the ⋯ menu offers Mark all read")
+        if markAll.isEnabled {
+            markAll.tap()
+            let unread = app.collectionViews.firstMatch.buttons.matching(NSPredicate(format: "label CONTAINS 'unread messages' OR label CONTAINS 'mentions'"))
+            let done = NSPredicate(format: "count == 0")
+            wait(for: [XCTNSPredicateExpectation(predicate: done, object: unread)], timeout: 60)
+            XCTAssertEqual(unread.count, 0, "Mark all read leaves no unread indicator")
+        } else {
+            app.buttons["more-menu"].tap()  // nothing was unread: the item is disabled, which is the honest state
+        }
+        try await Self.tagLowPriority(room: name, on: false)
+    }
+
     /// Physical-device D95 check: open S10 (or the first non-gallery room) 10 times; each open must land at the newest
     /// message (no `jump-to-bottom` button, no lingering loading spinner). Opt-in via `HALO_RUN_DEVICE_CHECKS=1`.
     @MainActor

@@ -123,6 +123,16 @@
         }
       }
     },
+    "Collapsed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapsed"
+          }
+        }
+      }
+    },
     "Couldn't load rooms" : {
       "localizations" : {
         "en" : {
@@ -179,6 +189,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enter a full room address, like #room:server or !id:server."
+          }
+        }
+      }
+    },
+    "Expanded" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expanded"
           }
         }
       }
@@ -289,6 +309,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Later"
+          }
+        }
+      }
+    },
+    "Low priority" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low priority"
           }
         }
       }
@@ -523,6 +553,16 @@
         }
       }
     },
+    "Remove from low priority" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from low priority"
+          }
+        }
+      }
+    },
     "Room info" : {
       "localizations" : {
         "en" : {
@@ -629,6 +669,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show more rooms"
+          }
+        }
+      }
+    },
+    "Some chats couldn't be marked as read. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some chats couldn't be marked as read. Try again."
           }
         }
       }

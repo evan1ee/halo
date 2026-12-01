@@ -21,6 +21,8 @@ public final class RoomListViewModel {
         /// An invitation not yet answered: the row offers Accept and Decline instead of opening the room.
         public let isInvite: Bool
         public let isFavourite: Bool
+        /// Tagged `m.lowpriority` (M20-18, D149): the row sits in the collapsible "Low priority" section.
+        public let isLowPriority: Bool
         public let isMuted: Bool
         /// The time of the newest event; `nil` for a room without one.
         public let lastActivity: Date?
@@ -34,8 +36,9 @@ public final class RoomListViewModel {
         public init(
             id: RoomID, name: String, display: DisplayCount = .none, hasUnread: Bool = false, isInvite: Bool = false,
             isFavourite: Bool = false, isMuted: Bool = false, lastActivity: Date? = nil, preview: String? = nil,
-            avatar: MediaRef? = nil, inviter: String? = nil
+            avatar: MediaRef? = nil, inviter: String? = nil, isLowPriority: Bool = false
         ) {
+            self.isLowPriority = isLowPriority
             self.inviter = inviter
             self.avatar = avatar
             self.preview = preview
@@ -82,8 +85,19 @@ public final class RoomListViewModel {
     /// Joined room IDs currently known to the room list (used by state restoration to prune left rooms, NAVIGATION §4).
     public var joinedRoomIDs: Set<RoomID> {
         guard case .loaded(_, let rows) = content else { return [] }
-        return Set(rows.filter { !$0.isInvite }.map(\.id))
+        return Set((rows + lowPriorityRows).filter { !$0.isInvite }.map(\.id))
     }
+
+    /// The matching chats tagged low priority, in list order: shown in their own section below the others, collapsed unless
+    /// `isLowPriorityExpanded` (M20-18, D149). Not paged: the section is collapsed by default and a person tags few chats.
+    public private(set) var lowPriorityRows: [Row] = []
+    /// Whether the "Low priority" section shows its chats. Starts collapsed on every launch.
+    public var isLowPriorityExpanded = false
+    /// Whether any chat shows something unread (a count, a dot, a bold title) before the filter, so "Mark all read" is offered only
+    /// when it has something to do.
+    public private(set) var hasUnreadChats = false
+    /// "Mark all read" is running: the menu item waits instead of starting a second run.
+    public private(set) var isMarkingAllRead = false
     /// Non-nil once trouble outlasted the grace period (ROOM_LIST FR-7, `ConnectionStateMachine`); `nil` while launching, connecting or healthy.
     public private(set) var syncNotice: SyncNotice?
 
@@ -239,6 +253,23 @@ public final class RoomListViewModel {
         guard let receipts else { return }
         let latest = await rooms.rooms.first { $0.id == room }?.latestEvent?.timestamp
         await perform("read:\(room.rawValue)") { () async throws(HaloError) in try await receipts.markRoomRead(room, latestEventTime: latest) }
+    }
+
+    /// "Mark all read" (chat-list menu, M20-18, D149): every chat that shows anything unread, low-priority ones included, through
+    /// `ReadStateCoordinator.markAllRead()`, which reads them a few at a time. The list keeps scrolling meanwhile; chats that
+    /// can't be marked are said once, the others are read anyway.
+    public func markAllRead() async {
+        guard !isMarkingAllRead else { return }
+        isMarkingAllRead = true
+        defer { isMarkingAllRead = false }
+        let result = await readState.markAllRead()
+        actionError = result.failed > 0 ? String(localized: "Some chats couldn't be marked as read. Try again.", bundle: .module) : nil
+    }
+
+    /// Swipe or menu: add or remove a chat from the low-priority section (`m.lowpriority`, M20-18).
+    public func toggleLowPriority(_ row: Row) async {
+        guard let actions else { return }
+        await perform("lowpriority:\(row.id.rawValue)") { () async throws(HaloError) in try await actions.setLowPriority(!row.isLowPriority, in: row.id) }
     }
 
     /// "Mark as unread" (swipe, ROOM_LIST FR-6).
@@ -423,6 +454,9 @@ public final class RoomListViewModel {
         case .idle:
             // The session is gone or changed (sign-out, account switch): nothing of the old account may stay on screen.
             allMatchingRows = []
+            lowPriorityRows = []
+            hasUnreadChats = false
+            isLowPriorityExpanded = false
             roomNamesByID = [:]
             roomAvatarsByID = [:]
             media?.clearCache()  // the avatars' bytes too: they are read without waiting
@@ -456,14 +490,20 @@ public final class RoomListViewModel {
                     display: state?.display ?? .none, hasUnread: state?.hasUnread ?? false,
                     isInvite: room.membership == .invited,
                     isFavourite: room.isFavourite, isMuted: room.read.mode == .mute, lastActivity: room.latestEvent?.timestamp,
-                    preview: room.preview?.line(isDirect: room.isDirect, botSenders: bots), avatar: room.avatar, inviter: room.inviter)
+                    preview: room.preview?.line(isDirect: room.isDirect, botSenders: bots), avatar: room.avatar, inviter: room.inviter,
+                    isLowPriority: room.isLowPriority && room.membership == .joined)
             }
+            let anyUnread = rows.contains { !$0.isInvite && ($0.hasUnread || $0.display != .none) }
+            if anyUnread != hasUnreadChats { hasUnreadChats = anyUnread }
             roomNamesByID = names
             roomAvatarsByID = avatars
             let matching = zip(currentRooms, rows).filter { Self.includes(effectiveFilter, room: $0.0, row: $0.1) }.map(\.1)
             allMatchingRows = matching
-            let visible = Array(matching.prefix(visibleLimit))
-            canShowMore = matching.count > visible.count
+            let lowPriority = matching.filter(\.isLowPriority)
+            if lowPriority != lowPriorityRows { lowPriorityRows = lowPriority }
+            let regular = lowPriority.isEmpty ? matching : matching.filter { !$0.isLowPriority }
+            let visible = Array(regular.prefix(visibleLimit))
+            canShowMore = regular.count > visible.count
             if !hasFirstContent {
                 await prefetchAvatars(for: visible)
                 guard run == listRun else { return }  // a newer change arrived meanwhile and publishes instead
@@ -473,7 +513,7 @@ public final class RoomListViewModel {
             let invited = Set(rows.filter(\.isInvite).map(\.id))
             invitePreviews = invitePreviews.filter { invited.contains($0.key) }  // accepted or declined: the preview goes with it
             // Only a change at the top of the list asks for new timelines; most sync updates leave it as it is.
-            let top = Array(matching.filter { !$0.isInvite }.prefix(6).map(\.id))
+            let top = Array(regular.filter { !$0.isInvite }.prefix(6).map(\.id))
             if let warm, top != warmedTop {
                 warmedTop = top
                 Task { await warm(top) }
