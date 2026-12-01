@@ -827,6 +827,26 @@
         }
       }
     },
+    "Couldn't send the report for this message. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't send the report for this message. Try again."
+          }
+        }
+      }
+    },
+    "Couldn't send the report for this room. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't send the report for this room. Try again."
+          }
+        }
+      }
+    },
     "Couldn't send your vote." : {
       "localizations" : {
         "en" : {
@@ -2303,6 +2323,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You: "
+          }
+        }
+      }
+    },
+    "Your homeserver didn't accept the report for this message." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your homeserver didn't accept the report for this message."
+          }
+        }
+      }
+    },
+    "Your homeserver didn't accept the report for this room." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your homeserver didn't accept the report for this room."
+          }
+        }
+      }
+    },
+    "Your homeserver doesn't accept reports." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your homeserver doesn't accept reports."
           }
         }
       }

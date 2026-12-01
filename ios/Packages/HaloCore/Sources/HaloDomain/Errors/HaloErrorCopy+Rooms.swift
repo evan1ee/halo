@@ -102,4 +102,21 @@ extension HaloErrorCopy {
             }
         }
     }
+
+    /// Reporting a message or a room to the homeserver's admin (M20-7, D141).
+    static func report(_ error: HaloError, _ activity: Activity) -> String {
+        let room = activity == .reportRoom
+        switch error {
+        case .network:
+            return message(for: error)
+        case .unsupported:
+            return coreString("Your homeserver doesn't accept reports.")
+        case .forbidden, .notFound:
+            return room ? coreString("Your homeserver didn't accept the report for this room.")
+                : coreString("Your homeserver didn't accept the report for this message.")
+        default:
+            return room ? coreString("Couldn't send the report for this room. Try again.")
+                : coreString("Couldn't send the report for this message. Try again.")
+        }
+    }
 }

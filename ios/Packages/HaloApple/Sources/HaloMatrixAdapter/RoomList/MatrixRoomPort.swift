@@ -113,6 +113,16 @@ public final class MatrixRoomPort: RoomPort {
         do { try await room.unbanUser(userId: user.rawValue, reason: Self.normalizedReason(reason)) } catch { throw ErrorMapper.map(error) }
     }
 
+    public func reportMessage(_ event: EventID, in id: RoomID, reason: String?) async throws(HaloError) {
+        let room = try await session.room(id)
+        do { try await room.reportContent(eventId: event.rawValue, reason: Self.normalizedReason(reason)) } catch { throw ErrorMapper.map(error) }
+    }
+
+    public func reportRoom(_ id: RoomID, reason: String) async throws(HaloError) {
+        let room = try await session.room(id)
+        do { try await room.reportRoom(reason: reason) } catch { throw ErrorMapper.map(error) }
+    }
+
     public func setNotificationMode(_ mode: RoomNotificationChoice, in id: RoomID) async throws(HaloError) {
         let client = try await session.signedInClient()
         let sdkMode: RoomNotificationMode = switch mode { case .allMessages: .allMessages; case .mentionsAndKeywords: .mentionsAndKeywordsOnly; case .mute: .mute }
