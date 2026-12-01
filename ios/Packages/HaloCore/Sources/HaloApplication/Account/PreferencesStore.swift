@@ -88,6 +88,16 @@ public final class PreferencesStore {
         set { update { $0.recentEmoji = newValue } }
     }
 
+    public var appLockEnabled: Bool {
+        get { snapshot.appLockEnabled }
+        set { update { $0.appLockEnabled = newValue } }
+    }
+
+    public var appLockDelay: AppLockDelay {
+        get { snapshot.appLockDelay }
+        set { update { $0.appLockDelay = newValue } }
+    }
+
     /// Moves `emoji` to the front of the recents (added if new), keeping at most `PreferencesSnapshot.recentEmojiLimit`.
     public func recordRecentEmoji(_ emoji: String) {
         recentEmoji = Self.recents(recentEmoji, adding: emoji)

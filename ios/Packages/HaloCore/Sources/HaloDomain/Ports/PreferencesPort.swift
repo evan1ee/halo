@@ -47,6 +47,10 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
     public var linkPreviewsInEncryptedChats: Bool
     /// Emoji picked most recently in the composer and reaction picker, newest first, at most `recentEmojiLimit`.
     public var recentEmoji: [String]
+    /// `true`: Halo asks for Face ID, Touch ID or the device passcode when it opens (M20-15, D147). Default `false`.
+    public var appLockEnabled: Bool
+    /// How long Halo may stay in the background before App Lock asks again. Default one minute.
+    public var appLockDelay: AppLockDelay
 
     public static let recentEmojiLimit = 16
 
@@ -67,10 +71,14 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
         mediaCacheRetention: MediaCacheRetention = .defaultPolicy,
         recentEmoji: [String] = [],
         linkPreviews: Bool = false,
-        linkPreviewsInEncryptedChats: Bool = false
+        linkPreviewsInEncryptedChats: Bool = false,
+        appLockEnabled: Bool = false,
+        appLockDelay: AppLockDelay = .default
     ) {
         self.linkPreviews = linkPreviews
         self.linkPreviewsInEncryptedChats = linkPreviewsInEncryptedChats
+        self.appLockEnabled = appLockEnabled
+        self.appLockDelay = appLockDelay
         self.recentEmoji = recentEmoji
         self.searchHistoryPaused = searchHistoryPaused
         self.searchHistoryOnMobileData = searchHistoryOnMobileData

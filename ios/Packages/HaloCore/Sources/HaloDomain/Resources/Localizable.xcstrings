@@ -187,6 +187,26 @@
         }
       }
     },
+    "1 hour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 hour"
+          }
+        }
+      }
+    },
+    "1 minute" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 minute"
+          }
+        }
+      }
+    },
     "1 times speed" : {
       "localizations" : {
         "en" : {
@@ -213,6 +233,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1.5 times speed"
+          }
+        }
+      }
+    },
+    "15 minutes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 minutes"
           }
         }
       }
@@ -253,6 +283,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "30 days"
+          }
+        }
+      }
+    },
+    "5 minutes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 minutes"
           }
         }
       }
@@ -643,6 +683,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't cancel your request. Try again."
+          }
+        }
+      }
+    },
+    "Couldn't confirm it's you. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't confirm it's you. Try again."
           }
         }
       }
@@ -1107,6 +1157,16 @@
         }
       }
     },
+    "Immediately" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immediately"
+          }
+        }
+      }
+    },
     "Indexing earlier messages…" : {
       "localizations" : {
         "en" : {
@@ -1383,6 +1443,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Secure storage isn't available yet. Unlock the device and try again."
+          }
+        }
+      }
+    },
+    "Set a passcode for this device in Settings first. App Lock uses it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set a passcode for this device in Settings first. App Lock uses it."
           }
         }
       }

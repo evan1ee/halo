@@ -21,12 +21,52 @@
         }
       }
     },
+    "Share to Halo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share to Halo"
+          }
+        }
+      }
+    },
     "Sign in to open Matrix links." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign in to open Matrix links."
+          }
+        }
+      }
+    },
+    "Turn off App Lock" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off App Lock"
+          }
+        }
+      }
+    },
+    "Turn on App Lock" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on App Lock"
+          }
+        }
+      }
+    },
+    "Unlock Halo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock Halo"
           }
         }
       }

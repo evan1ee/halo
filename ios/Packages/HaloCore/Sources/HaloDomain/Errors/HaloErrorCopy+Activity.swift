@@ -12,6 +12,8 @@ extension HaloErrorCopy {
         case openTimeline, loadEditHistory, changeMessage, deleteMessages, openFile, openVideo, playAudio, pinMessage, unpinMessage
         case sendMessage, sendArticle, readPicture, sendPicture, prepareVideo, sendVideo, sendFile, sendPoll, votePoll, endPoll
         case sendLocation, sendSticker, sendGIF, forward
+        // The device's own check before App Lock opens, turns on or off (M20-15).
+        case appLock
         // Sticker packs.
         case createPack, renamePack, addStickers, deleteSticker, deletePack
     }
