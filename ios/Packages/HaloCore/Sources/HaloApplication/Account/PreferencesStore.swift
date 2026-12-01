@@ -71,6 +71,18 @@ public final class PreferencesStore {
         set { update { $0.mediaCacheRetention = newValue } }
     }
 
+    public var linkPreviews: Bool {
+        get { snapshot.linkPreviews }
+        set { update { $0.linkPreviews = newValue } }
+    }
+
+    public var linkPreviewsInEncryptedChats: Bool {
+        get { snapshot.linkPreviewsInEncryptedChats }
+        set { update { $0.linkPreviewsInEncryptedChats = newValue } }
+    }
+
+    public var linkPreviewSettings: LinkPreviewSettings { snapshot.linkPreviewSettings }
+
     public var recentEmoji: [String] {
         get { snapshot.recentEmoji }
         set { update { $0.recentEmoji = newValue } }

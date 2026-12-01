@@ -190,6 +190,8 @@ public struct SettingsView: View {
     @State private var privacyBlur: Bool
     @State private var chatsInSystemSearch: Bool
     @State private var followFocusFilter: Bool
+    @State private var linkPreviews: Bool
+    @State private var linkPreviewsInEncryptedChats: Bool
 
     public init(config: SettingsConfiguration) {
         self.config = config
@@ -198,6 +200,8 @@ public struct SettingsView: View {
         _privacyBlur = State(initialValue: config.preferences.privacyBlur)
         _chatsInSystemSearch = State(initialValue: config.preferences.chatsInSystemSearch)
         _followFocusFilter = State(initialValue: config.preferences.followFocusFilter)
+        _linkPreviews = State(initialValue: config.preferences.linkPreviews)
+        _linkPreviewsInEncryptedChats = State(initialValue: config.preferences.linkPreviewsInEncryptedChats)
         _appearance = State(initialValue: config.preferences.appearance)
     }
 
@@ -251,6 +255,23 @@ public struct SettingsView: View {
                 Text("Privacy", bundle: .module)
             } footer: {
                 Text("Private read receipts hide that you read messages from others while keeping your devices in sync (applies from now on). Typing notices let others see when you're writing. App-switcher blur hides your chats when switching apps. Chats in Siri and Spotlight lets you open a chat by name; the chat names (not messages) are shared with the system and removed when you turn it off or sign out.", bundle: .module)
+            }
+            Section {
+                Toggle(String(localized: "Link previews", bundle: .module), isOn: $linkPreviews)
+                    .accessibilityIdentifier("link-previews")
+                    .onChange(of: linkPreviews) { _, value in
+                        preferences.linkPreviews = value
+                    }
+                Toggle(String(localized: "In encrypted chats", bundle: .module), isOn: $linkPreviewsInEncryptedChats)
+                    .accessibilityIdentifier("link-previews-encrypted")
+                    .disabled(!linkPreviews)
+                    .onChange(of: linkPreviewsInEncryptedChats) { _, value in
+                        preferences.linkPreviewsInEncryptedChats = value
+                    }
+            } header: {
+                Text("Link previews", bundle: .module)
+            } footer: {
+                Text("Shows a small card under a message with a picture and title of its first web link. Your homeserver fetches the page, so it sees the link; your phone never contacts the site. Off until you turn it on. Links in encrypted chats are left alone unless you also turn on In encrypted chats; your homeserver then sees those links too, which it otherwise can't read.", bundle: .module)
             }
             Section {
                 Toggle(String(localized: "Follow Focus filters", bundle: .module), isOn: $followFocusFilter)

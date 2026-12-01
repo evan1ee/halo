@@ -43,6 +43,8 @@ final class AppRoot {
     let stickerPackManager: StickerPackManager
     /// KLIPY GIFs and stickers (D98); unavailable when the build has no `HALO_KLIPY_API_KEY`.
     let klipy = KlipyCatalog(port: KlipyClient.configured())
+    /// Link previews through the homeserver, asked only while Settings → Privacy → Link previews is on (M20-17, D148).
+    let linkPreviews: LinkPreviewCoordinator
     let botActivity: BotActivityCoordinator
     /// Ticks from Activity; kept for the app's life so a pending tick survives leaving the screen.
     lazy var botActions = BotActionCoordinator(
@@ -205,6 +207,9 @@ final class AppRoot {
         botActivity = BotActivityCoordinator(timelines: timelinePort)
         let media = MediaLoader(port: MatrixMediaPort(session: session))
         self.media = media
+        let linkPreviews = LinkPreviewCoordinator(
+            port: MatrixLinkPreviewPort(session: session), settings: { preferencesPort.load().linkPreviewSettings })
+        self.linkPreviews = linkPreviews
         storage = StorageCoordinator(
             port: MatrixStoragePort(
                 session: session,
@@ -213,6 +218,7 @@ final class AppRoot {
             currentRetention: { preferencesPort.load().mediaCacheRetention },
             clearMemoryCaches: {
                 media.clearCache()
+                linkPreviews.reset()
                 await MainActor.run { ImagePipeline.clearCache() }
             }
         )
@@ -289,6 +295,7 @@ final class AppRoot {
         ) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.preparedTimelines.dropAll()
+                self?.linkPreviews.reset()
                 self?.media.clearCache()  // the encoded pictures; ImagePipeline's decoded ones are the system's to purge (D136)
             }
         }

@@ -117,7 +117,7 @@ What the documents claimed and the code doesn't have. Evidence is a search or fi
 | [x] **M20-14 Notification keywords** (*built 2026-12-01; notes: [archive](development/ROADMAP_NOTES.md#m20-14)*): add and remove your own keywords, Settings → Notifications → Keywords (ADR-0026) | C · S | Round-trip push-rule contract test |
 | [ ] **M20-15 App Lock** (Face ID/passcode, delay) | C · M | Covers app switcher, Share, widgets; extension behaviour decided first |
 | [x] **M20-16 Multi-select** (*built 2026-12-01, D151; contract test passes against `infra/dev`; notes: [archive](development/ROADMAP_NOTES.md#m20-16)*): "Select" in a message's action sheet, check marks, a bar with Copy, Forward, Delete and a count (limit 50) | C · M | Power levels respected; partial failure reported |
-| [ ] **M20-17 Link previews**, off by default, never in encrypted rooms by default (D57) | C · M | No request before opt-in |
+| [x] **M20-17 Link previews**, off by default, never in encrypted rooms by default (D57) (*built 2026-12-01, D148; open: a device look 📱*) | C · M | No request before opt-in |
 | [x] **M20-18 Unread tools**: mark all read, low-priority section (*built 2026-12-01, D149; notes: [archive](development/ROADMAP_NOTES.md#m20-18)*) | C · S | Goes through `ReadStatePolicy`; badge test |
 | [ ] **M20-19 Unknown message types** (*part built; notes: [archive](development/ROADMAP_NOTES.md#m20-19)*) show the sender's fallback text (GA-31) | R · S · 📤 | `InteropTests.incoming` without the known issue |
 

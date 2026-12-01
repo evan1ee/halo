@@ -516,6 +516,45 @@ extension TimelineViewModel {
     /// the file tells KLIPY's CDN this device's address, like any link preview).
     public var showsKlipyMedia: Bool { klipy != nil && !previewsHidden }
 
+    // MARK: Link previews (M20-17, D148)
+
+    /// The link a card is shown for under `row`, or `nil`: the card is wired, the switches allow this room (an encrypted or not yet
+    /// known room only with the second switch), and the row is a confirmed text message. Reads the switches, so the card appears and
+    /// disappears when they change, and builds nothing and asks for nothing.
+    public func linkPreviewURL(for row: TimelineRow) -> URL? {
+        guard linkPreviews != nil, let preferences,
+              preferences.linkPreviewSettings.allows(roomIsEncrypted: isRoomEncrypted) else { return nil }
+        return row.linkPreviewLink
+    }
+
+    /// The preview already held, so a card paints on its first frame.
+    func cachedLinkPreview(for url: URL) -> LinkPreview? {
+        guard case .ready(let preview)? = linkPreviews?.cached(url) else { return nil }
+        return preview
+    }
+
+    /// Asks for the preview of `url` (the coordinator re-checks the switches and the room before any request). `nil` shows no card.
+    func linkPreview(for url: URL) async -> LinkPreview? {
+        guard let linkPreviews else { return nil }
+        var encrypted = isRoomEncrypted
+        if encrypted == nil, let loadRoomEncrypted { encrypted = await loadRoomEncrypted() }
+        return await linkPreviews.preview(for: url, roomIsEncrypted: encrypted)
+    }
+
+    /// The card's small picture size, in pixels.
+    static let linkPreviewImagePixels = 192
+
+    func cachedLinkPreviewImage(for preview: LinkPreview) -> Data? {
+        guard let ref = preview.image else { return nil }
+        return media?.cachedThumbnail(ref, width: Self.linkPreviewImagePixels, height: Self.linkPreviewImagePixels)
+    }
+
+    /// The card's picture from the homeserver's copy (authenticated media); `nil` when it can't be loaded, and the card has no picture.
+    func linkPreviewImage(for preview: LinkPreview) async -> Data? {
+        guard let ref = preview.image, let media else { return nil }
+        return try? await media.thumbnail(ref, width: Self.linkPreviewImagePixels, height: Self.linkPreviewImagePixels)  // best-effort: a card without its picture is still a card
+    }
+
     /// A KLIPY file for a message, loaded directly from KLIPY (memory cache only).
     public func klipyMedia(_ url: URL) async -> Data? {
         guard showsKlipyMedia, let klipy else { return nil }

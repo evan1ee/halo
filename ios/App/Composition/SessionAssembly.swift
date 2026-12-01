@@ -105,6 +105,7 @@ extension AppRoot {
         await botActivity.reset()
         await stickers.reset()
         await klipy.reset()
+        linkPreviews.reset()
         preparedTimelines.dropAll()
         media.clearCache()  // another account's pictures must not paint (read without waiting since D136)
         roomListPort.clearEventTimeCache()

@@ -731,6 +731,16 @@
         }
       }
     },
+    "In encrypted chats" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In encrypted chats"
+          }
+        }
+      }
+    },
     "In private rooms only" : {
       "localizations" : {
         "en" : {
@@ -797,6 +807,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Last active unknown"
+          }
+        }
+      }
+    },
+    "Link previews" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link previews"
           }
         }
       }
@@ -1427,6 +1447,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show photos"
+          }
+        }
+      }
+    },
+    "Shows a small card under a message with a picture and title of its first web link. Your homeserver fetches the page, so it sees the link; your phone never contacts the site. Off until you turn it on. Links in encrypted chats are left alone unless you also turn on In encrypted chats; your homeserver then sees those links too, which it otherwise can't read." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows a small card under a message with a picture and title of its first web link. Your homeserver fetches the page, so it sees the link; your phone never contacts the site. Off until you turn it on. Links in encrypted chats are left alone unless you also turn on In encrypted chats; your homeserver then sees those links too, which it otherwise can't read."
           }
         }
       }

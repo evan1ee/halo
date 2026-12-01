@@ -22,6 +22,8 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
     public static let mediaCacheMaxSizeKey = "halo.mediaCache.maxSize"
     public static let mediaCacheExpiryKey = "halo.mediaCache.expiry"
     public static let recentEmojiKey = "halo.emoji.recents"
+    public static let linkPreviewsKey = "halo.linkPreviews"
+    public static let linkPreviewsInEncryptedChatsKey = "halo.linkPreviews.encrypted"
 
     public init(defaults: UserDefaults = .standard) {
         box = Box(defaults: defaults)
@@ -43,7 +45,9 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
             searchHistoryPaused: d.bool(forKey: Self.searchHistoryPausedKey),
             searchHistoryOnMobileData: d.bool(forKey: Self.searchHistoryOnMobileDataKey),
             mediaCacheRetention: MediaCacheRetention(maxSize: maxSize, expiry: expiry),
-            recentEmoji: d.stringArray(forKey: Self.recentEmojiKey) ?? []
+            recentEmoji: d.stringArray(forKey: Self.recentEmojiKey) ?? [],
+            linkPreviews: d.bool(forKey: Self.linkPreviewsKey),
+            linkPreviewsInEncryptedChats: d.bool(forKey: Self.linkPreviewsInEncryptedChatsKey)
         )
     }
 
@@ -62,5 +66,7 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
         d.set(snapshot.mediaCacheRetention.maxSize.rawValue, forKey: Self.mediaCacheMaxSizeKey)
         d.set(snapshot.mediaCacheRetention.expiry.rawValue, forKey: Self.mediaCacheExpiryKey)
         d.set(snapshot.recentEmoji, forKey: Self.recentEmojiKey)
+        d.set(snapshot.linkPreviews, forKey: Self.linkPreviewsKey)
+        d.set(snapshot.linkPreviewsInEncryptedChats, forKey: Self.linkPreviewsInEncryptedChatsKey)
     }
 }

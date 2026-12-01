@@ -41,10 +41,17 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
     public var searchHistoryOnMobileData: Bool
     /// SDK media cache retention policy (D55: defaults to 1 GB / 30 days, M20-13).
     public var mediaCacheRetention: MediaCacheRetention
+    /// `true`: the homeserver fetches a preview of the first web link of a message (M20-17, D148). Default `false`: opt-in, links leave the app.
+    public var linkPreviews: Bool
+    /// `true`: also for end-to-end encrypted chats, so the homeserver sees those links. Default `false`; only used while `linkPreviews` is on.
+    public var linkPreviewsInEncryptedChats: Bool
     /// Emoji picked most recently in the composer and reaction picker, newest first, at most `recentEmojiLimit`.
     public var recentEmoji: [String]
 
     public static let recentEmojiLimit = 16
+
+    /// The two link-preview switches as one value (D148).
+    public var linkPreviewSettings: LinkPreviewSettings { LinkPreviewSettings(enabled: linkPreviews, inEncryptedChats: linkPreviewsInEncryptedChats) }
 
     public init(
         privateReceipts: Bool = false,
@@ -58,8 +65,12 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
         searchHistoryPaused: Bool = false,
         searchHistoryOnMobileData: Bool = false,
         mediaCacheRetention: MediaCacheRetention = .defaultPolicy,
-        recentEmoji: [String] = []
+        recentEmoji: [String] = [],
+        linkPreviews: Bool = false,
+        linkPreviewsInEncryptedChats: Bool = false
     ) {
+        self.linkPreviews = linkPreviews
+        self.linkPreviewsInEncryptedChats = linkPreviewsInEncryptedChats
         self.recentEmoji = recentEmoji
         self.searchHistoryPaused = searchHistoryPaused
         self.searchHistoryOnMobileData = searchHistoryOnMobileData
