@@ -110,4 +110,39 @@ struct ForwardCoordinatorTests {
         #expect(outcome.succeeded == [good])
         #expect(outcome.failed[bad] == .network(retryable: true))
     }
+
+    @Test("a batch goes to every chat in the order given; a failed message is reported per chat and the rest still go (M20-16)")
+    func batchKeepsOrderAndReportsPartialFailure() async throws {
+        let roomA = try RoomID("!a:example.org")
+        let roomB = try RoomID("!b:example.org")
+        let timeline = FakeTimelinePort()
+        timeline.addRoom(roomA)
+        timeline.addRoom(roomB)
+        timeline.failSends(of: "two", with: .network(retryable: true), in: roomB)
+        let coordinator = ForwardCoordinator(timeline: timeline, media: FakeMediaPort())
+
+        let outcome = await coordinator.forward([.text("one"), .text("two"), .text("three")], to: [roomA, roomB, roomA])
+        #expect(timeline.sentTexts(in: roomA) == ["one", "two", "three"])
+        #expect(timeline.sentTexts(in: roomB) == ["one", "three"])
+        #expect(outcome.attempted == 6 && outcome.delivered == 5 && outcome.failedCount == 1)
+        #expect(outcome.failures == [roomB: [1: .network(retryable: true)]])
+        #expect(!outcome.isCompleteSuccess)
+
+        // The retry sends only the message that didn't arrive, and only to the chat that missed it.
+        let retry = await coordinator.forward([.text("one"), .text("two"), .text("three")], to: [roomB], only: [roomB: [1]])
+        #expect(retry.attempted == 1 && retry.failedCount == 1)
+        #expect(timeline.sentTexts(in: roomB) == ["one", "three"])
+    }
+
+    @Test("a batch whose every message arrived is a complete success, and an empty one delivers nothing")
+    func batchSuccess() async throws {
+        let room = try RoomID("!a:example.org")
+        let timeline = FakeTimelinePort()
+        timeline.addRoom(room)
+        let coordinator = ForwardCoordinator(timeline: timeline, media: FakeMediaPort())
+        let ok = await coordinator.forward([.text("a"), .text("b")], to: [room])
+        #expect(ok.isCompleteSuccess && ok.delivered == 2)
+        let none = await coordinator.forward([], to: [room])
+        #expect(!none.isCompleteSuccess && none.attempted == 0)
+    }
 }

@@ -59,6 +59,44 @@ public actor ForwardCoordinator {
         return ForwardOutcome(succeeded: succeeded, failed: failed)
     }
 
+    /// Forwards several messages, in the order given, to each unique room in `targets` (MESSAGING FR-11, M20-16). Each message is
+    /// prepared once (media downloaded once, one message at a time so memory stays bounded) and sent to every chat before the next
+    /// one starts, so each chat receives them in timeline order. A failure is recorded per chat and message and never stops the rest.
+    /// `only` limits a retry: a chat listed there gets just those message indexes; a chat not listed gets all of them.
+    public func forward(_ payloads: [ForwardPayload], to targets: [RoomID], only: [RoomID: Set<Int>] = [:]) async -> ForwardBatchOutcome {
+        var uniqueTargets: [RoomID] = []
+        var seen: Set<RoomID> = []
+        for room in targets where seen.insert(room).inserted { uniqueTargets.append(room) }
+
+        var attempted = 0
+        var delivered = 0
+        var failures: [RoomID: [Int: HaloError]] = [:]
+        for (index, payload) in payloads.enumerated() {
+            let rooms = uniqueTargets.filter { only[$0]?.contains(index) ?? true }
+            guard !rooms.isEmpty else { continue }
+            attempted += rooms.count
+            let stagingDir = temporaryDirectory.appendingPathComponent("halo-forward-\(UUID().uuidString)", isDirectory: true)
+            defer { try? FileManager.default.removeItem(at: stagingDir) }
+            let prepared: PreparedForward
+            do {
+                prepared = try await prepare(payload, in: stagingDir)
+            } catch {
+                for room in rooms { failures[room, default: [:]][index] = error }
+                continue
+            }
+            for room in rooms {
+                do {
+                    let session = try await timeline.open(room: room)
+                    try await send(prepared, to: room, using: session)
+                    delivered += 1
+                } catch {
+                    failures[room, default: [:]][index] = error
+                }
+            }
+        }
+        return ForwardBatchOutcome(attempted: attempted, delivered: delivered, failures: failures)
+    }
+
     private enum PreparedForward {
         case text(String)
         case image(OutgoingImage)

@@ -14,6 +14,12 @@ extension HaloErrorCopy {
             } else {
                 didNotWork
             }
+        case .deleteMessages:
+            if case .network = error { message(for: error) } else if error == .forbidden {
+                coreString("You don't have permission to delete these messages.")
+            } else {
+                coreString("The messages couldn't be deleted.")
+            }
         case .openFile:
             offline ? coreString("Can't reach the server. The file wasn't opened.") : coreString("The file couldn't be opened.")
         case .openVideo:

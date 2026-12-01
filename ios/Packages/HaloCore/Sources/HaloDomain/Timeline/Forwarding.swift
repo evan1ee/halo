@@ -116,3 +116,24 @@ public struct ForwardOutcome: Sendable, Equatable {
     public var isCompleteSuccess: Bool { failed.isEmpty && !succeeded.isEmpty }
     public var failedRoomIDs: [RoomID] { Array(failed.keys) }
 }
+
+/// The result of forwarding several messages, in timeline order, to one or more chats (MESSAGING FR-11, M20-16).
+///
+/// Every message is tried in every chat: one failure doesn't stop the rest. `failures` names, per chat, the indexes (into the
+/// forwarded messages) that didn't go, so a retry sends only those and never repeats a message that arrived.
+public struct ForwardBatchOutcome: Sendable, Equatable {
+    /// Messages forwarded times chats attempted.
+    public let attempted: Int
+    public let delivered: Int
+    public let failures: [RoomID: [Int: HaloError]]
+
+    public init(attempted: Int, delivered: Int, failures: [RoomID: [Int: HaloError]]) {
+        self.attempted = attempted
+        self.delivered = delivered
+        self.failures = failures
+    }
+
+    public var failedCount: Int { failures.values.reduce(0) { $0 + $1.count } }
+    public var isCompleteSuccess: Bool { failures.isEmpty && delivered > 0 }
+    public var failedRoomIDs: [RoomID] { Array(failures.keys) }
+}

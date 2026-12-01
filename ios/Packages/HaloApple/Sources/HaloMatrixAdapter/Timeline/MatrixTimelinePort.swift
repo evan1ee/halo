@@ -380,6 +380,12 @@ final class MatrixTimelineSession: TimelineSession {
         do { try await timeline.redactEvent(eventOrTransactionId: .eventId(eventId: event.rawValue), reason: nil) } catch { throw ErrorMapper.map(error) }
     }
 
+    func redactionPermissions() async -> RedactionPermissions {
+        // Fail-closed for other people's messages: levels that can't be read offer own messages only (the server still decides).
+        guard let levels = try? await room.getPowerLevels() else { return .ownOnly }  // best-effort: a read of cached state
+        return RedactionPermissions(canRedactOwn: levels.canOwnUserRedactOwn(), canRedactOther: levels.canOwnUserRedactOther())
+    }
+
     func sendSticker(_ sticker: Sticker) async throws(HaloError) {
         do {
             // Not through the send queue: `send_raw` sends at once and fails when offline.

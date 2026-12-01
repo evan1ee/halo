@@ -37,6 +37,13 @@ public final class FakeTimelinePort: TimelinePort {
         var imageFailure: HaloError?
         var stickerFailure: HaloError?
         var sentMentions: [[UserID]] = []
+        /// What the user may redact here (power levels); `.ownOnly` unless a test says otherwise.
+        var redaction = RedactionPermissions.ownOnly
+        /// Events whose `delete` throws the paired error, whoever sent them (a server refusing or a network failure).
+        var deleteFailures: [EventID: HaloError] = [:]
+        var deleted: [EventID] = []
+        /// Texts whose `send` throws the paired error.
+        var textFailures: [String: HaloError] = [:]
         /// Optional override for `latestEventID()` (e.g. a trailing hidden event like an encrypted poll vote, R-01/R-06).
         var latestEventOverride: EventID?
         var openedThreads: [EventID] = []
@@ -116,6 +123,16 @@ public final class FakeTimelinePort: TimelinePort {
     public func sentStickers(in id: RoomID) -> [Sticker] { rooms.withLock { $0[id]?.stickers ?? [] } }
     /// The next `sendSticker` throws `error`.
     public func failNextSticker(with error: HaloError, in id: RoomID) { rooms.withLock { $0[id]?.stickerFailure = error } }
+    /// What the user may redact in `id` (the room's power levels).
+    public func setRedactionPermissions(_ permissions: RedactionPermissions, in id: RoomID) { rooms.withLock { $0[id]?.redaction = permissions } }
+    /// `delete` of each of `events` in `id` throws `error`.
+    public func failDeletes(of events: [EventID], with error: HaloError, in id: RoomID) {
+        rooms.withLock { for event in events { $0[id]?.deleteFailures[event] = error } }
+    }
+    /// The events deleted successfully, in order.
+    public func deletedEvents(in id: RoomID) -> [EventID] { rooms.withLock { $0[id]?.deleted ?? [] } }
+    /// `send(text:)` of exactly `text` in `id` throws `error`.
+    public func failSends(of text: String, with error: HaloError, in id: RoomID) { rooms.withLock { $0[id]?.textFailures[text] = error } }
     /// The people the room offers for mentions.
     public func setMembers(_ members: [RoomMember], in id: RoomID) { rooms.withLock { $0[id]?.members = members } }
     /// The users mentioned (and still in the text) in each sent message, in order.
@@ -211,6 +228,7 @@ public final class FakeTimelinePort: TimelinePort {
         func toggleReaction(on event: EventID, key: String) async throws(HaloError) { try await live.toggleReaction(on: event, key: key) }
         func edit(event: EventID, newText: String) async throws(HaloError) { try await live.edit(event: event, newText: newText) }
         func delete(event: EventID) async throws(HaloError) { try await live.delete(event: event) }
+        func redactionPermissions() async -> RedactionPermissions { await live.redactionPermissions() }
         func sendSticker(_ sticker: Sticker) async throws(HaloError) { try await live.sendSticker(sticker) }
         func sendImage(_ image: OutgoingImage) async throws(HaloError) { try await live.sendImage(image) }
         func sendFile(_ file: OutgoingFile) async throws(HaloError) { try await live.sendFile(file) }
@@ -399,6 +417,7 @@ public final class FakeTimelinePort: TimelinePort {
         private func send(text: String, replyTo: ReplyPreview?, mentions: [Mention]) async throws(HaloError) {
             let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { throw .invalidInput("EMPTY_MESSAGE") }
+            if let failure = port.rooms.withLock({ $0[room]?.textFailures[trimmed] }) { throw failure }
             let count = port.rooms.withLock { rooms -> Int in
                 rooms[room]?.sent.append(trimmed)
                 rooms[room]?.sentMentions.append(MentionFormatter.apply(trimmed, mentions: mentions).users)
@@ -469,11 +488,16 @@ public final class FakeTimelinePort: TimelinePort {
             return revisions
         }
 
+        func redactionPermissions() async -> RedactionPermissions { port.rooms.withLock { $0[room]?.redaction ?? .ownOnly } }
+
         func delete(event: EventID) async throws(HaloError) {
+            let (permissions, failure) = port.rooms.withLock { rooms in (rooms[room]?.redaction ?? .ownOnly, rooms[room]?.deleteFailures[event]) }
+            if let failure { throw failure }
             try modify(event) { e in
-                guard e.isOwn else { return nil }
-                return TimelineEvent(eventID: e.eventID, sender: e.sender, senderName: e.senderName, timestamp: e.timestamp, isOwn: true, kind: .redacted, sendState: e.sendState)
+                guard permissions.allowsDeleting(isOwn: e.isOwn) else { return nil }
+                return TimelineEvent(eventID: e.eventID, sender: e.sender, senderName: e.senderName, timestamp: e.timestamp, isOwn: e.isOwn, kind: .redacted, sendState: e.sendState)
             }
+            port.rooms.withLock { $0[room]?.deleted.append(event) }
         }
 
         /// Replaces the event with `event` in the room's items and tells subscribers. `nil` from `change` means forbidden.

@@ -85,8 +85,13 @@ public protocol TimelineSession: Sendable {
     /// The versions of an edited message, oldest first (TIMELINE FR-9). Sessions that can't tell throw `.unsupported`.
     func editHistory(of event: EventID) async throws(HaloError) -> [EditRevision]
 
-    /// Deletes (redacts) the user's own message.
+    /// Deletes (redacts) a message: the user's own, or someone else's when the room's power levels allow it (`redactionPermissions()`).
+    /// The server decides: a message the user may not remove throws `.forbidden`.
     func delete(event: EventID) async throws(HaloError)
+
+    /// What the signed-in user may redact in this room, from its power levels (MESSAGING FR-11, M20-16). Sessions that can't tell
+    /// (or can't read the levels) answer `.ownOnly`: the user's own messages, never someone else's.
+    func redactionPermissions() async -> RedactionPermissions
 
     /// Sends `sticker` as an `m.sticker` event. It is sent at once and has no local echo: it appears when the server confirms it, and a network failure throws (offline sending is not supported for stickers).
     func sendSticker(_ sticker: Sticker) async throws(HaloError)
@@ -141,6 +146,7 @@ public protocol TimelineSession: Sendable {
 }
 
 extension TimelineSession {
+    public func redactionPermissions() async -> RedactionPermissions { .ownOnly }
     public func sendAnyway(localID: String) async throws(HaloError) { throw .unsupported("SEND_ANYWAY_NOT_SUPPORTED") }
     public func identityAlerts() -> AsyncStream<[IdentityAlert]> { AsyncStream { $0.finish() } }
     public func acceptIdentity(of user: UserID) async throws(HaloError) { throw .unsupported("IDENTITY_NOT_SUPPORTED") }
