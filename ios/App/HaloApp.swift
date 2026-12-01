@@ -44,6 +44,7 @@ struct HaloApp: App {
         WindowGroup {
             RootView(root: root)
         }
+        .commands { HaloCommands() }
         .backgroundTask(.appRefresh(BackgroundRefreshScheduler.identifier())) { [root] in
             BackgroundRefreshScheduler.schedule(interval: root.backgroundRefreshInterval)
             _ = await root.refreshInBackground()
@@ -51,9 +52,63 @@ struct HaloApp: App {
     }
 }
 
+/// What the keyboard shortcuts call in the front window (D145). Set by `RootView` as a focused scene value.
+struct ShortcutActions {
+    var hasOpenRoom: Bool
+    var newChat: @MainActor () -> Void
+    var openSettings: @MainActor () -> Void
+    /// ⌘F: the open chat's search, or the chat list's when no chat is open.
+    var search: @MainActor () -> Void
+    /// ⌘I: Room info of the open chat (the inspector on a regular-width iPad, a page elsewhere).
+    var toggleRoomInfo: @MainActor () -> Void
+    var setFilter: @MainActor (RoomListFilter) -> Void
+}
+
+private struct ShortcutActionsKey: FocusedValueKey { typealias Value = ShortcutActions }
+
+extension FocusedValues {
+    var haloShortcuts: ShortcutActions? {
+        get { self[ShortcutActionsKey.self] }
+        set { self[ShortcutActionsKey.self] = newValue }
+    }
+}
+
+/// Every keyboard shortcut of the app, in one command set (D145): ⌘N new chat, ⌘, Settings, ⌘F search, ⌘I Room info, ⌘1–⌘6
+/// the chat-list filters. Shortcuts on views only fire in the focused column or while a menu is open.
+private struct HaloCommands: Commands {
+    @FocusedValue(\.haloShortcuts) private var actions
+
+    var body: some Commands {
+        CommandGroup(replacing: .newItem) {
+            Button("New chat") { actions?.newChat() }
+                .keyboardShortcut("n", modifiers: .command)
+                .disabled(actions == nil)
+            Button("Search") { actions?.search() }
+                .keyboardShortcut("f", modifiers: .command)
+                .disabled(actions == nil)
+            Button("Room info") { actions?.toggleRoomInfo() }
+                .keyboardShortcut("i", modifiers: .command)
+                .disabled(actions == nil)
+        }
+        CommandGroup(replacing: .appSettings) {
+            Button("Settings") { actions?.openSettings() }
+                .keyboardShortcut(",", modifiers: .command)
+                .disabled(actions == nil)
+        }
+        CommandMenu(String(localized: "Filter")) {
+            ForEach(Array(RootView.filterOptions.enumerated()), id: \.element.title) { index, option in
+                Button(option.title) { actions?.setFilter(option.filter) }
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+                    .disabled(actions == nil)
+            }
+        }
+    }
+}
+
 private struct RootView: View {
     let root: AppRoot
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var router = ChatsRouter(replacesDetail: UIDevice.current.userInterfaceIdiom == .pad)
     @State private var compactColumn: NavigationSplitViewColumn = .sidebar
     @State private var searchPresented = false
@@ -145,13 +200,8 @@ private struct RootView: View {
         OwnProfileCache.save(.init(user: user, name: ownName.isEmpty ? nil : ownName, avatar: ownAvatar))
     }
 
-    /// ⌘1…⌘6 pick the room-list filters in menu order (hardware keyboard on iPad, M16 D91).
-    private static func filterShortcut(for filter: RoomListFilter) -> KeyEquivalent {
-        let index = filterOptions.firstIndex { $0.filter == filter } ?? 0
-        return KeyEquivalent(Character("\(index + 1)"))
-    }
 
-    private static let filterOptions: [(filter: RoomListFilter, title: String, symbol: String)] = [
+    fileprivate static let filterOptions: [(filter: RoomListFilter, title: String, symbol: String)] = [
         (.all, String(localized: "All"), "tray.full"),
         (.unread, String(localized: "Unread"), "envelope.badge"),
         (.people, String(localized: "People"), "person.2"),
@@ -166,6 +216,7 @@ private struct RootView: View {
                         model: root.roomList,
                         searchQuery: searchModel.query,
                         showsRoomMatches: searchModel.filter == .all,
+                        selectedRoom: Self.isPad && horizontalSizeClass == .regular ? openRoom : nil,
                         onRoomInfo: { router.openRoomInfo($0) },
                         onMediaGallery: { router.push(.globalMediaGallery) },
                         onSelect: { room in
@@ -186,22 +237,6 @@ private struct RootView: View {
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
                     .searchable(text: $searchModel.query, isPresented: $searchPresented, prompt: Self.isPad ? "Search" : "Search chats & messages")  // the iPad sidebar is too narrow for the long prompt at large text sizes
-                    .background {
-                        // Hardware-keyboard shortcuts. A shortcut on a menu item doesn't fire while its menu is closed, so ⌘N and
-                        // ⌘1–⌘6 live on hidden buttons like ⌘F (the menu items show the same actions).
-                        Group {
-                            Button("Search") { searchPresented = true }
-                                .keyboardShortcut("f", modifiers: .command)
-                            Button("New chat") { startNewChat() }
-                                .keyboardShortcut("n", modifiers: .command)
-                            ForEach(Self.filterOptions, id: \.title) { option in
-                                Button(option.title) { root.roomList.filter = option.filter }
-                                    .keyboardShortcut(Self.filterShortcut(for: option.filter), modifiers: .command)
-                            }
-                        }
-                        .opacity(0)
-                        .accessibilityHidden(true)
-                    }
                     .onSubmit(of: .search) { searchModel.submit() }
                     .task {
                         await searchModel.start()
@@ -225,7 +260,6 @@ private struct RootView: View {
                             .accessibilityLabel("Settings")
                             .accessibilityValue(root.recovery.needsRecovery ? "Verification needed" : "")
                             .accessibilityIdentifier("settings")
-                            .keyboardShortcut(",", modifiers: .command)
                         }
                         .sharedBackgroundVisibility(.hidden)
                         ToolbarItemGroup(placement: .topBarTrailing) {
@@ -307,6 +341,33 @@ private struct RootView: View {
 
     private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
+    /// The room on screen (the last room on the path), `nil` on the chat list or a top-level destination.
+    private var openRoom: RoomID? {
+        for route in router.path.reversed() { if case .room(let room, _) = route { return room } }
+        return nil
+    }
+
+    /// The hardware-keyboard actions of this window (D145): the app's command set calls them through a focused scene value, so
+    /// they work wherever the focus is, and ⌘F / ⌘I address the open chat when there is one.
+    private var shortcutActions: ShortcutActions {
+        ShortcutActions(
+            hasOpenRoom: openRoom != nil,
+            newChat: { startNewChat() },
+            openSettings: { router.push(.settings) },
+            search: {
+                if let room = openRoom { pendingRoomSearch = room } else { searchPresented = true }
+            },
+            toggleRoomInfo: {
+                guard let room = openRoom else { return }
+                switch RoomInfoPresentation.style(isPad: Self.isPad, regularWidth: horizontalSizeClass == .regular) {
+                case .inspector: inspectorRoom = inspectorRoom == room ? nil : room
+                case .page: router.openRoomInfo(room)
+                }
+            },
+            setFilter: { root.roomList.filter = $0 }
+        )
+    }
+
     var body: some View {
         Group {
             switch root.auth.screen {
@@ -324,6 +385,7 @@ private struct RootView: View {
                         }
                     }
                 }
+                .focusedSceneValue(\.haloShortcuts, shortcutActions)
                 .accessibilityHidden(root.roomList.holdsLaunchCover)
                 .overlay {
                     if root.roomList.holdsLaunchCover { HaloColor.bgPrimary.ignoresSafeArea() }
@@ -837,7 +899,6 @@ private struct TimelineScreen: View {
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .keyboardShortcut("f", modifiers: .command)
                     .accessibilityLabel("Search in chat")
                     .accessibilityIdentifier("room-search-button")
                     Button { toggleRoomInfo() } label: {
@@ -848,7 +909,6 @@ private struct TimelineScreen: View {
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .keyboardShortcut("i", modifiers: .command)
                     .accessibilityLabel("Room info")
                     .accessibilityIdentifier("roomInfo")
                 }
