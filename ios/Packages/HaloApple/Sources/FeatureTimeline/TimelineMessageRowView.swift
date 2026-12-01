@@ -1,4 +1,5 @@
 #if canImport(SwiftUI)
+import HaloApplication
 import HaloBotRendering
 import HaloDesignSystem
 import HaloDomain
@@ -23,6 +24,8 @@ struct RowView: View {
     /// A sent message is removed for everyone and can't be brought back: ask first.
     @State private var confirmingDelete = false
     @State private var showingOriginal = false
+    /// The report sheet being filled in (M20-7).
+    @State private var reporting: ReportModel?
     @State private var reactionHaptic = 0
     @State private var replyHaptic = 0
 
@@ -328,9 +331,11 @@ struct RowView: View {
                 onViewInfo: { showingInfo = true },
                 onViewSource: { showingSource = true },
                 onRequestDelete: { confirmingDelete = true },
+                onRequestReport: { reporting = model.reportModel(for: row) },
                 onSaveAsSticker: onSaveAsSticker
             )
         }
+        .sheet(item: $reporting) { report in ReportSheet(model: report) }
         .sheet(isPresented: $showingReaders) {
             ReadersView(row: row, model: model) {
                 showingReaders = false
@@ -381,6 +386,7 @@ private struct MessageActionsSheet: View {
     let onViewInfo: () -> Void
     let onViewSource: () -> Void
     let onRequestDelete: () -> Void
+    let onRequestReport: () -> Void
     let onSaveAsSticker: ((Data, String) -> Void)?
     @Environment(\.dismiss) private var dismiss
 
@@ -549,6 +555,13 @@ private struct MessageActionsSheet: View {
                                 dismiss()
                                 onRequestDelete()
                             }
+                        } else if model.canReport(row) {
+                            actionRow(String(localized: "Report…", bundle: .module), systemImage: "exclamationmark.bubble", isDestructive: true) {
+                                dismiss()
+                                onRequestReport()
+                            }
+                            .accessibilityIdentifier("reportMessage")
+                            .accessibilityLabel(String(localized: "Report message", bundle: .module))
                         }
                     }
                     .padding(.vertical, HaloSpacing.xs)

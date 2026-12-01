@@ -491,6 +491,44 @@ struct AdapterContractTests {
         try await rooms.leave(roomID)
     }
 
+    @Test("Report: a message and a room are reported to the homeserver (M20-7, D141; creates a room and cleans up after itself)")
+    func report() async throws {
+        let session = port()
+        let details = try await session.loginDetails(server: env["HALO_DEV_SERVER"] ?? "")
+        _ = try await session.loginPassword(
+            PasswordCredentials(username: env["HALO_DEV_USER"] ?? "", password: env["HALO_DEV_PASSWORD"] ?? "", deviceDisplayName: "contract"),
+            on: details)
+        try await MatrixSyncPort(session: session).start()
+        let client = try await session.signedInClient()
+        let roomID = try RoomID(try await client.createRoom(request: CreateRoomParameters(name: "Report fixture", isEncrypted: false, visibility: .private, preset: .privateChat)))
+        Cleanup.current.leave(roomID.rawValue, as: client)
+        var timeline: (any TimelineSession)?
+        for _ in 0..<60 {
+            if let opened = try? await MatrixTimelinePort(session: session).open(room: roomID) { timeline = opened; break }
+            try await Task.sleep(for: .seconds(1))
+        }
+        let opened = try #require(timeline)
+        let stream = opened.items()
+        let marker = String(UUID().uuidString.prefix(6))
+        try await opened.send(text: "report me \(marker)", mentions: [])
+        let sent: HaloDomain.TimelineEvent? = try await within(seconds: 60) {
+            var items: [HaloDomain.TimelineItem] = []
+            for await diff in stream {
+                try ListReducer.apply(diff, to: &items)
+                for item in items {
+                    if case .event(let event) = item.content, event.eventID != nil, case .text(let text, _) = event.kind, text.contains(marker) { return event }
+                }
+            }
+            return nil
+        }
+        let eventID = try #require(sent?.eventID)
+        let rooms = MatrixRoomPort(session: session)
+        try await rooms.reportMessage(eventID, in: roomID, reason: "Spam")
+        try await rooms.reportMessage(eventID, in: roomID, reason: nil)
+        try await rooms.reportRoom(roomID, reason: "Harassment or hate")
+        try await rooms.leave(roomID)
+    }
+
     @Test("Invitations: the room arrives as invited, accepting joins it, declining removes it (a peer account creates the rooms)",
           .enabled(if: env["HALO_DEV_PEER_USER"] != nil))
     func invitations() async throws {

@@ -51,6 +51,13 @@ public protocol RoomPort: Sendable {
     /// Leaves the room (FR-4).
     func leave(_ room: RoomID) async throws(HaloError)
 
+    /// Reports one message to the admin of the user's own homeserver (`POST /report`; M20-7, D141). Halo runs no report inbox
+    /// and never sees the report. `reason` is optional per the Matrix spec.
+    func reportMessage(_ event: EventID, in room: RoomID, reason: String?) async throws(HaloError)
+
+    /// Reports a whole room to the admin of the user's own homeserver (M20-7, D141). A room report needs a `reason`.
+    func reportRoom(_ room: RoomID, reason: String) async throws(HaloError)
+
     /// Forgets a left or banned room on the homeserver so it never lingers as a stuck row (M20-8).
     func forget(_ room: RoomID) async throws(HaloError)
 
@@ -111,6 +118,12 @@ extension RoomPort {
     }
     public func unbanMember(_ user: UserID, from room: RoomID, reason: String?) async throws(HaloError) {
         throw .unsupported("UNBAN")
+    }
+    public func reportMessage(_ event: EventID, in room: RoomID, reason: String?) async throws(HaloError) {
+        throw .unsupported("REPORT")
+    }
+    public func reportRoom(_ room: RoomID, reason: String) async throws(HaloError) {
+        throw .unsupported("REPORT")
     }
     public func forget(_ room: RoomID) async throws(HaloError) {}
     public func previewRoom(address: String) async throws(HaloError) -> RoomLifecyclePreview {

@@ -454,6 +454,21 @@ public final class RoomDetailsViewModel: Identifiable {
         } catch { actionError = HaloErrorCopy.message(for: error, during: .changeRoom) }
     }
 
+    /// Where reports go (M20-7, D141); set by the composition root. `nil` hides "Report room…".
+    public var reportContext: ReportContext?
+
+    /// A new report sheet for this room. Its "Also leave the room" switch leaves only after the report was sent.
+    public func makeReport() -> ReportModel? {
+        guard let reportContext else { return nil }
+        return ReportModel(
+            subject: .room, room: room, rooms: port, context: reportContext,
+            followUp: .init(name: nil, activity: .leaveRoom) { [weak self, port, room] () async throws(HaloError) in
+                try await port.leave(room)
+                self?.hasLeft = true
+            }
+        )
+    }
+
     /// Leaves the room and forgets it on the homeserver so it never lingers (M20-8).
     public func leaveAndForget() async {
         do throws(HaloError) {

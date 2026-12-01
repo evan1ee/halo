@@ -2545,6 +2545,26 @@
         }
       }
     },
+    "Report message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report message"
+          }
+        }
+      }
+    },
+    "Report…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report…"
+          }
+        }
+      }
+    },
     "Results hidden until poll ends" : {
       "localizations" : {
         "en" : {
@@ -3701,6 +3721,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "the selected chats"
+          }
+        }
+      }
+    },
+    "this person" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "this person"
           }
         }
       }

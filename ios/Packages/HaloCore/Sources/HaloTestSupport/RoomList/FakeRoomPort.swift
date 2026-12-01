@@ -12,6 +12,8 @@ public final class FakeRoomPort: RoomPort {
         var removedMembers: [(user: UserID, reason: String?)] = []
         var bannedCalls: [(user: UserID, reason: String?)] = []
         var unbannedCalls: [(user: UserID, reason: String?)] = []
+        var messageReports: [(event: EventID, room: RoomID, reason: String?)] = []
+        var roomReports: [(room: RoomID, reason: String)] = []
         var avatars: [Data] = []
         var avatarRemovals = 0
         var error: HaloError?
@@ -105,6 +107,19 @@ public final class FakeRoomPort: RoomPort {
             state.unbannedCalls.append((user, reason))
             state.banned.removeAll { $0.userID == user.rawValue }
         }
+    }
+
+    public var messageReports: [(event: EventID, room: RoomID, reason: String?)] { state.withLock { $0.messageReports } }
+    public var roomReports: [(room: RoomID, reason: String)] { state.withLock { $0.roomReports } }
+
+    public func reportMessage(_ event: EventID, in room: RoomID, reason: String?) async throws(HaloError) {
+        if let error = state.withLock({ $0.error }) { throw error }
+        state.withLock { $0.messageReports.append((event, room, reason)) }
+    }
+
+    public func reportRoom(_ room: RoomID, reason: String) async throws(HaloError) {
+        if let error = state.withLock({ $0.error }) { throw error }
+        state.withLock { $0.roomReports.append((room, reason)) }
     }
 
     public func setNotificationMode(_ mode: RoomNotificationChoice, in room: RoomID) async throws(HaloError) {

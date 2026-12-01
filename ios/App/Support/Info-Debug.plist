@@ -33,6 +33,8 @@
 	<string>Halo saves photos to your library only when you choose to save them.</string>
 	<key>HaloKlipyAPIKey</key>
 	<string>$(HALO_KLIPY_API_KEY)</string>
+	<key>HaloSupportAddress</key>
+	<string>$(HALO_SUPPORT_ADDRESS)</string>
 	<key>HaloKeychainAccessGroup</key>
 	<string>$(HALO_KEYCHAIN_GROUP)</string>
 	<key>HaloPushAppID</key>

@@ -1649,6 +1649,38 @@ final class HaloUITests: XCTestCase {
         }
     }
 
+    /// M20-7: another person's message offers "Report…", and the sheet says who receives the report. Nothing is submitted.
+    @MainActor
+    func testReportSheetNamesWhoReceivesTheReport() throws {
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        if !chatsRoot(app).waitForExistence(timeout: 4) { returnToChatList(app) }
+        guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
+        try openFirstChat(app)
+        let timeline = app.descendants(matching: .any)["timeline"].firstMatch
+        guard timeline.waitForExistence(timeout: 8) else { throw XCTSkip("The room shows no timeline.") }
+
+        let report = app.buttons["reportMessage"]
+        let texts = timeline.staticTexts
+        var found = false
+        for index in 0..<min(texts.count, 8) {
+            let text = texts.element(boundBy: index)
+            guard text.exists, text.isHittable else { continue }
+            text.press(forDuration: 0.8)
+            if report.waitForExistence(timeout: 2) { found = true; break }
+            // Own message or no actions: close any sheet and try the next one.
+            app.swipeDown()
+        }
+        guard found else { throw XCTSkip("No message from another sender in the first chat.") }
+
+        report.tap()
+        XCTAssertTrue(app.buttons["reportSubmit"].waitForExistence(timeout: 5), "the sheet offers the submit button")
+        let disclosure = app.staticTexts["reportDisclosure"]
+        XCTAssertTrue(disclosure.waitForExistence(timeout: 3))
+        XCTAssertTrue(disclosure.label.contains("Halo doesn't see reports"), "the footer says who sees the report: \(disclosure.label)")
+    }
+
     /// Physical-device D95 check: open S10 (or the first non-gallery room) 10 times; each open must land at the newest
     /// message (no `jump-to-bottom` button, no lingering loading spinner). Opt-in via `HALO_RUN_DEVICE_CHECKS=1`.
     @MainActor
