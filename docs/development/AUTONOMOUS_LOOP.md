@@ -77,5 +77,14 @@ Recorded in HANDOFF §5 under "Needs the founder", then the loop moves on:
 - **Offline-send contract:** `scripts/contract-offline-test.sh` runs `offlineSend` and stops/starts the dev Synapse
   (`docker stop`/`start`) when the test asks through files in `HALO_DEV_OFFLINE_DIR`; it always starts Synapse again and checks it is
   reachable when it exits. A normal `scripts/contract-test.sh` run skips that test. Run it after changing sending or the sync loop.
+- **Public-server tests (by hand, never in the loop's checks):** `PublicServerContractTests` runs the adapter against the real
+  matrix.org with two real test accounts, using the same `contract.env`. Extra lines: `TEST_RUNNER_HALO_PUBLIC_SERVER`
+  (`https://matrix.org`), `TEST_RUNNER_HALO_PUBLIC_USER`, `TEST_RUNNER_HALO_PUBLIC_PASSWORD`, `TEST_RUNNER_HALO_PUBLIC_PEER_USER`,
+  `TEST_RUNNER_HALO_PUBLIC_PEER_PASSWORD`. Run `scripts/public-test.sh [test …]` (`HALO_SIM` picks the simulator, default
+  `iPhone Air`); it prints only pass/fail lines, never values. The tests skip unless `TEST_RUNNER_HALO_RUN_PUBLIC=1`, which only
+  that script sets, so `prepush.sh` and CI never reach matrix.org. They sign in by password (matrix.org still offers
+  `m.login.password` next to its OIDC flow), keep to a few requests because the server rate-limits (they wait out
+  `M_LIMIT_EXCEEDED`), and sign out every session and leave and forget every room they made, also after a failure. Never put these
+  accounts' passwords anywhere but that file.
 - An iOS 26 simulator (`iPhone 17` by default; `HALO_SIM` overrides it in `prepush.sh`).
 - `gh` signed in to the repository.

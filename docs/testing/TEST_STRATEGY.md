@@ -21,6 +21,7 @@ flowchart TB
 | Persistence | Migrations from every released schema; multi-connection monotonic upserts | GRDB in-memory + temp files | Linux CI | Every PR |
 | FFI smoke | Adapter builds a client, logs in, lists rooms, opens a timeline | XCTest on the iOS simulator | Local Mac (pre-merge for adapter changes) | Adapter/SDK changes |
 | Adapter contract | The same port contract suite run against the fake **and** the real adapter | XCTest, dev Synapse in Docker | Local Mac | Adapter/SDK changes, SDK bumps |
+| Public server | Sign-in with discovery, sync, sign-out revoking the token, an encrypted conversation between two accounts, media upload and download, against the real matrix.org (`PublicServerContractTests`); by hand only, skipped unless `HALO_RUN_PUBLIC=1`, never in prepush or CI | Swift Testing, `scripts/public-test.sh`, two real test accounts | Local Mac, by hand | After auth, sync, crypto or media changes, and before a release |
 | Matrix scenarios (sync / unread / offline / reconnect / races) | Real Synapse + scripted "other clients" | **Headless driver** (see §3) | Linux CI (Docker) | Every PR touching read state, nightly full |
 | UI | Login, open room, send, sticker send, mark read | XCUITest | Local Mac | Before TestFlight |
 | Performance | Cold start, room open, scrolling, NSE duration | XCTest `measure` + signposts | Local Mac (fixed device) | Weekly + before release |
