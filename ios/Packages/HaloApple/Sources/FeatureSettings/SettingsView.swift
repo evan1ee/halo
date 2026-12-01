@@ -56,6 +56,7 @@ public struct SettingsConfiguration {
     public let replaceRecovery: (@MainActor () async -> Result<String, SettingsMessage>)?
     public let resetIdentity: IdentityResetActions?
     public let notificationDefaults: NotificationDefaultsActions?
+    public let notificationKeywords: (any NotificationKeywordsPort)?
     public let notificationStatus: (@Sendable () async -> String)?
     public let openSystemSettings: (() -> Void)?
     public let onSignOut: () -> Void
@@ -85,6 +86,7 @@ public struct SettingsConfiguration {
         replaceRecovery: (@MainActor () async -> Result<String, SettingsMessage>)? = nil,
         resetIdentity: IdentityResetActions? = nil,
         notificationDefaults: NotificationDefaultsActions? = nil,
+        notificationKeywords: (any NotificationKeywordsPort)? = nil,
         notificationStatus: (@Sendable () async -> String)? = nil,
         openSystemSettings: (() -> Void)? = nil,
         onSignOut: @escaping () -> Void
@@ -113,6 +115,7 @@ public struct SettingsConfiguration {
         self.replaceRecovery = replaceRecovery
         self.resetIdentity = resetIdentity
         self.notificationDefaults = notificationDefaults
+        self.notificationKeywords = notificationKeywords
         self.notificationStatus = notificationStatus
         self.openSystemSettings = openSystemSettings
         self.onSignOut = onSignOut
@@ -365,6 +368,14 @@ public struct SettingsView: View {
                 .task { notifications = await notificationStatus() }
             }
             if let notificationDefaults { NotificationDefaultsSection(actions: notificationDefaults) }
+            if let keywords = config.notificationKeywords {
+                Section {
+                    NavigationLink { NotificationKeywordsView(port: keywords) } label: { Label(String(localized: "Keywords", bundle: .module), systemImage: "text.badge.star") }
+                        .accessibilityIdentifier("notification-keywords")
+                } footer: {
+                    Text("Get a notification when a message contains a word you choose.", bundle: .module)
+                }
+            }
             if let storage = config.storage { StorageSettingsSection(actions: storage, preferences: preferences) }
             if let searchIndex = config.searchIndex { SearchIndexSettingsSection(actions: searchIndex) }
             if let diagnostics {

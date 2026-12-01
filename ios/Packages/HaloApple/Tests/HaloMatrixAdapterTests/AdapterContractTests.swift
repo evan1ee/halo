@@ -834,6 +834,78 @@ struct AdapterContractTests {
         }
     }
 
+    @Test("Notification keywords: add, read back, see the content rule and a notifying message on the server, remove, gone (the rule is removed again)")
+    func keywords() async throws {
+        let server = env["HALO_DEV_SERVER"] ?? ""
+        let user = env["HALO_DEV_USER"] ?? "", password = env["HALO_DEV_PASSWORD"] ?? ""
+        let session = port()
+        let details = try await session.loginDetails(server: server)
+        _ = try await session.loginPassword(PasswordCredentials(username: user, password: password, deviceDisplayName: "contract-keywords"), on: details)
+        let port = MatrixNotificationKeywordsPort(session: session)
+        // Letters only, so the whole-word match is plain; mixed case, to show the rule keeps what was typed and matches any case.
+        let keyword = "HaloKw" + String(UUID().uuidString.filter(\.isLetter).prefix(10))
+        let http = PolicyHttp(server: server, me: "@\(user):halo.localhost", roomID: env["HALO_DEV_UNREAD_ROOM"] ?? "")
+        let token = try await http.login(user, password)
+        // Whatever happens next, the rule must not stay on the shared account.
+        Cleanup.current.add { await Self.deletePushRule(server: server, token: token, ruleID: keyword) }
+
+        func serverRules() async throws -> [[String: Any]] {
+            var request = URLRequest(url: try #require(URL(string: server + "/_matrix/client/v3/pushrules/")))
+            request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+            let (data, _) = try await URLSession.shared.data(for: request)
+            let global = (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["global"] as? [String: Any]
+            return global?["content"] as? [[String: Any]] ?? []
+        }
+
+        let before = try await port.keywords()
+        #expect(!before.contains(keyword))
+        #expect(!before.contains { $0.hasPrefix(".") }, "the server's own content rule (.m.rule.contains_user_name) isn't a keyword")
+
+        try await port.add(keyword)
+        try await port.add(keyword.lowercased())  // the same word in other capitals is the same keyword: no second rule
+        #expect(try await port.keywords().filter { $0.caseInsensitiveCompare(keyword) == .orderedSame } == [keyword])
+
+        let rule = try #require(try await serverRules().first { $0["rule_id"] as? String == keyword })
+        #expect(rule["pattern"] as? String == keyword)
+        #expect(rule["default"] as? Bool == false)
+        #expect(rule["enabled"] as? Bool == true)
+        let actions = rule["actions"] as? [Any] ?? []
+        #expect(actions.contains { $0 as? String == "notify" })
+        #expect(actions.contains { ($0 as? [String: Any])?["set_tweak"] as? String == "highlight" })
+        #expect(try await serverRules().filter { ($0["rule_id"] as? String)?.caseInsensitiveCompare(keyword) == .orderedSame }.count == 1)
+
+        // A message with the word, in other capitals, from the peer notifies and is highlighted for this account.
+        if env["HALO_DEV_PEER_USER"] != nil, env["HALO_DEV_UNREAD_ROOM"] != nil {
+            let peer = try await http.login(env["HALO_DEV_PEER_USER"] ?? "", env["HALO_DEV_PEER_PASSWORD"] ?? "")
+            let text = "contract: please look at \(keyword.uppercased()) today"
+            _ = try await http.send(peer, text)
+            var notified = false
+            for _ in 0..<20 where !notified {
+                var request = URLRequest(url: try #require(URL(string: server + "/_matrix/client/v3/notifications?only=highlight&limit=20")))
+                request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+                let (data, _) = try await URLSession.shared.data(for: request)
+                let items = (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["notifications"] as? [[String: Any]] ?? []
+                notified = items.contains { (($0["event"] as? [String: Any])?["content"] as? [String: Any])?["body"] as? String == text }
+                if !notified { try await Task.sleep(for: .seconds(1)) }
+            }
+            #expect(notified, "a message containing the keyword reaches the account's highlighted notifications")
+        }
+
+        try await port.remove(keyword.lowercased())  // any capitals remove it
+        #expect(try await !port.keywords().contains { $0.caseInsensitiveCompare(keyword) == .orderedSame })
+        #expect(try await serverRules().allSatisfy { $0["rule_id"] as? String != keyword })
+        try await port.remove(keyword)  // already gone: not an error
+    }
+
+    private static func deletePushRule(server: String, token: String, ruleID: String) async {
+        let id = ruleID.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ruleID
+        guard let url = URL(string: server + "/_matrix/client/v3/pushrules/global/content/" + id) else { return }
+        var request = URLRequest(url: url)
+        request.httpMethod = "DELETE"
+        request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+        _ = try? await URLSession.shared.data(for: request)  // best-effort cleanup; a rule already removed answers 404
+    }
+
     @Test("The sessions list contains this device, named as it signed in, first", .enabled(if: env["HALO_DEV_SERVER"] != nil))
     func devicesList() async throws {
         let session = port()
