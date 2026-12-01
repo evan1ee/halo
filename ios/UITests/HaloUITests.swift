@@ -1112,6 +1112,221 @@ final class HaloUITests: XCTestCase {
         returnToChatList(app)
     }
 
+    // MARK: Keyboard follow in rooms of a known length (TIMELINE §6, COMPOSER_PANELS AC-CP1c-e)
+
+    /// A room of the signed-in test account with `count` messages of its own ("<name> 1" … "<name> N"), created once on the
+    /// dev homeserver and reused afterwards, so the keyboard checks don't depend on whatever the account's rooms hold.
+    /// Skips when the homeserver settings (`HALO_UI_TEST_*`) aren't given.
+    private static func fixtureRoom(named name: String, messages count: Int) async throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let server = env["HALO_UI_TEST_HOMESERVER"],
+              let user = env["HALO_UI_TEST_USER"], let password = env["HALO_UI_TEST_PASSWORD"] else {
+            throw XCTSkip("Set HALO_UI_TEST_HOMESERVER, HALO_UI_TEST_USER, HALO_UI_TEST_PASSWORD: the room is made on the dev homeserver.")
+        }
+        let base = server.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        func call(_ method: String, _ path: String, token: String? = nil, body: [String: Any]? = nil) async throws -> [String: Any] {
+            guard let url = URL(string: base + path) else { throw XCTSkip("The homeserver address isn't a URL.") }
+            var request = URLRequest(url: url)
+            request.httpMethod = method
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+            if let body { request.httpBody = try JSONSerialization.data(withJSONObject: body) }
+            let (data, _) = try await URLSession.shared.data(for: request)
+            return (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+        }
+        let login = try await call("POST", "/_matrix/client/v3/login", body: [
+            "type": "m.login.password", "identifier": ["type": "m.id.user", "user": user], "password": password,
+            "initial_device_display_name": "Halo UI test fixtures"])
+        guard let token = login["access_token"] as? String else { throw XCTSkip("The test account can't sign in to make the room.") }
+        func encoded(_ id: String) -> String { id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? id }
+        for room in (try await call("GET", "/_matrix/client/v3/joined_rooms", token: token))["joined_rooms"] as? [String] ?? [] {
+            let state = try await call("GET", "/_matrix/client/v3/rooms/\(encoded(room))/state/m.room.name", token: token)
+            if state["name"] as? String == name {
+                _ = try await call("POST", "/_matrix/client/v3/logout", token: token, body: [:])
+                return
+            }
+        }
+        let created = try await call("POST", "/_matrix/client/v3/createRoom", token: token, body: ["name": name, "preset": "private_chat"])
+        guard let room = created["room_id"] as? String else { throw XCTSkip("The test account can't create the room.") }
+        for index in 1...count {
+            if count <= 5 { try await Task.sleep(for: .milliseconds(500)) }  // a burst right after the join was once missing from the app
+            _ = try await call("PUT", "/_matrix/client/v3/rooms/\(encoded(room))/send/m.room.message/\(UUID().uuidString)", token: token,
+                               body: ["msgtype": "m.text", "body": "\(name) \(index)"])
+        }
+        _ = try await call("POST", "/_matrix/client/v3/logout", token: token, body: [:])
+    }
+
+    /// Opens the chat called `name` from the chat list (waits for a freshly made room to sync in).
+    @MainActor
+    private func openRoom(_ app: XCUIApplication, named name: String) throws {
+        if !chatsRoot(app).waitForExistence(timeout: 3) { returnToChatList(app) }
+        guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
+        if app.buttons["focus-show-all"].exists { app.buttons["focus-show-all"].tap() }
+        let row = app.collectionViews.firstMatch.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ",")).firstMatch
+        guard row.waitForExistence(timeout: 60) else { throw XCTSkip("The signed-in account doesn't have the room \(name).") }
+        row.tap()
+        XCTAssertTrue(app.buttons["sticker-button"].waitForExistence(timeout: 8), "\(name): the room opens with its composer")
+        _ = app.staticTexts["settle"].waitForExistence(timeout: 1.5)
+    }
+
+    /// The drawn message whose text contains `text`.
+    @MainActor
+    private func message(_ app: XCUIApplication, _ text: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    /// The drawn message whose text contains `text` and sits lowest on screen (the newest of them).
+    @MainActor
+    private func lowestMessage(_ app: XCUIApplication, _ text: String) -> XCUIElement {
+        let found = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text))
+        _ = found.firstMatch.waitForExistence(timeout: 10)
+        return found.allElementsBoundByIndex.max { $0.frame.maxY < $1.frame.maxY } ?? found.firstMatch
+    }
+
+    /// The last drawn y of a `ComposerMotionTrace` element (window points), as the debug build exposes it.
+    @MainActor
+    private func traceY(_ app: XCUIApplication, _ id: String) -> Double? {
+        let element = app.descendants(matching: .any)[id].firstMatch
+        guard element.exists, let text = element.value as? String, let last = text.split(separator: ",").last else { return nil }
+        return last.split(separator: "@").last.flatMap { Double($0) }
+    }
+
+    /// A short room (no scrolling) with the keyboard: opening it, the newest message stays just above the composer with
+    /// the same gap as before, the oldest one stays on screen below the top bar (the room's top margin is recomputed from
+    /// the geometry as the keyboard shrinks the space), and closing the keyboard puts everything back.
+    @MainActor
+    func testShortRoomStaysAboveComposerWithKeyboard() async throws {
+        try await Self.fixtureRoom(named: "Keyboard short chat", messages: 3)
+        let app = XCUIApplication()
+        app.launchArguments += ["-halo.debug.composerTrace", "YES"]
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: "Keyboard short chat")
+        let composer = app.descendants(matching: .any)["composer"].firstMatch
+        XCTAssertTrue(composer.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["timeline-trace"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["jump-to-bottom"].exists, "The room is short: there is nothing to scroll")
+
+        func look(_ label: String) throws -> (gap: Double, composerTop: Double) {
+            _ = app.staticTexts["settle"].waitForExistence(timeout: 1.5)
+            let first = message(app, "Keyboard short chat 1"), last = lowestMessage(app, "Keyboard short chat ")
+            _ = last.waitForExistence(timeout: 10)
+            if !(first.exists && last.exists) { let tree = XCTAttachment(string: app.debugDescription); tree.name = "short-room-tree"; tree.lifetime = .keepAlways; add(tree) }
+            XCTAssertTrue(first.exists && last.exists, "\(label): both ends of the room are on screen")
+            let topBar = app.navigationBars.firstMatch.frame.maxY
+            XCTAssertGreaterThanOrEqual(first.frame.minY, topBar - 0.5, "\(label): the oldest message isn't pushed under the top bar")
+            XCTAssertLessThanOrEqual(last.frame.maxY, composer.frame.minY + 0.5, "\(label): the newest message is above the composer")
+            let fieldY = try XCTUnwrap(traceY(app, "composer-trace")), contentY = try XCTUnwrap(traceY(app, "timeline-trace"))
+            let note = XCTAttachment(string: String(format: "%@: composer %.1f, content end %.1f, gap %.1f; oldest message y %.1f–%.1f, newest %.1f–%.1f, top bar ends %.1f",
+                                                    label, fieldY, contentY, fieldY - contentY, first.frame.minY, first.frame.maxY, last.frame.minY, last.frame.maxY, topBar))
+            note.name = "short-room-\(label)"
+            note.lifetime = .keepAlways
+            add(note)
+            return (fieldY - contentY, fieldY)
+        }
+        let resting = try look("closed")
+        XCTAssertGreaterThanOrEqual(resting.gap, 0, "The newest message ends above the composer")
+        XCTAssertLessThan(resting.gap, 40, "A short room sits just above the composer, not floating at the top")
+
+        composer.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        try requireSoftwareKeyboard(app)
+        let open = try look("open")
+        XCTAssertGreaterThan(resting.composerTop - open.composerTop, 150, "The composer moved up with the keyboard")
+        XCTAssertEqual(open.gap, resting.gap, accuracy: 1.5, "The newest message stays just above the composer (no gap opens, nothing is covered)")
+        XCTAssertLessThanOrEqual(composer.frame.maxY, app.keyboards.firstMatch.frame.minY + 0.5, "The composer is above the keyboard")
+
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.4)).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        let closed = try look("closed-again")
+        XCTAssertEqual(closed.gap, resting.gap, accuracy: 1.5, "Closing the keyboard puts the room back")
+        XCTAssertEqual(closed.composerTop, resting.composerTop, accuracy: 1.5)
+        returnToChatList(app)
+    }
+
+    /// The message field growing to several lines while the conversation is scrolled up: the conversation stays where it was
+    /// (it doesn't jump to the newest message) and the message the reader had just above the composer stays just above it.
+    @MainActor
+    func testGrowingMessageFieldKeepsScrolledUpMessagesInPlace() async throws {
+        try await Self.fixtureRoom(named: "Keyboard long room", messages: 60)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: "Keyboard long room")
+        let composer = app.descendants(matching: .any)["composer"].firstMatch
+        XCTAssertTrue(composer.waitForExistence(timeout: 5))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)))
+        _ = app.staticTexts["settle"].waitForExistence(timeout: 1.5)
+        XCTAssertTrue(app.buttons["jump-to-bottom"].waitForExistence(timeout: 3), "Scrolled up into history")
+
+        composer.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        try requireSoftwareKeyboard(app)
+        _ = app.staticTexts["settle"].waitForExistence(timeout: 1.5)
+        // The message nearest above the composer, and how far above it.
+        let rows = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Keyboard long room '"))
+        func lowestAboveComposer() -> XCUIElement? {
+            rows.allElementsBoundByIndex.filter { $0.exists && $0.frame.maxY <= composer.frame.minY }.max { $0.frame.maxY < $1.frame.maxY }
+        }
+        let reference = try XCTUnwrap(lowestAboveComposer(), "A message is on screen above the composer")
+        let referenceLabel = reference.label
+        let before = (gap: composer.frame.minY - reference.frame.maxY, composerTop: composer.frame.minY, messageTop: reference.frame.minY)
+
+        composer.typeText("one\ntwo\nthree\nfour")
+        _ = app.staticTexts["settle"].waitForExistence(timeout: 1.5)
+        let grown = app.staticTexts.matching(NSPredicate(format: "label == %@", referenceLabel)).firstMatch
+        let note = XCTAttachment(string: "before: composer top \(before.composerTop), message \(before.messageTop), gap \(before.gap); after: composer top \(composer.frame.minY), message \(grown.exists ? "\(grown.frame.minY)" : "gone"); jump-to-bottom \(app.buttons["jump-to-bottom"].exists)")
+        note.name = "growing-field"
+        note.lifetime = .keepAlways
+        add(note)
+        defer {
+            composer.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20))
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.4)).tap()
+            returnToChatList(app)
+        }
+        XCTAssertGreaterThan(before.composerTop - composer.frame.minY, 30, "The message field grew by several lines")
+        XCTAssertTrue(app.buttons["jump-to-bottom"].exists, "The conversation didn't jump to the newest message")
+        XCTAssertTrue(grown.exists, "The message the reader had above the composer is still on screen")
+        XCTAssertEqual(composer.frame.minY - grown.frame.maxY, before.gap, accuracy: 1.5, "It stays just as far above the composer")
+    }
+
+    /// Landscape: the composer and the newest message stay above the keyboard. An iPhone keeps rooms upright (only a
+    /// picture or video turns, M21-8), so this runs on an iPad.
+    @MainActor
+    func testLandscapeComposerAndNewestMessageStayAboveKeyboard() async throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("An iPhone's rooms stay upright (M21-8); run on an iPad.") }
+        try await Self.fixtureRoom(named: "Keyboard short chat", messages: 3)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        try openRoom(app, named: "Keyboard short chat")
+        XCTAssertGreaterThan(app.windows.firstMatch.frame.width, app.windows.firstMatch.frame.height, "The iPad is in landscape")
+        let composer = app.descendants(matching: .any)["composer"].firstMatch
+        XCTAssertTrue(composer.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !app.keyboards.firstMatch.exists {
+            composer.tap()
+            _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)
+        }
+        try XCTSkipUnless(app.keyboards.firstMatch.exists, "No software keyboard: the iPad simulator treats the Mac keyboard as a hardware keyboard (shortcut bar only).")
+        try requireSoftwareKeyboard(app)
+        _ = app.staticTexts["settle"].waitForExistence(timeout: 1.5)
+        let keyboardTop = app.keyboards.firstMatch.frame.minY
+        let last = lowestMessage(app, "Keyboard short chat ")
+        let note = XCTAttachment(screenshot: app.screenshot())
+        note.name = "landscape-keyboard"
+        note.lifetime = .keepAlways
+        add(note)
+        XCTAssertLessThanOrEqual(composer.frame.maxY, keyboardTop + 0.5, "The composer is above the keyboard")
+        XCTAssertTrue(last.exists, "The newest message is on screen")
+        XCTAssertLessThanOrEqual(last.frame.maxY, composer.frame.minY + 0.5, "The newest message is above the composer")
+        XCTAssertGreaterThanOrEqual(composer.frame.minY, app.navigationBars.firstMatch.frame.maxY, "The composer isn't pushed under the top bar")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.2)).tap()
+        returnToChatList(app)
+    }
+
     /// Cold-launch performance metric (ROADMAP M15, SR-06, NFR-1).
     /// Opt-in via `HALO_RUN_PERF_TESTS=1` so routine `prepush.sh` runs stay fast.
     /// COMPOSER_PANELS (D97/D98) simulator check: the expression panel opens in place of the keyboard, switches tabs,
