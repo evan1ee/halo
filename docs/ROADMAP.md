@@ -153,7 +153,7 @@ What the documents claimed and the code doesn't have. Evidence is a search or fi
 | [ ] **M22-5 Beta 1** (§5) and fixes | R · 👤📱 | AC-U8 7-day soak clean; exit bar met |
 | [ ] **M22-6 Final icon, sign-in artwork and published support and privacy pages** 👤 (Q-BRAND, Q-APPSTORE; before Beta 2, D115) | R | Links in Settings and the metadata agree and load |
 | [ ] **M22-7 Beta 2** (§5), feedback triage weekly | R · 👤 | Exit bar met |
-| [ ] **M22-8 Store presence** 👤: screenshots, metadata, review server and account (Q-REVIEW) | R | App Store Connect complete; a fresh reviewer can sign in and see messages |
+| [ ] **M22-8 Store presence** 👤: screenshots, metadata, review account and sample rooms on the founder's homeserver (Q-REVIEW, D146; [runbook](../infra/review/README.md)) | R | App Store Connect complete; a fresh reviewer can sign in and see messages |
 | [ ] **M22-9 Release candidate**: feature freeze, full device checklist, upgrade from every Beta build, App Review submission | R · 👤 | **G-SHIP** |
 | [ ] **M22-10 Launch**: phased release, daily watch for 14 days, stop rule, hotfix rehearsed | R · 👤 | 100 % rollout with no P0/P1 open |
 

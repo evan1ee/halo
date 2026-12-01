@@ -211,3 +211,12 @@ portrait, closing with the phone still sideways returns to portrait and the chat
 Seen on the recording: while a viewer closes sideways, the chat shows sideways for under a second before it turns back. The
 dev account's videos are 25-byte fakes, so only the player's error screen was seen in landscape. iPad checks of HANDOFF §5
 are open 👤📱.
+
+## M22-8
+**Store presence: review account**
+
+Built 2026-12-01 (D146, replaces D143's dedicated server): `infra/review/seed.py` seeds a reviewer account, four sample accounts and
+five sample rooms on the founder's existing homeserver; `check.py` is the acceptance ("a fresh reviewer can sign in and see
+messages"). Runbook: [infra/review/README.md](../../infra/review/README.md). Verified on the local `infra/dev` Synapse only (seed
+twice, check once; both account-creation routes); not yet run against the founder's server 👤. The encrypted sample room is created
+empty (no device keys over HTTP). Screenshots and metadata are open 👤.

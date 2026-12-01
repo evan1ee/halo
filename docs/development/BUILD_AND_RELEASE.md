@@ -43,7 +43,7 @@ TestFlight/App Store crash reports + MetricKit + the diagnostics export ([../arc
 ## 5b. 1.0 release
 1. Feature freeze at the Beta 2 cut: only P0/P1 fixes; unfinished C tasks move to 1.x (ROADMAP §1).
 2. Release candidate: everything in §4, plus the upgrade path from each Beta build, two G-PERF runs, the full device checklist on the oldest supported device and an iPad, and the interop matrix.
-3. Submit with review notes (D113 Sentry note, review server and account per Q-REVIEW, how to report content), phased release on.
+3. Submit with review notes (D113 Sentry note, review account on the founder's homeserver per Q-REVIEW / D146 (runbook `infra/review/README.md`), how to report content), phased release on.
 4. Watch daily for 14 days: crash-free sessions, hangs, push delivery and gateway health, support mail. **Stop rule:** pause the rollout on any P0, or crash-free sessions under 99.5 %.
 5. A hotfix branch from the release tag is rehearsed before submission.
 
