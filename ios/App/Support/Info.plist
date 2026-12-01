@@ -19,6 +19,8 @@
 	<string>$(HALO_NAMESPACE)</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Halo uses the camera only when you choose to take a photo or video to send in a chat.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Halo uses Face ID to unlock the app when App Lock is on.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Halo uses your location only when you choose to send it in a chat.</string>
 	<key>NSMicrophoneUsageDescription</key>

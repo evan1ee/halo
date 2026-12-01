@@ -6,6 +6,8 @@
 	<string>$(HALO_NAMESPACE)</string>
 	<key>HaloKeychainAccessGroup</key>
 	<string>$(HALO_KEYCHAIN_GROUP)</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Halo uses Face ID to open the share sheet when App Lock is on.</string>
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionPointIdentifier</key>

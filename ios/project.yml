@@ -126,6 +126,8 @@ targets:
         product: HaloMatrixAdapter
       - package: HaloApple
         product: FeatureRoomList
+      - package: HaloApple
+        product: HaloDesignSystem
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(HALO_SHARE_BUNDLE_ID)

@@ -106,16 +106,20 @@ struct UnreadChatsEntry: TimelineEntry {
     let snapshot: UnreadChatsSnapshot
 }
 
-/// Names come from the opt-in chat list (D88, D93); with the setting off the widget only says how to turn them on.
+/// Names come from the opt-in chat list (D88, D93); with the setting off the widget only says how to turn them on. With App Lock
+/// on (M20-15, D147) a widget can't authenticate, so it shows counts only: the names aren't even read, and there are no avatars
+/// or message text anywhere.
 struct UnreadChatsProvider: TimelineProvider {
     private func current(at date: Date = Date(), renderedAs kind: String? = nil) -> UnreadChatsEntry {
         let cache = AttentionCache(suiteName: "group.\(HaloShared.namespace())")
         let counts = cache.counts()
         if let kind { cache.markRendered(counts, widget: kind) }
-        let names = Dictionary(
+        let locked = AppLockSharedFlag(suiteName: "group.\(HaloShared.namespace())").isEnabled
+        let names = locked ? [:] : Dictionary(
             SystemChatShortcutStore(file: SystemChatShortcutStore.defaultFile()).load().map { ($0.id, $0.name) },
             uniquingKeysWith: { first, _ in first })
-        return UnreadChatsEntry(date: date, snapshot: UnreadChatsSnapshot(counts: counts, names: names, updatedAt: cache.updatedAt()))
+        return UnreadChatsEntry(date: date, snapshot: UnreadChatsSnapshot(
+            counts: counts, names: names, updatedAt: cache.updatedAt(), appLockEnabled: locked))
     }
 
     func placeholder(in context: Context) -> UnreadChatsEntry {
@@ -154,7 +158,12 @@ struct UnreadChatsWidgetView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Label("Halo", systemImage: "bubble.left.fill").font(.caption).foregroundStyle(.secondary)
-            if snapshot.rows.isEmpty {
+            if snapshot.namesHidden {
+                Spacer(minLength: 0)
+                Text(snapshot.totals.countText).font(.system(.largeTitle, design: .rounded, weight: .bold)).privacySensitive()
+                Text(snapshot.summary).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                Spacer(minLength: 0)
+            } else if snapshot.rows.isEmpty {
                 Spacer(minLength: 0)
                 Text(snapshot.summary).font(.footnote).foregroundStyle(.secondary).lineLimit(3)
                 Spacer(minLength: 0)

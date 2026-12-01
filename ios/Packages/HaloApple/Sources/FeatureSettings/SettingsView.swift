@@ -52,6 +52,8 @@ public struct SettingsConfiguration {
     public let storage: StorageSettingsActions?
     public let searchIndex: SearchIndexSettingsActions?
     public let security: (@MainActor () -> [StorageSize])?
+    /// App Lock's switch and delay in Settings → Security (M20-15, D147); `nil` hides the rows.
+    public let appLock: AppLockCoordinator?
     public let setUpRecovery: (@MainActor () async -> Result<String, SettingsMessage>)?
     public let replaceRecovery: (@MainActor () async -> Result<String, SettingsMessage>)?
     public let resetIdentity: IdentityResetActions?
@@ -82,6 +84,7 @@ public struct SettingsConfiguration {
         storage: StorageSettingsActions? = nil,
         searchIndex: SearchIndexSettingsActions? = nil,
         security: (@MainActor () -> [StorageSize])? = nil,
+        appLock: AppLockCoordinator? = nil,
         setUpRecovery: (@MainActor () async -> Result<String, SettingsMessage>)? = nil,
         replaceRecovery: (@MainActor () async -> Result<String, SettingsMessage>)? = nil,
         resetIdentity: IdentityResetActions? = nil,
@@ -111,6 +114,7 @@ public struct SettingsConfiguration {
         self.storage = storage
         self.searchIndex = searchIndex
         self.security = security
+        self.appLock = appLock
         self.setUpRecovery = setUpRecovery
         self.replaceRecovery = replaceRecovery
         self.resetIdentity = resetIdentity
@@ -167,6 +171,7 @@ public struct SettingsView: View {
     private var verifyDevice: VerifyDeviceAction? { config.verifyDevice }
     @State private var verifying = false
     private var security: (@MainActor () -> [StorageSize])? { config.security }
+    private var appLock: AppLockCoordinator? { config.appLock }
     private var setUpRecovery: (@MainActor () async -> Result<String, SettingsMessage>)? { config.setUpRecovery }
     @State private var recoveryFailure: SettingsMessage?
     private var replaceRecovery: (@MainActor () async -> Result<String, SettingsMessage>)? { config.replaceRecovery }
@@ -338,6 +343,7 @@ public struct SettingsView: View {
                         }
                         .accessibilityIdentifier("verify-device")
                     }
+                    if let appLock { AppLockSettingsRows(appLock: appLock) }
                     ForEach(security()) { LabeledContent($0.name, value: $0.text) }
                     if let setUpRecovery, RecoveryKeyActions(security()).offersSetUp {
                         Button(settingUpRecovery ? String(localized: "Setting up…", bundle: .module) : String(localized: "Set up recovery key", bundle: .module)) {

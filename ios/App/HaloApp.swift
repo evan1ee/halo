@@ -125,6 +125,8 @@ private struct RootView: View {
     @State private var ownName = ""
     @State private var ownAvatar: Data?
     @State private var privacyCover = false
+    /// App Lock's cover in a window of its own, so an open sheet can't stay readable above it (M20-15, D147).
+    @State private var lockWindow = AppLockWindowPresenter()
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @AppStorage("halo.onboarding.notificationPrimingShown") private var notificationPrimingShown = false
 
@@ -176,6 +178,12 @@ private struct RootView: View {
     private var shareTargets: [ShareTargetPickerView.Target] {
         guard case .loaded(_, let rows) = root.roomList.content else { return [] }
         return rows.filter { !$0.isInvite }.map { ShareTargetPickerView.Target(id: $0.id, name: $0.name) }
+    }
+
+    /// What App Lock puts over Halo now: the lock screen while locked; with App Lock on, the app switcher's cover while leaving.
+    private var appLockCover: AppLockCover {
+        if root.appLock.isLocked { return .locked(message: root.appLock.message, isAuthenticating: root.appLock.isAuthenticating) }
+        return root.appLock.isEnabled && privacyCover ? .privacy : .none
     }
 
     private var colorScheme: ColorScheme? {
@@ -385,7 +393,7 @@ private struct RootView: View {
                         }
                     }
                 }
-                .focusedSceneValue(\.haloShortcuts, shortcutActions)
+                .focusedSceneValue(\.haloShortcuts, root.appLock.isLocked ? nil : shortcutActions)
                 .accessibilityHidden(root.roomList.holdsLaunchCover)
                 .overlay {
                     if root.roomList.holdsLaunchCover { HaloColor.bgPrimary.ignoresSafeArea() }
@@ -401,6 +409,10 @@ private struct RootView: View {
                 SignInView(model: root.auth)
             }
         }
+        // While locked nothing behind the lock screen can be reached; deep links, notification taps, Siri and shares still
+        // set their state and show once Halo is unlocked (M20-15, D147).
+        .disabled(root.appLock.isLocked)
+        .accessibilityHidden(root.appLock.isLocked)
         .task {
             PushDelegate.onNotificationTap = { room, event in
                 router.openRoom(room, focus: event)
@@ -410,9 +422,9 @@ private struct RootView: View {
         }
         .preferredColorScheme(colorScheme)
         .overlay {
-            // D61: hides the chats in the app switcher's snapshot. Only while leaving (active → inactive → background), not
+            // D61: hides the chats in the app switcher's snapshot (with App Lock on, `lockWindow` does it instead, always, D147). Only while leaving (active → inactive → background), not
             // while launching or coming back, and without an icon (founder: "i can see the lock icon during the animation").
-            if root.preferences.privacyBlur && privacyCover {
+            if root.preferences.privacyBlur && !root.appLock.isEnabled && privacyCover {
                 Group {
                     if reduceTransparency {
                         HaloColor.bgPrimary
@@ -459,6 +471,15 @@ private struct RootView: View {
         }
         .onChange(of: scenePhase, initial: true) {
             if LaunchTrace.isEnabled { LaunchTrace.note("phase:\(scenePhase)") }
+            switch scenePhase {
+            case .active: root.appLock.sceneDidBecomeActive()
+            case .background: root.appLock.sceneDidEnterBackground()
+            default: break
+            }
+        }
+        .onChange(of: root.appLock.isEnabled, initial: true) { if root.appLock.isEnabled { lockWindow.prepare() } }
+        .onChange(of: appLockCover, initial: true) {
+            lockWindow.show(appLockCover, reduceMotion: HaloMotion.systemReduceMotion) { Task { await root.appLock.unlock() } }
         }
         #if DEBUG
         .overlay(alignment: .topLeading) {

@@ -370,16 +370,19 @@ def catalogs(root: Path = ROOT) -> list[tuple[str, Path]]:
 
 def check_usage_descriptions(root: Path, violations: list[str]) -> None:
     """The permission prompts' texts live in Info.plist; InfoPlist.xcstrings must offer the same English for translation."""
-    support = root / "ios" / "App" / "Support"
-    catalog = root / "ios" / "App" / "Resources" / "InfoPlist.xcstrings"
-    strings = json.loads(catalog.read_text()).get("strings", {}) if catalog.is_file() else {}
-    for plist in sorted(support.glob("Info*.plist")):
-        for key, value in plistlib.loads(plist.read_bytes()).items():
-            if not key.endswith("UsageDescription"):
-                continue
-            english = strings.get(key, {}).get("localizations", {}).get("en", {}).get("stringUnit", {}).get("value")
-            if english != value:
-                violations.append(f"{plist.relative_to(root)}: {key} differs from InfoPlist.xcstrings (add the same English there)")
+    targets = [
+        (root / "ios" / "App" / "Support", "Info*.plist", root / "ios" / "App" / "Resources" / "InfoPlist.xcstrings"),
+        (root / "ios" / "ShareExtension", "Info*.plist", root / "ios" / "ShareExtension" / "InfoPlist.xcstrings"),
+    ]
+    for folder, pattern, catalog in targets:
+        strings = json.loads(catalog.read_text()).get("strings", {}) if catalog.is_file() else {}
+        for plist in sorted(folder.glob(pattern)):
+            for key, value in plistlib.loads(plist.read_bytes()).items():
+                if not key.endswith("UsageDescription"):
+                    continue
+                english = strings.get(key, {}).get("localizations", {}).get("en", {}).get("stringUnit", {}).get("value")
+                if english != value:
+                    violations.append(f"{plist.relative_to(root)}: {key} differs from {catalog.name} (add the same English there)")
 
 
 def check_project_extracts_strings(root: Path, violations: list[str]) -> None:

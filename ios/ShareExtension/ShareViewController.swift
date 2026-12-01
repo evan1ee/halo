@@ -1,5 +1,6 @@
 import FeatureRoomList
 import HaloApplication
+import HaloDesignSystem
 import HaloDomain
 import HaloFoundation
 import HaloMatrixAdapter
@@ -12,10 +13,16 @@ import UniformTypeIdentifiers
 /// The system share sheet's "Halo" target (M16, D87, D92). It stages what was shared into the App Group inbox
 /// (`FileShareInbox`) first, so nothing is lost, then offers the chats from the SDK's local store and sends to the one the
 /// person picks, waiting for the server before it closes. It never starts sync (AGENTS §17). Without a session, or when
-/// the store can't be read, it falls back to leaving the items for Halo and a notification that opens it.
+/// the store can't be read, it falls back to leaving the items for Halo and a notification that opens it. With App Lock on
+/// (M20-15, D147) it asks the device for Face ID or the passcode first, and until that succeeds it stages and shows nothing.
 final class ShareViewController: UIViewController {
     private let label = UILabel()
     private let spinner = UIActivityIndicatorView(style: .large)
+    private let gate = ShareGateModel(
+        isLockEnabled: { AppLockSharedFlag(suiteName: "group.\(HaloShared.namespace())").isEnabled },
+        authentication: LocalAuthenticationPort())
+    private var lockHost: UIHostingController<ShareLockedView>?
+    private var started = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -36,7 +43,48 @@ final class ShareViewController: UIViewController {
             stack.leadingAnchor.constraint(equalTo: view.layoutMarginsGuide.leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
         ])
-        Task { await stageAndFinish() }
+    }
+
+    /// The check needs a visible view controller, so it starts once the sheet is on screen.
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard !started else { return }
+        started = true
+        Task { await gateThenStage() }
+    }
+
+    /// App Lock's check first; only an open gate lets anything be read, staged or shown. A refusal shows the lock screen with
+    /// "Unlock" (asks again) and "Close"; the shared items are not staged.
+    private func gateThenStage() async {
+        await gate.check()
+        guard gate.state == .open else {
+            showLocked()
+            return
+        }
+        if let lockHost {
+            lockHost.willMove(toParent: nil)
+            lockHost.view.removeFromSuperview()
+            lockHost.removeFromParent()
+            self.lockHost = nil
+        }
+        spinner.startAnimating()
+        await stageAndFinish()
+    }
+
+    private func showLocked() {
+        spinner.stopAnimating()
+        label.text = nil
+        guard lockHost == nil else { return }
+        let host = UIHostingController(rootView: ShareLockedView(
+            gate: gate,
+            onUnlock: { [weak self] in Task { await self?.gateThenStage() } },
+            onClose: { [weak self] in self?.extensionContext?.cancelRequest(withError: CocoaError(.userCancelled)) }))
+        addChild(host)
+        host.view.frame = view.bounds
+        host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(host.view)
+        host.didMove(toParent: self)
+        lockHost = host
     }
 
     private func stageAndFinish() async {
@@ -222,6 +270,21 @@ enum ShareItemReader {
             }
         }
         return try result.get()
+    }
+}
+
+/// The lock screen while App Lock refuses the share: names nothing, offers Unlock and Close (M20-15).
+private struct ShareLockedView: View {
+    let gate: ShareGateModel
+    let onUnlock: () -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        if case .locked(let message) = gate.state {
+            AppLockScreen(message: message, onUnlock: onUnlock, onClose: onClose)
+        } else {
+            HaloColor.bgPrimary.ignoresSafeArea()
+        }
     }
 }
 

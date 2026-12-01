@@ -295,6 +295,16 @@
         }
       }
     },
+    "Halo is locked" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halo is locked"
+          }
+        }
+      }
+    },
     "Harassment or hate" : {
       "localizations" : {
         "en" : {
@@ -651,6 +661,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try again"
+          }
+        }
+      }
+    },
+    "Unlock" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock"
           }
         }
       }

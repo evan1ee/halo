@@ -2026,6 +2026,106 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(row.waitForNonExistence(timeout: 10), "the keyword is gone after Remove")
     }
 
+    // MARK: App Lock (M20-15, D147)
+
+    /// Forgets App Lock's switch, delay and stamp on the simulator (a debug launch argument), so a test never leaves the
+    /// next one behind a lock screen.
+    @MainActor
+    private func resetAppLock() {
+        let app = XCUIApplication()
+        app.terminate()
+        app.launchArguments = ["-halo.debug.appLockReset", "YES"]
+        app.launch()
+        app.terminate()
+    }
+
+    @MainActor
+    private func appLockScreen(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)["app-lock-screen"].firstMatch
+    }
+
+    /// With App Lock on and the delay "Immediately": a launch opens behind the lock screen, a failed check keeps it locked and says so,
+    /// a successful one opens Halo, and leaving and coming back locks again. The device's check is scripted (Debug-only launch
+    /// arguments; the simulator can't answer Face ID or a passcode from a test).
+    @MainActor
+    func testAppLockCoversTheAppUntilUnlocked() throws {
+        addTeardownBlock { @MainActor in self.resetAppLock() }
+        let app = XCUIApplication()
+        app.terminate()
+        app.launchArguments = ["-halo.appLock.enabled", "YES", "-halo.appLock.delay", "immediately", "-halo.debug.authResult", "fail,success"]
+        app.launch()
+        let screen = appLockScreen(app)
+        XCTAssertTrue(screen.waitForExistence(timeout: 10), "a launch with App Lock on shows the lock screen")
+        XCTAssertFalse(app.staticTexts["app-lock-message"].exists)
+        XCTAssertFalse(chatsRoot(app).isHittable, "nothing behind the lock screen can be tapped")
+
+        app.buttons["app-lock-unlock"].tap()
+        XCTAssertTrue(app.staticTexts["app-lock-message"].waitForExistence(timeout: 5), "a failed check says so")
+        XCTAssertTrue(screen.exists, "and stays locked")
+
+        app.buttons["app-lock-unlock"].tap()
+        XCTAssertTrue(screen.waitForNonExistence(timeout: 5), "a successful check opens Halo")
+
+        XCUIDevice.shared.press(.home)
+        _ = app.wait(for: .runningBackground, timeout: 5)
+        app.activate()
+        XCTAssertTrue(screen.waitForExistence(timeout: 5), "with the delay \"Immediately\" it locks again after leaving")
+        app.buttons["app-lock-unlock"].tap()
+        XCTAssertTrue(screen.waitForNonExistence(timeout: 5))
+    }
+
+    /// With a delay of one hour, leaving Halo for a moment doesn't lock it.
+    @MainActor
+    func testAppLockStaysOpenInsideTheDelay() throws {
+        addTeardownBlock { @MainActor in self.resetAppLock() }
+        let app = XCUIApplication()
+        app.terminate()
+        app.launchArguments = ["-halo.appLock.enabled", "YES", "-halo.appLock.delay", "oneHour", "-halo.debug.authResult", "success"]
+        app.launch()
+        let screen = appLockScreen(app)
+        XCTAssertTrue(screen.waitForExistence(timeout: 10), "a cold start always asks")
+        app.buttons["app-lock-unlock"].tap()
+        XCTAssertTrue(screen.waitForNonExistence(timeout: 5))
+
+        XCUIDevice.shared.press(.home)
+        _ = app.wait(for: .runningBackground, timeout: 5)
+        app.activate()
+        XCTAssertFalse(screen.waitForExistence(timeout: 3), "back inside the hour: still open")
+    }
+
+    /// Settings → Security → App Lock: turning it on and off needs the device's check; a dismissed check leaves the switch
+    /// where it was. Needs a signed-in app (skips otherwise).
+    @MainActor
+    func testAppLockSwitchNeedsTheDeviceCheck() throws {
+        addTeardownBlock { @MainActor in self.resetAppLock() }
+        let app = XCUIApplication()
+        app.terminate()
+        app.launchArguments = ["-halo.debug.appLockReset", "YES", "-halo.debug.authResult", "cancel,success"]
+        app.launch()
+        dismissFirstRunSheets(app)
+        guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
+        chatsRoot(app).tap()
+        let toggle = app.switches["app-lock-toggle"]
+        for _ in 0..<8 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
+        guard toggle.exists, toggle.isHittable else { throw XCTSkip("Settings has no App Lock row.") }
+        XCTAssertEqual(toggle.value as? String, "0", "App Lock is off by default")
+        XCTAssertFalse(app.buttons["app-lock-delay"].exists)
+
+        toggle.tap()  // the check is dismissed
+        XCTAssertTrue(app.staticTexts["app-lock-settings-message"].waitForNonExistence(timeout: 1), "a dismissed check isn't an error")
+        XCTAssertEqual(toggle.value as? String, "0", "a dismissed check leaves App Lock off")
+        XCTAssertFalse(appLockScreen(app).exists)
+
+        toggle.tap()  // the check succeeds
+        XCTAssertTrue(app.buttons["app-lock-delay"].waitForExistence(timeout: 5), "turned on: the delay choice appears")
+        XCTAssertEqual(toggle.value as? String, "1")
+        XCTAssertFalse(appLockScreen(app).exists, "turning it on doesn't lock the person out at once")
+
+        toggle.tap()  // the check succeeds again
+        XCTAssertTrue(app.buttons["app-lock-delay"].waitForNonExistence(timeout: 5), "turned off: the delay choice goes")
+        XCTAssertEqual(toggle.value as? String, "0")
+    }
+
     /// Tags the account's room called `name` `m.lowpriority` on the dev homeserver (`on`), or removes the tag; the room must exist.
     /// Skips when the homeserver settings (`HALO_UI_TEST_*`) aren't given.
     private static func tagLowPriority(room name: String, on: Bool) async throws {
