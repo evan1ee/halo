@@ -30,6 +30,7 @@ A second SDK client in a second process: memory (about the NSE's footprint plus 
 - `HaloShareExtension` links `HaloMatrixAdapter` and `FeatureRoomList`, and gets the Keychain access group.
 - The extension still never starts `SyncService`, never sends receipts, and never writes read state.
 - MODULE_BOUNDARIES lists the new dependencies.
+- With App Lock on (D147, M20-15) the extension asks the device for Face ID or the passcode before it reads the session, stages or shows anything (`ShareGateModel`); on a refusal nothing is staged.
 
 ## Verified facts and assumptions
 - [VERIFIED] `MatrixSessionPort` already supports a second holder, `sendsMessages: false` and a lightweight runtime (NSE, ADR-0016).
