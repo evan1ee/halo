@@ -188,6 +188,9 @@ struct RowView: View {
                                 .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
                                 if row.card != nil { Button(String(localized: "Show card", bundle: .module)) { showingOriginal = false }.font(.caption2) }
                             }
+                            if let link = model.linkPreviewURL(for: row) {
+                                LinkPreviewCardView(url: link, isOwn: row.style == .ownMessage, model: model)
+                            }
                         }
                         .contentShape(.rect)
                         .modifier(ScrollSafeLongPressModifier(enabled: hasActions, onTrigger: triggerActions))

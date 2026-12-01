@@ -24,10 +24,14 @@ struct UserDefaultsPreferencesStoreTests {
             chatsInSystemSearch: true,
             followFocusFilter: true,
             mediaCacheRetention: MediaCacheRetention(maxSize: .mb500, expiry: .days7),
-            recentEmoji: ["🚀", "🎉"]
+            recentEmoji: ["🚀", "🎉"],
+            linkPreviews: true,
+            linkPreviewsInEncryptedChats: true
         )
         store.save(updated)
         #expect(store.load() == updated)
+        #expect(defaults.bool(forKey: UserDefaultsPreferencesStore.linkPreviewsKey))
+        #expect(defaults.bool(forKey: UserDefaultsPreferencesStore.linkPreviewsInEncryptedChatsKey))
         #expect(defaults.string(forKey: UserDefaultsPreferencesStore.appearanceKey) == "dark")
         #expect(defaults.string(forKey: UserDefaultsPreferencesStore.mediaCacheMaxSizeKey) == "mb500")
         #expect(defaults.string(forKey: UserDefaultsPreferencesStore.mediaCacheExpiryKey) == "days7")
@@ -47,6 +51,9 @@ struct UserDefaultsPreferencesStoreTests {
         #expect(fresh.botSenders.isEmpty && fresh.appearance == .system)
         #expect(!fresh.chatsInSystemSearch && !fresh.followFocusFilter)
         #expect(fresh.mediaCacheRetention == .defaultPolicy)
+        // Link previews: both switches off, so no link ever leaves the app until the person opts in (D148).
+        #expect(!fresh.linkPreviews && !fresh.linkPreviewsInEncryptedChats)
+        #expect(!fresh.linkPreviewSettings.allows(roomIsEncrypted: false))
 
         // Values written by earlier builds under the `halo.*` keys stay readable; unknown enum values fall back to defaults.
         defaults.set(true, forKey: "halo.privateReadReceipts")

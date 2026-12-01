@@ -1533,6 +1533,16 @@
         }
       }
     },
+    "Link preview: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link preview: %@"
+          }
+        }
+      }
+    },
     "Load earlier messages" : {
       "localizations" : {
         "en" : {
@@ -2149,6 +2159,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opens the file"
+          }
+        }
+      }
+    },
+    "Opens the link" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the link"
           }
         }
       }

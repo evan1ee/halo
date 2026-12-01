@@ -1945,6 +1945,56 @@ final class HaloUITests: XCTestCase {
         composer.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: pasted.count + 2))
     }
 
+    /// M20-17: a link in a message gets no card while "Link previews" is off (the default); turning the switch on in Settings shows the
+    /// homeserver's preview under the message (the dev homeserver previews its own static page); the switch is turned off again afterwards.
+    @MainActor
+    func testLinkPreviewAppearsOnlyAfterOptIn() async throws {
+        let name = "Link preview fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 1)
+        let app = XCUIApplication()
+        app.terminate()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        let composer = app.descendants(matching: .any)["composer"].firstMatch
+        XCTAssertTrue(composer.waitForExistence(timeout: 5))
+        let tag = String(UUID().uuidString.prefix(6))
+        composer.tap()
+        composer.typeText("http://127.0.0.1:8008/_matrix/static/ \(tag)")
+        app.buttons["send-button"].tap()
+        XCTAssertTrue(message(app, tag).waitForExistence(timeout: 10), "the message with the link is sent")
+        let card = app.descendants(matching: .any)["link-preview-card"].firstMatch  // a link element (isLink trait)
+        XCTAssertFalse(card.waitForExistence(timeout: 4), "with Link previews off (the default) there is no card")
+
+        // Settings → Link previews on.
+        returnToChatList(app)
+        chatsRoot(app).tap()
+        let toggle = app.switches["link-previews"]
+        for _ in 0..<8 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
+        guard toggle.exists, toggle.isHittable else { throw XCTSkip("Settings has no Link previews switch.") }
+        XCTAssertEqual(toggle.value as? String, "0", "the switch is off by default")
+        XCTAssertFalse(app.switches["link-previews-encrypted"].isEnabled, "the encrypted-chats switch needs the first one")
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()  // the switch itself, at the row's right edge
+        let isOn = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: toggle)
+        await fulfillment(of: [isOn], timeout: 5)
+        XCTAssertEqual(toggle.value as? String, "1")
+        XCTAssertTrue(app.switches["link-previews-encrypted"].isEnabled)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        try openRoom(app, named: name)
+        XCTAssertTrue(card.waitForExistence(timeout: 30), "the preview card shows under the message once the switch is on")
+        XCTAssertTrue(card.label.contains("Synapse is running"), "the card carries the page's title: \(card.label)")
+
+        // Put the switch back: the shared simulator keeps no opt-in.
+        returnToChatList(app)
+        chatsRoot(app).tap()
+        for _ in 0..<8 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
+        if toggle.exists, toggle.isHittable, toggle.value as? String == "1" { toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() }
+        let isOff = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '0'"), object: toggle)
+        await fulfillment(of: [isOff], timeout: 5)
+        XCTAssertEqual(toggle.value as? String, "0", "the switch is back off")
+    }
+
     /// M20-14: Settings → Notifications → Keywords adds a keyword (it shows in the list, the field clears) and removes it again.
     @MainActor
     func testNotificationKeywordsAddAndRemove() throws {

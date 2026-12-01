@@ -89,6 +89,8 @@ public final class TimelineViewModel {
     public var sendsTypingNotices: @MainActor () -> Bool = { true }
     /// KLIPY GIFs and stickers (D98); `nil` hides them, and KLIPY links then show as plain links.
     public var klipy: KlipyCatalog?
+    /// Link previews (M20-17, D148); `nil` shows none. Asked only while Settings → Privacy → Link previews is on.
+    public var linkPreviews: LinkPreviewCoordinator?
 
     /// The Article editor's text (D101): kept while the editor is closed, cleared once the article was sent.
     public var articleDraft: String {

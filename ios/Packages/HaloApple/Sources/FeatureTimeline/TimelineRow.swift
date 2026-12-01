@@ -232,6 +232,14 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
         return KlipyLink.mediaURL(in: text)
     }
 
+    /// The web link a preview card is for (M20-17, D148, MESSAGING FR-12): the first one in a confirmed plain text message. Never for
+    /// a notice (bots write those), a bot card, an emote, a photo or file caption, a GIF, a jumbo emoji, or a message still sending.
+    public var linkPreviewLink: URL? {
+        guard style == .message || style == .ownMessage, eventID != nil, showsText, image == nil, card == nil,
+              !isJumboEmoji, klipyURL == nil else { return nil }
+        return LinkPreviewLinks.firstLink(in: text)
+    }
+
     /// Whether the user can edit this row's text (own confirmed text message; never photos, files, audio, video, polls, locations or stickers).
     public var canEdit: Bool { isOwn && style == .ownMessage && eventID != nil && image == nil && file == nil && audio == nil && video == nil && location == nil && poll == nil && !isSticker }
 
