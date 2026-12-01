@@ -76,13 +76,13 @@ Launch → first frame 0.33 s, → rows 0.44 s; room open p95 0.195 s (30 opens)
 
 | Budget | Target | Measured by | Baseline |
 |---|---|---|---|
-| NFR-1 launch → interactive list, 300 and 1,000 rooms | ≤ 1 s / record | `XCTApplicationLaunchMetric` + M17-1 signpost | iPhone 16, small account: rows 0.44 s |
+| NFR-1 launch → interactive list, 300 and 1,000 rooms | ≤ 1 s / record | `XCTApplicationLaunchMetric` + M17-1 signpost | iPhone 16, small account: rows 0.44 s. Simulator, scale300 (2026-12-01): first frame 2.9 s, of which 1.9 s is `dyld_sim` loading libraries before `main` (simulator only), and in the first SwiftUI passes ~40 % of main-thread samples are the Swift runtime's first conformance lookups (`swift_conformsToProtocol…` from `DynamicPropertyCache.fields(of:)`, once per view type per process): runtime start-up, not Halo code |
 | NFR-2 scrolling, mixed media | hitch ratio ≤ 5 ms/s **[ASSUMPTION]** | `XCTHitchMetric` (`scripts/perf.py`); Instruments Animation Hitches, 3 runs | iPhone 16, small account: 0 ms/s, one suite run |
 | NFR-11 room open p95 | ≤ 250 ms | signpost, 30 opens | iPhone 16, small account: 0.195 s. Simulator, scale300 (M19-4, 2026-11-26): p95 0.339 s → 0.238 s after the landing waits went from 80 + 60 ms to 16 + 32 ms; the 10× D95 landing check passed 10 of 10 there |
 | NFR-12 memory | ≤ 200 / 300 MB, ≤ 10 % growth over 50 cycles | `XCTMemoryMetric` | iPhone 16, small account: 75 / 72 MB, +2.4 MB |
-| NFR-13 main thread | no hang ≥ 250 ms | `main-thread-hang` signpost in the scripted sessions (`scripts/perf.py`); MetricKit in the field | iPhone 16, small account: none |
+| NFR-13 main thread | no hang ≥ 250 ms | `main-thread-hang` signpost in the scripted sessions (`scripts/perf.py`); MetricKit in the field | iPhone 16, small account: none. Simulator, scale300 and 1,000: every launch, in the first SwiftUI passes (runtime first-use cost above; the simulator runs it ~4× slower than the phone) |
 | NFR-14 sync at scale | ≤ 60 s first, ≤ 10 s after 24 h | `scripts/scale-measure.py`; gated by `scripts/scale-gate.sh` (D139) | table below (simulator) |
-| NFR-15 energy | ≤ 4 %/h idle foreground | Xcode energy log, 1 h | none (iPhone 16, small account: 0.03 s CPU in an idle minute) |
+| NFR-15 energy | ≤ 4 %/h idle foreground | Xcode energy log, 1 h | none (iPhone 16, small account: 0.03 s CPU in an idle minute). Simulator, scale300: 3.3 s, almost all the search indexer's passive history backfill (`SearchIndexer.runHistory`, by design up to half of each pass), which still runs in the minute measured after a fresh sign-in; the 0.61 s baseline was recorded before full-history indexing existed (`b04e05a` before `9148d7f`, 2026-11-25) |
 | Message search (MESSAGE_SEARCH §4, M19-11): first results p95 at 300,000 messages; sync budgets with the index on | ≤ 200 ms; NFR-14/15 | store test with generated messages; `scripts/scale-measure.py` | ≤ 109 ms, 164 MB for 300,000 messages (simulator, table below) |
 
 **Scale (M17-4, V-SCALE-1), 2026-11-25.** `scripts/scale-measure.py` on the M17-3 fixture server; adapter and SDK as the app uses them, iPhone Air simulator on the dev Mac, no network latency: the work is
