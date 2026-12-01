@@ -61,7 +61,7 @@ duplicate `op_id` (applied once); ops on a closed list (ignored); focused timeli
 ## 12. Test requirements
 Unit: `InteractiveMessageTests` (HaloDomainTests, Linux). View model: `TimelineViewModelTests.interactiveUpdatesAreHidden`.
 Contract (`infra/test/run.sh interop`): `sendInteractiveContract`, `customEventTypeInTimeline`, `queuedRawSend`,
-`queuedRawSendSurvivesKill`, `interactiveRootsAfterRestart` (IMV-1), `interactiveRelations` (IMV-2).
+`queuedRawSendSurvivesKill`, `interactiveRootsAfterRestart` (IMV-1), `interactiveRelations` (IMV-2), `interactiveInThread` (IMV-8).
 
 ## 13. Open questions
 IMQ-1…IMQ-9 in [RISKS_AND_DECISIONS](../interactive-message/RISKS_AND_DECISIONS.md); IMV-1…IMV-8.

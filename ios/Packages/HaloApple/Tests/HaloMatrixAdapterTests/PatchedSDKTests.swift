@@ -317,6 +317,39 @@ extension InteropTests {
         }
     }
 
+    @Test("Interactive events another client sent inside a thread don't break the thread or the room (IMV-8)", .timeLimit(.minutes(3)))
+    func interactiveInThread() async throws {
+        let stage = try await TestStage()
+        let tag = UUID().uuidString.prefix(6)
+        let topic = try await stage.peer.send("Topic \(tag)", to: stage.room)
+        func inThread(_ content: [String: Any]) -> [String: Any] {
+            content.merging(["m.relates_to": ["rel_type": "m.thread", "event_id": topic, "is_falling_back": true,
+                                              "m.in_reply_to": ["event_id": topic]]]) { $1 }
+        }
+        try await stage.peer.send(inThread(["msgtype": "m.text", "body": "before \(tag)"]), to: stage.room)
+        let effect = try EffectModule.outgoing(.fireworks, text: "thread-\(tag)")
+        let object = try JSONSerialization.jsonObject(with: effect.payload)
+        let root = try await stage.peer.send(inThread(["msgtype": "m.text", "body": effect.body, InteractiveCodec.contentKey: object]), to: stage.room)
+        // An update can't be in the thread too (one relation per event): it references the root from the main timeline.
+        try await stage.peer.send(Self.update(root: root), type: Self.updateType, to: stage.room)
+        try await stage.peer.send(inThread(["msgtype": "m.text", "body": "after \(tag)"]), to: stage.room)
+
+        let thread = try await MatrixTimelinePort(session: stage.session).openThread(room: stage.room, rootEvent: try EventID(topic))
+        defer { Task { await thread.close() } }
+        let threadMirror = TimelineMirror(thread.items())
+        _ = try await threadMirror.wait(seconds: 60, "the thread with every reply") { mirror in
+            mirror.shows("before \(tag)") && mirror.shows("after \(tag)") && !mirror.interactiveEvents().isEmpty ? true : nil
+        }
+        let inThreadObject = try #require(threadMirror.interactiveEvents().first { $0.eventID?.rawValue == root }?.interactive)
+        #expect(inThreadObject.role == .root && EffectModule.decode(inThreadObject)?.text == "thread-\(tag)")
+
+        _ = try await stage.mirror.wait(seconds: 60, "the room still follows: the update and a later message") { mirror in
+            mirror.interactiveEvents().contains { $0.interactive?.role == .update && $0.interactive?.relatesTo?.rawValue == root } ? true : nil
+        }
+        try await stage.peer.send("main \(tag)", to: stage.room)
+        _ = try await stage.mirror.wait(seconds: 60, "a later main-timeline message") { $0.shows("main \(tag)") ? true : nil }
+    }
+
     // MARK: Helpers
 
     static func update(root: String) -> [String: Any] {

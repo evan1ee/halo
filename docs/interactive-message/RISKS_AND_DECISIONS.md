@@ -57,7 +57,7 @@ Interactive Messages (contract tests against `infra/dev` unless noted):
 | IMV-5 | Encrypted room: an update event changes neither `unreadMessages` nor `unreadNotifications`; the NSE suppresses it (passive placeholder without V-PUSH-3) | Contract test + device check 📱 | IM-5 |
 | IMV-6 | Live-timeline contiguity: a loaded root has all later updates loaded, also after a limited-sync gap and a restart | Contract test with 200 filler events and a forced gap | IM-5 |
 | IMV-7 | A notify-update's `m.mentions.user_ids` highlights the assignee, unencrypted and encrypted | Contract test with the peer account | IM-5 |
-| IMV-8 | Interactive events sent by another client inside a thread don't break thread timelines | Contract test | IM-1 |
+| IMV-8 | Interactive events sent by another client inside a thread don't break thread timelines | Contract test (**passed 2026-12-02**, three runs: `interactiveInThread`) | IM-1 |
 
 ## 4. Risks
 
