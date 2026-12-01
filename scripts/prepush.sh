@@ -19,6 +19,7 @@ step "TLS check unit tests" python3 scripts/test_check_tls.py
 step "log scan unit tests (SECURITY §6)" python3 scripts/test_log_scan.py
 step "advisory check unit tests (SECURITY §9)" python3 scripts/test_advisory_check.py
 step "public-server test script unit tests" python3 scripts/test_public_test.py
+step "UI fixture script unit tests" python3 scripts/test_ui_fixtures.py
 step "App Review account script unit tests (D146)" python3 scripts/test_review.py
 step "sensitive-logging lint rule tests" python3 scripts/test_swiftlint_rules.py
 

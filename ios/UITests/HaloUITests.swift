@@ -1119,6 +1119,8 @@ final class HaloUITests: XCTestCase {
     /// Skips when the homeserver settings (`HALO_UI_TEST_*`) aren't given.
     private static func fixtureRoom(named name: String, messages count: Int) async throws {
         let env = ProcessInfo.processInfo.environment
+        // On a phone the test runner may have no Local Network access: `scripts/ui-fixtures.py prepare` makes these rooms from the Mac.
+        if env["HALO_UI_TEST_FIXTURES"] == "prepared" { return }
         guard let server = env["HALO_UI_TEST_HOMESERVER"],
               let user = env["HALO_UI_TEST_USER"], let password = env["HALO_UI_TEST_PASSWORD"] else {
             throw XCTSkip("Set HALO_UI_TEST_HOMESERVER, HALO_UI_TEST_USER, HALO_UI_TEST_PASSWORD: the room is made on the dev homeserver.")
@@ -1955,6 +1957,17 @@ final class HaloUITests: XCTestCase {
         app.terminate()
         app.launch()
         dismissFirstRunSheets(app)
+        // A phone that has been used may have the switch on from before: start from off (the default is checked by unit tests).
+        if chatsRoot(app).waitForExistence(timeout: 10) {
+            chatsRoot(app).tap()
+            let existing = app.switches["link-previews"]
+            for _ in 0..<8 where !(existing.exists && existing.isHittable) { app.swipeUp() }
+            if existing.exists, existing.value as? String == "1" {
+                existing.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+                _ = existing.waitForExistence(timeout: 1)
+            }
+            returnToChatList(app)
+        }
         try openRoom(app, named: name)
         let composer = app.descendants(matching: .any)["composer"].firstMatch
         XCTAssertTrue(composer.waitForExistence(timeout: 5))
@@ -1972,7 +1985,7 @@ final class HaloUITests: XCTestCase {
         let toggle = app.switches["link-previews"]
         for _ in 0..<8 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
         guard toggle.exists, toggle.isHittable else { throw XCTSkip("Settings has no Link previews switch.") }
-        XCTAssertEqual(toggle.value as? String, "0", "the switch is off by default")
+        XCTAssertEqual(toggle.value as? String, "0", "the switch is off (reset at the start of the test)")
         XCTAssertFalse(app.switches["link-previews-encrypted"].isEnabled, "the encrypted-chats switch needs the first one")
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()  // the switch itself, at the row's right edge
         let isOn = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: toggle)
@@ -2134,6 +2147,7 @@ final class HaloUITests: XCTestCase {
     /// Skips when the homeserver settings (`HALO_UI_TEST_*`) aren't given.
     private static func tagLowPriority(room name: String, on: Bool) async throws {
         let env = ProcessInfo.processInfo.environment
+        if env["HALO_UI_TEST_FIXTURES"] == "prepared" { return }  // tagged by `scripts/ui-fixtures.py prepare`, untagged by `clean`
         guard let server = env["HALO_UI_TEST_HOMESERVER"],
               let user = env["HALO_UI_TEST_USER"], let password = env["HALO_UI_TEST_PASSWORD"] else {
             throw XCTSkip("Set HALO_UI_TEST_HOMESERVER, HALO_UI_TEST_USER, HALO_UI_TEST_PASSWORD: the room is tagged on the dev homeserver.")
@@ -2193,7 +2207,10 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5), "tapping the header lists the chat")
         header.tap()
         XCTAssertTrue(row.waitForNonExistence(timeout: 5), "tapping it again collapses the section")
-        app.collectionViews.firstMatch.swipeDown()
+        // Back to the top, where the ⋯ menu is (a long list needs several swipes, e.g. on a phone's real account).
+        for _ in 0..<15 where !(app.buttons["more-menu"].exists && app.buttons["more-menu"].isHittable) {
+            app.collectionViews.firstMatch.swipeDown()
+        }
 
         // Mark all read: the menu item, then no row keeps an unread indicator.
         app.buttons["more-menu"].tap()
@@ -2206,7 +2223,10 @@ final class HaloUITests: XCTestCase {
             await fulfillment(of: [XCTNSPredicateExpectation(predicate: done, object: unread)], timeout: 60)
             XCTAssertEqual(unread.count, 0, "Mark all read leaves no unread indicator")
         } else {
-            app.buttons["more-menu"].tap()  // nothing was unread: the item is disabled, which is the honest state
+            // Nothing was unread: the item is disabled, which is the honest state. Close the menu by tapping outside it (the open
+            // menu covers its own button).
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
+            XCTAssertTrue(markAll.waitForNonExistence(timeout: 5), "the menu closes")
         }
     }
 

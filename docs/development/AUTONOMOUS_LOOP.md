@@ -77,6 +77,11 @@ Recorded in HANDOFF §5 under "Needs the founder", then the loop moves on:
 - **Offline-send contract:** `scripts/contract-offline-test.sh` runs `offlineSend` and stops/starts the dev Synapse
   (`docker stop`/`start`) when the test asks through files in `HALO_DEV_OFFLINE_DIR`; it always starts Synapse again and checks it is
   reachable when it exits. A normal `scripts/contract-test.sh` run skips that test. Run it after changing sending or the sync loop.
+- **UI tests on a phone:** the fixture-room UI tests (keyboard follow, link preview, Low priority) make their rooms over HTTP from the
+  test runner, which on a phone may have no Local Network access (no "HaloUITests-Runner" entry in Settings → Privacy → Local
+  Network; iOS answers "offline"). Make them from the Mac instead: set `TEST_RUNNER_HALO_UI_TEST_HOMESERVER` (the Mac's LAN
+  address, e.g. `http://192.168.50.115:8008`), `_USER` and `_PASSWORD` to the account the phone is signed in to, run
+  `scripts/ui-fixtures.py prepare`, run the tests with `TEST_RUNNER_HALO_UI_TEST_FIXTURES=prepared`, then `scripts/ui-fixtures.py clean`.
 - **Public-server tests (by hand, never in the loop's checks):** `PublicServerContractTests` runs the adapter against the real
   matrix.org with two real test accounts, using the same `contract.env`. Extra lines: `TEST_RUNNER_HALO_PUBLIC_SERVER`
   (`https://matrix.org`), `TEST_RUNNER_HALO_PUBLIC_USER`, `TEST_RUNNER_HALO_PUBLIC_PASSWORD`, `TEST_RUNNER_HALO_PUBLIC_PEER_USER`,
