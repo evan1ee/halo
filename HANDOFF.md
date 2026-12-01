@@ -1,6 +1,6 @@
 # Halo — Session Handoff
 
-Last updated: 2026-12-01 · Branch: `main` (PRs #1–#130 merged; this push: keyboard-follow UI tests, direct to main, D75)
+Last updated: 2026-12-01 · Branch: `main` (PRs #1–#130 merged; this push: burst-delivery contract test, direct to main, D75)
 
 State and next steps only; history is in `git log`, facts in `docs/`. Updated in the last commit of every push (AGENTS.md §18).
 
