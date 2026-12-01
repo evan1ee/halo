@@ -572,7 +572,7 @@ private struct RecoveryKeySheet: View {
                 HStack(spacing: 16) {
                     #if canImport(UIKit)
                     Button {
-                        UIPasteboard.general.string = key
+                        SensitivePasteboard.copy(key)
                         copied = true
                     } label: {
                         Label(copied ? String(localized: "Copied", bundle: .module) : String(localized: "Copy key", bundle: .module), systemImage: copied ? "checkmark" : "doc.on.doc")

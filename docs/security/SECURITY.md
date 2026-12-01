@@ -23,7 +23,7 @@
 | Session (tokens, device id) | Keychain `session.v1` | `afterFirstUnlockThisDeviceOnly` | Yes (access group) |
 | SDK store passphrase | Keychain `sdk-store-passphrase.v1` (32 random bytes) | same | Yes |
 | Halo field-encryption key | Keychain `halo-db-key.v1` | same | Yes |
-| Recovery key | **Never stored** by Halo; shown once on setup for the user to save | — | — |
+| Recovery key | **Never stored** by Halo; shown once on setup for the user to save; "Copy key" uses a local-only pasteboard item that expires after 2 minutes (`SensitivePasteboard`, M18-12) | — | — |
 
 `kSecAttrSynchronizable = false` for all items (no iCloud Keychain sync).
 
@@ -40,7 +40,7 @@ Screenshots in the app switcher: a privacy blur when backgrounding (setting, def
 
 ## 5. Network security
 - TLS via the SDK (rustls with aws-lc-rs, F-FFI-1); system trust store plus the SDK's built-in roots.
-- **Never** call `disable_ssl_verification` (exists in the builder, F-FFI-18) outside a debug-only local-CA setup; a build check fails release builds that reference it (the check doesn't exist yet, ROADMAP M18-12).
+- **Never** call `disable_ssl_verification` (exists in the builder, F-FFI-18) outside a debug-only local-CA setup; `scripts/check-tls.sh` (in `scripts/prepush.sh`) fails when Swift code references it, handles URL authentication challenges, builds a trust credential, lowers the TLS minimum below 1.2, or when a shipping Info.plist (app, extensions; Beta/Release) carries any ATS exception. Debug builds use `Info-Debug.plist`, which allows only `NSAllowsLocalNetworking` (plain http to the local dev homeserver); `project.yml` may use that file for Debug only (M18-12).
 - ATS stays enabled with no exceptions; the Sygnal and homeserver endpoints use HTTPS.
 - Halo makes direct HTTP calls only for documented exceptions (sticker state fetch, option B in STICKERS §9; KLIPY GIF/sticker search and media, COMPOSER_PANELS §6 / D98, without any Matrix token; message search's `/messages` and `/event` reads, ADR-0024), through the same TLS settings, with the access token in the `Authorization` header only where one is sent.
 
@@ -52,7 +52,7 @@ Screenshots in the app switcher: a privacy blur when backgrounding (setting, def
 | Full Matrix IDs (users, rooms, events) | `HaloLog.id(x)` → short salted hash (salt per install) |
 | Media URLs (`mxc://`) | Hash |
 | Push tokens | Last 4 characters |
-Lint: a SwiftLint custom rule flags `print(` and string interpolation of known sensitive types into `Logger` without `privacy: .private` (not in `.swiftlint.yml` yet, ROADMAP M18-12).
+Lint (`.swiftlint.yml`, run by `scripts/prepush.sh`, rules tested by `scripts/test_swiftlint_rules.py`): `no_print` rejects `print(`, `debugPrint(` and `NSLog(`; `logger_interpolation_needs_privacy` rejects a `Logger`/`os_log` string with an interpolation that has no explicit `privacy:`. Session check: `scripts/log-scan.py <exported unified log>` looks for full Matrix IDs, `mxc://`, tokens, recovery keys, push tokens and given plain text, and exits 1 on a finding from Halo's subsystem; run it on a recorded session before a release (report: [SECURITY_REVIEW_2026-12.md](SECURITY_REVIEW_2026-12.md)). The SDK's own tracing is not written to stdout or the system log (`MatrixBootstrap.tracingConfiguration`).
 
 ## 7. Private repository practices
 - The repository is private (D2); branch protection on `main` (when collaborators join).
@@ -64,4 +64,4 @@ Lint: a SwiftLint custom rule flags `print(` and string interpolation of known s
 See [LICENSE_COMPLIANCE.md](LICENSE_COMPLIANCE.md) and [DEPENDENCY_INVENTORY.md](DEPENDENCY_INVENTORY.md). Additionally: the SDK is pinned by exact version + checksum; bumps are reviewed (changelog + security advisories, e.g. vodozemac/matrix-sdk-crypto advisories) before merge.
 
 ## 9. Vulnerability response
-A `SECURITY.md` contact isn't needed while the app is private; before public release (ROADMAP M18-12), add a disclosure policy and track SDK security advisories (GitHub advisories for matrix-org/matrix-rust-sdk).
+The disclosure policy is [../../SECURITY.md](../../SECURITY.md) at the repository root: reports go to halo@mbm.one (D141); we aim to acknowledge within 5 working days; no bounty; issues in the Matrix SDK or its cryptography go to the Matrix.org Foundation's own policy. Advisories: `scripts/advisory-check.sh` checks every pinned version (the SDK framework's Rust crates from the inventory CSV, `matrix-rust-components-swift`, GRDB) against the GitHub Advisory Database and the upstream repositories' published advisories (public data only), and exits 1 when one affects a pinned version. Run it before every release and every SDK bump; an advisory that is shown not to apply is recorded with its reason in `docs/security/advisory-ignore.txt`. Result of the review: [SECURITY_REVIEW_2026-12.md](SECURITY_REVIEW_2026-12.md).

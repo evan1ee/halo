@@ -1,0 +1,14 @@
+2026-12-01 10:00:00.001 Df Halo[1:2] [one.mbm.halo:session] sign-in ok code=- id=@a1b2c3
+2026-12-01 10:00:00.002 Df Halo[1:2] [one.mbm.halo:sync] room !d4e5f6 opened code=- id=!d4e5f6
+2026-12-01 10:00:00.003 Df Halo[1:2] [one.mbm.halo:sync] LEAK user @alice:example.org joined
+2026-12-01 10:00:00.004 Df Halo[1:2] [one.mbm.halo:sync] LEAK room !AbCdEfGhIjKl:example.org
+2026-12-01 10:00:00.005 Df Halo[1:2] [one.mbm.halo:sync] LEAK event $aB3dE5fG7hI9jK1lM3nO5pQ7rS9tU1vW3xY5zA7bC9d
+2026-12-01 10:00:00.006 Df Halo[1:2] [one.mbm.halo:ui] LEAK media mxc://example.org/AbCdEf123
+2026-12-01 10:00:00.007 Df Halo[1:2] [one.mbm.halo:session] LEAK token syt_YWxpY2U_abcdefghijkl_0123
+2026-12-01 10:00:00.008 Df Halo[1:2] [one.mbm.halo:session] LEAK Authorization: Bearer abcdefghijklmnopqrstuvwxyz
+2026-12-01 10:00:00.009 Df Halo[1:2] [one.mbm.halo:push] LEAK push token 0123456789abcdef
+2026-12-01 10:00:00.010 Df Halo[1:2] [one.mbm.halo:push] ok push token ...cdef
+2026-12-01 10:00:00.011 Df Halo[1:2] [one.mbm.halo:session] LEAK recovery key: EsTc 1234 abcd 5678 EFGH 9012 ijkl 3456 MNOP 7890 qrst 1234
+2026-12-01 10:00:00.012 Df Halo[1:2] [one.mbm.halo:outbox] LEAK sent hello secret sentinel text
+2026-12-01 10:00:00.013 Df matrix_sdk[1:3] [org.matrix.sdk:sync] SDK line for @bob:example.org
+2026-12-01 10:00:00.014 Df Halo[1:2] [one.mbm.halo:db] ok id=$a1b2c3 length=42 type=m.room.message

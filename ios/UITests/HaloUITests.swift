@@ -382,7 +382,8 @@ final class HaloUITests: XCTestCase {
         if serverField.waitForExistence(timeout: 5) {
             serverField.tap()
             serverField.typeText(server)
-            app.buttons["Continue"].tap()
+            // The keyboard's return key is also labelled "Continue" (it submits the field), so the label alone is ambiguous.
+            serverField.typeText("\n")
             let userField = app.textFields["Username"]
             XCTAssertTrue(userField.waitForExistence(timeout: 15), "The server offers password sign-in")
             userField.tap()
