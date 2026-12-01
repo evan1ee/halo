@@ -218,7 +218,7 @@ public struct RoomListView<SearchResults: View>: View {
             }
         } header: {
             Button {
-                withAnimation(HaloMotion.standard(reduceMotion: reduceMotion)) { model.isLowPriorityExpanded.toggle() }
+                HaloMotion.animate(HaloMotion.standard(reduceMotion: reduceMotion)) { model.isLowPriorityExpanded.toggle() }
             } label: {
                 HStack(spacing: HaloSpacing.s) {
                     Text("Low priority", bundle: .module)

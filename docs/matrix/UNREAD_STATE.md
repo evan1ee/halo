@@ -93,6 +93,8 @@ map: evaluated rooms, pushes for rooms not listed before the first sync, carried
 widget call these; none adds counts itself. `NotificationProcessorTests.fallbackMatchesAppEvaluation` holds the NSE fallback equal
 to the app's evaluation of the same pushes.
 
+**Low-priority rooms (D149, M20-18).** A joined room tagged `m.lowpriority` is evaluated like any other (its row keeps its count or dot, `RoomReadState` is unchanged) but `BadgeCalculator.attentionCounts(lowPriority:)` leaves it out, so the icon, the widgets (they read the same stored counts) and `BadgeSnapshot.total` agree. The set travels with the read snapshot (`RoomReadSnapshot.lowPriority`) and is stored with the extension's baseline (`BadgeSnapshot.lowPriority` -> `AttentionBaseline.lowPriority`): a push in such a room is shown and recorded, but the extension's fallback leaves the badge alone. "Mark all read" is `ReadStateCoordinator.markAllRead()`: each unread chat is read through `ReadReceiptCoordinator.markRoomRead`, so the policy sees the read positions (rule E1) like after a swipe; nothing writes receipts or the badge directly.
+
 ## 5. Evaluation rules
 
 Evaluation order: E0 → compute `serverZero` → `readPosTs`, `notifiedThroughTs` → `unconfirmedNotified` → E1/E1b → E2/E2x → E3 → E4 → E5 → attention by mode.
