@@ -528,7 +528,8 @@ public final class MatrixRoomListPort: RoomListPort {
             avatar: avatar(room.avatarUrl()),
             inviter: inviter?.name,
             inviterID: inviter?.id,
-            successor: successor
+            successor: successor,
+            isLowPriority: info?.isLowPriority ?? false
         )
     }
 

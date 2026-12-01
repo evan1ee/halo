@@ -667,6 +667,15 @@ private struct RootView: View {
                 }
             }
             Section {
+                Button {
+                    Task { await root.roomList.markAllRead() }
+                } label: {
+                    Label("Mark all read", systemImage: "envelope.open")
+                }
+                .disabled(!root.roomList.hasUnreadChats || root.roomList.isMarkingAllRead)
+                .accessibilityIdentifier("mark-all-read")
+            }
+            Section {
                 Button { startNewChat() } label: {
                     Label("New chat", systemImage: "square.and.pencil")
                 }

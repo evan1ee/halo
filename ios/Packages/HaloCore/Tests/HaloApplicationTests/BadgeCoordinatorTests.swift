@@ -47,6 +47,49 @@ struct BadgeCoordinatorTests {
         #expect(await badge.badge == 4)
     }
 
+    @Test("M20-18, D149: a low-priority room keeps its indicator but is out of the badge and the stored snapshot; untagging counts it again")
+    func lowPriorityIsOutOfTheBadge() async throws {
+        let (rooms, _, _, port, badge) = await make()
+        defer { withExtendedLifetime(badge) {} }
+        let a = try RoomID("!a:x.org")
+        func tagged(_ id: String, notify: Int, lowPriority: Bool) throws -> RoomSummary {
+            RoomSummary(
+                id: try RoomID(id), name: id, isDirect: false, isEncrypted: false, membership: .joined,
+                read: RoomReadCounts(mode: .allMessages, server: ServerCounts(notification: notify, highlight: 0), sdk: .zero, isMarkedUnread: false),
+                isLowPriority: lowPriority)
+        }
+        try rooms.emit(.reset([try tagged("!a:x.org", notify: 2, lowPriority: false), try tagged("!b:x.org", notify: 5, lowPriority: false)]))
+        #expect(await eventually { port.badge == 7 })
+        // Tagging a changes nothing in the read inputs, only the tag: the badge drops by a's two messages at once.
+        try rooms.emit(.set(index: 0, try tagged("!a:x.org", notify: 2, lowPriority: true)))
+        #expect(await eventually { port.badge == 5 })
+        #expect(port.history.last == [try RoomID("!b:x.org")])
+        #expect(port.snapshots.last?.lowPriority == [a])
+        // The list still shows a's own count (one evaluation, one policy): only the badge leaves it out.
+        #expect(await badge.roomStates[a]?.display == .count(2))
+        // Untagging counts it again.
+        try rooms.emit(.set(index: 0, try tagged("!a:x.org", notify: 2, lowPriority: false)))
+        #expect(await eventually { port.badge == 7 })
+        #expect(port.snapshots.last?.lowPriority == [])
+    }
+
+    @Test("M20-18, D149: a notification record for a low-priority room doesn't count either")
+    func lowPriorityRecordDoesNotCount() async throws {
+        let (rooms, _, records, port, badge) = await make()
+        defer { withExtendedLifetime(badge) {} }
+        func tagged(lowPriority: Bool) -> RoomSummary {
+            RoomSummary(id: try! RoomID("!a:x.org"), name: "a", isDirect: false, isEncrypted: false, membership: .joined, isLowPriority: lowPriority)
+        }
+        try rooms.emit(.reset([tagged(lowPriority: true), try summary("!b:x.org")]))
+        #expect(await eventually { !port.history.isEmpty })
+        records.add(try record("!a:x.org", "$push"))
+        records.add(try record("!b:x.org", "$other"))
+        #expect(await eventually { port.badge == 1 })
+        #expect(port.history.last == [try RoomID("!b:x.org")])
+        try rooms.emit(.set(index: 0, tagged(lowPriority: false)))
+        #expect(await eventually { port.badge == 2 })
+    }
+
     @Test("a notification record makes a room count although the room list shows no unread, and clearing it updates the badge (D82)")
     func recordsCount() async throws {
         let (rooms, _, records, port, badge) = await make()

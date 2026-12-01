@@ -20,6 +20,8 @@ public struct RoomSummary: Sendable, Equatable, Identifiable {
     public let ownReceiptEventID: EventID?
     /// The user marked the room as a favourite (room tag `m.favourite`).
     public let isFavourite: Bool
+    /// The user marked the room as low priority (room tag `m.lowpriority`, shared with Element; M20-18, D149).
+    public let isLowPriority: Bool
     /// The newest message as one line for the room list (ROOM_LIST FR-3); `nil` when the newest event has no text form.
     public let preview: LatestMessagePreview?
     /// The room's avatar (for a direct chat the other person's); `nil` when it has none.
@@ -36,8 +38,9 @@ public struct RoomSummary: Sendable, Equatable, Identifiable {
         latestEvent: LatestEventRef? = nil, ownReadThrough: Date? = nil, ownReceiptEventID: EventID? = nil,
         isFavourite: Bool = false, preview: LatestMessagePreview? = nil,
         avatar: MediaRef? = nil, inviter: String? = nil, inviterID: UserID? = nil,
-        successor: RoomSuccessor? = nil
+        successor: RoomSuccessor? = nil, isLowPriority: Bool = false
     ) {
+        self.isLowPriority = isLowPriority
         self.successor = successor
         self.inviter = inviter
         self.inviterID = inviterID

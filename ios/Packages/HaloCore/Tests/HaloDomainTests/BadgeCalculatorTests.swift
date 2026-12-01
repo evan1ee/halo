@@ -44,6 +44,17 @@ struct BadgeCalculatorTests {
         #expect(BadgeCalculator.badge(evaluated) == BadgeCalculator.total(BadgeCalculator.attentionCounts(evaluated: evaluated)))
     }
 
+    @Test("M20-18, D149: a low-priority room keeps its own state but adds nothing to the counts or the total, whatever the source")
+    func lowPriorityRoomsDoNotCount() {
+        let evaluated = [state(a, attention: true, count: 2), state(b, attention: true, count: 3)]
+        #expect(BadgeCalculator.attentionCounts(evaluated: evaluated) == [a: 2, b: 3])
+        let counts = BadgeCalculator.attentionCounts(evaluated: evaluated, unlistedRecords: [c], carried: [a: 9], lowPriority: [a, c])
+        #expect(counts == [b: 3])
+        #expect(BadgeCalculator.total(counts) == 3)
+        // The room's own state is untouched: the list still shows its indicator.
+        #expect(BadgeCalculator.roomCount(evaluated[0]) == 2)
+    }
+
     @Test("the extension's fallback adds the new pushes' worth to the app's last count")
     func countAfterUnsyncedPushes() {
         #expect(BadgeCalculator.countAfterUnsyncedPushes(lastEvaluated: 3, pushes: state(a, attention: true, count: 2)) == 5)

@@ -434,8 +434,11 @@ public enum BadgeCalculator {
     ///   - carried: counts kept from an earlier evaluation for rooms not evaluated in this run yet. They already include the
     ///     pushes counted then, so the larger count wins, never the sum.
     ///   - excluded: rooms that never count (the virtual gallery entry, left or hidden rooms).
+    ///   - lowPriority: rooms the user tagged `m.lowpriority`: they keep their indicator in the list but add nothing to the
+    ///     icon, the widgets or the extension's fallback (M20-18, D149).
     public static func attentionCounts(
-        evaluated: [RoomReadState], unlistedRecords: [RoomID] = [], carried: [RoomID: Int] = [:], excluded: Set<RoomID> = []
+        evaluated: [RoomReadState], unlistedRecords: [RoomID] = [], carried: [RoomID: Int] = [:], excluded: Set<RoomID> = [],
+        lowPriority: Set<RoomID> = []
     ) -> [RoomID: Int] {
         var counts: [RoomID: Int] = [:]
         for state in evaluated where state.attention {
@@ -449,6 +452,7 @@ public enum BadgeCalculator {
             counts[room] = max(counts[room] ?? 0, count)
         }
         for room in excluded { counts.removeValue(forKey: room) }
+        for room in lowPriority { counts.removeValue(forKey: room) }
         return counts
     }
 

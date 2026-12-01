@@ -114,6 +114,8 @@ public struct NotificationProcessor: Sendable {
         guard !isAppForeground() else { return nil }
         let room = record.roomID
         let baseline = attention()
+        // A low-priority room never counts towards the badge (M20-18, D149); its push still shows.
+        guard !baseline.lowPriority.contains(room) else { return nil }
         func isNew(_ candidate: NotificationRecord) -> Bool {
             if let through = baseline.syncedThrough[room], candidate.timestamp <= through { return false }
             if let evaluatedAt = baseline.evaluatedAt, candidate.deliveredAt < evaluatedAt { return false }

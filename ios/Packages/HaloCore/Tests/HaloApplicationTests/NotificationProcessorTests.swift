@@ -259,6 +259,24 @@ struct NotificationProcessorTests {
         #expect(shown.withLock { $0.values.reduce(0, +) } == 40)
     }
 
+    @Test("M20-18, D149: a push in a low-priority room is shown and recorded but never changes the badge; other rooms still count")
+    func lowPriorityPushLeavesTheBadge() async {
+        let fetcher = FakeNotificationFetchPort()
+        fetcher.setResult(.success(.display(NotificationDisplay(
+            title: "Alice", body: "Hi", timestamp: eventTs, isMention: false, mode: .allMessages))), for: ev1)
+        fetcher.setResult(.success(.display(NotificationDisplay(
+            title: "Bob", body: "Hi", timestamp: eventTs, isMention: false, mode: .allMessages))), for: ev2)
+        let records = FakeNotificationRecords()
+        let processor = NotificationProcessor(
+            fetcher: fetcher, records: records, attention: { AttentionBaseline(counts: [roomB: 3], lowPriority: [roomA]) },
+            isAppForeground: { false }, now: { now })
+        #expect(await processor.process(room: roomA, event: ev1) == .deliver(title: "Alice", body: "Hi", threadID: roomA.rawValue, badge: nil, outcome: "display"))
+        #expect(records.all().count == 1)
+        // A room that isn't low priority still adds to the badge.
+        #expect(await processor.process(room: roomB, event: ev2)
+            == .deliver(title: "Bob", body: "Hi", threadID: roomB.rawValue, badge: 4, outcome: "display", attentionCounts: [roomB: 4]))
+    }
+
     @Test("F-01: for a room the app hasn't counted, the extension's fallback equals the app's own evaluation of the same pushes")
     func fallbackMatchesAppEvaluation() async throws {
         for pushes in 1...4 {

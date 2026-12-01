@@ -243,6 +243,16 @@
         }
       }
     },
+    "Mark all read" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark all read"
+          }
+        }
+      }
+    },
     "Message" : {
       "localizations" : {
         "en" : {

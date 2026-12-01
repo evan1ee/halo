@@ -39,6 +39,9 @@ public actor ReadStateCoordinator {
     /// not reported as joined/invited by the server are dropped.
     private var hasSynced = false
     private var syncedRooms: Set<RoomID> = []
+    /// Joined rooms tagged `m.lowpriority`: evaluated and shown like any other, but not counted in the badge, the widgets or
+    /// the extension's fallback (M20-18, D149).
+    private var lowPriorityRooms: Set<RoomID> = []
 
     /// Where the read-state auditor writes (LOGGING_AND_DIAGNOSTICS §2): debug and TestFlight builds only.
     public struct Audit: Sendable {
@@ -172,6 +175,61 @@ public actor ReadStateCoordinator {
         await recompute()
     }
 
+    /// What "Mark all read" did (M20-18).
+    public struct MarkAllReadResult: Sendable, Equatable {
+        /// Chats that were unread and are now read.
+        public let marked: Int
+        /// Chats that couldn't be marked (offline, server error); the rest were still marked.
+        public let failed: Int
+
+        public init(marked: Int, failed: Int) {
+            self.marked = marked
+            self.failed = failed
+        }
+    }
+
+    /// How many chats "Mark all read" works on at once: enough to be quick on a long list, few enough not to flood the
+    /// homeserver's rate limit or the SDK.
+    public static let markAllReadConcurrency = 4
+
+    /// The joined chats that show anything unread right now: a count, a dot, a bold title or a manual "unread" flag. Low-priority
+    /// chats are included (they aren't in the badge, but they do show unread). Invitations are not chats to read.
+    public func unreadRooms() -> [RoomID] {
+        inputs.filter { input in
+            guard input.membership == .joined, !excludedRooms.contains(input.roomID) else { return false }
+            if input.counts.isMarkedUnread { return true }
+            guard let state = roomStates[input.roomID] else { return false }
+            return state.hasUnread || state.attention || state.display != .none
+        }.map(\.roomID)
+    }
+
+    /// "Mark all read" (M20-18): reads every unread chat the way the swipe does (`ReadReceiptCoordinator.markRoomRead`: receipt,
+    /// fully-read marker, manual flag cleared, local read position), so the policy sees the read positions and the list and
+    /// the badge follow from one evaluation each. Works through the chats a few at a time and returns when all are done;
+    /// a chat that fails doesn't stop the others. Nothing is written to the badge here.
+    public func markAllRead() async -> MarkAllReadResult {
+        guard let receipts else { return MarkAllReadResult(marked: 0, failed: 0) }
+        let unread = Set(unreadRooms())
+        let targets = inputs.filter { unread.contains($0.roomID) }.map { (room: $0.roomID, latest: $0.latestEvent?.timestamp) }
+        var marked = 0
+        var failed = 0
+        await withTaskGroup(of: Bool.self) { group in
+            var iterator = targets.makeIterator()
+            func next() {
+                guard !Task.isCancelled, let target = iterator.next() else { return }
+                group.addTask {
+                    do { try await receipts.markRoomRead(target.room, latestEventTime: target.latest); return true } catch { return false }
+                }
+            }
+            for _ in 0..<Self.markAllReadConcurrency { next() }
+            for await done in group {
+                if done { marked += 1 } else { failed += 1 }
+                next()
+            }
+        }
+        return MarkAllReadResult(marked: marked, failed: failed)
+    }
+
     /// Forces a fresh evaluation of all current read inputs, notification records and read positions,
     /// writing the badge and running the auditor (ROOM_LIST FR-8, SETTINGS §3). Preserves carried-over rooms (D73).
     /// No-op before `begin()` so a cold-launch foreground transition never overwrites the cached badge with 0.
@@ -214,6 +272,7 @@ public actor ReadStateCoordinator {
         sentAtEpoch = [:]
         readPositions = [:]
         inputs = []
+        lowPriorityRooms = []
         if !roomStates.isEmpty {
             roomStates = [:]
             statesBroadcaster.publish([:])
@@ -323,8 +382,9 @@ public actor ReadStateCoordinator {
     }
 
     private func snapshotChanged(_ snapshot: RoomReadSnapshot) async {
-        let inputsChanged = snapshot.inputs != inputs
+        let inputsChanged = snapshot.inputs != inputs || snapshot.lowPriority != lowPriorityRooms
         inputs = snapshot.inputs
+        lowPriorityRooms = snapshot.lowPriority
         let responses = snapshot.syncCount - appliedSyncCount
         appliedSyncCount = snapshot.syncCount
         guard let present = snapshot.present else {
@@ -448,14 +508,15 @@ public actor ReadStateCoordinator {
         let unlisted = hasSynced ? [] : activeRecords.map(\.roomID)
         let carryable = (hasSynced ? carried.filter { syncedRooms.contains($0.key) } : carried).filter { !seen.contains($0.key) }
         let counts = BadgeCalculator.attentionCounts(
-            evaluated: pass.results.map(\.state), unlistedRecords: unlisted, carried: carryable, excluded: excludedRooms)
+            evaluated: pass.results.map(\.state), unlistedRecords: unlisted, carried: carryable, excluded: excludedRooms,
+            lowPriority: lowPriorityRooms)
         carried = counts
         if counts != attentionCounts || !hasWritten {
             hasWritten = true
             attentionCounts = counts
             let snapshot = BadgeSnapshot(
                 attentionCounts: counts, evaluatedAt: evaluatedAt,
-                syncedThrough: inputs.reduce(into: [:]) { $0[$1.roomID] = $1.latestEvent?.timestamp })
+                syncedThrough: inputs.reduce(into: [:]) { $0[$1.roomID] = $1.latestEvent?.timestamp }, lowPriority: lowPriorityRooms)
             await enqueue { [port] in await port.update(snapshot) }
         }
         await runAudit(pass.results)

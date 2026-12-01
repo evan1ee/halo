@@ -118,7 +118,7 @@ What the documents claimed and the code doesn't have. Evidence is a search or fi
 | [ ] **M20-15 App Lock** (Face ID/passcode, delay) | C · M | Covers app switcher, Share, widgets; extension behaviour decided first |
 | [ ] **M20-16 Multi-select** (copy, forward, delete) | C · M | Power levels respected; partial failure reported |
 | [ ] **M20-17 Link previews**, off by default, never in encrypted rooms by default (D57) | C · M | No request before opt-in |
-| [ ] **M20-18 Unread tools**: mark all read, low-priority section | C · S | Goes through `ReadStatePolicy`; badge test |
+| [x] **M20-18 Unread tools**: mark all read, low-priority section (*built 2026-12-01, D149; notes: [archive](development/ROADMAP_NOTES.md#m20-18)*) | C · S | Goes through `ReadStatePolicy`; badge test |
 | [ ] **M20-19 Unknown message types** (*part built; notes: [archive](development/ROADMAP_NOTES.md#m20-19)*) show the sender's fallback text (GA-31) | R · S · 📤 | `InteropTests.incoming` without the known issue |
 
 **Exit:** R tasks done; interop matrix (M17-7) re-run green.

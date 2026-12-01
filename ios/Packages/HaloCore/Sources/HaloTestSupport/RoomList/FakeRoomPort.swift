@@ -26,6 +26,7 @@ public final class FakeRoomPort: RoomPort {
         var edits: [(name: String, topic: String)] = []
         var invites: [[UserID]] = []
         var favourites: [(room: RoomID, on: Bool)] = []
+        var lowPriority: [(room: RoomID, on: Bool)] = []
         var accepted: [RoomID] = []
         var declined: [RoomID] = []
         var gallery: [RoomMediaItem] = []
@@ -164,6 +165,13 @@ public final class FakeRoomPort: RoomPort {
     public func setFavourite(_ favourite: Bool, in room: RoomID) async throws(HaloError) {
         if let error = state.withLock({ $0.error }) { throw error }
         state.withLock { $0.favourites.append((room, favourite)) }
+    }
+
+    public var lowPriorityChanges: [(room: RoomID, on: Bool)] { state.withLock { $0.lowPriority } }
+
+    public func setLowPriority(_ lowPriority: Bool, in room: RoomID) async throws(HaloError) {
+        if let error = state.withLock({ $0.error }) { throw error }
+        state.withLock { $0.lowPriority.append((room, lowPriority)) }
     }
 
     public var acceptedInvites: [RoomID] { state.withLock { $0.accepted } }

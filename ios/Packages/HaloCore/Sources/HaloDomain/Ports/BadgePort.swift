@@ -10,8 +10,14 @@ public struct BadgeSnapshot: Sendable, Equatable {
     /// The newest event sync has delivered per room. A push for an event up to here is already in `attentionCounts`
     /// (or was read), so the extension must not count it again.
     public let syncedThrough: [RoomID: Date]
+    /// The low-priority rooms at that evaluation (M20-18, D149): none of them is in `attentionCounts`, and the extension
+    /// leaves the badge alone for a push in one of them.
+    public let lowPriority: Set<RoomID>
 
-    public init(attentionCounts: [RoomID: Int], evaluatedAt: Date, syncedThrough: [RoomID: Date] = [:]) {
+    public init(
+        attentionCounts: [RoomID: Int], evaluatedAt: Date, syncedThrough: [RoomID: Date] = [:], lowPriority: Set<RoomID> = []
+    ) {
+        self.lowPriority = lowPriority
         self.attentionCounts = attentionCounts
         self.evaluatedAt = evaluatedAt
         self.syncedThrough = syncedThrough
@@ -27,10 +33,14 @@ public struct AttentionBaseline: Sendable, Equatable {
     public let displayed: [RoomID: Int]
     public let evaluatedAt: Date?
     public let syncedThrough: [RoomID: Date]
+    /// The app's low-priority rooms at its last evaluation (M20-18).
+    public let lowPriority: Set<RoomID>
 
     public init(
-        counts: [RoomID: Int], displayed: [RoomID: Int]? = nil, evaluatedAt: Date? = nil, syncedThrough: [RoomID: Date] = [:]
+        counts: [RoomID: Int], displayed: [RoomID: Int]? = nil, evaluatedAt: Date? = nil, syncedThrough: [RoomID: Date] = [:],
+        lowPriority: Set<RoomID> = []
     ) {
+        self.lowPriority = lowPriority
         self.counts = counts
         self.displayed = displayed ?? counts
         self.evaluatedAt = evaluatedAt

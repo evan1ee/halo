@@ -159,6 +159,9 @@ public struct RoomListView<SearchResults: View>: View {
                         }
                         .listSectionSeparator(.hidden, edges: .top)
                     }
+                    if isLoaded && trimmedQuery.isEmpty && !model.lowPriorityRows.isEmpty {
+                        lowPrioritySection
+                    }
                     if isLoaded {
                         searchResults
                     } else {
@@ -174,7 +177,7 @@ public struct RoomListView<SearchResults: View>: View {
                 .onAppear { LaunchTrace.note("rows:appear") }
                 .onDisappear { LaunchTrace.note("rows:disappear") }
                 .overlay {
-                    if isLoaded && trimmedQuery.isEmpty && visibleRows.isEmpty && !showMediaGallery {
+                    if isLoaded && trimmedQuery.isEmpty && visibleRows.isEmpty && !showMediaGallery && model.lowPriorityRows.isEmpty {
                         EmptyState(icon: "bubble.left.and.bubble.right", title: Self.emptyTitle(model.effectiveFilter))
                     }
                 }
@@ -202,6 +205,45 @@ public struct RoomListView<SearchResults: View>: View {
         .task { await model.start() }
         .onAppear { Task { await model.refresh() } }
         .onChange(of: model.content, initial: true) { traceContent() }
+    }
+
+    /// The collapsible "Low priority" section below the other chats (`m.lowpriority`, M20-18, D149). Collapsed on every launch; its
+    /// chats keep their own indicators but don't count in the app badge, so a quiet dot says when it holds something unread.
+    private var lowPrioritySection: some View {
+        let isExpanded = model.isLowPriorityExpanded
+        let hasUnread = model.lowPriorityRows.contains { $0.hasUnread || $0.display != .none }
+        return Section {
+            if isExpanded {
+                ForEach(model.lowPriorityRows) { row in joinedRoomRow(row) }
+            }
+        } header: {
+            Button {
+                HaloMotion.animate(HaloMotion.standard(reduceMotion: reduceMotion)) { model.isLowPriorityExpanded.toggle() }
+            } label: {
+                HStack(spacing: HaloSpacing.s) {
+                    Text("Low priority", bundle: .module)
+                        .font(HaloTypography.captionEmphasis)
+                        .foregroundStyle(HaloColor.textSecondary)
+                    Text(verbatim: "\(model.lowPriorityRows.count)")
+                        .font(HaloTypography.meta)
+                        .foregroundStyle(HaloColor.textSecondary)
+                    if hasUnread && !isExpanded { UnreadIndicator(.dot).accessibilityHidden(true) }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(HaloTypography.captionEmphasis)
+                        .foregroundStyle(HaloColor.textSecondary)
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .textCase(nil)
+            .accessibilityValue(isExpanded ? String(localized: "Expanded", bundle: .module) : String(localized: "Collapsed", bundle: .module))
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("low-priority-section")
+        }
     }
 
     private func traceContent() {
@@ -314,6 +356,9 @@ public struct RoomListView<SearchResults: View>: View {
             .accessibilityAction(named: row.isFavourite ? String(localized: "Unfavourite", bundle: .module) : String(localized: "Favourite", bundle: .module)) {
                 Task { await model.toggleFavourite(row) }
             }
+            .accessibilityAction(named: row.isLowPriority ? String(localized: "Remove from low priority", bundle: .module) : String(localized: "Low priority", bundle: .module)) {
+                Task { await model.toggleLowPriority(row) }
+            }
             .swipeActions(edge: .leading) {
                 Button { Task { await model.markRead(row.id) } } label: {
                     Label(String(localized: "Read", bundle: .module), systemImage: "envelope.open")
@@ -346,6 +391,13 @@ public struct RoomListView<SearchResults: View>: View {
                 Button(row.isMuted ? String(localized: "Unmute", bundle: .module) : String(localized: "Mute", bundle: .module), systemImage: row.isMuted ? "bell" : "bell.slash") {
                     Task { await model.toggleMute(row) }
                 }
+                Button(
+                    row.isLowPriority ? String(localized: "Remove from low priority", bundle: .module) : String(localized: "Low priority", bundle: .module),
+                    systemImage: row.isLowPriority ? "arrow.up.circle" : "arrow.down.circle"
+                ) {
+                    Task { await model.toggleLowPriority(row) }
+                }
+                .accessibilityIdentifier("row-low-priority")
             }
     }
 }
