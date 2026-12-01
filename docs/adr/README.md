@@ -31,3 +31,4 @@ Format: [TEMPLATE.md](TEMPLATE.md). Numbering is sequential and never reused. An
 | [0025](0025-composer-stays-in-feature-timeline.md) | The composer stays in `FeatureTimeline`; `FeatureComposer` is retired | Accepted |
 | [0026](0026-notification-keywords-over-push-rules.md) | Notification keywords over the push-rules API (direct HTTP, the SDK has no keyword calls) | Accepted |
 | [0027](0027-patched-sdk-ffi-build.md) | Build the SDK's FFI from source with a small Halo patch (custom timeline types, queued raw send) | Accepted (hosted in a private copy of `matrix-rust-components-swift`) |
+| [0028](0028-interactive-message-protocol.md) | Interactive Message Protocol (IMP v1): spec roots, custom-type updates with `m.reference`, pure reduction | Proposed (IMQ-1/4/5 open) |

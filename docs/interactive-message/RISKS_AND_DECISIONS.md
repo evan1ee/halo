@@ -69,7 +69,7 @@ Interactive Messages (contract tests against `infra/dev` unless noted):
 | R4 | The dev Mac has ~17 GB free; a build needs ~30–40 GB and 30–60 min | certain / M | Free space before IM-0b; keep the build directory outside the repo; one target pair (device + Apple-silicon simulator) |
 | R5 | Supply chain: the binary is now built on Halo's machine | M / M | Build from a clean checkout at the pinned commit; record patch SHA-256 and package checksum in `ios/SDKVERSION.md`; licence inventory check; hosting decision (Q-SDK-HOST) |
 | R6 | Encrypted-room updates wake the NSE; without V-PUSH-3 suppressed events show passive placeholders | M / M | Already true for every non-displayed event; request the entitlement (HANDOFF R-14) before IM-5 ships |
-| R7 | Queued raw sends may produce no local echo item (V-SDKPATCH-2) | M / L | Pending state from the coordinator + `subscribeToSendQueueStatus` (ARCHITECTURE §6.4) |
+| R7 | ~~Queued raw sends may produce no local echo item~~ They do: one `other` echo item without raw JSON (V-SDKPATCH-2, 2026-12-01); pending state still comes from the coordinator, which knows the op | L / L | Pending state from the coordinator + `subscribeToSendQueueStatus` (ARCHITECTURE §6.4) |
 | R8 | Other clients see roots as first sent, not live state | certain / L | Stated in the product; owner snapshots later (ARCHITECTURE §9) |
 | R9 | Focused timelines show stale state | M / L | "May be out of date" label, actions disabled |
 | R10 | Clock skew reorders near-simultaneous ops | L / L | Total order keeps all clients identical |
