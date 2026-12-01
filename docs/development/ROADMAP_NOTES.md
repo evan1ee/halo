@@ -115,6 +115,8 @@ built 2026-12-01 (D150, ADR-0026): `NotificationKeywordsPort` + pure `Notificati
 
 Halo mapper ready 2026-11-28: `TimelineMapper` maps `MessageType.other(_, body)` to the sender's fallback text; verified on live Synapse with `matrix-rust-sdk` 26.11.17 that `room.timeline()`, `TimelineFilter.all`, and `TimelineFilter.eventFilter(.exclude([]))` all still omit custom `msgtype` events upstream before the FFI diff listener — requires upstream SDK change 📤
 
+Upstream check 2026-12-01: still blocked. Tracked upstream as matrix-org/matrix-rust-sdk#7211 (no way to show a custom `msgtype` from the FFI); the fix, matrix-org/matrix-rust-sdk#7512 (opt-in to custom msgtypes in the UI timeline and FFI), is an open draft (last updated 2026-11-18). No commit on the timeline crate since 2026-11-15 changes this, so a bump past 26.11.17 (latest 26.12.01) wouldn't help. Re-check when #7512 merges, then bump and run `InteropTests.incoming`.
+
 ## M21-1
 **State matrix**
 
