@@ -26,6 +26,10 @@ See [PRODUCT_OVERVIEW](../interactive-message/PRODUCT_OVERVIEW.md) §5.
   and set on the root's row as `TimelineRow.interactive`.
 - FR-IM-7 An unknown kind, a newer major version or invalid data shows the fallback text (newer version: "Update Halo").
 - FR-IM-8 Updates never become the unread marker.
+- FR-IM-9 Dice and effect roots draw a card instead of their text (`TimelineRow.showsInteractiveCard`); a root from a newer Halo
+  shows its text with "Update Halo to see this message as it was meant." (`needsNewerHalo`).
+- FR-IM-10 Effects play in `EffectsOverlay` (`EffectPlayer`, HaloDesignSystem: one `Canvas`, ≤ 2.8 s, not hit-testable), one at a
+  time with up to three waiting; `TimelineInteractiveModel` decides what plays.
 
 ## 4. Non-functional requirements
 - Room open and memory stay within the M19 budgets with 100 interactive items loaded (IMV-4; `scripts/perf.py --accounts scaleim`,
@@ -33,7 +37,13 @@ See [PRODUCT_OVERVIEW](../interactive-message/PRODUCT_OVERVIEW.md) §5.
 - No content in logs (AGENTS §4.6).
 
 ## 5. User flows
-Built per kind in M23-4…M23-8.
+- **Dice (M23-4):** attachment button → More → Play: count, sides, Roll. The panel closes; the roll shows as a card (faces, and the
+  total for more than one die); a roll that just arrived tumbles once (not with Reduce Motion). VoiceOver: "Rolled 3 and 5, total 8,
+  with 6-sided dice".
+- **Effects (M23-4):** More → Express → Love, Celebration, Fireworks or Firecrackers. The card shows the effect's name (and text, M23-5);
+  everyone in the open room sees it play once over the timeline when it arrives live and is under two minutes old (not from the first
+  load or older pages, never twice per process, nothing with Reduce Motion: IMQ-7). A tap on the card plays it again.
+- Lists and ledgers: M23-7, M23-8.
 
 ## 6. State transitions
 Own root: sending (fallback text, "Sending…") → sent (card). Own op: pending (spinner) → applied when its update item
@@ -62,7 +72,9 @@ duplicate `op_id` (applied once); ops on a closed list (ignored); focused timeli
 
 ## 12. Test requirements
 Unit: `InteractiveMessageTests` (HaloDomainTests, Linux). View model: `TimelineViewModelTests.interactiveUpdatesAreHidden`,
-`interactiveRootsCarryTheirState`.
+`interactiveRootsCarryTheirState`, `InteractiveTimelineTests` (effects play only live and once; cards replace text; sending and its
+errors). Visual: `component-interactive-cards` (six modes). UI: `testMoreTabRollsDiceAndSendsAnEffect` (fixture room, needs
+`TEST_RUNNER_HALO_UI_TEST_*` for the simulator's account).
 Contract (`infra/test/run.sh interop`): `sendInteractiveContract`, `customEventTypeInTimeline`, `queuedRawSend`,
 `queuedRawSendSurvivesKill`, `interactiveRootsAfterRestart` (IMV-1), `interactiveRelations` (IMV-2), `interactiveInThread` (IMV-8).
 

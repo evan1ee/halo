@@ -17,13 +17,15 @@ public actor InteractiveMessageCoordinator {
         let sequence: Int
     }
 
-    private let session: any TimelineSession
+    private let session: @Sendable () async throws(HaloError) -> any TimelineSession
     private var random: AnyGenerator
     private let makeOpID: @Sendable () -> String
     private var pending: [String: PendingOperation] = [:]
     private var sequence = 0
 
-    public init(session: any TimelineSession, random: any RandomNumberGenerator & Sendable = SystemRandomNumberGenerator(),
+    /// `session` gives the room's open timeline each time it sends: the view model reopens it after a gap.
+    public init(session: @escaping @Sendable () async throws(HaloError) -> any TimelineSession,
+                random: any RandomNumberGenerator & Sendable = SystemRandomNumberGenerator(),
                 makeOpID: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() }) {
         self.session = session
         self.random = AnyGenerator(base: random)
@@ -35,12 +37,12 @@ public actor InteractiveMessageCoordinator {
     @discardableResult
     public func rollDice(count: Int, sides: Int) async throws(HaloError) -> DiceModule.Roll {
         let roll = try DiceModule.roll(count: count, sides: sides, using: &random)
-        try await session.sendInteractive(try DiceModule.outgoing(roll))
+        try await session().sendInteractive(try DiceModule.outgoing(roll))
         return roll
     }
 
     public func sendEffect(_ effect: EffectModule.Effect, text: String?) async throws(HaloError) {
-        try await session.sendInteractive(try EffectModule.outgoing(effect, text: text))
+        try await session().sendInteractive(try EffectModule.outgoing(effect, text: text))
     }
 
     public func createList(title: String, mode: ListModule.Mode, items: [String]) async throws(HaloError) {
@@ -52,7 +54,7 @@ public actor InteractiveMessageCoordinator {
             rootItems.append(.init(id: id, text: text))
         }
         let root = ListModule.Root(title: title.trimmingCharacters(in: .whitespacesAndNewlines), mode: mode, items: rootItems)
-        try await session.sendInteractive(try ListModule.outgoingRoot(root))
+        try await session().sendInteractive(try ListModule.outgoingRoot(root))
     }
 
     // MARK: List operations
@@ -86,7 +88,7 @@ public actor InteractiveMessageCoordinator {
         if let assignee, assignee != me {
             let opID = makeOpID()
             try await track(opID, root: root, op: .assign, item: item.id, checked: nil) { () async throws(HaloError) in
-                try await session.sendInteractive(try ListModule.outgoingAssignment(item: item, to: assignee, assigneeName: assigneeName, root: root, opID: opID))
+                try await session().sendInteractive(try ListModule.outgoingAssignment(item: item, to: assignee, assigneeName: assigneeName, root: root, opID: opID))
             }
         } else {
             try await send(.assign, data: AssignData(item: item.id, assignee: assignee?.rawValue), root: root, item: item.id)
@@ -117,7 +119,7 @@ public actor InteractiveMessageCoordinator {
         let opID = makeOpID()
         let message = try ListModule.outgoingOperation(op, data: data, root: root, opID: opID)
         try await track(opID, root: root, op: op, item: item, checked: checked) { () async throws(HaloError) in
-            try await session.sendInteractive(message)
+            try await session().sendInteractive(message)
         }
     }
 

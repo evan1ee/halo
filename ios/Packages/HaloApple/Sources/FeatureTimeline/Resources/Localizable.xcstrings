@@ -111,6 +111,16 @@
         }
       }
     },
+    "%@ · Total %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · Total %2$lld"
+          }
+        }
+      }
+    },
     "%@ · Up to %lld" : {
       "localizations" : {
         "en" : {
@@ -259,6 +269,16 @@
         }
       }
     },
+    "%lld dice" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld dice"
+          }
+        }
+      }
+    },
     "%lld messages" : {
       "localizations" : {
         "en" : {
@@ -379,6 +399,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "+%lld"
+          }
+        }
+      }
+    },
+    "1 die" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 die"
           }
         }
       }
@@ -669,6 +699,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancel request"
+          }
+        }
+      }
+    },
+    "Celebration" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Celebration"
           }
         }
       }
@@ -1003,6 +1043,16 @@
         }
       }
     },
+    "Dice" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dice"
+          }
+        }
+      }
+    },
     "Dismiss" : {
       "localizations" : {
         "en" : {
@@ -1243,12 +1293,42 @@
         }
       }
     },
+    "Express" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Express"
+          }
+        }
+      }
+    },
     "File" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "File"
+          }
+        }
+      }
+    },
+    "Firecrackers" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firecrackers"
+          }
+        }
+      }
+    },
+    "Fireworks" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fireworks"
           }
         }
       }
@@ -1633,6 +1713,16 @@
         }
       }
     },
+    "Love" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Love"
+          }
+        }
+      }
+    },
     "Media can't be sent here" : {
       "localizations" : {
         "en" : {
@@ -1729,6 +1819,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mode"
+          }
+        }
+      }
+    },
+    "More" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More"
           }
         }
       }
@@ -2323,6 +2423,16 @@
         }
       }
     },
+    "Play" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play"
+          }
+        }
+      }
+    },
     "Play %@" : {
       "localizations" : {
         "en" : {
@@ -2349,6 +2459,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Playback speed"
+          }
+        }
+      }
+    },
+    "Plays the effect again" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plays the effect again"
           }
         }
       }
@@ -2685,6 +2805,36 @@
         }
       }
     },
+    "Roll" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roll"
+          }
+        }
+      }
+    },
+    "Rolled %@ on a %lld-sided die" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rolled %1$@ on a %2$lld-sided die"
+          }
+        }
+      }
+    },
+    "Rolled %@, total %lld, with %lld-sided dice" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rolled %1$@, total %2$lld, with %3$lld-sided dice"
+          }
+        }
+      }
+    },
     "Search" : {
       "localizations" : {
         "en" : {
@@ -3015,6 +3165,16 @@
         }
       }
     },
+    "Sides" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sides"
+          }
+        }
+      }
+    },
     "Someone in this chat" : {
       "localizations" : {
         "en" : {
@@ -3161,6 +3321,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tap to jump to message"
+          }
+        }
+      }
+    },
+    "Tap to play again" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to play again"
           }
         }
       }
@@ -3421,6 +3591,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unsupported event"
+          }
+        }
+      }
+    },
+    "Update Halo to see this message as it was meant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update Halo to see this message as it was meant."
           }
         }
       }
@@ -3731,6 +3911,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "changed their membership"
+          }
+        }
+      }
+    },
+    "d%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d%lld"
           }
         }
       }

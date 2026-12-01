@@ -11,6 +11,7 @@ extension TimelineViewModel {
         case .idle, .opening:
             content = .opening
         case .live(let snapshot):
+            let previousTail = landed && !isFocused ? lastRowID : nil
             // A focused timeline is an excerpt: it says nothing about what was read or which messages are the newest.
             isFocused = snapshot.focus != nil
             focusReachedEnd = snapshot.reachedEnd
@@ -51,7 +52,10 @@ extension TimelineViewModel {
                     Task { await loadEarlier() }
                 }
             }
-            if !isFocused { reportOwnMessage(newest: scan.newestOwn) }
+            if !isFocused {
+                reportOwnMessage(newest: scan.newestOwn)
+                interactive.update(rows: rows, previousTail: previousTail)
+            }
             reevaluateSeen()
             typingText = Self.typingText(snapshot.typing, names: scan.senderNames)
             identityNotices = Self.identityNotices(snapshot.identityAlerts, names: scan.senderNames)

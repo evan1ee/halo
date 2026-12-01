@@ -16,8 +16,9 @@ struct InteractiveMessageCoordinatorTests {
     func make(_ port: FakeTimelinePort) async throws -> InteractiveMessageCoordinator {
         port.addRoom(room)
         let counter = Mutex(0)
+        let session = try await port.open(room: room)
         return InteractiveMessageCoordinator(
-            session: try await port.open(room: room), random: SeededRandomNumberGenerator(seed: 3),
+            session: { session }, random: SeededRandomNumberGenerator(seed: 3),
             makeOpID: { "op\(counter.withLock { $0 += 1; return $0 })" })
     }
 

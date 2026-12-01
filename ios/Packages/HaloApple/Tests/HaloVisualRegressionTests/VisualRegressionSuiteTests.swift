@@ -162,6 +162,29 @@ struct VisualRegressionSuiteTests {
             replies
         })
 
+        // 7c. Component: interactive message cards (dice, an effect with text; ADR-0028, M23-4)
+        recorded.scenarios["component-interactive-cards"] = encode(try VisualRegressionHarness.verifyAllModes(
+            scenario: "component-interactive-cards"
+        ) {
+            VStack(alignment: .leading, spacing: HaloSpacing.m) {
+                DiceCardView(roll: DiceModule.Roll(sides: 6, values: [3, 5]), isFresh: false, isOwn: false)
+                    .padding(HaloSpacing.s)
+                    .background(HaloColor.bubbleOther, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+                    .haloContrastBorder(cornerRadius: HaloRadius.bubble)
+                DiceCardView(roll: DiceModule.Roll(sides: 20, values: [17]), isFresh: false, isOwn: true)
+                    .padding(HaloSpacing.s)
+                    .background(HaloColor.bubbleOwn, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+                    .haloContrastBorder(cornerRadius: HaloRadius.bubble)
+                EffectCardView(root: EffectModule.Root(effect: .celebration, text: "We shipped it!"), replay: {})
+                    .padding(HaloSpacing.s)
+                    .background(HaloColor.bubbleOther, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+                    .haloContrastBorder(cornerRadius: HaloRadius.bubble)
+            }
+            .padding(HaloSpacing.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(HaloColor.bgPrimary)
+        })
+
         // 8. Key Screen: RoomPreviewCardContent (FeatureRoomDetails lifecycle preview)
         let designRoomID = try RoomID("!design:example.org")
         recorded.scenarios["screen-room-preview"] = encode(try VisualRegressionHarness.verifyAllModes(

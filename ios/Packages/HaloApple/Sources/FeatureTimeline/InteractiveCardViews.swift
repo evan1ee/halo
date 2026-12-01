@@ -1,0 +1,190 @@
+#if canImport(SwiftUI)
+import HaloDesignSystem
+import HaloDomain
+import HaloFoundation
+import SwiftUI
+
+/// The card of an interactive message in its bubble (ADR-0028, M23-4); rows without one show their text.
+struct InteractiveCardView: View {
+    let row: TimelineRow
+    let object: InteractiveTimelineState.Object
+    let model: TimelineViewModel
+
+    var body: some View {
+        switch object {
+        case .dice(let roll):
+            DiceCardView(roll: roll, isFresh: isFresh, isOwn: row.isOwn)
+                .opacity(row.status == nil ? 1 : 0.6)
+        case .effect(let root):
+            EffectCardView(root: root) {
+                if let id = row.eventID { model.interactive.replay(id: id, effect: root.effect) }
+            }
+            .opacity(row.status == nil ? 1 : 0.6)
+        case .list, .fallback:
+            EmptyView()  // the text shows (lists come with M23-7)
+        }
+    }
+
+    /// A roll that just arrived tumbles once; older ones show their faces at once.
+    private var isFresh: Bool { row.timestamp.map { Date().timeIntervalSince($0) < 10 } ?? false }
+}
+
+/// Dice faces and, for more than one die, the total (M23-4).
+struct DiceCardView: View {
+    let roll: DiceModule.Roll
+    let isFresh: Bool
+    let isOwn: Bool
+    @State private var tumbling: [Int]?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: HaloSpacing.xs) {
+            HStack(spacing: HaloSpacing.xs) {
+                ForEach(Array((tumbling ?? roll.values).enumerated()), id: \.offset) { _, value in
+                    DieFace(value: value, sides: roll.sides)
+                }
+            }
+            Text(summary)
+                .font(HaloTypography.meta)
+                .foregroundStyle(HaloColor.textSecondary)
+        }
+        .padding(.vertical, HaloSpacing.xxs)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+        .task {
+            guard isFresh, !reduceMotion else { return }
+            var random = SystemRandomNumberGenerator()
+            for _ in 0..<6 {
+                tumbling = roll.values.map { _ in Int.random(in: 1...roll.sides, using: &random) }
+                try? await Task.sleep(for: .milliseconds(90))  // best-effort: a cancelled tumble just stops
+            }
+            HaloMotion.animate(HaloMotion.snappy(reduceMotion: reduceMotion)) { tumbling = nil }
+        }
+    }
+
+    private var summary: String {
+        let kind = roll.sides == 6 ? String(localized: "Dice", bundle: .module) : String(localized: "d\(roll.sides)", bundle: .module)
+        return roll.values.count == 1 ? kind : String(localized: "\(kind) · Total \(roll.total)", bundle: .module)
+    }
+
+    private var accessibilityText: String {
+        let values = roll.values.map(String.init).formatted(.list(type: .and))
+        return roll.values.count == 1
+            ? String(localized: "Rolled \(values) on a \(roll.sides)-sided die", bundle: .module)
+            : String(localized: "Rolled \(values), total \(roll.total), with \(roll.sides)-sided dice", bundle: .module)
+    }
+}
+
+private struct DieFace: View {
+    let value: Int
+    let sides: Int
+    /// Grows with the text size, so a two- or three-digit value still fits at AX5.
+    @ScaledMetric(relativeTo: .headline) private var size: CGFloat = 40
+
+    var body: some View {
+        Group {
+            if sides == 6 {
+                Image(systemName: "die.face.\(value).fill")
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundStyle(HaloColor.accent)
+            } else {
+                Text(value, format: .number)
+                    .font(HaloTypography.headline.monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .foregroundStyle(HaloColor.textPrimary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(HaloColor.accent.opacity(0.15), in: .rect(cornerRadius: 8))
+            }
+        }
+        .frame(width: size, height: size)
+        .contentTransition(.numericText())
+    }
+}
+
+/// An effect's emoji and sentence; a tap plays it again for the reader (M23-4).
+struct EffectCardView: View {
+    let root: EffectModule.Root
+    let replay: () -> Void
+
+    var body: some View {
+        Button(action: replay) {
+            HStack(spacing: HaloSpacing.s) {
+                Text(Self.emoji(root.effect)).font(.largeTitle)
+                VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
+                    Text(Self.name(root.effect))
+                        .font(HaloTypography.headline)
+                        .foregroundStyle(HaloColor.textPrimary)
+                    if let text = root.text {
+                        Text(text)
+                            .font(HaloTypography.body)
+                            .foregroundStyle(HaloColor.textPrimary)
+                    }
+                    Text("Tap to play again", bundle: .module)
+                        .font(HaloTypography.meta)
+                        .foregroundStyle(HaloColor.textSecondary)
+                }
+            }
+            .padding(.vertical, HaloSpacing.xxs)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel([Self.name(root.effect), root.text].compactMap(\.self).joined(separator: ", "))
+        .accessibilityHint(String(localized: "Plays the effect again", bundle: .module))
+        .accessibilityIdentifier("effect-card")
+    }
+
+    static func emoji(_ effect: EffectModule.Effect) -> String {
+        switch effect {
+        case .heart: "❤️"  // l10n:exempt: emoji
+        case .celebration: "🎉"  // l10n:exempt: emoji
+        case .fireworks: "🎆"  // l10n:exempt: emoji
+        case .firecrackers: "🧨"  // l10n:exempt: emoji
+        }
+    }
+
+    static func name(_ effect: EffectModule.Effect) -> String {
+        switch effect {
+        case .heart: String(localized: "Love", bundle: .module)
+        case .celebration: String(localized: "Celebration", bundle: .module)
+        case .fireworks: String(localized: "Fireworks", bundle: .module)
+        case .firecrackers: String(localized: "Firecrackers", bundle: .module)
+        }
+    }
+}
+
+/// Plays the room's current effect over the timeline; nothing with Reduce Motion (IMQ-7).
+struct EffectsOverlay: View {
+    let model: TimelineInteractiveModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        if let playing = model.playing {
+            if reduceMotion {
+                Color.clear.allowsHitTesting(false).task { model.finished(playing) }
+            } else {
+                EffectPlayer(style: Self.style(playing.effect), seed: Self.seed(playing.id)) {
+                    model.finished(playing)
+                }
+                .id(playing.id)
+                .ignoresSafeArea()
+            }
+        }
+    }
+
+    /// FNV-1a of the event ID: the same event draws the same pattern on every launch and device.
+    static func seed(_ id: EventID) -> UInt64 {
+        id.rawValue.utf8.reduce(0xcbf2_9ce4_8422_2325) { ($0 ^ UInt64($1)) &* 0x0000_0100_0000_01B3 }
+    }
+
+    static func style(_ effect: EffectModule.Effect) -> EffectPlayer.Style {
+        switch effect {
+        case .heart: .heart
+        case .celebration: .celebration
+        case .fireworks: .fireworks
+        case .firecrackers: .firecrackers
+        }
+    }
+}
+#endif

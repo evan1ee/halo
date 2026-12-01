@@ -1947,6 +1947,51 @@ final class HaloUITests: XCTestCase {
         composer.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: pasted.count + 2))
     }
 
+    /// M23-4 (D154): the attachment panel's More tab rolls dice and sends an effect; both show as cards, not text, and the effect
+    /// card replays on a tap.
+    @MainActor
+    func testMoreTabRollsDiceAndSendsAnEffect() async throws {
+        let name = "Interactive fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 1)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        func shot(_ label: String) {
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = label
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        let dice = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Rolled '"))
+        let before = dice.count
+
+        app.buttons["attachment-button"].tap()
+        XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 5), "The attachment panel has a More tab")
+        app.buttons["attach-tab-more"].tap()
+        XCTAssertTrue(app.buttons["roll-dice-button"].waitForExistence(timeout: 3))
+        shot("more-tab")
+        app.buttons["roll-dice-button"].tap()
+        XCTAssertTrue(app.buttons["roll-dice-button"].waitForNonExistence(timeout: 8), "The panel closes after a roll")
+        let rolled = NSPredicate { _, _ in dice.count > before }
+        await fulfillment(of: [XCTNSPredicateExpectation(predicate: rolled, object: nil)], timeout: 20)
+        shot("dice-card")
+
+        app.buttons["attachment-button"].tap()
+        XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 5))
+        app.buttons["attach-tab-more"].tap()
+        XCTAssertTrue(app.buttons["effect-fireworks"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["effect-fireworks"].isHittable && app.buttons["roll-dice-button"].isHittable,
+                      "Effects and Roll fit above the tab pill at the panel's normal height")
+        app.buttons["effect-fireworks"].tap()
+        let card = app.buttons.matching(identifier: "effect-card").firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 20), "The effect shows as a card")
+        XCTAssertFalse(app.staticTexts["🎆 sent fireworks"].exists, "the card replaces the fallback text")
+        shot("effect-card")
+        card.tap()  // plays again; nothing to assert beyond not crashing (the overlay isn't in the accessibility tree)
+        returnToChatList(app)
+    }
+
     /// M20-17: a link in a message gets no card while "Link previews" is off (the default); turning the switch on in Settings shows the
     /// homeserver's preview under the message (the dev homeserver previews its own static page); the switch is turned off again afterwards.
     @MainActor

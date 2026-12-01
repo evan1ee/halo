@@ -437,6 +437,16 @@
         }
       }
     },
+    "Can't reach the server. It wasn't sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. It wasn't sent."
+          }
+        }
+      }
+    },
     "Can't reach the server. Nothing was changed; try again." : {
       "localizations" : {
         "en" : {
@@ -1387,6 +1397,16 @@
         }
       }
     },
+    "Roll 1 to 5 dice with 4 to 100 sides." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roll 1 to 5 dice with 4 to 100 sides."
+          }
+        }
+      }
+    },
     "Rooms" : {
       "localizations" : {
         "en" : {
@@ -1533,6 +1553,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Task #%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "That couldn't be sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That couldn't be sent."
           }
         }
       }
@@ -1963,6 +1993,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The stickers couldn't be added."
+          }
+        }
+      }
+    },
+    "The text is too long (200 characters at most)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The text is too long (200 characters at most)."
           }
         }
       }

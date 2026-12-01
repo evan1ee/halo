@@ -213,11 +213,11 @@ struct EmojiPanel: View {
 
 // MARK: - Attachment panel
 
-/// Telegram's attach sheet as a panel (COMPOSER_PANELS §7, D100): Gallery · File · Location · Poll behind a floating pill.
+/// Telegram's attach sheet as a panel (COMPOSER_PANELS §7, D100, D154): Gallery · File · Location · Poll · Article · More behind a floating pill.
 /// It always opens on Gallery.
 struct AttachmentPanel: View {
     enum Tab: String, Hashable, Identifiable {
-        case gallery, file, location, poll, article
+        case gallery, file, location, poll, article, more
         var id: String { rawValue }
     }
 
@@ -235,6 +235,7 @@ struct AttachmentPanel: View {
                 case .location: LocationTab(model: model, input: input)
                 case .poll: PollTab(model: model, input: input)
                 case .article: ArticleTab(model: model, input: input)
+                case .more: MoreTab(model: model, input: input)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -246,6 +247,7 @@ struct AttachmentPanel: View {
                     .init(tab: .location, title: String(localized: "Location", bundle: .module), systemImage: "mappin.and.ellipse", identifier: "attach-tab-location"),
                     .init(tab: .poll, title: String(localized: "Poll", bundle: .module), systemImage: "chart.bar.xaxis", identifier: "attach-tab-poll"),
                     .init(tab: .article, title: String(localized: "Article", bundle: .module), systemImage: "doc.richtext", identifier: "attach-tab-article"),
+                    .init(tab: .more, title: String(localized: "More", bundle: .module), systemImage: "square.grid.2x2", identifier: "attach-tab-more"),
                 ],
                 selection: $tab,
                 stacked: true

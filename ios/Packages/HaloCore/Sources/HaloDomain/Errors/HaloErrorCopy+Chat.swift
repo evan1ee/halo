@@ -60,6 +60,8 @@ extension HaloErrorCopy {
         case (.sendFile, _): coreString("That file can't be sent.")
         case (.sendPoll, "POLL_DUPLICATE_ANSWERS"): coreString("Two answers are the same.")
         case (.sendPoll, _): coreString("A poll needs a question and at least two answers.")
+        case (.sendInteractive, "EFFECT_TEXT"): coreString("The text is too long (200 characters at most).")
+        case (.sendInteractive, "DICE"): coreString("Roll 1 to 5 dice with 4 to 100 sides.")
         default: nil
         }
     }
@@ -92,6 +94,8 @@ extension HaloErrorCopy {
             (coreString("Can't reach the server. The sticker wasn't sent."), coreString("The sticker couldn't be sent."))
         case .sendGIF:
             (coreString("Can't reach the server. The GIF wasn't sent."), coreString("The GIF couldn't be sent."))
+        case .sendInteractive:
+            (coreString("Can't reach the server. It wasn't sent."), coreString("That couldn't be sent."))
         default:
             (coreString("Can't reach the server. Nothing was forwarded."), coreString("The message couldn't be forwarded."))
         }
