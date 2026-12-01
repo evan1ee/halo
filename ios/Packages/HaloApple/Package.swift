@@ -28,7 +28,7 @@ let package = Package(
     dependencies: [
         .package(path: "../HaloCore"),
         .package(url: "https://github.com/groue/GRDB.swift", exact: "7.12.0"),
-        .package(url: "https://github.com/element-hq/matrix-rust-components-swift", exact: "26.11.17"),
+        .package(url: "git@github.com:evan1ee/matrix-rust-components-swift.git", exact: "26.11.17-halo.2"),  // Halo build (D152, ADR-0027); private, cloned with your own git access
     ],
     targets: [
         // Infrastructure layers

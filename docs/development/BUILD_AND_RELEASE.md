@@ -16,11 +16,19 @@ Archive from Xcode or `xcodebuild archive` on the founder's Mac; upload with Xco
 
 ## 3. SDK bump procedure
 1. Branch `chore/sdk-<version>`.
-2. Update the package to the new exact version + checksum; record the upstream commit in `ios/SDKVERSION.md` (V-SDK-1).
-   Once the ADR-0027 patched build is pinned: check out the new SDK commit, re-apply Halo's bindings patch (resolve conflicts
-   in `bindings/matrix-sdk-ffi` only; drop it if upstream ships an equivalent), run the bindings crate's tests, build with
-   `cargo xtask swift build-framework` (same features and profile as recorded in `ios/SDKVERSION.md`), publish the package
-   (Q-SDK-HOST), and pin its URL and checksum; record the patch's SHA-256 in `ios/SDKVERSION.md`.
+2. Halo builds the SDK itself (D152, ADR-0027; current pin in `ios/SDKVERSION.md`):
+   1. In `matrix-rust-sdk` (outside this repo), check out the new SDK commit named by Element's release commit (V-SDK-1) on a
+      branch `halo/<short-sha>-patch`; `git am ios/SDKPatches/0001-*.patch` (resolve conflicts in `bindings/matrix-sdk-ffi`
+      only; drop the patch if upstream ships an equivalent); `cargo test -p matrix-sdk-ffi`, `cargo clippy`, `cargo fmt`;
+      export the patch again with `git format-patch -1` and record its SHA-256.
+   2. `unset SDKROOT; cargo xtask swift build-framework --release --target aarch64-apple-ios --target aarch64-apple-ios-sim`
+      (~20 min on the dev Mac; needs ~40 GB free).
+   3. In `matrix-rust-components-swift` (private copy, branch `halo`): merge Element's release commit, rsync
+      `bindings/apple/generated/swift/` into `Sources/MatrixRustSDK/`, replace `MatrixSDKFFI.xcframework`, set `version`
+      and `checksum` (`swift package compute-checksum` of the zipped framework) in `Package.swift`; diff the generated Swift
+      against Element's (only the patch's API may differ); commit, tag `<element-version>-halo.<n>`, push branch and tag.
+   4. Pin the tag in `ios/Packages/HaloApple/Package.swift`, resolve (`swift package resolve`,
+      `xcodebuild -project ios/Halo.xcodeproj -resolvePackageDependencies`) and update every line of `ios/SDKVERSION.md`.
 3. Regenerate the licence inventory for that commit with the sentry feature; diff; review new licences (gate).
 4. Read the upstream changelog/CHANGELOG entries for `matrix-sdk-ffi`, `matrix-sdk-ui`, `matrix-sdk-crypto`; note breaking changes and security fixes.
 5. Fix compile errors **only inside `HaloMatrixAdapter`**.
