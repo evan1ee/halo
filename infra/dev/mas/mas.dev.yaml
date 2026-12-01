@@ -33,3 +33,9 @@ matrix:
   kind: synapse
   homeserver: halo-mas.localhost
   endpoint: http://synapse:8008/
+
+# Test stack only: the shortest token lifetimes MAS accepts (60 s), so a contract test sees a real refresh within a
+# minute (M18-6, AC-REL-6). The defaults are 5 minutes. Never use this for the personal server.
+experimental:
+  access_token_ttl: 60
+  compat_token_ttl: 60
