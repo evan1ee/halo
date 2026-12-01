@@ -1,6 +1,6 @@
 # Roadmap
 
-**Where we are (2026-11-25):** M0–M16 are built and merged (PRs #1–#88). Halo is a working client, **not yet a release candidate**: an audit of
+**Where we are (2026-11-25; M23 Interactive Messages added 2026-12-01, D152):** M0–M16 are built and merged (PRs #1–#88). Halo is a working client, **not yet a release candidate**: an audit of
 the code against the documents (§2) found promised behaviour that doesn't exist, two App Store blockers, and no evidence yet for the
 scale and performance targets. **M17–M22 below take it from here to the App Store** (re-planned 2026-11-25, D121). Decisions the plan is
 waiting for are in [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md); device and founder items in `HANDOFF.md` §5.
@@ -36,7 +36,7 @@ What the documents claimed and the code doesn't have. Evidence is a search or fi
 | GA-17 | The room list is replaced as a whole on every change (ROOM_LIST §4 forbids it; the adapter sends only changes since M19-3) | `.diff(.reset(list))` | M19-3 |
 | GA-26 | Release builds have no push gateway; the privacy manifests and labels don't mention KLIPY search | `Base`/Release config, `PrivacyInfo.xcprivacy` | M22-1, M22-3 |
 | GA-29 | A half-open connection hides new messages for 39 s (now 24 s: request timeout 15 s, M18-11) | `FaultTests.halfOpenSync` | M18-11 |
-| GA-31 | Messages of a type Halo doesn't know are missing from the timeline instead of showing their fallback text | `InteropTests.incoming` | M20-19 |
+| GA-31 | Messages of a type Halo doesn't know are missing from the timeline instead of showing their fallback text | `InteropTests.incoming` | M20-19 (via M23-2) |
 
 ## 3. Queue
 
@@ -119,7 +119,7 @@ What the documents claimed and the code doesn't have. Evidence is a search or fi
 | [x] **M20-16 Multi-select** (*built 2026-12-01, D151; contract test passes against `infra/dev`; notes: [archive](development/ROADMAP_NOTES.md#m20-16)*): "Select" in a message's action sheet, check marks, a bar with Copy, Forward, Delete and a count (limit 50) | C · M | Power levels respected; partial failure reported |
 | [x] **M20-17 Link previews**, off by default, never in encrypted rooms by default (D57) (*built 2026-12-01, D148; open: a device look 📱*) | C · M | No request before opt-in |
 | [x] **M20-18 Unread tools**: mark all read, low-priority section (*built 2026-12-01, D149; notes: [archive](development/ROADMAP_NOTES.md#m20-18)*) | C · S | Goes through `ReadStatePolicy`; badge test |
-| [ ] **M20-19 Unknown message types** (*part built; notes: [archive](development/ROADMAP_NOTES.md#m20-19)*) show the sender's fallback text (GA-31) | R · S · 📤 | `InteropTests.incoming` without the known issue |
+| [ ] **M20-19 Unknown message types** (*part built; notes: [archive](development/ROADMAP_NOTES.md#m20-19); the upstream block is lifted by the patched SDK build, M23-2 (D152)*) show the sender's fallback text (GA-31) | R · S | `InteropTests.incoming` without the known issue |
 
 **Exit:** R tasks done; interop matrix (M17-7) re-run green.
 
@@ -140,6 +140,28 @@ What the documents claimed and the code doesn't have. Evidence is a search or fi
 | [ ] **M21-10 Structure** (*skipped, founder 2026-11-29*): the nine source files over 500 lines split; TECH_DEBT re-scored | C · M | No feature file over 500 lines |
 
 **Exit:** AC-UX-1–11 and AC-MOT-1–2 met; UX_AUDIT has no open High.
+
+### M23 — Interactive Messages
+**Goal:** people play, express, organise and split costs inside a chat — dice, effects, shared checklists, ledgers and native polls as SwiftUI
+cards in the timeline, end-to-end encrypted, readable as text in every other Matrix client — and these replace bot cards. **Depends on:** M23-2
+for everything after it; slot of M23-3 onwards relative to M22 is open (IMQ-5: before 1.0 or after launch). **Risk:** a patched SDK binary
+(ADR-0027, R2–R5 in [RISKS_AND_DECISIONS](interactive-message/RISKS_AND_DECISIONS.md)). **Plan:** [interactive-message/](interactive-message/PRODUCT_OVERVIEW.md)
+(product, SDK audit, architecture, protocol, roadmap IM-0…IM-7, risks). Each task is one branch and one pull request (D75), behind a Debug setting
+until M23-4 ships.
+
+| Task | Class · size | Done when |
+|---|---|---|
+| [ ] **M23-1 Decisions and spikes** (IM-0): founder answers IMQ-1, IMQ-4, IMQ-5; ADR "Interactive Message Protocol" (IMD-1…IMD-7); spikes IMV-1, IMV-2, IMV-8 as contract tests | C · S · 👤 | ADR accepted; spikes pass three runs in a row |
+| [ ] **M23-2 Patched SDK build** (IM-0b, D152, ADR-0027; *in progress 2026-12-01: patch written with 7 Rust tests, release build running*): bindings-only patch (`TimelineFilter.includeCustom`, `Timeline.sendRawQueued`), XCFramework hosted in the private copy of `matrix-rust-components-swift` (Q-SDK-HOST), pinned by checksum; `ios/SDKVERSION.md` and licence inventory updated; patch offered upstream (IMQ-8) | C · M | V-SDKPATCH-1, -2, -3 pass; `InteropTests.incoming` passes without its known issue (closes M20-19, GA-31) |
+| [ ] **M23-3 Foundation** (IM-1): envelope, codec, registry, reducer and timeline state in `HaloDomain`; `sendInteractive` on `TimelineSession`; extractor in the adapter; coordinator; hidden update items; fallback for unknown kinds | C · L | Codec, reducer and permutation property tests on Linux; IMV-1, IMV-2 permanent contract tests; IMV-4 within the M19 budgets; plain messages render as before |
+| [ ] **M23-4 Play: dice, fireworks, firecrackers** (IM-2): dice card, `EffectsOverlay`, composer entry point (IMQ-4) | C · M | Two accounts see the same roll; an effect plays once on live arrival, never from history or with Reduce Motion; Element shows the sentence (IMV-3) |
+| [ ] **M23-5 Express: heart, celebration, animated effects** (IM-3) | C · S | As M23-4 per effect; ≤ 2 hitches during an effect on the iPhone 16 📱 |
+| [ ] **M23-6 Polls from the same entry point** (IM-4): opens the existing poll composer (M20-4) | C · S | Existing poll UI tests pass from the new entry point |
+| [ ] **M23-7 Organize: checklist, todo, task assignment** (IM-5): list card, update events, notify-update for assignment | C · L | Two accounts and a second device converge after offline ticks; a tick changes neither unread nor preview (IMV-5); assignee highlighted (IMV-7); contiguity (IMV-6) |
+| [ ] **M23-8 Manage: spend, expenses, bill splitting** (IM-6): ledger card, splits in integer minor units, balances, settle-up; unencrypted-room warning (IMQ-6) | C · L | Exhaustive split/balance tests (balances sum to zero); permutation property tests; two-account contract test |
+| [ ] **M23-9 Cross-room index, Activity, bot-card replacement** (IM-7; needs the IMQ-3 ADR superseding D18/D21/D22): `InteractiveIndexStore`, Activity view; the bot sends IMP; legacy bot cards read-only until a cutoff, then removed | P · L · 👤 | Index rebuilt from scratch equals the incremental one; Activity across 300 rooms within D139 budgets; bot fixtures render as IMP cards |
+
+**Exit:** M23-3…M23-8 done; the patched build has passed V-SDKPATCH-3 on the release candidate's SDK pin; interop checklist (IMV-3) green.
 
 ### M22 — Beta, compliance and launch
 **Goal:** proven by people, accepted by Apple, launched calmly. **Depends on:** see §5 entry conditions.
@@ -198,6 +220,7 @@ wrong. P2: workaround exists. P3: polish. A P0 stops a rollout; fixed forward (B
 | M20 | Messaging completeness | R tasks; interop matrix | — |
 | M21 | Experience, accessibility, language | AC-UX-1–11; AC-MOT-2 | — |
 | M22 | Beta, compliance, launch | Release plan exits | **G-SHIP** |
+| M23 | Interactive Messages (slot: IMQ-5) | M23 exit; V-SDKPATCH-1–3 | — |
 
 ## 7. Gates
 | Gate | When | Status | Summary |
@@ -220,6 +243,9 @@ flowchart LR
   LEGAL["M22-3/4 Privacy & legal 👤"] --> B2
   ART["M22-6 Artwork and pages 👤"] --> B2
   STORE["M22-8 Store presence 👤"] --> RC
+  SDKP["M23-2 Patched SDK"] --> M2019["M20-19"]
+  SDKP --> IMF["M23-3…8 Interactive Messages"] -.->|IMQ-5| RC
+  IMF --> BOT["M23-9 Bot-card replacement (P)"]
 ```
 
 Founder items with long lead times, worth starting now: legal review, push gateway, KLIPY production key (Q-KLIPY-PROD), filtering entitlement (R-14), final artwork.
@@ -234,7 +260,7 @@ Not scheduled; each needs a spec and, where noted, a decision.
 - **QR sign-in and verifying contacts** (Q-VERIFY); **several accounts** (no decision; touches every store and the NSE).
 - **Sticker v2** (STICKERS §14), custom emoticons, sticker packs in spaces; **sequential voice playback**; live location; threads list.
 - **More languages**, accent colours, Live Activity for uploads, Apple Watch. Calls stay out (D94).
-- 📤 TD-15: filter in `SyncSettingsV2` (R-18, may become R through G-SCALE) and queued `sendRaw`/`sendSticker` (R-21). Always-on macOS CI (Q-CI-MAC, D71).
+- 📤 TD-15: filter in `SyncSettingsV2` (R-18, may become R through G-SCALE) and queued `sendSticker` (R-21; queued raw sends come with M23-2). Always-on macOS CI (Q-CI-MAC, D71).
 
 **Where the previous M17–M19 items went:** room-open and thumbnails → M19-4, M19-5 · crash safety and silent errors → M18-8 · accessibility and motion → M21-3, M21-5 ·
 state coverage → M21-1 · file sizes → M21-10 · localisation → M21-6 · forward → M20-6 · in-room search and jump → M20-1, M20-11 · rendering and previews → M20-10, M20-17 ·

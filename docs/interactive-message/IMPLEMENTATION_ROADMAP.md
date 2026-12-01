@@ -2,7 +2,8 @@
 
 > Status: proposal for review (2026-12-01; revised after D152 / [ADR-0027](../adr/0027-patched-sdk-ffi-build.md)). Each milestone is
 > one feature branch and one pull request (D75), behind a Debug setting until IM-2 ships. IMQ-5 decides the slot of IM-1+
-> relative to M22.
+> relative to M22. In the project [ROADMAP](../ROADMAP.md) these are milestone **M23**: IM-0 = M23-1, IM-0b = M23-2,
+> IM-1…IM-6 = M23-3…M23-8, IM-7 = M23-9.
 
 ## 1. Order and dependencies
 
