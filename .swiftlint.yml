@@ -23,9 +23,14 @@ only_rules:
 
 custom_rules:
   no_print:
-    name: "No print()"
-    regex: '(?<![\w.])print\('
-    message: "Use HaloLog instead of print() in production code (AGENTS.md §17)."
+    name: "No print()/debugPrint()/NSLog()"
+    regex: '(?<![\w.])(?:print|debugPrint|NSLog)\('
+    message: "Use HaloLog instead of print()/debugPrint()/NSLog() in production code: they bypass privacy redaction (SECURITY §6, AGENTS.md §17, M18-12)."
+    severity: error
+  logger_interpolation_needs_privacy:
+    name: "Logger interpolation needs an explicit privacy: argument"
+    regex: '(?:\blogger\.\w+|\bLogger\([^\n]*?\)\.\w+|\bos_log)\([^"\n]*"(?:[^"\n\\]|\\[^(]|\\\([^)\n]*privacy:[^)\n]*\))*\\\((?![^)\n]*privacy:)'
+    message: "Every interpolation in a Logger/os_log string states its privacy: (.private by default, .public only for constants and hashed ids). Prefer HaloLog (SECURITY §6, M18-12)."
     severity: error
   no_dispatch_main_sync:
     name: "No DispatchQueue.main.sync"
