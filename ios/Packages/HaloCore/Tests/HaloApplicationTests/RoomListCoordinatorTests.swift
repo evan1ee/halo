@@ -38,6 +38,27 @@ struct RoomListCoordinatorTests {
         #expect(await first(summaries) { $0.first?.isFavourite == true } != nil)
     }
 
+    @Test("M20-18: a low-priority tag reaches the read snapshot, also when no read input changed, and an invitation never counts as one")
+    func lowPriorityInSnapshot() async throws {
+        let port = FakeRoomListPort(rooms: [room(1), room(2)])
+        let coordinator = RoomListCoordinator(port: port)
+        let snapshots = await coordinator.readSnapshots()
+        await coordinator.start()
+        #expect(await first(snapshots) { $0.inputs.count == 2 && $0.lowPriority.isEmpty } != nil)
+        let base = room(1)
+        func tagged(_ membership: Membership) -> RoomSummary {
+            RoomSummary(
+                id: base.id, name: base.name, isDirect: base.isDirect, isEncrypted: base.isEncrypted, membership: membership,
+                read: base.read, latestEvent: base.latestEvent, ownReadThrough: base.ownReadThrough, isLowPriority: true)
+        }
+        try port.emit(.set(index: 0, tagged(base.membership)))
+        #expect(await first(snapshots) { $0.lowPriority == [base.id] } != nil)
+        try port.emit(.set(index: 0, base))
+        #expect(await first(snapshots) { $0.lowPriority.isEmpty } != nil)
+        try port.emit(.set(index: 0, tagged(.invited)))
+        #expect(await first(snapshots) { $0.inputs.first?.membership == .invited && $0.lowPriority.isEmpty } != nil)
+    }
+
     @Test("sticker pack rooms are left out of the list and the read inputs, also when they become known after the list")
     func hidesPackRooms() async throws {
         let port = FakeRoomListPort(rooms: [room(1), room(2), room(3)])

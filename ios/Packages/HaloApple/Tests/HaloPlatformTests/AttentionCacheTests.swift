@@ -51,6 +51,25 @@ struct AttentionCacheTests {
         #expect(cache.roomCounts().isEmpty && cache.baseline().counts.isEmpty)
     }
 
+    @Test("M20-18: the low-priority rooms ride in the app's evaluation for the extension; a baseline from an older build has none")
+    func lowPriorityBaseline() throws {
+        let suite = "halo.test.\(UUID().uuidString)"
+        defer { UserDefaults().removePersistentDomain(forName: suite) }
+        let cache = AttentionCache(suiteName: suite)
+        let a = try RoomID("!a:x.org"), b = try RoomID("!b:x.org")
+        let at = Date(timeIntervalSince1970: 1_700_000_000)
+        cache.store(BadgeSnapshot(attentionCounts: [a: 3], evaluatedAt: at, lowPriority: [b]))
+        #expect(cache.baseline().lowPriority == [b])
+        // What the widgets read is the same evaluation: the low-priority room isn't in it.
+        #expect(cache.roomCounts() == [a: 3] && BadgeCalculator.total(cache.counts()) == 3)
+        cache.store(BadgeSnapshot(attentionCounts: [a: 3], evaluatedAt: at.addingTimeInterval(1)))
+        #expect(cache.baseline().lowPriority.isEmpty)
+        // A baseline written before this field existed still decodes.
+        let old = #"{"counts":{"!a:x.org":3},"evaluatedAt":720000000,"syncedThrough":{}}"#
+        UserDefaults(suiteName: suite)?.set(Data(old.utf8), forKey: "attentionBaseline.v3")
+        #expect(cache.baseline().counts == [a: 3] && cache.baseline().lowPriority.isEmpty)
+    }
+
     @Test("the foreground flag ends by itself: an app killed in front doesn't stop the extension from updating the badge (R-08)")
     func foregroundLease() throws {
         let suite = "halo.test.\(UUID().uuidString)"

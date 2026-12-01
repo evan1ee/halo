@@ -48,6 +48,10 @@ public protocol RoomPort: Sendable {
     /// Adds or removes the room from the favourites (`m.favourite` tag; ROOM_LIST FR-6).
     func setFavourite(_ favourite: Bool, in room: RoomID) async throws(HaloError)
 
+    /// Adds or removes the room from the low-priority chats (`m.lowpriority` tag, shared with Element; M20-18, D149).
+    /// A room is never a favourite and low priority at once: setting one clears the other (the SDK's tag rule).
+    func setLowPriority(_ lowPriority: Bool, in room: RoomID) async throws(HaloError)
+
     /// Leaves the room (FR-4).
     func leave(_ room: RoomID) async throws(HaloError)
 

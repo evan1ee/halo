@@ -70,6 +70,8 @@ public struct AttentionCache: Sendable {
         let counts: [String: Int]
         let evaluatedAt: Date
         let syncedThrough: [String: Date]
+        /// Low-priority rooms at that evaluation (M20-18); absent in a baseline written by an older build.
+        let lowPriority: [String]?
     }
 
     public init(suiteName: String) { self.suiteName = suiteName }
@@ -103,7 +105,8 @@ public struct AttentionCache: Sendable {
         let recent = snapshot.evaluatedAt.addingTimeInterval(-2 * 24 * 3600)
         let baseline = Baseline(
             counts: Self.raw(snapshot.attentionCounts), evaluatedAt: snapshot.evaluatedAt,
-            syncedThrough: Dictionary(uniqueKeysWithValues: snapshot.syncedThrough.filter { $0.value > recent }.map { ($0.key.rawValue, $0.value) }))
+            syncedThrough: Dictionary(uniqueKeysWithValues: snapshot.syncedThrough.filter { $0.value > recent }.map { ($0.key.rawValue, $0.value) }),
+            lowPriority: snapshot.lowPriority.map(\.rawValue).sorted())
         if let data = try? JSONEncoder().encode(baseline) { defaults?.set(data, forKey: Self.baselineName) }
         storeDisplayed(snapshot.attentionCounts, at: snapshot.evaluatedAt)
     }
@@ -139,7 +142,8 @@ public struct AttentionCache: Sendable {
             return AttentionBaseline(counts: displayed, evaluatedAt: updatedAt())
         }
         return AttentionBaseline(
-            counts: Self.typed(stored.counts), displayed: displayed, evaluatedAt: stored.evaluatedAt, syncedThrough: Self.typed(stored.syncedThrough))
+            counts: Self.typed(stored.counts), displayed: displayed, evaluatedAt: stored.evaluatedAt, syncedThrough: Self.typed(stored.syncedThrough),
+            lowPriority: Set((stored.lowPriority ?? []).compactMap { try? RoomID($0) }))
     }
 
     /// Records whether the app is in the foreground, so the extension leaves the badge to it (R-08). Renewed every

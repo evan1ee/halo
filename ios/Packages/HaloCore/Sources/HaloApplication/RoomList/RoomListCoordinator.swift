@@ -9,6 +9,16 @@ public struct RoomReadSnapshot: Sendable, Equatable {
     public let present: Set<RoomID>?
     /// How many sync responses have been applied since launch.
     public let syncCount: Int
+    /// The joined rooms tagged `m.lowpriority`: they stay out of the badge (M20-18, D149). Part of the snapshot so a tag
+    /// change reaches the evaluation together with the inputs it applies to.
+    public let lowPriority: Set<RoomID>
+
+    init(inputs: [RoomReadInputs], present: Set<RoomID>?, syncCount: Int, lowPriority: Set<RoomID> = []) {
+        self.inputs = inputs
+        self.present = present
+        self.syncCount = syncCount
+        self.lowPriority = lowPriority
+    }
 
     static let empty = RoomReadSnapshot(inputs: [], present: nil, syncCount: 0)
 }
@@ -56,6 +66,7 @@ public actor RoomListCoordinator {
     private var readInputsCache: [RoomReadInputs] = []
     private var snapshotBroadcaster = SnapshotBroadcaster<RoomReadSnapshot>()
     private var snapshotCache = RoomReadSnapshot.empty
+    private var lowPriorityCache: Set<RoomID> = []
     private var summaryBroadcaster = SnapshotBroadcaster<[RoomSummary]>()
     private var summaryCache: [RoomSummary] = []
     private var excludedBroadcaster = SnapshotBroadcaster<Set<RoomID>>()
@@ -241,14 +252,20 @@ public actor RoomListCoordinator {
                 latestEvent: $0.latestEvent, localIntent: $0.ownReadThrough, receiptReadThrough: $0.ownReadThrough,
                 ownReceiptEventID: $0.ownReceiptEventID)
         }
-        guard inputs != readInputsCache else { return }
-        readInputsCache = inputs
-        readBroadcaster.publish(inputs)
-        publishSnapshot()
+        let lowPriority = Set(rooms.filter { $0.isLowPriority && $0.membership == .joined }.map(\.id))
+        let tagsChanged = lowPriority != lowPriorityCache
+        lowPriorityCache = lowPriority
+        if inputs != readInputsCache {
+            readInputsCache = inputs
+            readBroadcaster.publish(inputs)
+            publishSnapshot()
+        } else if tagsChanged {
+            publishSnapshot()
+        }
     }
 
     private func publishSnapshot() {
-        let snapshot = RoomReadSnapshot(inputs: readInputsCache, present: lastSyncedRooms, syncCount: syncCount)
+        let snapshot = RoomReadSnapshot(inputs: readInputsCache, present: lastSyncedRooms, syncCount: syncCount, lowPriority: lowPriorityCache)
         guard snapshot != snapshotCache else { return }
         snapshotCache = snapshot
         snapshotBroadcaster.publish(snapshot)
