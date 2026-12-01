@@ -1897,6 +1897,48 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(disclosure.label.contains("Halo doesn't see reports"), "the footer says who sees the report: \(disclosure.label)")
     }
 
+    /// M20-16: "Select" in a message's action sheet starts selecting; a second message is ticked by tapping it; the bar counts them and Copy puts
+    /// both on the pasteboard in timeline order, then selection ends.
+    @MainActor
+    func testSelectTwoMessagesAndCopy() throws {
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        if !chatsRoot(app).waitForExistence(timeout: 4) { returnToChatList(app) }
+        guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
+        try openFirstChat(app)
+        let composer = app.descendants(matching: .any)["composer"].firstMatch
+        XCTAssertTrue(composer.waitForExistence(timeout: 5))
+        let tag = String(UUID().uuidString.prefix(6))
+        let first = "select one \(tag)", second = "select two \(tag)"
+        for text in [first, second] {
+            composer.tap()
+            composer.typeText(text)
+            app.buttons["send-button"].tap()
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.waitForExistence(timeout: 10))
+        }
+        func message(_ text: String) -> XCUIElement { app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch }
+
+        message(first).press(forDuration: 0.8)
+        let select = app.buttons["selectMessages"]
+        XCTAssertTrue(select.waitForExistence(timeout: 3), "the action sheet offers Select")
+        select.tap()
+        let count = app.staticTexts["selection-count"]
+        XCTAssertTrue(count.waitForExistence(timeout: 3))
+        XCTAssertEqual(count.label, "1 selected")
+        XCTAssertFalse(composer.exists, "the selection bar takes the composer's place")
+
+        message(second).tap()
+        XCTAssertEqual(count.label, "2 selected")
+
+        UIPasteboard.general.string = ""
+        app.buttons["selection-copy"].tap()
+        XCTAssertTrue(app.otherElements["selection-bar"].waitForNonExistence(timeout: 3), "selection ends after Copy")
+        guard let copied = UIPasteboard.general.string, !copied.isEmpty else { throw XCTSkip("The test runner can't read this device's pasteboard.") }
+        XCTAssertEqual(copied, "\(first)\n\(second)")
+        UIPasteboard.general.items = []
+    }
+
     /// M20-14: Settings → Notifications → Keywords adds a keyword (it shows in the list, the field clears) and removes it again.
     @MainActor
     func testNotificationKeywordsAddAndRemove() throws {

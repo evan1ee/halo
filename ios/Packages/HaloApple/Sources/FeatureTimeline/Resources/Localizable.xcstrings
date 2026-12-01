@@ -259,6 +259,16 @@
         }
       }
     },
+    "%lld messages" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld messages"
+          }
+        }
+      }
+    },
     "%lld new" : {
       "localizations" : {
         "en" : {
@@ -307,6 +317,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld remaining"
+          }
+        }
+      }
+    },
+    "%lld selected" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld selected"
           }
         }
       }
@@ -793,6 +813,36 @@
         }
       }
     },
+    "Couldn't delete %lld of %lld messages. The others were deleted." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't delete %1$lld of %2$lld messages. The others were deleted."
+          }
+        }
+      }
+    },
+    "Couldn't forward %lld of %lld messages to %@. Tap Forward to retry the rest." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't forward %1$lld of %2$lld messages to %3$@. Tap Forward to retry the rest."
+          }
+        }
+      }
+    },
+    "Couldn't forward the messages to %@. Tap Forward to retry." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't forward the messages to %@. Tap Forward to retry."
+          }
+        }
+      }
+    },
     "Couldn't forward to %@." : {
       "localizations" : {
         "en" : {
@@ -913,12 +963,32 @@
         }
       }
     },
+    "Delete %lld messages for everyone?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete %lld messages for everyone?"
+          }
+        }
+      }
+    },
     "Delete this message for everyone?" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete this message for everyone?"
+          }
+        }
+      }
+    },
+    "Deselect" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deselect"
           }
         }
       }
@@ -1609,6 +1679,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Message source"
+          }
+        }
+      }
+    },
+    "Messages" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messages"
           }
         }
       }
@@ -2665,6 +2745,26 @@
         }
       }
     },
+    "Select" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select"
+          }
+        }
+      }
+    },
+    "Select messages" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select messages"
+          }
+        }
+      }
+    },
     "Selected" : {
       "localizations" : {
         "en" : {
@@ -3481,6 +3581,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You"
+          }
+        }
+      }
+    },
+    "You can select up to %lld messages." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can select up to %lld messages."
+          }
+        }
+      }
+    },
+    "You can't delete other people's messages in this chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can't delete other people's messages in this chat."
           }
         }
       }

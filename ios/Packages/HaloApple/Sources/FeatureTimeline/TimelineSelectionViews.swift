@@ -1,0 +1,137 @@
+#if canImport(SwiftUI)
+import HaloDesignSystem
+import HaloDomain
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
+
+/// The width kept free at the left of a message for its check mark.
+private let selectionCheckColumn: CGFloat = 36
+
+/// Puts a check mark beside a message while several are being selected, and turns a tap anywhere on it into a tick (M20-16).
+///
+/// The row inside stays the same view in the same place, so entering selection mode doesn't rebuild the list; only a column for the
+/// check mark appears.
+struct SelectableRow<Content: View>: View {
+    let row: TimelineRow
+    let selection: TimelineSelectionModel
+    @ViewBuilder let content: () -> Content
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var picking: Bool { selection.isSelecting && row.isSelectable }
+
+    var body: some View {
+        // Modifiers, not a stack around the row: the row keeps its place in the list (its swipe actions, its identity).
+        content()
+            .allowsHitTesting(!picking)
+            .padding(.leading, picking ? selectionCheckColumn : 0)
+            .overlay(alignment: .leading) {
+                if picking {
+                    Image(systemName: selection.isSelected(row) ? "checkmark.circle.fill" : "circle")
+                        .font(HaloTypography.title)
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                        .foregroundStyle(selection.isSelected(row) ? HaloColor.accent : HaloColor.textSecondary)
+                        .accessibilityHidden(true)
+                        .transition(HaloMotion.fade)
+                }
+            }
+            .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: picking)
+            .contentShape(.rect)
+            .gesture(TapGesture().onEnded { selection.toggle(row) }, including: picking ? .all : .none)
+            .accessibilityAddTraits(picking && selection.isSelected(row) ? [.isSelected] : [])
+            .accessibilityActions {
+                if picking {
+                    Button(selection.isSelected(row) ? String(localized: "Deselect", bundle: .module) : String(localized: "Select", bundle: .module)) {
+                        selection.toggle(row)
+                    }
+                }
+            }
+    }
+
+}
+
+/// The bar that replaces the composer while messages are selected: Cancel, the count, and Copy, Forward and Delete (M20-16).
+struct SelectionBar: View {
+    @Bindable var selection: TimelineSelectionModel
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var countLabel: String {
+        selection.count == 0
+            ? String(localized: "Select messages", bundle: .module)
+            : String(localized: "\(selection.count) selected", bundle: .module)
+    }
+
+    var body: some View {
+        VStack(spacing: HaloSpacing.xs) {
+            HStack {
+                Button(String(localized: "Cancel", bundle: .module)) { selection.cancel() }
+                    .disabled(selection.isDeleting)
+                    .accessibilityIdentifier("selection-cancel")
+                Spacer(minLength: HaloSpacing.s)
+                Text(countLabel)
+                    .font(HaloTypography.bodyEmphasis)
+                    .foregroundStyle(HaloColor.textPrimary)
+                    .accessibilityIdentifier("selection-count")
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+            if let message = selection.report ?? selection.deleteBlockedReason {
+                Text(message)
+                    .font(HaloTypography.meta)
+                    .foregroundStyle(selection.report == nil ? HaloColor.textSecondary : HaloColor.danger)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("selection-report")
+            }
+            HStack(spacing: HaloSpacing.s) {
+                actionButton(String(localized: "Copy", bundle: .module), "doc.on.doc", "selection-copy", enabled: selection.canCopy) {
+                    #if canImport(UIKit)
+                    selection.copy { UIPasteboard.general.string = $0 }
+                    #endif
+                }
+                actionButton(String(localized: "Forward", bundle: .module), "arrowshape.turn.up.right", "selection-forward", enabled: selection.canForward) {
+                    selection.beginForward()
+                }
+                actionButton(String(localized: "Delete", bundle: .module), "trash", "selection-delete", enabled: selection.canDelete, destructive: true) {
+                    Task { await selection.requestDelete() }
+                }
+            }
+        }
+        .padding(.horizontal, HaloSpacing.l)
+        .padding(.vertical, HaloSpacing.s)
+        .background(.bar)
+        .accessibilityIdentifier("selection-bar")
+        .alert(
+            selection.count == 1
+                ? String(localized: "Delete this message for everyone?", bundle: .module)
+                : String(localized: "Delete \(selection.count) messages for everyone?", bundle: .module),
+            isPresented: $selection.confirmingDelete
+        ) {
+            Button(String(localized: "Delete", bundle: .module), role: .destructive) { Task { await selection.deleteSelected() } }
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
+        } message: { Text("It can't be undone.", bundle: .module) }
+    }
+
+    private func actionButton(
+        _ title: String, _ systemImage: String, _ identifier: String, enabled: Bool, destructive: Bool = false, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            VStack(spacing: HaloSpacing.xxs) {
+                Image(systemName: systemImage)
+                    .font(HaloTypography.body)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                Text(title)
+                    .font(HaloTypography.caption)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(enabled ? (destructive ? HaloColor.danger : HaloColor.accent) : HaloColor.textSecondary.opacity(0.5))
+        .disabled(!enabled)
+        .accessibilityIdentifier(identifier)
+    }
+}
+#endif

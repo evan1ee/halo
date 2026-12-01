@@ -238,6 +238,18 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     /// Whether this confirmed message can be forwarded to another chat (MESSAGING FR-8, M20-6).
     public var canForward: Bool { eventID != nil && forwardPayload != nil }
 
+    /// Whether the row can be one of several selected messages (MESSAGING FR-11, M20-16): a confirmed message, notice or emote.
+    /// Never a state event, a day separator, a marker, a deleted or unreadable placeholder, or a message still sending.
+    public var isSelectable: Bool { eventID != nil && [.message, .ownMessage, .notice, .emote].contains(style) }
+
+    /// The text "Copy" puts on the pasteboard, or `nil` when the message has none to copy (a file, audio, sticker, or a photo
+    /// without a caption). The same rule for one message in its action sheet and for several selected ones (M20-16).
+    public var copyableText: String? {
+        guard file == nil, audio == nil, !isSticker else { return nil }
+        if let video { return video.caption }
+        return source?.body ?? (showsText ? text : nil)
+    }
+
     /// Whether a reply's quote sits inside its text bubble (TIMELINE FR-8): only when that bubble is all the message shows. A photo,
     /// sticker, file, bot card, GIF or jumbo emoji has no bubble of its own around it, so its quote gets a small bubble above it.
     /// `showingOriginal` and `showsKlipyMedia` are the row's display choices, which decide whether the text bubble is drawn.

@@ -224,6 +224,9 @@ struct RowView: View {
                             if row.canForward, model.canForward {
                                 Button(String(localized: "Forward", bundle: .module)) { model.beginForward(row) }
                             }
+                            if row.isSelectable {
+                                Button(String(localized: "Select", bundle: .module)) { Task { await model.selection.begin(with: row) } }
+                            }
                             Button(String(localized: "Message info", bundle: .module)) { showingInfo = true }
                             Button(String(localized: "React thumbs up", bundle: .module)) { Task { await model.toggleReaction(on: row, key: "👍") } }
                             Button(String(localized: "More reactions", bundle: .module)) { model.beginReactionPicker(row) }
@@ -476,6 +479,13 @@ private struct MessageActionsSheet: View {
                                 model.beginForward(row)
                             }
                         }
+                        if row.isSelectable {
+                            actionRow(String(localized: "Select", bundle: .module), systemImage: "checkmark.circle") {
+                                dismiss()
+                                Task { await model.selection.begin(with: row) }
+                            }
+                            .accessibilityIdentifier("selectMessages")
+                        }
                         if let onOpenThread, let eventID = row.eventID {
                             actionRow(String(localized: "Reply in thread", bundle: .module), systemImage: "bubble.left.and.text.bubble.right") {
                                 dismiss()
@@ -483,8 +493,7 @@ private struct MessageActionsSheet: View {
                             }
                         }
                         #if canImport(UIKit)
-                        if row.file == nil, row.audio == nil, !row.isSticker,
-                           let text = row.video?.caption ?? (row.video == nil ? (row.source?.body ?? (row.showsText ? row.text : nil)) : nil) {
+                        if let text = row.copyableText {
                             actionRow(String(localized: "Copy", bundle: .module), systemImage: "doc.on.doc") {
                                 UIPasteboard.general.string = text
                                 dismiss()
