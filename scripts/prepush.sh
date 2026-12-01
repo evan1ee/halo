@@ -14,6 +14,11 @@ step "design tokens" scripts/check-design-tokens.sh
 step "localisation" python3 scripts/check_localisation.py
 step "localisation unit tests" python3 scripts/test_check_localisation.py
 step "scale gate budget unit tests" python3 scripts/test_scale_budgets.py
+step "TLS bypass check (SECURITY §5)" scripts/check-tls.sh
+step "TLS check unit tests" python3 scripts/test_check_tls.py
+step "log scan unit tests (SECURITY §6)" python3 scripts/test_log_scan.py
+step "advisory check unit tests (SECURITY §9)" python3 scripts/test_advisory_check.py
+step "sensitive-logging lint rule tests" python3 scripts/test_swiftlint_rules.py
 
 if command -v swift >/dev/null; then
   step "swift test HaloCore" swift test --package-path ios/Packages/HaloCore -Xswiftc -warnings-as-errors

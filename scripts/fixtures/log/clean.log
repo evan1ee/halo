@@ -1,0 +1,5 @@
+2026-12-01 10:00:00.001 Df Halo[1:2] [one.mbm.halo:session] sign-in ok code=- id=@a1b2c3
+2026-12-01 10:00:00.002 Df Halo[1:2] [one.mbm.halo:sync] room opened code=- id=!d4e5f6
+2026-12-01 10:00:00.003 Df Halo[1:2] [one.mbm.halo:push] push token ...cdef
+2026-12-01 10:00:00.004 Df Halo[1:2] [one.mbm.halo:db] sent type=m.room.message length=42 id=$a1b2c3
+2026-12-01 10:00:00.005 Df Halo[1:2] [one.mbm.halo:ui] search results=3 code=-
