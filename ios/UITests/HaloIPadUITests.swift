@@ -101,6 +101,25 @@ final class HaloIPadUITests: XCTestCase {
         throw XCTSkip("The account has fewer than \(ordinal + 1) chats.")
     }
 
+    /// Types ⌘`key` and waits for `done`; the menu's commands are validated after a focus change, so a key typed in the instant
+    /// after a tap can be dropped. It is typed again (at most three times) while `done` is still false; use it only for commands
+    /// that do the same thing when they arrive late (open, not toggle: the caller checks the starting state).
+    @MainActor
+    private func pressCommand(_ key: String, in app: XCUIApplication, until done: () -> Bool) -> Bool {
+        for _ in 0..<3 {
+            app.typeKey(key, modifierFlags: .command)
+            let deadline = Date().addingTimeInterval(3)
+            while Date() < deadline { if done() { return true }; _ = app.buttons["settings"].waitForExistence(timeout: 0.2) }
+        }
+        return done()
+    }
+
+    /// Whether a sidebar row reports the selected state (the row's button carries the trait).
+    @MainActor
+    private func isSelected(_ row: XCUIElement) -> Bool {
+        row.isSelected || row.buttons.firstMatch.isSelected
+    }
+
     @MainActor
     private func roomInfoContent(_ app: XCUIApplication) -> XCUIElement {
         app.buttons["roomMediaGallery"]
@@ -120,16 +139,15 @@ final class HaloIPadUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Select a chat"].exists, "Nothing is open at launch: the detail says so")
         let first = try openChat(app, at: 0)
         assertSidebarVisible(app, "The sidebar stays beside the chat")
-        // The sidebar draws no selected state for the open chat (the list has no selection binding; D91 doesn't specify one),
-        // so `isSelected` isn't asserted; the founder decides (HANDOFF / report).
-        _ = first
+        XCTAssertTrue(isSelected(first), "The open chat's row is selected in the sidebar (D145)")
         let firstTitle = detailTitle(app)
         XCTAssertNotNil(firstTitle)
         XCTAssertFalse(app.staticTexts["Select a chat"].exists)
 
         let second = try openChat(app, at: 1)
         assertSidebarVisible(app)
-        _ = second
+        XCTAssertTrue(isSelected(second), "The selection moved to the second row")
+        XCTAssertFalse(isSelected(first), "The first row is not selected any more")
         XCTAssertNotEqual(detailTitle(app), firstTitle, "The detail switched to the other chat")
     }
 
@@ -154,19 +172,23 @@ final class HaloIPadUITests: XCTestCase {
         XCTAssertEqual(detailTitle(app), title, "The chat is still the one that was open")
     }
 
-    /// ⌘I toggles Room info (HANDOFF §5). UNRESOLVED: XCUITest's `typeKey` does not reach the shortcut on the toolbar button
-    /// (nor on a hidden button in the sidebar or above both columns), while ⌘N, ⌘, and ⌘F arrive. Whether a real hardware
-    /// keyboard behaves the same is unchecked, so the failure is recorded as expected instead of hidden.
+    /// ⌘I toggles Room info (D145), with the focus left in the sidebar by the tap that opened the chat.
     @MainActor
     func testCommandITogglesRoomInfo() throws {
         let app = try launchSignedIn()
         _ = try openChat(app, at: 0)
-        XCTExpectFailure("⌘I from typeKey does not toggle Room info on the iPad simulator", strict: false) {
-            app.typeKey("i", modifierFlags: .command)
-            XCTAssertTrue(roomInfoContent(app).waitForExistence(timeout: 5), "⌘I opens Room info")
-            app.typeKey("i", modifierFlags: .command)
-            XCTAssertTrue(roomInfoContent(app).waitForNonExistence(timeout: 5), "⌘I closes it again")
-        }
+        XCTAssertTrue(pressCommand("i", in: app) { roomInfoContent(app).exists }, "⌘I opens Room info")
+        app.typeKey("i", modifierFlags: .command)
+        XCTAssertTrue(roomInfoContent(app).waitForNonExistence(timeout: 10), "⌘I closes it again")
+    }
+
+    /// With a chat open ⌘F goes to the chat's own search (it takes the composer's place), not the sidebar's field (D145).
+    @MainActor
+    func testCommandFSearchesInTheOpenChat() throws {
+        let app = try launchSignedIn()
+        _ = try openChat(app, at: 0)
+        XCTAssertTrue(pressCommand("f", in: app) { app.textFields["room-search-field"].exists }, "⌘F opens the in-chat search")
+        XCTAssertNotEqual(app.searchFields.firstMatch.value(forKey: "hasKeyboardFocus") as? Bool, true, "The sidebar's search field isn't the one focused")
     }
 
     // MARK: 3. Rotation
@@ -257,9 +279,12 @@ final class HaloIPadUITests: XCTestCase {
             XCTAssertTrue(checked.waitForNonExistence(timeout: 5), "The menu closes")
             _ = more.waitForExistence(timeout: 2)
         }
-        // ⌘6 (Invites) is exercised without reading the menu back: on the dev account the filter shows no rows, and the menu's
-        // item could not be found by the test with it active (not investigated).
+        // ⌘6 = Invites: the list shows the empty state, or invitation rows when the account has any. (The filter menu can't be
+        // read back with it active, so the list itself is the evidence.)
         app.typeKey("6", modifierFlags: .command)
+        let invites = app.staticTexts["No invitations"].waitForExistence(timeout: 10)
+            || app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Invitation'")).firstMatch.exists
+        XCTAssertTrue(invites, "⌘6 shows the Invites filter")
         app.typeKey("1", modifierFlags: .command)
         XCTAssertTrue(chatRows(app).firstMatch.waitForExistence(timeout: 10), "⌘1 shows every chat again")
 
