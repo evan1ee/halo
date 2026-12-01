@@ -6,6 +6,7 @@
     scripts/perf.py --device <udid>         # a physical device, with the account it is signed in to (label it: --label small)
     scripts/perf.py --save-baseline         # accept these values as the baseline of this device
     scripts/perf.py --device <udid> --tests test2RoomOpen   # only some tests (to bisect one number); the others show "not measured"
+    scripts/perf.py --device <udid> --tests test6aPlainRoomOpen test6bInteractiveRoomOpen   # IMV-4 (rooms: infra/dev/interactive-rooms.py)
 
 Optimised code in the Debug app (its Info.plist may reach local servers): -O, whole module, no DEBUG flag. Exit status 1 when a value is more
 than 20 % (and the noise floor) worse than the baseline of the same device, or, on a physical device, over its budget. A simulator shows trends only: two runs on
@@ -22,6 +23,10 @@ SETTLE = {"scale300": 60, "scale1000": 150, "scalebig": 45, "scaleim": 60}
 # Which tests each account is for; a physical device runs all of them on its own account.
 TESTS = {"scale300": ["test1Launch", "test1ColdStart", "test2RoomOpen", "test5Idle"], "scale1000": ["test1Launch", "test1ColdStart", "test5Idle"],
          "scalebig": ["test3Scroll", "test4Cycles"], "scaleim": ["test6aPlainRoomOpen", "test6bInteractiveRoomOpen"]}
+
+
+ROOM_NAMES = {"TEST_RUNNER_HALO_PERF_MEDIA_ROOM": "Twenty thousand events", "TEST_RUNNER_HALO_PERF_INTERACTIVE_ROOM": "Interactive hundred",
+              "TEST_RUNNER_HALO_PERF_PLAIN_ROOM": "Plain three hundred"}
 
 
 def p95(values): return sorted(values)[max(0, -(-95 * len(values) // 100) - 1)]
@@ -147,7 +152,8 @@ def main():
     if options.device:
         key = f"device {options.device[:8]}"
         tests = options.tests or sorted({t for ts in TESTS.values() for t in ts})
-        values, passed = measure(f"platform=iOS,id={options.device}", tests, {}, os.path.join(work, "device.xcresult"))
+        # IMV-4's rooms: on infra/dev, infra/dev/interactive-rooms.py adds them to the contract account the phone is signed in to.
+        values, passed = measure(f"platform=iOS,id={options.device}", tests, ROOM_NAMES, os.path.join(work, "device.xcresult"))
         results[options.label], ok = evaluate(values), passed
     else:
         udid, passwords = simulator(), json.load(open(os.path.join(SCALE, "passwords.json")))
@@ -159,8 +165,7 @@ def main():
             values, passed = measure(f"platform=iOS Simulator,id={udid}", TESTS[account], {
                 "TEST_RUNNER_HALO_PERF_SERVER": f"http://localhost:{os.environ.get('HALO_SCALE_PORT', '8108')}", "TEST_RUNNER_HALO_PERF_USER": account,
                 "TEST_RUNNER_HALO_PERF_PASSWORD": passwords[account], "TEST_RUNNER_HALO_PERF_SETTLE": str(SETTLE[account]),
-                "TEST_RUNNER_HALO_PERF_MEDIA_ROOM": "Twenty thousand events", "TEST_RUNNER_HALO_PERF_INTERACTIVE_ROOM": "Interactive hundred",
-                "TEST_RUNNER_HALO_PERF_PLAIN_ROOM": "Plain three hundred"}, os.path.join(work, account + ".xcresult"))
+                **ROOM_NAMES}, os.path.join(work, account + ".xcresult"))
             results[account], ok = evaluate(values), ok and passed
         subprocess.run(["xcrun", "simctl", "shutdown", udid], capture_output=True)
 

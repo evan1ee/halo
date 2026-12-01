@@ -306,20 +306,10 @@ def media_room(token, state, tokens):
             print(f"  media room {done}/{MEDIA_EVENTS}", flush=True)
 
 
-def interactive_room(token, state, tokens, plain=False):
-    """IMV-4: what opening a room with 100 interactive objects costs (one.mbm.halo.interactive, ADR-0028; the shapes of PROTOCOL §3).
-    `plain`: its control, the same 300 events from the same senders as plain text messages."""
-    name = "plain" if plain else "interactive"
-    if state.get(f"{name} done"):
-        return
-    room = state.get(name)
-    if room is None:
-        title = "Plain three hundred" if plain else "Interactive hundred"
-        room = call("POST", "/_matrix/client/v3/createRoom", {"preset": "public_chat", "name": title}, token, user=user_id("m-0"))["room_id"]
-        for n in range(1, 4):
-            join(token, room, user_id(f"m-{n}"))
-        join(tokens["scaleim"], room, None)
-        state.set(name, room)
+def seed_interactive(send, plain=False):
+    """IMV-4: the 300 events of a room with 100 interactive objects (one.mbm.halo.interactive, ADR-0028; the shapes of PROTOCOL §3):
+    100 roots (lists, dice, effects), 120 list updates and 80 messages; `plain`: its control, the same 300 as plain text.
+    `send(position, event_type, content, sender)` sends one (`sender` 0…3) and returns its event ID. Also used by infra/dev/interactive-rooms.py."""
     key, update_type = "one.mbm.halo.interactive", "one.mbm.halo.interactive.update"
     rng, lists, plan = random.Random(23), [], []
     for number in range(INTERACTIVE_ROOTS):
@@ -332,10 +322,9 @@ def interactive_room(token, state, tokens, plain=False):
     tail = plan[head:]
     rng.shuffle(tail)  # then roots, updates and messages mixed
     plan[head:] = tail
-    start = int(time.time() * 1000) - len(plan) * 60_000
     for position, (what, number) in enumerate(plan):
-        sender, ts = user_id(f"m-{rng.randrange(4)}"), start + position * 60_000
-        event_type, content = "m.room.message", {"msgtype": "m.text", "body": text(rng)}
+        sender = rng.randrange(4)
+        event_type, content, items = "m.room.message", {"msgtype": "m.text", "body": text(rng)}, None
         if plain:
             pass
         elif what == "root" and number % 10 < 4:
@@ -351,14 +340,38 @@ def interactive_room(token, state, tokens, plain=False):
             content = {"msgtype": "m.text", "body": "🎉 is celebrating", "m.mentions": {},
                        key: {"kind": "express.effect", "v": 1, "data": {"effect": "celebration"}}}
         elif what == "update" and lists:
-            root, items = rng.choice(lists)
-            op, data = rng.choice([("item.check", {"item": rng.choice(items), "checked": True}),
+            root, ids = rng.choice(lists)
+            op, data = rng.choice([("item.check", {"item": rng.choice(ids), "checked": True}),
                                    ("item.add", {"item": {"id": f"u{number:04d}", "text": text(rng)[:40]}})])
             event_type, content = update_type, {"m.relates_to": {"rel_type": "m.reference", "event_id": root},
                                                 key: {"kind": "organize.list", "v": 1, "op": op, "op_id": f"imv4-{number}", "data": data}}
-        sent = call("PUT", f"/_matrix/client/v3/rooms/{room}/send/{event_type}/{name}-{position}", content, token, user=sender, ts=ts)["event_id"]
-        if not plain and what == "root" and number % 10 < 4:
+        sent = send(position, event_type, content, sender)
+        if items:
             lists.append((sent, [i["id"] for i in items]))
+    return len(plan)
+
+
+INTERACTIVE_TITLES = {False: "Interactive hundred", True: "Plain three hundred"}
+
+
+def interactive_room(token, state, tokens, plain=False):
+    """The IMV-4 rooms of `scaleim` (seed_interactive), sent by four members with timestamps a minute apart."""
+    name = "plain" if plain else "interactive"
+    if state.get(f"{name} done"):
+        return
+    room = state.get(name)
+    if room is None:
+        room = call("POST", "/_matrix/client/v3/createRoom", {"preset": "public_chat", "name": INTERACTIVE_TITLES[plain]}, token, user=user_id("m-0"))["room_id"]
+        for n in range(1, 4):
+            join(token, room, user_id(f"m-{n}"))
+        join(tokens["scaleim"], room, None)
+        state.set(name, room)
+    start = int(time.time() * 1000) - 300 * 60_000
+
+    def send(position, event_type, content, sender):
+        return call("PUT", f"/_matrix/client/v3/rooms/{room}/send/{event_type}/{name}-{position}", content, token,
+                    user=user_id(f"m-{sender}"), ts=start + position * 60_000)["event_id"]
+    seed_interactive(send, plain)
     state.set(f"{name} done", True)
 
 
