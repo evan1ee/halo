@@ -123,6 +123,7 @@ extension AppRoot {
                 cancel: { [weak self] in await self?.recovery.cancelIdentityReset() }
             ),
             notificationDefaults: notificationDefaults(),
+            notificationKeywords: notificationKeywordsPort,
             notificationStatus: { [weak self] in
                 guard let self else { return String(localized: "Unknown") }
                 return await self.notificationStatus()

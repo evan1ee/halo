@@ -114,7 +114,7 @@ What the documents claimed and the code doesn't have. Evidence is a search or fi
 | [x] **M20-11 Search inside a room** (*built 2026-11-28; notes: [archive](development/ROADMAP_NOTES.md#m20-11)*) with next/previous | R · M | Uses `SearchPort` with its room filter (MESSAGE_SEARCH FR-8); jumps via M20-1; empty and indexing states |
 | [x] **M20-12 Basic moderation** (*built 2026-11-28; notes: [archive](development/ROADMAP_NOTES.md#m20-12)*): remove, ban, unban, roles shown, gated by live power levels | R · M | Contract test; refused actions explained |
 | [x] **M20-13 Storage** (*built 2026-11-28; notes: [archive](development/ROADMAP_NOTES.md#m20-13)*): sizes, clear media cache, retention (D55) | R · S | Frees what it says; never touches keys or unsent messages |
-| [ ] **M20-14 Notification keywords** | C · S | Round-trip push-rule contract test |
+| [x] **M20-14 Notification keywords** (*built 2026-12-01; notes: [archive](development/ROADMAP_NOTES.md#m20-14)*): add and remove your own keywords, Settings → Notifications → Keywords (ADR-0026) | C · S | Round-trip push-rule contract test |
 | [ ] **M20-15 App Lock** (Face ID/passcode, delay) | C · M | Covers app switcher, Share, widgets; extension behaviour decided first |
 | [ ] **M20-16 Multi-select** (copy, forward, delete) | C · M | Power levels respected; partial failure reported |
 | [ ] **M20-17 Link previews**, off by default, never in encrypted rooms by default (D57) | C · M | No request before opt-in |

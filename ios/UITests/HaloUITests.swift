@@ -1897,6 +1897,37 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(disclosure.label.contains("Halo doesn't see reports"), "the footer says who sees the report: \(disclosure.label)")
     }
 
+    /// M20-14: Settings → Notifications → Keywords adds a keyword (it shows in the list, the field clears) and removes it again.
+    @MainActor
+    func testNotificationKeywordsAddAndRemove() throws {
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        if !chatsRoot(app).waitForExistence(timeout: 4) { returnToChatList(app) }
+        guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
+        chatsRoot(app).tap()
+        let link = app.buttons["notification-keywords"]
+        for _ in 0..<8 where !(link.exists && link.isHittable) { app.swipeUp() }
+        guard link.exists, link.isHittable else { throw XCTSkip("Settings has no Keywords row.") }
+        link.tap()
+        let field = app.textFields["keyword-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "the Keywords screen opens")
+
+        let word = "uikw" + String(UUID().uuidString.filter(\.isLetter).prefix(8)).lowercased()
+        field.tap()
+        field.typeText(word)
+        app.buttons["keyword-add"].tap()
+        let row = app.staticTexts[word]
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the keyword is listed once the server has it")
+        XCTAssertEqual(field.value as? String, "New keyword", "the field is empty (shows its placeholder) after adding")
+
+        row.swipeLeft()
+        let remove = app.buttons["Remove"]
+        XCTAssertTrue(remove.waitForExistence(timeout: 3))
+        remove.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 10), "the keyword is gone after Remove")
+    }
+
     /// Physical-device D95 check: open S10 (or the first non-gallery room) 10 times; each open must land at the newest
     /// message (no `jump-to-bottom` button, no lingering loading spinner). Opt-in via `HALO_RUN_DEVICE_CHECKS=1`.
     @MainActor

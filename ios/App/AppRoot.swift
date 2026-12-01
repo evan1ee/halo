@@ -74,6 +74,7 @@ final class AppRoot {
     let chatCreation: MatrixChatCreationPort
     let profilePort: MatrixProfilePort
     let notificationDefaultsPort: MatrixNotificationDefaultsPort
+    let notificationKeywordsPort: MatrixNotificationKeywordsPort
     let devicesPort: MatrixDevicesPort
     let passwordPort: MatrixAccountPasswordPort
     let botAllowlistPort: MatrixBotAllowlistPort
@@ -155,6 +156,7 @@ final class AppRoot {
         let profilePort = MatrixProfilePort(session: session)
         self.profilePort = profilePort
         self.notificationDefaultsPort = MatrixNotificationDefaultsPort(session: session)
+        self.notificationKeywordsPort = MatrixNotificationKeywordsPort(session: session)
         self.devicesPort = MatrixDevicesPort(session: session)
         self.passwordPort = MatrixAccountPasswordPort(session: session)
         botAllowlistPort = MatrixBotAllowlistPort(session: session)

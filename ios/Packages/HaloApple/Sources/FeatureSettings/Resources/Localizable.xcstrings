@@ -61,6 +61,26 @@
         }
       }
     },
+    "A keyword can't contain * or ?." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A keyword can't contain * or ?."
+          }
+        }
+      }
+    },
+    "A message that contains the whole word, in any capitals, notifies you and is highlighted. This applies to rooms set to All messages or Mentions and keywords, not to muted rooms. The server can't read encrypted rooms, so keywords may not notify there." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A message that contains the whole word, in any capitals, notifies you and is highlighted. This applies to rooms set to All messages or Mentions and keywords, not to muted rooms. The server can't read encrypted rooms, so keywords may not notify there."
+          }
+        }
+      }
+    },
     "A short report you can share when something looks wrong. It holds no messages, names or account IDs." : {
       "localizations" : {
         "en" : {
@@ -391,6 +411,16 @@
         }
       }
     },
+    "Couldn't load keywords" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load keywords"
+          }
+        }
+      }
+    },
     "Couldn't load sessions" : {
       "localizations" : {
         "en" : {
@@ -611,6 +641,16 @@
         }
       }
     },
+    "Get a notification when a message contains a word you choose." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get a notification when a message contains a word you choose."
+          }
+        }
+      }
+    },
     "Group chats" : {
       "localizations" : {
         "en" : {
@@ -701,6 +741,16 @@
         }
       }
     },
+    "Keep a keyword to %lld characters or fewer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep a keyword to %lld characters or fewer."
+          }
+        }
+      }
+    },
     "Keep media up to" : {
       "localizations" : {
         "en" : {
@@ -717,6 +767,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keep this key somewhere safe, like a password manager. It is the only way to read your encrypted history on a new device. Halo can't show it again."
+          }
+        }
+      }
+    },
+    "Keywords" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keywords"
           }
         }
       }
@@ -871,6 +931,16 @@
         }
       }
     },
+    "New keyword" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New keyword"
+          }
+        }
+      }
+    },
     "New password" : {
       "localizations" : {
         "en" : {
@@ -887,6 +957,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New password again"
+          }
+        }
+      }
+    },
+    "No keywords yet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No keywords yet."
           }
         }
       }
@@ -1501,6 +1581,16 @@
         }
       }
     },
+    "That keyword is already in the list." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That keyword is already in the list."
+          }
+        }
+      }
+    },
     "That password isn't right. Try again." : {
       "localizations" : {
         "en" : {
@@ -1691,6 +1781,16 @@
         }
       }
     },
+    "Type a word first." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type a word first."
+          }
+        }
+      }
+    },
     "Typing notices" : {
       "localizations" : {
         "en" : {
@@ -1831,6 +1931,16 @@
         }
       }
     },
+    "You can have up to %lld keywords. Remove one to add another." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can have up to %lld keywords. Remove one to add another."
+          }
+        }
+      }
+    },
     "Your account password" : {
       "localizations" : {
         "en" : {
@@ -1877,6 +1987,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your current key will stop working, and messages only in the old backup can't be restored with the new key. Save the new key as soon as it appears."
+          }
+        }
+      }
+    },
+    "Your keywords" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your keywords"
           }
         }
       }
