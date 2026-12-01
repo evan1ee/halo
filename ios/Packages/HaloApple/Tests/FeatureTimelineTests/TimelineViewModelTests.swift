@@ -752,6 +752,36 @@ struct TimelineViewModelTests {
         #expect(TimelineViewModel.firstUnreadItemID([try item("tick", at: 10, interactive: update)], readThrough: .distantPast) == nil)
     }
 
+    @Test("a root's row carries its object with the loaded updates applied; unknown kinds and newer versions fall back (FR-IM-6/7)")
+    func interactiveRootsCarryTheirState() throws {
+        let model = try model()
+        let alice = try UserID("@a:x.org")
+        func envelope(_ role: InteractiveRole, kind: String, version: Int = 1, op: String? = nil, data: String, root: String? = nil) throws -> InteractiveEnvelope {
+            InteractiveEnvelope(role: role, kind: InteractiveKind(rawValue: kind), version: version, op: op, opID: op.map { "o-\($0)" },
+                                data: Data(data.utf8), relatesTo: try root.map(EventID.init))
+        }
+        func item(_ id: String, at seconds: Double, _ interactive: InteractiveEnvelope? = nil) throws -> TimelineItem {
+            TimelineItem(id: TimelineItemID(id), content: .event(TimelineEvent(
+                eventID: try EventID("$" + id), sender: alice, senderName: nil, timestamp: Date(timeIntervalSince1970: seconds), isOwn: false,
+                kind: interactive?.role == .update ? .unsupported : .text(id, isEdited: false), interactive: interactive)))
+        }
+        let list = #"{"title":"Groceries","mode":"checklist","items":[{"id":"k3f9q2","text":"Milk"}]}"#
+        let rows = model.buildRows([
+            try item("plain", at: 0),
+            try item("list", at: 1, try envelope(.root, kind: "organize.list", data: list)),
+            try item("tick", at: 2, try envelope(.update, kind: "organize.list", op: "item.check", data: #"{"item":"k3f9q2","checked":true}"#, root: "$list")),
+            try item("future", at: 3, try envelope(.root, kind: "play.dice", version: 2, data: "{}")),
+            try item("alien", at: 4, try envelope(.root, kind: "com.example.unknown", data: "{}")),
+        ])
+        #expect(rows.map(\.id) == ["plain", "list", "future", "alien"])
+        #expect(rows[0].interactive == nil)
+        guard case .list(let state) = rows[1].interactive else { Issue.record("no list state: \(String(describing: rows[1].interactive))"); return }
+        #expect(state.title == "Groceries" && state.items.map(\.isChecked) == [true], "the hidden update is applied to its root's row")
+        #expect(rows[2].interactive == .fallback(.newerVersion))
+        #expect(rows[3].interactive == .fallback(.unknownKind))
+        #expect(TimelineViewModel.interactiveState([try item("plain", at: 0)]) == nil, "rooms without interactive messages skip the state")
+    }
+
     @Test("a sticker's full file is loaded for playing; a file over the autoplay limit or a missing one is not")
     func stickerContent() async throws {
         let port = FakeMediaPort()

@@ -22,7 +22,8 @@ See [PRODUCT_OVERVIEW](../interactive-message/PRODUCT_OVERVIEW.md) §5.
 - FR-IM-5 The adapter reads the object from each remote text/notice/update item's raw JSON once per event (cache); an item
   without raw JSON yet (an own message just confirmed by the server) is read again when its synced copy arrives.
 - FR-IM-6 State per object is a pure reduction of loaded events (PROTOCOL §6), recomputed per snapshot
-  (`InteractiveTimelineState`).
+  (`InteractiveTimelineState`, built in `TimelineViewModel.buildRows` only when the snapshot holds an interactive event)
+  and set on the root's row as `TimelineRow.interactive`.
 - FR-IM-7 An unknown kind, a newer major version or invalid data shows the fallback text (newer version: "Update Halo").
 - FR-IM-8 Updates never become the unread marker.
 
@@ -59,7 +60,8 @@ duplicate `op_id` (applied once); ops on a closed list (ignored); focused timeli
 - AC-IM-4 An update item has no row and doesn't break message grouping.
 
 ## 12. Test requirements
-Unit: `InteractiveMessageTests` (HaloDomainTests, Linux). View model: `TimelineViewModelTests.interactiveUpdatesAreHidden`.
+Unit: `InteractiveMessageTests` (HaloDomainTests, Linux). View model: `TimelineViewModelTests.interactiveUpdatesAreHidden`,
+`interactiveRootsCarryTheirState`.
 Contract (`infra/test/run.sh interop`): `sendInteractiveContract`, `customEventTypeInTimeline`, `queuedRawSend`,
 `queuedRawSendSurvivesKill`, `interactiveRootsAfterRestart` (IMV-1), `interactiveRelations` (IMV-2), `interactiveInThread` (IMV-8).
 

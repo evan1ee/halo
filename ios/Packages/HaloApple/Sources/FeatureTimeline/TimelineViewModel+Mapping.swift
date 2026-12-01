@@ -288,6 +288,7 @@ extension TimelineViewModel {
         var rows: [TimelineRow] = []
         rows.reserveCapacity(items.count)
 
+        let interactive = Self.interactiveState(items)
         let isMessageStyle: (TimelineRow.Style) -> Bool = { $0 == .message || $0 == .ownMessage || $0 == .placeholder }
         var stretchHasSettings = false
         var prevEvent: TimelineEvent?
@@ -333,6 +334,8 @@ extension TimelineViewModel {
                 built = made
             }
 
+            if let interactive, let id = currentEvent?.eventID { built.interactive = interactive[id] }
+
             if isMessageStyle(built.style),
                let prevStyle, prevStyle == built.style,
                let event = currentEvent, let previous = prevEvent,
@@ -349,6 +352,19 @@ extension TimelineViewModel {
         }
         rowCache = nextCache
         return rows
+    }
+
+    /// The interactive objects of a snapshot (ADR-0028, FR-IM-6); `nil` when it holds none, so plain rooms pay one pass.
+    static func interactiveState(_ items: [TimelineItem]) -> InteractiveTimelineState? {
+        var events: [InteractiveEvent] = []
+        for item in items {
+            guard case .event(let event) = item.content, let envelope = event.interactive,
+                  let id = event.eventID, let sender = event.sender else { continue }
+            let milliseconds = Int64((event.timestamp.timeIntervalSince1970 * 1_000).rounded())
+            events.append(InteractiveEvent(eventID: id, sender: sender, timestamp: milliseconds, envelope: envelope,
+                                           isRedacted: event.kind == .redacted))
+        }
+        return events.isEmpty ? nil : InteractiveTimelineState(events)
     }
 
     func row(_ item: TimelineItem) -> TimelineRow {

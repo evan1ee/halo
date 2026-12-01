@@ -96,6 +96,10 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     public let source: Source?
     /// A known bot's message read as a structured card (BOT_MESSAGES Layer 2); `nil` for everything else.
     public let card: BotCard?
+    /// The interactive object this message is the root of, with every loaded update applied (ADR-0028, M23-3); `nil` for other
+    /// messages. Set per snapshot, after the row cache, because it depends on other items. Until the cards ship (M23-4…)
+    /// the view shows the fallback `text`.
+    public var interactive: InteractiveTimelineState.Object?
     /// The sender's profile picture, for someone else's message; the view shows their initial until it loads.
     public var avatar: MediaRef?
     /// Someone else's message that follows their previous one closely: the view leaves out the name and picture (one group).
