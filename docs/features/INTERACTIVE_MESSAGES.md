@@ -28,7 +28,8 @@ See [PRODUCT_OVERVIEW](../interactive-message/PRODUCT_OVERVIEW.md) §5.
 - FR-IM-8 Updates never become the unread marker.
 
 ## 4. Non-functional requirements
-- Room open and memory stay within the M19 budgets with 100 interactive items loaded (IMV-4).
+- Room open and memory stay within the M19 budgets with 100 interactive items loaded (IMV-4; `scripts/perf.py --accounts scaleim`,
+  measured against a plain control room with the same events).
 - No content in logs (AGENTS §4.6).
 
 ## 5. User flows

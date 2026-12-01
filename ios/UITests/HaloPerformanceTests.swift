@@ -92,6 +92,27 @@ final class HaloPerformanceTests: XCTestCase {
         }
     }
 
+    /// IMV-4 control: the same 300 events as plain messages, measured first (the colder of the two).
+    @MainActor
+    func test6aPlainRoomOpen() throws { try measureRoomOpen(named: env["HALO_PERF_PLAIN_ROOM"]) }
+
+    /// IMV-4 (ADR-0028): tap → newest message drawn, 30 times, in a room with 100 interactive objects and their updates; memory too.
+    @MainActor
+    func test6bInteractiveRoomOpen() throws { try measureRoomOpen(named: env["HALO_PERF_INTERACTIVE_ROOM"]) }
+
+    @MainActor
+    private func measureRoomOpen(named name: String?) throws {
+        let app = try requireSignedIn()
+        openRoom(app, 0, named: name)  // the first visit loads from the server; the budget is for rooms the store holds
+        goBack(app)
+        let options = XCTMeasureOptions()
+        options.iterationCount = 30
+        measure(metrics: [signpost("room-open"), XCTMemoryMetric(application: app)], options: options) {
+            openRoom(app, 0, named: name)
+            goBack(app)
+        }
+    }
+
     /// NFR-2: scrolling mixed media.
     @MainActor
     func test3Scroll() throws {

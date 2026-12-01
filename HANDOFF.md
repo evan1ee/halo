@@ -42,7 +42,7 @@ Non-founder limits and test-harness notes: [docs/development/OUTSTANDING_ISSUES.
 
 ## 6. Next steps
 Queue: [docs/ROADMAP.md](docs/ROADMAP.md) §3.
-1. M23-3: cards and composer entry point need the founder's IMQ-1/IMQ-4/IMQ-5 answers (ADR-0028); IMV-4 perf with 100 interactive items. NSE memory on the iPhone 16 for V-SDKPATCH-3 📱.
+1. M23-3: cards and composer entry point need the founder's IMQ-1/IMQ-4/IMQ-5 answers (ADR-0028); IMV-4 on the iPhone 16 📱 (simulator first pass: no cost against the plain control, `scripts/perf.py --accounts scaleim`; the scale fixture now has a `scaleim` account). NSE memory on the iPhone 16 for V-SDKPATCH-3 📱.
 2. Investigate the iPhone 16 perf gap vs `f0ad401` (`scripts/perf.py --device … --label small --tests test1ColdStart test2RoomOpen`).
 3. Founder: run `infra/review/seed.py` & `check.py`, pick device checks from §5, and advance external lead-time items (Sygnal, legal, KLIPY prod, filtering entitlement, brand).
 

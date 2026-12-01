@@ -12,6 +12,8 @@ server on port 8008. Passwords and tokens are generated into ~/.config/halo-dev/
 Accounts (see PLAN): `scale300` and `scale1000` have 300 and 1,000 rooms, the first 300 shared: 60 % direct chats, 30 % with 10 members, 8 %
 with 50, 2 % with 200, each with 30 messages over the last 90 days and a third of them unread. `scalebig` has a room with 10,000 members and a
 room with 20,000 events, every second one an image. `scaleprobe` is in all of `scale1000`'s rooms and writes what the incremental measurements need.
+`scaleim` has a room of 300 events: 100 Interactive Message roots (lists, dice, effects; ADR-0028), 120 updates of the lists and 80
+plain messages, and its control, the same 300 as plain messages (IMV-4).
 HALO_SCALE_QUICK=1 makes a tenth of everything, to try the script.
 """
 import concurrent.futures, json, os, random, secrets, struct, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, zlib
@@ -24,7 +26,8 @@ if PORT == 8008:
     raise SystemExit("port 8008 is the shared dev server")
 Q = 10 if os.environ.get("HALO_SCALE_QUICK") == "1" else 1
 ROOMS, SMALL_ROOMS, BIG_MEMBERS, MEDIA_EVENTS, MESSAGES = 1000 // Q, 300 // Q, 10_000 // Q, 20_000 // Q, 30
-ACCOUNTS = ["scale300", "scale1000", "scalebig", "scaleprobe"]
+ACCOUNTS = ["scale300", "scale1000", "scalebig", "scaleprobe", "scaleim"]
+INTERACTIVE_ROOTS, INTERACTIVE_UPDATES = 100, 120
 DAY = 86_400_000
 
 
@@ -303,6 +306,62 @@ def media_room(token, state, tokens):
             print(f"  media room {done}/{MEDIA_EVENTS}", flush=True)
 
 
+def interactive_room(token, state, tokens, plain=False):
+    """IMV-4: what opening a room with 100 interactive objects costs (one.mbm.halo.interactive, ADR-0028; the shapes of PROTOCOL §3).
+    `plain`: its control, the same 300 events from the same senders as plain text messages."""
+    name = "plain" if plain else "interactive"
+    if state.get(f"{name} done"):
+        return
+    room = state.get(name)
+    if room is None:
+        title = "Plain three hundred" if plain else "Interactive hundred"
+        room = call("POST", "/_matrix/client/v3/createRoom", {"preset": "public_chat", "name": title}, token, user=user_id("m-0"))["room_id"]
+        for n in range(1, 4):
+            join(token, room, user_id(f"m-{n}"))
+        join(tokens["scaleim"], room, None)
+        state.set(name, room)
+    key, update_type = "one.mbm.halo.interactive", "one.mbm.halo.interactive.update"
+    rng, lists, plan = random.Random(23), [], []
+    for number in range(INTERACTIVE_ROOTS):
+        plan.append(("root", number))
+        if number % 5 == 4:
+            plan.append(("text", number))
+    plan += [("update", n) for n in range(INTERACTIVE_UPDATES)]
+    plan += [("text", INTERACTIVE_ROOTS + n) for n in range(80 - INTERACTIVE_ROOTS // 5)]
+    head = INTERACTIVE_ROOTS // 2 + INTERACTIVE_ROOTS // 10  # the first half of the roots (and their texts) come first
+    tail = plan[head:]
+    rng.shuffle(tail)  # then roots, updates and messages mixed
+    plan[head:] = tail
+    start = int(time.time() * 1000) - len(plan) * 60_000
+    for position, (what, number) in enumerate(plan):
+        sender, ts = user_id(f"m-{rng.randrange(4)}"), start + position * 60_000
+        event_type, content = "m.room.message", {"msgtype": "m.text", "body": text(rng)}
+        if plain:
+            pass
+        elif what == "root" and number % 10 < 4:
+            items = [{"id": f"i{number:03d}{n}", "text": text(rng)[:40]} for n in range(3)]
+            title = text(rng)[:30]
+            content = {"msgtype": "m.text", "body": "☑️ Checklist: " + title + "".join("\n• " + i["text"] for i in items), "m.mentions": {},
+                       key: {"kind": "organize.list", "v": 1, "data": {"title": title, "mode": "checklist", "items": items}}}
+        elif what == "root" and number % 10 < 7:
+            values = [rng.randint(1, 6) for _ in range(2)]
+            content = {"msgtype": "m.text", "body": f"🎲 rolled {values[0]} + {values[1]} = {sum(values)} (2 dice)", "m.mentions": {},
+                       key: {"kind": "play.dice", "v": 1, "data": {"sides": 6, "values": values}}}
+        elif what == "root":
+            content = {"msgtype": "m.text", "body": "🎉 is celebrating", "m.mentions": {},
+                       key: {"kind": "express.effect", "v": 1, "data": {"effect": "celebration"}}}
+        elif what == "update" and lists:
+            root, items = rng.choice(lists)
+            op, data = rng.choice([("item.check", {"item": rng.choice(items), "checked": True}),
+                                   ("item.add", {"item": {"id": f"u{number:04d}", "text": text(rng)[:40]}})])
+            event_type, content = update_type, {"m.relates_to": {"rel_type": "m.reference", "event_id": root},
+                                                key: {"kind": "organize.list", "v": 1, "op": op, "op_id": f"imv4-{number}", "data": data}}
+        sent = call("PUT", f"/_matrix/client/v3/rooms/{room}/send/{event_type}/{name}-{position}", content, token, user=sender, ts=ts)["event_id"]
+        if not plain and what == "root" and number % 10 < 4:
+            lists.append((sent, [i["id"] for i in items]))
+    state.set(f"{name} done", True)
+
+
 # MARK: Commands
 
 def up():
@@ -318,6 +377,8 @@ def up():
         small_rooms(token, state, tokens)
         media_room(token, state, tokens)
         big_room(token, state, tokens)
+        interactive_room(token, state, tokens, plain=True)
+        interactive_room(token, state, tokens)
     finally:
         for each in tokens.values():
             call("POST", "/_matrix/client/v3/logout", {}, each)
@@ -328,7 +389,8 @@ def status():
     state = State()
     rooms = sum(1 for i in range(ROOMS) if state.get(f"done {i}"))
     print(f"members {state.get('members', 0)}/{BIG_MEMBERS} · rooms {rooms}/{ROOMS} · big room {state.get('big members', 0) + 1 if state.get('big done') else state.get('big members', 0)}/{BIG_MEMBERS} members"
-          f" · media room {state.get('media events', 0)}/{MEDIA_EVENTS} events · settings in {DIR}")
+          f" · media room {state.get('media events', 0)}/{MEDIA_EVENTS} events · interactive rooms {sum(1 for r in ('plain', 'interactive') if state.get(f'{r} done'))}/2"
+          f" · settings in {DIR}")
 
 
 def remove():

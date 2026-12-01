@@ -2,7 +2,7 @@
 """Runs the performance suite and judges it: budget / measured / baseline / pass (TEST_STRATEGY §7, ROADMAP M17-5).
 
     scripts/perf.py                         # a simulator of its own ("Halo Perf"), accounts of the M17-3 scale fixture
-    scripts/perf.py --accounts scale300     # only some of them (scale300, scale1000, scalebig)
+    scripts/perf.py --accounts scale300     # only some of them (scale300, scale1000, scalebig, scaleim)
     scripts/perf.py --device <udid>         # a physical device, with the account it is signed in to (label it: --label small)
     scripts/perf.py --save-baseline         # accept these values as the baseline of this device
     scripts/perf.py --device <udid> --tests test2RoomOpen   # only some tests (to bisect one number); the others show "not measured"
@@ -18,10 +18,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASELINE = os.path.join(ROOT, "docs/testing/perf-baseline.json")
 SCALE = os.environ.get("HALO_SCALE_DIR", os.path.expanduser("~/.config/halo-dev/scale"))
 SIMULATOR, SIMULATOR_TYPE = "Halo Perf", "iPhone 17"
-SETTLE = {"scale300": 60, "scale1000": 150, "scalebig": 45}
+SETTLE = {"scale300": 60, "scale1000": 150, "scalebig": 45, "scaleim": 60}
 # Which tests each account is for; a physical device runs all of them on its own account.
 TESTS = {"scale300": ["test1Launch", "test1ColdStart", "test2RoomOpen", "test5Idle"], "scale1000": ["test1Launch", "test1ColdStart", "test5Idle"],
-         "scalebig": ["test3Scroll", "test4Cycles"]}
+         "scalebig": ["test3Scroll", "test4Cycles"], "scaleim": ["test6aPlainRoomOpen", "test6bInteractiveRoomOpen"]}
 
 
 def p95(values): return sorted(values)[max(0, -(-95 * len(values) // 100) - 1)]
@@ -32,6 +32,9 @@ MEASURES = [
     ("NFR-1 launch → first frame", "test1Launch", r"ApplicationLaunch", statistics.median, "s", 1.0, 0.1),
     ("NFR-1 launch → rows", "test1ColdStart", r"cold-start", statistics.median, "s", 1.0, 0.1),
     ("NFR-11 room open, p95", "test2RoomOpen", r"room-open", p95, "s", 0.25, 0.05),
+    ("IMV-4 room open, control: 300 plain messages, p95", "test6aPlainRoomOpen", r"room-open", p95, "s", 0.25, 0.05),
+    ("IMV-4 room open with 100 interactive objects, p95", "test6bInteractiveRoomOpen", r"room-open", p95, "s", 0.25, 0.05),
+    ("IMV-4 peak memory, interactive room", "test6bInteractiveRoomOpen", r"(?i)memory.*peak", max, "MB", 200.0, 10.0),
     ("NFR-2 scroll hitch time ratio", "test3Scroll", r"(?i)hitch.*ratio|hitchTimeRatio", statistics.median, "ms/s", 5.0, 1.0),
     ("NFR-12 peak memory, media scrolling", "test3Scroll", r"(?i)memory.*peak", max, "MB", 200.0, 10.0),
     ("NFR-12 peak memory, 50 cycles", "test4Cycles", r"(?i)memory.*peak", max, "MB", 300.0, 10.0),
@@ -156,7 +159,8 @@ def main():
             values, passed = measure(f"platform=iOS Simulator,id={udid}", TESTS[account], {
                 "TEST_RUNNER_HALO_PERF_SERVER": f"http://localhost:{os.environ.get('HALO_SCALE_PORT', '8108')}", "TEST_RUNNER_HALO_PERF_USER": account,
                 "TEST_RUNNER_HALO_PERF_PASSWORD": passwords[account], "TEST_RUNNER_HALO_PERF_SETTLE": str(SETTLE[account]),
-                "TEST_RUNNER_HALO_PERF_MEDIA_ROOM": "Twenty thousand events"}, os.path.join(work, account + ".xcresult"))
+                "TEST_RUNNER_HALO_PERF_MEDIA_ROOM": "Twenty thousand events", "TEST_RUNNER_HALO_PERF_INTERACTIVE_ROOM": "Interactive hundred",
+                "TEST_RUNNER_HALO_PERF_PLAIN_ROOM": "Plain three hundred"}, os.path.join(work, account + ".xcresult"))
             results[account], ok = evaluate(values), ok and passed
         subprocess.run(["xcrun", "simctl", "shutdown", udid], capture_output=True)
 
