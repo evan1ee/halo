@@ -1971,6 +1971,7 @@ final class HaloUITests: XCTestCase {
         let name = "Low priority fixture chat"
         try await Self.fixtureRoom(named: name, messages: 2)
         try await Self.tagLowPriority(room: name, on: true)
+        addTeardownBlock { try? await Self.tagLowPriority(room: name, on: false) }  // the shared account keeps no tag
         let app = XCUIApplication()
         app.terminate()
         app.launch()
@@ -1978,28 +1979,33 @@ final class HaloUITests: XCTestCase {
         guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
         if app.buttons["focus-show-all"].exists { app.buttons["focus-show-all"].tap() }
         let header = app.buttons["low-priority-section"]
-        XCTAssertTrue(header.waitForExistence(timeout: 60), "the Low priority section shows once the tag has synced")
+        // The section is the last thing in the list: scroll to it (rows further up are drawn lazily).
+        let deadline = Date().addingTimeInterval(60)
+        while !(header.exists && header.isHittable) && Date() < deadline {
+            app.collectionViews.firstMatch.swipeUp()
+        }
+        XCTAssertTrue(header.exists && header.isHittable, "the Low priority section shows once the tag has synced")
         let row = app.collectionViews.firstMatch.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ",")).firstMatch
         XCTAssertFalse(row.exists, "the section starts collapsed: its chats aren't listed")
         header.tap()
         XCTAssertTrue(row.waitForExistence(timeout: 5), "tapping the header lists the chat")
         header.tap()
         XCTAssertTrue(row.waitForNonExistence(timeout: 5), "tapping it again collapses the section")
+        app.collectionViews.firstMatch.swipeDown()
 
         // Mark all read: the menu item, then no row keeps an unread indicator.
         app.buttons["more-menu"].tap()
-        let markAll = app.buttons["mark-all-read"]
+        let markAll = app.buttons["Mark all read"]  // menu items carry no identifier
         XCTAssertTrue(markAll.waitForExistence(timeout: 5), "the ⋯ menu offers Mark all read")
         if markAll.isEnabled {
             markAll.tap()
             let unread = app.collectionViews.firstMatch.buttons.matching(NSPredicate(format: "label CONTAINS 'unread messages' OR label CONTAINS 'mentions'"))
             let done = NSPredicate(format: "count == 0")
-            wait(for: [XCTNSPredicateExpectation(predicate: done, object: unread)], timeout: 60)
+            await fulfillment(of: [XCTNSPredicateExpectation(predicate: done, object: unread)], timeout: 60)
             XCTAssertEqual(unread.count, 0, "Mark all read leaves no unread indicator")
         } else {
             app.buttons["more-menu"].tap()  // nothing was unread: the item is disabled, which is the honest state
         }
-        try await Self.tagLowPriority(room: name, on: false)
     }
 
     /// Physical-device D95 check: open S10 (or the first non-gallery room) 10 times; each open must land at the newest
