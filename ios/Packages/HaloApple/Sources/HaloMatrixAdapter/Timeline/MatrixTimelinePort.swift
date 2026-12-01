@@ -30,9 +30,12 @@ public final class MatrixTimelinePort: TimelinePort {
     public init(session: MatrixSessionPort) { self.session = session }
 
     /// What every conversation timeline shows (D152, ADR-0027): the SDK's default events plus any `m.room.message` with a
-    /// custom `msgtype`, which the mapper shows as its fallback text (GA-31, M20-19). The patched SDK keeps its default filter
-    /// for everything else, so edits, reactions and redactions stay folded into their targets.
-    static func filter() -> TimelineFilter { .includeCustom(eventTypes: [], msgtypes: [], allCustomMsgtypes: true) }
+    /// custom `msgtype`, which the mapper shows as its fallback text (GA-31, M20-19), and Interactive Message updates
+    /// (ADR-0028), which have no row of their own. The patched SDK keeps its default filter for everything else, so edits,
+    /// reactions and redactions stay folded into their targets.
+    static func filter() -> TimelineFilter {
+        .includeCustom(eventTypes: [InteractiveCodec.updateEventType], msgtypes: [], allCustomMsgtypes: true)
+    }
 
     /// A room's live timeline: the settings of the SDK's `room.timeline()` (live focus, read receipts on all events, daily
     /// date dividers, no UTD hook) with `filter()`.
@@ -71,7 +74,7 @@ public final class MatrixTimelinePort: TimelinePort {
         }
         for id in wanted {
             let needed = warmState.withLock { state in state.client === client && state.timelines[id] == nil && state.open[id, default: 0] == 0 }
-            guard needed, let room = try? await session.room(id),
+            guard needed, let room = try? await session.room(id),  // best-effort: a read; warming is skipped
                   let timeline = try? await room.timelineWithConfiguration(configuration: Self.liveConfiguration()) else { continue }  // best-effort: a read; the caller falls back to a default and nothing changes
             // Kept only with its first page: a failed load would otherwise be served later as an empty room.
             guard (try? await timeline.paginateBackwards(numEvents: 20)) != nil else { continue }  // best-effort: a read; the caller falls back to a default and nothing changes
@@ -508,6 +511,31 @@ final class MatrixTimelineSession: TimelineSession {
     func endPoll(pollEventID: EventID, fallbackText: String) async throws(HaloError) {
         do {
             try await timeline.endPoll(pollStartEventId: pollEventID.rawValue, text: fallbackText)
+        } catch { throw ErrorMapper.map(error) }
+    }
+
+    func sendInteractive(_ message: OutgoingInteractive) async throws(HaloError) {
+        let object: Any
+        do { object = try JSONSerialization.jsonObject(with: message.payload) } catch { throw .invalidInput("INTERACTIVE_ENCODING") }
+        var extra: [String: Any] = [InteractiveCodec.contentKey: object]
+        if let root = message.relatesTo { extra["m.relates_to"] = ["rel_type": "m.reference", "event_id": root.rawValue] }
+        let json: String
+        do { json = String(decoding: try JSONSerialization.data(withJSONObject: extra), as: UTF8.self) } catch {
+            throw .invalidInput("INTERACTIVE_ENCODING")
+        }
+        do {
+            switch message.role {
+            case .root, .notifyUpdate:
+                // Plain text (no Markdown), `m.mentions` always present (empty for roots), the Halo object merged in.
+                let content = try messageEventContentNew(msgtype: .text(content: TextMessageContent(body: message.body, formatted: nil)))
+                    .withMentions(mentions: Mentions(userIds: message.mentions.map(\.rawValue), room: false))
+                _ = try await timeline.sendWithExtraContent(msg: content, extraContentJson: json)
+            case .update:
+                guard message.relatesTo != nil else { throw HaloError.invalidInput("INTERACTIVE_UPDATE_WITHOUT_ROOT") }
+                _ = try await timeline.sendRawQueued(eventType: InteractiveCodec.updateEventType, contentJson: json)
+            }
+        } catch let error as HaloError {
+            throw error
         } catch { throw ErrorMapper.map(error) }
     }
 

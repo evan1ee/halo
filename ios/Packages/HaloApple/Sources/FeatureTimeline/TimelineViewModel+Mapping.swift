@@ -294,6 +294,9 @@ extension TimelineViewModel {
         var prevStyle: TimelineRow.Style?
 
         for item in items {
+            // Interactive Message updates have no row: their root's card shows them (ADR-0028, IMD-5). Grouping state is left
+            // untouched, so messages on either side of a hidden update still form one run.
+            if case .event(let event) = item.content, event.interactive?.role == .update { continue }
             let isSettings: Bool
             let isRoomEvent: Bool
             let currentEvent: TimelineEvent?

@@ -733,6 +733,25 @@ struct TimelineViewModelTests {
         #expect(rows.first?.time?.hasPrefix("12:00") == true)  // "12:00 AM" with the locale's narrow space
     }
 
+    @Test("an Interactive Message update has no row, and messages around it still form one group (ADR-0028)")
+    func interactiveUpdatesAreHidden() throws {
+        let model = try model()
+        let update = InteractiveEnvelope(role: .update, kind: .list, version: 1, op: "item.check", opID: "o1",
+                                         data: Data(#"{"item":"k3f9q2","checked":true}"#.utf8), relatesTo: try EventID("$root"))
+        func item(_ id: String, at seconds: Double, interactive: InteractiveEnvelope? = nil) throws -> TimelineItem {
+            TimelineItem(
+                id: TimelineItemID(id),
+                content: .event(TimelineEvent(
+                    eventID: try EventID("$" + id), sender: try UserID("@a:x.org"), senderName: nil,
+                    timestamp: Date(timeIntervalSince1970: seconds), isOwn: false,
+                    kind: interactive == nil ? .text(id, isEdited: false) : .unsupported, interactive: interactive)))
+        }
+        let rows = model.buildRows([try item("a1", at: 0), try item("tick", at: 10, interactive: update), try item("a2", at: 20)])
+        #expect(rows.map(\.id) == ["a1", "a2"])
+        #expect(rows.count == 2 && rows[1].continuesRun && !rows[0].endsRun)
+        #expect(TimelineViewModel.firstUnreadItemID([try item("tick", at: 10, interactive: update)], readThrough: .distantPast) == nil)
+    }
+
     @Test("a sticker's full file is loaded for playing; a file over the autoplay limit or a missing one is not")
     func stickerContent() async throws {
         let port = FakeMediaPort()
