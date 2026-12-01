@@ -76,8 +76,9 @@ public actor MatrixSessionPort: SessionPort {
     ///     D74), while the NSE calls `NotificationClient.getNotification` which runs a short-lived sliding sync first.
     ///   - readStoredSession: optional synchronous Keychain reader so `ClientSessionDelegate.retrieveSessionFromKeychain`
     ///     sees the current session before the first save in this process and across app/NSE token rotations (R-11).
-    ///   - persistRefreshedSession: optional synchronous Keychain writer so processes without a `SessionCoordinator`
-    ///     subscriber (the NSE) persist rotated refresh tokens immediately before exiting (R-11).
+    ///   - persistRefreshedSession: optional synchronous Keychain writer, called inside the SDK's refresh lock so that another
+    ///     process taking the lock next reads the new pair (AC-REL-6). Every process passes one (app, NSE, share extension). With
+    ///     it the port emits no `.tokensRefreshed`: the coordinator would write the same pair again, later, possibly over a newer one.
     public init(
         baseDirectory: URL,
         holderName: String = "app",
@@ -618,7 +619,7 @@ public actor MatrixSessionPort: SessionPort {
         passphrase = nil
     }
 
-    fileprivate func emit(_ event: SessionEvent) {
+    func emit(_ event: SessionEvent) {
         events.emit(event)
     }
 
@@ -664,7 +665,11 @@ public actor MatrixSessionPort: SessionPort {
         let read = readStoredSession.map { read -> @Sendable () -> StoredSession? in { gate.isOpen ? read() : nil } }
         return SessionKeychainAccess(read: read, refreshed: { [weak self] stored in
             gate.whileOpen {
-                persist?(stored)
+                // Written here, inside the SDK's cross-process refresh lock, when the composition root gave a writer: another
+                // process that takes the lock next reads this pair from the Keychain and not the one it replaced. An event for
+                // the coordinator to write later would land after that, and could put an older pair over a newer one
+                // (AC-REL-6, M18-6). Without a writer the coordinator persists it.
+                if let persist { return persist(stored) }
                 guard let self else { return }
                 Task { await self.emit(.tokensRefreshed(stored)) }
             }

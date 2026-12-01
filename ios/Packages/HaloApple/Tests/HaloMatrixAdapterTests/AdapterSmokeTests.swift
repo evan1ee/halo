@@ -254,6 +254,33 @@ struct RefreshDelegateTests {
         #expect(next.read?() != nil)
     }
 
+    @Test("a port with a Keychain writer persists a refresh itself and tells nobody to write it again; one without tells the coordinator (AC-REL-6)")
+    func refreshIsWrittenOnce() async throws {
+        let stored = StoredSession(userID: try UserID("@alice:x"), deviceID: try DeviceID("DEV1"), payload: Data("new".utf8))
+        for writes in [true, false] {
+            let written = Mutex(0)
+            var writer: (@Sendable (StoredSession) -> Void)?
+            if writes { writer = { _ in written.withLock { $0 += 1 } } }
+            let port = MatrixSessionPort(
+                baseDirectory: FileManager.default.temporaryDirectory,
+                readStoredSession: { stored },
+                persistRefreshedSession: writer,
+                initialisePlatform: { _ throws(HaloError) in })
+            let updates = port.sessionUpdates()
+            await port.sessionKeychainAccess().refreshed(stored)
+            #expect(written.withLock { $0 } == (writes ? 1 : 0))
+            if !writes {
+                var iterator = updates.makeAsyncIterator()
+                #expect(await iterator.next() == .tokensRefreshed(stored))
+                continue
+            }
+            // With a writer nothing is emitted, and nothing is queued behind this call: the next event is the one sent now.
+            await port.emit(.loggedOut)
+            var iterator = updates.makeAsyncIterator()
+            #expect(await iterator.next() == .loggedOut)
+        }
+    }
+
     @Test("retrieveSessionFromKeychain returns the initial restored session before any save and reads shared Keychain updates")
     func retrieveAndPersist() throws {
         let initial = Session(

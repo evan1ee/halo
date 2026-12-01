@@ -16,7 +16,7 @@ docker compose -f infra/dev/docker-compose.yml down       # stop; add -v to wipe
 | Listen address | `127.0.0.1:8008` | `HALO_DEV_BIND=0.0.0.0` to reach it from a device on your LAN; `HALO_DEV_PORT` |
 | Push (optional) | off | `HALO_APNS_TEAM_ID=<team> infra/dev/sygnal-config.sh`, put your APNs key at `infra/dev/secrets/AuthKey_<KEYID>.p8` (gitignored), then `docker compose -f infra/dev/docker-compose.yml --profile push up -d --build` (Halo's pushkin from `infra/sygnal`, ADR-0015; `restart: unless-stopped`). Check `docker ps`: without the gateway no badge or widget changes while the app is closed |
 | Synapse version | `v1.165.0` (SOURCES) | `SYNAPSE_VERSION` — bump only together with SOURCES |
-| MAS (optional OIDC stack) | off | `docker compose -f infra/dev/docker-compose.mas.yml up -d --wait && infra/dev/smoke-mas.sh` (isolated `halo-dev-mas` stack: Synapse `127.0.0.1:8009`, MAS `v1.29.0` on `127.0.0.1:8080`; contract: `TEST_RUNNER_HALO_DEV_MAS_SYNAPSE_URL=http://127.0.0.1:8009 scripts/contract-test.sh oidcDiscovery`) |
+| MAS (optional OIDC stack) | off | `docker compose -f infra/dev/docker-compose.mas.yml up -d --wait && infra/dev/smoke-mas.sh` (isolated `halo-dev-mas` stack: Synapse `127.0.0.1:8009`, MAS `v1.29.0` on `127.0.0.1:8080`; contract: `TEST_RUNNER_HALO_DEV_MAS_SYNAPSE_URL=http://127.0.0.1:8009 scripts/contract-test.sh oidcDiscovery`; OIDC end to end: see below) |
 
 - Contract-test fixtures: `infra/dev/create-fixtures.py` creates the throwaway accounts and rooms the adapter contract tests need and
   writes `~/.config/halo-dev/contract.env` (mode 600; passwords are never printed). `--new-e2ee` makes a fresh account for the Encryption contract, which
@@ -30,3 +30,22 @@ docker compose -f infra/dev/docker-compose.yml down       # stop; add -v to wipe
   `synapse-data` volume and never touch the repository. `synapse/homeserver.dev.yaml` holds only non-secret overrides.
 - Postgres has no password and no published port; it's reachable only on the compose network.
 - Rate limits are relaxed for scripted clients. Don't reuse this configuration for the personal server.
+
+## OIDC end to end on the MAS stack (M18-6, AC-AUTH-5, AC-REL-6)
+
+`OIDCContractTests` sign in through MAS's own login and consent pages (no browser: `MASAuthorizationDriver` drives them over HTTP and stops at
+the redirect to `one.mbm.halo:`), then check refresh, the app and the notification extension refreshing at once, a session ended at MAS, and sign-out.
+
+- **Short tokens.** `mas/mas.dev.yaml` sets `experimental.access_token_ttl` and `compat_token_ttl` to 60 s (the shortest MAS accepts; the default is
+  5 minutes), so a test sees a real refresh within a minute. `synapse-init` rewrites MAS's config on every `up`, so after pulling this change run
+  `docker compose -f infra/dev/docker-compose.mas.yml up -d --force-recreate mas`. Test stack only: never for the personal server.
+- **A MAS test user** (throwaway; pick your own password, MAS's complexity check is off in this stack):
+  `docker exec halo-dev-mas-mas-1 mas-cli manage register-user -c /mas-data/mas.yaml --yes --ignore-password-complexity --password '<password>' haloauth`.
+- **Settings** go into `~/.config/halo-dev/contract.env` (mode 600, never in the repository; template in `contract.env.example`):
+  `TEST_RUNNER_HALO_MAS_SERVER` (Synapse of the MAS stack, `http://127.0.0.1:8009`), `TEST_RUNNER_HALO_MAS_USER`, `TEST_RUNNER_HALO_MAS_PASSWORD`.
+  Without them the suite is reported as skipped.
+- **Run.** The plain dev stack must be up too (`scripts/contract-test.sh` checks it); the MAS stack is separate (`up -d --wait`, `smoke-mas.sh`):
+  `scripts/contract-test.sh OIDCContractTests/signInThenSync OIDCContractTests/refreshAfterExpiry OIDCContractTests/appAndNotificationExtensionRefreshAtOnce OIDCContractTests/extensionRefreshesWhileTheAppsWriteIsPending OIDCContractTests/sessionEndedOnTheServer OIDCContractTests/signOut`
+  (about 4 minutes: each of the three refresh tests waits for a 60 s token to expire, polling the server, not sleeping).
+- **Known limit.** The matrix-rust-sdk revokes a session at sign-out through MAS's revocation endpoint and refuses one that isn't HTTPS, so on this
+  plain-HTTP stack `signOut` checks the local erase only; the server-side revocation is the by-hand check on one public server (founder).
