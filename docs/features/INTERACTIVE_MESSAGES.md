@@ -32,6 +32,8 @@ See [PRODUCT_OVERVIEW](../interactive-message/PRODUCT_OVERVIEW.md) §5.
   time with up to three waiting; `TimelineInteractiveModel` decides what plays.
 
 ## 4. Non-functional requirements
+- At most 2 hitches while an effect plays on the iPhone 16 (M23-5; `HaloPerformanceTests.test7EffectHitches`, a tap on an effect
+  card replays it, 5 times).
 - Room open and memory stay within the M19 budgets with 100 interactive items loaded (IMV-4; `scripts/perf.py --accounts scaleim`,
   measured against a plain control room with the same events).
 - No content in logs (AGENTS §4.6).
@@ -43,6 +45,10 @@ See [PRODUCT_OVERVIEW](../interactive-message/PRODUCT_OVERVIEW.md) §5.
 - **Effects (M23-4):** More → Express → Love, Celebration, Fireworks or Firecrackers. The card shows the effect's name (and text, M23-5);
   everyone in the open room sees it play once over the timeline when it arrives live and is under two minutes old (not from the first
   load or older pages, never twice per process, nothing with Reduce Motion: IMQ-7). A tap on the card plays it again.
+- **Effect with a message (M23-5):** More → Express → "With a message…" opens a sheet (text, at most 200 characters, and the
+  effect; Send). Text is typed in sheets, never in the panel, which sits where the keyboard goes. The message replaces the default
+  sentence in the fallback ("🎉 Well done") and shows on the card.
+- **Poll (M23-6):** More → Decide → Poll opens the same poll form as the Poll tab (`PollComposer`, M20-4).
 - Lists and ledgers: M23-7, M23-8.
 
 ## 6. State transitions

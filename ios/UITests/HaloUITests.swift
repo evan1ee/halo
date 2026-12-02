@@ -2040,13 +2040,23 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(withMessage.waitForExistence(timeout: 20), "The effect's card shows its message")
         shot("effect-with-message")
 
-        // M23-6: Decide opens the same poll form as the Poll tab.
+        // M23-6: Decide opens the same poll form as the Poll tab, and the poll it sends shows in the room.
         openMore()
         app.buttons["more-poll-button"].tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "poll-question").firstMatch.waitForExistence(timeout: 5),
-                      "Poll in More opens the poll form")
+        let question = app.descendants(matching: .any).matching(identifier: "poll-question").firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 5), "Poll in More opens the poll form")
+        XCTAssertFalse(app.buttons["poll-send"].isEnabled, "An empty poll can't be sent")
+        let asked = "Lunch \(Int.random(in: 1000...9999))?"
+        question.tap()
+        question.typeText(asked)
+        app.textFields["poll-answer-0"].tap()
+        app.textFields["poll-answer-0"].typeText("Pizza")
+        app.textFields["poll-answer-1"].tap()
+        app.textFields["poll-answer-1"].typeText("Sushi")
         shot("poll-from-more")
-        app.buttons["Cancel"].firstMatch.tap()
+        app.buttons["poll-send"].tap()
+        let poll = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", asked)).firstMatch
+        XCTAssertTrue(poll.waitForExistence(timeout: 20), "The poll sent from More shows in the room")
         returnToChatList(app)
     }
 
