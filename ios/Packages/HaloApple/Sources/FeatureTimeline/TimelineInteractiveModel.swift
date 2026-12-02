@@ -127,6 +127,30 @@ public final class TimelineInteractiveModel {
         await operate(on: root) { () async throws(HaloError) in try await self.messages.setClosed(closed, list: root) }
     }
 
+    // MARK: Ledgers (M23-8)
+
+    public func createLedger(title: String, currency: String) async -> Bool {
+        await send { () async throws(HaloError) in try await self.messages.createLedger(title: title, currency: currency) }
+    }
+
+    /// `true` once sent; a failure shows on the ledger with Retry and Discard.
+    @discardableResult
+    public func addExpense(payer: UserID, amountMinor: Int64, description: String, split: LedgerModule.Split, to root: EventID) async -> Bool {
+        await operate(on: root) { () async throws(HaloError) in
+            try await self.messages.addExpense(payer: payer, amountMinor: amountMinor, description: description, split: split, to: root)
+        }
+    }
+
+    @discardableResult
+    public func settle(from: UserID, to: UserID, amountMinor: Int64, in root: EventID) async -> Bool {
+        await operate(on: root) { () async throws(HaloError) in try await self.messages.settle(from: from, to: to, amountMinor: amountMinor, in: root) }
+    }
+
+    @discardableResult
+    public func void(_ entry: LedgerModule.Entry, in root: EventID) async -> Bool {
+        await operate(on: root) { () async throws(HaloError) in try await self.messages.void(entry, in: root) }
+    }
+
     /// Sends a failed operation again (a new `op_id`).
     public func retry(_ operation: InteractiveMessageCoordinator.PendingOperation) async {
         guard let again = retries.removeValue(forKey: operation.opID) else { return discard(operation) }
@@ -153,21 +177,25 @@ public final class TimelineInteractiveModel {
         }
     }
 
-    private func operate(on root: EventID, _ body: @escaping @MainActor () async throws(HaloError) -> Void) async {
+    @discardableResult
+    private func operate(on root: EventID, _ body: @escaping @MainActor () async throws(HaloError) -> Void) async -> Bool {
         listError[root] = nil
         let task = Task { @MainActor () async throws in try await body() }
         // The coordinator records the operation as pending before it sends: show it at once.
         await Task.yield()
         await refreshPending(root)
+        var sent = true
         do {
             try await task.value
         } catch {
+            sent = false
             listError[root] = HaloErrorCopy.message(for: error as? HaloError ?? .internal(code: "LIST_OP"), during: .sendInteractive)
             for failed in await messages.pendingOperations(for: root) where failed.failure != nil && retries[failed.opID] == nil {
-                retries[failed.opID] = { [weak self] in await self?.operate(on: root, body) }
+                retries[failed.opID] = { [weak self] in _ = await self?.operate(on: root, body) }
             }
         }
         await refreshPending(root)
+        return sent
     }
 
     private func refreshPending(_ root: EventID) async {

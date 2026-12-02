@@ -62,6 +62,10 @@ extension HaloErrorCopy {
         case (.sendPoll, _): coreString("A poll needs a question and at least two answers.")
         case (.sendInteractive, "EFFECT_TEXT"): coreString("The text is too long (200 characters at most).")
         case (.sendInteractive, "DICE"): coreString("Roll 1 to 5 dice with 4 to 100 sides.")
+        case (.sendInteractive, "LEDGER"): coreString("Give the ledger a name and a three-letter currency.")
+        case (.sendInteractive, "LEDGER_EXPENSE"): coreString("Check the amount, the description and how it's split.")
+        case (.sendInteractive, "LEDGER_SETTLEMENT"): coreString("A payment needs an amount and two different people.")
+        case (.sendInteractive, "LIST"): coreString("Give the list a title and at most 100 items.")
         default: nil
         }
     }

@@ -347,6 +347,16 @@
         }
       }
     },
+    "A payment needs an amount and two different people." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A payment needs an amount and two different people."
+          }
+        }
+      }
+    },
     "A poll needs a question and at least two answers." : {
       "localizations" : {
         "en" : {
@@ -633,6 +643,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check the address and try again."
+          }
+        }
+      }
+    },
+    "Check the amount, the description and how it's split." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the amount, the description and how it's split."
           }
         }
       }
@@ -1053,6 +1073,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gestures"
+          }
+        }
+      }
+    },
+    "Give the ledger a name and a three-letter currency." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give the ledger a name and a three-letter currency."
+          }
+        }
+      }
+    },
+    "Give the list a title and at most 100 items." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give the list a title and at most 100 items."
           }
         }
       }

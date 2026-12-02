@@ -81,6 +81,26 @@
         }
       }
     },
+    "%@ of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ of %2$@"
+          }
+        }
+      }
+    },
+    "%@ paid %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ paid %2$@"
+          }
+        }
+      }
+    },
     "%@ started a call — Halo can't join calls" : {
       "localizations" : {
         "en" : {
@@ -127,6 +147,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · Up to %2$lld"
+          }
+        }
+      }
+    },
+    "%@ → %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ → %2$@: %3$@"
           }
         }
       }
@@ -523,12 +553,32 @@
         }
       }
     },
+    "Add expense" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add expense"
+          }
+        }
+      }
+    },
     "Add to Stickers" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add to Stickers"
+          }
+        }
+      }
+    },
+    "Amount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amount"
           }
         }
       }
@@ -699,6 +749,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bulleted list"
+          }
+        }
+      }
+    },
+    "By amounts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By amounts"
           }
         }
       }
@@ -1103,12 +1163,42 @@
         }
       }
     },
+    "Create" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create"
+          }
+        }
+      }
+    },
     "Create a poll" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Create a poll"
+          }
+        }
+      }
+    },
+    "Create anyway" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create anyway"
+          }
+        }
+      }
+    },
+    "Currency" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Currency"
           }
         }
       }
@@ -1423,6 +1513,16 @@
         }
       }
     },
+    "Equally" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Equally"
+          }
+        }
+      }
+    },
     "Event" : {
       "localizations" : {
         "en" : {
@@ -1443,6 +1543,26 @@
         }
       }
     },
+    "Everyone here can add what they paid. Halo shows who owes whom; it never moves money." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everyone here can add what they paid. Halo shows who owes whom; it never moves money."
+          }
+        }
+      }
+    },
+    "Everyone is settled up." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everyone is settled up."
+          }
+        }
+      }
+    },
     "Everyone will see the final results and no more votes can be cast." : {
       "localizations" : {
         "en" : {
@@ -1459,6 +1579,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Expand panel"
+          }
+        }
+      }
+    },
+    "Expenses" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expenses"
           }
         }
       }
@@ -1935,6 +2065,16 @@
         }
       }
     },
+    "Manage" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage"
+          }
+        }
+      }
+    },
     "Media can't be sent here" : {
       "localizations" : {
         "en" : {
@@ -2065,12 +2205,32 @@
         }
       }
     },
+    "Name, like “Lisbon trip”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name, like “Lisbon trip”"
+          }
+        }
+      }
+    },
     "New article" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "New article"
+          }
+        }
+      }
+    },
+    "New ledger" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New ledger"
           }
         }
       }
@@ -2415,6 +2575,16 @@
         }
       }
     },
+    "Open ledger" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open ledger"
+          }
+        }
+      }
+    },
     "Open list" : {
       "localizations" : {
         "en" : {
@@ -2531,6 +2701,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Original message unavailable"
+          }
+        }
+      }
+    },
+    "Paid by" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paid by"
+          }
+        }
+      }
+    },
+    "Paid by %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paid by %@"
           }
         }
       }
@@ -2947,6 +3137,16 @@
         }
       }
     },
+    "Record" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record"
+          }
+        }
+      }
+    },
     "Record voice message" : {
       "localizations" : {
         "en" : {
@@ -2963,6 +3163,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recording, %@"
+          }
+        }
+      }
+    },
+    "Records that this was paid outside Halo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Records that this was paid outside Halo"
           }
         }
       }
@@ -3397,6 +3607,26 @@
         }
       }
     },
+    "Settle up" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settle up"
+          }
+        }
+      }
+    },
+    "Settled up" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settled up"
+          }
+        }
+      }
+    },
     "Several people are typing…" : {
       "localizations" : {
         "en" : {
@@ -3407,12 +3637,32 @@
         }
       }
     },
+    "Share" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share"
+          }
+        }
+      }
+    },
     "Shared Location" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shared Location"
+          }
+        }
+      }
+    },
+    "Shared expenses" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shared expenses"
           }
         }
       }
@@ -3483,6 +3733,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Someone in this chat"
+          }
+        }
+      }
+    },
+    "Split" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Split"
           }
         }
       }
@@ -3767,6 +4027,36 @@
         }
       }
     },
+    "The server can read the amounts, names and descriptions in this ledger. Use an encrypted chat to keep them private." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server can read the amounts, names and descriptions in this ledger. Use an encrypted chat to keep them private."
+          }
+        }
+      }
+    },
+    "This chat isn't encrypted" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This chat isn't encrypted"
+          }
+        }
+      }
+    },
+    "This chat isn't encrypted: the server can read these amounts." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This chat isn't encrypted: the server can read these amounts."
+          }
+        }
+      }
+    },
     "This device doesn't have an available camera right now." : {
       "localizations" : {
         "en" : {
@@ -3793,6 +4083,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This is the start of the conversation."
+          }
+        }
+      }
+    },
+    "This ledger is full (500 entries). Start a new one." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This ledger is full (500 entries). Start a new one."
+          }
+        }
+      }
+    },
+    "This ledger is no longer loaded" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This ledger is no longer loaded"
           }
         }
       }
@@ -3873,6 +4183,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Today"
+          }
+        }
+      }
+    },
+    "Total %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total %@"
           }
         }
       }
@@ -4047,6 +4367,26 @@
         }
       }
     },
+    "Void" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Void"
+          }
+        }
+      }
+    },
+    "Voided" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voided"
+          }
+        }
+      }
+    },
     "Votes for this option" : {
       "localizations" : {
         "en" : {
@@ -4083,6 +4423,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waiting for this message's key"
+          }
+        }
+      }
+    },
+    "What for" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What for"
           }
         }
       }
@@ -4197,12 +4547,42 @@
         }
       }
     },
+    "You owe %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You owe %@"
+          }
+        }
+      }
+    },
     "You were banned from this room" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "You were banned from this room"
+          }
+        }
+      }
+    },
+    "You're even" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're even"
+          }
+        }
+      }
+    },
+    "You're owed %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're owed %@"
           }
         }
       }
@@ -4483,6 +4863,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "winner"
+          }
+        }
+      }
+    },
+    "you" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "you"
           }
         }
       }

@@ -225,10 +225,10 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     /// body is just its file name ("photo.jpg", which clients put in `body` when there is no caption); a real caption is shown.
     public var showsText: Bool { !isSticker && file == nil && audio == nil && video == nil && location == nil && poll == nil && !showsInteractiveCard && !(image != nil && Self.looksLikeFilename(text)) }
 
-    /// Dice, effects (M23-4) and lists (M23-7) draw a card instead of their fallback text; other kinds show the text.
+    /// Dice, effects (M23-4), lists (M23-7) and ledgers (M23-8) draw a card instead of their fallback text; other kinds show the text.
     public var showsInteractiveCard: Bool {
         switch interactive {
-        case .dice, .effect, .list: true
+        case .dice, .effect, .list, .ledger: true
         default: false
         }
     }

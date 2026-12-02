@@ -171,4 +171,40 @@ struct InteractiveTimelineTests {
         #expect(port.sentInteractive(in: room).last?.mentions.isEmpty == true, "taking it is silent")
         await model.stop()
     }
+
+    // MARK: Ledgers (M23-8)
+
+    @Test("money: minor units by the currency's digits, never a fraction of a minor unit")
+    func ledgerMoney() {
+        #expect(LedgerMoney.minor(Decimal(string: "12.34")!, "EUR") == 1234)  // swiftlint:disable:this force_unwrapping
+        #expect(LedgerMoney.minor(Decimal(string: "12.345")!, "EUR") == nil)  // swiftlint:disable:this force_unwrapping
+        #expect(LedgerMoney.minor(1500, "JPY") == 1500)
+        #expect(LedgerMoney.minor(Decimal(string: "1.5")!, "JPY") == nil)  // swiftlint:disable:this force_unwrapping
+        #expect(LedgerMoney.minor(Decimal(string: "1.234")!, "BHD") == 1234)  // swiftlint:disable:this force_unwrapping
+        #expect(LedgerMoney.minor(0, "EUR") == nil && LedgerMoney.minor(-1, "EUR") == nil)
+        #expect(LedgerMoney.decimal(1234, "EUR") == Decimal(string: "12.34"))
+    }
+
+    @Test("a ledger root draws its card; expenses and settlements go out as updates")
+    func ledgerSends() async throws {
+        let ledger = TimelineItem(id: TimelineItemID("G"), content: .event(TimelineEvent(
+            eventID: try EventID("$G"), sender: ann, senderName: "Ann", timestamp: Self.now.addingTimeInterval(-60), isOwn: false,
+            kind: .text("💰 Shared expenses: Trip (EUR)", isEdited: false),
+            interactive: InteractiveEnvelope(role: .root, kind: .ledger, version: 1, data: try JSONEncoder().encode(LedgerModule.Root(title: "Trip", currency: "EUR"))))))
+        let port = FakeTimelinePort()
+        port.addRoom(room, items: [ledger, try text("t1")])
+        let model = await open(port, until: "t1")
+        let me = try UserID("@me:x.org")
+        model.interactive.ownUserID = me
+        #expect(model.buildRows([ledger])[0].showsInteractiveCard)
+        let root = try EventID("$G")
+        #expect(await model.interactive.addExpense(payer: me, amountMinor: 4200, description: "Dinner",
+                                                   split: .equal(between: [me.rawValue, ann.rawValue]), to: root))
+        #expect(await model.interactive.settle(from: me, to: ann, amountMinor: 100, in: root))
+        #expect(port.sentInteractive(in: room).map(\.role) == [.update, .update])
+        #expect(model.interactive.pending[root]?.map(\.op) == ["expense.add", "settle.add"])
+        #expect(await model.interactive.createLedger(title: "Flat", currency: "eur"))
+        #expect(port.sentInteractive(in: room).last?.body == "💰 Shared expenses: Flat (EUR)")
+        await model.stop()
+    }
 }

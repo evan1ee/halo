@@ -6,7 +6,8 @@ import SwiftUI
 
 /// The attachment panel's "More" tab (D154, M23-4): interactive messages by category, compact enough to fit above the tab
 /// pill at the panel's normal height. Express sends an effect (with a message from a sheet, M23-5); Play rolls dice; Organize makes a
-/// checklist or to-do list (M23-7); Decide opens the poll form (M23-6). Manage joins with M23-8. Text is typed in sheets, never in the panel, which sits
+/// checklist or to-do list (M23-7); Manage starts a shared-expenses ledger (M23-8);
+/// Decide opens the poll form (M23-6). Text is typed in sheets, never in the panel, which sits
 /// where the keyboard goes.
 struct MoreTab: View {
     let model: TimelineViewModel
@@ -17,6 +18,7 @@ struct MoreTab: View {
     @State private var composingEffect = false
     @State private var composingPoll = false
     @State private var composingList = false
+    @State private var composingLedger = false
 
     private static let sideChoices = [4, 6, 8, 10, 12, 20, 100]
 
@@ -61,8 +63,8 @@ struct MoreTab: View {
                 }
                 // Organize and Decide share a row (a column at large text sizes), so both stay above the tab pill.
                 ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: HaloSpacing.m) { organize; decide }
-                    VStack(alignment: .leading, spacing: HaloSpacing.m) { organize; decide }
+                    HStack(alignment: .top, spacing: HaloSpacing.m) { organize; manage; decide }
+                    VStack(alignment: .leading, spacing: HaloSpacing.m) { organize; manage; decide }
                 }
                 if let error = model.interactive.sendError {
                     Text(error)
@@ -83,6 +85,10 @@ struct MoreTab: View {
             ListComposer(model: model) { input.dismiss() }
                 .presentationDetents([.large])
         }
+        .sheet(isPresented: $composingLedger) {
+            LedgerComposer(model: model) { input.dismiss() }
+                .presentationDetents([.large])
+        }
         .sheet(isPresented: $composingPoll) {
             PollComposer(model: model) { input.dismiss() }
                 .presentationDetents([.large])
@@ -97,6 +103,17 @@ struct MoreTab: View {
             .buttonStyle(.bordered)
             .accessibilityLabel(String(localized: "Checklist or to-do", bundle: .module))
             .accessibilityIdentifier("more-list-button")
+        }
+    }
+
+    private var manage: some View {
+        section(String(localized: "Manage", bundle: .module)) {
+            Button { composingLedger = true } label: {
+                Label(String(localized: "Expenses", bundle: .module), systemImage: "dollarsign.circle").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityLabel(String(localized: "Shared expenses", bundle: .module))
+            .accessibilityIdentifier("more-ledger-button")
         }
     }
 
