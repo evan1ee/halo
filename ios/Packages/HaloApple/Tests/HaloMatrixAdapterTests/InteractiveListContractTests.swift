@@ -97,4 +97,97 @@ extension InteropTests {
         #expect(afterAssign.preview?.mentionsMe == true, "IMV-7: the preview marks it as mentioning the assignee")
         // The server can't highlight an encrypted mention; the SDK's mention count is what the chat list shows (E3b).
     }
+
+    @Test("After a sync gap a loaded list root has all its later updates, and two accounts converge after offline ticks (IMV-6; encrypted)",
+          .timeLimit(.minutes(8)))
+    func interactiveListConvergesAfterAGap() async throws {
+        let user = env["HALO_FAULT_USER"] ?? "", password = env["HALO_FAULT_PASSWORD"] ?? ""
+        let direct = env["HALO_FAULT_DIRECT"] ?? "", server = env["HALO_FAULT_SERVER"] ?? ""
+        let http = try await TestPeer(server: direct, user: user + "peer", password: password)
+        Cleanup.current.add { await http.logout() }
+        let room = try await http.makeEncryptedRoom()
+        let joiner = try await TestPeer(server: direct, user: user, password: password)
+        try await joiner.join(room)
+        await joiner.logout()
+
+        func signIn(_ name: String, as account: String) async throws -> (MatrixSessionPort, SyncFollower) {
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("halo-\(name)-\(UUID().uuidString)")
+            Cleanup.current.add { try? FileManager.default.removeItem(at: folder) }  // best-effort: test cleanup
+            let session = MatrixSessionPort(baseDirectory: folder)
+            let details = try await session.loginDetails(server: server)
+            _ = try await session.loginPassword(PasswordCredentials(username: account, password: password, deviceDisplayName: name), on: details)
+            let sync = SyncFollower(MatrixSyncPort(session: session))
+            try await sync.start()
+            Cleanup.current.add {
+                await sync.stop()
+                try? await session.logout()  // best-effort: test cleanup
+            }
+            return (session, sync)
+        }
+        func open(_ session: MatrixSessionPort) async throws -> (any TimelineSession, TimelineMirror) {
+            var opened: (any TimelineSession)?
+            for _ in 0..<60 where opened == nil {
+                opened = try? await MatrixTimelinePort(session: session).open(room: room)  // best-effort: retried until the room has synced
+                if opened == nil { try await Task.sleep(for: .milliseconds(500)) }
+            }
+            let timeline = try #require(opened)
+            Cleanup.current.add { await timeline.close() }
+            return (timeline, TimelineMirror(timeline.items()))
+        }
+        /// The list as a mirror reduces it, or nil while its root isn't loaded.
+        func state(_ mirror: TimelineMirror, _ root: EventID) -> ListModule.State? {
+            let events = mirror.interactiveEvents().compactMap { event -> InteractiveEvent? in
+                guard let id = event.eventID, let sender = event.sender, let envelope = event.interactive else { return nil }
+                return InteractiveEvent(eventID: id, sender: sender, timestamp: Int64(event.timestamp.timeIntervalSince1970 * 1_000), envelope: envelope)
+            }
+            guard case .list(let state) = InteractiveTimelineState(events)[root] else { return nil }
+            return state
+        }
+
+        let (reader, readerSync) = try await signIn("imv6-reader", as: user)
+        let (writer, _) = try await signIn("imv6-writer", as: user + "peer")
+        let (writerTimeline, writerMirror) = try await open(writer)
+        let (readerTimeline, readerMirror) = try await open(reader)
+
+        let title = "Gap \(UUID().uuidString.prefix(6))"
+        let list = ListModule.Root(title: title, mode: .checklist, items: [.init(id: "aaaaaa", text: "Tickets"), .init(id: "bbbbbb", text: "Hotel")])
+        try await writerTimeline.sendInteractive(try ListModule.outgoingRoot(list))
+        let root = try await writerMirror.wait(seconds: 60, "the root, confirmed") { mirror in
+            mirror.interactiveEvents().first { $0.isOwn && $0.interactive.flatMap(ListModule.decodeRoot)?.title == title }?.eventID
+        }
+        _ = try await readerMirror.wait(seconds: 90, "the reader has the root") { state($0, root) }
+
+        // The reader goes away from sync and ticks while away; the writer ticks, sends 200 messages (a limited sync), then adds.
+        await readerSync.stop()
+        struct Check: Encodable { let item: String; let checked: Bool }
+        struct Add: Encodable { let item: ListModule.RootItem }
+        try await readerTimeline.sendInteractive(try ListModule.outgoingOperation(.check, data: Check(item: "bbbbbb", checked: true), root: root, opID: "r-\(title)"))
+        try await writerTimeline.sendInteractive(try ListModule.outgoingOperation(.check, data: Check(item: "aaaaaa", checked: true), root: root, opID: "w1-\(title)"))
+        for index in 0..<200 { try await writerTimeline.send(text: "filler \(index) \(title)", mentions: []) }
+        try await writerTimeline.sendInteractive(try ListModule.outgoingOperation(.add, data: Add(item: .init(id: "cccccc", text: "Passports")), root: root, opID: "w2-\(title)"))
+        let expected = try await writerMirror.wait(seconds: 180, "the writer sees all three operations") { mirror -> ListModule.State? in
+            guard let state = state(mirror, root), state.items.count == 3, state.checkedCount == 2 else { return nil }
+            return state
+        }
+
+        try await readerSync.start()
+        _ = try await readerMirror.wait(seconds: 120, "the reader catches up to the last operation") { mirror in
+            mirror.interactiveEvents().contains { $0.interactive?.opID == "w2-\(title)" } ? true : nil
+        }
+        // IMV-6: whenever the root is loaded, every later update is too (never a root with a hole after it).
+        print("imv6: root loaded right after the gap: \(state(readerMirror, root) != nil), rows: \(readerMirror.interactiveEvents().count)")
+        if let loaded = state(readerMirror, root) {
+            #expect(loaded.items.map(\.text) == expected.items.map(\.text) && loaded.checkedCount == 2,
+                    "IMV-6: a loaded root has all its later updates: \(loaded.items.map { ($0.text, $0.isChecked) })")
+        }
+        // Scrolling back to the root (if the gap dropped it) gives the same list on both accounts.
+        for _ in 0..<40 where state(readerMirror, root) == nil {
+            _ = try await readerTimeline.paginateBackwards(count: 50)
+            try await Task.sleep(for: .milliseconds(300))
+        }
+        let converged = try #require(state(readerMirror, root), "the root came back with older pages")
+        #expect(converged.items.map(\.text) == expected.items.map(\.text))
+        #expect(converged.items.map(\.isChecked) == expected.items.map(\.isChecked), "both accounts converge after offline ticks")
+        #expect(converged.items.map(\.isChecked) == [true, true, false])
+    }
 }

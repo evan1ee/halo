@@ -92,7 +92,7 @@ appears, and shows failures from the send state of the local item or, if none ex
 
 ### 3.3 State from the Timeline, not from relation fetches (row 14)
 State is computed from Timeline items. In a live timeline items are contiguous from the newest event back and updates are
-newer than their root, so a loaded root has all its updates loaded (**[ASSUMPTION IMV-6]**, including after a limited-sync
+newer than their root, so a loaded root has all its updates loaded (**[ASSUMPTION IMV-6]**, verified 2026-12-02 by `interactiveListConvergesAfterAGap`, including after a limited-sync
 gap). Focused timelines can miss later updates; the card says so ([ARCHITECTURE](ARCHITECTURE.md) §6.3).
 
 ### 3.4 Notifications in encrypted rooms (rows 22–24)
