@@ -12,12 +12,17 @@ private let env = ProcessInfo.processInfo.environment
 extension InteropTests {
     @Test("A tick changes neither unread nor the preview; an assignment highlights the assignee (IMV-5, IMV-7; encrypted)",
           .timeLimit(.minutes(5)))
-    func interactiveListTickAndAssignment() async throws {
+    func interactiveListTickAndAssignment() async throws { try await listTickAndAssignment(encrypted: true) }
+
+    @Test("The same in a clear room, where the server's counts count too (IMV-5, IMV-7; unencrypted)", .timeLimit(.minutes(5)))
+    func interactiveListTickAndAssignmentClear() async throws { try await listTickAndAssignment(encrypted: false) }
+
+    private func listTickAndAssignment(encrypted: Bool) async throws {
         let user = env["HALO_FAULT_USER"] ?? "", password = env["HALO_FAULT_PASSWORD"] ?? ""
         let direct = env["HALO_FAULT_DIRECT"] ?? "", server = env["HALO_FAULT_SERVER"] ?? ""
         let http = try await TestPeer(server: direct, user: user + "peer", password: password)
         Cleanup.current.add { await http.logout() }
-        let room = try await http.makeEncryptedRoom()
+        let room = encrypted ? try await http.makeEncryptedRoom() : try await http.makeRoom()
         let joiner = try await TestPeer(server: direct, user: user, password: password)
         try await joiner.join(room)
         await joiner.logout()
@@ -85,8 +90,12 @@ extension InteropTests {
         let afterTick = try await summary("after the tick") { _ in true }
         #expect(afterTick.read.sdk.unreadMessages == afterRoot.read.sdk.unreadMessages, "IMV-5: a tick isn't an unread message")
         #expect(afterTick.read.sdk.unreadNotifications == afterRoot.read.sdk.unreadNotifications, "IMV-5: nor a notification")
-        // The server's own count rises: its push rules can't look into an encrypted event. In an encrypted room the chat list
-        // goes by the SDK's counts (ReadState E3b/E3c, R-01), as for a poll vote.
+        if encrypted {
+            // The server's own count rises: its push rules can't look into an encrypted event. In an encrypted room the chat list
+            // goes by the SDK's counts (ReadState E3b/E3c, R-01), as for a poll vote.
+        } else {
+            #expect(afterTick.read.server.notification == afterRoot.read.server.notification, "IMV-5: the server doesn't count a clear tick")
+        }
         #expect(afterTick.preview?.text == afterRoot.preview?.text, "IMV-5: the preview stays the root: \(String(describing: afterTick.preview?.text))")
 
         let item = ListModule.reduce(list, creator: writerID, operations: []).items[1]
@@ -95,7 +104,11 @@ extension InteropTests {
         let afterAssign = try await summary("after the assignment") { $0.read.sdk.unreadMentions > afterTick.read.sdk.unreadMentions }
         #expect(afterAssign.read.sdk.unreadMentions == afterTick.read.sdk.unreadMentions + 1, "IMV-7: the assignee is mentioned")
         #expect(afterAssign.preview?.mentionsMe == true, "IMV-7: the preview marks it as mentioning the assignee")
-        // The server can't highlight an encrypted mention; the SDK's mention count is what the chat list shows (E3b).
+        if !encrypted {
+            let highlighted = try await summary("the server's highlight") { $0.read.server.highlight > afterTick.read.server.highlight }
+            #expect(highlighted.read.server.highlight == afterTick.read.server.highlight + 1, "IMV-7: the server highlights it (E3a)")
+        }
+        // Encrypted: the server can't highlight a mention it can't read; the SDK's mention count is what the chat list shows (E3b).
     }
 
     @Test("After a sync gap a loaded list root has all its later updates, and two accounts converge after offline ticks (IMV-6; encrypted)",
