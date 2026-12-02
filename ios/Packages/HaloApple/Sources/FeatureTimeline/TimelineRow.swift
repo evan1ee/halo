@@ -263,7 +263,8 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     }
 
     /// Whether the user can edit this row's text (own confirmed text message; never photos, files, audio, video, polls, locations or stickers).
-    public var canEdit: Bool { isOwn && style == .ownMessage && eventID != nil && image == nil && file == nil && audio == nil && video == nil && location == nil && poll == nil && !isSticker }
+    /// A LifeShare snapshot is immutable (PROTOCOL §6): it is never edited, only shared again as a new revision.
+    public var canEdit: Bool { isOwn && style == .ownMessage && eventID != nil && image == nil && file == nil && audio == nil && video == nil && location == nil && poll == nil && !isSticker && life == nil }
 
     /// Whether this confirmed message can be forwarded to another chat (MESSAGING FR-8, M20-6).
     public var canForward: Bool { eventID != nil && forwardPayload != nil }

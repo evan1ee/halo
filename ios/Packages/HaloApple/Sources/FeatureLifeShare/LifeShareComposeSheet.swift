@@ -22,7 +22,9 @@ struct LifeShareComposeSheet: View {
                     } header: {
                         Text("What they'll see", bundle: .module)
                     } footer: {
-                        Text("Chats show this as a card in Halo, and as one line of text in other Matrix apps.", bundle: .module)
+                        if case .snapshot = draft.item {
+                            Text("Chats show this as a card in Halo, and as one line of text in other Matrix apps.", bundle: .module)
+                        }
                     }
                     if draft.offersStagesSwitch || draft.offersHeartRateSwitch {
                         Section {

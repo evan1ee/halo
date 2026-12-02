@@ -19,6 +19,12 @@ public struct LifeCardView: View {
         card
             .environment(\.lifeCardIsOwn, isOwn)
             .environment(\.lifeCardIsSuperseded, isSuperseded)
+            .accessibilityIdentifier(identifier)
+    }
+
+    /// `life-card-sleep`, `life-card-newer`, … for UI tests.
+    private var identifier: String {
+        if case .snapshot(let snapshot) = content { "life-card-\(snapshot.signal.rawValue)" } else { "life-card-newer" }
     }
 
     @ViewBuilder

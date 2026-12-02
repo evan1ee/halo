@@ -60,4 +60,16 @@ struct LifeShareTimelineTests {
         #expect(rows[0].life == .newerVersion && rows[0].showsText && !rows[0].showsLifeCard)
         #expect(rows[1].showsText)
     }
+
+    @Test("An own LifeShare card can't be edited; snapshots are immutable")
+    func notEditable() throws {
+        let model = TimelineViewModel(coordinator: TimelineCoordinator(port: FakeTimelinePort(), room: room))
+        let own = TimelineItem(id: TimelineItemID("o"), content: .event(TimelineEvent(
+            eventID: try EventID("$o"), sender: ann, senderName: "Ann", timestamp: Self.now, isOwn: true,
+            kind: .text("😴 Slept 7h", isEdited: false), life: .snapshot(Self.sleep(revision: 1)))))
+        let plain = TimelineItem(id: TimelineItemID("p"), content: .event(TimelineEvent(
+            eventID: try EventID("$p"), sender: ann, senderName: "Ann", timestamp: Self.now, isOwn: true, kind: .text("hi", isEdited: false))))
+        let rows = model.buildRows([own, plain])
+        #expect(!rows[0].canEdit && rows[1].canEdit)
+    }
 }

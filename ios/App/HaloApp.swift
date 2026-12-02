@@ -703,6 +703,12 @@ private struct RootView: View {
                 }
                 .accessibilityIdentifier("compose-chat")
                 Button {
+                    router.push(.lifeShare)
+                } label: {
+                    Label("LifeShare", systemImage: "heart.text.square")
+                }
+                .accessibilityIdentifier("more-lifeshare")
+                Button {
                     Task { await openSavedMessages() }
                 } label: {
                     Label("Saved Messages", systemImage: "bookmark")
@@ -714,12 +720,6 @@ private struct RootView: View {
                     Label("Left & Pending Rooms", systemImage: "tray")
                 }
                 .accessibilityIdentifier("more-inactive-rooms")
-                Button {
-                    router.push(.lifeShare)
-                } label: {
-                    Label("LifeShare", systemImage: "heart.text.square")
-                }
-                .accessibilityIdentifier("more-lifeshare")
                 if !root.preferences.botSenders.isEmpty {
                     Button {
                         router.push(.activity)
