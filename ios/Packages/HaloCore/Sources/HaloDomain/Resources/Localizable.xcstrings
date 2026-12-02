@@ -347,6 +347,16 @@
         }
       }
     },
+    "A payment needs an amount and two different people." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A payment needs an amount and two different people."
+          }
+        }
+      }
+    },
     "A poll needs a question and at least two answers." : {
       "localizations" : {
         "en" : {
@@ -433,6 +443,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Can't reach the server. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "Can't reach the server. It wasn't sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. It wasn't sent."
           }
         }
       }
@@ -623,6 +643,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check the address and try again."
+          }
+        }
+      }
+    },
+    "Check the amount, the description and how it's split." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the amount, the description and how it's split."
           }
         }
       }
@@ -1047,6 +1077,26 @@
         }
       }
     },
+    "Give the ledger a name and a three-letter currency." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give the ledger a name and a three-letter currency."
+          }
+        }
+      }
+    },
+    "Give the list a title and at most 100 items." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give the list a title and at most 100 items."
+          }
+        }
+      }
+    },
     "Halo can share text, links, photos and files." : {
       "localizations" : {
         "en" : {
@@ -1387,6 +1437,16 @@
         }
       }
     },
+    "Roll 1 to 5 dice with 4 to 100 sides." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roll 1 to 5 dice with 4 to 100 sides."
+          }
+        }
+      }
+    },
     "Rooms" : {
       "localizations" : {
         "en" : {
@@ -1533,6 +1593,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Task #%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "That couldn't be sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That couldn't be sent."
           }
         }
       }
@@ -1963,6 +2033,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The stickers couldn't be added."
+          }
+        }
+      }
+    },
+    "The text is too long (200 characters at most)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The text is too long (200 characters at most)."
           }
         }
       }

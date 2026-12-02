@@ -162,6 +162,78 @@ struct VisualRegressionSuiteTests {
             replies
         })
 
+        // 7c. Component: interactive message cards (dice, an effect with text; ADR-0028, M23-4)
+        recorded.scenarios["component-interactive-cards"] = encode(try VisualRegressionHarness.verifyAllModes(
+            scenario: "component-interactive-cards"
+        ) {
+            VStack(alignment: .leading, spacing: HaloSpacing.m) {
+                DiceCardView(roll: DiceModule.Roll(sides: 6, values: [3, 5]), isFresh: false, isOwn: false)
+                    .padding(HaloSpacing.s)
+                    .background(HaloColor.bubbleOther, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+                    .haloContrastBorder(cornerRadius: HaloRadius.bubble)
+                DiceCardView(roll: DiceModule.Roll(sides: 20, values: [17]), isFresh: false, isOwn: true)
+                    .padding(HaloSpacing.s)
+                    .background(HaloColor.bubbleOwn, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+                    .haloContrastBorder(cornerRadius: HaloRadius.bubble)
+                EffectCardView(root: EffectModule.Root(effect: .celebration, text: "We shipped it!"), replay: {})
+                    .padding(HaloSpacing.s)
+                    .background(HaloColor.bubbleOther, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+                    .haloContrastBorder(cornerRadius: HaloRadius.bubble)
+            }
+            .padding(HaloSpacing.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(HaloColor.bgPrimary)
+        })
+
+        // 7d. Component: a to-do list card: one item done, one assigned to the reader (highlighted, IMV-7), one to someone else (M23-7)
+        let me = try UserID("@me:example.org"), ann = try UserID("@ann:example.org")
+        let listRoot = ListModule.Root(title: "Weekend trip", mode: .todo, items: [
+            .init(id: "a1", text: "Book the train"), .init(id: "b2", text: "Pack the tent", assignee: me.rawValue),
+            .init(id: "c3", text: "Buy snacks", assignee: ann.rawValue)])
+        let tick = InteractiveEvent(eventID: try EventID("$tick"), sender: ann, timestamp: 2, envelope: InteractiveEnvelope(
+            role: .update, kind: .list, version: 1, op: "item.check", opID: "op1",
+            data: try JSONSerialization.data(withJSONObject: ["item": "a1", "checked": true]), relatesTo: try EventID("$list")))
+        let listState = ListModule.reduce(listRoot, creator: ann, operations: [tick])
+        timeline.interactive.ownUserID = me
+        recorded.scenarios["component-list-card"] = encode(try VisualRegressionHarness.verifyAllModes(
+            scenario: "component-list-card"
+        ) {
+            ListCardView(root: try! EventID("$list"), state: listState, model: timeline)  // swiftlint:disable:this force_try
+                .padding(HaloSpacing.s)
+                .background(HaloColor.bubbleOther, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+                .haloContrastBorder(cornerRadius: HaloRadius.bubble)
+                .padding(HaloSpacing.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(HaloColor.bgPrimary)
+        })
+
+        // 7e. Component: a ledger card: the reader is owed money; the first settle-up payments (M23-8)
+        let cy = try UserID("@cy:example.org")
+        func ledgerOp(_ number: Int, _ expense: LedgerModule.Expense, by sender: UserID) throws -> InteractiveEvent {
+            struct Data: Encodable { let expense: LedgerModule.Expense }
+            return InteractiveEvent(eventID: try EventID("$l\(number)"), sender: sender, timestamp: Int64(number), envelope: InteractiveEnvelope(
+                role: .update, kind: .ledger, version: 1, op: "expense.add", opID: "l\(number)", data: try JSONEncoder().encode(Data(expense: expense)),
+                relatesTo: try EventID("$ledger")))
+        }
+        let ledgerState = LedgerModule.reduce(LedgerModule.Root(title: "Lisbon trip", currency: "EUR"), creator: me, operations: [
+            try ledgerOp(1, .init(id: "e1", payer: me.rawValue, amountMinor: 12_000, description: "Apartment",
+                                  split: .equal(between: [me.rawValue, ann.rawValue, cy.rawValue])), by: me),
+            try ledgerOp(2, .init(id: "e2", payer: ann.rawValue, amountMinor: 4_500, description: "Dinner",
+                                  split: .equal(between: [me.rawValue, ann.rawValue, cy.rawValue])), by: ann),
+        ])
+        recorded.scenarios["component-ledger-card"] = encode(try VisualRegressionHarness.verifyAllModes(
+            scenario: "component-ledger-card"
+        ) {
+            LedgerCardView(root: try! EventID("$ledger"), state: ledgerState, model: timeline)  // swiftlint:disable:this force_try
+                .padding(HaloSpacing.s)
+                .background(HaloColor.bubbleOther, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+                .haloContrastBorder(cornerRadius: HaloRadius.bubble)
+                .padding(HaloSpacing.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(HaloColor.bgPrimary)
+                .environment(\.locale, Locale(identifier: "en_US"))
+        })
+
         // 8. Key Screen: RoomPreviewCardContent (FeatureRoomDetails lifecycle preview)
         let designRoomID = try RoomID("!design:example.org")
         recorded.scenarios["screen-room-preview"] = encode(try VisualRegressionHarness.verifyAllModes(

@@ -541,6 +541,12 @@ extension TimelineViewModel {
         return await linkPreviews.preview(for: url, roomIsEncrypted: encrypted)
     }
 
+    /// Whether the room is encrypted, loading it if it isn't known yet (`nil`: still unknown).
+    func roomIsEncryptedNow() async -> Bool? {
+        if let isRoomEncrypted { return isRoomEncrypted }
+        return await loadRoomEncrypted?()
+    }
+
     /// The card's small picture size, in pixels.
     static let linkPreviewImagePixels = 192
 

@@ -18,6 +18,8 @@ public final class TimelineViewModel {
 
     /// Owned child models (audit F-08): bot tasks, composer state, and media playback/downloads.
     public let botState = TimelineBotTaskModel()
+    /// Dice, effects and the other interactive messages of this room (ADR-0028, M23-4).
+    public let interactive: TimelineInteractiveModel
     public let composer = TimelineComposerModel()
     public let mediaState: TimelineMediaModel
     /// Selecting several messages to copy, forward or delete together (MESSAGING FR-11, M20-16).
@@ -368,6 +370,9 @@ public final class TimelineViewModel {
         audioPlayer: AudioPlaybackController? = nil
     ) {
         self.coordinator = coordinator
+        interactive = TimelineInteractiveModel(
+            messages: InteractiveMessageCoordinator(session: { [coordinator] () async throws(HaloError) in try await coordinator.sendingSession() }),
+            now: now)
         self.mediaState = TimelineMediaModel(media: media, audioPlayer: audioPlayer)
         self.media = media
         self.previewsAllowed = previewsAllowed
@@ -673,7 +678,8 @@ public final class TimelineViewModel {
     nonisolated static func firstUnreadItemID(_ items: [TimelineItem], readThrough: Date?) -> String? {
         guard let readThrough else { return nil }
         for item in items {
-            guard case .event(let event) = item.content, !event.isOwn, event.timestamp > readThrough else { continue }
+            guard case .event(let event) = item.content, !event.isOwn, event.timestamp > readThrough,
+                  event.interactive?.role != .update else { continue }  // an update has no row to mark (ADR-0028)
             switch event.kind {
             case .text, .notice, .emote, .media, .sticker, .location, .poll: return item.id.rawValue
             default: continue

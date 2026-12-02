@@ -1897,6 +1897,26 @@ final class TimelineMirror: Sendable {
         }
     }
 
+    /// How many rows show a text message with this body (a local echo and its remote copy must be one row).
+    func rows(showing body: String) -> Int {
+        items.withLock { items in
+            items.filter { item in
+                if case .event(let event) = item.content, case .text(let text, _) = event.kind { return text == body }
+                return false
+            }.count
+        }
+    }
+
+    /// The remote events whose Halo object the adapter read (ADR-0028), oldest first.
+    func interactiveEvents() -> [HaloDomain.TimelineEvent] {
+        items.withLock { items in
+            items.compactMap { item in
+                if case .event(let event) = item.content, event.eventID != nil, event.interactive != nil { return event }
+                return nil
+            }
+        }
+    }
+
     /// The poll matching `question`, if the timeline holds it with a server event ID.
     func poll(question: String) -> (eventID: EventID, details: PollDetails)? {
         items.withLock { items in

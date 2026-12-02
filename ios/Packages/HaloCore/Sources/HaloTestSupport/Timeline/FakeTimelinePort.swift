@@ -30,6 +30,8 @@ public final class FakeTimelinePort: TimelinePort {
         var locations: [OutgoingLocation] = []
         var polls: [OutgoingPoll] = []
         var pollVotes: [(eventID: EventID, answers: [String])] = []
+        var interactive: [OutgoingInteractive] = []
+        var interactiveFailure: HaloError?
         var endedPolls: [(eventID: EventID, fallbackText: String)] = []
         var pollFailure: HaloError?
         var pinned: [EventID] = []
@@ -111,6 +113,10 @@ public final class FakeTimelinePort: TimelinePort {
     public func sentPolls(in id: RoomID) -> [OutgoingPoll] { rooms.withLock { $0[id]?.polls ?? [] } }
     /// The poll votes sent, in order.
     public func sentPollVotes(in id: RoomID) -> [(eventID: EventID, answers: [String])] { rooms.withLock { $0[id]?.pollVotes ?? [] } }
+    /// Interactive messages sent in `id` (ADR-0028), oldest first.
+    public func sentInteractive(in id: RoomID) -> [OutgoingInteractive] { rooms.withLock { $0[id]?.interactive ?? [] } }
+    /// The next `sendInteractive` in `id` throws `error`.
+    public func failNextInteractive(in id: RoomID, with error: HaloError) { rooms.withLock { $0[id]?.interactiveFailure = error } }
     /// The poll ends sent, in order.
     public func endedPolls(in id: RoomID) -> [(eventID: EventID, fallbackText: String)] { rooms.withLock { $0[id]?.endedPolls ?? [] } }
     /// The next `votePoll` or `endPoll` in `id` throws `error`.
@@ -236,6 +242,7 @@ public final class FakeTimelinePort: TimelinePort {
         func createPoll(_ poll: OutgoingPoll) async throws(HaloError) { try await live.createPoll(poll) }
         func votePoll(pollEventID: EventID, answers: [String]) async throws(HaloError) { try await live.votePoll(pollEventID: pollEventID, answers: answers) }
         func endPoll(pollEventID: EventID, fallbackText: String) async throws(HaloError) { try await live.endPoll(pollEventID: pollEventID, fallbackText: fallbackText) }
+        func sendInteractive(_ message: OutgoingInteractive) async throws(HaloError) { try await live.sendInteractive(message) }
         func retrySend(localID: String) async throws(HaloError) { try await live.retrySend(localID: localID) }
         func abortSend(localID: String) async throws(HaloError) { try await live.abortSend(localID: localID) }
         func close() async { await live.close() }
@@ -359,6 +366,14 @@ public final class FakeTimelinePort: TimelinePort {
         func createPoll(_ poll: OutgoingPoll) async throws(HaloError) {
             try poll.validate()
             port.rooms.withLock { $0[room]?.polls.append(poll) }
+        }
+
+        func sendInteractive(_ message: OutgoingInteractive) async throws(HaloError) {
+            if let failure = port.rooms.withLock({ rooms -> HaloError? in
+                defer { rooms[room]?.interactiveFailure = nil }
+                return rooms[room]?.interactiveFailure
+            }) { throw failure }
+            port.rooms.withLock { $0[room]?.interactive.append(message) }
         }
 
         func votePoll(pollEventID: EventID, answers: [String]) async throws(HaloError) {

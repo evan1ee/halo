@@ -140,6 +140,11 @@ struct RowView: View {
                                 LocationCardView(location: location, isOwn: row.style == .ownMessage)
                                     .opacity(row.status == nil ? 1 : 0.6)
                             }
+                            if let object = row.interactive, row.showsInteractiveCard {
+                                InteractiveCardView(row: row, object: object, model: model)
+                                    .padding(HaloSpacing.s)
+                                    .background(bubbleFill, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+                            }
                             if let poll = row.poll {
                                 PollCardView(
                                     row: row,
@@ -187,6 +192,11 @@ struct RowView: View {
                                 .opacity(row.status == nil ? 1 : 0.6)
                                 .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
                                 if row.card != nil { Button(String(localized: "Show card", bundle: .module)) { showingOriginal = false }.font(.caption2) }
+                                if row.needsNewerHalo {
+                                    Text("Update Halo to see this message as it was meant.", bundle: .module)
+                                        .font(.caption2)
+                                        .foregroundStyle(HaloColor.textSecondary)
+                                }
                             }
                             if let link = model.linkPreviewURL(for: row) {
                                 LinkPreviewCardView(url: link, isOwn: row.style == .ownMessage, model: model)
@@ -401,6 +411,7 @@ private struct MessageActionsSheet: View {
     private var previewText: String {
         if let location = row.location { return location.title }
         if let poll = row.poll { return "📊 \(poll.question)" }
+        if row.showsInteractiveCard { return row.text }
         if let video = row.video { return video.caption ?? String(localized: "Video", bundle: .module) }
         if let audio = row.audio { return audio.isVoice ? String(localized: "Voice message", bundle: .module) : audio.name }
         if let file = row.file { return file.name }

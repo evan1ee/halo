@@ -92,6 +92,52 @@ final class HaloPerformanceTests: XCTestCase {
         }
     }
 
+    /// IMV-4 control: the same 300 events as plain messages, measured first (the colder of the two).
+    @MainActor
+    func test6aPlainRoomOpen() throws { try measureRoomOpen(named: env["HALO_PERF_PLAIN_ROOM"]) }
+
+    /// IMV-4 (ADR-0028): tap → newest message drawn, 30 times, in a room with 100 interactive objects and their updates; memory too.
+    @MainActor
+    func test6bInteractiveRoomOpen() throws { try measureRoomOpen(named: env["HALO_PERF_INTERACTIVE_ROOM"]) }
+
+    /// M23-5, D157: hitches while an effect plays over the timeline (≤ 2 per effect on the iPhone 16). It sends fireworks, the
+    /// heaviest show, then a tap on its card replays it.
+    @MainActor
+    func test7EffectHitches() throws {
+        let app = try requireSignedIn()
+        openRoom(app, 0, named: env["HALO_PERF_INTERACTIVE_ROOM"])
+        // Its own effect first, so a card is on screen at the bottom (the room's older effects may be pages up).
+        app.buttons["attachment-button"].tap()
+        guard app.buttons["attach-tab-more"].waitForExistence(timeout: 5) else { throw XCTSkip("No More tab.") }
+        app.buttons["attach-tab-more"].tap()
+        guard app.buttons["effect-fireworks"].waitForExistence(timeout: 5) else { throw XCTSkip("No effects in More.") }
+        app.buttons["effect-fireworks"].tap()
+        let cards = app.buttons.matching(identifier: "effect-card")
+        _ = app.staticTexts["never-appears"].waitForExistence(timeout: 6)  // it arrives and plays once
+        let card = cards.allElementsBoundByIndex.filter(\.isHittable).max { $0.frame.maxY < $1.frame.maxY }
+        guard let card else { throw XCTSkip("The effect's card isn't on screen.") }
+        let options = XCTMeasureOptions()
+        options.iterationCount = 5
+        measure(metrics: [XCTHitchMetric(application: app), signpost("main-thread-hang")], options: options) {
+            card.tap()
+            _ = app.staticTexts["never-appears"].waitForExistence(timeout: 5.4)  // a show lasts at most 5 s
+        }
+        goBack(app)
+    }
+
+    @MainActor
+    private func measureRoomOpen(named name: String?) throws {
+        let app = try requireSignedIn()
+        openRoom(app, 0, named: name)  // the first visit loads from the server; the budget is for rooms the store holds
+        goBack(app)
+        let options = XCTMeasureOptions()
+        options.iterationCount = 30
+        measure(metrics: [signpost("room-open"), XCTMemoryMetric(application: app)], options: options) {
+            openRoom(app, 0, named: name)
+            goBack(app)
+        }
+    }
+
     /// NFR-2: scrolling mixed media.
     @MainActor
     func test3Scroll() throws {

@@ -11,6 +11,7 @@ extension TimelineViewModel {
         case .idle, .opening:
             content = .opening
         case .live(let snapshot):
+            let previousTail = landed && !isFocused ? lastRowID : nil
             // A focused timeline is an excerpt: it says nothing about what was read or which messages are the newest.
             isFocused = snapshot.focus != nil
             focusReachedEnd = snapshot.reachedEnd
@@ -51,7 +52,11 @@ extension TimelineViewModel {
                     Task { await loadEarlier() }
                 }
             }
-            if !isFocused { reportOwnMessage(newest: scan.newestOwn) }
+            if !isFocused {
+                reportOwnMessage(newest: scan.newestOwn)
+                interactive.update(rows: rows, previousTail: previousTail)
+                if !interactive.pending.isEmpty { interactive.reconcile(Self.interactiveEvents(snapshot.items)) }
+            }
             reevaluateSeen()
             typingText = Self.typingText(snapshot.typing, names: scan.senderNames)
             identityNotices = Self.identityNotices(snapshot.identityAlerts, names: scan.senderNames)
@@ -288,12 +293,16 @@ extension TimelineViewModel {
         var rows: [TimelineRow] = []
         rows.reserveCapacity(items.count)
 
+        let interactive = Self.interactiveState(items)
         let isMessageStyle: (TimelineRow.Style) -> Bool = { $0 == .message || $0 == .ownMessage || $0 == .placeholder }
         var stretchHasSettings = false
         var prevEvent: TimelineEvent?
         var prevStyle: TimelineRow.Style?
 
         for item in items {
+            // Interactive Message updates have no row: their root's card shows them (ADR-0028, IMD-5). Grouping state is left
+            // untouched, so messages on either side of a hidden update still form one run.
+            if case .event(let event) = item.content, event.interactive?.role == .update { continue }
             let isSettings: Bool
             let isRoomEvent: Bool
             let currentEvent: TimelineEvent?
@@ -330,6 +339,8 @@ extension TimelineViewModel {
                 built = made
             }
 
+            if let interactive, let id = currentEvent?.eventID { built.interactive = interactive[id] }
+
             if isMessageStyle(built.style),
                let prevStyle, prevStyle == built.style,
                let event = currentEvent, let previous = prevEvent,
@@ -346,6 +357,24 @@ extension TimelineViewModel {
         }
         rowCache = nextCache
         return rows
+    }
+
+    /// The interactive objects of a snapshot (ADR-0028, FR-IM-6); `nil` when it holds none, so plain rooms pay one pass.
+    static func interactiveState(_ items: [TimelineItem]) -> InteractiveTimelineState? {
+        let events = interactiveEvents(items)
+        return events.isEmpty ? nil : InteractiveTimelineState(events)
+    }
+
+    static func interactiveEvents(_ items: [TimelineItem]) -> [InteractiveEvent] {
+        var events: [InteractiveEvent] = []
+        for item in items {
+            guard case .event(let event) = item.content, let envelope = event.interactive,
+                  let id = event.eventID, let sender = event.sender else { continue }
+            let milliseconds = Int64((event.timestamp.timeIntervalSince1970 * 1_000).rounded())
+            events.append(InteractiveEvent(eventID: id, sender: sender, timestamp: milliseconds, envelope: envelope,
+                                           isRedacted: event.kind == .redacted))
+        }
+        return events
     }
 
     func row(_ item: TimelineItem) -> TimelineRow {

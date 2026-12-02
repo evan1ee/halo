@@ -1,0 +1,276 @@
+From 8436fc9763dbb4205e5e73685abd34a9e9f8e0bd Mon Sep 17 00:00:00 2001
+From: evan1ee <evan1ee@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 23:08:52 +0800
+Subject: [PATCH] feat(ffi): IncludeCustom timeline filter and queued raw send
+ (Halo patch)
+
+Adds TimelineFilter::IncludeCustom, which keeps the default event filter and
+also admits listed custom message-like event types and custom msgtypes, and
+Timeline::send_raw_queued over RoomSendQueue::send_raw. Halo ADR-0027.
+---
+ bindings/matrix-sdk-ffi/src/room/mod.rs       |  11 +-
+ .../src/timeline/configuration.rs             | 147 +++++++++++++++++-
+ bindings/matrix-sdk-ffi/src/timeline/mod.rs   |  24 +++
+ 3 files changed, 180 insertions(+), 2 deletions(-)
+
+diff --git a/bindings/matrix-sdk-ffi/src/room/mod.rs b/bindings/matrix-sdk-ffi/src/room/mod.rs
+index a2d603463..e470225c5 100644
+--- a/bindings/matrix-sdk-ffi/src/room/mod.rs
++++ b/bindings/matrix-sdk-ffi/src/room/mod.rs
+@@ -11,6 +11,8 @@
+ // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ // See the License for that specific language governing permissions and
+ // limitations under the License.
++// Modified by the Halo project (2026-12-01): see the `IncludeCustom` timeline
++// filter and `Timeline::send_raw_queued`.
+ 
+ use std::{collections::HashMap, fs, path::PathBuf, pin::pin, sync::Arc, time::Duration};
+ 
+@@ -74,7 +76,7 @@ use crate::{
+     timeline::{
+         AbstractProgress, LatestEventValue, ReceiptThread, ReceiptType, SendHandle, Timeline,
+         UploadSource, UserReceipt,
+-        configuration::{TimelineConfiguration, TimelineFilter},
++        configuration::{TimelineConfiguration, TimelineFilter, admits_custom_event},
+         threads::{ThreadListService, ThreadSubscription},
+     },
+     utils::{AsyncRuntimeDropped, u64_to_uint},
+@@ -288,6 +290,13 @@ impl Room {
+                     default_event_filter(event, room_version_id) && event_filter.filter(event)
+                 });
+             }
++
++            TimelineFilter::IncludeCustom { event_types, msgtypes, all_custom_msgtypes } => {
++                builder = builder.event_filter(move |event, room_version_id| {
++                    default_event_filter(event, room_version_id)
++                        || admits_custom_event(event, &event_types, &msgtypes, all_custom_msgtypes)
++                });
++            }
+         }
+ 
+         if let Some(internal_id_prefix) = configuration.internal_id_prefix {
+diff --git a/bindings/matrix-sdk-ffi/src/timeline/configuration.rs b/bindings/matrix-sdk-ffi/src/timeline/configuration.rs
+index e279b8e09..34f15fe74 100644
+--- a/bindings/matrix-sdk-ffi/src/timeline/configuration.rs
++++ b/bindings/matrix-sdk-ffi/src/timeline/configuration.rs
+@@ -11,11 +11,19 @@
+ // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ // See the License for that specific language governing permissions and
+ // limitations under the License.
++// Modified by the Halo project (2026-12-01): see the `IncludeCustom` timeline
++// filter and `Timeline::send_raw_queued`.
+ 
+ use matrix_sdk_ui::timeline::{
+     TimelineEventFilter, TimelineEventFocusThreadMode, TimelineReadReceiptTracking,
+ };
+-use ruma::EventId;
++use ruma::{
++    EventId,
++    events::{
++        AnyMessageLikeEventContent, AnySyncTimelineEvent, TimelineEventType,
++        room::message::{MessageType, Relation},
++    },
++};
+ 
+ use super::FocusEventError;
+ use crate::{error::ClientError, event::RoomMessageEventMessageType};
+@@ -103,6 +111,54 @@ pub enum TimelineFilter {
+     },
+     /// Show only events which match this event filter.
+     EventFilter { filter: TimelineEventFilter },
++    /// Show everything [`TimelineFilter::All`] shows, plus the listed custom
++    /// message-like event types and custom `m.room.message` msgtypes.
++    ///
++    /// Only custom (non-spec) types can be admitted this way: known types
++    /// that the default filter hides (edits, reactions, …) stay hidden.
++    IncludeCustom {
++        /// Custom message-like event types to show, e.g. `org.example.update`.
++        event_types: Vec<String>,
++        /// Custom `msgtype`s of `m.room.message` events to show.
++        msgtypes: Vec<String>,
++        /// Show every `m.room.message` with a custom `msgtype`, listed or not.
++        all_custom_msgtypes: bool,
++    },
++}
++
++/// Whether [`TimelineFilter::IncludeCustom`] admits an event that the
++/// default event filter hides.
++pub(crate) fn admits_custom_event(
++    event: &AnySyncTimelineEvent,
++    event_types: &[String],
++    msgtypes: &[String],
++    all_custom_msgtypes: bool,
++) -> bool {
++    let AnySyncTimelineEvent::MessageLike(message_like) = event else {
++        return false;
++    };
++
++    match message_like.original_content() {
++        // Redacted events are left to the default filter.
++        None => false,
++
++        Some(AnyMessageLikeEventContent::RoomMessage(content)) => {
++            // Edits are aggregated onto their target, never shown on their own.
++            if matches!(content.relates_to, Some(Relation::Replacement(_))) {
++                return false;
++            }
++
++            matches!(content.msgtype, MessageType::_Custom(_))
++                && (all_custom_msgtypes
++                    || msgtypes.iter().any(|msgtype| msgtype == content.msgtype.msgtype()))
++        }
++
++        Some(_) => {
++            let event_type = event.event_type();
++            matches!(event_type, TimelineEventType::_Custom(_))
++                && event_types.iter().any(|listed| *listed == event_type.to_string())
++        }
++    }
+ }
+ 
+ /// Various options used to configure the timeline's behavior.
+@@ -133,3 +189,92 @@ pub struct TimelineConfiguration {
+     /// delegate.
+     pub report_utds: bool,
+ }
++
++#[cfg(test)]
++mod tests {
++    use ruma::{events::AnySyncTimelineEvent, serde::Raw};
++    use serde_json::{Value, json};
++
++    use super::admits_custom_event;
++
++    fn event(event_type: &str, content: Value) -> AnySyncTimelineEvent {
++        let raw: Raw<AnySyncTimelineEvent> = Raw::new(&json!({
++            "type": event_type,
++            "event_id": "$event:example.org",
++            "sender": "@alice:example.org",
++            "origin_server_ts": 1,
++            "content": content,
++        }))
++        .unwrap()
++        .cast_unchecked();
++        raw.deserialize().unwrap()
++    }
++
++    fn admits(event: &AnySyncTimelineEvent, all_custom_msgtypes: bool) -> bool {
++        admits_custom_event(
++            event,
++            &["org.example.update".to_owned()],
++            &["org.example.dice".to_owned()],
++            all_custom_msgtypes,
++        )
++    }
++
++    #[test]
++    fn test_listed_custom_event_type_is_admitted() {
++        let update = event(
++            "org.example.update",
++            json!({ "m.relates_to": { "rel_type": "m.reference", "event_id": "$root:example.org" } }),
++        );
++        assert!(admits(&update, false));
++    }
++
++    #[test]
++    fn test_unlisted_custom_event_type_is_not_admitted() {
++        assert!(!admits(&event("org.example.other", json!({})), true));
++    }
++
++    #[test]
++    fn test_known_hidden_event_types_stay_hidden_even_if_listed() {
++        let reaction = event(
++            "m.reaction",
++            json!({ "m.relates_to": { "rel_type": "m.annotation", "event_id": "$root:example.org", "key": "👍" } }),
++        );
++        let filter = admits_custom_event(&reaction, &["m.reaction".to_owned()], &[], true);
++        assert!(!filter);
++    }
++
++    #[test]
++    fn test_listed_custom_msgtype_is_admitted() {
++        let dice =
++            event("m.room.message", json!({ "msgtype": "org.example.dice", "body": "rolled 5" }));
++        assert!(admits(&dice, false));
++    }
++
++    #[test]
++    fn test_unlisted_custom_msgtype_needs_all_custom_msgtypes() {
++        let other =
++            event("m.room.message", json!({ "msgtype": "org.example.other", "body": "hi" }));
++        assert!(!admits(&other, false));
++        assert!(admits(&other, true));
++    }
++
++    #[test]
++    fn test_known_msgtypes_are_left_to_the_default_filter() {
++        let text = event("m.room.message", json!({ "msgtype": "m.text", "body": "hi" }));
++        assert!(!admits(&text, true));
++    }
++
++    #[test]
++    fn test_edits_of_custom_msgtypes_stay_hidden() {
++        let edit = event(
++            "m.room.message",
++            json!({
++                "msgtype": "org.example.dice",
++                "body": "* rolled 6",
++                "m.new_content": { "msgtype": "org.example.dice", "body": "rolled 6" },
++                "m.relates_to": { "rel_type": "m.replace", "event_id": "$root:example.org" },
++            }),
++        );
++        assert!(!admits(&edit, true));
++    }
++}
+diff --git a/bindings/matrix-sdk-ffi/src/timeline/mod.rs b/bindings/matrix-sdk-ffi/src/timeline/mod.rs
+index d72ecb107..e45e1fc94 100644
+--- a/bindings/matrix-sdk-ffi/src/timeline/mod.rs
++++ b/bindings/matrix-sdk-ffi/src/timeline/mod.rs
+@@ -11,6 +11,8 @@
+ // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ // See the License for the specific language governing permissions and
+ // limitations under the License.
++// Modified by the Halo project (2026-12-01): see the `IncludeCustom` timeline
++// filter and `Timeline::send_raw_queued`.
+ 
+ // Allow UniFFI to use methods marked as `#[deprecated]`.
+ #![allow(deprecated)]
+@@ -56,6 +58,7 @@ use ruma::{
+             MessageType, RoomMessageEventContentWithoutRelation, TextMessageEventContent,
+         },
+     },
++    serde::Raw,
+ };
+ use tokio::sync::Mutex;
+ use tracing::{error, warn};
+@@ -476,6 +479,27 @@ impl Timeline {
+         }
+     }
+ 
++    /// Queues an event of any message-like type in the room's send queue,
++    /// given as its type and its content (a JSON object, encoded as a
++    /// string).
++    ///
++    /// Use it for types without a dedicated method, such as custom event
++    /// types. Like [`Self::send`], the event is encrypted in encrypted rooms,
++    /// retried, kept across restarts, and can be aborted with the returned
++    /// handle.
++    pub async fn send_raw_queued(
++        self: Arc<Self>,
++        event_type: String,
++        content_json: String,
++    ) -> Result<Arc<SendHandle>, ClientError> {
++        let content: serde_json::Map<String, serde_json::Value> =
++            serde_json::from_str(&content_json)?;
++        let content = Raw::new(&content)?.cast_unchecked();
++
++        let handle = self.inner.room().send_queue().send_raw(content, event_type).await?;
++        Ok(Arc::new(SendHandle::new(handle)))
++    }
++
+     /// Sends an attachment, uploaded through the send queue.
+     pub fn send_attachment(
+         self: Arc<Self>,
+-- 
+2.54.0 (Apple Git-157)
+

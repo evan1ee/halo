@@ -21,7 +21,7 @@ a request, stop and ask the founder. If it conflicts with another document, this
 
 ## 1. Project overview
 Halo is an independent, **proprietary** iOS Matrix client (SwiftUI, iOS 26+) built on the official `matrix-rust-sdk`
-(consumed as the upstream UniFFI binary package). Priorities: **P0** read-state/notification correctness → **P1** core
+(consumed as the upstream UniFFI binary package; built from source with a bindings-only Halo patch once ADR-0027's first build is pinned). Priorities: **P0** read-state/notification correctness → **P1** core
 messaging → **stickers v1** (in the MVP) → **P2** bot cards, Bot Activity, search, gallery. See [docs/README.md](docs/README.md).
 
 ## 2. Architecture in one picture
@@ -34,7 +34,7 @@ Composition roots: Halo app target, HaloNotificationService (NSE) target
 
 ## 3. Technology stack
 Swift 6 (strict concurrency), SwiftUI, Observation; upstream `MatrixRustSDK` (matrix-rust-components-swift, pinned exact version + checksum);
-GRDB (exact version); Apple frameworks only otherwise. Infrastructure: Synapse (classic sync, D73/D74), MAS (from M5, D64), Sygnal with Halo's pushkin (template in `infra/dev/sygnal/`, Python, server-side only, ADR-0015). Rust: none of our own unless gate G-FFI fails (then `core/halo-ffi` with UniFFI).
+GRDB (exact version); Apple frameworks only otherwise. Infrastructure: Synapse (classic sync, D73/D74), MAS (from M5, D64), Sygnal with Halo's pushkin (template in `infra/dev/sygnal/`, Python, server-side only, ADR-0015). Rust: none of our own except the bindings-only patch to `matrix-sdk-ffi` (D152, ADR-0027; the SDK built from source at the pinned commit), and `core/halo-ffi` with UniFFI only if gate G-FFI fails.
 
 ## 4. Non-negotiable principles
 1. **Single source of truth.** Matrix state (events, receipts, room state, counts) lives on the server and in the SDK's replica. Halo stores only *derived, rebuildable* data and explicit *intents* (pending receipts) — never a second copy of Matrix sync state. **Never introduce a second source of truth for Matrix synchronization state.**
@@ -66,7 +66,7 @@ Full dependency table: [docs/architecture/MODULE_BOUNDARIES.md](docs/architectur
 Per [docs/development/CODE_CONVENTIONS.md](docs/development/CODE_CONVENTIONS.md). Highlights: value types for models; `@MainActor @Observable final class` view models;
 no logic in views; `HaloError` everywhere across ports; no `try!`, no force unwraps outside tests; `HaloLog` with privacy annotations; no Combine in new code.
 
-## 7. Rust conventions (only if `core/` exists)
+## 7. Rust conventions (the ADR-0027 bindings patch, and `core/` if it ever exists)
 Edition 2024, rustfmt, `clippy -D warnings`, `forbid(unsafe_code)` in Halo crates, `thiserror`, no `unwrap` in non-test code, UniFFI 0.32.x matching the SDK, port-shaped coarse APIs.
 
 ## 8. FFI conventions

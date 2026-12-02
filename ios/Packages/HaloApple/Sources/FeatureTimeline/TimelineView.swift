@@ -628,6 +628,7 @@ public struct TimelineView: View {
             }
         }
         #endif
+        .overlay { EffectsOverlay(model: model.interactive) }
         .overlay(alignment: .top) {
             if model.isJumping {
                 ProgressView().padding(HaloSpacing.s).glassEffect(.regular, in: .circle).padding(.top, HaloSpacing.s)

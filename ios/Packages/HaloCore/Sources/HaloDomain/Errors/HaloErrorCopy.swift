@@ -61,7 +61,7 @@ public enum HaloErrorCopy {
         case .openTimeline, .loadEditHistory, .changeMessage, .deleteMessages, .openFile, .openVideo, .playAudio, .pinMessage, .unpinMessage:
             reading(error, activity)
         case .sendMessage, .sendArticle, .readPicture, .sendPicture, .prepareVideo, .sendVideo, .sendFile, .sendPoll, .votePoll,
-             .endPoll, .sendLocation, .sendSticker, .sendGIF, .forward:
+             .endPoll, .sendLocation, .sendSticker, .sendGIF, .forward, .sendInteractive:
             sending(error, activity)
         case .appLock: appLock(error)
         case .createPack, .renamePack, .addStickers, .deleteSticker, .deletePack: stickerPack(error, activity)

@@ -1,0 +1,89 @@
+import Foundation
+import HaloFoundation
+
+/// A kind of interactive object, `<category>.<type>` (docs/interactive-message/PROTOCOL.md §4, §7).
+public struct InteractiveKind: RawRepresentable, Hashable, Sendable, CustomStringConvertible {
+    public let rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public var description: String { rawValue }
+
+    public static let dice = InteractiveKind(rawValue: "play.dice")
+    public static let effect = InteractiveKind(rawValue: "express.effect")
+    public static let list = InteractiveKind(rawValue: "organize.list")
+    public static let ledger = InteractiveKind(rawValue: "manage.ledger")
+}
+
+/// How an event takes part in an interactive object (PROTOCOL §3).
+public enum InteractiveRole: String, Sendable, Equatable {
+    /// An `m.room.message` that creates the object; its event ID is the object's identity.
+    case root
+    /// A silent `one.mbm.halo.interactive.update` event (or the `m.notice` contingency form) carrying one operation.
+    case update
+    /// An `m.text` message carrying one operation that must reach a person (it mentions them).
+    case notifyUpdate
+}
+
+/// The Halo object of one event, decoded but with `data` still raw: a kind module decodes it (ARCHITECTURE §3).
+public struct InteractiveEnvelope: Sendable, Equatable {
+    public let role: InteractiveRole
+    public let kind: InteractiveKind
+    /// The kind's schema major version.
+    public let version: Int
+    /// Operation name; updates and notify-updates only.
+    public let op: String?
+    /// Client-generated idempotency key; updates and notify-updates only.
+    public let opID: String?
+    /// The `data` object, as JSON.
+    public let data: Data
+    /// The root this operation is about (`m.relates_to` with `m.reference`); nil for roots.
+    public let relatesTo: EventID?
+
+    public init(role: InteractiveRole, kind: InteractiveKind, version: Int, op: String? = nil, opID: String? = nil,
+                data: Data, relatesTo: EventID? = nil) {
+        self.role = role
+        self.kind = kind
+        self.version = version
+        self.op = op
+        self.opID = opID
+        self.data = data
+        self.relatesTo = relatesTo
+    }
+}
+
+/// One interactive event (root or operation) as it appeared in the room: the envelope plus the Matrix facts that are
+/// authoritative (PROTOCOL §4).
+public struct InteractiveEvent: Sendable, Equatable {
+    public let eventID: EventID
+    public let sender: UserID
+    /// `origin_server_ts`, milliseconds.
+    public let timestamp: Int64
+    public let envelope: InteractiveEnvelope
+    public let isRedacted: Bool
+
+    public init(eventID: EventID, sender: UserID, timestamp: Int64, envelope: InteractiveEnvelope, isRedacted: Bool = false) {
+        self.eventID = eventID
+        self.sender = sender
+        self.timestamp = timestamp
+        self.envelope = envelope
+        self.isRedacted = isRedacted
+    }
+}
+
+/// What Halo sends: the transport (root, update or notify-update) is chosen by `role` in the adapter (ARCHITECTURE §4).
+public struct OutgoingInteractive: Sendable, Equatable {
+    public let role: InteractiveRole
+    /// Fallback sentence for roots and notify-updates (English, D129); unused for updates.
+    public let body: String
+    public let mentions: [UserID]
+    public let relatesTo: EventID?
+    /// The `one.mbm.halo.interactive` object, JSON-encoded (`InteractiveCodec.encode`).
+    public let payload: Data
+
+    public init(role: InteractiveRole, body: String = "", mentions: [UserID] = [], relatesTo: EventID? = nil, payload: Data) {
+        self.role = role
+        self.body = body
+        self.mentions = mentions
+        self.relatesTo = relatesTo
+        self.payload = payload
+    }
+}

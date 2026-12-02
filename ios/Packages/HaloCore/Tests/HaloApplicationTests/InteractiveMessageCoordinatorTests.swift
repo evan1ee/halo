@@ -1,0 +1,101 @@
+import Foundation
+import HaloApplication
+import HaloDomain
+import HaloFoundation
+import HaloTestSupport
+import Synchronization
+import Testing
+
+@Suite("InteractiveMessageCoordinator (M23-3)")
+struct InteractiveMessageCoordinatorTests {
+    let room = try! RoomID("!r:x.org")  // swiftlint:disable:this force_try
+    let rootID = try! EventID("$root")  // swiftlint:disable:this force_try
+    let me = try! UserID("@me:x.org")  // swiftlint:disable:this force_try
+    let bob = try! UserID("@bob:x.org")  // swiftlint:disable:this force_try
+
+    func make(_ port: FakeTimelinePort) async throws -> InteractiveMessageCoordinator {
+        port.addRoom(room)
+        let counter = Mutex(0)
+        let session = try await port.open(room: room)
+        return InteractiveMessageCoordinator(
+            session: { session }, random: SeededRandomNumberGenerator(seed: 3),
+            makeOpID: { "op\(counter.withLock { $0 += 1; return $0 })" })
+    }
+
+    @Test("roots: dice, effect and list go out as roots with their fallback text")
+    func roots() async throws {
+        let port = FakeTimelinePort()
+        let coordinator = try await make(port)
+        let roll = try await coordinator.rollDice(count: 2, sides: 6)
+        try await coordinator.sendEffect(.celebration, text: nil)
+        try await coordinator.createList(title: " Groceries ", mode: .checklist, items: ["Milk", "  ", "Eggs"])
+        let sent = port.sentInteractive(in: room)
+        #expect(sent.map(\.role) == [.root, .root, .root])
+        #expect(sent[0].body == DiceModule.fallback(roll))
+        #expect(sent[1].body == "🎉 is celebrating")
+        #expect(sent[2].body == "☑️ Checklist: Groceries\n• Milk\n• Eggs", "blank items are dropped, the title trimmed")
+    }
+
+    @Test("an operation is pending until its update is in the timeline; a failed one keeps its error until discarded")
+    func pending() async throws {
+        let port = FakeTimelinePort()
+        let coordinator = try await make(port)
+        try await coordinator.check(item: "k3f9q2", checked: true, in: rootID)
+        var pending = await coordinator.pendingOperations(for: rootID)
+        #expect(pending.map(\.opID) == ["op1"] && pending[0].checked == true && pending[0].failure == nil)
+        let sent = try #require(port.sentInteractive(in: room).first)
+        #expect(sent.role == .update && sent.relatesTo == rootID)
+
+        let envelope = InteractiveEnvelope(role: .update, kind: .list, version: 1, op: "item.check", opID: "op1", data: Data("{}".utf8), relatesTo: rootID)
+        await coordinator.reconcile(with: [InteractiveEvent(eventID: try EventID("$u"), sender: me, timestamp: 1, envelope: envelope)])
+        #expect(await coordinator.pendingOperations(for: rootID).isEmpty)
+
+        port.failNextInteractive(in: room, with: .network(retryable: true))
+        await #expect(throws: HaloError.network(retryable: true)) { try await coordinator.removeItem("k3f9q2", from: rootID) }
+        pending = await coordinator.pendingOperations(for: rootID)
+        #expect(pending.count == 1 && pending[0].failure == .network(retryable: true))
+        await coordinator.discard(opID: pending[0].opID)
+        #expect(await coordinator.pendingOperations(for: rootID).isEmpty)
+    }
+
+    @Test("assigning someone else notifies them; taking an item yourself is silent")
+    func assignment() async throws {
+        let port = FakeTimelinePort()
+        let coordinator = try await make(port)
+        let root = ListModule.Root(title: "Venue", mode: .todo, items: [.init(id: "aaaaaa", text: "Book the venue")])
+        let item = ListModule.reduce(root, creator: me, operations: []).items[0]
+        try await coordinator.assign(item, to: bob, assigneeName: "Bob", me: me, in: rootID)
+        try await coordinator.assign(item, to: me, assigneeName: "me", me: me, in: rootID)
+        let sent = port.sentInteractive(in: room)
+        #expect(sent.map(\.role) == [.notifyUpdate, .update])
+        #expect(sent[0].mentions == [bob] && sent[0].body == "📌 assigned “Book the venue” to Bob")
+        #expect(sent[1].mentions.isEmpty)
+    }
+
+    @Test("ledgers (M23-8): a root, then expenses, settlements and voids as pending updates; invalid ones never leave")
+    func ledgers() async throws {
+        let port = FakeTimelinePort()
+        let coordinator = try await make(port)
+        try await coordinator.createLedger(title: " Lisbon ", currency: "eur")
+        #expect(port.sentInteractive(in: room).last?.body == "💰 Shared expenses: Lisbon (EUR)")
+
+        try await coordinator.addExpense(payer: me, amountMinor: 4200, description: "Dinner", split: .equal(between: [me.rawValue, bob.rawValue]), to: rootID)
+        try await coordinator.settle(from: bob, to: me, amountMinor: 2100, in: rootID)
+        let pending = await coordinator.pendingOperations(for: rootID)
+        #expect(pending.map(\.op) == ["expense.add", "settle.add"])
+        #expect(port.sentInteractive(in: room).suffix(2).allSatisfy { $0.role == .update && $0.relatesTo == rootID })
+
+        let entry = LedgerModule.Entry(value: .expense(.init(id: "abc123", payer: me.rawValue, amountMinor: 1, description: "x",
+                                                             split: .equal(between: [me.rawValue]))), addedBy: me, timestamp: 1)
+        try await coordinator.void(entry, in: rootID)
+        #expect(await coordinator.pendingOperations(for: rootID).last?.op == "expense.void")
+
+        let before = port.sentInteractive(in: room).count
+        await #expect(throws: HaloError.invalidInput("LEDGER_EXPENSE")) {
+            try await coordinator.addExpense(payer: me, amountMinor: 100, description: "x", split: .amounts([me.rawValue: 99]), to: rootID)
+        }
+        await #expect(throws: HaloError.invalidInput("LEDGER_SETTLEMENT")) { try await coordinator.settle(from: me, to: me, amountMinor: 5, in: rootID) }
+        await #expect(throws: HaloError.invalidInput("LEDGER")) { try await coordinator.createLedger(title: "Trip", currency: "EURO") }
+        #expect(port.sentInteractive(in: room).count == before, "nothing invalid is sent")
+    }
+}

@@ -96,6 +96,10 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     public let source: Source?
     /// A known bot's message read as a structured card (BOT_MESSAGES Layer 2); `nil` for everything else.
     public let card: BotCard?
+    /// The interactive object this message is the root of, with every loaded update applied (ADR-0028, M23-3); `nil` for other
+    /// messages. Set per snapshot, after the row cache, because it depends on other items. Until the cards ship (M23-4…)
+    /// the view shows the fallback `text`.
+    public var interactive: InteractiveTimelineState.Object?
     /// The sender's profile picture, for someone else's message; the view shows their initial until it loads.
     public var avatar: MediaRef?
     /// Someone else's message that follows their previous one closely: the view leaves out the name and picture (one group).
@@ -219,7 +223,18 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
 
     /// Whether the row shows its `text` in a bubble. A sticker never does, nor does a file tile, audio bubble, video poster, poll card or location card, and neither does an image whose
     /// body is just its file name ("photo.jpg", which clients put in `body` when there is no caption); a real caption is shown.
-    public var showsText: Bool { !isSticker && file == nil && audio == nil && video == nil && location == nil && poll == nil && !(image != nil && Self.looksLikeFilename(text)) }
+    public var showsText: Bool { !isSticker && file == nil && audio == nil && video == nil && location == nil && poll == nil && !showsInteractiveCard && !(image != nil && Self.looksLikeFilename(text)) }
+
+    /// Dice, effects (M23-4), lists (M23-7) and ledgers (M23-8) draw a card instead of their fallback text; other kinds show the text.
+    public var showsInteractiveCard: Bool {
+        switch interactive {
+        case .dice, .effect, .list, .ledger: true
+        default: false
+        }
+    }
+
+    /// A root from a newer Halo: its text shows with a note to update (FR-IM-7).
+    public var needsNewerHalo: Bool { interactive == .fallback(.newerVersion) }
 
     /// Whether a plain text message consists solely of 1–3 native Unicode emoji and renders jumbo-sized without a bubble fill.
     public var isJumboEmoji: Bool {

@@ -1947,6 +1947,246 @@ final class HaloUITests: XCTestCase {
         composer.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: pasted.count + 2))
     }
 
+    /// Device check (V-NSE, V-SDKPATCH-3): sends `HALO_NSE_SOAK_COUNT` messages, 6 s apart, into the encrypted "NSE soak" room from
+    /// this simulator's account, so a phone signed in to the other member gets that many pushes and its NSE writes
+    /// `Documents/nse-metrics.jsonl`. Skips unless the count is set.
+    @MainActor
+    func testSendsNSESoakMessages() throws {
+        guard let count = Int(ProcessInfo.processInfo.environment["HALO_NSE_SOAK_COUNT"] ?? "") else {
+            throw XCTSkip("Set HALO_NSE_SOAK_COUNT to send NSE soak messages.")
+        }
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: "NSE soak")
+        let composer = app.descendants(matching: .any)["composer"].firstMatch
+        XCTAssertTrue(composer.waitForExistence(timeout: 10))
+        let stamp = Int(Date().timeIntervalSince1970) % 100_000
+        for index in 1...count {
+            composer.tap()
+            composer.typeText("NSE soak \(stamp)-\(index)")
+            app.buttons["send-button"].tap()
+            _ = app.staticTexts["settle"].waitForExistence(timeout: 6)
+        }
+        returnToChatList(app)
+    }
+
+    /// M23-4 (D154): the attachment panel's More tab rolls dice and sends an effect; both show as cards, not text, and the effect
+    /// card replays on a tap.
+    @MainActor
+    func testMoreTabRollsDiceAndSendsAnEffect() async throws {
+        let name = "Interactive fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 1)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        func shot(_ label: String) {
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = label
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        // The fixture room is reused, so its older cards stay; what changes is the kind of the newest card (the lowest one).
+        func newestCard() -> String? {
+            let cards = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'dice-card', 'effect-card'}")).allElementsBoundByIndex
+            return cards.filter(\.exists).max { $0.frame.maxY < $1.frame.maxY }?.identifier
+        }
+        func waitForNewest(_ identifier: String, _ message: String) async {
+            let newest = NSPredicate { _, _ in newestCard() == identifier }
+            await fulfillment(of: [XCTNSPredicateExpectation(predicate: newest, object: nil)], timeout: 20)
+            XCTAssertEqual(newestCard(), identifier, message)
+        }
+        func openMore() {
+            app.buttons["attachment-button"].tap()
+            XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 5), "The attachment panel has a More tab")
+            app.buttons["attach-tab-more"].tap()
+            XCTAssertTrue(app.buttons["roll-dice-button"].waitForExistence(timeout: 3))
+        }
+        if newestCard() == "dice-card" {  // an earlier run stopped after its roll: an effect first, so the roll below is visible
+            openMore()
+            app.buttons["effect-heart"].tap()
+            await waitForNewest("effect-card", "The setup effect arrived")
+        }
+
+        openMore()
+        shot("more-tab")
+        app.buttons["roll-dice-button"].tap()
+        XCTAssertTrue(app.buttons["roll-dice-button"].waitForNonExistence(timeout: 8), "The panel closes after a roll")
+        await waitForNewest("dice-card", "The roll shows as a dice card")
+        shot("dice-card")
+
+        openMore()
+        XCTAssertTrue(app.buttons["effect-fireworks"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["effect-fireworks"].isHittable && app.buttons["roll-dice-button"].isHittable,
+                      "Effects and Roll fit above the tab pill at the panel's normal height")
+        app.buttons["effect-fireworks"].tap()
+        await waitForNewest("effect-card", "The effect shows as a card")
+        let card = app.buttons.matching(identifier: "effect-card").allElementsBoundByIndex.max { $0.frame.maxY < $1.frame.maxY } ?? app.buttons["effect-card"]
+        XCTAssertFalse(app.staticTexts["🎆 sent fireworks"].exists, "the card replaces the fallback text")
+        shot("effect-card")
+        card.tap()  // plays again; nothing to assert beyond not crashing (the overlay isn't in the accessibility tree)
+
+        // M23-5: an effect with a message, typed in a sheet; the card shows the message.
+        let message = "Well done \(Int.random(in: 1000...9999))"
+        openMore()
+        app.buttons["effect-with-message"].tap()
+        let field = app.descendants(matching: .any).matching(identifier: "effect-text").firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "The message sheet opens")
+        field.tap()
+        field.typeText(message)
+        app.buttons["effect-send"].tap()
+        let withMessage = app.buttons.matching(NSPredicate(format: "identifier == 'effect-card' AND label CONTAINS %@", message)).firstMatch
+        XCTAssertTrue(withMessage.waitForExistence(timeout: 20), "The effect's card shows its message")
+        shot("effect-with-message")
+
+        // M23-6: Decide opens the same poll form as the Poll tab, and the poll it sends shows in the room.
+        openMore()
+        if !app.buttons["more-poll-button"].isHittable { app.buttons["roll-dice-button"].swipeUp() }
+        XCTAssertTrue(app.buttons["more-poll-button"].isHittable, "Poll is reachable in More")
+        app.buttons["more-poll-button"].tap()
+        let question = app.descendants(matching: .any).matching(identifier: "poll-question").firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 5), "Poll in More opens the poll form")
+        XCTAssertFalse(app.buttons["poll-send"].isEnabled, "An empty poll can't be sent")
+        let asked = "Lunch \(Int.random(in: 1000...9999))?"
+        question.tap()
+        question.typeText(asked)
+        app.textFields["poll-answer-0"].tap()
+        app.textFields["poll-answer-0"].typeText("Pizza")
+        app.textFields["poll-answer-1"].tap()
+        app.textFields["poll-answer-1"].typeText("Sushi")
+        shot("poll-from-more")
+        app.buttons["poll-send"].tap()
+        let poll = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", asked)).firstMatch
+        XCTAssertTrue(poll.waitForExistence(timeout: 20), "The poll sent from More shows in the room")
+        returnToChatList(app)
+    }
+
+    /// M23-7: More → Organize makes a to-do list; a tick on its card shows at once and stays; the sheet adds an item.
+    @MainActor
+    func testMoreTabMakesAListAndTicksIt() async throws {
+        let name = "Interactive fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 1)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        func shot(_ label: String) {
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = label
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        let title = "Trip \(Int.random(in: 1000...9999))"
+        app.buttons["attachment-button"].tap()
+        XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 5))
+        app.buttons["attach-tab-more"].tap()
+        let newList = app.buttons["more-list-button"]
+        XCTAssertTrue(newList.waitForExistence(timeout: 3))
+        if !newList.isHittable { app.buttons["roll-dice-button"].swipeUp() }
+        newList.tap()
+        let titleField = app.textFields["list-title"]
+        XCTAssertTrue(titleField.waitForExistence(timeout: 5), "The list form opens")
+        XCTAssertFalse(app.buttons["list-send"].isEnabled, "An empty list can't be sent")
+        titleField.tap()
+        titleField.typeText(title)
+        app.segmentedControls["list-mode"].buttons.element(boundBy: 1).tap()
+        app.textFields["list-item-field-0"].tap()
+        app.textFields["list-item-field-0"].typeText("Tickets")
+        app.textFields["list-item-field-1"].tap()
+        app.textFields["list-item-field-1"].typeText("Hotel")
+        shot("list-form")
+        app.buttons["list-send"].tap()
+
+        let header = app.staticTexts[title]
+        XCTAssertTrue(header.waitForExistence(timeout: 20), "The list shows as a card")
+        let progress = app.staticTexts.matching(identifier: "list-progress").allElementsBoundByIndex.max { $0.frame.maxY < $1.frame.maxY }
+        XCTAssertEqual(progress?.label, "0 of 2 done")
+        let tick = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'list-item-' AND label == 'Tickets'"))
+            .allElementsBoundByIndex.max { $0.frame.maxY < $1.frame.maxY }
+        XCTAssertNotNil(tick)
+        tick?.tap()
+        let done = NSPredicate { _, _ in
+            app.staticTexts.matching(identifier: "list-progress").allElementsBoundByIndex.max { $0.frame.maxY < $1.frame.maxY }?.label == "1 of 2 done"
+        }
+        await fulfillment(of: [XCTNSPredicateExpectation(predicate: done, object: nil)], timeout: 20)
+        XCTAssertEqual(tick?.value as? String, "Done")
+        shot("list-ticked")
+
+        app.buttons.matching(identifier: "list-open").allElementsBoundByIndex.max { $0.frame.maxY < $1.frame.maxY }?.tap()
+        let newItem = app.textFields["list-new-item"]
+        XCTAssertTrue(newItem.waitForExistence(timeout: 5), "Open list shows the whole list")
+        newItem.tap()
+        newItem.typeText("Passports")
+        app.buttons["list-add"].tap()
+        XCTAssertTrue(app.staticTexts["1 of 3 done"].waitForExistence(timeout: 20) || app.staticTexts["1 OF 3 DONE"].exists,
+                      "The added item arrives")
+        shot("list-sheet")
+        app.buttons["Done"].firstMatch.tap()
+        returnToChatList(app)
+    }
+
+    /// M23-8: More → Manage starts a ledger (an unencrypted chat warns first, once); an expense added in the sheet shows in the total.
+    @MainActor
+    func testMoreTabStartsALedgerAndAddsAnExpense() async throws {
+        let name = "Interactive fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 1)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        func shot(_ label: String) {
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = label
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        let title = "Flat \(Int.random(in: 1000...9999))"
+        app.buttons["attachment-button"].tap()
+        XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 5))
+        app.buttons["attach-tab-more"].tap()
+        let manage = app.buttons["more-ledger-button"]
+        XCTAssertTrue(manage.waitForExistence(timeout: 3))
+        if !manage.isHittable { app.buttons["roll-dice-button"].swipeUp() }
+        manage.tap()
+        let titleField = app.textFields["ledger-title"]
+        XCTAssertTrue(titleField.waitForExistence(timeout: 5), "The ledger form opens")
+        XCTAssertFalse(app.buttons["ledger-create"].isEnabled)
+        titleField.tap()
+        titleField.typeText(title)
+        XCTAssertTrue(app.descendants(matching: .any)["ledger-unencrypted-note"].waitForExistence(timeout: 5), "The chat isn't encrypted: it says so")
+        shot("ledger-form")
+        app.buttons["ledger-create"].tap()
+        let anyway = app.alerts.buttons["Create anyway"]
+        if anyway.waitForExistence(timeout: 3) { shot("ledger-warning"); anyway.tap() }  // once per chat (D156)
+
+        XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 20), "The ledger shows as a card")
+        let openLedger = app.buttons.matching(identifier: "ledger-open").allElementsBoundByIndex.max { $0.frame.maxY < $1.frame.maxY }
+        openLedger?.tap()
+        let addExpense = app.buttons["ledger-add-expense"]
+        XCTAssertTrue(addExpense.waitForExistence(timeout: 5), "Open ledger shows the sheet")
+        addExpense.tap()
+        let amount = app.textFields["expense-amount"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 5))
+        amount.tap()
+        amount.typeText("30")
+        app.textFields["expense-description"].tap()
+        app.textFields["expense-description"].typeText("Groceries")
+        shot("expense-form")
+        XCTAssertTrue(app.buttons["expense-add"].isEnabled, "An amount, a description, a payer and a split")
+        app.buttons["expense-add"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "ledger-entry")
+            .matching(NSPredicate(format: "label CONTAINS 'Groceries'")).firstMatch.waitForExistence(timeout: 20), "The expense arrives")
+        shot("ledger-sheet")
+        app.buttons["Done"].firstMatch.tap()
+        let total = NSPredicate { _, _ in
+            app.staticTexts.matching(identifier: "ledger-total").allElementsBoundByIndex.max { $0.frame.maxY < $1.frame.maxY }?.label.contains("30") == true
+        }
+        await fulfillment(of: [XCTNSPredicateExpectation(predicate: total, object: nil)], timeout: 20)
+        shot("ledger-card")
+        returnToChatList(app)
+    }
+
     /// M20-17: a link in a message gets no card while "Link previews" is off (the default); turning the switch on in Settings shows the
     /// homeserver's preview under the message (the dev homeserver previews its own static page); the switch is turned off again afterwards.
     @MainActor
