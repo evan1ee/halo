@@ -12,64 +12,91 @@ struct ListCardView: View {
     let root: EventID
     let state: ListModule.State
     let model: TimelineViewModel
-    @State private var showingAll = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private static let shownItems = 6
-    private var interactive: TimelineInteractiveModel { model.interactive }
+    private var allDone: Bool { !state.items.isEmpty && state.checkedCount == state.items.count }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: HaloSpacing.xs) {
-            HStack(spacing: HaloSpacing.xs) {
+        VStack(alignment: .leading, spacing: HaloSpacing.s) {
+            HStack(alignment: .firstTextBaseline, spacing: HaloSpacing.xs) {
                 Image(systemName: state.mode == .checklist ? "checklist" : "list.bullet.rectangle")
+                    .font(HaloTypography.meta)
+                    .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(HaloColor.accent)
                     .accessibilityHidden(true)
                 Text(state.title)
                     .font(HaloTypography.headline)
                     .foregroundStyle(HaloColor.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: HaloSpacing.xs)
                 if state.isClosed {
                     Text("Closed", bundle: .module)
-                        .font(HaloTypography.meta)
+                        .font(HaloTypography.captionEmphasis)
                         .foregroundStyle(HaloColor.textSecondary)
+                        .padding(.horizontal, HaloSpacing.s)
+                        .padding(.vertical, HaloSpacing.xxs)
+                        .background(HaloColor.bgPrimary.opacity(0.65), in: .capsule)
                 }
             }
-            Text(ListText.progress(state))
-                .font(HaloTypography.meta)
-                .foregroundStyle(HaloColor.textSecondary)
-                .accessibilityIdentifier("list-progress")
-            ForEach(state.items.prefix(Self.shownItems)) { item in
-                ListItemRow(item: item, root: root, state: state, model: model, compact: true)
+
+            VStack(alignment: .leading, spacing: HaloSpacing.xs) {
+                Text(ListText.progress(state))
+                    .font(HaloTypography.caption)
+                    .foregroundStyle(allDone ? HaloColor.success : HaloColor.textSecondary)
+                    .accessibilityIdentifier("list-progress")
+                if !state.items.isEmpty {
+                    ProgressView(value: Double(state.checkedCount), total: Double(state.items.count))
+                        .tint(allDone ? HaloColor.success : HaloColor.accent)
+                        .accessibilityHidden(true)
+                }
             }
-            if state.items.count > Self.shownItems {
-                Text("\(state.items.count - Self.shownItems) more", bundle: .module)
-                    .font(HaloTypography.meta)
-                    .foregroundStyle(HaloColor.textSecondary)
+
+            VStack(spacing: HaloSpacing.xs) {
+                ForEach(state.items.prefix(Self.shownItems)) { item in
+                    ListItemRow(item: item, root: root, state: state, model: model, compact: true)
+                }
             }
+
             ListFailures(root: root, model: model)
-            Button { showingAll = true } label: {
-                Text("Open list", bundle: .module).font(HaloTypography.meta.weight(.semibold))
+
+            HStack(spacing: HaloSpacing.s) {
+                if state.items.count > Self.shownItems {
+                    Text("\(state.items.count - Self.shownItems) more", bundle: .module)
+                        .font(HaloTypography.caption)
+                        .foregroundStyle(HaloColor.textSecondary)
+                }
+                Spacer(minLength: 0)
+                Button { model.interactive.activeSheet = .list(root) } label: {
+                    HStack(spacing: HaloSpacing.xxs) {
+                        Text("Open list", bundle: .module)
+                            .font(HaloTypography.captionEmphasis)
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.weight(.semibold))
+                            .accessibilityHidden(true)
+                    }
+                    .foregroundStyle(HaloColor.accent)
+                }
+                .buttonStyle(ScrollFriendlyTapButtonStyle())
+                .accessibilityIdentifier("list-open")
             }
-            .buttonStyle(.borderless)
-            .accessibilityIdentifier("list-open")
         }
-        .padding(.vertical, HaloSpacing.xxs)
-        .frame(minWidth: 200, alignment: .leading)
+        .frame(minWidth: 230, maxWidth: dynamicTypeSize.isAccessibilitySize ? 320 : 280, alignment: .leading)
         .accessibilityElement(children: .contain)  // so the items keep their own identifiers
         .accessibilityIdentifier("list-card")
-        .sheet(isPresented: $showingAll) {
-            ListDetailSheet(root: root, model: model)
-                .presentationDetents([.medium, .large])
-        }
     }
 }
 
-/// One item: its tick, text and assignee. In the sheet (`compact` false) it also offers assigning and removing.
+/// One item: its tick, text and assignee. On the card (`compact` true) the whole row toggles the tick like a poll option;
+/// in the sheet (`compact` false) it also offers assigning and removing.
 struct ListItemRow: View {
     let item: ListModule.Item
     let root: EventID
     let state: ListModule.State
     let model: TimelineViewModel
     let compact: Bool
+    @State private var toggleCount = 0
 
     private var interactive: TimelineInteractiveModel { model.interactive }
     /// The tick the reader asked for and that isn't in the timeline yet, if any.
@@ -80,42 +107,92 @@ struct ListItemRow: View {
     private var isMine: Bool { item.assignee != nil && item.assignee == interactive.ownUserID }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: HaloSpacing.s) {
-            Button {
-                Task { await interactive.check(item, checked: !shownChecked, in: root) }
-            } label: {
-                Image(systemName: shownChecked ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(shownChecked ? HaloColor.accent : HaloColor.textSecondary)
-                    .opacity(pendingCheck == nil ? 1 : 0.5)
-                    .imageScale(.large)
+        Group {
+            if compact {
+                Button(action: toggle) {
+                    itemContent
+                        .padding(.horizontal, HaloSpacing.s)
+                        .padding(.vertical, HaloSpacing.xs)
+                        .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                        .background(
+                            HaloColor.bgPrimary.opacity(0.65),
+                            in: RoundedRectangle(cornerRadius: HaloRadius.small, style: .continuous)
+                        )
+                        .contentShape(.rect)
+                }
+                .buttonStyle(ScrollFriendlyTapButtonStyle())
+                .disabled(state.isClosed)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(itemAccessibilityLabel)
+                .accessibilityValue(shownChecked ? String(localized: "Done", bundle: .module) : String(localized: "Not done", bundle: .module))
+                .accessibilityHint(pendingCheck == nil ? "" : String(localized: "Saving", bundle: .module))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("list-item-\(item.id)")
+            } else {
+                HStack(alignment: .center, spacing: HaloSpacing.s) {
+                    Button(action: toggle) {
+                        itemContent
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(state.isClosed)
+                    .accessibilityLabel(item.text)
+                    .accessibilityValue(shownChecked ? String(localized: "Done", bundle: .module) : String(localized: "Not done", bundle: .module))
+                    .accessibilityHint(pendingCheck == nil ? "" : String(localized: "Saving", bundle: .module))
+                    .accessibilityIdentifier("list-item-\(item.id)")
+                    assignMenu
+                }
             }
-            .buttonStyle(.plain)
-            .disabled(state.isClosed)
-            .accessibilityLabel(item.text)
-            .accessibilityValue(shownChecked ? String(localized: "Done", bundle: .module) : String(localized: "Not done", bundle: .module))
-            .accessibilityHint(pendingCheck == nil ? "" : String(localized: "Saving", bundle: .module))
-            .accessibilityIdentifier("list-item-\(item.id)")
-            VStack(alignment: .leading, spacing: 2) {
+        }
+        .sensoryFeedback(.selection, trigger: toggleCount)
+    }
+
+    private func toggle() {
+        toggleCount += 1
+        Task { await interactive.check(item, checked: !shownChecked, in: root) }
+    }
+
+    private var itemAccessibilityLabel: String {
+        guard let assignee = item.assignee else { return item.text }
+        let who = isMine
+            ? String(localized: "Assigned to you", bundle: .module)
+            : String(localized: "Assigned to \(ListText.name(assignee, in: model))", bundle: .module)
+        return "\(item.text), \(who)"
+    }
+
+    private var itemContent: some View {
+        HStack(alignment: .center, spacing: HaloSpacing.s) {
+            Group {
+                if pendingCheck != nil {
+                    ProgressView()
+                        .controlSize(.mini)
+                } else {
+                    Image(systemName: shownChecked ? "checkmark.circle.fill" : "circle")
+                        .font(HaloTypography.body)
+                        .foregroundStyle(shownChecked ? HaloColor.accent : HaloColor.textSecondary)
+                }
+            }
+            .frame(width: 22, height: 22)
+            VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
                 Text(item.text)
                     .font(HaloTypography.body)
                     .strikethrough(shownChecked)
                     .foregroundStyle(shownChecked ? HaloColor.textSecondary : HaloColor.textPrimary)
                     .lineLimit(compact ? 2 : nil)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityHidden(true)
                 if let assignee = item.assignee {
                     Text(isMine ? String(localized: "You", bundle: .module) : ListText.name(assignee, in: model))
-                        .font(HaloTypography.meta.weight(isMine ? .semibold : .regular))
+                        .font(HaloTypography.caption.weight(isMine ? .semibold : .regular))
                         .foregroundStyle(isMine ? HaloColor.onAccent : HaloColor.textSecondary)
-                        .padding(.horizontal, isMine ? 6 : 0)
+                        .padding(.horizontal, isMine ? HaloSpacing.s : 0)
+                        .padding(.vertical, isMine ? 1 : 0)
                         .background(isMine ? HaloColor.accent : .clear, in: .capsule)
                         .accessibilityLabel(isMine ? String(localized: "Assigned to you", bundle: .module)
                                                    : String(localized: "Assigned to \(ListText.name(assignee, in: model))", bundle: .module))
                         .accessibilityIdentifier(isMine ? "list-assigned-to-me" : "list-assignee")
                 }
-            }
-            if !compact {
-                Spacer(minLength: 0)
-                assignMenu
             }
         }
     }
@@ -141,7 +218,11 @@ struct ListItemRow: View {
                     }
                 }
             } label: {
-                Image(systemName: "person.crop.circle.badge.plus").imageScale(.large)
+                Image(systemName: "person.crop.circle.badge.plus")
+                    .font(HaloTypography.body)
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(HaloColor.accent)
+                    .frame(minWidth: 32, minHeight: 32)
             }
             .accessibilityLabel(String(localized: "Assign", bundle: .module))
             .accessibilityIdentifier("list-assign-\(item.id)")
@@ -224,7 +305,14 @@ struct ListDetailSheet: View {
                                 }
                             }
                         } header: {
-                            Text(ListText.progress(state))
+                            VStack(alignment: .leading, spacing: HaloSpacing.xs) {
+                                Text(ListText.progress(state))
+                                if !state.items.isEmpty {
+                                    ProgressView(value: Double(state.checkedCount), total: Double(state.items.count))
+                                        .tint(state.checkedCount == state.items.count ? HaloColor.success : HaloColor.accent)
+                                        .accessibilityHidden(true)
+                                }
+                            }
                         } footer: {
                             ListFailures(root: root, model: model)
                         }
@@ -258,8 +346,10 @@ struct ListDetailSheet: View {
     }
 }
 
-/// A new checklist or to-do list (M23-7), from More → Organize.
+/// A new checklist or to-do list (M23-7), from More → Create.
 struct ListComposer: View {
+    private enum Field: Hashable { case title, item(Int) }
+
     let model: TimelineViewModel
     let onSent: () -> Void
     @Environment(\.dismiss) private var dismiss
@@ -267,6 +357,7 @@ struct ListComposer: View {
     @State private var mode = ListModule.Mode.checklist
     @State private var items = ["", ""]
     @State private var sending = false
+    @FocusState private var focused: Field?
 
     private var filled: [String] { items.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } }
     private var isValid: Bool {
@@ -278,6 +369,9 @@ struct ListComposer: View {
             Form {
                 Section {
                     TextField(String(localized: "Title", bundle: .module), text: $title)
+                        .focused($focused, equals: .title)
+                        .submitLabel(.next)
+                        .onSubmit { focused = .item(0) }
                         .accessibilityIdentifier("list-title")
                     Picker(String(localized: "Kind", bundle: .module), selection: $mode) {
                         Text("Checklist", bundle: .module).tag(ListModule.Mode.checklist)
@@ -285,16 +379,34 @@ struct ListComposer: View {
                     }
                     .pickerStyle(.segmented)
                     .accessibilityIdentifier("list-mode")
+                } footer: {
+                    if mode == .todo {
+                        Text("To-do lists let you assign items and notify people in the chat.", bundle: .module)
+                    }
                 }
                 Section(String(localized: "Items", bundle: .module)) {
                     ForEach(items.indices, id: \.self) { index in
                         TextField(String(localized: "Item \(index + 1)", bundle: .module), text: $items[index])
+                            .focused($focused, equals: .item(index))
+                            .submitLabel(index == items.count - 1 ? .done : .next)
+                            .onSubmit {
+                                if index + 1 < items.count {
+                                    focused = .item(index + 1)
+                                } else {
+                                    focused = nil
+                                }
+                            }
                             .accessibilityIdentifier("list-item-field-\(index)")
                     }
                     .onDelete { offsets in items.remove(atOffsets: offsets); if items.isEmpty { items = [""] } }
                     if items.count < ListModule.maximumItems {
-                        Button { items.append("") } label: { Label(String(localized: "Add an item", bundle: .module), systemImage: "plus.circle.fill") }
-                            .accessibilityIdentifier("list-add-field")
+                        Button {
+                            items.append("")
+                            focused = .item(items.count - 1)
+                        } label: {
+                            Label(String(localized: "Add an item", bundle: .module), systemImage: "plus.circle.fill")
+                        }
+                        .accessibilityIdentifier("list-add-field")
                     }
                 }
                 if let error = model.interactive.sendError {
@@ -320,6 +432,7 @@ struct ListComposer: View {
                     .accessibilityIdentifier("list-send")
                 }
             }
+            .onAppear { focused = .title }
         }
     }
 }

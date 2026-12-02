@@ -142,8 +142,9 @@ struct RowView: View {
                             }
                             if let object = row.interactive, row.showsInteractiveCard {
                                 InteractiveCardView(row: row, object: object, model: model)
-                                    .padding(HaloSpacing.s)
+                                    .padding(HaloSpacing.m)
                                     .background(bubbleFill, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+                                    .haloContrastBorder(cornerRadius: HaloRadius.bubble)
                             }
                             if let poll = row.poll {
                                 PollCardView(

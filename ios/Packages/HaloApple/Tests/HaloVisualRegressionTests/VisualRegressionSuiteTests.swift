@@ -168,15 +168,15 @@ struct VisualRegressionSuiteTests {
         ) {
             VStack(alignment: .leading, spacing: HaloSpacing.m) {
                 DiceCardView(roll: DiceModule.Roll(sides: 6, values: [3, 5]), isFresh: false, isOwn: false)
-                    .padding(HaloSpacing.s)
+                    .padding(HaloSpacing.m)
                     .background(HaloColor.bubbleOther, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
                     .haloContrastBorder(cornerRadius: HaloRadius.bubble)
                 DiceCardView(roll: DiceModule.Roll(sides: 20, values: [17]), isFresh: false, isOwn: true)
-                    .padding(HaloSpacing.s)
+                    .padding(HaloSpacing.m)
                     .background(HaloColor.bubbleOwn, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
                     .haloContrastBorder(cornerRadius: HaloRadius.bubble)
                 EffectCardView(root: EffectModule.Root(effect: .celebration, text: "We shipped it!"), replay: {})
-                    .padding(HaloSpacing.s)
+                    .padding(HaloSpacing.m)
                     .background(HaloColor.bubbleOther, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
                     .haloContrastBorder(cornerRadius: HaloRadius.bubble)
             }
@@ -199,7 +199,7 @@ struct VisualRegressionSuiteTests {
             scenario: "component-list-card"
         ) {
             ListCardView(root: try! EventID("$list"), state: listState, model: timeline)  // swiftlint:disable:this force_try
-                .padding(HaloSpacing.s)
+                .padding(HaloSpacing.m)
                 .background(HaloColor.bubbleOther, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
                 .haloContrastBorder(cornerRadius: HaloRadius.bubble)
                 .padding(HaloSpacing.m)
@@ -225,7 +225,7 @@ struct VisualRegressionSuiteTests {
             scenario: "component-ledger-card"
         ) {
             LedgerCardView(root: try! EventID("$ledger"), state: ledgerState, model: timeline)  // swiftlint:disable:this force_try
-                .padding(HaloSpacing.s)
+                .padding(HaloSpacing.m)
                 .background(HaloColor.bubbleOther, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
                 .haloContrastBorder(cornerRadius: HaloRadius.bubble)
                 .padding(HaloSpacing.m)

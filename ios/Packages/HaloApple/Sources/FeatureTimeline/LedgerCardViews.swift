@@ -47,50 +47,103 @@ struct LedgerCardView: View {
     let root: EventID
     let state: LedgerModule.State
     let model: TimelineViewModel
-    @State private var showingAll = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var me: UserID? { model.interactive.ownUserID }
+    private var myBalance: Int64? { me.flatMap { state.balances[$0] } }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: HaloSpacing.xs) {
-            HStack(spacing: HaloSpacing.xs) {
-                Image(systemName: "dollarsign.circle").foregroundStyle(HaloColor.accent).accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: HaloSpacing.s) {
+            HStack(alignment: .firstTextBaseline, spacing: HaloSpacing.xs) {
+                Image(systemName: "dollarsign.circle.fill")
+                    .font(HaloTypography.meta)
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(HaloColor.accent)
+                    .accessibilityHidden(true)
                 Text(state.title)
                     .font(HaloTypography.headline)
                     .foregroundStyle(HaloColor.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-            }
-            Text("Total \(LedgerMoney.format(state.totalSpentMinor, state.currency))", bundle: .module)
-                .font(HaloTypography.meta)
-                .foregroundStyle(HaloColor.textSecondary)
-                .accessibilityIdentifier("ledger-total")
-            Text(position)
-                .font(HaloTypography.body.weight(.semibold))
-                .foregroundStyle(HaloColor.textPrimary)
-                .accessibilityIdentifier("ledger-position")
-            ForEach(Array(state.settleUp.prefix(3).enumerated()), id: \.offset) { _, transfer in
-                Text(LedgerText.transfer(transfer, currency: state.currency, model: model))
-                    .font(HaloTypography.meta)
+                Spacer(minLength: HaloSpacing.xs)
+                Text(verbatim: state.currency)
+                    .font(HaloTypography.captionEmphasis)
                     .foregroundStyle(HaloColor.textSecondary)
+                    .padding(.horizontal, HaloSpacing.s)
+                    .padding(.vertical, HaloSpacing.xxs)
+                    .background(HaloColor.bgPrimary.opacity(0.65), in: .capsule)
             }
+
+            VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
+                Text(position)
+                    .font(HaloTypography.headline.monospacedDigit())
+                    .foregroundStyle(positionColor)
+                    .accessibilityIdentifier("ledger-position")
+                Text("Total \(LedgerMoney.format(state.totalSpentMinor, state.currency))", bundle: .module)
+                    .font(HaloTypography.meta.monospacedDigit())
+                    .foregroundStyle(HaloColor.textSecondary)
+                    .accessibilityIdentifier("ledger-total")
+            }
+            .padding(.horizontal, HaloSpacing.s)
+            .padding(.vertical, HaloSpacing.s)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                HaloColor.bgPrimary.opacity(0.65),
+                in: RoundedRectangle(cornerRadius: HaloRadius.small, style: .continuous)
+            )
+
+            if !state.settleUp.isEmpty {
+                VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
+                    ForEach(Array(state.settleUp.prefix(3).enumerated()), id: \.offset) { _, transfer in
+                        Text(LedgerText.transfer(transfer, currency: state.currency, model: model))
+                            .font(HaloTypography.caption.monospacedDigit())
+                            .foregroundStyle(HaloColor.textSecondary)
+                    }
+                    if state.settleUp.count > 3 {
+                        Text("\(state.settleUp.count - 3) more", bundle: .module)
+                            .font(HaloTypography.caption)
+                            .foregroundStyle(HaloColor.textSecondary)
+                    }
+                }
+            }
+
             ListFailures(root: root, model: model)
-            Button { showingAll = true } label: {
-                Text("Open ledger", bundle: .module).font(HaloTypography.meta.weight(.semibold))
+
+            HStack(spacing: HaloSpacing.s) {
+                if state.entries.isEmpty {
+                    Text("No expenses yet", bundle: .module)
+                        .font(HaloTypography.caption)
+                        .foregroundStyle(HaloColor.textSecondary)
+                }
+                Spacer(minLength: 0)
+                Button { model.interactive.activeSheet = .ledger(root) } label: {
+                    HStack(spacing: HaloSpacing.xxs) {
+                        Text("Open ledger", bundle: .module)
+                            .font(HaloTypography.captionEmphasis)
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.weight(.semibold))
+                            .accessibilityHidden(true)
+                    }
+                    .foregroundStyle(HaloColor.accent)
+                }
+                .buttonStyle(ScrollFriendlyTapButtonStyle())
+                .accessibilityIdentifier("ledger-open")
             }
-            .buttonStyle(.borderless)
-            .accessibilityIdentifier("ledger-open")
         }
-        .padding(.vertical, HaloSpacing.xxs)
-        .frame(minWidth: 200, alignment: .leading)
+        .frame(minWidth: 230, maxWidth: dynamicTypeSize.isAccessibilitySize ? 320 : 280, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ledger-card")
-        .sheet(isPresented: $showingAll) {
-            LedgerSheet(root: root, model: model).presentationDetents([.medium, .large])
-        }
+    }
+
+    private var positionColor: Color {
+        guard let balance = myBalance else { return HaloColor.textPrimary }
+        if balance > 0 { return HaloColor.success }
+        if balance < 0 { return HaloColor.attention }
+        return HaloColor.textPrimary
     }
 
     private var position: String {
-        guard let me, let balance = state.balances[me] else {
+        guard let balance = myBalance else {
             return state.balances.isEmpty ? String(localized: "Settled up", bundle: .module) : String(localized: "You're even", bundle: .module)
         }
         let amount = LedgerMoney.format(abs(balance), state.currency)
@@ -113,6 +166,7 @@ struct LedgerSheet: View {
     let model: TimelineViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var addingExpense = false
+    @State private var settleFeedback = 0
 
     private var state: LedgerModule.State? {
         guard case .live(let rows, _, _, _) = model.content,
@@ -133,9 +187,11 @@ struct LedgerSheet: View {
                             ForEach(Array(state.settleUp.enumerated()), id: \.offset) { _, transfer in
                                 HStack {
                                     Text(LedgerText.transfer(transfer, currency: state.currency, model: model))
+                                        .font(HaloTypography.body.monospacedDigit())
                                     Spacer(minLength: HaloSpacing.s)
                                     if transfer.from == me || transfer.to == me {
                                         Button(String(localized: "Record", bundle: .module)) {
+                                            settleFeedback += 1
                                             Task { await model.interactive.settle(from: transfer.from, to: transfer.to, amountMinor: transfer.amountMinor, in: root) }
                                         }
                                         .buttonStyle(.bordered)
@@ -146,6 +202,11 @@ struct LedgerSheet: View {
                             }
                         }
                         Section {
+                            if state.entries.isEmpty {
+                                Text("No expenses yet. Tap Add expense below to start.", bundle: .module)
+                                    .font(HaloTypography.meta)
+                                    .foregroundStyle(HaloColor.textSecondary)
+                            }
                             ForEach(state.entries.reversed()) { entry in
                                 LedgerEntryRow(entry: entry, currency: state.currency, model: model)
                                     .swipeActions {
@@ -165,10 +226,12 @@ struct LedgerSheet: View {
                             }
                         }
                     }
+                    .sensoryFeedback(.success, trigger: settleFeedback)
                     .navigationTitle(state.title)
                     .toolbar {
                         ToolbarItem(placement: .bottomBar) {
                             Button { addingExpense = true } label: { Label(String(localized: "Add expense", bundle: .module), systemImage: "plus") }
+                                .buttonStyle(.borderedProminent)
                                 .disabled(state.isFull)
                                 .accessibilityIdentifier("ledger-add-expense")
                         }
@@ -229,6 +292,8 @@ struct LedgerEntryRow: View {
 
 /// A new expense (M23-8): amount, what for, who paid, and how it's split (equally between chosen people, or by amounts).
 struct ExpenseComposer: View {
+    private enum Field: Hashable { case amount, description, share(UserID) }
+
     let root: EventID
     let currency: String
     let model: TimelineViewModel
@@ -240,6 +305,7 @@ struct ExpenseComposer: View {
     @State private var between: Set<UserID> = []
     @State private var shares: [UserID: Decimal] = [:]
     @State private var sending = false
+    @FocusState private var focused: Field?
 
     private var people: [UserID] {
         var all = model.members.map(\.user)
@@ -273,8 +339,11 @@ struct ExpenseComposer: View {
                 Section {
                     TextField(String(localized: "Amount", bundle: .module), value: $amount, format: .currency(code: currency))
                         .keyboardType(.decimalPad)
+                        .focused($focused, equals: .amount)
                         .accessibilityIdentifier("expense-amount")
                     TextField(String(localized: "What for", bundle: .module), text: $description)
+                        .focused($focused, equals: .description)
+                        .submitLabel(.done)
                         .accessibilityIdentifier("expense-description")
                     Picker(String(localized: "Paid by", bundle: .module), selection: $payer) {
                         ForEach(people, id: \.self) { Text(label($0)).tag(Optional($0)) }
@@ -294,6 +363,7 @@ struct ExpenseComposer: View {
                                 TextField(String(localized: "Share", bundle: .module), value: Binding(get: { shares[user] }, set: { shares[user] = $0 }),
                                           format: .currency(code: currency))
                                     .keyboardType(.decimalPad)
+                                    .focused($focused, equals: .share(user))
                                     .multilineTextAlignment(.trailing)
                             }
                         } else {
@@ -307,6 +377,10 @@ struct ExpenseComposer: View {
                         let sum = shares.values.compactMap { LedgerMoney.minor($0, currency) }.reduce(0, +)
                         Text("\(LedgerMoney.format(sum, currency)) of \(LedgerMoney.format(amountMinor, currency))", bundle: .module)
                             .foregroundStyle(sum == amountMinor ? HaloColor.textSecondary : HaloColor.danger)
+                    } else if !byAmounts, let amountMinor, !between.isEmpty {
+                        let perPerson = amountMinor / Int64(between.count)
+                        Text("\(LedgerMoney.format(perPerson, currency)) each", bundle: .module)
+                            .foregroundStyle(HaloColor.textSecondary)
                     }
                 }
             }
@@ -328,18 +402,23 @@ struct ExpenseComposer: View {
                     .disabled(!isValid || sending)
                     .accessibilityIdentifier("expense-add")
                 }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button(String(localized: "Done", bundle: .module)) { focused = nil }
+                }
             }
             .onAppear {
                 model.loadMembersIfNeeded()
                 payer = payer ?? model.interactive.ownUserID ?? people.first
                 if between.isEmpty { between = Set(people) }
+                focused = .amount
             }
             .onChange(of: people) { _, all in if between.isEmpty { between = Set(all) } }
         }
     }
 }
 
-/// A new shared-expenses ledger (M23-8), from More → Manage. In a room that isn't encrypted it warns once (D156, IMQ-6).
+/// A new shared-expenses ledger (M23-8), from More → Create. In a room that isn't encrypted it warns once (D156, IMQ-6).
 struct LedgerComposer: View {
     let model: TimelineViewModel
     let onSent: () -> Void
@@ -349,6 +428,7 @@ struct LedgerComposer: View {
     @State private var sending = false
     @State private var warning = false
     @State private var encrypted: Bool?
+    @FocusState private var editingTitle: Bool
 
     static let warnedRoomsKey = "halo.interactive.ledgerWarnedRooms"
     private var roomKey: String { model.room?.rawValue ?? "" }
@@ -359,6 +439,7 @@ struct LedgerComposer: View {
             Form {
                 Section {
                     TextField(String(localized: "Name, like “Lisbon trip”", bundle: .module), text: $title)
+                        .focused($editingTitle)
                         .accessibilityIdentifier("ledger-title")
                     Picker(String(localized: "Currency", bundle: .module), selection: $currency) {
                         ForEach(LedgerMoney.choices, id: \.self) { Text(verbatim: $0).tag($0) }
@@ -401,6 +482,7 @@ struct LedgerComposer: View {
             } message: {
                 Text("The server can read the amounts, names and descriptions in this ledger. Use an encrypted chat to keep them private.", bundle: .module)
             }
+            .onAppear { editingTitle = true }
             .task { encrypted = await model.roomIsEncryptedNow() }
         }
     }

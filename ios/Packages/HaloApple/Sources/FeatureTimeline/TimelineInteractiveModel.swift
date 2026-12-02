@@ -24,8 +24,22 @@ public final class TimelineInteractiveModel {
         }
     }
 
+    public enum ActiveSheet: Equatable, Identifiable, Sendable {
+        case list(EventID)
+        case ledger(EventID)
+
+        public var id: String {
+            switch self {
+            case .list(let root): "list:\(root.rawValue)"
+            case .ledger(let root): "ledger:\(root.rawValue)"
+            }
+        }
+    }
+
     /// The effect playing now, if any; the overlay calls `finished(_:)` when it is done.
     public private(set) var playing: PlayingEffect?
+    /// The list or ledger detail sheet currently open on the timeline (owned above the `List`, so row height changes or scrolling never dismiss it).
+    public var activeSheet: ActiveSheet?
     /// Why the last send failed, for the panel to show.
     public internal(set) var sendError: String?
     /// Waiting to play after the current one, oldest first (at most `queueLimit`).

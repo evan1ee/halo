@@ -71,6 +71,16 @@
         }
       }
     },
+    "%@ each" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ each"
+          }
+        }
+      }
+    },
     "%@ is typing…" : {
       "localizations" : {
         "en" : {
@@ -503,16 +513,6 @@
         }
       }
     },
-    "A question with up to 20 answers. Votes show as they come in, or only when you end the poll." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A question with up to 20 answers. Votes show as they come in, or only when you end the poll."
-          }
-        }
-      }
-    },
     "Accept" : {
       "localizations" : {
         "en" : {
@@ -619,16 +619,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ask a question"
-          }
-        }
-      }
-    },
-    "Ask the room" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ask the room"
           }
         }
       }
@@ -1173,16 +1163,6 @@
         }
       }
     },
-    "Create a poll" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create a poll"
-          }
-        }
-      }
-    },
     "Create anyway" : {
       "localizations" : {
         "en" : {
@@ -1219,16 +1199,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Current Location"
-          }
-        }
-      }
-    },
-    "Decide" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Decide"
           }
         }
       }
@@ -2065,16 +2035,6 @@
         }
       }
     },
-    "Manage" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manage"
-          }
-        }
-      }
-    },
     "Media can't be sent here" : {
       "localizations" : {
         "en" : {
@@ -2331,6 +2291,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No emoji found"
+          }
+        }
+      }
+    },
+    "No expenses yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No expenses yet"
+          }
+        }
+      }
+    },
+    "No expenses yet. Tap Add expense below to start." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No expenses yet. Tap Add expense below to start."
           }
         }
       }
@@ -2681,16 +2661,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opens the link"
-          }
-        }
-      }
-    },
-    "Organize" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Organize"
           }
         }
       }
@@ -4173,6 +4143,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To-do"
+          }
+        }
+      }
+    },
+    "To-do lists let you assign items and notify people in the chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To-do lists let you assign items and notify people in the chat."
           }
         }
       }

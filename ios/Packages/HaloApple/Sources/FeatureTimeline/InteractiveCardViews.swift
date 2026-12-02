@@ -45,17 +45,35 @@ struct DiceCardView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(alignment: .leading, spacing: HaloSpacing.xs) {
-            HStack(spacing: HaloSpacing.xs) {
-                ForEach(Array((tumbling ?? roll.values).enumerated()), id: \.offset) { _, value in
-                    DieFace(value: value, sides: roll.sides)
+        let shown = tumbling ?? roll.values
+        VStack(alignment: .leading, spacing: HaloSpacing.s) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: HaloSpacing.s) {
+                    ForEach(Array(shown.enumerated()), id: \.offset) { _, value in
+                        DieFace(value: value, sides: roll.sides)
+                    }
+                }
+                // Wraps into rows of up to 3 dice at large text sizes so 4–5 dice never clip horizontally.
+                VStack(alignment: .leading, spacing: HaloSpacing.s) {
+                    ForEach(Array(stride(from: 0, to: shown.count, by: 3)), id: \.self) { start in
+                        HStack(spacing: HaloSpacing.s) {
+                            ForEach(start..<min(start + 3, shown.count), id: \.self) { index in
+                                DieFace(value: shown[index], sides: roll.sides)
+                            }
+                        }
+                    }
                 }
             }
-            Text(summary)
-                .font(HaloTypography.meta)
-                .foregroundStyle(HaloColor.textSecondary)
+            HStack(spacing: HaloSpacing.xs) {
+                Image(systemName: "dice")
+                    .font(HaloTypography.caption)
+                    .foregroundStyle(HaloColor.accent)
+                    .accessibilityHidden(true)
+                Text(summary)
+                    .font(HaloTypography.meta.weight(.medium))
+                    .foregroundStyle(HaloColor.textSecondary)
+            }
         }
-        .padding(.vertical, HaloSpacing.xxs)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
         .accessibilityIdentifier("dice-card")
@@ -87,7 +105,7 @@ private struct DieFace: View {
     let value: Int
     let sides: Int
     /// Grows with the text size, so a two- or three-digit value still fits at AX5.
-    @ScaledMetric(relativeTo: .headline) private var size: CGFloat = 40
+    @ScaledMetric(relativeTo: .headline) private var size: CGFloat = 44
 
     var body: some View {
         Group {
@@ -95,7 +113,8 @@ private struct DieFace: View {
                 Image(systemName: "die.face.\(value).fill")
                     .resizable()
                     .scaledToFit()
-                    .foregroundStyle(HaloColor.accent)
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(HaloColor.onAccent, HaloColor.accent)
             } else {
                 Text(value, format: .number)
                     .font(HaloTypography.headline.monospacedDigit())
@@ -103,7 +122,11 @@ private struct DieFace: View {
                     .minimumScaleFactor(0.5)
                     .foregroundStyle(HaloColor.textPrimary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(HaloColor.accent.opacity(0.15), in: .rect(cornerRadius: 8))
+                    .background(HaloColor.bgPrimary.opacity(0.75), in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous)
+                            .strokeBorder(HaloColor.accent.opacity(0.4), lineWidth: 1.5)
+                    }
             }
         }
         .frame(width: size, height: size)
@@ -115,11 +138,19 @@ private struct DieFace: View {
 struct EffectCardView: View {
     let root: EffectModule.Root
     let replay: () -> Void
+    @State private var replayTapCount = 0
+    @ScaledMetric(relativeTo: .title2) private var badgeSize: CGFloat = 48
 
     var body: some View {
-        Button(action: replay) {
-            HStack(spacing: HaloSpacing.s) {
-                Text(Self.emoji(root.effect)).font(.largeTitle)
+        Button {
+            replayTapCount += 1
+            replay()
+        } label: {
+            HStack(spacing: HaloSpacing.m) {
+                Text(Self.emoji(root.effect))
+                    .font(.title)
+                    .frame(width: badgeSize, height: badgeSize)
+                    .background(HaloColor.bgPrimary.opacity(0.65), in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
                 VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
                     Text(Self.name(root.effect))
                         .font(HaloTypography.headline)
@@ -128,16 +159,24 @@ struct EffectCardView: View {
                         Text(text)
                             .font(HaloTypography.body)
                             .foregroundStyle(HaloColor.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    Text("Tap to play again", bundle: .module)
-                        .font(HaloTypography.meta)
-                        .foregroundStyle(HaloColor.textSecondary)
+                    HStack(spacing: HaloSpacing.xs) {
+                        Image(systemName: "play.fill")
+                            .font(.caption2)
+                            .foregroundStyle(HaloColor.accent)
+                            .accessibilityHidden(true)
+                        Text("Tap to play again", bundle: .module)
+                            .font(HaloTypography.meta)
+                            .foregroundStyle(HaloColor.textSecondary)
+                    }
+                    .padding(.top, HaloSpacing.xxs)
                 }
             }
-            .padding(.vertical, HaloSpacing.xxs)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ScrollFriendlyTapButtonStyle())
+        .sensoryFeedback(.impact(weight: .light), trigger: replayTapCount)
         .accessibilityLabel([Self.name(root.effect), root.text].compactMap(\.self).joined(separator: ", "))
         .accessibilityHint(String(localized: "Plays the effect again", bundle: .module))
         .accessibilityIdentifier("effect-card")

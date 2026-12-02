@@ -213,11 +213,11 @@ struct EmojiPanel: View {
 
 // MARK: - Attachment panel
 
-/// Telegram's attach sheet as a panel (COMPOSER_PANELS §7, D100, D154): Gallery · File · Location · Poll · Article · More behind a floating pill.
-/// It always opens on Gallery.
+/// Telegram's attach sheet as a panel (COMPOSER_PANELS §7, D100, D154): Gallery · File · Location · Article · More behind a floating pill.
+/// Polls live in More alongside other interactive messages. It always opens on Gallery.
 struct AttachmentPanel: View {
     enum Tab: String, Hashable, Identifiable {
-        case gallery, file, location, poll, article, more
+        case gallery, file, location, article, more
         var id: String { rawValue }
     }
 
@@ -233,7 +233,6 @@ struct AttachmentPanel: View {
                 case .gallery: GalleryTab(model: model)
                 case .file: FileTab(model: model, choosingFile: $choosingFile)
                 case .location: LocationTab(model: model, input: input)
-                case .poll: PollTab(model: model, input: input)
                 case .article: ArticleTab(model: model, input: input)
                 case .more: MoreTab(model: model, input: input)
                 }
@@ -245,7 +244,6 @@ struct AttachmentPanel: View {
                     .init(tab: .gallery, title: String(localized: "Gallery", bundle: .module), systemImage: "photo.on.rectangle", identifier: "attach-tab-gallery"),
                     .init(tab: .file, title: String(localized: "File", bundle: .module), systemImage: "doc", identifier: "attach-tab-file"),
                     .init(tab: .location, title: String(localized: "Location", bundle: .module), systemImage: "mappin.and.ellipse", identifier: "attach-tab-location"),
-                    .init(tab: .poll, title: String(localized: "Poll", bundle: .module), systemImage: "chart.bar.xaxis", identifier: "attach-tab-poll"),
                     .init(tab: .article, title: String(localized: "Article", bundle: .module), systemImage: "doc.richtext", identifier: "attach-tab-article"),
                     .init(tab: .more, title: String(localized: "More", bundle: .module), systemImage: "square.grid.2x2", identifier: "attach-tab-more"),
                 ],
@@ -543,44 +541,7 @@ private struct LocationTab: View {
     }
 }
 
-/// Starts a poll: the form opens as a sheet so its text fields get the whole screen.
-private struct PollTab: View {
-    let model: TimelineViewModel
-    let input: ComposerInputController
-    @State private var composing = false
-
-    var body: some View {
-        VStack(spacing: HaloSpacing.m) {
-            Spacer(minLength: HaloSpacing.s)
-            Image(systemName: "chart.bar.xaxis")
-                .font(HaloTypography.title)
-                .imageScale(.large)
-                .foregroundStyle(HaloColor.accent)
-                .accessibilityHidden(true)
-            Text("Ask the room", bundle: .module)
-                .font(HaloTypography.headline)
-                .foregroundStyle(HaloColor.textPrimary)
-            Text("A question with up to 20 answers. Votes show as they come in, or only when you end the poll.", bundle: .module)
-                .font(HaloTypography.meta)
-                .foregroundStyle(HaloColor.textSecondary)
-                .multilineTextAlignment(.center)
-            Button { composing = true } label: {
-                Label(String(localized: "Create a poll", bundle: .module), systemImage: "plus").frame(maxWidth: 260)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .accessibilityIdentifier("create-poll-button")
-            Spacer(minLength: 72)
-        }
-        .padding(.horizontal, HaloSpacing.l)
-        .sheet(isPresented: $composing) {
-            PollComposer(model: model) { input.dismiss() }
-                .presentationDetents([.large])
-        }
-    }
-}
-
-/// The poll form (D100): question, 2–20 answers, multiple choice, hidden results.
+/// The poll form (D100, D154): question, 2–20 answers, multiple choice, hidden results (opened from More).
 struct PollComposer: View {
     let model: TimelineViewModel
     let onSent: () -> Void

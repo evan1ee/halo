@@ -220,4 +220,23 @@ struct InteractiveTimelineTests {
         #expect(port.sentInteractive(in: room).last?.body == "💰 Shared expenses: Flat (EUR)")
         await model.stop()
     }
+
+    @Test("open detail sheets live on the interactive model so timeline updates never dismiss them")
+    func detailSheetSurvivesTimelineUpdates() async throws {
+        let port = FakeTimelinePort()
+        port.addRoom(room, items: [try list("L"), try text("t1")])
+        let model = await open(port, until: "t1")
+        let root = try EventID("$L")
+        model.interactive.activeSheet = .list(root)
+        #expect(model.interactive.activeSheet?.id == "list:$L")
+
+        await model.interactive.addItem("Passports", to: root)
+        try port.emit(.append([try text("t2")]), in: room)
+        for _ in 0..<200_000 where model.lastRowID != "t2" { await Task.yield() }
+
+        #expect(model.interactive.activeSheet == .list(root))
+        model.interactive.activeSheet = .ledger(root)
+        #expect(model.interactive.activeSheet?.id == "ledger:$L")
+        await model.stop()
+    }
 }

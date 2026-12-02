@@ -660,6 +660,16 @@ public struct TimelineView: View {
                 ForwardSheet(model: forwardVM, onDismiss: { model.selection.endForward() }, onCompleted: { model.selection.forwardCompleted() })
             }
         }
+        .sheet(item: Binding(get: { model.interactive.activeSheet }, set: { model.interactive.activeSheet = $0 })) { sheet in
+            switch sheet {
+            case .list(let root):
+                ListDetailSheet(root: root, model: model)
+                    .presentationDetents([.medium, .large])
+            case .ledger(let root):
+                LedgerSheet(root: root, model: model)
+                    .presentationDetents([.medium, .large])
+            }
+        }
         // A model started ahead of this screen (M19-9) becomes an opened room now; for any other model this does nothing.
         .onAppear { model.present() }
         .task { await model.start() }

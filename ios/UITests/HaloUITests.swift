@@ -1539,13 +1539,15 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(app.buttons["attach-tab-gallery"].waitForExistence(timeout: 3), "Attachment panel should show its tabs")
         _ = app.staticTexts["photos-settle"].waitForExistence(timeout: 3)
         shot("6-attachments")
-        // Gallery · File · Location · Poll (D100).
+        // Gallery · File · Location · Article · More (D100, D154: Poll lives in More, not as a second tab).
+        XCTAssertFalse(app.buttons["attach-tab-poll"].exists, "Poll is in More, not duplicated in the attachment bar")
         app.buttons["attach-tab-file"].tap()
         XCTAssertTrue(app.buttons["file-button"].waitForExistence(timeout: 3), "File tab offers Files")
         shot("6b-file")
-        app.buttons["attach-tab-poll"].tap()
-        XCTAssertTrue(app.buttons["create-poll-button"].waitForExistence(timeout: 3))
-        app.buttons["create-poll-button"].tap()
+        app.buttons["attach-tab-more"].tap()
+        XCTAssertTrue(app.buttons["more-poll-button"].waitForExistence(timeout: 3))
+        if !app.buttons["more-poll-button"].isHittable { app.buttons["roll-dice-button"].swipeUp() }
+        app.buttons["more-poll-button"].tap()
         let question = app.textViews["poll-question"].exists ? app.textViews["poll-question"] : app.textFields["poll-question"]
         XCTAssertTrue(question.waitForExistence(timeout: 3), "The poll form opens")
         XCTAssertFalse(app.buttons["poll-send"].isEnabled, "An empty poll can't be sent")
@@ -2556,13 +2558,15 @@ final class HaloUITests: XCTestCase {
         _ = app.staticTexts["settle"].waitForExistence(timeout: 2)
         shot("live-1-location")
 
-        // 2. Live send: poll.
+        // 2. Live send: poll (from More).
         let pollQuestionText = "Device poll \(stamp)?"
         app.buttons["attachment-button"].tap()
-        XCTAssertTrue(app.buttons["attach-tab-poll"].waitForExistence(timeout: 5))
-        app.buttons["attach-tab-poll"].tap()
-        XCTAssertTrue(app.buttons["create-poll-button"].waitForExistence(timeout: 5))
-        app.buttons["create-poll-button"].tap()
+        XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 5))
+        app.buttons["attach-tab-more"].tap()
+        let pollButton = app.buttons["more-poll-button"]
+        XCTAssertTrue(pollButton.waitForExistence(timeout: 5))
+        if !pollButton.isHittable { app.buttons["roll-dice-button"].swipeUp() }
+        pollButton.tap()
         let question = app.textViews["poll-question"].exists ? app.textViews["poll-question"] : app.textFields["poll-question"]
         XCTAssertTrue(question.waitForExistence(timeout: 5))
         question.tap()

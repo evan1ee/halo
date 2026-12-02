@@ -50,16 +50,17 @@ See [PRODUCT_OVERVIEW](../interactive-message/PRODUCT_OVERVIEW.md) §5.
 - **Effect with a message (M23-5):** More → Express → "With a message…" opens a sheet (text, at most 200 characters, and the
   effect; Send). Text is typed in sheets, never in the panel, which sits where the keyboard goes. The message replaces the default
   sentence in the fallback ("🎉 Well done") and shows on the card.
-- **Poll (M23-6):** More → Decide → Poll opens the same poll form as the Poll tab (`PollComposer`, M20-4).
-- **Lists (M23-7):** More → Organize → List: title, Checklist or To-do, items. The card shows progress and the first six items;
-  a tick shows at once, looks pending until its update is in the timeline, and offers Retry/Discard if it fails. Open list:
+- **Poll (M23-6):** More → Create → Poll opens the native poll form (`PollComposer`, M20-4); Poll is no longer duplicated in the attachment tab bar (D154 amended 2026-12-02).
+- **Lists (M23-7):** More → Create → List: title, Checklist or To-do, items. The card shows a progress bar and the first six items
+  as full-width tappable rows; a tick shows at once, looks pending until its update is in the timeline, and offers Retry/Discard if it fails.
+  Open list (sheet hosted at `TimelineView` via `TimelineInteractiveModel.activeSheet` so row updates never dismiss it):
   add (text field), remove (swipe), assign (to-do: take it, unassign, assign to a member, which notifies them), close/reopen.
   Items assigned to the reader show a highlighted "You" (IMV-7).
-- **Shared expenses (M23-8):** More → Manage → Expenses: a name and a currency (the reader's own first). In a chat that isn't
-  encrypted the form says so and the first ledger there asks once (D156). The card shows the total, "You're owed / You owe /
-  Settled up" and the first payments to settle up. Open ledger: settle-up with Record (a payment made outside Halo), every
-  entry (swipe to void: whoever added it or the ledger's creator), Add expense (amount, what for, who paid, split equally
-  between chosen people or by amounts). Halo never moves money.
+- **Shared expenses (M23-8):** More → Create → Expenses: a name and a currency (the reader's own first). In a chat that isn't
+  encrypted the form says so and the first ledger there asks once (D156). The card shows the currency badge, "You're owed / You owe /
+  Settled up" and total in a summary card, and the first payments to settle up. Open ledger (sheet hosted at `TimelineView`):
+  settle-up with Record (a payment made outside Halo), every entry (swipe to void: whoever added it or the ledger's creator),
+  Add expense (amount, what for, who paid, split equally with per-person preview or by amounts). Halo never moves money.
 
 ## 6. State transitions
 Own root: sending (fallback text, "Sending…") → sent (card). Own op: pending (spinner) → applied when its update item
