@@ -38,7 +38,7 @@ Non-founder limits and test-harness notes: [docs/development/OUTSTANDING_ISSUES.
 - **iPhone 16 perf gap (open):** Device measures ~2× slower than its 2026-11-29 `f0ad401` baseline even at `f0ad401` (nominal thermal state, VPN off). Cause unknown; baseline not replaced ([MOTION_AUDIT.md](docs/testing/MOTION_AUDIT.md)).
 - **Upstream SDK (📤):** R-18 `SyncSettingsV2` filter, R-21 queued `sendSticker`. Offering Halo's FFI patch upstream is IMQ-8.
 - **`testMessageSearchOpensAHit` fails on `main` too:** on the `iPhone Air` as well (OUTSTANDING_ISSUES).
-- **Effects engine (D158):** the PR `feat/effects-engine` awaits review/merge. `RoomListPlaceholderTests.appearsOnlyWhenLoadingTakesAWhile` was timing-flaky in full-target runs; made robust in this push (judges real elapsed time).
+- **Effects engine (D158):** the PR `feat/effects-engine` awaits review/merge. `RoomListPlaceholderTests.appearsOnlyWhenLoadingTakesAWhile` was timing-flaky in full-target runs; made robust in this push (judges real elapsed time). The picker uses design tokens only (`check-design-tokens.sh`).
 - **Device checks (📱):** M23 effects on two phones (same show for old and new effects, sound/haptics in sync, silent switch on/off, with music playing; the Settings → Effects switches); list convergence on a second device of the same account; IMV-5 device check; IMV-4 rerun on a cool iPhone 16; NSE soak on a Release build; M17-4 1 h idle + `scale1000`; M18-10/App Lock; M19-6/8/10; M21-5 AC-UX-9; M21-8 iPad; M20-14/16/17/18.
 - **Founder external (👤):** IMV-3 Element interop check; Fill `infra/review/review.env` & run `seed.py`/`check.py`; M18-6 OIDC on public server; M21-2; Q-KLIPY-PROD key; R-14 filtering entitlement; R-24 Sygnal/APNs deploy & TestFlight; legal/privacy/brand (M22-4).
 

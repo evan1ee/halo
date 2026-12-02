@@ -93,7 +93,8 @@ struct EffectPicker: View {
                            startPoint: .top, endPoint: .bottom)
             if reduceMotion {
                 Text(EffectText.emoji(selection))
-                    .font(.system(size: 64))
+                    .font(.largeTitle)
+                    .scaleEffect(1.8)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .accessibilityHidden(true)
             } else {
@@ -104,7 +105,7 @@ struct EffectPicker: View {
             HStack {
                 Text("\(EffectText.emoji(selection)) \(EffectText.name(selection))")
                     .font(HaloTypography.headline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(HaloColor.mediaOverlayForeground)
                 Spacer()
                 if let preferences {
                     let favorite = preferences.favoriteEffects.contains(selection.rawValue)
@@ -113,7 +114,7 @@ struct EffectPicker: View {
                     } label: {
                         Image(systemName: favorite ? "star.fill" : "star")
                             .font(.title3)
-                            .foregroundStyle(favorite ? .yellow : .white)
+                            .foregroundStyle(favorite ? HaloColor.warning : HaloColor.mediaOverlayForeground)
                             .frame(minWidth: 44, minHeight: 44)
                     }
                     .accessibilityLabel(favorite ? String(localized: "Remove from Favorites", bundle: .module)
@@ -185,7 +186,7 @@ struct EffectPicker: View {
             }
             .overlay(alignment: .topTrailing) {
                 if favorite {
-                    Image(systemName: "star.fill").font(.caption2).foregroundStyle(.yellow).padding(5).accessibilityHidden(true)
+                    Image(systemName: "star.fill").font(.caption2).foregroundStyle(HaloColor.warning).padding(5).accessibilityHidden(true)
                 }
             }
             .contentShape(.rect)
