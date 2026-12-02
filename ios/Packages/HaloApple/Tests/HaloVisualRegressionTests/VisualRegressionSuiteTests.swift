@@ -207,6 +207,33 @@ struct VisualRegressionSuiteTests {
                 .background(HaloColor.bgPrimary)
         })
 
+        // 7e. Component: a ledger card: the reader is owed money; the first settle-up payments (M23-8)
+        let cy = try UserID("@cy:example.org")
+        func ledgerOp(_ number: Int, _ expense: LedgerModule.Expense, by sender: UserID) throws -> InteractiveEvent {
+            struct Data: Encodable { let expense: LedgerModule.Expense }
+            return InteractiveEvent(eventID: try EventID("$l\(number)"), sender: sender, timestamp: Int64(number), envelope: InteractiveEnvelope(
+                role: .update, kind: .ledger, version: 1, op: "expense.add", opID: "l\(number)", data: try JSONEncoder().encode(Data(expense: expense)),
+                relatesTo: try EventID("$ledger")))
+        }
+        let ledgerState = LedgerModule.reduce(LedgerModule.Root(title: "Lisbon trip", currency: "EUR"), creator: me, operations: [
+            try ledgerOp(1, .init(id: "e1", payer: me.rawValue, amountMinor: 12_000, description: "Apartment",
+                                  split: .equal(between: [me.rawValue, ann.rawValue, cy.rawValue])), by: me),
+            try ledgerOp(2, .init(id: "e2", payer: ann.rawValue, amountMinor: 4_500, description: "Dinner",
+                                  split: .equal(between: [me.rawValue, ann.rawValue, cy.rawValue])), by: ann),
+        ])
+        recorded.scenarios["component-ledger-card"] = encode(try VisualRegressionHarness.verifyAllModes(
+            scenario: "component-ledger-card"
+        ) {
+            LedgerCardView(root: try! EventID("$ledger"), state: ledgerState, model: timeline)  // swiftlint:disable:this force_try
+                .padding(HaloSpacing.s)
+                .background(HaloColor.bubbleOther, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+                .haloContrastBorder(cornerRadius: HaloRadius.bubble)
+                .padding(HaloSpacing.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(HaloColor.bgPrimary)
+                .environment(\.locale, Locale(identifier: "en_US"))
+        })
+
         // 8. Key Screen: RoomPreviewCardContent (FeatureRoomDetails lifecycle preview)
         let designRoomID = try RoomID("!design:example.org")
         recorded.scenarios["screen-room-preview"] = encode(try VisualRegressionHarness.verifyAllModes(
