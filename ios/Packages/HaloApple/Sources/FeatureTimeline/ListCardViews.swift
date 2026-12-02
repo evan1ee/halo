@@ -54,6 +54,7 @@ struct ListCardView: View {
         }
         .padding(.vertical, HaloSpacing.xxs)
         .frame(minWidth: 200, alignment: .leading)
+        .accessibilityElement(children: .contain)  // so the items keep their own identifiers
         .accessibilityIdentifier("list-card")
         .sheet(isPresented: $showingAll) {
             ListDetailSheet(root: root, model: model)

@@ -2060,6 +2060,70 @@ final class HaloUITests: XCTestCase {
         returnToChatList(app)
     }
 
+    /// M23-7: More → Organize makes a to-do list; a tick on its card shows at once and stays; the sheet adds an item.
+    @MainActor
+    func testMoreTabMakesAListAndTicksIt() async throws {
+        let name = "Interactive fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 1)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        func shot(_ label: String) {
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = label
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        let title = "Trip \(Int.random(in: 1000...9999))"
+        app.buttons["attachment-button"].tap()
+        XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 5))
+        app.buttons["attach-tab-more"].tap()
+        let newList = app.buttons["more-list-button"]
+        XCTAssertTrue(newList.waitForExistence(timeout: 3))
+        if !newList.isHittable { app.swipeUp() }
+        newList.tap()
+        let titleField = app.textFields["list-title"]
+        XCTAssertTrue(titleField.waitForExistence(timeout: 5), "The list form opens")
+        XCTAssertFalse(app.buttons["list-send"].isEnabled, "An empty list can't be sent")
+        titleField.tap()
+        titleField.typeText(title)
+        app.segmentedControls["list-mode"].buttons.element(boundBy: 1).tap()
+        app.textFields["list-item-field-0"].tap()
+        app.textFields["list-item-field-0"].typeText("Tickets")
+        app.textFields["list-item-field-1"].tap()
+        app.textFields["list-item-field-1"].typeText("Hotel")
+        shot("list-form")
+        app.buttons["list-send"].tap()
+
+        let header = app.staticTexts[title]
+        XCTAssertTrue(header.waitForExistence(timeout: 20), "The list shows as a card")
+        let progress = app.staticTexts.matching(identifier: "list-progress").allElementsBoundByIndex.max { $0.frame.maxY < $1.frame.maxY }
+        XCTAssertEqual(progress?.label, "0 of 2 done")
+        let tick = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'list-item-' AND label == 'Tickets'"))
+            .allElementsBoundByIndex.max { $0.frame.maxY < $1.frame.maxY }
+        XCTAssertNotNil(tick)
+        tick?.tap()
+        let done = NSPredicate { _, _ in
+            app.staticTexts.matching(identifier: "list-progress").allElementsBoundByIndex.max { $0.frame.maxY < $1.frame.maxY }?.label == "1 of 2 done"
+        }
+        await fulfillment(of: [XCTNSPredicateExpectation(predicate: done, object: nil)], timeout: 20)
+        XCTAssertEqual(tick?.value as? String, "Done")
+        shot("list-ticked")
+
+        app.buttons.matching(identifier: "list-open").allElementsBoundByIndex.max { $0.frame.maxY < $1.frame.maxY }?.tap()
+        let newItem = app.textFields["list-new-item"]
+        XCTAssertTrue(newItem.waitForExistence(timeout: 5), "Open list shows the whole list")
+        newItem.tap()
+        newItem.typeText("Passports")
+        app.buttons["list-add"].tap()
+        XCTAssertTrue(app.staticTexts["1 of 3 done"].waitForExistence(timeout: 20) || app.staticTexts["1 OF 3 DONE"].exists,
+                      "The added item arrives")
+        shot("list-sheet")
+        app.buttons["Done"].firstMatch.tap()
+        returnToChatList(app)
+    }
+
     /// M20-17: a link in a message gets no card while "Link previews" is off (the default); turning the switch on in Settings shows the
     /// homeserver's preview under the message (the dev homeserver previews its own static page); the switch is turned off again afterwards.
     @MainActor

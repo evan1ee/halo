@@ -289,6 +289,16 @@
         }
       }
     },
+    "%lld more" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld more"
+          }
+        }
+      }
+    },
     "%lld new" : {
       "localizations" : {
         "en" : {
@@ -327,6 +337,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "%lld of %lld done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld done"
           }
         }
       }
@@ -433,6 +453,16 @@
         }
       }
     },
+    "A change wasn't saved." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A change wasn't saved."
+          }
+        }
+      }
+    },
     "A longer message with headings, lists, quotes, links and code, written in Markdown." : {
       "localizations" : {
         "en" : {
@@ -463,12 +493,32 @@
         }
       }
     },
+    "Add" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
+    },
     "Add an answer" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add an answer"
+          }
+        }
+      }
+    },
+    "Add an item" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add an item"
           }
         }
       }
@@ -529,6 +579,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ask the room"
+          }
+        }
+      }
+    },
+    "Assign" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assign"
+          }
+        }
+      }
+    },
+    "Assign to" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assign to"
+          }
+        }
+      }
+    },
+    "Assigned to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assigned to %@"
+          }
+        }
+      }
+    },
+    "Assigned to you" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assigned to you"
           }
         }
       }
@@ -733,6 +823,26 @@
         }
       }
     },
+    "Checklist" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checklist"
+          }
+        }
+      }
+    },
+    "Checklist or to-do" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checklist or to-do"
+          }
+        }
+      }
+    },
     "Choose from Files" : {
       "localizations" : {
         "en" : {
@@ -763,12 +873,32 @@
         }
       }
     },
+    "Close list" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close list"
+          }
+        }
+      }
+    },
     "Close search" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Close search"
+          }
+        }
+      }
+    },
+    "Closed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed"
           }
         }
       }
@@ -1069,6 +1199,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dice"
+          }
+        }
+      }
+    },
+    "Discard" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard"
           }
         }
       }
@@ -1573,6 +1713,26 @@
         }
       }
     },
+    "Item %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Item %lld"
+          }
+        }
+      }
+    },
+    "Items" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Items"
+          }
+        }
+      }
+    },
     "Join request sent" : {
       "localizations" : {
         "en" : {
@@ -1619,6 +1779,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jumps to an older matching message"
+          }
+        }
+      }
+    },
+    "Kind" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kind"
           }
         }
       }
@@ -1893,6 +2063,16 @@
         }
       }
     },
+    "New list" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New list"
+          }
+        }
+      }
+    },
     "New messages" : {
       "localizations" : {
         "en" : {
@@ -2049,6 +2229,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No votes yet"
+          }
+        }
+      }
+    },
+    "Not done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not done"
           }
         }
       }
@@ -2213,6 +2403,16 @@
         }
       }
     },
+    "Open list" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open list"
+          }
+        }
+      }
+    },
     "Open thread" : {
       "localizations" : {
         "en" : {
@@ -2299,6 +2499,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opens the link"
+          }
+        }
+      }
+    },
+    "Organize" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organize"
           }
         }
       }
@@ -2745,6 +2955,16 @@
         }
       }
     },
+    "Remove" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        }
+      }
+    },
     "Remove photo" : {
       "localizations" : {
         "en" : {
@@ -2761,6 +2981,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove video"
+          }
+        }
+      }
+    },
+    "Reopen list" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reopen list"
           }
         }
       }
@@ -2825,6 +3055,16 @@
         }
       }
     },
+    "Retry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retry"
+          }
+        }
+      }
+    },
     "Retry %@" : {
       "localizations" : {
         "en" : {
@@ -2861,6 +3101,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rolled %1$@, total %2$lld, with %3$lld-sided dice"
+          }
+        }
+      }
+    },
+    "Saving" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving"
           }
         }
       }
@@ -3335,6 +3585,16 @@
         }
       }
     },
+    "Take it" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take it"
+          }
+        }
+      }
+    },
     "Take photo" : {
       "localizations" : {
         "en" : {
@@ -3525,6 +3785,16 @@
         }
       }
     },
+    "This list is no longer loaded" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This list is no longer loaded"
+          }
+        }
+      }
+    },
     "This room has been upgraded" : {
       "localizations" : {
         "en" : {
@@ -3545,6 +3815,16 @@
         }
       }
     },
+    "Title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title"
+          }
+        }
+      }
+    },
     "To record voice messages, allow Halo to use the microphone in Settings." : {
       "localizations" : {
         "en" : {
@@ -3561,6 +3841,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To take photos and videos, allow Halo to use the camera in Settings."
+          }
+        }
+      }
+    },
+    "To-do" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To-do"
           }
         }
       }
@@ -3601,6 +3891,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Type"
+          }
+        }
+      }
+    },
+    "Unassign" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unassign"
           }
         }
       }
