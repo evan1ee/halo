@@ -105,7 +105,7 @@ design (KLIPY requires client-side calls); its limits live in KLIPY's Partner Pa
 hour (Q-KLIPY-PROD).
 
 ## 7. Attachment panel (D100, D154)
-Telegram's attach sheet as a panel: **Gallery · File · Location · Article · More** (Article per D101, §7a; More per D154, §7b; Poll moved into More so it isn't duplicated in the bar, founder 2026-12-02) in a floating
+Telegram's attach sheet as a panel: **Gallery · File · Location · Express · Article · More** (Article per D101, §7a; More per D154, §7b; Express per D159, §7c; Poll moved into More so it isn't duplicated in the bar, founder 2026-12-02) in a floating
 pill with icons over titles, always opening on Gallery.
 - **Gallery:** a **Take photo or video** camera button at the top (permission requested in context on tap, denied/unavailable sheet with Settings link, 60 s short-video cap, EXIF/GPS stripped via `ImagePreparer`/`VideoPreparer`, M20-5) above the inline system Photos picker (`PhotosPicker`, `.inline`, continuous ordered selection; no photo-library permission is needed); checked or captured photos and videos join the composer's pending strip (M13/M20-3 batching, caption on the first), unchecked ones leave it. GIFs keep their animation (`ImagePreparer`).
 - **File:** Files picker (≤ 50 MiB, sent as is as `m.file`/`m.audio`/`m.video`) and Paste when the clipboard has an image.
@@ -127,14 +127,23 @@ article** when a draft exists) and opens a full-screen editor:
 
 ### 7b. More (D154, M23-4)
 Interactive messages ([INTERACTIVE_MESSAGES](INTERACTIVE_MESSAGES.md)), compact enough that every section fits above the tab pill at the panel's normal
-height: **Express** (Love, Celebration, Fireworks, Firecrackers: one tap sends the effect; "With a message…" opens a sheet), **Play** (1–5 dice, d4…d100 from a menu,
-**Roll**; the row wraps to a column at large text sizes), and **Create** (**List**, **Expenses**, **Poll** — the native poll form `PollComposer` with 2–20 answers, multiple choice, and hidden results). A send closes the panel; a failure keeps it open with the reason (`InteractivePanel.swift`; UI tests `testMoreTabRollsDiceAndSendsAnEffect`, `testMoreTabMakesAListAndTicksIt`, `testMoreTabStartsALedgerAndAddsAnExpense`).
+height: **Play** (1–5 dice, d4…d100 from a menu,
+**Roll**; the row wraps to a column at large text sizes), and **Create** (**List**, **Expenses**, **Poll** — the native poll form `PollComposer` with 2–20 answers, multiple choice, and hidden results). A send closes the panel; a failure keeps it open with the reason (`InteractivePanel.swift`; UI tests `testExpressTabSendsEffectsAndMoreTabRollsDice`, `testMoreTabMakesAListAndTicksIt`, `testMoreTabStartsALedgerAndAddsAnExpense`).
+Effects moved out of More into their own tab (founder, 2026-12-02, D159).
+
+### 7c. Express (D159)
+Every celebration effect ([EFFECTS_ENGINE](../interactive-message/EFFECTS_ENGINE.md) §3) in its own tab: a search field
+(name, description, category or wire name; the tab pill hides while it has the keyboard), a strip of shelves (**Featured**,
+**Favorites** and **Recent** when not empty, the seven categories, then nine collections for occasions) and a grid of tiles.
+A tile opens the effect's preview sheet (`EffectPicker`: live silent preview, description, its category's other effects,
+intensity, optional message, favourite star, Send); a long press offers **Send Now** and the favourite toggle. A send closes
+the panel (`ExpressTab.swift`).
 
 ## 8. Data models and API boundaries
 | Piece | Module | Uses |
 |---|---|---|
 | `ComposerInputState`, `ComposerPanelMetrics`, `ComposerInputController`, `ComposerPanelArea`, `PanelTabPill`, `ComposerCircleButton`, `PanelSearchField`, `AsyncAnimatedImage` | HaloDesignSystem | SwiftUI, UIKit keyboard notifications |
-| `Composer`, `ExpressionPanel`, `EmojiPanel`, `AttachmentPanel` (Gallery/File/Location/Article/More tabs, `PollComposer`), `VoiceRecorder`, `KlipyMessageMedia` | FeatureTimeline | `TimelineViewModel` (`sendKlipy`, `insertEmoji`, `deleteBackward`, `attachPhoto`, `sendFile`, `sendLocation`, `createPoll`) |
+| `Composer`, `ExpressionPanel`, `EmojiPanel`, `AttachmentPanel` (Gallery/File/Location/Express/Article/More tabs, `ExpressTab`, `PollComposer`), `VoiceRecorder`, `KlipyMessageMedia` | FeatureTimeline | `TimelineViewModel` (`sendKlipy`, `insertEmoji`, `deleteBackward`, `attachPhoto`, `sendFile`, `sendLocation`, `createPoll`) |
 | `StickerTabView`, `KlipyPanelView`, `KlipyPanelModel`, embedded `StickerPanelView` | FeatureStickers | `KlipyCatalog`, `StickerPanelViewModel` |
 | `KlipyKind/Item/Rendition/Page`, `KlipyResponseParser`, `KlipyLink`, `KlipyShelf`, `KlipyPort`, `KlipyShelfPort`, `EmojiKeyboard`, `OutgoingLocation`, `OutgoingPoll`, `TimelineSession.sendLocation/createPoll` | HaloDomain | — |
 | `KlipyCatalog` (actor) | HaloApplication | `KlipyPort`, `KlipyShelfPort` |

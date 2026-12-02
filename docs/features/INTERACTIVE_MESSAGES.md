@@ -43,17 +43,18 @@ See [PRODUCT_OVERVIEW](../interactive-message/PRODUCT_OVERVIEW.md) §5.
 - **Dice (M23-4):** attachment button → More → Play: count, sides, Roll. The panel closes; the roll shows as a card (faces, and the
   total for more than one die); a roll that just arrived tumbles once (not with Reduce Motion). VoiceOver: "Rolled 3 and 5, total 8,
   with 6-sided dice".
-- **Effects (M23-4, D158):** More → Express sends one of four quick effects at once (favourites first, then Love, Celebration,
-  Fireworks, Firecrackers); "All effects" opens the picker. The card shows the effect's name (and text, M23-5);
+- **Effects (M23-4, D158, D159):** the attachment panel's **Express** tab offers every effect (33, seven categories, featured,
+  favourites, recents, collections, search); a tile opens its preview. The card shows the effect's name (and text, M23-5);
   it plays by itself, once per device, when it arrives live (under two minutes old) or the first time its card comes on screen within
   24 hours, so a celebration sent while the reader was away plays when they open the chat (D157; nothing with Reduce Motion). A tap on
   the card plays it again, or stops it while it plays (D158). Every device plays the same show: the sender's `seed` in the root drives the particles, the synthesised
   sound (follows the Ring/Silent switch, never interrupts other audio) and sparse haptics, which all start together.
-- **Effect picker (M23-5, D158):** More → Express → "All effects" opens a sheet: a looping silent preview of the chosen effect
-  (star it to make it a favourite), intensity (Subtle · Normal · Epic), an optional message (at most 200 characters), then
-  Favorites, Recently Used and the three categories (Celebrate · Love & Care · Sky & Seasons), and Send. Text is typed in sheets,
-  never in the panel, which sits where the keyboard goes. A message replaces the default sentence in the fallback ("🎉 Well
-  done") and shows on the card. Settings → Effects turns effect sounds and haptics off.
+- **Effect preview (M23-5, D158, D159):** a tile in Express opens a sheet: a looping silent preview of the effect (star it to
+  make it a favourite), its description, the other effects in its category to switch to, intensity (Subtle · Normal · Epic), an
+  optional message (at most 200 characters), and Send. Text is typed in sheets, never in the panel, which sits where the
+  keyboard goes. A message replaces the default sentence in the fallback ("🎉 Well done") and shows on the card. Settings →
+  Effects turns effect sounds and haptics off.
+- **Send back (D159):** someone else's effect card has a **Send back** button that sends the same effect as a new message.
 - **Poll (M23-6):** More → Create → Poll opens the native poll form (`PollComposer`, M20-4); Poll is no longer duplicated in the attachment tab bar (D154 amended 2026-12-02).
 - **Lists (M23-7):** More → Create → List: title, Checklist or To-do, items. The card shows a progress bar and the first six items
   as full-width tappable rows; a tick shows at once, looks pending until its update is in the timeline, and offers Retry/Discard if it fails.
@@ -95,7 +96,7 @@ duplicate `op_id` (applied once); ops on a closed list (ignored); focused timeli
 Unit: `InteractiveMessageTests` (HaloDomainTests, Linux). View model: `TimelineViewModelTests.interactiveUpdatesAreHidden`,
 `interactiveRootsCarryTheirState`, `InteractiveTimelineTests` (effects play once per device; playback queue, inline effects,
 tap to stop, cancel; catalog = engine registry; cards replace text; sending with intensity and its errors). Engine:
-`EffectScriptTests` (HaloDesignSystemTests: golden D157 shows, determinism, scaling, budgets per intensity, sound, haptics). Visual: `component-interactive-cards` (six modes). UI: `testMoreTabRollsDiceAndSendsAnEffect` (fixture room, needs
+`EffectScriptTests` (HaloDesignSystemTests: golden D157 shows, determinism, scaling, budgets per intensity, sound, haptics). Visual: `component-interactive-cards` (six modes). UI: `testExpressTabSendsEffectsAndMoreTabRollsDice` (fixture room, needs
 `TEST_RUNNER_HALO_UI_TEST_*` for the simulator's account).
 Contract (`infra/test/run.sh interop`): `sendInteractiveContract`, `customEventTypeInTimeline`, `queuedRawSend`,
 `queuedRawSendSurvivesKill`, `interactiveRootsAfterRestart` (IMV-1), `interactiveRelations` (IMV-2), `interactiveInThread` (IMV-8).
