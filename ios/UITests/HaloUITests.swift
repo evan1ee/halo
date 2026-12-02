@@ -2126,6 +2126,67 @@ final class HaloUITests: XCTestCase {
         returnToChatList(app)
     }
 
+    /// M23-8: More → Manage starts a ledger (an unencrypted chat warns first, once); an expense added in the sheet shows in the total.
+    @MainActor
+    func testMoreTabStartsALedgerAndAddsAnExpense() async throws {
+        let name = "Interactive fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 1)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        func shot(_ label: String) {
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = label
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        let title = "Flat \(Int.random(in: 1000...9999))"
+        app.buttons["attachment-button"].tap()
+        XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 5))
+        app.buttons["attach-tab-more"].tap()
+        let manage = app.buttons["more-ledger-button"]
+        XCTAssertTrue(manage.waitForExistence(timeout: 3))
+        if !manage.isHittable { app.buttons["roll-dice-button"].swipeUp() }
+        manage.tap()
+        let titleField = app.textFields["ledger-title"]
+        XCTAssertTrue(titleField.waitForExistence(timeout: 5), "The ledger form opens")
+        XCTAssertFalse(app.buttons["ledger-create"].isEnabled)
+        titleField.tap()
+        titleField.typeText(title)
+        XCTAssertTrue(app.descendants(matching: .any)["ledger-unencrypted-note"].waitForExistence(timeout: 5), "The chat isn't encrypted: it says so")
+        shot("ledger-form")
+        app.buttons["ledger-create"].tap()
+        let anyway = app.alerts.buttons["Create anyway"]
+        if anyway.waitForExistence(timeout: 3) { shot("ledger-warning"); anyway.tap() }  // once per chat (D156)
+
+        XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 20), "The ledger shows as a card")
+        let openLedger = app.buttons.matching(identifier: "ledger-open").allElementsBoundByIndex.max { $0.frame.maxY < $1.frame.maxY }
+        openLedger?.tap()
+        let addExpense = app.buttons["ledger-add-expense"]
+        XCTAssertTrue(addExpense.waitForExistence(timeout: 5), "Open ledger shows the sheet")
+        addExpense.tap()
+        let amount = app.textFields["expense-amount"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 5))
+        amount.tap()
+        amount.typeText("30")
+        app.textFields["expense-description"].tap()
+        app.textFields["expense-description"].typeText("Groceries")
+        shot("expense-form")
+        XCTAssertTrue(app.buttons["expense-add"].isEnabled, "An amount, a description, a payer and a split")
+        app.buttons["expense-add"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "ledger-entry")
+            .matching(NSPredicate(format: "label CONTAINS 'Groceries'")).firstMatch.waitForExistence(timeout: 20), "The expense arrives")
+        shot("ledger-sheet")
+        app.buttons["Done"].firstMatch.tap()
+        let total = NSPredicate { _, _ in
+            app.staticTexts.matching(identifier: "ledger-total").allElementsBoundByIndex.max { $0.frame.maxY < $1.frame.maxY }?.label.contains("30") == true
+        }
+        await fulfillment(of: [XCTNSPredicateExpectation(predicate: total, object: nil)], timeout: 20)
+        shot("ledger-card")
+        returnToChatList(app)
+    }
+
     /// M20-17: a link in a message gets no card while "Link previews" is off (the default); turning the switch on in Settings shows the
     /// homeserver's preview under the message (the dev homeserver previews its own static page); the switch is turned off again afterwards.
     @MainActor
