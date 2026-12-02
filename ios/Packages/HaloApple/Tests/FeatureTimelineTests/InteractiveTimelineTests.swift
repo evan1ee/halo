@@ -37,29 +37,42 @@ struct InteractiveTimelineTests {
         return model
     }
 
-    @Test("an effect plays once when it arrives live; not from the first load, older pages, or when it is over two minutes old")
-    func effectsPlayOnlyLive() async throws {
+    @Test("an effect plays by itself once per device: live arrivals, or the first time its card is seen within a day (D157)")
+    func effectsAutoplay() async throws {
         let port = FakeTimelinePort()
         port.addRoom(room, items: [try effect("history"), try text("t1")], older: [[try effect("older", secondsAgo: 3)]])
         let model = await open(port, until: "t1")
-        #expect(model.interactive.playing == nil, "an effect in the first load is history")
+        #expect(model.interactive.playing == nil, "the first load waits for its cards to be seen")
 
         await model.loadEarlier()
         for _ in 0..<200_000 { if case .live(let rows, false, _, _) = model.content, rows.contains(where: { $0.id == "older" }) { break }; await Task.yield() }
-        #expect(model.interactive.playing == nil, "an older page is history too, however recent")
+        #expect(model.interactive.playing == nil, "an older page waits for its cards too")
 
         try port.emit(.append([try effect("live", .celebration), try effect("stale", secondsAgo: 180)]), in: room)
         for _ in 0..<200_000 where model.lastRowID != "stale" { await Task.yield() }
         let playing = try #require(model.interactive.playing)
         #expect(playing.id.rawValue == "$live" && playing.effect == .celebration)
+        #expect(playing.seed == EffectModule.seed(of: .init(effect: .celebration), eventID: playing.id), "no seed in the root: the event ID's")
         model.interactive.finished(playing)
-        #expect(model.interactive.playing == nil, "the stale one never queued")
+        #expect(model.interactive.playing == nil, "a stale live arrival doesn't play by itself")
 
-        model.interactive.replay(id: playing.id, effect: playing.effect)
+        let history = EffectModule.Root(effect: .fireworks, seed: 42)
+        model.interactive.cardAppeared(id: try EventID("$history"), root: history, sent: Self.now.addingTimeInterval(-3600))
+        let seen = try #require(model.interactive.playing)
+        #expect(seen.id.rawValue == "$history" && seen.seed == 42, "a card seen for the first time plays, with the sender's seed")
+        model.interactive.finished(seen)
+        model.interactive.cardAppeared(id: try EventID("$history"), root: history, sent: Self.now.addingTimeInterval(-3600))
+        model.interactive.cardAppeared(id: try EventID("$live"), root: .init(effect: .celebration), sent: Self.now)
+        model.interactive.cardAppeared(id: try EventID("$old"), root: history, sent: Self.now.addingTimeInterval(-2 * 86_400))
+        model.interactive.cardAppeared(id: try EventID("$undated"), root: history, sent: nil)
+        #expect(model.interactive.playing == nil, "never twice, never over a day old")
+
+        model.interactive.replay(id: playing.id, root: .init(effect: .celebration))
         #expect(model.interactive.playing == playing, "a tap on the card plays it again")
         await model.stop()
 
         let again = await open(port, until: "stale")
+        again.interactive.cardAppeared(id: try EventID("$live"), root: .init(effect: .celebration), sent: Self.now)
         #expect(again.interactive.playing == nil, "reopening the room doesn't replay")
         await again.stop()
     }

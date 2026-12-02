@@ -5,14 +5,23 @@ import HaloFoundation
 import Observation
 
 /// Interactive messages in the open room (ADR-0028, M23-4): sending dice and effects through `InteractiveMessageCoordinator`,
-/// and which effect plays over the timeline. An effect plays once, for an effect root that arrives **live** in the open room
-/// (not from the first load or from older pages) and is under two minutes old; the view skips it with Reduce Motion
-/// (ARCHITECTURE §7, IMQ-7).
+/// and which effect plays over the timeline. An effect plays by itself, once per device (D157, amends IMQ-7): when it arrives
+/// live in the open room (under two minutes old), or the first time its card comes on screen within a day of being sent, so
+/// a celebration sent while the reader was away plays when they open the chat. A tap on the card plays it again. The view
+/// skips it with Reduce Motion (ARCHITECTURE §7).
 @MainActor @Observable
 public final class TimelineInteractiveModel {
     public struct PlayingEffect: Equatable, Sendable, Identifiable {
         public let id: EventID
         public let effect: EffectModule.Effect
+        /// The show's seed (`EffectModule.seed(of:eventID:)`): the same on every device.
+        public let seed: UInt64
+
+        public init(id: EventID, root: EffectModule.Root) {
+            self.id = id
+            effect = root.effect
+            seed = EffectModule.seed(of: root, eventID: id)
+        }
     }
 
     /// The effect playing now, if any; the overlay calls `finished(_:)` when it is done.
@@ -23,8 +32,14 @@ public final class TimelineInteractiveModel {
     private var queue: [PlayingEffect] = []
     private static let queueLimit = 3
     private static let liveWindow: TimeInterval = 120
-    /// Effect events already played or passed over, for the life of the process: reopening a room never replays one.
-    private static var handled: Set<EventID> = []
+    /// How old an effect may be and still play by itself when its card is first seen.
+    static let seenWindow: TimeInterval = 24 * 60 * 60
+    /// Effects that already played by themselves on this device, newest last (event IDs only, at most `playedLimit`):
+    /// reopening a chat or the app never replays one.
+    private static let playedKey = "halo.interactive.playedEffects"
+    private static let playedLimit = 400
+    private static var played: [String] = UserDefaults.standard.stringArray(forKey: playedKey) ?? []
+    private static var playedSet = Set(played)
 
     let messages: InteractiveMessageCoordinator
     private let now: @Sendable () -> Date
@@ -46,20 +61,26 @@ public final class TimelineInteractiveModel {
     /// Looks at a live (not focused) snapshot's rows. `previousTail` is the row that was last in the previous snapshot of the
     /// landed room, `nil` while the room is still opening (everything then is history). Effects above it came from older pages.
     func update(rows: [TimelineRow], previousTail: String?) {
-        var arrivedAfterTail = previousTail == nil
+        guard previousTail != nil else { return }  // the first load is history: those play when their cards are seen
+        var arrivedAfterTail = false
         for row in rows {
             if row.id == previousTail { arrivedAfterTail = true; continue }
-            guard case .effect(let root) = row.interactive, let id = row.eventID, !Self.handled.contains(id) else { continue }
-            Self.handled.insert(id)
-            let isRecent = row.timestamp.map { now().timeIntervalSince($0) < Self.liveWindow } ?? false
-            guard previousTail != nil, arrivedAfterTail, isRecent else { continue }
-            enqueue(PlayingEffect(id: id, effect: root.effect))
+            guard arrivedAfterTail, case .effect(let root) = row.interactive, let id = row.eventID, !Self.playedSet.contains(id.rawValue),
+                  let timestamp = row.timestamp, now().timeIntervalSince(timestamp) < Self.liveWindow
+            else { continue }
+            autoplay(PlayingEffect(id: id, root: root))
         }
     }
 
-    /// The reader tapped an effect's card: it plays again (not while it is already playing).
-    public func replay(id: EventID, effect: EffectModule.Effect) {
-        let again = PlayingEffect(id: id, effect: effect)
+    /// An effect's card came on screen: it plays by itself if it never has on this device and was sent within `seenWindow`.
+    public func cardAppeared(id: EventID, root: EffectModule.Root, sent: Date?) {
+        guard !Self.playedSet.contains(id.rawValue), let sent, now().timeIntervalSince(sent) < Self.seenWindow else { return }
+        autoplay(PlayingEffect(id: id, root: root))
+    }
+
+    /// The reader tapped an effect's card: it plays again (not while it is already playing or waiting).
+    public func replay(id: EventID, root: EffectModule.Root) {
+        let again = PlayingEffect(id: id, root: root)
         guard playing != again, !queue.contains(again) else { return }
         enqueue(again)
     }
@@ -70,8 +91,24 @@ public final class TimelineInteractiveModel {
         playing = queue.isEmpty ? nil : queue.removeFirst()
     }
 
-    private func enqueue(_ effect: PlayingEffect) {
-        if playing == nil { playing = effect } else if queue.count < Self.queueLimit { queue.append(effect) }
+    @discardableResult
+    private func enqueue(_ effect: PlayingEffect) -> Bool {
+        guard playing != effect, !queue.contains(effect) else { return false }
+        if playing == nil { playing = effect } else if queue.count < Self.queueLimit { queue.append(effect) } else { return false }
+        return true
+    }
+
+    /// Plays `effect` by itself and remembers it, unless the queue is full (it may play when its card is seen again).
+    private func autoplay(_ effect: PlayingEffect) {
+        guard enqueue(effect) else { return }
+        Self.played.append(effect.id.rawValue)
+        Self.playedSet.insert(effect.id.rawValue)
+        if Self.played.count > Self.playedLimit {
+            let dropped = Self.played.prefix(Self.played.count - Self.playedLimit)
+            Self.played.removeFirst(dropped.count)
+            Self.playedSet.subtract(dropped)
+        }
+        UserDefaults.standard.set(Self.played, forKey: Self.playedKey)
     }
 
     // MARK: Sending
@@ -203,6 +240,10 @@ public final class TimelineInteractiveModel {
         if operations.isEmpty { pending.removeValue(forKey: root) } else if pending[root] != operations { pending[root] = operations }
     }
 
-    /// Forgets which effects were handled (tests only: the set lives for the process).
-    static func resetHandledForTesting() { handled.removeAll() }
+    /// Forgets which effects played (tests only).
+    static func resetHandledForTesting() {
+        played.removeAll()
+        playedSet.removeAll()
+        UserDefaults.standard.removeObject(forKey: playedKey)
+    }
 }

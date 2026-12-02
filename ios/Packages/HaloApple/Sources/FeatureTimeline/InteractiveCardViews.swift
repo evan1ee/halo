@@ -17,9 +17,12 @@ struct InteractiveCardView: View {
                 .opacity(row.status == nil ? 1 : 0.6)
         case .effect(let root):
             EffectCardView(root: root) {
-                if let id = row.eventID { model.interactive.replay(id: id, effect: root.effect) }
+                if let id = row.eventID { model.interactive.replay(id: id, root: root) }
             }
             .opacity(row.status == nil ? 1 : 0.6)
+            .onAppear {
+                if let id = row.eventID { model.interactive.cardAppeared(id: id, root: root, sent: row.timestamp) }
+            }
         case .list(let state):
             if let id = row.eventID { ListCardView(root: id, state: state, model: model).opacity(row.status == nil ? 1 : 0.6) }
         case .ledger(let state):
@@ -169,18 +172,13 @@ struct EffectsOverlay: View {
             if reduceMotion {
                 Color.clear.allowsHitTesting(false).task { model.finished(playing) }
             } else {
-                EffectPlayer(style: Self.style(playing.effect), seed: Self.seed(playing.id)) {
+                EffectPlayer(style: Self.style(playing.effect), seed: playing.seed) {
                     model.finished(playing)
                 }
                 .id(playing.id)
                 .ignoresSafeArea()
             }
         }
-    }
-
-    /// FNV-1a of the event ID: the same event draws the same pattern on every launch and device.
-    static func seed(_ id: EventID) -> UInt64 {
-        id.rawValue.utf8.reduce(0xcbf2_9ce4_8422_2325) { ($0 ^ UInt64($1)) &* 0x0000_0100_0000_01B3 }
     }
 
     static func style(_ effect: EffectModule.Effect) -> EffectPlayer.Style {
