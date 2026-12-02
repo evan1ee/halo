@@ -108,6 +108,24 @@ struct ChatsRouterTests {
         #expect(store.recentEmoji.first == "e19")
         #expect(fake.load().recentEmoji == store.recentEmoji)
     }
+
+    @Test("Effect favourites and recents (D158): stars toggle, recents newest first and capped, sound and haptics on by default")
+    @MainActor
+    func effectPreferences() {
+        let fake = FakePreferencesPort(initial: PreferencesSnapshot())
+        let store = PreferencesStore(port: fake)
+        #expect(store.effectSound && store.effectHaptics)
+        store.setFavoriteEffect("snow", true)
+        store.setFavoriteEffect("hug", true)
+        store.setFavoriteEffect("snow", false)
+        #expect(store.favoriteEffects == ["hug"])
+        for index in 0..<10 { store.recordRecentEffect("e\(index)") }
+        store.recordRecentEffect("e5")
+        #expect(store.recentEffects.first == "e5" && store.recentEffects.count == PreferencesSnapshot.recentEffectLimit)
+        #expect(Set(store.recentEffects).count == store.recentEffects.count)
+        store.effectHaptics = false
+        #expect(fake.load().effectHaptics == false && fake.load().favoriteEffects == ["hug"])
+    }
 }
 
 @Suite("ChatsRouter on iPad (M16, D91)")

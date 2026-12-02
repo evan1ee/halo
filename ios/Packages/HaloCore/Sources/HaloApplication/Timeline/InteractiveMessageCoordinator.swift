@@ -45,9 +45,10 @@ public actor InteractiveMessageCoordinator {
         return roll
     }
 
-    public func sendEffect(_ effect: EffectModule.Effect, text: String?) async throws(HaloError) {
+    /// Sends `effect` with a fresh seed, so every client plays the same show (D157); `intensity` travels with it (D158).
+    public func sendEffect(_ effect: EffectID, text: String?, intensity: EffectIntensity = .normal) async throws(HaloError) {
         let seed = UInt32.random(in: .min ... .max, using: &random)
-        try await session().sendInteractive(try EffectModule.outgoing(effect, text: text, seed: seed))
+        try await session().sendInteractive(try EffectModule.outgoing(effect, text: text, intensity: intensity, seed: seed))
     }
 
     public func createList(title: String, mode: ListModule.Mode, items: [String]) async throws(HaloError) {

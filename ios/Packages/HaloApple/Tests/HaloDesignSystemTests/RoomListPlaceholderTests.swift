@@ -33,19 +33,34 @@ struct RoomListPlaceholderTests {
 
     @Test("a launch whose chats arrive quickly never blinks the placeholder; a slow one shows it (founder report on iPhone)")
     func appearsOnlyWhenLoadingTakesAWhile() async throws {
+        // Wall-clock based: other suites share the main actor, so a sleep can overrun. The early sample only counts when it was
+        // really taken well before `roomListDelay`; the late one waits (up to 3 s) for the first draw instead of sampling once.
         let size = CGSize(width: 390, height: 600)
-        let host = UIHostingController(rootView: LoadingState(.roomList()))
-        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
-        window.overrideUserInterfaceStyle = .light
-        window.rootViewController = host
-        window.isHidden = false
-        defer { window.isHidden = true }
-        try await Task.sleep(for: .milliseconds(150))
-        let early = try drawnPixels(render(host.view, size: size))
-        try await Task.sleep(for: .milliseconds(900))
-        let late = try drawnPixels(render(host.view, size: size))
-        #expect(late > 1_000, "Never shown: \(late) pixels")
-        #expect(early == 0, "Shown too early: \(early) pixels")
+        let clock = ContinuousClock()
+        var judgedEarly = false
+        for _ in 0..<5 where !judgedEarly {
+            let host = UIHostingController(rootView: LoadingState(.roomList()))
+            let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+            window.overrideUserInterfaceStyle = .light
+            window.rootViewController = host
+            let start = clock.now
+            window.isHidden = false
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .milliseconds(150))
+            let early = try drawnPixels(render(host.view, size: size))
+            if clock.now - start < LoadingState.roomListDelay * 0.8 {
+                judgedEarly = true
+                #expect(early == 0, "Shown too early: \(early) pixels")
+            }
+            try await Task.sleep(for: .milliseconds(600))
+            var late = try drawnPixels(render(host.view, size: size))
+            for _ in 0..<24 where late <= 1_000 {
+                try await Task.sleep(for: .milliseconds(100))
+                late = try drawnPixels(render(host.view, size: size))
+            }
+            #expect(late > 1_000, "Never shown: \(late) pixels")
+        }
+        #expect(judgedEarly, "The main actor was never free soon enough to check the first 150 ms")
     }
 
     private func render(_ view: UIView, size: CGSize) -> UIImage {

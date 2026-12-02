@@ -76,7 +76,7 @@ Interactive Messages (contract tests against `infra/dev` unless noted):
 | R11 | Malicious or buggy ops | M / L | Validation in the reducer; authority from `sender`; fuzz tests |
 | R12 | Large lists/ledgers | L / M | Limits (PROTOCOL §7) |
 | R13 | Bot-card replacement conflicts with accepted decisions and AGENTS §17 | certain / M | Superseding ADR before IM-7 (IMQ-3) |
-| R14 | Effects harm accessibility or battery | L / M | Reduce Motion, once per device and only within 24 h, ≤ 5 s, one at a time; Low Power Mode thins particles; sound follows the Ring/Silent switch; 0 hitches per show on the iPhone 16 |
+| R14 | Effects harm accessibility or battery | L / M | Reduce Motion, once per device and only within 24 h, ≤ 5 s, one at a time; Low Power Mode thins particles; sound follows the Ring/Silent switch and can be turned off, as can haptics (D158); every show cancelled when the app leaves the foreground; 0 hitches per show on the iPhone 16 |
 | R15 | Financial data in unencrypted rooms | M / M | Warning (IMQ-6); no payment data in the protocol |
 | R16 | Scope creep into a mini-app platform | M / H | Closed set of kinds; no third-party kinds; no WebViews |
 

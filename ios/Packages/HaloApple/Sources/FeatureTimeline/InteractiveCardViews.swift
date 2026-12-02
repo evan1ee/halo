@@ -16,7 +16,8 @@ struct InteractiveCardView: View {
             DiceCardView(roll: roll, isFresh: isFresh, isOwn: row.isOwn)
                 .opacity(row.status == nil ? 1 : 0.6)
         case .effect(let root):
-            EffectCardView(root: root) {
+            EffectCardView(root: root, request: row.eventID.flatMap { EffectResolver.resolve(root, eventID: $0) }, model: model.interactive,
+                           preferences: model.preferences) {
                 if let id = row.eventID { model.interactive.replay(id: id, root: root) }
             }
             .opacity(row.status == nil ? 1 : 0.6)
@@ -134,99 +135,4 @@ private struct DieFace: View {
     }
 }
 
-/// An effect's emoji and sentence; a tap plays it again for the reader (M23-4).
-struct EffectCardView: View {
-    let root: EffectModule.Root
-    let replay: () -> Void
-    @State private var replayTapCount = 0
-    @ScaledMetric(relativeTo: .title2) private var badgeSize: CGFloat = 48
-
-    var body: some View {
-        Button {
-            replayTapCount += 1
-            replay()
-        } label: {
-            HStack(spacing: HaloSpacing.m) {
-                Text(Self.emoji(root.effect))
-                    .font(.title)
-                    .frame(width: badgeSize, height: badgeSize)
-                    .background(HaloColor.bgPrimary.opacity(0.65), in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
-                VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
-                    Text(Self.name(root.effect))
-                        .font(HaloTypography.headline)
-                        .foregroundStyle(HaloColor.textPrimary)
-                    if let text = root.text {
-                        Text(text)
-                            .font(HaloTypography.body)
-                            .foregroundStyle(HaloColor.textPrimary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    HStack(spacing: HaloSpacing.xs) {
-                        Image(systemName: "play.fill")
-                            .font(.caption2)
-                            .foregroundStyle(HaloColor.accent)
-                            .accessibilityHidden(true)
-                        Text("Tap to play again", bundle: .module)
-                            .font(HaloTypography.meta)
-                            .foregroundStyle(HaloColor.textSecondary)
-                    }
-                    .padding(.top, HaloSpacing.xxs)
-                }
-            }
-            .contentShape(.rect)
-        }
-        .buttonStyle(ScrollFriendlyTapButtonStyle())
-        .sensoryFeedback(.impact(weight: .light), trigger: replayTapCount)
-        .accessibilityLabel([Self.name(root.effect), root.text].compactMap(\.self).joined(separator: ", "))
-        .accessibilityHint(String(localized: "Plays the effect again", bundle: .module))
-        .accessibilityIdentifier("effect-card")
-    }
-
-    static func emoji(_ effect: EffectModule.Effect) -> String {
-        switch effect {
-        case .heart: "❤️"  // l10n:exempt: emoji
-        case .celebration: "🎉"  // l10n:exempt: emoji
-        case .fireworks: "🎆"  // l10n:exempt: emoji
-        case .firecrackers: "🧨"  // l10n:exempt: emoji
-        }
-    }
-
-    static func name(_ effect: EffectModule.Effect) -> String {
-        switch effect {
-        case .heart: String(localized: "Love", bundle: .module)
-        case .celebration: String(localized: "Celebration", bundle: .module)
-        case .fireworks: String(localized: "Fireworks", bundle: .module)
-        case .firecrackers: String(localized: "Firecrackers", bundle: .module)
-        }
-    }
-}
-
-/// Plays the room's current effect over the timeline; nothing with Reduce Motion (IMQ-7).
-struct EffectsOverlay: View {
-    let model: TimelineInteractiveModel
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        if let playing = model.playing {
-            if reduceMotion {
-                Color.clear.allowsHitTesting(false).task { model.finished(playing) }
-            } else {
-                EffectPlayer(style: Self.style(playing.effect), seed: playing.seed) {
-                    model.finished(playing)
-                }
-                .id(playing.id)
-                .ignoresSafeArea()
-            }
-        }
-    }
-
-    static func style(_ effect: EffectModule.Effect) -> EffectPlayer.Style {
-        switch effect {
-        case .heart: .heart
-        case .celebration: .celebration
-        case .fireworks: .fireworks
-        case .firecrackers: .firecrackers
-        }
-    }
-}
 #endif

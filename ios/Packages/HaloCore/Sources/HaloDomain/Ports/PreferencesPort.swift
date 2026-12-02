@@ -52,7 +52,17 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
     /// How long Halo may stay in the background before App Lock asks again. Default one minute.
     public var appLockDelay: AppLockDelay
 
+    /// `true` (default): celebration effects play their sound (still following the Ring/Silent switch, D157, D158).
+    public var effectSound: Bool
+    /// `true` (default): celebration effects play their haptics.
+    public var effectHaptics: Bool
+    /// Effects the person starred in the effect picker (`EffectID` raw values), in the order they were starred.
+    public var favoriteEffects: [String]
+    /// Effects sent most recently, newest first, at most `recentEffectLimit`.
+    public var recentEffects: [String]
+
     public static let recentEmojiLimit = 16
+    public static let recentEffectLimit = 8
 
     /// The two link-preview switches as one value (D148).
     public var linkPreviewSettings: LinkPreviewSettings { LinkPreviewSettings(enabled: linkPreviews, inEncryptedChats: linkPreviewsInEncryptedChats) }
@@ -73,8 +83,16 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
         linkPreviews: Bool = false,
         linkPreviewsInEncryptedChats: Bool = false,
         appLockEnabled: Bool = false,
-        appLockDelay: AppLockDelay = .default
+        appLockDelay: AppLockDelay = .default,
+        effectSound: Bool = true,
+        effectHaptics: Bool = true,
+        favoriteEffects: [String] = [],
+        recentEffects: [String] = []
     ) {
+        self.effectSound = effectSound
+        self.effectHaptics = effectHaptics
+        self.favoriteEffects = favoriteEffects
+        self.recentEffects = recentEffects
         self.linkPreviews = linkPreviews
         self.linkPreviewsInEncryptedChats = linkPreviewsInEncryptedChats
         self.appLockEnabled = appLockEnabled

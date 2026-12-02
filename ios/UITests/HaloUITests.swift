@@ -1974,7 +1974,7 @@ final class HaloUITests: XCTestCase {
     }
 
     /// M23-4 (D154): the attachment panel's More tab rolls dice and sends an effect; both show as cards, not text, and the effect
-    /// card replays on a tap.
+    /// card replays on a tap. D158: the effect picker sends a chosen effect at a chosen intensity with a message.
     @MainActor
     func testMoreTabRollsDiceAndSendsAnEffect() async throws {
         let name = "Interactive fixture chat"
@@ -2027,19 +2027,27 @@ final class HaloUITests: XCTestCase {
         let card = app.buttons.matching(identifier: "effect-card").allElementsBoundByIndex.max { $0.frame.maxY < $1.frame.maxY } ?? app.buttons["effect-card"]
         XCTAssertFalse(app.staticTexts["🎆 sent fireworks"].exists, "the card replaces the fallback text")
         shot("effect-card")
-        card.tap()  // plays again; nothing to assert beyond not crashing (the overlay isn't in the accessibility tree)
+        card.tap()  // stops it while it plays, else plays again (D158); the overlay isn't in the accessibility tree
 
         // M23-5: an effect with a message, typed in a sheet; the card shows the message.
         let message = "Well done \(Int.random(in: 1000...9999))"
         openMore()
+        // D158: "All effects" opens the picker: choose an effect and an intensity, add a message, send.
         app.buttons["effect-with-message"].tap()
         let field = app.descendants(matching: .any).matching(identifier: "effect-text").firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "The message sheet opens")
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "The effect picker opens")
+        XCTAssertTrue(app.descendants(matching: .any)["effect-preview"].exists, "The picker previews the chosen effect")
+        shot("effect-picker")
+        let balloons = app.buttons["effect-choice-balloons"].firstMatch
+        for _ in 0..<4 where !balloons.isHittable { app.descendants(matching: .any)["effect-picker"].firstMatch.swipeUp() }
+        balloons.tap()
+        app.segmentedControls["effect-intensity"].buttons.element(boundBy: 2).tap()
+        for _ in 0..<4 where !field.isHittable { app.descendants(matching: .any)["effect-picker"].firstMatch.swipeDown() }
         field.tap()
         field.typeText(message)
         app.buttons["effect-send"].tap()
-        let withMessage = app.buttons.matching(NSPredicate(format: "identifier == 'effect-card' AND label CONTAINS %@", message)).firstMatch
-        XCTAssertTrue(withMessage.waitForExistence(timeout: 20), "The effect's card shows its message")
+        let withMessage = app.buttons.matching(NSPredicate(format: "identifier == 'effect-card' AND label CONTAINS %@ AND label CONTAINS 'Balloons'", message)).firstMatch
+        XCTAssertTrue(withMessage.waitForExistence(timeout: 20), "The chosen effect's card shows its message")
         shot("effect-with-message")
 
         // M23-6: Decide opens the same poll form as the Poll tab, and the poll it sends shows in the room.

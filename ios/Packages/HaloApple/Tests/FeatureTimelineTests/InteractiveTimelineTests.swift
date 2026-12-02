@@ -1,5 +1,6 @@
 import Foundation
 import HaloApplication
+import HaloDesignSystem
 import HaloDomain
 import HaloFoundation
 import HaloTestSupport
@@ -16,7 +17,7 @@ struct InteractiveTimelineTests {
 
     init() { TimelineInteractiveModel.resetHandledForTesting() }
 
-    func effect(_ id: String, _ effect: EffectModule.Effect = .fireworks, secondsAgo: TimeInterval = 5) throws -> TimelineItem {
+    func effect(_ id: String, _ effect: EffectID = .fireworks, secondsAgo: TimeInterval = 5) throws -> TimelineItem {
         let data = try JSONEncoder().encode(EffectModule.Root(effect: effect))
         return TimelineItem(id: TimelineItemID(id), content: .event(TimelineEvent(
             eventID: try EventID("$" + id), sender: ann, senderName: "Ann", timestamp: Self.now.addingTimeInterval(-secondsAgo), isOwn: false,
@@ -75,6 +76,73 @@ struct InteractiveTimelineTests {
         again.interactive.cardAppeared(id: try EventID("$live"), root: .init(effect: .celebration), sent: Self.now)
         #expect(again.interactive.playing == nil, "reopening the room doesn't replay")
         await again.stop()
+    }
+
+    func request(_ id: String, _ effect: EffectID = .fireworks, seed: UInt32 = 1) throws -> EffectRequest {
+        try #require(EffectResolver.resolve(.init(effect: effect, seed: seed), eventID: try EventID("$" + id)))
+    }
+
+    @Test("effects engine: every catalog effect has a choreography in the engine, and nothing else does (D158)")
+    func catalogMatchesRegistry() {
+        #expect(Set(EffectCatalog.all.map(\.id.rawValue)) == Set(EffectRegistry.ids))
+        for descriptor in EffectCatalog.all { #expect(EffectText.name(descriptor.id) != EffectText.name(EffectID("unknown")), "\(descriptor.id) has a name") }
+    }
+
+    @Test("playback: full-screen effects queue one at a time (at most three waiting); a tap stops a playing one (D158)")
+    func playbackQueue() throws {
+        let effects = EffectPlaybackCoordinator(log: PlayedEffectsLog(defaults: try #require(UserDefaults(suiteName: "effects.\(UUID())"))),
+                                                now: { Self.now })
+        let shows = try (0..<5).map { try request("q\($0)") }
+        for show in shows { effects.toggle(show) }
+        #expect(effects.playing == shows[0])
+        effects.toggle(shows[0])
+        #expect(effects.playing == shows[1], "a tap on the playing effect's card stops it; the next starts")
+        effects.finished(shows[1])
+        #expect(effects.playing == shows[2])
+        effects.finished(shows[2])
+        #expect(effects.playing == shows[3])
+        effects.finished(shows[3])
+        #expect(effects.playing == nil, "the fifth didn't fit in the queue")
+        effects.finished(shows[3])
+        #expect(effects.playing == nil, "finishing twice is harmless")
+    }
+
+    @Test("playback: inline effects play in their card, several at once, only once seen; cancelAll ends everything (D158)")
+    func playbackInline() throws {
+        let log = PlayedEffectsLog(defaults: try #require(UserDefaults(suiteName: "effects.\(UUID())")))
+        let effects = EffectPlaybackCoordinator(log: log, now: { Self.now })
+        let sparkle = try request("s1", .sparkles), other = try request("s2", .sparkles), full = try request("f1", .snow)
+        #expect(sparkle.presentation == .inline && full.presentation == .fullScreen)
+        effects.arrived(sparkle, sent: Self.now)
+        #expect(effects.playingInline.isEmpty, "an inline effect waits for its card")
+        effects.cardAppeared(sparkle, sent: Self.now)
+        effects.cardAppeared(other, sent: Self.now)
+        effects.arrived(full, sent: Self.now)
+        #expect(effects.playingInline.count == 2 && effects.playing == full, "inline ones don't wait for the full-screen one")
+        #expect(effects.isPlaying(sparkle.id) && log.contains(sparkle.id))
+        effects.finished(sparkle)
+        #expect(!effects.isPlaying(sparkle.id) && effects.isPlaying(other.id))
+        effects.toggle(full)
+        effects.toggle(try request("f2"))
+        effects.cancelAll()
+        #expect(effects.playing == nil && effects.playingInline.isEmpty)
+        effects.cardAppeared(sparkle, sent: Self.now)
+        #expect(effects.playingInline.isEmpty, "a show that played (or was cancelled) never plays by itself again")
+    }
+
+    @Test("sending an effect with an intensity: it travels in the root and becomes the most recent (D158)")
+    func sendingIntensity() async throws {
+        let port = FakeTimelinePort()
+        port.addRoom(room, items: [try text("t1")])
+        let model = await open(port, until: "t1")
+        let preferences = PreferencesStore(port: FakePreferencesPort(initial: PreferencesSnapshot()))
+        model.preferences = preferences
+        #expect(await model.interactive.sendEffect(.hug, text: nil, intensity: .epic))
+        let sent = try #require(port.sentInteractive(in: room).last)
+        #expect(sent.body == "🤗 sent a hug")
+        #expect(String(data: sent.payload, encoding: .utf8)?.contains("\"intensity\":3") == true)
+        #expect(preferences.recentEffects == ["hug"])
+        await model.stop()
     }
 
     @Test("dice and effect roots draw a card instead of their text")
