@@ -56,14 +56,19 @@ public struct TimelineEvent: Sendable, Equatable {
     public let sendFailure: SendFailure?
     /// The Halo interactive object of a remote root, update or notify-update (ADR-0028); `nil` for everything else.
     public let interactive: InteractiveEnvelope?
+    /// The LifeShare snapshot of a `one.mbm.halo.life.*` message (ADR-0029); `nil` for everything else, and for a malformed one,
+    /// which shows its body.
+    public let life: LifeTimelineContent?
 
     public init(
         eventID: EventID?, sender: UserID?, senderName: String?, timestamp: Date, isOwn: Bool, kind: TimelineEventKind,
         sendState: SendState = .sent, reactions: [ReactionSummary] = [], replyTo: ReplyPreview? = nil, formattedBody: String? = nil,
         localID: String? = nil, senderAvatar: MediaRef? = nil, readBy: [UserID] = [], readReceipts: [ReadReceiptEntry] = [],
-        eventType: String? = nil, sendFailure: SendFailure? = nil, interactive: InteractiveEnvelope? = nil
+        eventType: String? = nil, sendFailure: SendFailure? = nil, interactive: InteractiveEnvelope? = nil,
+        life: LifeTimelineContent? = nil
     ) {
         self.interactive = interactive
+        self.life = life
         self.sendFailure = sendFailure
         if !readReceipts.isEmpty {
             self.readReceipts = readReceipts
