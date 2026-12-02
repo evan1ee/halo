@@ -88,6 +88,17 @@ struct InteractiveTimelineTests {
         for descriptor in EffectCatalog.all { #expect(EffectText.name(descriptor.id) != EffectText.name(EffectID("unknown")), "\(descriptor.id) has a name") }
     }
 
+    @Test("Express search finds effects by name, description, category and wire name, ignoring case; every effect is described (D159)")
+    func expressSearch() {
+        for descriptor in EffectCatalog.all { #expect(!EffectText.summary(descriptor.id).isEmpty, "\(descriptor.id) has a summary") }
+        #expect(EffectText.search("champ") == [.champagne])
+        #expect(EffectText.search("THUNDER").contains(.lightning), "by description")
+        #expect(EffectText.search("good night").contains(.goodNight), "by name and by wire name")
+        #expect(Set(EffectText.search("magic")).isSuperset(of: [.lightning, .aurora, .starShower]), "by category")
+        #expect(EffectText.search("  ").isEmpty && EffectText.search("zzqx").isEmpty)
+        for collection in EffectCatalog.collections { #expect(EffectText.collection(collection) != collection.id, "\(collection.id) has a name") }
+    }
+
     @Test("playback: full-screen effects queue one at a time (at most three waiting); a tap stops a playing one (D158)")
     func playbackQueue() throws {
         let effects = EffectPlaybackCoordinator(log: PlayedEffectsLog(defaults: try #require(UserDefaults(suiteName: "effects.\(UUID())"))),

@@ -17,7 +17,8 @@ struct InteractiveCardView: View {
                 .opacity(row.status == nil ? 1 : 0.6)
         case .effect(let root):
             EffectCardView(root: root, request: row.eventID.flatMap { EffectResolver.resolve(root, eventID: $0) }, model: model.interactive,
-                           preferences: model.preferences) {
+                           preferences: model.preferences,
+                           sendBack: row.isOwn || row.status != nil ? nil : { Task { await model.interactive.sendEffect(root.effect) } }) {
                 if let id = row.eventID { model.interactive.replay(id: id, root: root) }
             }
             .opacity(row.status == nil ? 1 : 0.6)
