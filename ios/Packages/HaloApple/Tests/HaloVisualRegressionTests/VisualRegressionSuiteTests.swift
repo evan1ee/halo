@@ -185,6 +185,28 @@ struct VisualRegressionSuiteTests {
             .background(HaloColor.bgPrimary)
         })
 
+        // 7d. Component: a to-do list card: one item done, one assigned to the reader (highlighted, IMV-7), one to someone else (M23-7)
+        let me = try UserID("@me:example.org"), ann = try UserID("@ann:example.org")
+        let listRoot = ListModule.Root(title: "Weekend trip", mode: .todo, items: [
+            .init(id: "a1", text: "Book the train"), .init(id: "b2", text: "Pack the tent", assignee: me.rawValue),
+            .init(id: "c3", text: "Buy snacks", assignee: ann.rawValue)])
+        let tick = InteractiveEvent(eventID: try EventID("$tick"), sender: ann, timestamp: 2, envelope: InteractiveEnvelope(
+            role: .update, kind: .list, version: 1, op: "item.check", opID: "op1",
+            data: try JSONSerialization.data(withJSONObject: ["item": "a1", "checked": true]), relatesTo: try EventID("$list")))
+        let listState = ListModule.reduce(listRoot, creator: ann, operations: [tick])
+        timeline.interactive.ownUserID = me
+        recorded.scenarios["component-list-card"] = encode(try VisualRegressionHarness.verifyAllModes(
+            scenario: "component-list-card"
+        ) {
+            ListCardView(root: try! EventID("$list"), state: listState, model: timeline)  // swiftlint:disable:this force_try
+                .padding(HaloSpacing.s)
+                .background(HaloColor.bubbleOther, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+                .haloContrastBorder(cornerRadius: HaloRadius.bubble)
+                .padding(HaloSpacing.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(HaloColor.bgPrimary)
+        })
+
         // 8. Key Screen: RoomPreviewCardContent (FeatureRoomDetails lifecycle preview)
         let designRoomID = try RoomID("!design:example.org")
         recorded.scenarios["screen-room-preview"] = encode(try VisualRegressionHarness.verifyAllModes(
