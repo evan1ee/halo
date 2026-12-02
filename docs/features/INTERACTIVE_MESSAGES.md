@@ -43,8 +43,10 @@ See [PRODUCT_OVERVIEW](../interactive-message/PRODUCT_OVERVIEW.md) §5.
   total for more than one die); a roll that just arrived tumbles once (not with Reduce Motion). VoiceOver: "Rolled 3 and 5, total 8,
   with 6-sided dice".
 - **Effects (M23-4):** More → Express → Love, Celebration, Fireworks or Firecrackers. The card shows the effect's name (and text, M23-5);
-  everyone in the open room sees it play once over the timeline when it arrives live and is under two minutes old (not from the first
-  load or older pages, never twice per process, nothing with Reduce Motion: IMQ-7). A tap on the card plays it again.
+  it plays by itself, once per device, when it arrives live (under two minutes old) or the first time its card comes on screen within
+  24 hours, so a celebration sent while the reader was away plays when they open the chat (D157; nothing with Reduce Motion). A tap on
+  the card plays it again. Every device plays the same show: the sender's `seed` in the root drives the particles, the synthesised
+  sound (follows the Ring/Silent switch, never interrupts other audio) and sparse haptics, which all start together.
 - **Effect with a message (M23-5):** More → Express → "With a message…" opens a sheet (text, at most 200 characters, and the
   effect; Send). Text is typed in sheets, never in the panel, which sits where the keyboard goes. The message replaces the default
   sentence in the fallback ("🎉 Well done") and shows on the card.

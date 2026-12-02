@@ -36,7 +36,7 @@
 | IMQ-4 | Composer entry point | 5th attachment tab (changes D100) · a "+" sheet · long-press on send | a 5th tab "More" opening the category sheet; Poll stays where it is — **Answered 2026-12-02 (D154):** a 5th attachment tab "More" |
 | IMQ-5 | Roadmap slot | before 1.0 · after the M22 launch (D122 "smaller 1.0") | IM-0/IM-0b now (they also close GA-31); IM-1+ per founder; the patched SDK must pass V-SDKPATCH-3 before any release ships it — **Answered 2026-12-02 (D155):** M23-4 onwards before 1.0 |
 | IMQ-6 | Spend in unencrypted rooms | allow with warning · block | allow with a one-time warning — **Answered 2026-12-02 (D156):** warn once per chat |
-| IMQ-7 | Effects | live arrivals only, Reduce Motion respected · also trigger on emoji-only messages | live arrivals only |
+| IMQ-7 | Effects | live arrivals only, Reduce Motion respected · also trigger on emoji-only messages | live arrivals only — **Amended 2026-12-02 (D157):** also the first time the card is seen within 24 h (once per device), with sound and haptics from a sender-chosen seed |
 | IMQ-8 | Offer the patch upstream | yes (extend #7512 to event types; new PR for queued raw send) · no | yes: every upstream merge removes part of the carry |
 | IMQ-9 | Dice trust model | sender's client rolls · commit–reveal | sender rolls; no fairness claim |
 | ~~Q-SDK-HOST~~ | ~~Where the patched XCFramework is hosted~~ | — | **Decided (founder, 2026-12-01):** private copy of `matrix-rust-components-swift` ([OPEN_QUESTIONS](../OPEN_QUESTIONS.md)) |
@@ -76,7 +76,7 @@ Interactive Messages (contract tests against `infra/dev` unless noted):
 | R11 | Malicious or buggy ops | M / L | Validation in the reducer; authority from `sender`; fuzz tests |
 | R12 | Large lists/ledgers | L / M | Limits (PROTOCOL §7) |
 | R13 | Bot-card replacement conflicts with accepted decisions and AGENTS §17 | certain / M | Superseding ADR before IM-7 (IMQ-3) |
-| R14 | Effects harm accessibility or battery | L / M | Reduce Motion, live-only, ≤ 3 s, one at a time |
+| R14 | Effects harm accessibility or battery | L / M | Reduce Motion, once per device and only within 24 h, ≤ 5 s, one at a time; Low Power Mode thins particles; sound follows the Ring/Silent switch; 0 hitches per show on the iPhone 16 |
 | R15 | Financial data in unencrypted rooms | M / M | Warning (IMQ-6); no payment data in the protocol |
 | R16 | Scope creep into a mini-app platform | M / H | Closed set of kinds; no third-party kinds; no WebViews |
 

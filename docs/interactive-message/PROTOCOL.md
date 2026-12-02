@@ -80,7 +80,7 @@ something is the event's `sender`, never a user ID inside `data`; an object's id
   "msgtype": "m.text",
   "body": "🎆 Happy new year!",
   "m.mentions": {},
-  "one.mbm.halo.interactive": { "kind": "express.effect", "v": 1, "data": { "effect": "fireworks", "text": "Happy new year!" } }
+  "one.mbm.halo.interactive": { "kind": "express.effect", "v": 1, "data": { "effect": "fireworks", "text": "Happy new year!", "seed": 2840173942 } }
 }
 ```
 
@@ -168,7 +168,7 @@ near-simultaneous ops; every client still reaches the same result.
 | Kind | Root `data` | Ops (`op` → `data`) | Who may |
 |---|---|---|---|
 | `play.dice` | `sides` (4–100), `values` [Int] (1–5 dice) | — (immutable) | — |
-| `express.effect` | `effect` ∈ {`heart`, `celebration`, `fireworks`, `firecrackers`}, optional `text` (≤ 200) | — | — |
+| `express.effect` | `effect` ∈ {`heart`, `celebration`, `fireworks`, `firecrackers`}, optional `text` (≤ 200), optional `seed` (uint32, chosen by the sender; absent → derived from the event ID, D157) | — | — |
 | `organize.list` | `title` (≤ 200), `mode` ∈ {`checklist`, `todo`}, `items` [{`id`, `text`, `assignee`?, `due`? (`YYYY-MM-DD`)}] ≤ 100 | `item.add` {item}, `item.check` {item, checked}, `item.edit` {item, text}, `item.remove` {item}, `item.assign` {item, assignee or null} (notify-update when assigning someone else), `item.due` {item, due or null}, `list.close` {}, `list.reopen` {} | add/check: any member · edit/remove: the item's creator or the list's creator · assign: the list's creator, or anyone assigning themselves · close/reopen: the list's creator |
 | `manage.ledger` | `title`, `currency` (ISO 4217) | `expense.add` {expense}, `expense.void` {expense}, `settle.add` {settlement: {id, from, to, amount_minor}}, `settle.void` {settlement} | add: any member · void: whoever added it, or the ledger's creator · settle: `from` or `to` |
 
