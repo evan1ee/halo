@@ -27,6 +27,8 @@
 	<string>Halo uses the camera only when you choose to take a photo or video to send in a chat.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Halo uses Face ID to unlock the app when App Lock is on.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Halo reads your sleep, activity and workouts so you can preview them and choose to share a summary in a chat. Nothing is shared without your choice.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Halo uses your location only when you choose to send it in a chat.</string>
 	<key>NSMicrophoneUsageDescription</key>

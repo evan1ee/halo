@@ -32,3 +32,4 @@ Format: [TEMPLATE.md](TEMPLATE.md). Numbering is sequential and never reused. An
 | [0026](0026-notification-keywords-over-push-rules.md) | Notification keywords over the push-rules API (direct HTTP, the SDK has no keyword calls) | Accepted |
 | [0027](0027-patched-sdk-ffi-build.md) | Build the SDK's FFI from source with a small Halo patch (custom timeline types, queued raw send) | Accepted (hosted in a private copy of `matrix-rust-components-swift`) |
 | [0028](0028-interactive-message-protocol.md) | Interactive Message Protocol (IMP v1): spec roots, custom-type updates with `m.reference`, pure reduction | Accepted (D153) |
+| [0029](0029-lifeshare.md) | LifeShare: its own system on custom `one.mbm.halo.life.*` msgtypes, HealthKit summaries, immutable snapshots | Accepted (D160) |

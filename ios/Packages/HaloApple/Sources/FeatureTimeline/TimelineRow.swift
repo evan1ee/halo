@@ -100,6 +100,13 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     /// messages. Set per snapshot, after the row cache, because it depends on other items. Until the cards ship (M23-4…)
     /// the view shows the fallback `text`.
     public var interactive: InteractiveTimelineState.Object?
+    /// The LifeShare snapshot of a `one.mbm.halo.life.*` message (ADR-0029); the view draws its card instead of `text`, which
+    /// stays the body other apps show (and the accessibility fallback). Independent of `interactive`.
+    public var life: LifeTimelineContent?
+    /// A snapshot draws its card instead of the text; a newer schema keeps the text and adds the "update Halo" hint.
+    public var showsLifeCard: Bool { if case .snapshot = life { true } else { false } }
+    /// A later revision of the same snapshot from the same sender is loaded: the card says "Updated" (PROTOCOL §6).
+    public var lifeSuperseded = false
     /// The sender's profile picture, for someone else's message; the view shows their initial until it loads.
     public var avatar: MediaRef?
     /// Someone else's message that follows their previous one closely: the view leaves out the name and picture (one group).
@@ -223,7 +230,7 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
 
     /// Whether the row shows its `text` in a bubble. A sticker never does, nor does a file tile, audio bubble, video poster, poll card or location card, and neither does an image whose
     /// body is just its file name ("photo.jpg", which clients put in `body` when there is no caption); a real caption is shown.
-    public var showsText: Bool { !isSticker && file == nil && audio == nil && video == nil && location == nil && poll == nil && !showsInteractiveCard && !(image != nil && Self.looksLikeFilename(text)) }
+    public var showsText: Bool { !isSticker && file == nil && audio == nil && video == nil && location == nil && poll == nil && !showsInteractiveCard && !showsLifeCard && !(image != nil && Self.looksLikeFilename(text)) }
 
     /// Dice, effects (M23-4), lists (M23-7) and ledgers (M23-8) draw a card instead of their fallback text; other kinds show the text.
     public var showsInteractiveCard: Bool {

@@ -165,6 +165,22 @@ until M23-4 ships.
 
 **Exit:** M23-3…M23-8 done; the patched build has passed V-SDKPATCH-3 on the release candidate's SDK pin; interop checklist (IMV-3) green.
 
+### M24 — LifeShare
+**Goal:** people share sleep, activity, workouts, a daily recap and their location as native cards, with per-signal and per-chat
+control (D160, [ADR-0029](adr/0029-lifeshare.md), [LIFESHARE](features/LIFESHARE.md), [PROTOCOL](lifeshare/PROTOCOL.md)). Independent of
+M23. One branch, `feat/lifeshare` (D75).
+
+| Task | Class · size | Done when |
+|---|---|---|
+| [x] **M24-1 Foundation** (*built 2026-12-03*): domain, protocol codec, policy, ledger, coordinator, store (`v10-life-share`), adapter send/read, `HaloLifeRendering`, timeline cards | R · L | `LifeShareTests`, `LifeShareCoordinatorTests`, `LifeShareStoreTests`, `LifeShareTimelineTests`; V-LIFE-1 |
+| [x] **M24-2 Sleep** (*built 2026-12-03*): HealthKit authorisation, sleep normalising, Sleep card, manual sharing | R · M | Tests above; V-LIFE-2 on a device 📱 |
+| [x] **M24-3 Activity and workouts** (*built 2026-12-03*): statistics, ring goals, workouts, cards, manual sharing | R · M | Tests above; V-LIFE-2 📱 |
+| [x] **M24-4 Location** (*built 2026-12-03*): the existing `m.location` sharing reused from LifeShare (founder: keep it) | R · S | `LifeShareViewModelTests.location` |
+| [x] **M24-5 Daily recap** (*built 2026-12-03*): aggregation, card, preview with optional place | R · S | `recap` tests |
+| [ ] **M24-6 Automation and polish** (*built 2026-12-03; open: device and founder checks*): opt-in automatic sharing on foreground and background refresh, dedupe, retry, accessibility | R · M · 📱👤 | AC-LIFE-4 by tests; V-LIFE-2/3 📱; Q-LIFE-PRIVACY, Q-LIFE-ELEMENTX 👤; HealthKit capability on the App ID 👤 |
+
+**Exit:** AC-LIFE-1…5 green; V-LIFE-1…3 recorded; founder answers Q-LIFE-PRIVACY before a TestFlight build with LifeShare.
+
 ### M22 — Beta, compliance and launch
 **Goal:** proven by people, accepted by Apple, launched calmly. **Depends on:** see §5 entry conditions.
 

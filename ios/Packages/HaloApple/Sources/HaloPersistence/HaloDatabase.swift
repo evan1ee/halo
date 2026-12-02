@@ -170,6 +170,24 @@ public struct HaloDatabase: Sendable {
                 )
                 """)
         }
+        migrator.registerMigration("v10-life-share") { db in
+            // LifeShare (ADR-0029): the person's sharing policy and the send ledger (intents, not Matrix state; AGENTS §4.1).
+            try db.execute(sql: """
+                CREATE TABLE life_share_policy (
+                  account TEXT NOT NULL PRIMARY KEY, policy_json TEXT NOT NULL, updated_at INTEGER NOT NULL
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE life_share_record (
+                  account TEXT NOT NULL, room_id TEXT NOT NULL, snapshot_id TEXT NOT NULL, revision INTEGER NOT NULL,
+                  fingerprint TEXT NOT NULL, sent_at INTEGER NOT NULL,
+                  origin TEXT NOT NULL CHECK (origin IN ('manual','automatic')),
+                  state TEXT NOT NULL CHECK (state IN ('reserved','queued')),
+                  PRIMARY KEY (account, room_id, snapshot_id, revision)
+                )
+                """)
+            try db.execute(sql: "CREATE INDEX life_share_record_sent ON life_share_record(account, sent_at)")
+        }
         return migrator
     }
 }

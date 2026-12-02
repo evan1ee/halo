@@ -71,7 +71,8 @@ enum TimelineMapper {
             readReceipts: normalizedReceipts,
             eventType: event.eventTypeRaw,
             sendFailure: failure(of: event, localID: localID, handles: handles),
-            interactive: InteractiveEventExtractor.envelope(of: event))
+            interactive: InteractiveEventExtractor.envelope(of: event),
+            life: LifeEventExtractor.content(of: event))
     }
 
     /// The HTML body of a text, notice or emote message, if the sender gave one in the standard format.

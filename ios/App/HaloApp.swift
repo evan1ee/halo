@@ -640,6 +640,7 @@ private struct RootView: View {
                 root.focus.chats = (try? await HaloFocusFilter.current)?.chats.domain  // best-effort: no Focus filter means all chats
                 await root.receipts.flush()
                 await root.renewForeground()
+                await root.runLifeShareAutomation()
             case .background:
                 BackgroundRefreshScheduler.schedule(log: root.log, interval: root.backgroundRefreshInterval)
                 let lease = BackgroundTaskLease(name: "halo.receipts.flush", onEnd: { HaloDatabase.suspendAll() })
@@ -713,6 +714,12 @@ private struct RootView: View {
                     Label("Left & Pending Rooms", systemImage: "tray")
                 }
                 .accessibilityIdentifier("more-inactive-rooms")
+                Button {
+                    router.push(.lifeShare)
+                } label: {
+                    Label("LifeShare", systemImage: "heart.text.square")
+                }
+                .accessibilityIdentifier("more-lifeshare")
                 if !root.preferences.botSenders.isEmpty {
                     Button {
                         router.push(.activity)
@@ -788,6 +795,8 @@ private struct RootView: View {
             GlobalMediaGalleryScreen(root: root) { room, event in
                 router.openRoom(room, focus: event)
             }
+        case .lifeShare:
+            LifeShareScreen(root: root)
         }
     }
 }

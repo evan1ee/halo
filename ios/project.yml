@@ -62,6 +62,10 @@ targets:
         product: FeatureSearch
       - package: HaloApple
         product: FeatureProfile
+      - package: HaloApple
+        product: FeatureLifeShare
+      - package: HaloApple
+        product: HaloLifeRendering
       - target: HaloNotificationService
         embed: true
       - target: HaloShareExtension

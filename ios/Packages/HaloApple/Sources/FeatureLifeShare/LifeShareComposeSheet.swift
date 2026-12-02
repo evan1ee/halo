@@ -1,0 +1,133 @@
+import HaloApplication
+import HaloDesignSystem
+import HaloDomain
+import HaloFoundation
+import HaloLifeRendering
+import MapKit
+import SwiftUI
+
+/// Preview before sending (FR-P3): the exact card the chat will get, what to leave out, the chat, and who can read it.
+struct LifeShareComposeSheet: View {
+    @Bindable var model: LifeShareViewModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var search = ""
+
+    var body: some View {
+        NavigationStack {
+            if let draft = model.draft {
+                Form {
+                    Section {
+                        preview(draft)
+                            .listRowInsets(EdgeInsets(top: HaloSpacing.m, leading: HaloSpacing.m, bottom: HaloSpacing.m, trailing: HaloSpacing.m))
+                    } header: {
+                        Text("What they'll see", bundle: .module)
+                    } footer: {
+                        Text("Chats show this as a card in Halo, and as one line of text in other Matrix apps.", bundle: .module)
+                    }
+                    if draft.offersStagesSwitch || draft.offersHeartRateSwitch {
+                        Section {
+                            if draft.offersStagesSwitch {
+                                Toggle(String(localized: "Include sleep stage timeline", bundle: .module), isOn: binding(\.includesStages))
+                            }
+                            if draft.offersHeartRateSwitch {
+                                Toggle(String(localized: "Include average heart rate", bundle: .module), isOn: binding(\.includesHeartRate))
+                            }
+                        }
+                    }
+                    Section {
+                        ForEach(filtered(model.eligibleRooms(for: draft))) { room in
+                            Button { model.draft?.room = room } label: { roomRow(room, selected: draft.room == room) }
+                                .accessibilityAddTraits(draft.room == room ? .isSelected : [])
+                                .accessibilityIdentifier("lifeshare-room-\(room.name)")
+                        }
+                        if model.eligibleRooms(for: draft).isEmpty {
+                            Text("No chat can receive this. Check LifeShare settings.", bundle: .module)
+                                .foregroundStyle(HaloColor.textSecondary)
+                        }
+                    } header: {
+                        Text("Share to", bundle: .module)
+                    } footer: {
+                        if let room = draft.room { privacyNote(room) }
+                    }
+                }
+                .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always),
+                            prompt: Text("Search chats", bundle: .module))
+                .navigationTitle(Text("Share", bundle: .module))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(String(localized: "Cancel", bundle: .module)) { model.draft = nil }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button {
+                            Task { await model.send() }
+                        } label: {
+                            if model.isSending { ProgressView() } else { Text("Send", bundle: .module).bold() }
+                        }
+                        .disabled(draft.room == nil || model.isSending)
+                        .accessibilityIdentifier("lifeshare-send")
+                    }
+                }
+                .interactiveDismissDisabled(model.isSending)
+            }
+        }
+        .presentationDetents([.large])
+    }
+
+    @ViewBuilder
+    private func preview(_ draft: LifeShareViewModel.Draft) -> some View {
+        switch draft.item {
+        case .snapshot:
+            if let snapshot = draft.preview { LifeCardView(content: .snapshot(snapshot), isOwn: true).frame(maxWidth: .infinity) }
+        case .location(let location):
+            let center = CLLocationCoordinate2D(latitude: location.latitude, longitude: location.longitude)
+            VStack(alignment: .leading, spacing: HaloSpacing.s) {
+                Map(initialPosition: .region(MKCoordinateRegion(center: center, latitudinalMeters: 600, longitudinalMeters: 600)),
+                    interactionModes: []) {
+                    Marker(String(localized: "You", bundle: .module), coordinate: center)
+                }
+                .frame(height: 180)
+                .clipShape(RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
+                Text("Your current location, as a map in the chat. It isn't updated after you send it.", bundle: .module)
+                    .font(HaloTypography.meta)
+                    .foregroundStyle(HaloColor.textSecondary)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func roomRow(_ room: LifeShareRoom, selected: Bool) -> some View {
+        HStack(spacing: HaloSpacing.m) {
+            Image(systemName: room.isDirect ? "person.fill" : "person.2.fill")
+                .foregroundStyle(HaloColor.textSecondary)
+                .frame(width: 24)
+            Text(room.name).foregroundStyle(HaloColor.textPrimary).lineLimit(1)
+            if !room.isEncrypted {
+                Image(systemName: "lock.open")
+                    .foregroundStyle(HaloColor.warning)
+                    .accessibilityLabel(Text("Not encrypted", bundle: .module))
+            }
+            Spacer(minLength: HaloSpacing.s)
+            if selected { Image(systemName: "checkmark").foregroundStyle(HaloColor.accent).fontWeight(.semibold) }
+        }
+        .contentShape(.rect)
+    }
+
+    private func privacyNote(_ room: LifeShareRoom) -> some View {
+        room.isEncrypted
+            ? Text("End-to-end encrypted: only the people in \(room.name) can read it. Sending can't be undone for them.", bundle: .module)
+            : Text("\(room.name) isn't encrypted: its server can read what you share. Sending can't be undone for the people in it.", bundle: .module)
+    }
+
+    private func filtered(_ rooms: [LifeShareRoom]) -> [LifeShareRoom] {
+        let query = search.trimmingCharacters(in: .whitespaces)
+        return query.isEmpty ? rooms : rooms.filter { $0.name.localizedStandardContains(query) }
+    }
+
+    private func binding(_ keyPath: WritableKeyPath<LifeShareViewModel.Draft, Bool>) -> Binding<Bool> {
+        Binding(
+            get: { model.draft?[keyPath: keyPath] ?? true },
+            set: { model.draft?[keyPath: keyPath] = $0 }
+        )
+    }
+}

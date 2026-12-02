@@ -8,20 +8,20 @@ public enum LifeFallbackText {
         let zone = snapshot.timeZone
         switch snapshot.payload {
         case .sleep(let sleep):
-            return "😴 Slept \(duration(minutes: sleep.asleepMinutes)) · \(clock(sleep.start, zone))–\(clock(sleep.end, zone))"
+            return "😴 Slept \(duration(minutes: sleep.asleepMinutes)) · \(clock(sleep.start, zone))–\(clock(sleep.end, zone))"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
                 + stageSuffix(sleep)
         case .activity(let activity):
             let parts = activityParts(activity)
-            return "🏃 Activity on \(dayName(snapshot.day))" + (parts.isEmpty ? "" : " · " + parts.joined(separator: " · "))
+            return "🏃 Activity on \(dayName(snapshot.day))" + (parts.isEmpty ? "" : " · " + parts.joined(separator: " · "))  // l10n:exempt: body sent to other clients (PROTOCOL §7)
         case .workout(let workout):
             return "💪 " + workoutLine(workout)
         case .recap(let recap):
             var parts: [String] = []
             if let sleep = recap.sleep { parts.append("slept \(duration(minutes: sleep.asleepMinutes))") }
             if let activity = recap.activity { parts.append(contentsOf: activityParts(activity).prefix(2)) }
-            if !recap.workouts.isEmpty { parts.append(recap.workouts.count == 1 ? "1 workout" : "\(recap.workouts.count) workouts") }
+            if !recap.workouts.isEmpty { parts.append(recap.workouts.count == 1 ? "1 workout" : "\(recap.workouts.count) workouts") }  // l10n:exempt: body sent to other clients (PROTOCOL §7)
             if let place = recap.place { parts.append("in \(place)") }
-            return "📅 Daily recap for \(dayName(snapshot.day))" + (parts.isEmpty ? "" : " · " + parts.joined(separator: " · "))
+            return "📅 Daily recap for \(dayName(snapshot.day))" + (parts.isEmpty ? "" : " · " + parts.joined(separator: " · "))  // l10n:exempt: body sent to other clients (PROTOCOL §7)
         }
     }
 
@@ -38,7 +38,7 @@ public enum LifeFallbackText {
         if let steps = activity.steps { parts.append("\(grouped(steps)) steps") }
         if let distance = activity.distanceMeters { parts.append(kilometres(distance)) }
         if let kcal = activity.activeKilocalories { parts.append("\(grouped(kcal)) kcal") }
-        if let exercise = activity.exerciseMinutes { parts.append("\(exercise) min exercise") }
+        if let exercise = activity.exerciseMinutes { parts.append("\(exercise) min exercise") }  // l10n:exempt: body sent to other clients (PROTOCOL §7)
         return parts
     }
 
@@ -46,39 +46,39 @@ public enum LifeFallbackText {
         var parts = [workoutName(workout.kind), duration(seconds: workout.durationSeconds)]
         if let distance = workout.distanceMeters, workout.kind.hasDistance || distance > 0 { parts.append(kilometres(distance)) }
         if let kcal = workout.activeKilocalories { parts.append("\(grouped(kcal)) kcal") }
-        if let heartRate = workout.averageHeartRate { parts.append("avg \(heartRate) bpm") }
+        if let heartRate = workout.averageHeartRate { parts.append("avg \(heartRate) bpm") }  // l10n:exempt: body sent to other clients (PROTOCOL §7)
         return parts.joined(separator: " · ")
     }
 
     /// English names, for the body only (the card localises its own).
     public static func workoutName(_ kind: WorkoutKind) -> String {
         switch kind {
-        case .running: "Run"
-        case .walking: "Walk"
-        case .hiking: "Hike"
-        case .cycling: "Ride"
-        case .swimming: "Swim"
-        case .rowing: "Rowing"
-        case .elliptical: "Elliptical"
-        case .stairs: "Stairs"
-        case .strength: "Strength training"
+        case .running: "Run"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .walking: "Walk"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .hiking: "Hike"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .cycling: "Ride"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .swimming: "Swim"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .rowing: "Rowing"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .elliptical: "Elliptical"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .stairs: "Stairs"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .strength: "Strength training"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
         case .hiit: "HIIT"
-        case .yoga: "Yoga"
-        case .pilates: "Pilates"
-        case .dance: "Dance"
-        case .cooldown: "Cooldown"
-        case .mindfulness: "Mind & body"
-        case .soccer: "Soccer"
-        case .basketball: "Basketball"
-        case .tennis: "Tennis"
-        case .badminton: "Badminton"
-        case .golf: "Golf"
-        case .skiing: "Skiing"
-        case .snowboarding: "Snowboarding"
-        case .climbing: "Climbing"
-        case .boxing: "Boxing"
-        case .martialArts: "Martial arts"
-        case .other: "Workout"
+        case .yoga: "Yoga"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .pilates: "Pilates"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .dance: "Dance"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .cooldown: "Cooldown"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .mindfulness: "Mind & body"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .soccer: "Soccer"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .basketball: "Basketball"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .tennis: "Tennis"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .badminton: "Badminton"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .golf: "Golf"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .skiing: "Skiing"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .snowboarding: "Snowboarding"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .climbing: "Climbing"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .boxing: "Boxing"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .martialArts: "Martial arts"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        case .other: "Workout"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
         }
     }
 
@@ -122,8 +122,8 @@ public enum LifeFallbackText {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = utc
         let weekday = calendar.component(.weekday, from: day.start(in: utc, plusHours: 12))
-        let weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-        let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        let weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]  // l10n:exempt: body sent to other clients (PROTOCOL §7)
         return "\(weekdays[(weekday - 1) % 7]) \(day.day) \(months[(day.month - 1) % 12])"
     }
 }

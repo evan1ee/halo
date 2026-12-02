@@ -19,7 +19,8 @@ manifests and by `scripts/check-boundaries.sh` (see [../development/CI_CD.md](..
 | `HaloPlatform` | 6 | UserNotifications, BackgroundTasks, Keychain, file protection, ImageIO decoding, haptics | HaloDomain, HaloFoundation | ❌ |
 | `HaloDesignSystem` | 1 | Tokens, components, shared media viewers, the composer's keyboard/panel area | HaloFoundation | ❌ |
 | `HaloBotRendering` | 1 | Bot cards for parsed templates, generic fallback, and the message text renderers: HTML-subset → `AttributedString` (`HTMLText`, D29) and rich text (`RichTextParser`) | HaloDomain, HaloDesignSystem | ❌ |
-| `Feature*` (Onboarding, RoomList, Timeline incl. the composer (D127, ADR-0025), Media, RoomDetails, Profile, Search, Settings, Stickers, BotActivity) | 1–2 | Screens + `@Observable` view models | HaloApplication, HaloDomain, HaloDesignSystem, HaloBotRendering (Timeline, BotActivity only), HaloFoundation | ❌ |
+| `HaloLifeRendering` | 1 | LifeShare cards (sleep, activity, workout, daily recap; ADR-0029), shown in the timeline and in LifeShare's previews; no business logic | HaloDomain, HaloDesignSystem | ❌ |
+| `Feature*` (Onboarding, RoomList, Timeline incl. the composer (D127, ADR-0025), Media, RoomDetails, Profile, Search, Settings, Stickers, BotActivity, LifeShare) | 1–2 | Screens + `@Observable` view models | HaloApplication, HaloDomain, HaloDesignSystem, HaloBotRendering (Timeline, BotActivity only), HaloLifeRendering (Timeline, LifeShare only), HaloFoundation | ❌ |
 | `HaloTestSupport` | test | Fakes of every port, the shared port contract suites, fixture loaders, scenario builders | HaloDomain, HaloFoundation (not HaloApplication: its tests use these fakes, and SwiftPM forbids package cycles) | ✅ |
 | `Halo` (app target) | root | `AppContainer`, scene setup, deep links | all | ❌ |
 | `HaloNotificationService` (NSE target) | root | NSE entry point; the notification pipeline | HaloApplication, HaloDomain, HaloMatrixAdapter, HaloPersistence, HaloPlatform, HaloFoundation | ❌ |
@@ -38,10 +39,13 @@ flowchart BT
   PL[HaloPlatform] --> D
   DS[HaloDesignSystem] --> F
   BR[HaloBotRendering] --> D
+  LR[HaloLifeRendering] --> D
+  LR --> DS
   BR --> DS
   FE[Feature*] --> AP
   FE --> DS
   FE --> BR
+  FE --> LR
   APP[Halo app] --> FE & MX & PE & PL
   NSE[NSE target] --> AP & MX & PE & PL
 ```
