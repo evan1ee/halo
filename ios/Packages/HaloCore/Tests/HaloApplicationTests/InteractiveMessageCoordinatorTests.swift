@@ -71,4 +71,31 @@ struct InteractiveMessageCoordinatorTests {
         #expect(sent[0].mentions == [bob] && sent[0].body == "📌 assigned “Book the venue” to Bob")
         #expect(sent[1].mentions.isEmpty)
     }
+
+    @Test("ledgers (M23-8): a root, then expenses, settlements and voids as pending updates; invalid ones never leave")
+    func ledgers() async throws {
+        let port = FakeTimelinePort()
+        let coordinator = try await make(port)
+        try await coordinator.createLedger(title: " Lisbon ", currency: "eur")
+        #expect(port.sentInteractive(in: room).last?.body == "💰 Shared expenses: Lisbon (EUR)")
+
+        try await coordinator.addExpense(payer: me, amountMinor: 4200, description: "Dinner", split: .equal(between: [me.rawValue, bob.rawValue]), to: rootID)
+        try await coordinator.settle(from: bob, to: me, amountMinor: 2100, in: rootID)
+        let pending = await coordinator.pendingOperations(for: rootID)
+        #expect(pending.map(\.op) == ["expense.add", "settle.add"])
+        #expect(port.sentInteractive(in: room).suffix(2).allSatisfy { $0.role == .update && $0.relatesTo == rootID })
+
+        let entry = LedgerModule.Entry(value: .expense(.init(id: "abc123", payer: me.rawValue, amountMinor: 1, description: "x",
+                                                             split: .equal(between: [me.rawValue]))), addedBy: me, timestamp: 1)
+        try await coordinator.void(entry, in: rootID)
+        #expect(await coordinator.pendingOperations(for: rootID).last?.op == "expense.void")
+
+        let before = port.sentInteractive(in: room).count
+        await #expect(throws: HaloError.invalidInput("LEDGER_EXPENSE")) {
+            try await coordinator.addExpense(payer: me, amountMinor: 100, description: "x", split: .amounts([me.rawValue: 99]), to: rootID)
+        }
+        await #expect(throws: HaloError.invalidInput("LEDGER_SETTLEMENT")) { try await coordinator.settle(from: me, to: me, amountMinor: 5, in: rootID) }
+        await #expect(throws: HaloError.invalidInput("LEDGER")) { try await coordinator.createLedger(title: "Trip", currency: "EURO") }
+        #expect(port.sentInteractive(in: room).count == before, "nothing invalid is sent")
+    }
 }

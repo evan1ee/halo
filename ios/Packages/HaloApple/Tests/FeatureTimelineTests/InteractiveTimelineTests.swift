@@ -133,7 +133,7 @@ struct InteractiveTimelineTests {
 
         await model.interactive.check(state.items[0], checked: true, in: rootID)
         let pending = try #require(model.interactive.pending[rootID]?.first)
-        #expect(pending.op == .check && pending.checked == true && pending.failure == nil, "sent, not yet in the timeline")
+        #expect(pending.listOp == .check && pending.checked == true && pending.failure == nil, "sent, not yet in the timeline")
         #expect(port.sentInteractive(in: room).last?.role == .update)
 
         try port.emit(.append([try checkUpdate("u1", opID: pending.opID, root: "L", item: "a1")]), in: room)

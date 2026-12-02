@@ -74,7 +74,7 @@ struct ListItemRow: View {
     private var interactive: TimelineInteractiveModel { model.interactive }
     /// The tick the reader asked for and that isn't in the timeline yet, if any.
     private var pendingCheck: InteractiveMessageCoordinatorPending? {
-        interactive.pending[root]?.last { $0.itemID == item.id && $0.op == .check && $0.failure == nil }
+        interactive.pending[root]?.last { $0.itemID == item.id && $0.listOp == .check && $0.failure == nil }
     }
     private var shownChecked: Bool { pendingCheck?.checked ?? item.isChecked }
     private var isMine: Bool { item.assignee != nil && item.assignee == interactive.ownUserID }

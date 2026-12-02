@@ -9,12 +9,16 @@ public actor InteractiveMessageCoordinator {
     public struct PendingOperation: Sendable, Equatable {
         public let opID: String
         public let root: EventID
-        public let op: ListModule.Op
+        /// The operation's wire name (`item.check`, `expense.add`, …).
+        public let op: String
+        /// The item or entry it is about.
         public let itemID: String?
         /// The intended value for checks (`true` = ticked), so the card can show the pending tick.
         public let checked: Bool?
         public internal(set) var failure: HaloError?
         let sequence: Int
+
+        public var listOp: ListModule.Op? { ListModule.Op(rawValue: op) }
     }
 
     private let session: @Sendable () async throws(HaloError) -> any TimelineSession
@@ -87,7 +91,7 @@ public actor InteractiveMessageCoordinator {
     public func assign(_ item: ListModule.Item, to assignee: UserID?, assigneeName: String, me: UserID, in root: EventID) async throws(HaloError) {
         if let assignee, assignee != me {
             let opID = makeOpID()
-            try await track(opID, root: root, op: .assign, item: item.id, checked: nil) { () async throws(HaloError) in
+            try await track(opID, root: root, op: ListModule.Op.assign.rawValue, item: item.id, checked: nil) { () async throws(HaloError) in
                 try await session().sendInteractive(try ListModule.outgoingAssignment(item: item, to: assignee, assigneeName: assigneeName, root: root, opID: opID))
             }
         } else {
@@ -118,12 +122,49 @@ public actor InteractiveMessageCoordinator {
     private func send<Payload: Encodable>(_ op: ListModule.Op, data: Payload, root: EventID, item: String?, checked: Bool? = nil) async throws(HaloError) {
         let opID = makeOpID()
         let message = try ListModule.outgoingOperation(op, data: data, root: root, opID: opID)
-        try await track(opID, root: root, op: op, item: item, checked: checked) { () async throws(HaloError) in
+        try await track(opID, root: root, op: op.rawValue, item: item, checked: checked) { () async throws(HaloError) in
             try await session().sendInteractive(message)
         }
     }
 
-    private func track(_ opID: String, root: EventID, op: ListModule.Op, item: String?, checked: Bool?,
+    // MARK: Ledgers (M23-8)
+
+    public func createLedger(title: String, currency: String) async throws(HaloError) {
+        let root = LedgerModule.Root(title: title.trimmingCharacters(in: .whitespacesAndNewlines), currency: currency.uppercased())
+        try await session().sendInteractive(try LedgerModule.outgoingRoot(root))
+    }
+
+    /// Adds an expense paid by `payer`, split as `split`; its ID is made here.
+    public func addExpense(payer: UserID, amountMinor: Int64, description: String, split: LedgerModule.Split, to root: EventID) async throws(HaloError) {
+        let expense = LedgerModule.Expense(id: ListModule.newItemID(using: &random), payer: payer.rawValue, amountMinor: amountMinor,
+                                           description: description.trimmingCharacters(in: .whitespacesAndNewlines), split: split)
+        let opID = makeOpID()
+        let message = try LedgerModule.outgoingExpense(expense, root: root, opID: opID)
+        try await track(opID, root: root, op: LedgerModule.Op.addExpense.rawValue, item: expense.id, checked: nil) { () async throws(HaloError) in
+            try await session().sendInteractive(message)
+        }
+    }
+
+    /// Records that `from` paid `to` outside Halo.
+    public func settle(from: UserID, to: UserID, amountMinor: Int64, in root: EventID) async throws(HaloError) {
+        let settlement = LedgerModule.Settlement(id: ListModule.newItemID(using: &random), from: from.rawValue, to: to.rawValue, amountMinor: amountMinor)
+        let opID = makeOpID()
+        let message = try LedgerModule.outgoingSettlement(settlement, root: root, opID: opID)
+        try await track(opID, root: root, op: LedgerModule.Op.addSettlement.rawValue, item: settlement.id, checked: nil) { () async throws(HaloError) in
+            try await session().sendInteractive(message)
+        }
+    }
+
+    public func void(_ entry: LedgerModule.Entry, in root: EventID) async throws(HaloError) {
+        let opID = makeOpID()
+        let message = try LedgerModule.outgoingVoid(entry, root: root, opID: opID)
+        let op: LedgerModule.Op = if case .expense = entry.value { .voidExpense } else { .voidSettlement }
+        try await track(opID, root: root, op: op.rawValue, item: entry.id, checked: nil) { () async throws(HaloError) in
+            try await session().sendInteractive(message)
+        }
+    }
+
+    private func track(_ opID: String, root: EventID, op: String, item: String?, checked: Bool?,
                        _ body: () async throws(HaloError) -> Void) async throws(HaloError) {
         sequence += 1
         pending[opID] = PendingOperation(opID: opID, root: root, op: op, itemID: item, checked: checked, sequence: sequence)

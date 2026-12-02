@@ -97,6 +97,14 @@ public enum LedgerModule {
         public let addedBy: UserID
         public let timestamp: Int64
         public internal(set) var isVoided = false
+
+        public init(value: Value, addedBy: UserID, timestamp: Int64, isVoided: Bool = false) {
+            self.value = value
+            self.addedBy = addedBy
+            self.timestamp = timestamp
+            self.isVoided = isVoided
+        }
+
         public var id: String {
             switch value {
             case .expense(let expense): "e:" + expense.id
