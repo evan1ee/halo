@@ -321,6 +321,16 @@
         }
       }
     },
+    "%lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
     "%lld photos ready. Add a caption below, or send as is." : {
       "localizations" : {
         "en" : {
@@ -993,6 +1003,16 @@
         }
       }
     },
+    "Decide" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decide"
+          }
+        }
+      }
+    },
     "Delete" : {
       "localizations" : {
         "en" : {
@@ -1159,6 +1179,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Editing message"
+          }
+        }
+      }
+    },
+    "Effect" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effect"
           }
         }
       }
@@ -2965,6 +2995,16 @@
         }
       }
     },
+    "Send an effect" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send an effect"
+          }
+        }
+      }
+    },
     "Send anyway" : {
       "localizations" : {
         "en" : {
@@ -3731,6 +3771,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waiting for this message's key"
+          }
+        }
+      }
+    },
+    "With a message…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With a message…"
           }
         }
       }

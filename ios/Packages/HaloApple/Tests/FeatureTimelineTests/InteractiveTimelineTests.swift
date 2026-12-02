@@ -79,8 +79,10 @@ struct InteractiveTimelineTests {
         let model = await open(port, until: "t1")
         #expect(await model.interactive.rollDice(count: 2, sides: 20))
         #expect(await model.interactive.sendEffect(.heart))
+        #expect(await model.interactive.sendEffect(.celebration, text: "  Well done  "))
         let sent = port.sentInteractive(in: room)
-        #expect(sent.map(\.role) == [.root, .root])
+        #expect(sent.map(\.role) == [.root, .root, .root])
+        #expect(sent[2].body == "🎉 Well done", "a message replaces the default sentence, trimmed (M23-5)")
         #expect(sent[0].body.hasPrefix("🎲 rolled ") && sent[0].body.hasSuffix("(2 dice, d20)"))
         #expect(sent[1].body == "❤️ sent love")
 
@@ -89,6 +91,8 @@ struct InteractiveTimelineTests {
         #expect(model.interactive.sendError == "Can't reach the server. It wasn't sent.")
         #expect(await model.interactive.rollDice(count: 9, sides: 6) == false)
         #expect(model.interactive.sendError == "Roll 1 to 5 dice with 4 to 100 sides.")
+        #expect(await model.interactive.sendEffect(.heart, text: String(repeating: "a", count: 201)) == false)
+        #expect(model.interactive.sendError == "The text is too long (200 characters at most).")
         await model.stop()
     }
 }

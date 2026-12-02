@@ -5,20 +5,29 @@ import HaloFoundation
 import SwiftUI
 
 /// The attachment panel's "More" tab (D154, M23-4): interactive messages by category, compact enough to fit above the tab
-/// pill at the panel's normal height. Express sends an effect; Play rolls dice. Organize and Manage join with M23-7 and M23-8.
+/// pill at the panel's normal height. Express sends an effect (with a message from a sheet, M23-5); Play rolls dice; Decide opens
+/// the poll form (M23-6). Organize and Manage join with M23-7 and M23-8. Text is typed in sheets, never in the panel, which sits
+/// where the keyboard goes.
 struct MoreTab: View {
     let model: TimelineViewModel
     let input: ComposerInputController
     @State private var diceCount = 1
     @State private var sides = 6
     @State private var sending = false
+    @State private var composingEffect = false
+    @State private var composingPoll = false
 
     private static let sideChoices = [4, 6, 8, 10, 12, 20, 100]
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: HaloSpacing.m) {
-                section(String(localized: "Express", bundle: .module)) {
+                section(String(localized: "Express", bundle: .module), trailing: {
+                    Button(String(localized: "With a message…", bundle: .module)) { composingEffect = true }
+                        .font(HaloTypography.meta)
+                        .disabled(sending)
+                        .accessibilityIdentifier("effect-with-message")
+                }) {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: HaloSpacing.xs)], spacing: HaloSpacing.xs) {
                         ForEach(EffectModule.Effect.allCases, id: \.self) { effect in
                             Button {
@@ -49,6 +58,13 @@ struct MoreTab: View {
                         VStack(alignment: .leading, spacing: HaloSpacing.s) { diceControls }
                     }
                 }
+                section(String(localized: "Decide", bundle: .module)) {
+                    Button { composingPoll = true } label: {
+                        Label(String(localized: "Poll", bundle: .module), systemImage: "chart.bar.xaxis").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("more-poll-button")
+                }
                 if let error = model.interactive.sendError {
                     Text(error)
                         .font(HaloTypography.meta)
@@ -59,6 +75,14 @@ struct MoreTab: View {
             .padding(.horizontal, HaloSpacing.l)
             .padding(.top, HaloSpacing.m)
             .padding(.bottom, 96)  // clear of the tab pill
+        }
+        .sheet(isPresented: $composingEffect) {
+            EffectComposer(model: model) { input.dismiss() }
+                .presentationDetents([.medium, .large])
+        }
+        .sheet(isPresented: $composingPoll) {
+            PollComposer(model: model) { input.dismiss() }
+                .presentationDetents([.large])
         }
     }
 
@@ -85,12 +109,17 @@ struct MoreTab: View {
         .accessibilityIdentifier("roll-dice-button")
     }
 
-    private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+    private func section(_ title: String, @ViewBuilder trailing: () -> some View = { EmptyView() },
+                         @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: HaloSpacing.s) {
-            Text(title)
-                .font(HaloTypography.headline)
-                .foregroundStyle(HaloColor.textPrimary)
-                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .firstTextBaseline) {
+                Text(title)
+                    .font(HaloTypography.headline)
+                    .foregroundStyle(HaloColor.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: HaloSpacing.s)
+                trailing()
+            }
             content()
         }
     }
@@ -102,6 +131,70 @@ struct MoreTab: View {
             let sent = await action()
             sending = false
             if sent { input.dismiss() }
+        }
+    }
+}
+
+/// An effect with a message (M23-5): the text field gets a sheet, so the keyboard doesn't push the attachment panel away.
+struct EffectComposer: View {
+    let model: TimelineViewModel
+    let onSent: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var effect = EffectModule.Effect.celebration
+    @State private var text = ""
+    @State private var sending = false
+    @FocusState private var editing: Bool
+
+    private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var isValid: Bool { !trimmed.isEmpty && trimmed.count <= EffectModule.maximumTextLength }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(String(localized: "Message", bundle: .module), text: $text, axis: .vertical)
+                        .lineLimit(2...6)
+                        .focused($editing)
+                        .accessibilityIdentifier("effect-text")
+                } footer: {
+                    Text("\(trimmed.count) of \(EffectModule.maximumTextLength)", bundle: .module)
+                        .foregroundStyle(trimmed.count > EffectModule.maximumTextLength ? HaloColor.danger : HaloColor.textSecondary)
+                        .accessibilityIdentifier("effect-text-count")
+                }
+                Section(String(localized: "Effect", bundle: .module)) {
+                    Picker(String(localized: "Effect", bundle: .module), selection: $effect) {
+                        ForEach(EffectModule.Effect.allCases, id: \.self) { effect in
+                            Text(verbatim: "\(EffectCardView.emoji(effect)) \(EffectCardView.name(effect))").tag(effect)
+                        }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                    .accessibilityIdentifier("effect-picker")
+                }
+                if let error = model.interactive.sendError {
+                    Text(error).foregroundStyle(HaloColor.danger).accessibilityIdentifier("interactive-error")
+                }
+            }
+            .navigationTitle(String(localized: "Send an effect", bundle: .module))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(String(localized: "Cancel", bundle: .module)) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(String(localized: "Send", bundle: .module)) {
+                        sending = true
+                        Task {
+                            if await model.interactive.sendEffect(effect, text: trimmed) {
+                                dismiss()
+                                onSent()
+                            }
+                            sending = false
+                        }
+                    }
+                    .disabled(!isValid || sending)
+                    .accessibilityIdentifier("effect-send")
+                }
+            }
+            .onAppear { editing = true }
         }
     }
 }

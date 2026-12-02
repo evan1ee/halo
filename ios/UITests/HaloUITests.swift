@@ -2026,6 +2026,27 @@ final class HaloUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["🎆 sent fireworks"].exists, "the card replaces the fallback text")
         shot("effect-card")
         card.tap()  // plays again; nothing to assert beyond not crashing (the overlay isn't in the accessibility tree)
+
+        // M23-5: an effect with a message, typed in a sheet; the card shows the message.
+        let message = "Well done \(Int.random(in: 1000...9999))"
+        openMore()
+        app.buttons["effect-with-message"].tap()
+        let field = app.descendants(matching: .any).matching(identifier: "effect-text").firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "The message sheet opens")
+        field.tap()
+        field.typeText(message)
+        app.buttons["effect-send"].tap()
+        let withMessage = app.buttons.matching(NSPredicate(format: "identifier == 'effect-card' AND label CONTAINS %@", message)).firstMatch
+        XCTAssertTrue(withMessage.waitForExistence(timeout: 20), "The effect's card shows its message")
+        shot("effect-with-message")
+
+        // M23-6: Decide opens the same poll form as the Poll tab.
+        openMore()
+        app.buttons["more-poll-button"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "poll-question").firstMatch.waitForExistence(timeout: 5),
+                      "Poll in More opens the poll form")
+        shot("poll-from-more")
+        app.buttons["Cancel"].firstMatch.tap()
         returnToChatList(app)
     }
 
