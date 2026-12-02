@@ -1,0 +1,100 @@
+import Foundation
+import HaloDomain
+import HaloFoundation
+import MatrixRustSDK
+import Testing
+@testable import HaloMatrixAdapter
+
+private let env = ProcessInfo.processInfo.environment
+
+/// Lists against the throwaway server (M23-7, ADR-0028): what a tick and an assignment do to the other account's chat list.
+/// Run with `infra/test/run.sh interop`.
+extension InteropTests {
+    @Test("A tick changes neither unread nor the preview; an assignment highlights the assignee (IMV-5, IMV-7; encrypted)",
+          .timeLimit(.minutes(5)))
+    func interactiveListTickAndAssignment() async throws {
+        let user = env["HALO_FAULT_USER"] ?? "", password = env["HALO_FAULT_PASSWORD"] ?? ""
+        let direct = env["HALO_FAULT_DIRECT"] ?? "", server = env["HALO_FAULT_SERVER"] ?? ""
+        let http = try await TestPeer(server: direct, user: user + "peer", password: password)
+        Cleanup.current.add { await http.logout() }
+        let room = try await http.makeEncryptedRoom()
+        let joiner = try await TestPeer(server: direct, user: user, password: password)
+        try await joiner.join(room)
+        await joiner.logout()
+
+        func signIn(_ name: String, as account: String) async throws -> MatrixSessionPort {
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("halo-\(name)-\(UUID().uuidString)")
+            Cleanup.current.add { try? FileManager.default.removeItem(at: folder) }  // best-effort: test cleanup
+            let session = MatrixSessionPort(baseDirectory: folder)
+            let details = try await session.loginDetails(server: server)
+            _ = try await session.loginPassword(PasswordCredentials(username: account, password: password, deviceDisplayName: name), on: details)
+            let sync = SyncFollower(MatrixSyncPort(session: session))
+            try await sync.start()
+            Cleanup.current.add {
+                await sync.stop()
+                try? await session.logout()  // best-effort: test cleanup
+            }
+            return session
+        }
+        func open(_ session: MatrixSessionPort) async throws -> (any TimelineSession, TimelineMirror) {
+            var opened: (any TimelineSession)?
+            for _ in 0..<60 where opened == nil {
+                opened = try? await MatrixTimelinePort(session: session).open(room: room)  // best-effort: retried until the room has synced
+                if opened == nil { try await Task.sleep(for: .milliseconds(500)) }
+            }
+            let timeline = try #require(opened)
+            Cleanup.current.add { await timeline.close() }
+            return (timeline, TimelineMirror(timeline.items()))
+        }
+        let reader = try await signIn("imv5-reader", as: user)
+        let writer = try await signIn("imv5-writer", as: user + "peer")
+        let readerID = try UserID(try await reader.signedInClient().userId())
+        let writerID = try UserID(try await writer.signedInClient().userId())
+        let (timeline, mirror) = try await open(writer)
+
+        /// The reader's chat-list row for the room once `done` holds (or the last one seen after 60 s).
+        func summary(_ what: String, until done: @escaping (RoomSummary) -> Bool) async throws -> RoomSummary {
+            var last: RoomSummary?
+            for _ in 0..<60 {
+                var iterator = MatrixRoomListPort(session: reader).rooms(filter: .all).makeAsyncIterator()
+                var items: [RoomSummary] = []
+                if let diff = await iterator.next() { try? RoomListReducer.apply(diff, to: &items) }  // best-effort: polled again
+                last = items.first { $0.id == room }
+                if let last, done(last) { return last }
+                try await Task.sleep(for: .seconds(1))
+            }
+            return try #require(last, "\(what): the room never showed in the reader's list")
+        }
+
+        let title = "Trip \(UUID().uuidString.prefix(6))"
+        let list = ListModule.Root(title: title, mode: .todo, items: [.init(id: "aaaaaa", text: "Tickets"), .init(id: "bbbbbb", text: "Hotel")])
+        let rootMessage = try ListModule.outgoingRoot(list)
+        try await timeline.sendInteractive(rootMessage)
+        let root = try await mirror.wait(seconds: 60, "the root, confirmed") { mirror in
+            mirror.interactiveEvents().first { $0.isOwn && $0.interactive.flatMap(ListModule.decodeRoot)?.title == title }?.eventID
+        }
+        let afterRoot = try await summary("after the root") { $0.preview?.text.contains(title) == true && $0.read.sdk.unreadMessages >= 1 }
+        #expect(afterRoot.preview?.text.contains(title) == true, "the root is the preview: \(String(describing: afterRoot.preview?.text))")
+
+        struct Check: Encodable { let item: String; let checked: Bool }
+        try await timeline.sendInteractive(try ListModule.outgoingOperation(.check, data: Check(item: "aaaaaa", checked: true), root: root, opID: "c-\(title)"))
+        _ = try await mirror.wait(seconds: 60, "the tick, confirmed") { mirror in
+            mirror.interactiveEvents().contains { $0.interactive?.opID == "c-\(title)" && $0.eventID != nil } ? true : nil
+        }
+        try await Task.sleep(for: .seconds(5))  // let the reader sync the tick
+        let afterTick = try await summary("after the tick") { _ in true }
+        #expect(afterTick.read.sdk.unreadMessages == afterRoot.read.sdk.unreadMessages, "IMV-5: a tick isn't an unread message")
+        #expect(afterTick.read.sdk.unreadNotifications == afterRoot.read.sdk.unreadNotifications, "IMV-5: nor a notification")
+        // The server's own count rises: its push rules can't look into an encrypted event. In an encrypted room the chat list
+        // goes by the SDK's counts (ReadState E3b/E3c, R-01), as for a poll vote.
+        #expect(afterTick.preview?.text == afterRoot.preview?.text, "IMV-5: the preview stays the root: \(String(describing: afterTick.preview?.text))")
+
+        let item = ListModule.reduce(list, creator: writerID, operations: []).items[1]
+        let assignment = try ListModule.outgoingAssignment(item: item, to: readerID, assigneeName: "Reader", root: root, opID: "a-\(title)")
+        try await timeline.sendInteractive(assignment)
+        let afterAssign = try await summary("after the assignment") { $0.read.sdk.unreadMentions > afterTick.read.sdk.unreadMentions }
+        #expect(afterAssign.read.sdk.unreadMentions == afterTick.read.sdk.unreadMentions + 1, "IMV-7: the assignee is mentioned")
+        #expect(afterAssign.preview?.mentionsMe == true, "IMV-7: the preview marks it as mentioning the assignee")
+        // The server can't highlight an encrypted mention; the SDK's mention count is what the chat list shows (E3b).
+    }
+}

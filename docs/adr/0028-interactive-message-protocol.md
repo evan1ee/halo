@@ -69,4 +69,4 @@ relations work; a pure, ordered fold gives the same state on every device withou
   clear and encrypted; a notify-update's local echo and remote copy are one row (`InteropTests.interactiveRelations`).
 - [VERIFIED 2026-12-02, IMV-8] A root another client sent inside a thread shows its object in the thread timeline; its
   update (main timeline, one relation per event) and later messages keep both timelines going (`interactiveInThread`).
-- [ASSUMPTION IMV-5] An update event changes neither unread count in encrypted rooms.
+- [ASSUMPTION IMV-5] An update event changes neither unread count in encrypted rooms. [VERIFIED 2026-12-02 for the SDK's counts and the preview (`interactiveListTickAndAssignment`); the server's count rises, as for any encrypted event, and Halo ignores it there.]
