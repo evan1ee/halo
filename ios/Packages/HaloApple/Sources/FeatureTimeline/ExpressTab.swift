@@ -30,6 +30,7 @@ struct ExpressTab: View {
     @State private var sending = false
     @State private var sendTapCount = 0
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var preferences: PreferencesStore? { model.preferences }
 
@@ -105,6 +106,7 @@ struct ExpressTab: View {
             EffectPicker(model: model, effect: choice.effect) { input.dismiss() }
                 .presentationDetents([.large])
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("express-tab")
     }
 
@@ -121,7 +123,9 @@ struct ExpressTab: View {
                 .padding(.horizontal, HaloSpacing.m)
             }
             .scrollIndicators(.hidden)
-            .onChange(of: current) { _, item in withAnimation { proxy.scrollTo(item, anchor: .center) } }
+            .onChange(of: current) { _, item in
+                HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) { proxy.scrollTo(item, anchor: .center) }
+            }
         }
     }
 

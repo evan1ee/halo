@@ -101,45 +101,37 @@ final class HaloPerformanceTests: XCTestCase {
     func test6bInteractiveRoomOpen() throws { try measureRoomOpen(named: env["HALO_PERF_INTERACTIVE_ROOM"]) }
 
     /// M23-5, D157: hitches while an effect plays over the timeline (≤ 2 per effect on the iPhone 16). It sends fireworks, the
-    /// heaviest show, then a tap on its card replays it.
+    /// heaviest D157 show, then a tap on its card replays it.
     @MainActor
-    func test7EffectHitches() throws {
+    func test7EffectHitches() throws { try measureEffect("fireworks", shelf: "celebrate", epic: false) }
+
+    /// D158: hitches during the heaviest show the engine can make, epic fireworks (≈ 1.3× the particles, one more shell, a
+    /// four-shell finale), sent from its preview; a tap on its card replays it, 5 times.
+    @MainActor
+    func test7bEpicEffectHitches() throws { try measureEffect("fireworks", shelf: "celebrate", epic: true) }
+
+    /// D159: hitches during the heaviest Express show, epic Fired Up (flames drawn as dozens of soft gradients, trailing embers).
+    @MainActor
+    func test7cEpicExpressHitches() throws { try measureEffect("fired_up", shelf: "mood", epic: true) }
+
+    /// Sends `effect` from Express (D159) at normal or epic intensity, lets it play once, then replays it from its card 5 times.
+    @MainActor
+    private func measureEffect(_ effect: String, shelf: String, epic: Bool) throws {
         let app = try requireSignedIn()
         openRoom(app, 0, named: env["HALO_PERF_INTERACTIVE_ROOM"])
         // Its own effect first, so a card is on screen at the bottom (the room's older effects may be pages up).
         app.buttons["attachment-button"].tap()
-        guard app.buttons["attach-tab-more"].waitForExistence(timeout: 5) else { throw XCTSkip("No More tab.") }
-        app.buttons["attach-tab-more"].tap()
-        guard app.buttons["effect-fireworks"].waitForExistence(timeout: 5) else { throw XCTSkip("No effects in More.") }
-        app.buttons["effect-fireworks"].tap()
-        let cards = app.buttons.matching(identifier: "effect-card")
-        _ = app.staticTexts["never-appears"].waitForExistence(timeout: 6)  // it arrives and plays once
-        let card = cards.allElementsBoundByIndex.filter(\.isHittable).max { $0.frame.maxY < $1.frame.maxY }
-        guard let card else { throw XCTSkip("The effect's card isn't on screen.") }
-        let options = XCTMeasureOptions()
-        options.iterationCount = 5
-        measure(metrics: [XCTHitchMetric(application: app), signpost("main-thread-hang")], options: options) {
-            card.tap()
-            _ = app.staticTexts["never-appears"].waitForExistence(timeout: 5.4)  // a show lasts at most 5 s
-        }
-        goBack(app)
-    }
-
-    /// D158: hitches during the heaviest show the engine can make, epic fireworks (≈ 1.3× the particles, one more shell, a
-    /// four-shell finale), sent from the effect picker; a tap on its card replays it, 5 times.
-    @MainActor
-    func test7bEpicEffectHitches() throws {
-        let app = try requireSignedIn()
-        openRoom(app, 0, named: env["HALO_PERF_INTERACTIVE_ROOM"])
-        app.buttons["attachment-button"].tap()
-        guard app.buttons["attach-tab-more"].waitForExistence(timeout: 5) else { throw XCTSkip("No More tab.") }
-        app.buttons["attach-tab-more"].tap()
-        guard app.buttons["effect-with-message"].waitForExistence(timeout: 5) else { throw XCTSkip("No effect picker.") }
-        app.buttons["effect-with-message"].tap()
-        let fireworks = app.buttons["effect-choice-fireworks"].firstMatch
-        guard fireworks.waitForExistence(timeout: 5) else { throw XCTSkip("No fireworks in the picker.") }
-        fireworks.tap()
-        app.segmentedControls["effect-intensity"].buttons.element(boundBy: 2).tap()
+        guard app.buttons["attach-tab-express"].waitForExistence(timeout: 5) else { throw XCTSkip("No Express tab.") }
+        app.buttons["attach-tab-express"].tap()
+        let chip = app.buttons["express-shelf-\(shelf)"]
+        guard chip.waitForExistence(timeout: 5) else { throw XCTSkip("No \(shelf) shelf.") }
+        for _ in 0..<6 where !chip.isHittable { app.scrollViews.containing(.button, identifier: "express-shelf-featured").firstMatch.swipeLeft() }
+        chip.tap()
+        let tile = app.buttons["effect-\(effect)"]
+        guard tile.waitForExistence(timeout: 5) else { throw XCTSkip("No \(effect) in Express.") }
+        tile.tap()
+        guard app.buttons["effect-send"].waitForExistence(timeout: 5) else { throw XCTSkip("No effect preview.") }
+        if epic { app.segmentedControls["effect-intensity"].buttons.element(boundBy: 2).tap() }
         app.buttons["effect-send"].tap()
         let cards = app.buttons.matching(identifier: "effect-card")
         _ = app.staticTexts["never-appears"].waitForExistence(timeout: 6)  // it arrives and plays once
@@ -149,7 +141,7 @@ final class HaloPerformanceTests: XCTestCase {
         options.iterationCount = 5
         measure(metrics: [XCTHitchMetric(application: app), signpost("main-thread-hang")], options: options) {
             card.tap()
-            _ = app.staticTexts["never-appears"].waitForExistence(timeout: 5.4)
+            _ = app.staticTexts["never-appears"].waitForExistence(timeout: 5.4)  // a show lasts at most 5 s
         }
         goBack(app)
     }

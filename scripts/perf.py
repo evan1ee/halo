@@ -48,7 +48,8 @@ MEASURES = [
     ("NFR-13 scrolls with a hang ≥ 250 ms (of 5)", "test3Scroll", r"main-thread-hang", len, "", 0, 1),
     ("NFR-13 hangs ≥ 250 ms over 50 cycles", "test4Cycles", r"main-thread-hang", len, "", 0, 1),
     ("M23-5 hitches while an effect plays (each of 5)", "test7EffectHitches", r"Hitch.*\.number$", max, "", 2, 1),
-    ("D158 hitches, epic fireworks from the picker (each of 5)", "test7bEpicEffectHitches", r"Hitch.*\.number$", max, "", 2, 1),
+    ("D158 hitches, epic fireworks from Express (each of 5)", "test7bEpicEffectHitches", r"Hitch.*\.number$", max, "", 2, 1),
+    ("D159 hitches, epic Fired Up from Express (each of 5)", "test7cEpicExpressHitches", r"Hitch.*\.number$", max, "", 2, 1),
     ("NFR-15 CPU in an idle minute", "test5Idle", r"CPU-.*\.time$", statistics.median, "s", None, 0.3),
 ]
 
