@@ -45,7 +45,7 @@ Non-founder limits and test-harness notes: [docs/development/OUTSTANDING_ISSUES.
 
 ## 6. Next steps
 Queue: [docs/ROADMAP.md](docs/ROADMAP.md) §3.
-1. **Merge the Halo Express PR** once CI is green (M23-11, D159); then the two-phone effect check and iPhone 16 hitches (`test7EffectHitches`, `test7bEpicEffectHitches`, new `test7cEpicExpressHitches` = epic Fired Up; all now send from the Express tab) (📱) close M23-10/M23-11.
+1. **Merge the Halo Express PR** once CI is green (M23-11, D159); then the two-phone effect check (📱) closes M23-10/M23-11. iPhone 16 (2026-12-02): 0 hitches per show for normal fireworks, epic fireworks and epic Fired Up (`test7EffectHitches`, `test7bEpicEffectHitches`, `test7cEpicExpressHitches`; they find the effect with Express search; the phone ran warm to serious).
 2. **IMQ-3 decision (👤):** decide the bot-card replacement ADR path to unblock M23-9.
 3. **M23 device & founder checks (📱/👤):** second-device list convergence, IMV-5 on device, IMV-3 in Element, cool iPhone 16 IMV-4 rerun, Release NSE soak.
 4. **Perf investigation:** explain the ~2× iPhone 16 perf gap vs `f0ad401` (`scripts/perf.py --device 00008140-000222592ED0801C --label small --tests test1ColdStart test2RoomOpen`).

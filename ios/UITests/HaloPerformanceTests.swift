@@ -103,30 +103,30 @@ final class HaloPerformanceTests: XCTestCase {
     /// M23-5, D157: hitches while an effect plays over the timeline (≤ 2 per effect on the iPhone 16). It sends fireworks, the
     /// heaviest D157 show, then a tap on its card replays it.
     @MainActor
-    func test7EffectHitches() throws { try measureEffect("fireworks", shelf: "celebrate", epic: false) }
+    func test7EffectHitches() throws { try measureEffect("fireworks", search: "fireworks", epic: false) }
 
     /// D158: hitches during the heaviest show the engine can make, epic fireworks (≈ 1.3× the particles, one more shell, a
     /// four-shell finale), sent from its preview; a tap on its card replays it, 5 times.
     @MainActor
-    func test7bEpicEffectHitches() throws { try measureEffect("fireworks", shelf: "celebrate", epic: true) }
+    func test7bEpicEffectHitches() throws { try measureEffect("fireworks", search: "fireworks", epic: true) }
 
     /// D159: hitches during the heaviest Express show, epic Fired Up (flames drawn as dozens of soft gradients, trailing embers).
     @MainActor
-    func test7cEpicExpressHitches() throws { try measureEffect("fired_up", shelf: "mood", epic: true) }
+    func test7cEpicExpressHitches() throws { try measureEffect("fired_up", search: "fired", epic: true) }
 
-    /// Sends `effect` from Express (D159) at normal or epic intensity, lets it play once, then replays it from its card 5 times.
+    /// Finds `effect` with Express search (D159; shelves may be scrolled off screen), sends it at normal or epic intensity, lets it play once, then replays it from its card 5 times.
     @MainActor
-    private func measureEffect(_ effect: String, shelf: String, epic: Bool) throws {
+    private func measureEffect(_ effect: String, search query: String, epic: Bool) throws {
         let app = try requireSignedIn()
         openRoom(app, 0, named: env["HALO_PERF_INTERACTIVE_ROOM"])
         // Its own effect first, so a card is on screen at the bottom (the room's older effects may be pages up).
         app.buttons["attachment-button"].tap()
         guard app.buttons["attach-tab-express"].waitForExistence(timeout: 5) else { throw XCTSkip("No Express tab.") }
         app.buttons["attach-tab-express"].tap()
-        let chip = app.buttons["express-shelf-\(shelf)"]
-        guard chip.waitForExistence(timeout: 5) else { throw XCTSkip("No \(shelf) shelf.") }
-        for _ in 0..<6 where !chip.isHittable { app.scrollViews.containing(.button, identifier: "express-shelf-featured").firstMatch.swipeLeft() }
-        chip.tap()
+        let search = app.textFields["effect-search"]
+        guard search.waitForExistence(timeout: 5) else { throw XCTSkip("No Express search.") }
+        search.tap()
+        search.typeText(query)
         let tile = app.buttons["effect-\(effect)"]
         guard tile.waitForExistence(timeout: 5) else { throw XCTSkip("No \(effect) in Express.") }
         tile.tap()
