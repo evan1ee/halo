@@ -204,3 +204,93 @@ extension InteropTests {
         #expect(converged.items.map(\.isChecked) == [true, true, false])
     }
 }
+
+extension InteropTests {
+    @Test("Two accounts add expenses and a settlement to one ledger and reach the same balances (M23-8; encrypted)", .timeLimit(.minutes(5)))
+    func interactiveLedgerTwoAccounts() async throws {
+        let user = env["HALO_FAULT_USER"] ?? "", password = env["HALO_FAULT_PASSWORD"] ?? ""
+        let direct = env["HALO_FAULT_DIRECT"] ?? "", server = env["HALO_FAULT_SERVER"] ?? ""
+        let http = try await TestPeer(server: direct, user: user + "peer", password: password)
+        Cleanup.current.add { await http.logout() }
+        let room = try await http.makeEncryptedRoom()
+        let joiner = try await TestPeer(server: direct, user: user, password: password)
+        try await joiner.join(room)
+        await joiner.logout()
+
+        func signIn(_ name: String, as account: String) async throws -> MatrixSessionPort {
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("halo-\(name)-\(UUID().uuidString)")
+            Cleanup.current.add { try? FileManager.default.removeItem(at: folder) }  // best-effort: test cleanup
+            let session = MatrixSessionPort(baseDirectory: folder)
+            let details = try await session.loginDetails(server: server)
+            _ = try await session.loginPassword(PasswordCredentials(username: account, password: password, deviceDisplayName: name), on: details)
+            let sync = SyncFollower(MatrixSyncPort(session: session))
+            try await sync.start()
+            Cleanup.current.add {
+                await sync.stop()
+                try? await session.logout()  // best-effort: test cleanup
+            }
+            return session
+        }
+        func open(_ session: MatrixSessionPort) async throws -> (any TimelineSession, TimelineMirror) {
+            var opened: (any TimelineSession)?
+            for _ in 0..<60 where opened == nil {
+                opened = try? await MatrixTimelinePort(session: session).open(room: room)  // best-effort: retried until the room has synced
+                if opened == nil { try await Task.sleep(for: .milliseconds(500)) }
+            }
+            let timeline = try #require(opened)
+            Cleanup.current.add { await timeline.close() }
+            return (timeline, TimelineMirror(timeline.items()))
+        }
+        func ledger(_ mirror: TimelineMirror, _ root: EventID) -> LedgerModule.State? {
+            let events = mirror.interactiveEvents().compactMap { event -> InteractiveEvent? in
+                guard let id = event.eventID, let sender = event.sender, let envelope = event.interactive else { return nil }
+                return InteractiveEvent(eventID: id, sender: sender, timestamp: Int64(event.timestamp.timeIntervalSince1970 * 1_000), envelope: envelope)
+            }
+            guard case .ledger(let state) = InteractiveTimelineState(events)[root] else { return nil }
+            return state
+        }
+
+        let ann = try await signIn("ledger-ann", as: user)
+        let bob = try await signIn("ledger-bob", as: user + "peer")
+        let annID = try UserID(try await ann.signedInClient().userId()), bobID = try UserID(try await bob.signedInClient().userId())
+        let (annTimeline, annMirror) = try await open(ann)
+        let (bobTimeline, bobMirror) = try await open(bob)
+        let title = "Flat \(UUID().uuidString.prefix(6))"
+        try await annTimeline.sendInteractive(try LedgerModule.outgoingRoot(.init(title: title, currency: "EUR")))
+        let root = try await annMirror.wait(seconds: 60, "the ledger root") { mirror in
+            mirror.interactiveEvents().first { $0.isOwn && $0.interactive.flatMap(LedgerModule.decodeRoot)?.title == title }?.eventID
+        }
+        _ = try await bobMirror.wait(seconds: 90, "Bob has the ledger") { ledger($0, root) }
+
+        let both = [annID.rawValue, bobID.rawValue]
+        try await annTimeline.sendInteractive(try LedgerModule.outgoingExpense(
+            .init(id: "rent01", payer: annID.rawValue, amountMinor: 100_001, description: "Rent", split: .equal(between: both)), root: root, opID: "a1-\(title)"))
+        try await bobTimeline.sendInteractive(try LedgerModule.outgoingExpense(
+            .init(id: "food01", payer: bobID.rawValue, amountMinor: 3_000, description: "Food",
+                  split: .amounts([annID.rawValue: 2_000, bobID.rawValue: 1_000])), root: root, opID: "b1-\(title)"))
+        try await bobTimeline.sendInteractive(try LedgerModule.outgoingSettlement(
+            .init(id: "pay001", from: bobID.rawValue, to: annID.rawValue, amountMinor: 10_000), root: root, opID: "b2-\(title)"))
+        // A void by someone who neither added it nor made the ledger is ignored by every client.
+        struct VoidExpense: Encodable { let expense: String }
+        try await bobTimeline.sendInteractive(OutgoingInteractive(role: .update, relatesTo: root, payload: try InteractiveCodec.encode(
+            kind: .ledger, version: 1, op: "expense.void", opID: "b3-\(title)", data: VoidExpense(expense: "rent01"))))
+
+        func settled(_ mirror: TimelineMirror) -> LedgerModule.State? {
+            guard let state = ledger(mirror, root), state.entries.count == 3,
+                  mirror.interactiveEvents().contains(where: { $0.interactive?.opID == "b3-\(title)" }) else { return nil }
+            return state
+        }
+        let onAnn = try await annMirror.wait(seconds: 90, "Ann sees every entry", settled)
+        let onBob = try await bobMirror.wait(seconds: 90, "Bob sees every entry", settled)
+        #expect(onAnn == onBob, "both accounts reduce to the same ledger")
+        // Rent 1000.01 split two ways: the extra cent goes to the lower user ID. Ann is owed Bob's share of the rent, owes 20.00 of
+        // the food, and was paid 100.00: Ann = Bob's rent share − 2,000 − 10,000; Bob is the opposite.
+        #expect(onAnn.balances.values.reduce(0, +) == 0)
+        #expect(onAnn.entries.allSatisfy { !$0.isVoided }, "Bob may not void Ann's expense")
+        let annIsLower = Array(annID.rawValue.utf8).lexicographicallyPrecedes(Array(bobID.rawValue.utf8))
+        let bobRentShare: Int64 = annIsLower ? 50_000 : 50_001
+        #expect(onAnn.balances[annID] == bobRentShare - 12_000, "Ann's balance: \(String(describing: onAnn.balances[annID]))")
+        #expect(onAnn.balances[bobID] == -(bobRentShare - 12_000))
+        #expect(onAnn.settleUp == [.init(from: bobID, to: annID, amountMinor: bobRentShare - 12_000)])
+    }
+}

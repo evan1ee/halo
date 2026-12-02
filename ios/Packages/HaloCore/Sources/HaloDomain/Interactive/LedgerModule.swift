@@ -118,6 +118,7 @@ public enum LedgerModule {
         public let from: UserID
         public let to: UserID
         public let amountMinor: Int64
+        public init(from: UserID, to: UserID, amountMinor: Int64) { self.from = from; self.to = to; self.amountMinor = amountMinor }
     }
 
     public struct State: Sendable, Equatable {
