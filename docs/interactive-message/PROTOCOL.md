@@ -144,6 +144,13 @@ something is the event's `sender`, never a user ID inside `data`; an object's id
 ```
 Money is an **integer in minor units** of the ledger's ISO 4217 currency; no floating point anywhere.
 
+Splits: `{"type": "equal", "between": [user IDs]}` (each member pays `amount / n`; the remainder `amount mod n` goes one minor
+unit at a time to members in bytewise user-ID order) or `{"type": "amounts", "shares": {user ID: minor units}}` (must sum to
+`amount_minor` exactly). At most 50 members; `amount_minor` 1…10^12. A settlement is
+`{"settlement": {"id", "from", "to", "amount_minor"}}` (`from` paid `to` outside Halo); voids are `{"expense": id}` and
+`{"settlement": id}`. Balances (payer +amount, each member −share; settlement `from` +, `to` −) always sum to zero;
+settle-up matches the largest debt with the largest credit (ties by user ID), at most n − 1 payments.
+
 ## 6. Reduction (how every client gets the same state)
 For one root, the state is `reduce(rootData, ops)` where:
 1. **Collect** updates (either shape, §3) whose `m.relates_to.event_id` is the root and whose `kind` equals the root's.
