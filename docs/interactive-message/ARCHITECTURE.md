@@ -1,7 +1,7 @@
 # Interactive Messages — Architecture
 
 > Status: proposal for review (2026-12-01; revised after D152 / [ADR-0027](../adr/0027-patched-sdk-ffi-build.md)) · Protocol:
-> [PROTOCOL](PROTOCOL.md) · Evidence: [SDK_CAPABILITY_AUDIT](SDK_CAPABILITY_AUDIT.md) · Binding rules: [AGENTS.md](../../AGENTS.md)
+> [PROTOCOL](PROTOCOL.md) · [EFFECTS_ENGINE](EFFECTS_ENGINE.md) · Evidence: [SDK_CAPABILITY_AUDIT](SDK_CAPABILITY_AUDIT.md) · Binding rules: [AGENTS.md](../../AGENTS.md)
 > §4, §8, §9, §17; [MODULE_BOUNDARIES](../architecture/MODULE_BOUNDARIES.md).
 
 ## 1. Summary
@@ -80,7 +80,7 @@ The brief's names map to fewer, smaller types. "Engine" means a pure module in `
 | InteractiveMessageSender | `InteractiveMessageCoordinator` (HaloApplication) | Intent → envelope, `op_id`, fallback, mentions → `TimelineSession.sendInteractive`; permission pre-check; tracks own pending roots and ops | Same pattern as `ForwardCoordinator` |
 | InteractiveMessageEventAdapter | `InteractiveEventExtractor` (adapter, internal) + `MatrixTimelinePort` changes | Timeline filter; read `latestJson`/`originalJson` (cached by event ID); send through the right SDK call | All FFI knowledge stays in the adapter (AGENTS §4.3) |
 | (state per room) | `InteractiveTimelineState` (HaloDomain) | Per snapshot: root event ID → object state; which items are updates | Same approach as `BotTaskTracker`: recomputed, never stale |
-| GlobalEffectsEngine | `EffectsOverlay` (FeatureTimeline) + `EffectPlayer` (HaloDesignSystem) | Play an effect once for a **live** effect root in the open room | Presentation only |
+| GlobalEffectsEngine | Halo Effects Engine ([EFFECTS_ENGINE](EFFECTS_ENGINE.md), D158): `EffectCatalog`/`EffectResolver` (HaloDomain), `EffectPlaybackCoordinator` + `EffectsOverlay` (FeatureTimeline), `EffectPlayer`/`EffectRegistry` and its renderer, audio and haptics (HaloDesignSystem) | When an effect plays (D157) and the same show on every client | Presentation and its policy only |
 | Persistence integration | none before IM-7; then `InteractiveIndexStore` (HaloPersistence) | Cross-room Activity index, derived and rebuildable | Not needed until a cross-room screen exists |
 
 `InteractiveModule` (HaloDomain), sketch for review:
@@ -180,8 +180,9 @@ them); the state is the same function of the same events on every device and for
   change ("Ann ✓ Milk · 2 min"). Notify-updates (assignment) are normal visible messages. Copy/multi-select copy the
   fallback text; forwarding is off for interactive roots in v1 (like polls).
 - **Cards** live in `FeatureTimeline` next to `PollCardView` (precedent), using `HaloDesignSystem` tokens; no logic in views.
-- **Effects:** played when an effect root arrives **live** in the open room (not from initial load or pagination) and is
-  under 2 minutes old; once per event per process; Reduce Motion shows the card only; M21-3 motion rules apply.
+- **Effects:** played by the Halo Effects Engine ([EFFECTS_ENGINE](EFFECTS_ENGINE.md)): once per device, on live arrival
+  (under 2 minutes old) or the first time the card is seen within 24 h (D157); Reduce Motion shows the card only; M21-3
+  motion rules apply.
 - **Composer:** one entry point opening a sheet grouped Play · Express · Organize · Manage · Polls; Polls opens the existing
   poll composer (D100). Placement: IMQ-4.
 - **Accessibility:** every card has a text equivalent and VoiceOver actions for its controls.

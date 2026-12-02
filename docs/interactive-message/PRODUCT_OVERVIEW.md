@@ -1,7 +1,7 @@
 # Interactive Messages — Product Overview
 
 > Status: proposal for review (2026-12-01; revised after D152) · Research only, nothing built · Read next: [SDK_CAPABILITY_AUDIT](SDK_CAPABILITY_AUDIT.md),
-> [ARCHITECTURE](ARCHITECTURE.md), [PROTOCOL](PROTOCOL.md), [IMPLEMENTATION_ROADMAP](IMPLEMENTATION_ROADMAP.md), [RISKS_AND_DECISIONS](RISKS_AND_DECISIONS.md)
+> [ARCHITECTURE](ARCHITECTURE.md), [PROTOCOL](PROTOCOL.md), [EFFECTS_ENGINE](EFFECTS_ENGINE.md), [IMPLEMENTATION_ROADMAP](IMPLEMENTATION_ROADMAP.md), [RISKS_AND_DECISIONS](RISKS_AND_DECISIONS.md)
 
 ## 1. Goal
 Let people *do* things together inside a chat — roll dice, celebrate, keep a shared checklist, split a bill, vote — as
