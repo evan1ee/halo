@@ -34,7 +34,7 @@ public enum LedgerModule {
             switch try container.decode(String.self, forKey: .type) {
             case "equal": self = .equal(between: try container.decode([String].self, forKey: .between))
             case "amounts": self = .amounts(try container.decode([String: Int64].self, forKey: .shares))
-            default: throw DecodingError.dataCorruptedError(forKey: .type, in: container, debugDescription: "unknown split")
+            default: throw DecodingError.dataCorruptedError(forKey: .type, in: container, debugDescription: "unknown split")  // l10n:exempt: decoding diagnostic, never shown
             }
         }
 
@@ -267,7 +267,7 @@ public enum LedgerModule {
         init(from decoder: any Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             guard let id = try container.decodeIfPresent(String.self, forKey: .expense) ?? container.decodeIfPresent(String.self, forKey: .settlement)
-            else { throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "no id")) }
+            else { throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "no id")) }  // l10n:exempt: decoding diagnostic, never shown
             self.id = id
         }
     }
