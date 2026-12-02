@@ -503,6 +503,26 @@
         }
       }
     },
+    "A big heart that beats with love" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A big heart that beats with love"
+          }
+        }
+      }
+    },
+    "A bunch of balloons floating up and popping" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bunch of balloons floating up and popping"
+          }
+        }
+      }
+    },
     "A change wasn't saved." : {
       "localizations" : {
         "en" : {
@@ -513,12 +533,102 @@
         }
       }
     },
+    "A comic-book explosion" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A comic-book explosion"
+          }
+        }
+      }
+    },
+    "A fanfare and a trophy in a blaze of gold" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A fanfare and a trophy in a blaze of gold"
+          }
+        }
+      }
+    },
+    "A flex, a fanfare and a cheer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A flex, a fanfare and a cheer"
+          }
+        }
+      }
+    },
+    "A hand whooshes in and lands with a smack" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A hand whooshes in and lands with a smack"
+          }
+        }
+      }
+    },
+    "A head that explodes into sparks" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A head that explodes into sparks"
+          }
+        }
+      }
+    },
+    "A little glitter on the message itself" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A little glitter on the message itself"
+          }
+        }
+      }
+    },
     "A longer message with headings, lists, quotes, links and code, written in Markdown." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "A longer message with headings, lists, quotes, links and code, written in Markdown."
+          }
+        }
+      }
+    },
+    "A quiet grey rain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A quiet grey rain"
+          }
+        }
+      }
+    },
+    "A storm, forked bolts and rolling thunder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A storm, forked bolts and rolling thunder"
+          }
+        }
+      }
+    },
+    "A warm glow and a grateful bow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A warm glow and a grateful bow"
           }
         }
       }
@@ -599,16 +709,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add to Stickers"
-          }
-        }
-      }
-    },
-    "All effects" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All effects"
           }
         }
       }
@@ -743,6 +843,36 @@
         }
       }
     },
+    "Aurora" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aurora"
+          }
+        }
+      }
+    },
+    "Autumn Leaves" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autumn Leaves"
+          }
+        }
+      }
+    },
+    "BOOM" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BOOM"
+          }
+        }
+      }
+    },
     "Back to the newest messages" : {
       "localizations" : {
         "en" : {
@@ -759,6 +889,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Balloons"
+          }
+        }
+      }
+    },
+    "Birthday" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Birthday"
           }
         }
       }
@@ -783,12 +923,42 @@
         }
       }
     },
+    "Bubbles with hearts inside, floating up" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bubbles with hearts inside, floating up"
+          }
+        }
+      }
+    },
     "Bulleted list" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bulleted list"
+          }
+        }
+      }
+    },
+    "Butterflies" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Butterflies"
+          }
+        }
+      }
+    },
+    "Butterflies fluttering up the screen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Butterflies fluttering up the screen"
           }
         }
       }
@@ -903,6 +1073,16 @@
         }
       }
     },
+    "Cartoon Slap" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartoon Slap"
+          }
+        }
+      }
+    },
     "Celebrate" : {
       "localizations" : {
         "en" : {
@@ -919,6 +1099,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Celebration"
+          }
+        }
+      }
+    },
+    "Champagne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Champagne"
           }
         }
       }
@@ -1039,6 +1229,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Code copied"
+          }
+        }
+      }
+    },
+    "Confetti cannons and party poppers" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confetti cannons and party poppers"
+          }
+        }
+      }
+    },
+    "Congratulations" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Congratulations"
           }
         }
       }
@@ -1273,6 +1483,26 @@
         }
       }
     },
+    "Curtains of northern lights rippling" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Curtains of northern lights rippling"
+          }
+        }
+      }
+    },
+    "Deep red petals drifting slowly down" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deep red petals drifting slowly down"
+          }
+        }
+      }
+    },
     "Delete" : {
       "localizations" : {
         "en" : {
@@ -1459,16 +1689,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Effect"
-          }
-        }
-      }
-    },
-    "Effects" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Effects"
           }
         }
       }
@@ -1673,6 +1893,16 @@
         }
       }
     },
+    "Featured" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Featured"
+          }
+        }
+      }
+    },
     "File" : {
       "localizations" : {
         "en" : {
@@ -1693,12 +1923,42 @@
         }
       }
     },
+    "Fired Up" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fired Up"
+          }
+        }
+      }
+    },
+    "Fireflies" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fireflies"
+          }
+        }
+      }
+    },
     "Fireworks" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fireworks"
+          }
+        }
+      }
+    },
+    "Flames, embers and a roar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flames, embers and a roar"
           }
         }
       }
@@ -1803,6 +2063,26 @@
         }
       }
     },
+    "Friendship" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Friendship"
+          }
+        }
+      }
+    },
+    "Fun" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fun"
+          }
+        }
+      }
+    },
     "GIF didn't load. Tap to retry" : {
       "localizations" : {
         "en" : {
@@ -1843,12 +2123,72 @@
         }
       }
     },
+    "Glowing fireflies waking at dusk" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glowing fireflies waking at dusk"
+          }
+        }
+      }
+    },
     "Go to new room" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Go to new room"
+          }
+        }
+      }
+    },
+    "Gold streaks and glitter falling at dusk" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gold streaks and glitter falling at dusk"
+          }
+        }
+      }
+    },
+    "Golden Rain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Golden Rain"
+          }
+        }
+      }
+    },
+    "Good Morning" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good Morning"
+          }
+        }
+      }
+    },
+    "Good Night" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good Night"
+          }
+        }
+      }
+    },
+    "Gusts of amber leaves tumbling past" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gusts of amber leaves tumbling past"
           }
         }
       }
@@ -1873,12 +2213,42 @@
         }
       }
     },
+    "Heartbeat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heartbeat"
+          }
+        }
+      }
+    },
+    "Hearts of every size drifting down" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hearts of every size drifting down"
+          }
+        }
+      }
+    },
     "Hide results until the poll ends" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hide results until the poll ends"
+          }
+        }
+      }
+    },
+    "High Five" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High Five"
           }
         }
       }
@@ -2023,12 +2393,42 @@
         }
       }
     },
+    "LOL Storm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LOL Storm"
+          }
+        }
+      }
+    },
+    "Laughing faces bouncing everywhere" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laughing faces bouncing everywhere"
+          }
+        }
+      }
+    },
     "Leave old room" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Leave old room"
+          }
+        }
+      }
+    },
+    "Lightning" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lightning"
           }
         }
       }
@@ -2165,12 +2565,42 @@
         }
       }
     },
-    "Love & Care" : {
+    "Love & Romance" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Love & Care"
+            "value" : "Love & Romance"
+          }
+        }
+      }
+    },
+    "Love Bubbles" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Love Bubbles"
+          }
+        }
+      }
+    },
+    "Lunar New Year" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lunar New Year"
+          }
+        }
+      }
+    },
+    "Magic" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magic"
           }
         }
       }
@@ -2255,6 +2685,16 @@
         }
       }
     },
+    "Meteors streaking across a night sky" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meteors streaking across a night sky"
+          }
+        }
+      }
+    },
     "Microphone access is off" : {
       "localizations" : {
         "en" : {
@@ -2265,12 +2705,42 @@
         }
       }
     },
+    "Mind Blown" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mind Blown"
+          }
+        }
+      }
+    },
     "Mode" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mode"
+          }
+        }
+      }
+    },
+    "Mood" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mood"
+          }
+        }
+      }
+    },
+    "Moonrise, stars and a lullaby" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moonrise, stars and a lullaby"
           }
         }
       }
@@ -2311,6 +2781,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Name, like “Lisbon trip”"
+          }
+        }
+      }
+    },
+    "Nature & Seasons" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nature & Seasons"
           }
         }
       }
@@ -2421,6 +2901,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No edits yet"
+          }
+        }
+      }
+    },
+    "No effects found" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No effects found"
           }
         }
       }
@@ -2645,6 +3135,16 @@
         }
       }
     },
+    "Nothing here yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing here yet"
+          }
+        }
+      }
+    },
     "Nothing to preview yet." : {
       "localizations" : {
         "en" : {
@@ -2671,6 +3171,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
+          }
+        }
+      }
+    },
+    "One heart beating for them, lub-dub" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One heart beating for them, lub-dub"
           }
         }
       }
@@ -2761,6 +3271,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opening… · %@"
+          }
+        }
+      }
+    },
+    "Opens a preview to send it" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens a preview to send it"
           }
         }
       }
@@ -2861,6 +3381,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pause %@"
+          }
+        }
+      }
+    },
+    "Petals carried on a spring breeze" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Petals carried on a spring breeze"
           }
         }
       }
@@ -3085,6 +3615,16 @@
         }
       }
     },
+    "Pop the cork, then golden spray and fizz" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pop the cork, then golden spray and fizz"
+          }
+        }
+      }
+    },
     "Preparing video…" : {
       "localizations" : {
         "en" : {
@@ -3141,6 +3681,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quote"
+          }
+        }
+      }
+    },
+    "Rainy Mood" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rainy Mood"
           }
         }
       }
@@ -3243,16 +3793,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recent"
-          }
-        }
-      }
-    },
-    "Recently Used" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recently Used"
           }
         }
       }
@@ -3437,6 +3977,16 @@
         }
       }
     },
+    "Rockets, whistles and booming shells" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rockets, whistles and booming shells"
+          }
+        }
+      }
+    },
     "Roll" : {
       "localizations" : {
         "en" : {
@@ -3467,6 +4017,26 @@
         }
       }
     },
+    "Romance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Romance"
+          }
+        }
+      }
+    },
+    "Rose Petals" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rose Petals"
+          }
+        }
+      }
+    },
     "Saving" : {
       "localizations" : {
         "en" : {
@@ -3493,6 +4063,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search chats"
+          }
+        }
+      }
+    },
+    "Search effects" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search effects"
           }
         }
       }
@@ -3597,6 +4177,16 @@
         }
       }
     },
+    "Send Now" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send Now"
+          }
+        }
+      }
+    },
     "Send a file as it is" : {
       "localizations" : {
         "en" : {
@@ -3613,6 +4203,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Send anyway"
+          }
+        }
+      }
+    },
+    "Send back" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send back"
           }
         }
       }
@@ -3713,6 +4313,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sending…"
+          }
+        }
+      }
+    },
+    "Sends the same effect back" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sends the same effect back"
           }
         }
       }
@@ -3857,22 +4467,22 @@
         }
       }
     },
-    "Sky & Seasons" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sky & Seasons"
-          }
-        }
-      }
-    },
     "Snow" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Snow"
+          }
+        }
+      }
+    },
+    "Snowflakes drifting softly down" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snowflakes drifting softly down"
           }
         }
       }
@@ -4017,12 +4627,42 @@
         }
       }
     },
+    "Strings of crackers snapping and popping" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strings of crackers snapping and popping"
+          }
+        }
+      }
+    },
     "Subtle" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subtle"
+          }
+        }
+      }
+    },
+    "Sunshine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunshine"
+          }
+        }
+      }
+    },
+    "Support" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Support"
           }
         }
       }
@@ -4133,6 +4773,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tap to try again"
+          }
+        }
+      }
+    },
+    "Thank You" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thank You"
           }
         }
       }
@@ -4427,6 +5077,16 @@
         }
       }
     },
+    "Two hands meet with a clap" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two hands meet with a clap"
+          }
+        }
+      }
+    },
     "Type" : {
       "localizations" : {
         "en" : {
@@ -4503,6 +5163,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use emoji"
+          }
+        }
+      }
+    },
+    "Valentine's Day" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valentine's Day"
+          }
+        }
+      }
+    },
+    "Victory" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Victory"
           }
         }
       }
@@ -4637,12 +5317,42 @@
         }
       }
     },
+    "Warm arms close in for a squeeze" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warm arms close in for a squeeze"
+          }
+        }
+      }
+    },
+    "Warm light and slow golden rays" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warm light and slow golden rays"
+          }
+        }
+      }
+    },
     "What for" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "What for"
+          }
+        }
+      }
+    },
+    "Winter Holidays" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Winter Holidays"
           }
         }
       }
@@ -4693,6 +5403,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You"
+          }
+        }
+      }
+    },
+    "You Got This" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You Got This"
           }
         }
       }

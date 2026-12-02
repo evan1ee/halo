@@ -5,14 +5,14 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// The effect picker (Halo Effects Engine, D158): every effect by category, with favourites and recently used on top, a live
-/// silent preview of the chosen one at the chosen intensity, an optional message (≤ 200 characters, M23-5), and Send.
-/// Text is typed here, in a sheet, never in the attachment panel, which sits where the keyboard goes.
+/// The effect preview (Halo Effects Engine D158, Express D159): opened from an Express tile, it plays the effect silently and
+/// in a loop at the chosen intensity, says what it is, offers its neighbours in the same category to switch to, an optional
+/// message (≤ 200 characters, M23-5), a favourite star, and Send. Text is typed here, in a sheet, never in the attachment
+/// panel, which sits where the keyboard goes.
 struct EffectPicker: View {
     let model: TimelineViewModel
     let onSent: () -> Void
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selection: EffectID
     @State private var intensity = EffectIntensity.normal
@@ -22,26 +22,20 @@ struct EffectPicker: View {
     @State private var previewRun = 0
     @FocusState private var editing: Bool
 
-    init(model: TimelineViewModel, onSent: @escaping () -> Void) {
+    init(model: TimelineViewModel, effect: EffectID, onSent: @escaping () -> Void) {
         self.model = model
         self.onSent = onSent
-        let recent = model.preferences?.recentEffects.map(EffectID.init(rawValue:)).first { EffectCatalog.descriptor($0) != nil }
-        _selection = State(initialValue: recent ?? .celebration)
+        _selection = State(initialValue: effect)
     }
 
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var isValid: Bool { trimmed.count <= EffectModule.maximumTextLength }
     private var preferences: PreferencesStore? { model.preferences }
 
-    private func known(_ raw: [String]) -> [EffectID] {
-        raw.map(EffectID.init(rawValue:)).filter { EffectCatalog.descriptor($0) != nil }
-    }
-
-    private var favorites: [EffectID] { known(preferences?.favoriteEffects ?? []) }
-    private var recents: [EffectID] { known(preferences?.recentEffects ?? []) }
-
-    private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: HaloSpacing.s), count: dynamicTypeSize.isAccessibilitySize ? 2 : 4)
+    /// The chosen effect's category, to browse without going back to the panel.
+    private var related: [EffectID] {
+        guard let category = EffectCatalog.descriptor(selection)?.category else { return [] }
+        return EffectCatalog.effects(in: category).map(\.id)
     }
 
     var body: some View {
@@ -49,6 +43,10 @@ struct EffectPicker: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: HaloSpacing.l) {
                     preview
+                    Text(EffectText.summary(selection))
+                        .font(HaloTypography.body)
+                        .foregroundStyle(HaloColor.textSecondary)
+                        .accessibilityIdentifier("effect-summary")
                     Picker(String(localized: "Intensity", bundle: .module), selection: $intensity) {
                         ForEach(EffectIntensity.allCases, id: \.self) { level in
                             Text(EffectText.intensity(level)).tag(level)
@@ -57,11 +55,7 @@ struct EffectPicker: View {
                     .pickerStyle(.segmented)
                     .accessibilityIdentifier("effect-intensity")
                     message
-                    if !favorites.isEmpty { section(String(localized: "Favorites", bundle: .module), favorites) }
-                    if !recents.isEmpty { section(String(localized: "Recently Used", bundle: .module), recents) }
-                    ForEach(EffectCategory.allCases, id: \.self) { category in
-                        section(EffectText.category(category), EffectCatalog.effects(in: category).map(\.id))
-                    }
+                    if related.count > 1 { relatedStrip }
                     if let error = model.interactive.sendError {
                         Text(error).foregroundStyle(HaloColor.danger).accessibilityIdentifier("interactive-error")
                     }
@@ -71,7 +65,7 @@ struct EffectPicker: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .accessibilityIdentifier("effect-picker")
-            .navigationTitle(String(localized: "Effects", bundle: .module))
+            .navigationTitle(EffectText.name(selection))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(String(localized: "Cancel", bundle: .module)) { dismiss() } }
@@ -125,7 +119,7 @@ struct EffectPicker: View {
             .padding(.horizontal, HaloSpacing.m)
             .padding(.vertical, HaloSpacing.xs)
         }
-        .frame(height: 190)
+        .frame(height: 260)
         .clipShape(RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("effect-preview")
@@ -148,21 +142,25 @@ struct EffectPicker: View {
         }
     }
 
-    private func section(_ title: String, _ effects: [EffectID]) -> some View {
+    private var relatedStrip: some View {
         VStack(alignment: .leading, spacing: HaloSpacing.xs) {
-            Text(title)
-                .font(HaloTypography.captionEmphasis)
-                .foregroundStyle(HaloColor.textSecondary)
-                .accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: columns, spacing: HaloSpacing.s) {
-                ForEach(effects, id: \.self) { tile($0) }
+            if let category = EffectCatalog.descriptor(selection)?.category {
+                Text(EffectText.category(category))
+                    .font(HaloTypography.captionEmphasis)
+                    .foregroundStyle(HaloColor.textSecondary)
+                    .accessibilityAddTraits(.isHeader)
             }
+            ScrollView(.horizontal) {
+                HStack(spacing: HaloSpacing.s) {
+                    ForEach(related, id: \.self) { tile($0) }
+                }
+            }
+            .scrollIndicators(.hidden)
         }
     }
 
     private func tile(_ effect: EffectID) -> some View {
         let selected = effect == selection
-        let favorite = preferences?.favoriteEffects.contains(effect.rawValue) ?? false
         return Button {
             selection = effect
             previewRun = 0
@@ -173,33 +171,19 @@ struct EffectPicker: View {
                     .font(HaloTypography.captionEmphasis)
                     .foregroundStyle(selected ? HaloColor.accent : HaloColor.textPrimary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
             }
             .padding(.vertical, HaloSpacing.s)
-            .padding(.horizontal, HaloSpacing.xxs)
-            .frame(maxWidth: .infinity, minHeight: 62)
+            .padding(.horizontal, HaloSpacing.s)
+            .frame(minWidth: 78, minHeight: 62)
             .background(selected ? HaloColor.accent.opacity(0.14) : HaloColor.bgSecondary,
                         in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous)
                     .strokeBorder(selected ? HaloColor.accent : .clear, lineWidth: 1.5)
             }
-            .overlay(alignment: .topTrailing) {
-                if favorite {
-                    Image(systemName: "star.fill").font(.caption2).foregroundStyle(HaloColor.warning).padding(5).accessibilityHidden(true)
-                }
-            }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .contextMenu {
-            if let preferences {
-                Button(favorite ? String(localized: "Remove from Favorites", bundle: .module) : String(localized: "Add to Favorites", bundle: .module),
-                       systemImage: favorite ? "star.slash" : "star") {
-                    preferences.setFavoriteEffect(effect.rawValue, !favorite)
-                }
-            }
-        }
         .accessibilityAddTraits(selected ? [.isSelected] : [])
         .accessibilityIdentifier("effect-choice-\(effect.rawValue)")
     }

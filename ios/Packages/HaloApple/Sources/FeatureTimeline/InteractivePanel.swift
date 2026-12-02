@@ -5,9 +5,8 @@ import HaloFoundation
 import SwiftUI
 
 /// The attachment panel's "More" tab (D154, M23-4): interactive messages by category, compact enough that every section sits
-/// clear above the floating tab pill at the panel's normal height. Express sends one of four quick effects at once, or opens
-/// the effect picker (all effects, intensity, a message: M23-5, D158);
-/// Play rolls dice; Create opens a checklist/to-do list (M23-7), shared-expenses ledger (M23-8), or poll (M23-6).
+/// clear above the floating tab pill at the panel's normal height. Play rolls dice; Create opens a checklist/to-do list
+/// (M23-7), shared-expenses ledger (M23-8), or poll (M23-6). Effects have their own tab, Express (D159).
 /// Text is typed in sheets, never in the panel, which sits where the keyboard goes.
 struct MoreTab: View {
     let model: TimelineViewModel
@@ -16,24 +15,12 @@ struct MoreTab: View {
     @State private var sides = 6
     @State private var sending = false
     @State private var sendTapCount = 0
-    @State private var composingEffect = false
     @State private var composingPoll = false
     @State private var composingList = false
     @State private var composingLedger = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private static let sideChoices = [4, 6, 8, 10, 12, 20, 100]
-
-    private var effectColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: HaloSpacing.s), count: dynamicTypeSize.isAccessibilitySize ? 2 : 4)
-    }
-
-    /// The four quick effects: favourites first, then the classics (stable, so tiles don't jump after each send, D158).
-    private var quickEffects: [EffectID] {
-        var seen = Set<EffectID>()
-        let favorites = (model.preferences?.favoriteEffects ?? []).map(EffectID.init(rawValue:)).filter { EffectCatalog.descriptor($0) != nil }
-        return Array((favorites + EffectCatalog.classics).filter { seen.insert($0).inserted }.prefix(4))
-    }
 
     private var createColumns: [GridItem] {
         Array(repeating: GridItem(.flexible(), spacing: HaloSpacing.s), count: dynamicTypeSize.isAccessibilitySize ? 1 : 3)
@@ -42,42 +29,6 @@ struct MoreTab: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: HaloSpacing.s) {
-                section(String(localized: "Express", bundle: .module), trailing: {
-                    Button(String(localized: "All effects", bundle: .module)) { composingEffect = true }
-                        .font(HaloTypography.meta.weight(.medium))
-                        .foregroundStyle(HaloColor.accent)
-                        .disabled(sending)
-                        .accessibilityIdentifier("effect-with-message")
-                }) {
-                    LazyVGrid(columns: effectColumns, spacing: HaloSpacing.s) {
-                        ForEach(quickEffects, id: \.self) { effect in
-                            Button {
-                                sendTapCount += 1
-                                send { await model.interactive.sendEffect(effect) }
-                            } label: {
-                                VStack(spacing: HaloSpacing.xxs) {
-                                    Text(EffectText.emoji(effect))
-                                        .font(.title3)
-                                    Text(EffectText.name(effect))
-                                        .font(HaloTypography.captionEmphasis)
-                                        .foregroundStyle(HaloColor.textPrimary)
-                                        .lineLimit(1)
-                                        .minimumScaleFactor(0.75)
-                                }
-                                .padding(.vertical, HaloSpacing.xs)
-                                .padding(.horizontal, HaloSpacing.xs)
-                                .frame(maxWidth: .infinity, minHeight: 50)
-                                .background(HaloColor.bgElevated, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
-                                .haloContrastBorder(cornerRadius: HaloRadius.medium)
-                                .contentShape(.rect)
-                            }
-                            .buttonStyle(InteractiveTileButtonStyle())
-                            .disabled(sending)
-                            .accessibilityIdentifier("effect-\(effect.rawValue)")
-                        }
-                    }
-                }
-
                 section(String(localized: "Play", bundle: .module)) {
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: HaloSpacing.s) { diceControls }
@@ -128,10 +79,6 @@ struct MoreTab: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .sensoryFeedback(.impact(weight: .light), trigger: sendTapCount)
-        .sheet(isPresented: $composingEffect) {
-            EffectPicker(model: model) { input.dismiss() }
-                .presentationDetents([.large])
-        }
         .sheet(isPresented: $composingList) {
             ListComposer(model: model) { input.dismiss() }
                 .presentationDetents([.large])

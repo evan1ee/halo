@@ -213,11 +213,12 @@ struct EmojiPanel: View {
 
 // MARK: - Attachment panel
 
-/// Telegram's attach sheet as a panel (COMPOSER_PANELS §7, D100, D154): Gallery · File · Location · Article · More behind a floating pill.
-/// Polls live in More alongside other interactive messages. It always opens on Gallery.
+/// Telegram's attach sheet as a panel (COMPOSER_PANELS §7, D100, D154, D159): Gallery · File · Location · Express · Article · More
+/// behind a floating pill. Effects have their own Express tab; polls live in More alongside the other interactive messages.
+/// It always opens on Gallery.
 struct AttachmentPanel: View {
     enum Tab: String, Hashable, Identifiable {
-        case gallery, file, location, article, more
+        case gallery, file, location, express, article, more
         var id: String { rawValue }
     }
 
@@ -233,24 +234,29 @@ struct AttachmentPanel: View {
                 case .gallery: GalleryTab(model: model)
                 case .file: FileTab(model: model, choosingFile: $choosingFile)
                 case .location: LocationTab(model: model, input: input)
+                case .express: ExpressTab(model: model, input: input)
                 case .article: ArticleTab(model: model, input: input)
                 case .more: MoreTab(model: model, input: input)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
-            PanelTabPill(
-                items: [
-                    .init(tab: .gallery, title: String(localized: "Gallery", bundle: .module), systemImage: "photo.on.rectangle", identifier: "attach-tab-gallery"),
-                    .init(tab: .file, title: String(localized: "File", bundle: .module), systemImage: "doc", identifier: "attach-tab-file"),
-                    .init(tab: .location, title: String(localized: "Location", bundle: .module), systemImage: "mappin.and.ellipse", identifier: "attach-tab-location"),
-                    .init(tab: .article, title: String(localized: "Article", bundle: .module), systemImage: "doc.richtext", identifier: "attach-tab-article"),
-                    .init(tab: .more, title: String(localized: "More", bundle: .module), systemImage: "square.grid.2x2", identifier: "attach-tab-more"),
-                ],
-                selection: $tab,
-                stacked: true
-            )
-            .padding(.bottom, HaloSpacing.s)
+            if !input.state.panelSearching {
+                PanelTabPill(
+                    items: [
+                        .init(tab: .gallery, title: String(localized: "Gallery", bundle: .module), systemImage: "photo.on.rectangle", identifier: "attach-tab-gallery"),
+                        .init(tab: .file, title: String(localized: "File", bundle: .module), systemImage: "doc", identifier: "attach-tab-file"),
+                        .init(tab: .location, title: String(localized: "Location", bundle: .module), systemImage: "mappin.and.ellipse", identifier: "attach-tab-location"),
+                        .init(tab: .express, title: String(localized: "Express", bundle: .module), systemImage: "sparkles", identifier: "attach-tab-express"),
+                        .init(tab: .article, title: String(localized: "Article", bundle: .module), systemImage: "doc.richtext", identifier: "attach-tab-article"),
+                        .init(tab: .more, title: String(localized: "More", bundle: .module), systemImage: "square.grid.2x2", identifier: "attach-tab-more"),
+                    ],
+                    selection: $tab,
+                    stacked: true
+                )
+                .padding(.bottom, HaloSpacing.s)
+                .transition(.opacity)
+            }
         }
     }
 }

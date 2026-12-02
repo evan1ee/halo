@@ -178,6 +178,21 @@ struct InteractiveMessageTests {
         #expect(throws: HaloError.invalidInput("EFFECT")) { try EffectModule.outgoing(EffectID("laser_show"), text: nil) }
     }
 
+    @Test("Express: every category has effects; featured and collections name only known effects, once each (D159)")
+    func expressCatalog() {
+        for category in EffectCategory.allCases { #expect(!EffectCatalog.effects(in: category).isEmpty, "\(category) has effects") }
+        #expect(!EffectCatalog.featured.isEmpty && EffectCatalog.featured.allSatisfy { EffectCatalog.descriptor($0) != nil })
+        #expect(Set(EffectCatalog.featured).count == EffectCatalog.featured.count)
+        #expect(Set(EffectCatalog.collections.map(\.id)).count == EffectCatalog.collections.count, "collection IDs are unique")
+        for collection in EffectCatalog.collections {
+            #expect(collection.effects.count >= 3, "\(collection.id) offers a choice")
+            #expect(collection.effects.allSatisfy { EffectCatalog.descriptor($0) != nil }, "\(collection.id) reuses registered effects")
+            #expect(Set(collection.effects).count == collection.effects.count)
+        }
+        #expect(EffectCatalog.all.count >= 30)
+        #expect(Set(EffectCatalog.all.map(\.emoji)).count == EffectCatalog.all.count, "each effect has its own emoji")
+    }
+
     @Test("effects engine: an unknown effect or intensity from a newer client degrades, never breaks (D158)")
     func effectForwardCompatible() throws {
         func envelope(_ data: String) -> InteractiveEnvelope {

@@ -30,6 +30,29 @@ public struct EffectID: RawRepresentable, Hashable, Sendable, Codable, CustomStr
     public static let balloons = EffectID("balloons")
     public static let snow = EffectID("snow")
     public static let sparkles = EffectID("sparkles")
+    // Added with Express (D159).
+    public static let champagne = EffectID("champagne")
+    public static let goldenRain = EffectID("golden_rain")
+    public static let victory = EffectID("victory")
+    public static let heartbeat = EffectID("heartbeat")
+    public static let rosePetals = EffectID("rose_petals")
+    public static let loveBubbles = EffectID("love_bubbles")
+    public static let lol = EffectID("lol")
+    public static let boom = EffectID("boom")
+    public static let slap = EffectID("slap")
+    public static let sunshine = EffectID("sunshine")
+    public static let rain = EffectID("rain")
+    public static let goodNight = EffectID("good_night")
+    public static let firedUp = EffectID("fired_up")
+    public static let mindBlown = EffectID("mind_blown")
+    public static let autumnLeaves = EffectID("autumn_leaves")
+    public static let butterflies = EffectID("butterflies")
+    public static let fireflies = EffectID("fireflies")
+    public static let lightning = EffectID("lightning")
+    public static let aurora = EffectID("aurora")
+    public static let highFive = EffectID("high_five")
+    public static let thankYou = EffectID("thank_you")
+    public static let youGotThis = EffectID("you_got_this")
 }
 
 /// Where the effect plays: over the whole timeline, or inside its own card.
@@ -38,9 +61,17 @@ public enum EffectPresentation: String, Sendable, Equatable {
     case inline
 }
 
-/// How the effect picker groups effects.
+/// How Express groups effects (picker order; local only, never on the wire).
 public enum EffectCategory: String, Sendable, CaseIterable, Equatable {
-    case celebrate, love, nature
+    case celebrate, love, fun, mood, nature, magic, support
+}
+
+/// A curated set of effects for an occasion (Express, D159): only IDs of registered effects, so a collection never needs its
+/// own show. Local only, never on the wire.
+public struct EffectCollection: Sendable, Equatable, Identifiable {
+    public let id: String
+    public let emoji: String
+    public let effects: [EffectID]
 }
 
 /// How big the show is: more or fewer particles, a softer or fuller sound. On the wire as the root's optional `intensity`
@@ -83,10 +114,32 @@ public enum EffectCatalog {
         .init(id: .sparkles, emoji: "✨", defaultSentence: "sent sparkles", category: .celebrate, presentation: .inline),  // l10n:exempt: message body sent to other clients
         .init(id: .heart, emoji: "❤️", defaultSentence: "sent love", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
         .init(id: .heartRain, emoji: "💕", defaultSentence: "sent a rain of hearts", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
-        .init(id: .hug, emoji: "🤗", defaultSentence: "sent a hug", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
-        .init(id: .starShower, emoji: "🌠", defaultSentence: "sent a star shower", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .hug, emoji: "🤗", defaultSentence: "sent a hug", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .starShower, emoji: "🌠", defaultSentence: "sent a star shower", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
         .init(id: .cherryBlossom, emoji: "🌸", defaultSentence: "sent cherry blossoms", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
         .init(id: .snow, emoji: "❄️", defaultSentence: "made it snow", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .champagne, emoji: "🍾", defaultSentence: "popped the champagne", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .goldenRain, emoji: "🪙", defaultSentence: "made it rain gold", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .victory, emoji: "🏆", defaultSentence: "is celebrating a win", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .heartbeat, emoji: "💓", defaultSentence: "sent a heartbeat", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .rosePetals, emoji: "🌹", defaultSentence: "sent rose petals", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .loveBubbles, emoji: "🫧", defaultSentence: "sent love bubbles", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .lol, emoji: "😂", defaultSentence: "is laughing out loud", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .boom, emoji: "💥", defaultSentence: "went BOOM", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .slap, emoji: "🖐️", defaultSentence: "sent a cartoon slap", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .sunshine, emoji: "☀️", defaultSentence: "sent some sunshine", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .rain, emoji: "🌧️", defaultSentence: "is in a rainy mood", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .goodNight, emoji: "🌙", defaultSentence: "said good night", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .firedUp, emoji: "🔥", defaultSentence: "is fired up", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .mindBlown, emoji: "🤯", defaultSentence: "is mind-blown", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .autumnLeaves, emoji: "🍂", defaultSentence: "sent autumn leaves", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .butterflies, emoji: "🦋", defaultSentence: "sent butterflies", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .fireflies, emoji: "🌟", defaultSentence: "sent fireflies", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .lightning, emoji: "⚡", defaultSentence: "sent lightning", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .aurora, emoji: "🌌", defaultSentence: "sent the northern lights", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .highFive, emoji: "🙌", defaultSentence: "sent a high five", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .thankYou, emoji: "🙏", defaultSentence: "says thank you", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .youGotThis, emoji: "💪", defaultSentence: "says you've got this", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
     ]
 
     private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
@@ -94,6 +147,22 @@ public enum EffectCatalog {
     public static func descriptor(_ id: EffectID) -> EffectDescriptor? { byID[id] }
 
     public static func effects(in category: EffectCategory) -> [EffectDescriptor] { all.filter { $0.category == category } }
+
+    /// Express's showcase: the signature effects (D159).
+    public static let featured: [EffectID] = [.hug, .heartbeat, .starShower, .lightning, .cherryBlossom, .champagne, .aurora, .highFive]
+
+    /// Effects for occasions (D159), in Express order.
+    public static let collections: [EffectCollection] = [
+        .init(id: "birthday", emoji: "🎂", effects: [.balloons, .celebration, .champagne, .fireworks, .sparkles]),
+        .init(id: "congratulations", emoji: "🏆", effects: [.victory, .champagne, .goldenRain, .youGotThis, .celebration]),
+        .init(id: "romance", emoji: "💘", effects: [.heartbeat, .rosePetals, .heartRain, .loveBubbles, .heart]),
+        .init(id: "friendship", emoji: "🤝", effects: [.hug, .highFive, .lol, .thankYou, .sparkles]),
+        .init(id: "good_morning", emoji: "🌅", effects: [.sunshine, .butterflies, .cherryBlossom]),
+        .init(id: "good_night", emoji: "🌙", effects: [.goodNight, .fireflies, .starShower, .aurora]),
+        .init(id: "new_year", emoji: "🧧", effects: [.firecrackers, .fireworks, .goldenRain, .champagne]),
+        .init(id: "winter", emoji: "🎄", effects: [.snow, .starShower, .goldenRain, .sparkles]),
+        .init(id: "valentines", emoji: "💝", effects: [.heartRain, .rosePetals, .heartbeat, .hug]),
+    ]
 }
 
 /// One effect to play, worked out from a root and its event: everything every client needs to give the same show (D157,

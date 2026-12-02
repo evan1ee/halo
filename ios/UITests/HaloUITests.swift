@@ -1976,7 +1976,7 @@ final class HaloUITests: XCTestCase {
     /// M23-4 (D154): the attachment panel's More tab rolls dice and sends an effect; both show as cards, not text, and the effect
     /// card replays on a tap. D158: the effect picker sends a chosen effect at a chosen intensity with a message.
     @MainActor
-    func testMoreTabRollsDiceAndSendsAnEffect() async throws {
+    func testExpressTabSendsEffectsAndMoreTabRollsDice() async throws {
         let name = "Interactive fixture chat"
         try await Self.fixtureRoom(named: name, messages: 1)
         let app = XCUIApplication()
@@ -2005,9 +2005,26 @@ final class HaloUITests: XCTestCase {
             app.buttons["attach-tab-more"].tap()
             XCTAssertTrue(app.buttons["roll-dice-button"].waitForExistence(timeout: 3))
         }
+        // D159: effects have their own tab; a tile opens the effect's preview, where Send sends it.
+        func openExpress(shelf: String) {
+            app.buttons["attachment-button"].tap()
+            XCTAssertTrue(app.buttons["attach-tab-express"].waitForExistence(timeout: 5), "The attachment panel has an Express tab")
+            app.buttons["attach-tab-express"].tap()
+            let chip = app.buttons["express-shelf-\(shelf)"]
+            XCTAssertTrue(chip.waitForExistence(timeout: 3), "Express has a \(shelf) shelf")
+            for _ in 0..<6 where !chip.isHittable { app.scrollViews.containing(.button, identifier: "express-shelf-featured").firstMatch.swipeLeft() }
+            chip.tap()
+        }
+        func send(_ effect: String) {
+            let tile = app.buttons["effect-\(effect)"]
+            XCTAssertTrue(tile.waitForExistence(timeout: 3), "\(effect) is on its shelf")
+            tile.tap()
+            XCTAssertTrue(app.buttons["effect-send"].waitForExistence(timeout: 5), "The tile opens the effect's preview")
+            app.buttons["effect-send"].tap()
+        }
         if newestCard() == "dice-card" {  // an earlier run stopped after its roll: an effect first, so the roll below is visible
-            openMore()
-            app.buttons["effect-heart"].tap()
+            openExpress(shelf: "love")
+            send("heart")
             await waitForNewest("effect-card", "The setup effect arrived")
         }
 
@@ -2018,11 +2035,12 @@ final class HaloUITests: XCTestCase {
         await waitForNewest("dice-card", "The roll shows as a dice card")
         shot("dice-card")
 
-        openMore()
+        openExpress(shelf: "featured")
+        shot("express-tab")
+        app.buttons["express-shelf-celebrate"].tap()
         XCTAssertTrue(app.buttons["effect-fireworks"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["effect-fireworks"].isHittable && app.buttons["roll-dice-button"].isHittable,
-                      "Effects and Roll fit above the tab pill at the panel's normal height")
-        app.buttons["effect-fireworks"].tap()
+        XCTAssertTrue(app.buttons["effect-fireworks"].isHittable, "Effects fit above the tab pill at the panel's normal height")
+        send("fireworks")
         await waitForNewest("effect-card", "The effect shows as a card")
         let card = app.buttons.matching(identifier: "effect-card").allElementsBoundByIndex.max { $0.frame.maxY < $1.frame.maxY } ?? app.buttons["effect-card"]
         XCTAssertFalse(app.staticTexts["🎆 sent fireworks"].exists, "the card replaces the fallback text")
@@ -2031,12 +2049,16 @@ final class HaloUITests: XCTestCase {
 
         // M23-5: an effect with a message, typed in a sheet; the card shows the message.
         let message = "Well done \(Int.random(in: 1000...9999))"
-        openMore()
-        // D158: "All effects" opens the picker: choose an effect and an intensity, add a message, send.
-        app.buttons["effect-with-message"].tap()
+        // D159: search finds an effect; its preview switches to a neighbour, takes an intensity and a message, and sends.
+        openExpress(shelf: "featured")
+        let search = app.textFields["effect-search"]
+        search.tap()
+        search.typeText("champ")
+        XCTAssertTrue(app.buttons["effect-champagne"].waitForExistence(timeout: 3), "Search finds Champagne")
+        app.buttons["effect-champagne"].tap()
         let field = app.descendants(matching: .any).matching(identifier: "effect-text").firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "The effect picker opens")
-        XCTAssertTrue(app.descendants(matching: .any)["effect-preview"].exists, "The picker previews the chosen effect")
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "The effect preview opens")
+        XCTAssertTrue(app.descendants(matching: .any)["effect-preview"].exists, "The preview plays the chosen effect")
         shot("effect-picker")
         let balloons = app.buttons["effect-choice-balloons"].firstMatch
         for _ in 0..<4 where !balloons.isHittable { app.descendants(matching: .any)["effect-picker"].firstMatch.swipeUp() }
