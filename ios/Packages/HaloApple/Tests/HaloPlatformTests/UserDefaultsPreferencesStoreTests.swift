@@ -28,7 +28,11 @@ struct UserDefaultsPreferencesStoreTests {
             linkPreviews: true,
             linkPreviewsInEncryptedChats: true,
             appLockEnabled: true,
-            appLockDelay: .fifteenMinutes
+            appLockDelay: .fifteenMinutes,
+            effectSound: false,
+            effectHaptics: false,
+            favoriteEffects: ["snow", "hug"],
+            recentEffects: ["fireworks"]
         )
         store.save(updated)
         #expect(store.load() == updated)
@@ -37,6 +41,8 @@ struct UserDefaultsPreferencesStoreTests {
         #expect(defaults.string(forKey: UserDefaultsPreferencesStore.appearanceKey) == "dark")
         #expect(defaults.string(forKey: UserDefaultsPreferencesStore.mediaCacheMaxSizeKey) == "mb500")
         #expect(defaults.string(forKey: UserDefaultsPreferencesStore.mediaCacheExpiryKey) == "days7")
+        #expect(defaults.object(forKey: UserDefaultsPreferencesStore.effectSoundKey) as? Bool == false)
+        #expect(defaults.stringArray(forKey: UserDefaultsPreferencesStore.favoriteEffectsKey) == ["snow", "hug"])
     }
 
     @Test("defaults for a new install, and values the Settings screen stored under the same keys read back (F-05: one store)")

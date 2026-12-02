@@ -5,7 +5,8 @@ import HaloFoundation
 import SwiftUI
 
 /// The attachment panel's "More" tab (D154, M23-4): interactive messages by category, compact enough that every section sits
-/// clear above the floating tab pill at the panel's normal height. Express sends an effect (with a message from a sheet, M23-5);
+/// clear above the floating tab pill at the panel's normal height. Express sends one of four quick effects at once, or opens
+/// the effect picker (all effects, intensity, a message: M23-5, D158);
 /// Play rolls dice; Create opens a checklist/to-do list (M23-7), shared-expenses ledger (M23-8), or poll (M23-6).
 /// Text is typed in sheets, never in the panel, which sits where the keyboard goes.
 struct MoreTab: View {
@@ -27,6 +28,13 @@ struct MoreTab: View {
         Array(repeating: GridItem(.flexible(), spacing: HaloSpacing.s), count: dynamicTypeSize.isAccessibilitySize ? 2 : 4)
     }
 
+    /// The four quick effects: favourites first, then the classics (stable, so tiles don't jump after each send, D158).
+    private var quickEffects: [EffectID] {
+        var seen = Set<EffectID>()
+        let favorites = (model.preferences?.favoriteEffects ?? []).map(EffectID.init(rawValue:)).filter { EffectCatalog.descriptor($0) != nil }
+        return Array((favorites + EffectCatalog.classics).filter { seen.insert($0).inserted }.prefix(4))
+    }
+
     private var createColumns: [GridItem] {
         Array(repeating: GridItem(.flexible(), spacing: HaloSpacing.s), count: dynamicTypeSize.isAccessibilitySize ? 1 : 3)
     }
@@ -35,22 +43,22 @@ struct MoreTab: View {
         ScrollView {
             VStack(alignment: .leading, spacing: HaloSpacing.s) {
                 section(String(localized: "Express", bundle: .module), trailing: {
-                    Button(String(localized: "With a message…", bundle: .module)) { composingEffect = true }
+                    Button(String(localized: "All effects", bundle: .module)) { composingEffect = true }
                         .font(HaloTypography.meta.weight(.medium))
                         .foregroundStyle(HaloColor.accent)
                         .disabled(sending)
                         .accessibilityIdentifier("effect-with-message")
                 }) {
                     LazyVGrid(columns: effectColumns, spacing: HaloSpacing.s) {
-                        ForEach(EffectModule.Effect.allCases, id: \.self) { effect in
+                        ForEach(quickEffects, id: \.self) { effect in
                             Button {
                                 sendTapCount += 1
                                 send { await model.interactive.sendEffect(effect) }
                             } label: {
                                 VStack(spacing: HaloSpacing.xxs) {
-                                    Text(EffectCardView.emoji(effect))
+                                    Text(EffectText.emoji(effect))
                                         .font(.title3)
-                                    Text(EffectCardView.name(effect))
+                                    Text(EffectText.name(effect))
                                         .font(HaloTypography.captionEmphasis)
                                         .foregroundStyle(HaloColor.textPrimary)
                                         .lineLimit(1)
@@ -121,8 +129,8 @@ struct MoreTab: View {
         .scrollBounceBehavior(.basedOnSize)
         .sensoryFeedback(.impact(weight: .light), trigger: sendTapCount)
         .sheet(isPresented: $composingEffect) {
-            EffectComposer(model: model) { input.dismiss() }
-                .presentationDetents([.medium, .large])
+            EffectPicker(model: model) { input.dismiss() }
+                .presentationDetents([.large])
         }
         .sheet(isPresented: $composingList) {
             ListComposer(model: model) { input.dismiss() }
@@ -261,101 +269,4 @@ private struct InteractiveTileButtonStyle: ButtonStyle {
     }
 }
 
-/// An effect with a message (M23-5): the text field gets a sheet, so the keyboard doesn't push the attachment panel away.
-struct EffectComposer: View {
-    let model: TimelineViewModel
-    let onSent: () -> Void
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var effect = EffectModule.Effect.celebration
-    @State private var text = ""
-    @State private var sending = false
-    @FocusState private var editing: Bool
-
-    private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var isValid: Bool { !trimmed.isEmpty && trimmed.count <= EffectModule.maximumTextLength }
-
-    private var pickerColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: HaloSpacing.s), count: dynamicTypeSize.isAccessibilitySize ? 2 : 4)
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section(String(localized: "Effect", bundle: .module)) {
-                    LazyVGrid(columns: pickerColumns, spacing: HaloSpacing.s) {
-                        ForEach(EffectModule.Effect.allCases, id: \.self) { candidate in
-                            let selected = candidate == effect
-                            Button {
-                                effect = candidate
-                            } label: {
-                                VStack(spacing: HaloSpacing.xxs) {
-                                    Text(EffectCardView.emoji(candidate)).font(.title2)
-                                    Text(EffectCardView.name(candidate))
-                                        .font(HaloTypography.captionEmphasis)
-                                        .foregroundStyle(selected ? HaloColor.accent : HaloColor.textPrimary)
-                                        .lineLimit(1)
-                                        .minimumScaleFactor(0.75)
-                                }
-                                .padding(.vertical, HaloSpacing.s)
-                                .padding(.horizontal, HaloSpacing.xs)
-                                .frame(maxWidth: .infinity, minHeight: 56)
-                                .background(
-                                    selected ? HaloColor.accent.opacity(0.14) : HaloColor.bgSecondary,
-                                    in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous)
-                                )
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous)
-                                        .strokeBorder(selected ? HaloColor.accent : .clear, lineWidth: 1.5)
-                                }
-                                .contentShape(.rect)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityAddTraits(selected ? [.isSelected] : [])
-                            .accessibilityIdentifier("effect-choice-\(candidate.rawValue)")
-                        }
-                    }
-                    .listRowInsets(EdgeInsets(top: HaloSpacing.s, leading: HaloSpacing.m, bottom: HaloSpacing.s, trailing: HaloSpacing.m))
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("effect-picker")
-                }
-
-                Section {
-                    TextField(String(localized: "Message", bundle: .module), text: $text, axis: .vertical)
-                        .lineLimit(2...6)
-                        .focused($editing)
-                        .accessibilityIdentifier("effect-text")
-                } footer: {
-                    Text("\(trimmed.count) of \(EffectModule.maximumTextLength)", bundle: .module)
-                        .foregroundStyle(trimmed.count > EffectModule.maximumTextLength ? HaloColor.danger : HaloColor.textSecondary)
-                        .accessibilityIdentifier("effect-text-count")
-                }
-
-                if let error = model.interactive.sendError {
-                    Text(error).foregroundStyle(HaloColor.danger).accessibilityIdentifier("interactive-error")
-                }
-            }
-            .navigationTitle(String(localized: "Send an effect", bundle: .module))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(String(localized: "Cancel", bundle: .module)) { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "Send", bundle: .module)) {
-                        sending = true
-                        Task {
-                            if await model.interactive.sendEffect(effect, text: trimmed) {
-                                dismiss()
-                                onSent()
-                            }
-                            sending = false
-                        }
-                    }
-                    .disabled(!isValid || sending)
-                    .accessibilityIdentifier("effect-send")
-                }
-            }
-            .onAppear { editing = true }
-        }
-    }
-}
 #endif

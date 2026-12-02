@@ -197,6 +197,8 @@ public struct SettingsView: View {
     @State private var followFocusFilter: Bool
     @State private var linkPreviews: Bool
     @State private var linkPreviewsInEncryptedChats: Bool
+    @State private var effectSound: Bool
+    @State private var effectHaptics: Bool
 
     public init(config: SettingsConfiguration) {
         self.config = config
@@ -208,6 +210,8 @@ public struct SettingsView: View {
         _linkPreviews = State(initialValue: config.preferences.linkPreviews)
         _linkPreviewsInEncryptedChats = State(initialValue: config.preferences.linkPreviewsInEncryptedChats)
         _appearance = State(initialValue: config.preferences.appearance)
+        _effectSound = State(initialValue: config.preferences.effectSound)
+        _effectHaptics = State(initialValue: config.preferences.effectHaptics)
     }
 
     public var body: some View {
@@ -288,6 +292,18 @@ public struct SettingsView: View {
                 Text("Focus", bundle: .module)
             } footer: {
                 Text("When on, a Focus with a Halo filter (Settings → Focus → Halo) shows only the chats it picks while that Focus is on. When off, Halo always shows every chat.", bundle: .module)
+            }
+            Section {
+                Toggle(String(localized: "Effect sounds", bundle: .module), isOn: $effectSound)
+                    .accessibilityIdentifier("effect-sound")
+                    .onChange(of: effectSound) { _, value in preferences.effectSound = value }
+                Toggle(String(localized: "Effect haptics", bundle: .module), isOn: $effectHaptics)
+                    .accessibilityIdentifier("effect-haptics")
+                    .onChange(of: effectHaptics) { _, value in preferences.effectHaptics = value }
+            } header: {
+                Text("Effects", bundle: .module)
+            } footer: {
+                Text("Fireworks, hugs and other effects people send play once when you see them. Sounds follow the Ring/Silent switch and stay quiet while other audio plays. With Reduce Motion on, effects don't play at all.", bundle: .module)
             }
             Section(String(localized: "Appearance", bundle: .module)) {
                 Picker(String(localized: "Theme", bundle: .module), selection: $appearance) {

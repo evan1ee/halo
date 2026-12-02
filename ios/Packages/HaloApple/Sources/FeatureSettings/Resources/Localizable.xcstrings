@@ -581,6 +581,36 @@
         }
       }
     },
+    "Effect haptics" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effect haptics"
+          }
+        }
+      }
+    },
+    "Effect sounds" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effect sounds"
+          }
+        }
+      }
+    },
+    "Effects" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effects"
+          }
+        }
+      }
+    },
     "Encryption keys" : {
       "localizations" : {
         "en" : {
@@ -627,6 +657,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Face ID, Touch ID or your passcode opens Halo. Widgets then show counts only, and sharing to Halo asks first. Notifications follow your iOS preview setting."
+          }
+        }
+      }
+    },
+    "Fireworks, hugs and other effects people send play once when you see them. Sounds follow the Ring/Silent switch and stay quiet while other audio plays. With Reduce Motion on, effects don't play at all." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fireworks, hugs and other effects people send play once when you see them. Sounds follow the Ring/Silent switch and stay quiet while other audio plays. With Reduce Motion on, effects don't play at all."
           }
         }
       }

@@ -159,6 +159,38 @@ struct InteractiveMessageTests {
         #expect(old.seed == nil)
     }
 
+    @Test("effects engine: every catalog effect sends and resolves; intensity travels only when not normal (D158)")
+    func effectCatalog() throws {
+        #expect(Set(EffectCatalog.all.map(\.id)).count == EffectCatalog.all.count, "IDs are unique")
+        #expect(EffectCatalog.classics.allSatisfy { EffectCatalog.descriptor($0) != nil })
+        let event = try EventID("$abc")
+        for descriptor in EffectCatalog.all {
+            let outgoing = try EffectModule.outgoing(descriptor.id, text: nil, intensity: .epic, seed: 9)
+            #expect(outgoing.body == "\(descriptor.emoji) \(descriptor.defaultSentence)")
+            let object = try #require(try JSONSerialization.jsonObject(with: outgoing.payload) as? [String: Any])
+            let data = try JSONSerialization.data(withJSONObject: try #require(object["data"]))
+            let root = try JSONDecoder().decode(EffectModule.Root.self, from: data)
+            let request = try #require(EffectResolver.resolve(root, eventID: event))
+            #expect(request == EffectRequest(id: event, effect: descriptor.id, seed: 9, intensity: .epic, presentation: descriptor.presentation))
+        }
+        let normal = try #require(String(data: try EffectModule.outgoing(.fireworks, text: nil, seed: 1).payload, encoding: .utf8))
+        #expect(!normal.contains("intensity"), "a normal effect's payload is the same as before D158")
+        #expect(throws: HaloError.invalidInput("EFFECT")) { try EffectModule.outgoing(EffectID("laser_show"), text: nil) }
+    }
+
+    @Test("effects engine: an unknown effect or intensity from a newer client degrades, never breaks (D158)")
+    func effectForwardCompatible() throws {
+        func envelope(_ data: String) -> InteractiveEnvelope {
+            InteractiveEnvelope(role: .root, kind: .effect, version: 1, op: nil, opID: nil, data: Data(data.utf8), relatesTo: nil)
+        }
+        #expect(EffectModule.decode(envelope(#"{"effect":"laser_show"}"#)) == nil, "unknown effect: the fallback text shows")
+        let loud = try #require(EffectModule.decode(envelope(#"{"effect":"snow","intensity":9}"#)))
+        #expect(EffectResolver.resolve(loud, eventID: try EventID("$x"))?.intensity == .epic)
+        let old = try #require(EffectModule.decode(envelope(#"{"effect":"heart","seed":3}"#)))
+        #expect(EffectResolver.resolve(old, eventID: try EventID("$x"))?.intensity == .normal)
+        #expect(EffectIntensity(wire: 0) == .subtle && EffectIntensity(wire: nil) == .normal)
+    }
+
     @Test("unknown kind and newer version render as fallback")
     func fallbackKinds() throws {
         func root(_ kind: String, _ version: Int) -> InteractiveEvent {

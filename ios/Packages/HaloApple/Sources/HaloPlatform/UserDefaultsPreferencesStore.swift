@@ -26,6 +26,10 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
     public static let linkPreviewsInEncryptedChatsKey = "halo.linkPreviews.encrypted"
     public static let appLockEnabledKey = "halo.appLock.enabled"
     public static let appLockDelayKey = "halo.appLock.delay"
+    public static let effectSoundKey = "halo.effects.sound"
+    public static let effectHapticsKey = "halo.effects.haptics"
+    public static let favoriteEffectsKey = "halo.effects.favorites"
+    public static let recentEffectsKey = "halo.effects.recents"
 
     public init(defaults: UserDefaults = .standard) {
         box = Box(defaults: defaults)
@@ -51,7 +55,11 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
             linkPreviews: d.bool(forKey: Self.linkPreviewsKey),
             linkPreviewsInEncryptedChats: d.bool(forKey: Self.linkPreviewsInEncryptedChatsKey),
             appLockEnabled: d.bool(forKey: Self.appLockEnabledKey),
-            appLockDelay: AppLockDelay(rawValue: d.string(forKey: Self.appLockDelayKey) ?? "") ?? .default
+            appLockDelay: AppLockDelay(rawValue: d.string(forKey: Self.appLockDelayKey) ?? "") ?? .default,
+            effectSound: d.object(forKey: Self.effectSoundKey) as? Bool ?? true,
+            effectHaptics: d.object(forKey: Self.effectHapticsKey) as? Bool ?? true,
+            favoriteEffects: d.stringArray(forKey: Self.favoriteEffectsKey) ?? [],
+            recentEffects: d.stringArray(forKey: Self.recentEffectsKey) ?? []
         )
     }
 
@@ -74,5 +82,9 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
         d.set(snapshot.linkPreviewsInEncryptedChats, forKey: Self.linkPreviewsInEncryptedChatsKey)
         d.set(snapshot.appLockEnabled, forKey: Self.appLockEnabledKey)
         d.set(snapshot.appLockDelay.rawValue, forKey: Self.appLockDelayKey)
+        d.set(snapshot.effectSound, forKey: Self.effectSoundKey)
+        d.set(snapshot.effectHaptics, forKey: Self.effectHapticsKey)
+        d.set(snapshot.favoriteEffects, forKey: Self.favoriteEffectsKey)
+        d.set(snapshot.recentEffects, forKey: Self.recentEffectsKey)
     }
 }

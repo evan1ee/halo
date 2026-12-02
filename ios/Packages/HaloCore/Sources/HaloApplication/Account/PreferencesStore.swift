@@ -98,6 +98,40 @@ public final class PreferencesStore {
         set { update { $0.appLockDelay = newValue } }
     }
 
+    public var effectSound: Bool {
+        get { snapshot.effectSound }
+        set { update { $0.effectSound = newValue } }
+    }
+
+    public var effectHaptics: Bool {
+        get { snapshot.effectHaptics }
+        set { update { $0.effectHaptics = newValue } }
+    }
+
+    public var favoriteEffects: [String] {
+        get { snapshot.favoriteEffects }
+        set { update { $0.favoriteEffects = newValue } }
+    }
+
+    public var recentEffects: [String] {
+        get { snapshot.recentEffects }
+        set { update { $0.recentEffects = newValue } }
+    }
+
+    /// Stars `effect` in the effect picker, or un-stars it.
+    public func setFavoriteEffect(_ effect: String, _ favorite: Bool) {
+        var next = favoriteEffects.filter { $0 != effect }
+        if favorite { next.append(effect) }
+        favoriteEffects = next
+    }
+
+    /// Moves `effect` to the front of the effect recents, keeping at most `PreferencesSnapshot.recentEffectLimit`.
+    public func recordRecentEffect(_ effect: String) {
+        var next = recentEffects.filter { $0 != effect }
+        next.insert(effect, at: 0)
+        recentEffects = Array(next.prefix(PreferencesSnapshot.recentEffectLimit))
+    }
+
     /// Moves `emoji` to the front of the recents (added if new), keeping at most `PreferencesSnapshot.recentEmojiLimit`.
     public func recordRecentEmoji(_ emoji: String) {
         recentEmoji = Self.recents(recentEmoji, adding: emoji)

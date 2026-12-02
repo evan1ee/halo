@@ -628,7 +628,7 @@ public struct TimelineView: View {
             }
         }
         #endif
-        .overlay { EffectsOverlay(model: model.interactive) }
+        .overlay { EffectsOverlay(model: model.interactive, preferences: model.preferences) }
         .overlay(alignment: .top) {
             if model.isJumping {
                 ProgressView().padding(HaloSpacing.s).glassEffect(.regular, in: .circle).padding(.top, HaloSpacing.s)
@@ -677,8 +677,12 @@ public struct TimelineView: View {
         .onChange(of: model.lifecycleClosedRoom) { _, closed in
             if closed { onRoomClosed?() }
         }
-        .onChange(of: scenePhase, initial: true) { _, phase in model.setActive(phase == .active) }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            model.setActive(phase == .active)
+            if phase == .background { model.interactive.effects.cancelAll() }  // no show, sound or buzz in the background (D158)
+        }
         .onDisappear {
+            model.interactive.effects.cancelAll()
             jumpToBottomTask?.cancel()
             jumpToBottomTask = nil
             prependAnchorTask?.cancel()
