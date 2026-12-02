@@ -46,7 +46,8 @@ public actor InteractiveMessageCoordinator {
     }
 
     public func sendEffect(_ effect: EffectModule.Effect, text: String?) async throws(HaloError) {
-        try await session().sendInteractive(try EffectModule.outgoing(effect, text: text))
+        let seed = UInt32.random(in: .min ... .max, using: &random)
+        try await session().sendInteractive(try EffectModule.outgoing(effect, text: text, seed: seed))
     }
 
     public func createList(title: String, mode: ListModule.Mode, items: [String]) async throws(HaloError) {

@@ -145,6 +145,20 @@ struct InteractiveMessageTests {
         #expect(throws: HaloError.invalidInput("EFFECT_TEXT")) { try EffectModule.outgoing(.heart, text: String(repeating: "a", count: 201)) }
     }
 
+    @Test("effect seed: the sender's seed travels in the root; a root without one falls back to the event ID (D157)")
+    func effectSeed() throws {
+        let outgoing = try EffectModule.outgoing(.fireworks, text: nil, seed: 4_000_000_000)
+        let json = try #require(String(data: outgoing.payload, encoding: .utf8))
+        #expect(json.contains("\"seed\":4000000000"))
+        let event = try EventID("$abc")
+        #expect(EffectModule.seed(of: .init(effect: .heart, seed: 7), eventID: event) == 7)
+        let derived = EffectModule.seed(of: .init(effect: .heart), eventID: event)
+        #expect(derived == EffectModule.seed(of: .init(effect: .fireworks), eventID: event))
+        #expect(derived != EffectModule.seed(of: .init(effect: .heart), eventID: try EventID("$abd")))
+        let old = try JSONDecoder().decode(EffectModule.Root.self, from: Data(#"{"effect":"heart"}"#.utf8))
+        #expect(old.seed == nil)
+    }
+
     @Test("unknown kind and newer version render as fallback")
     func fallbackKinds() throws {
         func root(_ kind: String, _ version: Int) -> InteractiveEvent {
