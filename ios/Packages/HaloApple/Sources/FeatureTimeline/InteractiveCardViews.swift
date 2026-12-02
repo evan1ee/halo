@@ -51,6 +51,7 @@ struct DiceCardView: View {
         .padding(.vertical, HaloSpacing.xxs)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
+        .accessibilityIdentifier("dice-card")
         .task {
             guard isFresh, !reduceMotion else { return }
             var random = SystemRandomNumberGenerator()

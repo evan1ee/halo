@@ -1987,29 +1987,42 @@ final class HaloUITests: XCTestCase {
             attachment.lifetime = .keepAlways
             add(attachment)
         }
-        let dice = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Rolled '"))
-        let before = dice.count
+        // The fixture room is reused, so its older cards stay; what changes is the kind of the newest card (the lowest one).
+        func newestCard() -> String? {
+            let cards = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'dice-card', 'effect-card'}")).allElementsBoundByIndex
+            return cards.filter(\.exists).max { $0.frame.maxY < $1.frame.maxY }?.identifier
+        }
+        func waitForNewest(_ identifier: String, _ message: String) async {
+            let newest = NSPredicate { _, _ in newestCard() == identifier }
+            await fulfillment(of: [XCTNSPredicateExpectation(predicate: newest, object: nil)], timeout: 20)
+            XCTAssertEqual(newestCard(), identifier, message)
+        }
+        func openMore() {
+            app.buttons["attachment-button"].tap()
+            XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 5), "The attachment panel has a More tab")
+            app.buttons["attach-tab-more"].tap()
+            XCTAssertTrue(app.buttons["roll-dice-button"].waitForExistence(timeout: 3))
+        }
+        if newestCard() == "dice-card" {  // an earlier run stopped after its roll: an effect first, so the roll below is visible
+            openMore()
+            app.buttons["effect-heart"].tap()
+            await waitForNewest("effect-card", "The setup effect arrived")
+        }
 
-        app.buttons["attachment-button"].tap()
-        XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 5), "The attachment panel has a More tab")
-        app.buttons["attach-tab-more"].tap()
-        XCTAssertTrue(app.buttons["roll-dice-button"].waitForExistence(timeout: 3))
+        openMore()
         shot("more-tab")
         app.buttons["roll-dice-button"].tap()
         XCTAssertTrue(app.buttons["roll-dice-button"].waitForNonExistence(timeout: 8), "The panel closes after a roll")
-        let rolled = NSPredicate { _, _ in dice.count > before }
-        await fulfillment(of: [XCTNSPredicateExpectation(predicate: rolled, object: nil)], timeout: 20)
+        await waitForNewest("dice-card", "The roll shows as a dice card")
         shot("dice-card")
 
-        app.buttons["attachment-button"].tap()
-        XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 5))
-        app.buttons["attach-tab-more"].tap()
+        openMore()
         XCTAssertTrue(app.buttons["effect-fireworks"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["effect-fireworks"].isHittable && app.buttons["roll-dice-button"].isHittable,
                       "Effects and Roll fit above the tab pill at the panel's normal height")
         app.buttons["effect-fireworks"].tap()
-        let card = app.buttons.matching(identifier: "effect-card").firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 20), "The effect shows as a card")
+        await waitForNewest("effect-card", "The effect shows as a card")
+        let card = app.buttons.matching(identifier: "effect-card").allElementsBoundByIndex.max { $0.frame.maxY < $1.frame.maxY } ?? app.buttons["effect-card"]
         XCTAssertFalse(app.staticTexts["🎆 sent fireworks"].exists, "the card replaces the fallback text")
         shot("effect-card")
         card.tap()  // plays again; nothing to assert beyond not crashing (the overlay isn't in the accessibility tree)
