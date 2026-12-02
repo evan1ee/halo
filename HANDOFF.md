@@ -6,20 +6,21 @@ State and next steps only; history is in `git log`, facts in `docs/`. Updated in
 
 ## 1. Current status
 - **Roadmap:** M0–M16 built. M17–M20 non-device/non-founder tasks merged (M17-5 baseline closed). **M21 in progress:** M21-1/3/4/6/7/9 merged; left: M21-2 (👤), M21-5 hand checks (👤📱), M21-8 (📱); M21-10 skipped (founder). Architecture audit P1/P2 + scale gate (#12) closed. Details: [docs/ROADMAP.md](docs/ROADMAP.md), [docs/development/ROADMAP_NOTES.md](docs/development/ROADMAP_NOTES.md).
-- **Active branch (`feat/im-0b-patched-sdk`):** M23 Interactive Messages. **M23-2 built:** the app pins Halo's own SDK build `26.11.17-halo.2` (SDK `b93751e` + bindings patch, D152/ADR-0027) from the private repo `evan1ee/matrix-rust-components-swift` over SSH (framework committed there; private release assets can't be fetched by SwiftPM). V-SDKPATCH-1/2 pass; V-SDKPATCH-3 first pass on the simulator (NSE memory 📱 open). GA-31/M20-19 fixed. **M23-1:** ADR-0028 Proposed (IMQ-1/4/5 open). **M23-3 started:** domain (`HaloDomain/Interactive`), `InteractiveMessageCoordinator`, `TimelineSession.sendInteractive` (+ contract test), adapter extractor (IMV-1, IMV-2 and IMV-8 contract tests pass), hidden update rows; no cards yet.
+- **Active branch (`feat/im-0b-patched-sdk`):** M23 Interactive Messages. **M23-2 built:** the app pins Halo's own SDK build `26.11.17-halo.2` (SDK `b93751e` + bindings patch, D152/ADR-0027) from the private repo `evan1ee/matrix-rust-components-swift` over SSH (framework committed there; private release assets can't be fetched by SwiftPM). V-SDKPATCH-1/2/3 pass (NSE on the iPhone 16: 8.6 MB cold, 7.1 MB warm). GA-31/M20-19 fixed. **M23-1 done:** ADR-0028 accepted (D153), More tab (D154), M23 in 1.0 (D155). **M23-3 built:** domain, coordinator, `sendInteractive`, extractor, hidden updates, rows carry state; IMV-1/2/8 contract tests; IMV-4 no cost against a plain control (simulator and iPhone 16). **M23-4 built (simulator):** dice and effect cards, `EffectsOverlay`, the More tab.
 - **Environment:** Xcode 27.2, Swift 6.4.2; simulator `HALO_SIM="iPhone Air"`; devices: iPhone 16 (`00008140-000222592ED0801C`), iPhone 17e (`00008150-001149800E7B401C`).
 - **CI:** Linux CI (`HaloCore`), `scenarios.yml`, `pushkin.yml`, manual `macos-build.yml` (iOS Simulator + `HaloUITests`).
 
 ## 2. Completed work (last 3 sessions)
 Summary only; older history lives in `git log`.
-- **M23-2/M23-3 (2026-12-02, this branch):** patched SDK built, published, pinned and regression-tested; IMP v1 domain, coordinator, port, extractor and hidden update rows with unit, view-model and contract tests ([docs/features/INTERACTIVE_MESSAGES.md](docs/features/INTERACTIVE_MESSAGES.md)).
+- **M23-1…M23-4 (2026-12-02, this branch):** patched SDK built, published, pinned and regression-tested (simulator and iPhone 16); IMP v1 domain, coordinator, port, extractor, per-snapshot state; dice/effect cards, effects overlay and the More tab, with unit, view-model, visual, UI, contract and perf tests ([docs/features/INTERACTIVE_MESSAGES.md](docs/features/INTERACTIVE_MESSAGES.md)).
 - **Interactive Messages & patched SDK (`42fd812`, `ca26b8e`):** IM specs/roadmap added; `IncludeCustom` timeline filter and queued raw send added in FFI.
 - **Thermal state in perf runs (`27f1752`):** `HaloPerformanceTests` + `scripts/perf.py` log `ProcessInfo.thermalState` and block `--save-baseline` on hot runs (`serious`/`critical`).
 - **M20 C-tasks & M22-8 prep (D146–D151):** App Review seeder (`infra/review/seed.py`), Link previews (M20-17), App Lock (M20-15), Multi-select (M20-16), Unread tools (M20-18), and Notification keywords (M20-14) merged.
 
 ## 3. Key decisions
-Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D152), [docs/adr/README.md](docs/adr/README.md).
-- **D152 (ADR-0027):** Halo builds the SDK FFI from source with a bindings-only patch; hosted in the private copy of `matrix-rust-components-swift` (framework in git, tag `26.11.17-halo.2`, SSH). ADR-0028 (protocol) is Proposed.
+Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D155), [docs/adr/README.md](docs/adr/README.md).
+- **D152 (ADR-0027):** Halo builds the SDK FFI from source with a bindings-only patch; hosted in the private copy of `matrix-rust-components-swift` (framework in git, tag `26.11.17-halo.2`, SSH).
+- **D153–D155 (2026-12-02):** ADR-0028 accepted (`one.mbm.halo.interactive`); a 6th attachment tab "More" (amends D100); Interactive Messages ship in 1.0 (amends D122).
 - **D151:** Multi-select (max 50; timeline-order Copy; all-or-nothing Forward; Delete only when power levels allow all selected).
 - **D150 (ADR-0026):** Notification keywords via `GET`/`PUT`/`DELETE /pushrules` (max 25, 64 chars, no wildcards).
 - **D149:** `m.lowpriority` chats in collapsible bottom section, excluded from badge/widgets; "Mark all read" via `ReadStateCoordinator.markAllRead()`.
@@ -30,7 +31,9 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D152), [docs/adr/R
 ## 4. Modified files (this push)
 - SDK pin: `ios/Packages/HaloApple/Package.swift`, both `Package.resolved`, `ios/SDKVERSION.md`, `scripts/advisory_check.py` (`base_package_version`).
 - M23-3: `HaloCore/Sources/HaloDomain/Interactive/*`, `HaloApplication/Timeline/InteractiveMessageCoordinator.swift`, `TimelinePort.swift`, `FakeTimelinePort.swift`, `TimelineModels.swift`; adapter `InteractiveEventExtractor.swift`, `TimelineMapper.swift`, `MatrixTimelinePort.swift`; `TimelineViewModel(+Mapping).swift`; tests `InteractiveMessageTests`, `InteractiveMessageCoordinatorTests`, `TimelineViewModelTests`, `PatchedSDKTests`, `InteropTests`.
-- Docs: ADR-0028, `docs/features/INTERACTIVE_MESSAGES.md`, ROADMAP (M23), OPEN_QUESTIONS (V-SDKPATCH, Q-SDK-HOST), BUILD_AND_RELEASE §3, OUTSTANDING_ISSUES, IM docs.
+- M23-4: `FeatureTimeline/TimelineInteractiveModel.swift`, `InteractiveCardViews.swift`, `InteractivePanel.swift`, `ComposerPanels.swift`, `TimelineRow.swift`, `TimelineMessageRowView.swift`, `TimelineView.swift`; `HaloDesignSystem/Components/EffectPlayer.swift`; tests `InteractiveTimelineTests`, visual `component-interactive-cards`, UI `testMoreTabRollsDiceAndSendsAnEffect`, `testSendsNSESoakMessages`.
+- Perf/fixtures: `infra/dev/scale-fixtures.py` (`scaleim`), `infra/dev/interactive-rooms.py`, `scripts/perf.py`, `HaloPerformanceTests.test6a/6b`.
+- Docs: ADR-0028, `docs/features/INTERACTIVE_MESSAGES.md`, COMPOSER_PANELS §7b, DECISION_LOG D153–D155, ROADMAP (M23), OPEN_QUESTIONS (V-SDKPATCH, Q-SDK-HOST), BUILD_AND_RELEASE §3, OUTSTANDING_ISSUES, IM docs.
 
 ## 5. Outstanding issues
 Non-founder limits and test-harness notes: [docs/development/OUTSTANDING_ISSUES.md](docs/development/OUTSTANDING_ISSUES.md).
@@ -42,7 +45,7 @@ Non-founder limits and test-harness notes: [docs/development/OUTSTANDING_ISSUES.
 
 ## 6. Next steps
 Queue: [docs/ROADMAP.md](docs/ROADMAP.md) §3.
-1. Founder answered 2026-12-02: ADR-0028 accepted (D153), 5th attachment tab "More" (D154), M23 in 1.0 (D155). Next M23-4. IMV-4 on the iPhone 16 📱 (simulator first pass: no cost against the plain control, `scripts/perf.py --accounts scaleim`; the scale fixture now has a `scaleim` account). NSE memory on the iPhone 16 for V-SDKPATCH-3 📱.
+1. M23-4 left: two accounts on two devices see the same roll and the effect plays live (📱); IMV-3 Element shows the sentences (👤). Then M23-5 (effect text, persistent card, ≤ 2 hitches on the iPhone 16). Rerun IMV-4 on a cool iPhone 16 (both rooms were over 250 ms while hot) and the NSE soak on a Release build (OUTSTANDING_ISSUES).
 2. Investigate the iPhone 16 perf gap vs `f0ad401` (`scripts/perf.py --device … --label small --tests test1ColdStart test2RoomOpen`).
 3. Founder: run `infra/review/seed.py` & `check.py`, pick device checks from §5, and advance external lead-time items (Sygnal, legal, KLIPY prod, filtering entitlement, brand).
 

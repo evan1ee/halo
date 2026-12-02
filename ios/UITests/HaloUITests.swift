@@ -1947,6 +1947,30 @@ final class HaloUITests: XCTestCase {
         composer.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: pasted.count + 2))
     }
 
+    /// Device check (V-NSE, V-SDKPATCH-3): sends `HALO_NSE_SOAK_COUNT` messages, 6 s apart, into the encrypted "NSE soak" room from
+    /// this simulator's account, so a phone signed in to the other member gets that many pushes and its NSE writes
+    /// `Documents/nse-metrics.jsonl`. Skips unless the count is set.
+    @MainActor
+    func testSendsNSESoakMessages() throws {
+        guard let count = Int(ProcessInfo.processInfo.environment["HALO_NSE_SOAK_COUNT"] ?? "") else {
+            throw XCTSkip("Set HALO_NSE_SOAK_COUNT to send NSE soak messages.")
+        }
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: "NSE soak")
+        let composer = app.descendants(matching: .any)["composer"].firstMatch
+        XCTAssertTrue(composer.waitForExistence(timeout: 10))
+        let stamp = Int(Date().timeIntervalSince1970) % 100_000
+        for index in 1...count {
+            composer.tap()
+            composer.typeText("NSE soak \(stamp)-\(index)")
+            app.buttons["send-button"].tap()
+            _ = app.staticTexts["settle"].waitForExistence(timeout: 6)
+        }
+        returnToChatList(app)
+    }
+
     /// M23-4 (D154): the attachment panel's More tab rolls dice and sends an effect; both show as cards, not text, and the effect
     /// card replays on a tap.
     @MainActor
