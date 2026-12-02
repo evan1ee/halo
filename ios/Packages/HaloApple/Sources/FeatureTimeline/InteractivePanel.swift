@@ -59,19 +59,10 @@ struct MoreTab: View {
                         VStack(alignment: .leading, spacing: HaloSpacing.s) { diceControls }
                     }
                 }
-                section(String(localized: "Organize", bundle: .module)) {
-                    Button { composingList = true } label: {
-                        Label(String(localized: "Checklist or to-do", bundle: .module), systemImage: "checklist").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("more-list-button")
-                }
-                section(String(localized: "Decide", bundle: .module)) {
-                    Button { composingPoll = true } label: {
-                        Label(String(localized: "Poll", bundle: .module), systemImage: "chart.bar.xaxis").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("more-poll-button")
+                // Organize and Decide share a row (a column at large text sizes), so both stay above the tab pill.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: HaloSpacing.m) { organize; decide }
+                    VStack(alignment: .leading, spacing: HaloSpacing.m) { organize; decide }
                 }
                 if let error = model.interactive.sendError {
                     Text(error)
@@ -95,6 +86,27 @@ struct MoreTab: View {
         .sheet(isPresented: $composingPoll) {
             PollComposer(model: model) { input.dismiss() }
                 .presentationDetents([.large])
+        }
+    }
+
+    private var organize: some View {
+        section(String(localized: "Organize", bundle: .module)) {
+            Button { composingList = true } label: {
+                Label(String(localized: "List", bundle: .module), systemImage: "checklist").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityLabel(String(localized: "Checklist or to-do", bundle: .module))
+            .accessibilityIdentifier("more-list-button")
+        }
+    }
+
+    private var decide: some View {
+        section(String(localized: "Decide", bundle: .module)) {
+            Button { composingPoll = true } label: {
+                Label(String(localized: "Poll", bundle: .module), systemImage: "chart.bar.xaxis").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("more-poll-button")
         }
     }
 

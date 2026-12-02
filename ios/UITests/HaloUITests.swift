@@ -2042,6 +2042,8 @@ final class HaloUITests: XCTestCase {
 
         // M23-6: Decide opens the same poll form as the Poll tab, and the poll it sends shows in the room.
         openMore()
+        if !app.buttons["more-poll-button"].isHittable { app.buttons["roll-dice-button"].swipeUp() }
+        XCTAssertTrue(app.buttons["more-poll-button"].isHittable, "Poll is reachable in More")
         app.buttons["more-poll-button"].tap()
         let question = app.descendants(matching: .any).matching(identifier: "poll-question").firstMatch
         XCTAssertTrue(question.waitForExistence(timeout: 5), "Poll in More opens the poll form")
@@ -2081,7 +2083,7 @@ final class HaloUITests: XCTestCase {
         app.buttons["attach-tab-more"].tap()
         let newList = app.buttons["more-list-button"]
         XCTAssertTrue(newList.waitForExistence(timeout: 3))
-        if !newList.isHittable { app.swipeUp() }
+        if !newList.isHittable { app.buttons["roll-dice-button"].swipeUp() }
         newList.tap()
         let titleField = app.textFields["list-title"]
         XCTAssertTrue(titleField.waitForExistence(timeout: 5), "The list form opens")
