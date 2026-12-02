@@ -5,8 +5,8 @@ import HaloFoundation
 import SwiftUI
 
 /// The attachment panel's "More" tab (D154, M23-4): interactive messages by category, compact enough to fit above the tab
-/// pill at the panel's normal height. Express sends an effect (with a message from a sheet, M23-5); Play rolls dice; Decide opens
-/// the poll form (M23-6). Organize and Manage join with M23-7 and M23-8. Text is typed in sheets, never in the panel, which sits
+/// pill at the panel's normal height. Express sends an effect (with a message from a sheet, M23-5); Play rolls dice; Organize makes a
+/// checklist or to-do list (M23-7); Decide opens the poll form (M23-6). Manage joins with M23-8. Text is typed in sheets, never in the panel, which sits
 /// where the keyboard goes.
 struct MoreTab: View {
     let model: TimelineViewModel
@@ -16,6 +16,7 @@ struct MoreTab: View {
     @State private var sending = false
     @State private var composingEffect = false
     @State private var composingPoll = false
+    @State private var composingList = false
 
     private static let sideChoices = [4, 6, 8, 10, 12, 20, 100]
 
@@ -58,6 +59,13 @@ struct MoreTab: View {
                         VStack(alignment: .leading, spacing: HaloSpacing.s) { diceControls }
                     }
                 }
+                section(String(localized: "Organize", bundle: .module)) {
+                    Button { composingList = true } label: {
+                        Label(String(localized: "Checklist or to-do", bundle: .module), systemImage: "checklist").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("more-list-button")
+                }
                 section(String(localized: "Decide", bundle: .module)) {
                     Button { composingPoll = true } label: {
                         Label(String(localized: "Poll", bundle: .module), systemImage: "chart.bar.xaxis").frame(maxWidth: .infinity)
@@ -79,6 +87,10 @@ struct MoreTab: View {
         .sheet(isPresented: $composingEffect) {
             EffectComposer(model: model) { input.dismiss() }
                 .presentationDetents([.medium, .large])
+        }
+        .sheet(isPresented: $composingList) {
+            ListComposer(model: model) { input.dismiss() }
+                .presentationDetents([.large])
         }
         .sheet(isPresented: $composingPoll) {
             PollComposer(model: model) { input.dismiss() }

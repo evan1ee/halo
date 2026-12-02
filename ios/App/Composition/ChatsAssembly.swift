@@ -85,6 +85,7 @@ extension AppRoot {
             readThrough: readThroughClosure
         )
         model.unrecognisedBotMessages = unrecognisedBots
+        model.interactive.ownUserID = signedInUser
         model.botActivity = threadRoot == nil ? botActivity : nil
         model.sendsTypingNotices = { [preferences] in preferences.sendTypingNotices }
         model.preferences = preferences

@@ -162,7 +162,7 @@ public enum ListModule {
             && (item.due.map(isValidDate) ?? true)
     }
 
-    static func isValidText(_ text: String) -> Bool {
+    public static func isValidText(_ text: String) -> Bool {
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && text.count <= maximumTextLength
     }
 

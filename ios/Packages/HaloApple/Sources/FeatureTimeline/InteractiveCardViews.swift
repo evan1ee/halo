@@ -20,8 +20,10 @@ struct InteractiveCardView: View {
                 if let id = row.eventID { model.interactive.replay(id: id, effect: root.effect) }
             }
             .opacity(row.status == nil ? 1 : 0.6)
-        case .list, .fallback:
-            EmptyView()  // the text shows (lists come with M23-7)
+        case .list(let state):
+            if let id = row.eventID { ListCardView(root: id, state: state, model: model).opacity(row.status == nil ? 1 : 0.6) }
+        case .fallback:
+            EmptyView()  // the text shows
         }
     }
 

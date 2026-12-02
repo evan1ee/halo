@@ -95,4 +95,80 @@ struct InteractiveTimelineTests {
         #expect(model.interactive.sendError == "The text is too long (200 characters at most).")
         await model.stop()
     }
+
+    // MARK: Lists (M23-7)
+
+    func list(_ id: String) throws -> TimelineItem {
+        let root = ListModule.Root(title: "Trip", mode: .todo, items: [.init(id: "a1", text: "Tickets"), .init(id: "b2", text: "Hotel")])
+        return TimelineItem(id: TimelineItemID(id), content: .event(TimelineEvent(
+            eventID: try EventID("$" + id), sender: ann, senderName: "Ann", timestamp: Self.now.addingTimeInterval(-60), isOwn: false,
+            kind: .text("📋 Trip", isEdited: false),
+            interactive: InteractiveEnvelope(role: .root, kind: .list, version: 1, op: nil, opID: nil, data: try JSONEncoder().encode(root), relatesTo: nil))))
+    }
+
+    func checkUpdate(_ id: String, opID: String, root: String, item: String) throws -> TimelineItem {
+        let data = try JSONSerialization.data(withJSONObject: ["item": item, "checked": true])
+        return TimelineItem(id: TimelineItemID(id), content: .event(TimelineEvent(
+            eventID: try EventID("$" + id), sender: try UserID("@me:x.org"), senderName: "Me", timestamp: Self.now, isOwn: true,
+            kind: .unsupported,
+            interactive: InteractiveEnvelope(role: .update, kind: .list, version: 1, op: "item.check", opID: opID, data: data,
+                                             relatesTo: try EventID("$" + root)))))
+    }
+
+    func listState(_ model: TimelineViewModel, _ root: String) -> ListModule.State? {
+        guard case .live(let rows, _, _, _) = model.content,
+              case .list(let state) = rows.first(where: { $0.eventID?.rawValue == "$" + root })?.interactive else { return nil }
+        return state
+    }
+
+    @Test("a tick shows as pending until its update is in the timeline; a failed one keeps its reason and can be sent again")
+    func listTicks() async throws {
+        let port = FakeTimelinePort()
+        port.addRoom(room, items: [try list("L"), try text("t1")])
+        let model = await open(port, until: "t1")
+        let rootID = try EventID("$L")
+        let state = try #require(listState(model, "L"))
+        #expect(state.items.map(\.text) == ["Tickets", "Hotel"] && state.checkedCount == 0)
+        #expect(model.buildRows([try list("L")])[0].showsInteractiveCard, "a list draws its card")
+
+        await model.interactive.check(state.items[0], checked: true, in: rootID)
+        let pending = try #require(model.interactive.pending[rootID]?.first)
+        #expect(pending.op == .check && pending.checked == true && pending.failure == nil, "sent, not yet in the timeline")
+        #expect(port.sentInteractive(in: room).last?.role == .update)
+
+        try port.emit(.append([try checkUpdate("u1", opID: pending.opID, root: "L", item: "a1")]), in: room)
+        for _ in 0..<200_000 where model.interactive.pending[rootID] != nil { await Task.yield() }
+        #expect(model.interactive.pending[rootID] == nil, "its update arrived")
+        #expect(listState(model, "L")?.checkedCount == 1)
+
+        port.failNextInteractive(in: room, with: .network(retryable: true))
+        await model.interactive.check(state.items[1], checked: true, in: rootID)
+        let failed = try #require(model.interactive.pending[rootID]?.first)
+        #expect(failed.failure != nil)
+        #expect(model.interactive.listError[rootID] == "Can't reach the server. It wasn't sent.")
+        let sentBefore = port.sentInteractive(in: room).count
+        await model.interactive.retry(failed)
+        #expect(port.sentInteractive(in: room).count == sentBefore + 1, "Retry sends it again")
+        #expect(model.interactive.pending[rootID]?.contains { $0.failure != nil } != true)
+        #expect(model.interactive.listError[rootID] == nil)
+        await model.stop()
+    }
+
+    @Test("a new list sends a root; assigning someone else notifies them, taking an item is silent")
+    func listCreateAndAssign() async throws {
+        let port = FakeTimelinePort()
+        port.addRoom(room, items: [try list("L"), try text("t1")])
+        let model = await open(port, until: "t1")
+        let me = try UserID("@me:x.org")
+        model.interactive.ownUserID = me
+        #expect(await model.interactive.createList(title: "Groceries", mode: .checklist, items: ["Milk", "Eggs"]))
+        #expect(port.sentInteractive(in: room).last?.role == .root)
+
+        let item = try #require(listState(model, "L")?.items.first)
+        await model.interactive.assign(item, to: ann, name: "Ann", in: try EventID("$L"))
+        #expect(port.sentInteractive(in: room).last?.mentions == [ann], "assigning Ann mentions her")
+        await model.interactive.assign(item, to: me, name: "", in: try EventID("$L"))
+        #expect(port.sentInteractive(in: room).last?.mentions.isEmpty == true, "taking it is silent")
+        await model.stop()
+    }
 }

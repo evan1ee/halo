@@ -55,6 +55,7 @@ extension TimelineViewModel {
             if !isFocused {
                 reportOwnMessage(newest: scan.newestOwn)
                 interactive.update(rows: rows, previousTail: previousTail)
+                if !interactive.pending.isEmpty { interactive.reconcile(Self.interactiveEvents(snapshot.items)) }
             }
             reevaluateSeen()
             typingText = Self.typingText(snapshot.typing, names: scan.senderNames)
@@ -360,6 +361,11 @@ extension TimelineViewModel {
 
     /// The interactive objects of a snapshot (ADR-0028, FR-IM-6); `nil` when it holds none, so plain rooms pay one pass.
     static func interactiveState(_ items: [TimelineItem]) -> InteractiveTimelineState? {
+        let events = interactiveEvents(items)
+        return events.isEmpty ? nil : InteractiveTimelineState(events)
+    }
+
+    static func interactiveEvents(_ items: [TimelineItem]) -> [InteractiveEvent] {
         var events: [InteractiveEvent] = []
         for item in items {
             guard case .event(let event) = item.content, let envelope = event.interactive,
@@ -368,7 +374,7 @@ extension TimelineViewModel {
             events.append(InteractiveEvent(eventID: id, sender: sender, timestamp: milliseconds, envelope: envelope,
                                            isRedacted: event.kind == .redacted))
         }
-        return events.isEmpty ? nil : InteractiveTimelineState(events)
+        return events
     }
 
     func row(_ item: TimelineItem) -> TimelineRow {

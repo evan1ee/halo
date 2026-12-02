@@ -29,6 +29,15 @@ public final class TimelineInteractiveModel {
     let messages: InteractiveMessageCoordinator
     private let now: @Sendable () -> Date
 
+    /// The signed-in account (set by the app): who "me" is for taking an item and for highlighting own assignments (IMV-7).
+    public var ownUserID: UserID?
+    /// Own list operations not yet in the timeline, by list; failed ones carry their error (ARCHITECTURE §6.4).
+    public private(set) var pending: [EventID: [InteractiveMessageCoordinator.PendingOperation]] = [:]
+    /// Why the last operation on a list failed, by list, for its card or sheet.
+    public private(set) var listError: [EventID: String] = [:]
+    /// How to send a failed operation again, by its `op_id`.
+    private var retries: [String: @MainActor () async -> Void] = [:]
+
     init(messages: InteractiveMessageCoordinator, now: @escaping @Sendable () -> Date) {
         self.messages = messages
         self.now = now
@@ -85,6 +94,85 @@ public final class TimelineInteractiveModel {
             sendError = HaloErrorCopy.message(for: error, during: .sendInteractive)
             return false
         }
+    }
+
+    // MARK: Lists (M23-7)
+
+    /// Sends a new list; `false` with `sendError` set when it couldn't.
+    public func createList(title: String, mode: ListModule.Mode, items: [String]) async -> Bool {
+        await send { () async throws(HaloError) in try await self.messages.createList(title: title, mode: mode, items: items) }
+    }
+
+    public func check(_ item: ListModule.Item, checked: Bool, in root: EventID) async {
+        await operate(on: root) { () async throws(HaloError) in try await self.messages.check(item: item.id, checked: checked, in: root) }
+    }
+
+    public func addItem(_ text: String, to root: EventID) async {
+        await operate(on: root) { () async throws(HaloError) in try await self.messages.addItem(text, to: root) }
+    }
+
+    public func removeItem(_ item: ListModule.Item, from root: EventID) async {
+        await operate(on: root) { () async throws(HaloError) in try await self.messages.removeItem(item.id, from: root) }
+    }
+
+    /// `assignee` nil gives the item back; assigning someone else notifies them.
+    public func assign(_ item: ListModule.Item, to assignee: UserID?, name: String, in root: EventID) async {
+        let me = ownUserID
+        await operate(on: root) { () async throws(HaloError) in
+            try await self.messages.assign(item, to: assignee, assigneeName: name, me: me ?? assignee ?? item.creator, in: root)
+        }
+    }
+
+    public func setClosed(_ closed: Bool, list root: EventID) async {
+        await operate(on: root) { () async throws(HaloError) in try await self.messages.setClosed(closed, list: root) }
+    }
+
+    /// Sends a failed operation again (a new `op_id`).
+    public func retry(_ operation: InteractiveMessageCoordinator.PendingOperation) async {
+        guard let again = retries.removeValue(forKey: operation.opID) else { return discard(operation) }
+        await messages.discard(opID: operation.opID)
+        await refreshPending(operation.root)
+        await again()
+    }
+
+    public func discard(_ operation: InteractiveMessageCoordinator.PendingOperation) {
+        retries.removeValue(forKey: operation.opID)
+        Task {
+            await messages.discard(opID: operation.opID)
+            await refreshPending(operation.root)
+        }
+    }
+
+    /// Drops pending operations whose update is in this snapshot (by `op_id`).
+    func reconcile(_ events: [InteractiveEvent]) {
+        guard !pending.isEmpty else { return }
+        let roots = Array(pending.keys)
+        Task {
+            await messages.reconcile(with: events)
+            for root in roots { await refreshPending(root) }
+        }
+    }
+
+    private func operate(on root: EventID, _ body: @escaping @MainActor () async throws(HaloError) -> Void) async {
+        listError[root] = nil
+        let task = Task { @MainActor () async throws in try await body() }
+        // The coordinator records the operation as pending before it sends: show it at once.
+        await Task.yield()
+        await refreshPending(root)
+        do {
+            try await task.value
+        } catch {
+            listError[root] = HaloErrorCopy.message(for: error as? HaloError ?? .internal(code: "LIST_OP"), during: .sendInteractive)
+            for failed in await messages.pendingOperations(for: root) where failed.failure != nil && retries[failed.opID] == nil {
+                retries[failed.opID] = { [weak self] in await self?.operate(on: root, body) }
+            }
+        }
+        await refreshPending(root)
+    }
+
+    private func refreshPending(_ root: EventID) async {
+        let operations = await messages.pendingOperations(for: root)
+        if operations.isEmpty { pending.removeValue(forKey: root) } else if pending[root] != operations { pending[root] = operations }
     }
 
     /// Forgets which effects were handled (tests only: the set lives for the process).
