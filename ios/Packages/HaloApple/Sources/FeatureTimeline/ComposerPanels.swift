@@ -310,30 +310,36 @@ private struct GalleryTab: View {
     var body: some View {
         Group {
             if model.canSendImages || model.canSendVideos {
-                VStack(spacing: HaloSpacing.xs) {
-                    CameraEntryButton(
-                        allowsVideo: model.canSendVideos,
-                        isLoading: camera.isRequestingPermission
-                    ) {
-                        Task { await camera.openCamera() }
+                // The camera is the grid's first square (founder): a column one photo cell wide, then the system picker, which
+                // can't take a cell of ours and lays the rest out at the same cell size.
+                GeometryReader { proxy in
+                    let side = CameraTile.side(forWidth: proxy.size.width - 2 * HaloSpacing.xs)
+                    HStack(alignment: .top, spacing: CameraTile.gap) {
+                        CameraTile(allowsVideo: model.canSendVideos, isLoading: camera.isRequestingPermission) {
+                            Task { await camera.openCamera() }
+                        }
+                        .frame(width: side, height: side)
+                        PhotosPicker(
+                            selection: $selection,
+                            maxSelectionCount: remaining,
+                            selectionBehavior: .continuousAndOrdered,
+                            matching: model.canSendVideos ? .any(of: [.images, .videos]) : .images,
+                            preferredItemEncoding: .current,
+                            photoLibrary: .shared()
+                        ) {
+                            Text("Photos & Videos", bundle: .module)
+                        }
+                        .photosPickerStyle(.inline)
+                        .photosPickerDisabledCapabilities([.stagingArea, .selectionActions])
+                        .photosPickerAccessoryVisibility(.hidden, edges: .all)
+                        .accessibilityIdentifier("photo-button")
                     }
-                    .padding(.horizontal, HaloSpacing.m)
-                    .padding(.top, HaloSpacing.xs)
-
-                    PhotosPicker(
-                        selection: $selection,
-                        maxSelectionCount: remaining,
-                        selectionBehavior: .continuousAndOrdered,
-                        matching: model.canSendVideos ? .any(of: [.images, .videos]) : .images,
-                        preferredItemEncoding: .current,
-                        photoLibrary: .shared()
-                    ) {
-                        Text("Photos & Videos", bundle: .module)
-                    }
-                    .photosPickerStyle(.inline)
-                    .photosPickerDisabledCapabilities([.stagingArea, .selectionActions])
-                    .photosPickerAccessoryVisibility(.hidden, edges: .all)
-                    .accessibilityIdentifier("photo-button")
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    // Inset from the panel's rounded top corners, which would otherwise round the tile's outer corner.
+                    .padding(.top, HaloSpacing.l)
+                    .padding(.horizontal, HaloSpacing.xs)
+                    // The picker paints its own background; the camera's column and the inset match it.
+                    .background(HaloColor.bgPrimary)
                 }
             } else {
                 ContentUnavailableView(String(localized: "Media can't be sent here", bundle: .module), systemImage: "photo.badge.exclamationmark")

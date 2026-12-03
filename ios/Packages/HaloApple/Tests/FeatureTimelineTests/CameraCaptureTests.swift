@@ -163,7 +163,7 @@ struct CameraCaptureTests {
         await vm.stop()
     }
 
-    @Test("CameraEntryButton and CameraStatusSheet lay out cleanly in Light, Dark, and AX5")
+    @Test("CameraTile and CameraStatusSheet lay out cleanly in Light, Dark, and AX5")
     func cameraViewsLightDarkAX5() throws {
         let configs: [(name: String, style: UIUserInterfaceStyle, size: DynamicTypeSize)] = [
             ("light", .light, .large),
@@ -174,7 +174,7 @@ struct CameraCaptureTests {
 
         for config in configs {
             let content = VStack(spacing: 16) {
-                CameraEntryButton(allowsVideo: true, isLoading: false, action: {})
+                CameraTile(allowsVideo: true, isLoading: false, action: {}).frame(width: CameraTile.side(forWidth: 390), height: CameraTile.side(forWidth: 390))
                 CameraStatusSheet(
                     status: .denied(canOpenSettings: true),
                     onOpenSettings: {},

@@ -29,6 +29,8 @@ Summary only; older history lives in `git log`.
   File and Article tabs share `PanelPrompt`: icon in a tinted circle, compact capsule buttons (side by side when they fit);
   the attachment panel is sized by its frame, not its tab, so the pill no longer drops on File with an image on the clipboard
   (`testComposerPanelsSwapWithKeyboard` checks it; its stale "Search KLIPY" placeholder check now reads the label, D166).
+  Gallery: the "Take photo or video" row is gone; `CameraTile` is the photo grid's first square (square corners, inset
+  from the panel's rounded corner), sized so it and the picker's five columns share the row as six equal cells.
 - **Halo Cards (`feat/cards`, 2026-12-03, D176, M25):** founder brief: digital promise cards with an auditable lifecycle on Matrix
   only ([CARDS](docs/features/CARDS.md), [PROTOCOL](docs/cards/PROTOCOL.md), [ADR-0030](docs/adr/0030-cards.md)). A card is an IMP
   kind `give.card` (not the brief's suggested new event types: no parallel protocol); the immutable root mentions the recipient;

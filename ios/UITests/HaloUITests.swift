@@ -1736,6 +1736,12 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(app.buttons["attach-tab-gallery"].waitForExistence(timeout: 3), "Attachment panel should show its tabs")
         _ = app.staticTexts["photos-settle"].waitForExistence(timeout: 3)
         shot("6-attachments")
+        // The camera is the photo grid's first square, not a row above it.
+        let cameraTile = app.buttons["camera-button"]
+        XCTAssertTrue(cameraTile.exists, "Gallery offers the camera")
+        XCTAssertEqual(cameraTile.frame.width, cameraTile.frame.height, accuracy: 1, "The camera is a square")
+        XCTAssertLessThan(cameraTile.frame.width, app.frame.width / 3, "…the size of a photo cell")
+        XCTAssertLessThanOrEqual(cameraTile.frame.minX, 6, "…at the grid's leading edge, clear of the panel's corner")
         // Gallery · File · Share · Express · Article · More (D100, D154, D163: Poll lives in More, not as a second tab).
         XCTAssertFalse(app.buttons["attach-tab-poll"].exists, "Poll is in More, not duplicated in the attachment bar")
         // The pill stays where it is whatever the tab holds: File with an image on the clipboard (two buttons) once grew the
