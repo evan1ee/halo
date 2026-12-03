@@ -1174,27 +1174,24 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 20), "The sleep message draws its card")
         XCTAssertFalse(message(app, "😴 Slept").exists, "The card replaces the fallback text")
 
-        // The chat's own way in (D162): composer → More → LifeShare, a sheet for this chat only.
+        // The chat's own way in (D163): attachment panel → Share, which opens on Location, with LifeShare's signals beside it.
         app.buttons["attachment-button"].tap()
-        XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 3), "Attachment panel shows its tabs")
-        app.buttons["attach-tab-more"].tap()
-        let tile = app.buttons["more-lifeshare-button"]
-        XCTAssertTrue(app.buttons["roll-dice-button"].waitForExistence(timeout: 3), "The More tab is showing")
-        // The Share section sits below Create: on shorter panels its lazy grid exists only once scrolled into view.
-        for _ in 0..<3 where !(tile.exists && tile.isHittable) { app.buttons["roll-dice-button"].swipeUp() }
-        XCTAssertTrue(tile.waitForExistence(timeout: 3), "The composer's More tab has LifeShare")
-        tile.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["lifeshare-dashboard"].waitForExistence(timeout: 8), "LifeShare opens for the chat")
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", name)).firstMatch.exists,
-                      "It names the chat it shares to")
-        app.buttons["lifeshare-done"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["lifeshare-dashboard"].waitForNonExistence(timeout: 5), "Done closes it")
-        // Back to the list once the sheet has finished leaving (a tap during its dismissal is lost).
-        let back = app.buttons["BackButton"]
-        XCTAssertTrue(back.waitForExistence(timeout: 5), "The chat is showing again")
-        for _ in 0..<10 where !back.isHittable { _ = back.waitForExistence(timeout: 0.3) }
-        back.tap()
-        XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 5), "Back at the chat list")
+        XCTAssertTrue(app.buttons["attach-tab-share"].waitForExistence(timeout: 3), "The attachment panel has Share")
+        XCTAssertFalse(app.buttons["attach-tab-location"].exists, "Location lives inside Share, not as its own tab")
+        app.buttons["attach-tab-share"].tap()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.buttons["Allow While Using App"]
+        if allow.waitForExistence(timeout: 2) { allow.tap() }
+        XCTAssertTrue(app.buttons["send-pinned-location"].waitForExistence(timeout: 5), "Share opens on the location view")
+        let sleepChip = app.buttons["share-chip-sleep"]
+        XCTAssertTrue(sleepChip.waitForExistence(timeout: 3), "Share offers LifeShare's signals")
+        sleepChip.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["lifeshare-panel-sleep"].waitForExistence(timeout: 8), "Sleep shows inline")
+        XCTAssertTrue(app.buttons["share-chip-location"].isHittable, "Location is one tap back")
+        app.buttons["share-chip-location"].tap()
+        XCTAssertTrue(app.buttons["send-pinned-location"].waitForExistence(timeout: 5))
+        returnToChatList(app)
+        if !chatsRoot(app).waitForExistence(timeout: 3) { returnToChatList(app) }
 
         for _ in 0..<15 where !(app.buttons["more-menu"].exists && app.buttons["more-menu"].isHittable) {
             app.collectionViews.firstMatch.swipeDown()
@@ -1637,7 +1634,7 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(app.buttons["attach-tab-gallery"].waitForExistence(timeout: 3), "Attachment panel should show its tabs")
         _ = app.staticTexts["photos-settle"].waitForExistence(timeout: 3)
         shot("6-attachments")
-        // Gallery · File · Location · Article · More (D100, D154: Poll lives in More, not as a second tab).
+        // Gallery · File · Share · Express · Article · More (D100, D154, D163: Poll lives in More, not as a second tab).
         XCTAssertFalse(app.buttons["attach-tab-poll"].exists, "Poll is in More, not duplicated in the attachment bar")
         app.buttons["attach-tab-file"].tap()
         XCTAssertTrue(app.buttons["file-button"].waitForExistence(timeout: 3), "File tab offers Files")
@@ -1685,7 +1682,7 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(articleEditor.waitForNonExistence(timeout: 3))
         XCTAssertEqual(app.buttons["write-article-button"].label, "Continue article", "Closing keeps the article")
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        app.buttons["attach-tab-location"].tap()
+        app.buttons["attach-tab-share"].tap()
         let allow = springboard.buttons["Allow While Using App"]
         if allow.waitForExistence(timeout: 3) { allow.tap() }
         XCTAssertTrue(app.buttons["send-pinned-location"].waitForExistence(timeout: 5), "Location tab offers the pinned place")
@@ -2105,12 +2102,17 @@ final class HaloUITests: XCTestCase {
         }
         // D159: effects have their own tab; a tile opens the effect's preview, where Send sends it.
         func openExpress(shelf: String) {
-            app.buttons["attachment-button"].tap()
-            XCTAssertTrue(app.buttons["attach-tab-express"].waitForExistence(timeout: 5), "The attachment panel has an Express tab")
-            app.buttons["attach-tab-express"].tap()
+            // D168: Express sits in the expression panel, beside Emoji.
+            app.buttons["sticker-button"].tap()
+            XCTAssertTrue(app.buttons["panel-tab-express"].waitForExistence(timeout: 5), "The expression panel has an Express tab")
+            app.buttons["panel-tab-express"].tap()
+            tapShelf(shelf)
+        }
+        // D166: the shelves sit inside the search bar and scroll sideways.
+        func tapShelf(_ shelf: String) {
             let chip = app.buttons["express-shelf-\(shelf)"]
             XCTAssertTrue(chip.waitForExistence(timeout: 3), "Express has a \(shelf) shelf")
-            for _ in 0..<6 where !chip.isHittable { app.scrollViews.containing(.button, identifier: "express-shelf-featured").firstMatch.swipeLeft() }
+            for _ in 0..<8 where !chip.isHittable { app.scrollViews.containing(.button, identifier: "express-shelf-featured").firstMatch.swipeLeft() }
             chip.tap()
         }
         func send(_ effect: String) {
@@ -2135,7 +2137,7 @@ final class HaloUITests: XCTestCase {
 
         openExpress(shelf: "featured")
         shot("express-tab")
-        app.buttons["express-shelf-celebrate"].tap()
+        tapShelf("celebrate")
         XCTAssertTrue(app.buttons["effect-fireworks"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["effect-fireworks"].isHittable, "Effects fit above the tab pill at the panel's normal height")
         send("fireworks")
@@ -2674,8 +2676,8 @@ final class HaloUITests: XCTestCase {
 
         // 1. Live send: pinned location.
         app.buttons["attachment-button"].tap()
-        XCTAssertTrue(app.buttons["attach-tab-location"].waitForExistence(timeout: 5))
-        app.buttons["attach-tab-location"].tap()
+        XCTAssertTrue(app.buttons["attach-tab-share"].waitForExistence(timeout: 5))
+        app.buttons["attach-tab-share"].tap()
         let allow = springboard.buttons["Allow While Using App"]
         if allow.waitForExistence(timeout: 3) { allow.tap() }
         let sendPin = app.buttons["send-pinned-location"]

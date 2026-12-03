@@ -81,6 +81,7 @@ public enum LifeShareCodec {
         object["rem_min"] = sleep.remMinutes
         object["core_min"] = sleep.coreMinutes
         object["unspecified_min"] = sleep.unspecifiedMinutes
+        if let score = sleep.score { object["score"] = scoreObject(score) }
         if includeStages, !sleep.segments.isEmpty, sleep.segments.count <= maximumStageSegments {
             // Both ends are rounded to the minute grid, so rounded segments never overlap; ones that round to nothing are left out.
             object["stages"] = sleep.segments.compactMap { segment -> [String: Any]? in
@@ -90,6 +91,34 @@ public enum LifeShareCodec {
             }
         }
         return object
+    }
+
+    static func scoreObject(_ score: SleepScore) -> [String: Any] {
+        var object: [String: Any] = ["value": score.value, "source": score.source.rawValue]
+        object["duration_pts"] = score.durationPoints
+        object["bedtime_pts"] = score.bedtimePoints
+        object["interruptions_pts"] = score.interruptionPoints
+        return object
+    }
+
+    /// PROTOCOL §4: Halo's score carries its three parts, adding up to `value`; a score from Apple Health carries none.
+    static func score(_ object: [String: Any]) -> SleepScore? {
+        guard let value = bounded(object["value"], SleepScore.range),
+              let source = (object["source"] as? String).flatMap(SleepScore.Source.init(rawValue:))
+        else { return nil }
+        switch source {
+        case .appleHealth:
+            guard object["duration_pts"] == nil, object["bedtime_pts"] == nil, object["interruptions_pts"] == nil else { return nil }
+            return SleepScore(appleHealth: value)
+        case .halo:
+            guard let duration = bounded(object["duration_pts"], SleepScore.durationRange),
+                  let bedtime = bounded(object["bedtime_pts"], SleepScore.bedtimeRange),
+                  let interruptions = bounded(object["interruptions_pts"], SleepScore.interruptionsRange),
+                  let score = SleepScore(durationPoints: duration, bedtimePoints: bedtime, interruptionPoints: interruptions),
+                  score.value == value
+            else { return nil }
+            return score
+        }
     }
 
     static func activityObject(_ activity: ActivitySummary) -> [String: Any] {
@@ -209,9 +238,14 @@ public enum LifeShareCodec {
                                              end: start.addingTimeInterval(Double(offset + duration) * 60)))
             }
         }
+        var scoreValue: SleepScore?
+        if let raw = object["score"] {
+            guard let value = (raw as? [String: Any]).flatMap(score) else { return nil }
+            scoreValue = value
+        }
         return SleepSummary(start: start, end: end, asleepMinutes: asleep, inBedMinutes: values[0], awakeMinutes: values[1],
                             deepMinutes: values[2], remMinutes: values[3], coreMinutes: values[4], unspecifiedMinutes: values[5],
-                            segments: segments)
+                            segments: segments, score: scoreValue)
     }
 
     static func activity(_ object: [String: Any]) -> ActivitySummary? {

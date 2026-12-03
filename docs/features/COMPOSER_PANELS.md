@@ -1,6 +1,6 @@
 # Feature: Composer and keyboard panels
 
-> Priority: P1 (post-1.0 polish, M16) · Milestone: M16 · Owner modules: `HaloDesignSystem/InputPanel`, `FeatureTimeline` (composer, emoji and attachment panels), `FeatureStickers` (sticker tab, KLIPY grids), `HaloDomain/Klipy`, `HaloDomain/Emoji/EmojiKeyboard`, `HaloApplication/Klipy`, `HaloPlatform/Klipy*` · Decisions: D97, D98 · Related: [STICKERS](STICKERS.md), [MESSAGING](MESSAGING.md), [MEDIA_ATTACHMENTS](MEDIA_ATTACHMENTS.md)
+> Priority: P1 (post-1.0 polish, M16) · Milestone: M16 · Owner modules: `HaloDesignSystem/InputPanel`, `FeatureTimeline` (composer, emoji and attachment panels), `FeatureStickers` (sticker tab, KLIPY grids), `HaloDomain/Klipy`, `HaloDomain/Emoji/EmojiKeyboard`, `HaloApplication/Klipy`, `HaloPlatform/Klipy*` · Decisions: D97, D98, D173, D174, D175 · Related: [STICKERS](STICKERS.md), [MESSAGING](MESSAGING.md), [MEDIA_ATTACHMENTS](MEDIA_ATTACHMENTS.md)
 
 ## 1. Purpose
 One messaging input in the spirit of Telegram's, built natively in SwiftUI and in Halo's own look (Liquid Glass controls,
@@ -10,7 +10,7 @@ place under the composer, with no jumps while they swap.
 ## 2. User stories and user flows
 - I tap the field and type with the iOS keyboard (dictation, predictive text, other languages: all native).
 - I tap the sticker/smiley button inside the field and the keyboard turns into the emoji/sticker/GIF panel at the same height; tapping it again (now a keyboard icon) brings the keyboard back.
-- In the panel I switch Emoji · GIFs · Stickers with a floating pill; it opens on Emoji the first time, then on the last tab used.
+- In the panel I switch Emoji · Express · GIF · Sticker with a floating pill, each an icon alone, named for VoiceOver, in a compact pill that stays centred (D167, D168, D172); it opens on Emoji the first time, then on the last tab used.
 - I search GIFs and KLIPY stickers, keep favourites, and find what I sent recently.
 - I long-press a GIF or sticker to preview it, send it or favourite it.
 - I tap the paperclip and pick photos from an inline picker, a file, or a pasted image.
@@ -33,6 +33,10 @@ the field where the accessory rows go (`RoomSearchInput`, MESSAGE_SEARCH
 FR-8). The search field reports its focus to `ComposerInputController` like the message field, so the keyboard area behaves the
 same (D97, D102); opening search over a panel lets the keyboard replace the panel. The draft, a reply or an edit stay in
 `TimelineViewModel` and come back when search closes; a voice recording in progress is cancelled when search opens.
+
+**Bottom edge (D175).** A panel reaches under the home indicator like the system keyboard: its grids scroll on to the
+screen edge behind the floating tab pill, and scroll views keep the inset as content space so the last row clears the pill.
+Only scrolling tabs do this; File, Share (Location) and Article keep the safe area, so their buttons stay above the pill.
 
 ## 3. Functional requirements: input state (D97)
 `ComposerInputState` (pure, `HaloDesignSystem/InputPanel`) is the single source of truth for what is under the composer:
@@ -63,7 +67,8 @@ stateDiagram-v2
 ## 4. Emoji panel
 The full emoji set from `EmojiKeyboard` (HaloDomain): sections by Unicode block (Smileys & People, Animals & Nature,
 Food & Drink, Activity, Travel & Places, Objects, Symbols, Flags), only scalars with default emoji presentation, each
-listed once; flags from ISO 3166 codes. Recently used first; a category strip jumps to a section; search matches curated
+listed once; flags from ISO 3166 codes. Recently used first; the category icons sit inside the search bar after a short
+"Search" and scroll sideways, as in the system emoji keyboard (D166), each jumping to its section; search matches curated
 shortcodes, then word prefixes of Unicode names. Tapping inserts and keeps the panel open; a delete key removes one
 whole emoji (flags and ZWJ families included). VoiceOver reads names.
 
@@ -91,6 +96,12 @@ file as an encrypted `m.image` would re-host KLIPY media, which its rules forbid
 **Rendering.** A message whose whole text is one https KLIPY media link (`KlipyLink`) plays inline without a bubble,
 at most 220 pt wide, only when KLIPY is configured and the room's media previews are on; otherwise it stays a link. Other
 clients show the link.
+In the chat list and notifications such a message reads "GIF" (a `.gif` rendition) or "Sticker" instead of its link
+(D174); the body carries no title, so the item's name isn't shown.
+
+**Filters (D173).** The GIF and KLIPY sticker grids put twelve icon filters inside the search bar, as the Emoji tab does
+(§4): love, happy, laugh, sad, hello, yes, no, thanks, party, wow, good night, animals. KLIPY offers no category list to
+Halo, so each filter runs a preset KLIPY search; typing replaces it, and tapping the chosen filter returns to trending.
 
 **Data sent to KLIPY.** The app key, the search text, the device region, `content_filter=medium`, and `customer_id`, a
 random per-install UUID (never a Matrix ID). Loading media tells KLIPY's CDN the device's IP address, like any link
@@ -105,8 +116,8 @@ design (KLIPY requires client-side calls); its limits live in KLIPY's Partner Pa
 hour (Q-KLIPY-PROD).
 
 ## 7. Attachment panel (D100, D154)
-Telegram's attach sheet as a panel: **Gallery · File · Location · Express · Article · More** (Article per D101, §7a; More per D154, §7b; Express per D159, §7c; Poll moved into More so it isn't duplicated in the bar, founder 2026-12-02) in a floating
-pill with icons over titles, always opening on Gallery.
+Telegram's attach sheet as a panel: **Gallery · File · Share · Article · More** (Article per D101, §7a; More per D154, §7b; Share per D163, §7d, in place of Location; Poll moved into More so it isn't duplicated in the bar, founder 2026-12-02; Express, §7c, moved to the expression panel, D168) in a floating
+pill of icons alone (titles for VoiceOver and the large content viewer; Share uses the system share icon, D168), always opening on Gallery.
 - **Gallery:** a **Take photo or video** camera button at the top (permission requested in context on tap, denied/unavailable sheet with Settings link, 60 s short-video cap, EXIF/GPS stripped via `ImagePreparer`/`VideoPreparer`, M20-5) above the inline system Photos picker (`PhotosPicker`, `.inline`, continuous ordered selection; no photo-library permission is needed); checked or captured photos and videos join the composer's pending strip (M13/M20-3 batching, caption on the first), unchecked ones leave it. GIFs keep their animation (`ImagePreparer`).
 - **File:** Files picker (≤ 50 MiB, sent as is as `m.file`/`m.audio`/`m.video`) and Paste when the clipboard has an image.
 - **Location:** a map with the user's position; **Send my current location** (`m.location`, `geo:` URI with accuracy, asset `m.self`) once a position is known, and **Send the pinned place** for the map's centre (asset `m.pin`). "While using" location access is asked for only when this tab opens; without it the pin still works. Sent through `Timeline.send_location` [VERIFIED F-FFI pinned SDK], encrypted in encrypted rooms. Received locations already render (TimelineMapper `.location`).
@@ -130,15 +141,23 @@ Interactive messages ([INTERACTIVE_MESSAGES](INTERACTIVE_MESSAGES.md)), compact 
 height: **Play** (1–5 dice, d4…d100 from a menu,
 **Roll**; the row wraps to a column at large text sizes), and **Create** (**List**, **Expenses**, **Poll** — the native poll form `PollComposer` with 2–20 answers, multiple choice, and hidden results). A send closes the panel; a failure keeps it open with the reason (`InteractivePanel.swift`; UI tests `testExpressTabSendsEffectsAndMoreTabRollsDice`, `testMoreTabMakesAListAndTicksIt`, `testMoreTabStartsALedgerAndAddsAnExpense`).
 Effects moved out of More into their own tab (founder, 2026-12-02, D159).
-**Share** (D162): a **LifeShare** tile, shown when the composition root passes `TimelineView(lifeShare:)`; it opens LifeShare
-for this chat as a sheet ([LIFESHARE](LIFESHARE.md) §5) and closes the panel after a share (UI test
-`testLifeShareCardInChatAndDashboardFromMoreMenu`).
+### 7d. Share (D163)
+Replaces the Location tab. A chip row — **Location · Sleep · Activity · Workout · Recap** — over the content; it opens on
+Location, which is the former Location tab (`LocationTab`: map with a pin taking the room, then **My location** and
+**Pinned place** side by side, D170; VoiceOver reads "Send my current location" and "Send the pinned place"); the
+current-location button is always there (D165): "Locating…" until a fix arrives, **Allow access** (opens Settings) when
+access is off. The other chips show LifeShare for this chat, made by the composition root (`TimelineView(lifeShare:)`,
+`LifeSharePanel`); without LifeShare the tab is the location view alone (`ShareTab.swift`; UI tests
+`testLifeShareCardInChatAndDashboardFromMoreMenu`, `testComposerPanelsSwapWithKeyboard`).
 
-### 7c. Express (D159)
-Every celebration effect ([EFFECTS_ENGINE](../interactive-message/EFFECTS_ENGINE.md) §3) in its own tab: a search field
-(name, description, category or wire name; the tab pill hides while it has the keyboard), a strip of shelves (**Featured**,
-**Favorites** and **Recent** when not empty, the seven categories, then nine collections for occasions) and a grid of tiles.
-A tile opens the effect's preview sheet (`EffectPicker`: live silent preview, description, its category's other effects,
+### 7c. Express (D159, D168)
+In the expression panel, after Emoji (D168; it was in the attachment panel). Every celebration effect ([EFFECTS_ENGINE](../interactive-message/EFFECTS_ENGINE.md) §3) in its own tab: a search field
+(name, description, category or wire name; the tab pill hides while it has the keyboard) holding the shelves inside the bar,
+scrolling sideways, as in the system emoji keyboard (D166): **Featured**, **Favorites** and
+**Recent** when not empty, the seven categories and nine collections for occasions, each an icon alone named for VoiceOver
+(D165). With none chosen the grid shows every effect; tapping the chosen filter again goes back to every effect (D169). While the field is focused or has text, it takes the whole bar. Below, a five-column grid of effect icons with no
+name and no tile behind them (D166; the name is in the preview, the long-press menu and VoiceOver).
+A tile opens the effect's preview sheet at three quarters of the screen (D171; `EffectPicker`: live silent preview, description, its category's other effects,
 intensity, optional message, favourite star, Send); a long press offers **Send Now** and the favourite toggle. A send closes
 the panel (`ExpressTab.swift`).
 
@@ -146,7 +165,7 @@ the panel (`ExpressTab.swift`).
 | Piece | Module | Uses |
 |---|---|---|
 | `ComposerInputState`, `ComposerPanelMetrics`, `ComposerInputController`, `ComposerPanelArea`, `PanelTabPill`, `ComposerCircleButton`, `PanelSearchField`, `AsyncAnimatedImage` | HaloDesignSystem | SwiftUI, UIKit keyboard notifications |
-| `Composer`, `ExpressionPanel`, `EmojiPanel`, `AttachmentPanel` (Gallery/File/Location/Express/Article/More tabs, `ExpressTab`, `PollComposer`), `VoiceRecorder`, `KlipyMessageMedia` | FeatureTimeline | `TimelineViewModel` (`sendKlipy`, `insertEmoji`, `deleteBackward`, `attachPhoto`, `sendFile`, `sendLocation`, `createPoll`) |
+| `Composer`, `ExpressionPanel`, `EmojiPanel`, `AttachmentPanel` (Gallery/File/Share/Article/More tabs, `PollComposer`), `ExpressTab` (in `ExpressionPanel`), `VoiceRecorder`, `KlipyMessageMedia` | FeatureTimeline | `TimelineViewModel` (`sendKlipy`, `insertEmoji`, `deleteBackward`, `attachPhoto`, `sendFile`, `sendLocation`, `createPoll`) |
 | `StickerTabView`, `KlipyPanelView`, `KlipyPanelModel`, embedded `StickerPanelView` | FeatureStickers | `KlipyCatalog`, `StickerPanelViewModel` |
 | `KlipyKind/Item/Rendition/Page`, `KlipyResponseParser`, `KlipyLink`, `KlipyShelf`, `KlipyPort`, `KlipyShelfPort`, `EmojiKeyboard`, `OutgoingLocation`, `OutgoingPoll`, `TimelineSession.sendLocation/createPoll` | HaloDomain | — |
 | `KlipyCatalog` (actor) | HaloApplication | `KlipyPort`, `KlipyShelfPort` |

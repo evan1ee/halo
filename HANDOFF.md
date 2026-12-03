@@ -1,24 +1,42 @@
 # Halo — Session Handoff
 
-Last updated: 2026-12-03 · Branch: `feat/lifeshare-composer` (PR open, see §1; PRs #1–#140 merged)
+Last updated: 2026-12-03 · Branch: `feat/lifeshare-composer` (PR open, see §1; PRs #1–#141 merged)
 
 State and next steps only; history is in `git log`, facts in `docs/`. Updated in the last commit of every push (AGENTS.md §18).
 
 ## 1. Current status
-- **Roadmap:** M0–M16 built. M17–M20 non-device/non-founder tasks merged. **M21 in progress:** left M21-2 (👤), M21-5 hand checks (👤📱), M21-8 (📱). **M23 Interactive Messages:** M23-1…M23-8, M23-10 (D158) and M23-11 Halo Express (PR #139, D159) merged; M23-9 awaits the founder's IMQ-3 decision. **M24 LifeShare** (D160, [ADR-0029](docs/adr/0029-lifeshare.md)) merged (PR #140); founder answers D161. **M24-7** (D162) on `feat/lifeshare-composer`, PR open: LifeShare from a chat's composer → More. Left in M24: V-LIFE-2 (📱, Debug build installed on the iPhone 16), V-LIFE-3 (👤).
+- **Roadmap:** M0–M16 built. M17–M20 non-device/non-founder tasks merged. **M21 in progress:** left M21-2 (👤), M21-5 hand checks (👤📱), M21-8 (📱). **M23 Interactive Messages:** M23-1…M23-8, M23-10 (D158) and M23-11 Halo Express (PR #139, D159) merged; M23-9 awaits the founder's IMQ-3 decision. **M24 LifeShare** (D160, [ADR-0029](docs/adr/0029-lifeshare.md)) merged (PR #140); founder answers D161. **M24-7** (D163) and **M24-8** (D164) on `feat/lifeshare-composer`, PR #142 open: the attachment panel's Share tab (Location + LifeShare) and the sleep score. Left in M24: V-LIFE-2 (📱, Debug build installed on the iPhone 16), V-LIFE-3 (👤).
 - **Environment:** Xcode 27.2, Swift 6.4.2; simulator `HALO_SIM="iPhone Air"`; devices: iPhone 16 (`00008140-000222592ED0801C`), iPhone 17e (`00008150-001149800E7B401C`).
 - **CI:** Linux CI (`HaloCore`), `scenarios.yml`, `pushkin.yml`, manual `macos-build.yml` (iOS Simulator + `HaloUITests`).
 
 ## 2. Completed work (last 3 sessions)
 Summary only; older history lives in `git log`.
-- **LifeShare from a chat (`feat/lifeshare-composer`, 2026-12-03, D162, M24-7):** the founder looked for LifeShare in the composer's More tab; it was only in the chat-list ⋯ menu. More now has a **Share** section with a **LifeShare** tile → the LifeShare dashboard as a sheet for that chat (`LifeShareRoomSheet` in `LifeShareAssembly.swift`, passed to `TimelineView(lifeShare:)`; `LifeShareViewModel.targetRoom` preselects the chat, offers no other, hides chat search; the sheet closes after a share). Polish (founder: location was offered twice): the chat sheet drops its Location section and recent list, the preview shows a plain "To" row, Share follows the chat's rules, and an empty Health shows one "Nothing to share yet" state. Checked on the iPhone Air simulator (light and dark): tile → sheet names the chat → empty state; before the polish, a location share went through and closed the sheet.
+- **Sleep score (`feat/lifeshare-composer`, 2026-12-03, D164, M24-8):** HealthKit has no Sleep Score API, so the founder chose
+  "Both": `SleepScoreCalculator` (HaloDomain) scores last night with Apple's published weighting — duration 50, bedtime
+  consistency 30 (circular mean of 14 earlier nights, ≥ 3 needed), interruptions 20 — from recorded figures only; the
+  coordinator reads 15 nights in one sleep query. The preview offers **Include sleep score** and **Score from Apple Health** (typed
+  number replaces Halo's). The card shows the score with "Calculated by Halo" / "From Apple Health" and Halo's parts in the
+  details; wire `sleep.score` added to v1 (PROTOCOL §4), body ` · sleep score 82 (Halo)`.
+- **LifeShare from a chat (`feat/lifeshare-composer`, 2026-12-03, D162 → D163, M24-7):** the founder looked for LifeShare in the composer; after a More tile (D162) they asked for a **Share tab replacing Location**. The attachment panel is now Gallery · File · **Share** · Express · Article · More: Share opens on Location (the old Location tab's view, unchanged) with chips Sleep · Activity · Workout · Recap, each LifeShare inline for this chat (`ShareTab.swift`, `LifeShareSignalPanel.swift`; `AppRoot.makeLifeSharePanel(room:)` gives one view model per open room; preview sheet shows a "To" row; the panel closes after a share). More lost its Share section; the chat-list LifeShare dashboard is unchanged (location included). Checked on the iPhone Air simulator: tab bar, Share → Location map, Sleep chip → empty state.
 - **LifeShare (`feat/lifeshare`, 2026-12-03, D160, M24):** an independent life-sharing system ([LIFESHARE](docs/features/LIFESHARE.md), [PROTOCOL](docs/lifeshare/PROTOCOL.md)). HealthKit (read-only) → `SleepNormalizer`/`ActivityNormalizer`/`WorkoutNormalizer` (one source per night, HealthKit statistics merge sources, nothing estimated) → versioned snapshots sent as `m.room.message` with msgtype `one.mbm.halo.life.{sleep,activity,workout,recap}` through the queued raw send (ADR-0027; no SDK change) → cards in a new `HaloLifeRendering` module inside the normal timeline row (reactions, replies, grouping kept; older revisions "Updated"). Location keeps the existing `m.location` (founder); LifeShare only adds a one-fix "Use my current location" entry. `FeatureLifeShare`: More → LifeShare dashboard, preview-and-share sheet (chat picker, encryption note, leave-out switches), settings (per-signal, per-chat, opt-in automatic sharing with last-run status). Ledger table `life_share_record` (migration `v10-life-share`) dedupes and numbers revisions; automatic runs on foreground and background refresh, never retroactive. Two Sonnet agents wrote `HealthKitDataSource` and the cards; reviewed and integrated here.
 - **Halo Express (`feat/express`, 2026-12-02, D159, M23-11):** effects moved from More into their own **Express** tab (`ExpressTab`: search, shelves Featured/Favorites/Recent/7 categories/9 collections, grid; long press = Send Now/favourite); `EffectPicker` is now one effect's preview sheet (description, related effects, intensity, message, Send); effect cards from others offer **Send back**. 22 new effects on the engine (`Library/Express/`: Celebrate, Love, Fun, Mood, Nature, Magic, Support) with new renderer shapes (heart, bubble, butterfly, drop, ring, burst, bolt, ray, ribbon, leaf) and voices (thunder, zap, fizz, clap, boing, fanfare, rain, lullaby); heart rain and hug gain drawn hearts. Frames of every effect were rendered and checked by eye (rain, champagne, slap, high five, lightning tuned).
 - **Halo Effects Engine (`feat/effects-engine`, 2026-12-02, D158, M23-10):** effects rebuilt as one engine ([EFFECTS_ENGINE](docs/interactive-message/EFFECTS_ENGINE.md)): `EffectCatalog`/`EffectResolver` (HaloDomain), `EffectRegistry` + `Library/` choreographies on a seeded `EffectStage`, `EffectScript`, `EffectRenderer`, `EffectAudioEngine`, `EffectHapticsEngine` (HaloDesignSystem), `EffectPlaybackCoordinator`, `EffectPicker`, inline playback in the card (FeatureTimeline); Settings → Effects (sound, haptics). The four D157 effects give bit-identical shows (golden test); new: heart rain, hug, star shower, cherry blossom, balloons, snow, inline sparkles. Optional `intensity` in the root (normal omitted). Tap on a playing card stops it; leaving the room or the foreground cancels shows.
 
 ## 3. Key decisions
-Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D162), [docs/adr/README.md](docs/adr/README.md).
-- **D162 (2026-12-03):** LifeShare from a chat: composer → More → Share → LifeShare opens a sheet for that chat only; the chat-list entry stays.
+Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D175), [docs/adr/README.md](docs/adr/README.md).
+- **D165 (2026-12-03):** composer polish: current-location button always shown; Express has All first, icon-only shelf chips and name-less tiles.
+- **D166 (2026-12-03):** Express and Emoji filters sit inside the search bar and scroll sideways; Express tiles have no background.
+- **D167 (2026-12-03):** Emoji · GIF · Sticker tabs are icons alone (drawn sticker glyph); panels clear the taller pill.
+- **D168 (2026-12-03):** Express moved to the expression panel (Emoji · Express · GIF · Sticker); attachment tabs are icons alone, Share with the share icon.
+- **D169 (2026-12-03):** Express has no All chip: every effect shows while no filter is chosen; tapping the chosen filter clears it.
+- **D170 (2026-12-03):** Location has a bigger map and one row of two short, regular-size buttons (My location · Pinned place).
+- **D171 (2026-12-03):** the Express preview sheet opens at 75 % of the screen height.
+- **D172 (2026-12-03):** icon tab pills are compact and centred (delete key overlays on Emoji); the empty sticker panel's button clears the tabs unscrolled.
+- **D173 (2026-12-03):** GIF and KLIPY sticker grids have icon filters (preset KLIPY search terms) inside the search bar.
+- **D174 (2026-12-03):** chat list and notifications say "GIF" / "Sticker" for KLIPY messages instead of the link; the real title isn't in the message (D98).
+- **D175 (2026-12-03):** scrolling composer panels reach under the home indicator (grids scroll behind the tab pill); File, Share/Location and Article keep the safe area.
+- **D164 (2026-12-03):** sleep score: Halo's labelled calculation (50/30/20 over recorded figures) or Apple Health's number typed in the preview; optional `sleep.score` on the wire, no version bump.
+- **D163 (2026-12-03):** the attachment panel's Location tab becomes **Share**: Location (unchanged) + LifeShare's Sleep · Activity · Workout · Recap inline for the chat; supersedes D162's More tile.
 - **D161 (2026-12-03):** LifeShare founder answers: minimal HealthKit entitlement (no clinical records, no background delivery); privacy label + app manifest declare Health and Fitness (linked, App Functionality, no tracking); unencrypted chats allowed with the warning; custom msgtypes kept despite Element X.
 - **D160 (2026-12-03):** LifeShare: own system on `one.mbm.halo.life.*` msgtypes, HealthKit summaries only, immutable snapshots + revisions, manual-first with per-signal/per-chat policy and opt-in automation; location stays `m.location` (ADR-0029).
 - **D159 (2026-12-02):** Halo Express: own attachment tab (6 tabs), 33 effects in 7 categories, local collections, preview sheet, Send back only (stateful recipient games deferred); wire format unchanged.
@@ -31,11 +49,18 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D162), [docs/adr/R
 - **D146–D151:** App Review seeder, App Lock, opt-in Link previews, Low-priority chats / Mark all read, Notification keywords, Multi-select.
 
 ## 4. Modified files (this push)
-- FeatureTimeline: `InteractivePanel.swift` (More → Share → LifeShare tile, sheet), `ComposerPanels.swift`, `TimelineView.swift` (`lifeShare:` factory); String Catalog.
-- FeatureLifeShare: `LifeShareViewModel.swift` (`targetRoom`, `target`, `targetShareCount`), `LifeShareDashboardView.swift` (`onClose`, Done, chat-named intro), `LifeShareComposeSheet.swift` ("To" row, no chat search, for one chat); `canShare`, `showsLocation`, `showsRecent`, one empty state; String Catalog; `LifeShareViewModelTests` (`fromAChat`, `fromABlockedChat`, `chatSheetSections`).
-- App: `Composition/LifeShareAssembly.swift` (`makeLifeShare(targetRoom:)`, `LifeShareRoomSheet`), `HaloApp.swift` (passes it to `TimelineView`); `UITests/HaloUITests.swift` (`testLifeShareCardInChatAndDashboardFromMoreMenu` opens it from the composer).
-- Fix carried from PR #140: `FeatureSettingsTests/AcknowledgementsTests.privacyManifestsAreValid` still expected no collected data types; it now expects exactly Health and Fitness (linked, App Functionality, no tracking) in the app manifest and none in the extensions (D161). `main` failed this test since #140 merged.
-- Docs: `DECISION_LOG` (D162), `LIFESHARE` §2/§5, `COMPOSER_PANELS` §7b, `ROADMAP` (M24-7), `HANDOFF.md`.
+- Composer polish (D165): FeatureTimeline `ComposerPanels.swift` (`LocationTab.currentLocationButton`), `ExpressTab.swift` (All shelf, icon chips, icon tiles); String Catalog; docs COMPOSER_PANELS §7c/§7d, DECISION_LOG D165. Checked on the iPhone Air simulator (no location → "Finding your location…", with a simulated location → Send my current location; Express strip and grid).
+- Filters in the search bar (D166): HaloDesignSystem `PanelSearchField` (generic `filters`, `PanelSearchFilter`); `ExpressTab` (shelves in the bar, tiles without background); `EmojiPanel` (category jumps in the bar); UI test `tapShelf` scrolls the bar. Checked on the iPhone Air simulator (both bars, sideways scroll, focus widens the field).
+- Expression tabs as icons (D167): HaloDesignSystem `PanelTabPill` (`PanelGlyph.sticker`, `StickerGlyph`), `ComposerPanelMetrics.tabPillClearance`; `ExpressionPanel` stacked pill with the delete key always in place; sticker, KLIPY, emoji, Express and Location bottom clearances. Checked on the iPhone Air simulator (all three tabs; the empty sticker panel's button scrolls clear).
+- Express in the expression panel (D168): `ExpressionPanel.Tab.express`, `AttachmentPanel` without Express and with `showsTitles: false`; UI and performance tests open Express via `sticker-button` → `panel-tab-express`.
+- No All chip (D169): `ExpressTab.chip` toggles back to `.all`; UI test `tapShelf` swipes the bar via `express-shelf-featured`.
+- Location (D170): `LocationTab` (`ViewThatFits` row of `currentLocationButton` and `pinnedPlaceButton`), `ComposerPanelMetrics.tabPillClearance` 76. Checked on the iPhone Air simulator (map about twice as tall, one row).
+- Sleep score (D164): HaloDomain `LifeShare/SleepScore.swift` (new), `LifeSnapshot.swift` (`SleepSummary.score`), `LifeShareCodec.swift`, `LifeFallbackText.swift`; HaloApplication `LifeShareCoordinator.swift` (15-night read); `LifeShareViewModel.swift` (`includesScore`, `appleScore`), `LifeShareComposeSheet.swift` (score section); HaloLifeRendering `SleepCardView.swift` (`SleepScoreBadge`); String Catalogs; tests `SleepScoreTests`, `LifeShareCoordinatorTests.sleepScore`/`noSleepScoreWithoutHistory`, `LifeShareViewModelTests.appleSleepScore`; docs PROTOCOL §4/§7, LIFESHARE FR-S5, DECISION_LOG D164, ROADMAP M24-8.
+- FeatureTimeline: `ShareTab.swift` (new: chips, `LifeSharePanel`), `ComposerPanels.swift` (Share replaces Location; `LocationTab` internal), `InteractivePanel.swift` (no Share section), `TimelineView.swift`; String Catalog.
+- FeatureLifeShare: `LifeShareSignalPanel.swift` (new), `LifeShareViewModel.swift` (`targetRoom`, `canShare`, `targetShareCount`), `LifeShareComposeSheet.swift` ("To" row for one chat), `LifeShareDashboardView.swift` (one empty state); String Catalog; `LifeShareViewModelTests` (`fromAChat`, `fromABlockedChat`, `chatRules`).
+- App: `Composition/LifeShareAssembly.swift` (`makeLifeShare(targetRoom:)`, `makeLifeSharePanel(room:)`), `HaloApp.swift`; `UITests/HaloUITests.swift` (Share tab in the LifeShare, panels and live tests).
+- Fix carried from PR #140: `FeatureSettingsTests/AcknowledgementsTests.privacyManifestsAreValid` expects Health and Fitness in the app manifest (D161); `main` fails it since #140.
+- Docs: `DECISION_LOG` (D162 superseded, D163), `LIFESHARE` §2/§5, `COMPOSER_PANELS` §7/§7d, `ROADMAP` (M24-7), `HANDOFF.md`.
 
 ## 5. Outstanding issues
 Non-founder limits and test-harness notes: [docs/development/OUTSTANDING_ISSUES.md](docs/development/OUTSTANDING_ISSUES.md).
@@ -53,7 +78,7 @@ Non-founder limits and test-harness notes: [docs/development/OUTSTANDING_ISSUES.
 ## 6. Next steps
 Queue: [docs/ROADMAP.md](docs/ROADMAP.md) §3.
 1. **Founder review and merge of the LifeShare PR** (M24); the founder questions are answered (D161).
-2. **V-LIFE-2 on the iPhone 16 (📱; the Debug build is installed):** connect Health, compare the dashboard with the Health app for one day (sleep stages from the Watch, steps, workouts), share each card to a second account; turn on automatic sharing for one chat and check the next morning's sleep share.
+2. **V-LIFE-2 on the iPhone 16 (📱; the Debug build is installed):** connect Health, compare the dashboard with the Health app for one day (sleep stages from the Watch, steps, workouts; Halo's sleep score beside Apple's), share each card to a second account; turn on automatic sharing for one chat and check the next morning's sleep share.
 3. **V-LIFE-3 (👤):** send each signal to an account in Element Web and Element X; record what each shows.
 4. **IMQ-3 decision (👤):** unblocks M23-9. Then the device/founder checks of §5.
 
@@ -61,7 +86,7 @@ Queue: [docs/ROADMAP.md](docs/ROADMAP.md) §3.
 ```text
 /loop Read AGENTS.md, HANDOFF.md, docs/development/AUTONOMOUS_LOOP.md and docs/ROADMAP.md (§1–§3, §7).
 
-Branch: feat/lifeshare-composer (PR open: LifeShare from a chat, M24-7, D162). If merged, continue on main.
+Branch: feat/lifeshare-composer (PR #142 open: Share tab with LifeShare M24-7/D163, sleep score M24-8/D164). If merged, continue on main.
 Spec: docs/features/LIFESHARE.md; wire format: docs/lifeshare/PROTOCOL.md; decision: docs/adr/0029-lifeshare.md.
 Adding a LifeShare signal: domain payload in HaloDomain/LifeShare (codec + validation + body), coordinator,
 a card in HaloLifeRendering, PROTOCOL §2/§4; never couple to Interactive Messages.

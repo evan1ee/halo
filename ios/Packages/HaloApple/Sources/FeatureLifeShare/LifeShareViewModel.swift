@@ -37,13 +37,35 @@ public final class LifeShareViewModel {
         public var includesStages: Bool
         public var includesHeartRate: Bool
         public var room: LifeShareRoom?
+        /// Sleep only (D164): whether the score goes out, and Apple's own score typed in to replace Halo's.
+        public var includesScore = true
+        public var appleScore: Int?
 
         /// Exactly what Send sends.
         public var preview: LifeSnapshot? {
             guard case .snapshot(let snapshot) = item else { return nil }
             let leaveOut = LifeSharePolicy(includesSleepStages: includesStages, includesHeartRate: includesHeartRate)
+            var payload = leaveOut.applied(to: snapshot.payload)
+            if case .sleep(let sleep) = payload { payload = .sleep(sleep.with(score: score(halo: sleep.score))) }
             return LifeSnapshot(id: snapshot.id, revision: snapshot.revision, createdAt: snapshot.createdAt, timeZoneID: snapshot.timeZoneID,
-                                day: snapshot.day, payload: leaveOut.applied(to: snapshot.payload))
+                                day: snapshot.day, payload: payload)
+        }
+
+        private func score(halo: SleepScore?) -> SleepScore? {
+            guard includesScore else { return nil }
+            return appleScore.flatMap { SleepScore(appleHealth: $0) } ?? halo
+        }
+
+        /// Sleep cards offer the score controls whether or not Halo could calculate one: Apple's number can still be typed.
+        public var offersScore: Bool {
+            if case .snapshot(let s) = item, case .sleep = s.payload { return true }
+            return false
+        }
+
+        /// Halo's own score for this night, shown beside the Apple Health field.
+        public var haloScore: SleepScore? {
+            if case .snapshot(let s) = item, case .sleep(let sleep) = s.payload { return sleep.score }
+            return nil
         }
 
         public var signal: LifeSignal? { preview?.signal }
@@ -85,9 +107,9 @@ public final class LifeShareViewModel {
     public var notice: Notice?
     public var place = ""
     public private(set) var settingsError: String?
-    /// Opened from a chat's composer (D162): every share goes to this chat, which the preview preselects.
+    /// Opened from a chat's Share tab (D163): every share goes to this chat, which the preview preselects.
     public let targetRoom: RoomID?
-    /// Counts shares queued to `targetRoom`, so the chat's LifeShare sheet can close and show the new card.
+    /// Counts shares queued to `targetRoom`, so the chat's panel can close and show the new card.
     public private(set) var targetShareCount = 0
 
     private let coordinator: LifeShareCoordinator
@@ -147,11 +169,6 @@ public final class LifeShareViewModel {
         return policy.manualDecision(signal, in: targetRoom) == .allowed
     }
 
-    /// Opened from a chat (D162), location comes from the attachment panel's own Location tab, and the chat itself shows
-    /// what was shared; both sections stay on the chat-list dashboard, which can share anywhere.
-    public var showsLocation: Bool { targetRoom == nil }
-    public var showsRecent: Bool { targetRoom == nil && !recent.isEmpty }
-
     public func roomName(_ id: RoomID) -> String { rooms.first { $0.id == id }?.name ?? String(localized: "A chat", bundle: .module) }
 
     /// The chats a draft may go to: joined chats where the person hasn't stopped this signal.
@@ -161,9 +178,6 @@ public final class LifeShareViewModel {
         guard let signal = draft.signal else { return candidates }
         return candidates.filter { policy.manualDecision(signal, in: $0.id) == .allowed }
     }
-
-    /// The chat this LifeShare was opened from, by name once the rooms loaded.
-    public var target: LifeShareRoom? { targetRoom.flatMap { id in rooms.first { $0.id == id } } }
 
     /// Preselects the target chat when it can receive the draft.
     private func preselect(_ draft: Draft) -> Draft {

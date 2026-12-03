@@ -64,10 +64,22 @@ An unknown `one.mbm.halo.life.*` msgtype, or a known one that fails §5, renders
 
 | Payload | Required | Optional |
 |---|---|---|
-| `sleep` | `start`, `end` (≤ 24 h apart), `asleep_min` | `in_bed_min`, `awake_min`, `deep_min`, `rem_min`, `core_min`, `unspecified_min`; `stages`: ≤ 240 `{stage, offset_min, duration_min}` in time order, non-overlapping, `stage` ∈ `in_bed`, `awake`, `asleep`, `core`, `deep`, `rem` |
+| `sleep` | `start`, `end` (≤ 24 h apart), `asleep_min` | `in_bed_min`, `awake_min`, `deep_min`, `rem_min`, `core_min`, `unspecified_min`; `stages`: ≤ 240 `{stage, offset_min, duration_min}` in time order, non-overlapping, `stage` ∈ `in_bed`, `awake`, `asleep`, `core`, `deep`, `rem`; `score` (D164, below) |
 | `activity` | `start`, `end`, at least one figure | `steps`, `distance_m`, `active_kcal`, `exercise_min`, `stand_h`; `goals`: `{active_kcal, exercise_min, stand_h}` (each optional) |
 | `workout` | `type`, `start`, `end` (≤ 48 h), `duration_s` (pauses excluded, ≤ the span) | `distance_m`, `active_kcal`, `avg_hr_bpm` (20…250) |
 | `recap` | at least one of `sleep` / `activity` / `workouts` | `sleep` (no `stages`), `activity`, `workouts` (≤ 8), `place` (≤ 60 characters, typed by the person) |
+
+**Sleep score** (`sleep.score`, optional, added in v1 without changing `v`; D164): `{value, source, duration_pts,
+bedtime_pts, interruptions_pts}`. `value` 0…100. `source` is `halo` — Halo's calculation, all three parts required
+(`duration_pts` 0…50, `bedtime_pts` 0…30, `interruptions_pts` 0…20) and adding up to `value` — or `apple_health` — the number
+the person typed from the Health app, no parts. Readers reject any other `source` or a score that breaks these rules (the
+message then shows its body). HealthKit has no API for Apple's Sleep Score, so Halo never claims a calculated score is Apple's.
+
+Halo's calculation (`SleepScoreCalculator`) uses the weighting Apple publishes for its Sleep Score over figures Health recorded:
+**duration** 50 at ≥ 7 h asleep, proportionally less below; **bedtime** 30 within 30 min of the usual bedtime (circular mean of
+the previous 14 nights' bedtimes, at least 3 needed), falling linearly to 0 at 2.5 h off; **interruptions** 20, less 2 per
+wake-up (awake run ≥ 2 min between first and last sleep) beyond the second and 1 per 5 awake minutes beyond the first 10. No
+score without recorded awake periods or without 3 earlier nights — never an estimate.
 
 Workout `type` values: `running`, `walking`, `hiking`, `cycling`, `swimming`, `rowing`, `elliptical`, `stairs`, `strength`,
 `hiit`, `yoga`, `pilates`, `dance`, `cooldown`, `mindfulness`, `soccer`, `basketball`, `tennis`, `badminton`, `golf`, `skiing`,
@@ -93,6 +105,7 @@ Workout `type` values: `running`, `walking`, `hiking`, `cycling`, `swimming`, `r
 ## 7. Body
 `😴 Slept 7h 30m · 23:15–07:05 (deep …)`, `🏃 Activity on Thu 3 Dec · 8,432 steps · 6.2 km · 420 kcal`,
 `💪 Run · 42m · 7.1 km · 512 kcal · avg 152 bpm`, `📅 Daily recap for Thu 3 Dec · slept 7h 30m · 8,432 steps · 1 workout`.
+A sleep score adds ` · sleep score 82 (Halo)` or ` · sleep score 84 (Apple Health)` before the stages.
 Fixed formatting (no locale), times in the sender's zone, so every device writes the same body for the same snapshot.
 
 ## 8. Transport

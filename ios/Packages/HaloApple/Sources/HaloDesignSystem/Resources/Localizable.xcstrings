@@ -585,6 +585,16 @@
         }
       }
     },
+    "Search" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
+          }
+        }
+      }
+    },
     "Secondary detail placeholder" : {
       "localizations" : {
         "en" : {

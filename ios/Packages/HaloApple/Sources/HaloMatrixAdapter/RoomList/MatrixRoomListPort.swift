@@ -670,7 +670,7 @@ public final class MatrixRoomListPort: RoomListPort {
         switch like.kind {
         case .message(let message):
             switch message.msgType {
-            case .text(let text): return single(text.body)
+            case .text(let text): return KlipyLink.summary(of: text.body) ?? single(text.body)  // a GIF or sticker, not its link (D174)
             case .notice(let notice): return single(notice.body)
             case .emote(let emote): return "* " + single(emote.body)
             // A caption or a file's name says more than the kind alone ("Photo: at the beach", "File: report.pdf").

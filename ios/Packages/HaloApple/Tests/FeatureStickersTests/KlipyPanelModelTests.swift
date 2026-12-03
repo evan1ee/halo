@@ -65,6 +65,24 @@ struct KlipyPanelModelTests {
         #expect(model.phase == .ready)
     }
 
+    @Test("a filter searches its term until typing takes over; clearing the filter goes back to trending (D173)")
+    func filter() async {
+        let port = FakeKlipy()
+        let model = KlipyPanelModel(kind: .gifs, catalog: KlipyCatalog(port: port), debounce: .zero) { _ throws(HaloError) in }
+        await model.start()
+        model.filter = "love"
+        await settle { model.items.first?.slug == "love" }
+        #expect(model.isSearching && model.favourites.isEmpty && model.searchText == "love")
+        model.query = "cats"
+        await settle { model.items.first?.slug == "cats" }
+        #expect(model.searchText == "cats")
+        model.query = ""
+        await settle { model.items.first?.slug == "love" }
+        model.filter = nil
+        await settle { model.items.count == 6 }
+        #expect(!model.isSearching && model.phase == .ready)
+    }
+
     @Test("tap sends, then records it as recent and tells KLIPY with the search text")
     func tapSends() async {
         let port = FakeKlipy()

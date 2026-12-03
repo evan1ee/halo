@@ -13,7 +13,8 @@ E2EE, the send queue, the timeline and the design system with the rest of Halo, 
 
 ## 2. User stories
 - As a person, I open LifeShare from the chat list (More → LifeShare) and see today's signals as the cards others would see.
-- In a chat, I tap the attachment button → More → **LifeShare** and share straight to that chat (D162).
+- In a chat, I tap the attachment button → **Share** and share my location, sleep, activity, a workout or a recap to that
+  chat (D163).
 - I connect Apple Health once; Halo explains it only reads, and that reading isn't sharing.
 - I preview a card, leave out the sleep timeline or heart rate, pick a chat, and send.
 - People in the chat see a native card; other Matrix apps show one readable line.
@@ -21,7 +22,7 @@ E2EE, the send queue, the timeline and the design system with the rest of Halo, 
 - I opt one chat into automatic sharing of my sleep or workouts and see when the last automatic run worked or failed.
 
 ## 3. Functional requirements
-### 3.1 Sleep (FR-S1…S4)
+### 3.1 Sleep (FR-S1…S5)
 - **FR-S1** Last night = the longest sleep session (gaps ≤ 2 h) ending between 18:00 the evening before and 18:00 today, local
   time; shown once it ended (the overview hides a night still in progress).
 - **FR-S2** One source per night (the one with stages, then the most sleep) — sources are never added up; within it, overlapping
@@ -29,6 +30,11 @@ E2EE, the send queue, the timeline and the design system with the rest of Halo, 
 - **FR-S3** Totals: asleep; in bed, awake, deep, REM, core, unspecified only when recorded. Never estimated.
 - **FR-S4** Card: total, bedtime–wake in the sender's zone, stage timeline (≤ 240 segments, optional per share), breakdown,
   "Stages not recorded" when absent.
+- **FR-S5** Sleep score (D164): Halo calculates one from recorded duration, bedtime regularity (14 earlier nights) and
+  interruptions with Apple's published weighting (50/30/20), labelled **Calculated by Halo** with its parts in the details. Apps
+  can't read Apple's own Sleep Score, so the preview offers **Score from Apple Health** to type it instead (labelled **From
+  Apple Health**) and **Include sleep score** to leave it out. No score when Health lacks awake periods or earlier nights
+  (PROTOCOL §4).
 ### 3.2 Activity and workouts (FR-A…)
 - **FR-AC1** Steps, walking/running distance, active energy, exercise minutes from HealthKit statistics with `.cumulativeSum`
   (merged across iPhone and Watch by HealthKit, so nothing is double-counted); stand hours and the three ring goals from the
@@ -83,12 +89,11 @@ message through `LifeShareSendPort.sendLocation`. No live location, no backgroun
 - **NFR-6** No health values, room IDs or bodies in logs.
 
 ## 5. User flows
-1. Chat list → More → **LifeShare** → dashboard (`LifeShareDashboardView`). From a chat: attachment button → More → Share →
-   **LifeShare** → the same dashboard as a sheet for that chat (`LifeShareRoomSheet`, `LifeShareViewModel.targetRoom`): every
-   preview preselects it and offers no other chat (a plain "To" row with the encryption note, no search); **Done** closes it,
-   and it closes by itself after a share (D162). It has no Location section (the attachment panel's Location tab is one tap
-   away) and no "Recently shared" list (the chat shows them); Preview & Share is off for a signal that chat has stopped.
-   With nothing from Health, both dashboards show one "Nothing to share yet" state with **Check again**.
+1. Chat list → More → **LifeShare** → dashboard (`LifeShareDashboardView`), to share to any chat. From a chat: attachment
+   button → **Share** tab (D163) → chips **Location · Sleep · Activity · Workout · Recap**. Location is Halo's location view,
+   unchanged; each signal shows inline for this chat (`LifeShareSignalPanel`, `LifeShareViewModel.targetRoom`): its card and
+   Preview & Share → the preview sheet with a plain "To" row for this chat; the panel closes after a share. A signal turned
+   off, or stopped in this chat, says so; with nothing from Health, an empty state with **Check again**.
 2. Not connected → **Connect Apple Health** → system sheet → signals load.
 3. A card → **Preview & Share** → `LifeShareComposeSheet`: card, include switches, chat list with search and encryption marks,
    privacy note → **Send** → banner "Sleep shared to Family." / "Family already has this Sleep." / offline reason (sheet stays).

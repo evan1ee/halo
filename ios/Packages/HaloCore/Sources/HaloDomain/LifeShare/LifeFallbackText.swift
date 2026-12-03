@@ -9,7 +9,7 @@ public enum LifeFallbackText {
         switch snapshot.payload {
         case .sleep(let sleep):
             return "😴 Slept \(duration(minutes: sleep.asleepMinutes)) · \(clock(sleep.start, zone))–\(clock(sleep.end, zone))"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
-                + stageSuffix(sleep)
+                + scoreSuffix(sleep.score) + stageSuffix(sleep)
         case .activity(let activity):
             let parts = activityParts(activity)
             return "🏃 Activity on \(dayName(snapshot.day))" + (parts.isEmpty ? "" : " · " + parts.joined(separator: " · "))  // l10n:exempt: body sent to other clients (PROTOCOL §7)
@@ -23,6 +23,13 @@ public enum LifeFallbackText {
             if let place = recap.place { parts.append("in \(place)") }
             return "📅 Daily recap for \(dayName(snapshot.day))" + (parts.isEmpty ? "" : " · " + parts.joined(separator: " · "))  // l10n:exempt: body sent to other clients (PROTOCOL §7)
         }
+    }
+
+    /// ` · sleep score 82 (Halo)` or ` · sleep score 82 (Apple Health)`: always says whose score it is.
+    static func scoreSuffix(_ score: SleepScore?) -> String {
+        guard let score else { return "" }
+        let source = score.source == .halo ? "Halo" : "Apple Health"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
+        return " · sleep score \(score.value) (\(source))"  // l10n:exempt: body sent to other clients (PROTOCOL §7)
     }
 
     static func stageSuffix(_ sleep: SleepSummary) -> String {

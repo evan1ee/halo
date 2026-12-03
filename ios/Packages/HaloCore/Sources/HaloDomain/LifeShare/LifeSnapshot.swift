@@ -170,10 +170,12 @@ public struct SleepSummary: Hashable, Sendable {
     public let unspecifiedMinutes: Int?
     /// The night as non-overlapping stages, in order; empty when only totals are shared or known.
     public let segments: [SleepSegment]
+    /// Halo's calculated score or one typed from Apple Health (D164); nil when there is none.
+    public let score: SleepScore?
 
     public init(start: Date, end: Date, asleepMinutes: Int, inBedMinutes: Int? = nil, awakeMinutes: Int? = nil,
                 deepMinutes: Int? = nil, remMinutes: Int? = nil, coreMinutes: Int? = nil, unspecifiedMinutes: Int? = nil,
-                segments: [SleepSegment] = []) {
+                segments: [SleepSegment] = [], score: SleepScore? = nil) {
         self.start = start
         self.end = end
         self.asleepMinutes = asleepMinutes
@@ -184,6 +186,7 @@ public struct SleepSummary: Hashable, Sendable {
         self.coreMinutes = coreMinutes
         self.unspecifiedMinutes = unspecifiedMinutes
         self.segments = segments
+        self.score = score
     }
 
     /// Whether the source recorded stages (deep, REM or core), not just "asleep".
@@ -193,7 +196,14 @@ public struct SleepSummary: Hashable, Sendable {
     public var withoutSegments: SleepSummary {
         SleepSummary(start: start, end: end, asleepMinutes: asleepMinutes, inBedMinutes: inBedMinutes, awakeMinutes: awakeMinutes,
                      deepMinutes: deepMinutes, remMinutes: remMinutes, coreMinutes: coreMinutes,
-                     unspecifiedMinutes: unspecifiedMinutes, segments: [])
+                     unspecifiedMinutes: unspecifiedMinutes, segments: [], score: score)
+    }
+
+    /// The same night with another score, or none.
+    public func with(score: SleepScore?) -> SleepSummary {
+        SleepSummary(start: start, end: end, asleepMinutes: asleepMinutes, inBedMinutes: inBedMinutes, awakeMinutes: awakeMinutes,
+                     deepMinutes: deepMinutes, remMinutes: remMinutes, coreMinutes: coreMinutes,
+                     unspecifiedMinutes: unspecifiedMinutes, segments: segments, score: score)
     }
 }
 

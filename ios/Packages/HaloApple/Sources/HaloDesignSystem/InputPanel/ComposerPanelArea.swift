@@ -31,7 +31,11 @@ public struct ComposerPanelArea<Content: View>: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: area, alignment: .top)
-        .clipShape(UnevenRoundedRectangle(topLeadingRadius: HaloRadius.sheet, topTrailingRadius: HaloRadius.sheet, style: .continuous))
+        // Clips like the keyboard (rounded top), but reaches under the home indicator so a panel's grid shows there (D175).
+        .mask(alignment: .top) {
+            UnevenRoundedRectangle(topLeadingRadius: HaloRadius.sheet, topTrailingRadius: HaloRadius.sheet, style: .continuous)
+                .ignoresSafeArea(.container, edges: .bottom)
+        }
         .background(alignment: .top) {
             // Only under a panel: with the keyboard alone the area sits behind the (translucent) keyboard and stays clear.
             if area > 0, state.displayedPanel != nil {
@@ -52,27 +56,34 @@ public struct PanelTabPill<Tab: Hashable & Identifiable>: View {
         public let tab: Tab
         public let title: String
         public let systemImage: String?
+        /// A Halo-drawn icon where SF Symbols has none (the sticker, D167); used instead of `systemImage`.
+        public let glyph: PanelGlyph?
         public let identifier: String
         public var id: Tab.ID { tab.id }
 
-        public init(tab: Tab, title: String, systemImage: String? = nil, identifier: String) {
+        public init(tab: Tab, title: String, systemImage: String? = nil, glyph: PanelGlyph? = nil, identifier: String) {
             self.tab = tab
             self.title = title
             self.systemImage = systemImage
+            self.glyph = glyph
             self.identifier = identifier
         }
     }
 
     private let items: [Item]
     private let stacked: Bool
+    private let showsTitles: Bool
     @Binding private var selection: Tab
     @Namespace private var highlight
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// - Parameter stacked: icon above a small title (the attachment panel), instead of a one-line title.
-    public init(items: [Item], selection: Binding<Tab>, stacked: Bool = false) {
+    /// - Parameters:
+    ///   - stacked: icon above a small title (the attachment panel), instead of a one-line title.
+    ///   - showsTitles: false for icons alone (the expression panel, D167); VoiceOver and the large content viewer keep them.
+    public init(items: [Item], selection: Binding<Tab>, stacked: Bool = false, showsTitles: Bool = true) {
         self.items = items
         self.stacked = stacked
+        self.showsTitles = showsTitles
         _selection = selection
     }
 
@@ -83,14 +94,25 @@ public struct PanelTabPill<Tab: Hashable & Identifiable>: View {
                     HaloMotion.animate(HaloMotion.stickerPanel(reduceMotion: reduceMotion)) { selection = item.tab }
                 } label: {
                     Group {
-                        if stacked, let symbol = item.systemImage {
+                        if stacked, item.systemImage != nil || item.glyph != nil {
                             // The tabs share the pill's width and the titles shrink to fit, so five tabs fit a narrow
                             // iPhone (17e) at large text sizes too (founder: "the tab's length is long").
                             VStack(spacing: HaloSpacing.xxs) {
-                                Image(systemName: symbol).font(HaloTypography.title).frame(height: 26)
-                                Text(item.title).font(HaloTypography.captionEmphasis).minimumScaleFactor(0.6)
+                                Group {
+                                    if let symbol = item.systemImage {
+                                        Image(systemName: symbol).font(HaloTypography.title)
+                                    } else if item.glyph == .sticker {
+                                        StickerGlyph().frame(width: 26, height: 26)
+                                    }
+                                }
+                                .frame(height: 26)
+                                if showsTitles {
+                                    Text(item.title).font(HaloTypography.captionEmphasis).minimumScaleFactor(0.6)
+                                }
                             }
-                            .frame(maxWidth: .infinity)
+                            // Titled tabs share the pill's width; icons alone sit close together in a compact pill (D172).
+                            .frame(maxWidth: showsTitles ? .infinity : nil)
+                            .frame(width: showsTitles ? nil : 52)
                         } else if let symbol = item.systemImage {
                             Label(item.title, systemImage: symbol).font(HaloTypography.bodyEmphasis)
                         } else {
@@ -110,6 +132,7 @@ public struct PanelTabPill<Tab: Hashable & Identifiable>: View {
                     .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(item.title)
                 .accessibilityAddTraits(selection == item.tab ? [.isSelected] : [])
                 .accessibilityIdentifier(item.identifier)
                 .accessibilityShowsLargeContentViewer {
@@ -119,9 +142,61 @@ public struct PanelTabPill<Tab: Hashable & Identifiable>: View {
         }
         .padding(HaloSpacing.xs)
         .glassEffect(.regular, in: .capsule)
-        .padding(.horizontal, stacked ? HaloSpacing.m : 0)
+        .padding(.horizontal, stacked && showsTitles ? HaloSpacing.m : 0)
         // The pill floats at a fixed height: past these sizes its titles would truncate (the large content viewer shows them).
         .dynamicTypeSize(stacked ? ...DynamicTypeSize.xxLarge : ...DynamicTypeSize.xxxLarge)
+    }
+}
+
+/// Icons Halo draws itself where SF Symbols has none.
+public enum PanelGlyph: Sendable {
+    /// A sticker: a page with its top-right corner folded and a smiling face (founder, D167).
+    case sticker
+}
+
+/// The sticker icon, drawn as a line icon to sit with SF Symbols in the tab pill; takes the foreground style.
+struct StickerGlyph: View {
+    var body: some View {
+        GeometryReader { proxy in
+            let side = min(proxy.size.width, proxy.size.height)
+            StickerShape().stroke(style: StrokeStyle(lineWidth: side * 0.09, lineCap: .round, lineJoin: .round))
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+private struct StickerShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let side = min(rect.width, rect.height)
+        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: rect.midX + (x - 0.5) * side, y: rect.midY + (y - 0.5) * side)
+        }
+        let radius = side * 0.16
+        var path = Path()
+        // The page: rounded corners, the top-right one folded down.
+        path.move(to: point(0.12 + 0.16, 0.1))
+        path.addLine(to: point(0.62, 0.1))
+        path.addLine(to: point(0.88, 0.36))
+        path.addLine(to: point(0.88, 0.9 - 0.16))
+        path.addArc(tangent1End: point(0.88, 0.9), tangent2End: point(0.7, 0.9), radius: radius)
+        path.addLine(to: point(0.12 + 0.16, 0.9))
+        path.addArc(tangent1End: point(0.12, 0.9), tangent2End: point(0.12, 0.7), radius: radius)
+        path.addLine(to: point(0.12, 0.26))
+        path.addArc(tangent1End: point(0.12, 0.1), tangent2End: point(0.3, 0.1), radius: radius)
+        path.closeSubpath()
+        // The fold.
+        path.move(to: point(0.62, 0.1))
+        path.addLine(to: point(0.62, 0.28))
+        path.addQuadCurve(to: point(0.7, 0.36), control: point(0.62, 0.36))
+        path.addLine(to: point(0.88, 0.36))
+        // The face.
+        let eye = side * 0.025
+        for x in [0.38, 0.6] {
+            path.addEllipse(in: CGRect(origin: point(x, 0.52), size: .zero).insetBy(dx: -eye * 0.6, dy: -eye))
+        }
+        path.move(to: point(0.38, 0.66))
+        path.addQuadCurve(to: point(0.6, 0.66), control: point(0.49, 0.78))
+        return path
     }
 }
 

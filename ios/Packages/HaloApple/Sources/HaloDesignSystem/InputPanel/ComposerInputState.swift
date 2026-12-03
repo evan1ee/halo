@@ -121,6 +121,8 @@ public enum ComposerPanelMetrics {
     public static let minimumHeight: Double = 250
     /// Largest panel, so a tall iPad keyboard never makes the panel cover the conversation.
     public static let maximumHeight: Double = 420
+    /// Room a panel's content leaves below itself so its last row clears the floating tab pill of icons (D167, D170).
+    public static let tabPillClearance: CGFloat = 76
 
     /// The panel's full height: the docked keyboard's last height above the bottom safe area, so a panel and the
     /// keyboard put the composer at the same place. Hardware or floating keyboards report small heights; then the

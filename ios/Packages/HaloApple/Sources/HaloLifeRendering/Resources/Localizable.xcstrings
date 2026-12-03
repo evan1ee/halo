@@ -81,12 +81,32 @@
         }
       }
     },
+    "Bedtime" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bedtime"
+          }
+        }
+      }
+    },
     "Boxing" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Boxing"
+          }
+        }
+      }
+    },
+    "Calculated by Halo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calculated by Halo"
           }
         }
       }
@@ -171,6 +191,16 @@
         }
       }
     },
+    "Duration" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duration"
+          }
+        }
+      }
+    },
     "Elapsed time" : {
       "localizations" : {
         "en" : {
@@ -241,6 +271,16 @@
         }
       }
     },
+    "From Apple Health" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From Apple Health"
+          }
+        }
+      }
+    },
     "Golf" : {
       "localizations" : {
         "en" : {
@@ -257,6 +297,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "HIIT"
+          }
+        }
+      }
+    },
+    "Halo's score uses the weighting Apple publishes for its Sleep Score; it isn't Apple's number." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halo's score uses the weighting Apple publishes for its Sleep Score; it isn't Apple's number."
           }
         }
       }
@@ -287,6 +337,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In bed"
+          }
+        }
+      }
+    },
+    "Interruptions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interruptions"
           }
         }
       }
@@ -497,6 +557,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sleep %1$@, from %2$@ to %3$@"
+          }
+        }
+      }
+    },
+    "Sleep score" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep score"
+          }
+        }
+      }
+    },
+    "Sleep score %lld out of 100, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep score %1$lld out of 100, %2$@"
           }
         }
       }

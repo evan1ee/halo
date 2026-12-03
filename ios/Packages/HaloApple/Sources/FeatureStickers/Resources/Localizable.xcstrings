@@ -157,6 +157,16 @@
         }
       }
     },
+    "Animals" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animals"
+          }
+        }
+      }
+    },
     "Another sticker has this name." : {
       "localizations" : {
         "en" : {
@@ -367,6 +377,36 @@
         }
       }
     },
+    "Good night" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good night"
+          }
+        }
+      }
+    },
+    "Happy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Happy"
+          }
+        }
+      }
+    },
+    "Hello" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hello"
+          }
+        }
+      }
+    },
     "Images are resized to 512 px. Sticker packs are not end-to-end encrypted." : {
       "localizations" : {
         "en" : {
@@ -387,12 +427,32 @@
         }
       }
     },
+    "Laugh" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laugh"
+          }
+        }
+      }
+    },
     "Loading stickers…" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Loading stickers…"
+          }
+        }
+      }
+    },
+    "Love" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Love"
           }
         }
       }
@@ -433,6 +493,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New sticker pack"
+          }
+        }
+      }
+    },
+    "No" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No"
           }
         }
       }
@@ -503,6 +573,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pack unavailable"
+          }
+        }
+      }
+    },
+    "Party" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Party"
           }
         }
       }
@@ -583,6 +663,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rename pack"
+          }
+        }
+      }
+    },
+    "Sad" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sad"
           }
         }
       }
@@ -757,6 +847,16 @@
         }
       }
     },
+    "Thanks" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thanks"
+          }
+        }
+      }
+    },
     "This removes the pack from your library. Personal packs you created will be permanently deleted." : {
       "localizations" : {
         "en" : {
@@ -803,6 +903,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use letters, digits, - and _ (up to 100)."
+          }
+        }
+      }
+    },
+    "Wow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wow"
+          }
+        }
+      }
+    },
+    "Yes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes"
           }
         }
       }

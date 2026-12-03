@@ -8,7 +8,7 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// The panel under the composer: the expression panel (GIFs · Stickers · Emoji) or attachments
+/// The panel under the composer: the expression panel (Emoji · Express · GIF · Sticker) or attachments
 /// (docs/features/COMPOSER_PANELS.md §4–§7). Panels never touch the composer: they insert or send through the view model.
 struct ComposerPanelContent: View {
     let panel: ComposerPanel
@@ -16,7 +16,7 @@ struct ComposerPanelContent: View {
     let input: ComposerInputController
     let gifPanel: (@MainActor () -> AnyView)?
     let stickerPanel: (@MainActor () -> AnyView)?
-    let lifeShare: (@MainActor (_ close: @escaping @MainActor () -> Void) -> AnyView)?
+    let lifeShare: LifeSharePanel?
     @Binding var choosingFile: Bool
 
     var body: some View {
@@ -31,10 +31,10 @@ struct ComposerPanelContent: View {
 
 // MARK: - Expression panel
 
-/// GIFs, stickers and emoji behind one floating tab pill; the last tab is remembered, as in the system keyboard.
+/// Emoji, effects, GIFs and stickers behind one floating tab pill; the last tab is remembered, as in the system keyboard.
 struct ExpressionPanel: View {
     enum Tab: String, Hashable, Identifiable {
-        case gifs, stickers, emoji
+        case gifs, stickers, emoji, express
         var id: String { rawValue }
     }
 
@@ -45,9 +45,9 @@ struct ExpressionPanel: View {
     /// Opens on Emoji the first time, then on the last tab used (a new key, so earlier builds' choice doesn't carry over).
     @AppStorage("halo.composer.expressionTab.v2") private var stored = Tab.emoji.rawValue
 
-    /// Emoji · GIFs · Stickers (founder, 2026-11-23).
+    /// Emoji · Express · GIFs · Stickers (founder, 2026-11-23; Express moved here from the attachment panel, D168).
     private var tabs: [Tab] {
-        var tabs: [Tab] = [.emoji]
+        var tabs: [Tab] = [.emoji, .express]
         if gifPanel != nil { tabs.append(.gifs) }
         if stickerPanel != nil { tabs.append(.stickers) }
         return tabs
@@ -67,24 +67,34 @@ struct ExpressionPanel: View {
                 case .gifs: gifPanel?()
                 case .stickers: stickerPanel?()
                 case .emoji: EmojiPanel(model: model)
+                case .express: ExpressTab(model: model, input: input)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            // Grids scroll on under the home indicator, behind the pill, instead of stopping above a blank strip (D175);
+            // scroll views add the inset to their content, so the last row still clears the pill.
+            .ignoresSafeArea(.container, edges: .bottom)
 
             // The pill hides while a panel's search field has the keyboard up.
             if tabs.count > 1, !input.state.panelSearching {
-                HStack(alignment: .center) {
-                    PanelTabPill(
-                        items: tabs.map { tab in
-                            switch tab {
-                            case .gifs: .init(tab: tab, title: "GIFs", identifier: "panel-tab-gifs")
-                            case .stickers: .init(tab: tab, title: String(localized: "Stickers", bundle: .module), identifier: "panel-tab-stickers")
-                            case .emoji: .init(tab: tab, title: String(localized: "Emoji", bundle: .module), identifier: "panel-tab-emoji")
-                            }
-                        },
-                        selection: tab
-                    )
-                }
+                // Icons alone (founder, D167) in a compact pill, always centred; the delete key sits at the trailing edge on
+                // Emoji only (D172).
+                PanelTabPill(
+                    items: tabs.map { tab in
+                        switch tab {
+                        case .gifs: .init(tab: tab, title: "GIF", systemImage: "film", identifier: "panel-tab-gifs")
+                        case .stickers: .init(tab: tab, title: String(localized: "Sticker", bundle: .module), glyph: .sticker,
+                                              identifier: "panel-tab-stickers")
+                        case .emoji: .init(tab: tab, title: String(localized: "Emoji", bundle: .module), systemImage: "face.smiling",
+                                           identifier: "panel-tab-emoji")
+                        case .express: .init(tab: tab, title: String(localized: "Express", bundle: .module), systemImage: "sparkles",
+                                             identifier: "panel-tab-express")
+                        }
+                    },
+                    selection: tab,
+                    stacked: true,
+                    showsTitles: false
+                )
                 .frame(maxWidth: .infinity)
                 .overlay(alignment: .trailing) {
                     if tab.wrappedValue == .emoji {
@@ -102,7 +112,7 @@ struct ExpressionPanel: View {
 
 // MARK: - Emoji panel
 
-/// The full emoji set (`EmojiKeyboard`): recently used first, a category strip to jump, and search. Tapping inserts at the
+/// The full emoji set (`EmojiKeyboard`): recently used first, and a search bar holding the category jumps (D166). Tapping inserts at the
 /// end of the draft and keeps the panel open.
 struct EmojiPanel: View {
     let model: TimelineViewModel
@@ -124,15 +134,13 @@ struct EmojiPanel: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            PanelSearchField(text: $search, placeholder: String(localized: "Search emoji", bundle: .module), identifier: "emoji-search")
+        ScrollViewReader { proxy in
+            VStack(spacing: HaloSpacing.xs) {
+                PanelSearchField(text: $search, placeholder: String(localized: "Search emoji", bundle: .module), identifier: "emoji-search") {
+                    categoryFilters(proxy)
+                }
                 .padding(.horizontal, HaloSpacing.m)
                 .padding(.top, HaloSpacing.s)
-            ScrollViewReader { proxy in
-                VStack(spacing: 0) {
-                if search.trimmingCharacters(in: .whitespaces).isEmpty {
-                    categoryStrip(proxy)
-                }
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: HaloSpacing.s) {
                         if search.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -153,36 +161,25 @@ struct EmojiPanel: View {
                         }
                     }
                     .padding(.horizontal, HaloSpacing.m)
-                    .padding(.bottom, 72)
+                    .padding(.bottom, ComposerPanelMetrics.tabPillClearance)
                 }
                 .scrollDismissesKeyboard(.immediately)
-                }
             }
         }
     }
 
-    private func categoryStrip(_ proxy: ScrollViewProxy) -> some View {
-        HStack(spacing: 0) {
-            if !model.recentEmoji.isEmpty {
-                categoryButton("clock", label: String(localized: "Recently used", bundle: .module)) { proxy.scrollTo("recent", anchor: .top) }
-            }
-            ForEach(EmojiKeyboard.Section.allCases) { section in
-                categoryButton(Self.symbol(section), label: section.title) { proxy.scrollTo(section.id, anchor: .top) }
+    /// The category jumps, inside the search bar and scrolling sideways (founder, D166).
+    @ViewBuilder private func categoryFilters(_ proxy: ScrollViewProxy) -> some View {
+        if !model.recentEmoji.isEmpty {
+            PanelSearchFilter(String(localized: "Recently used", bundle: .module), systemImage: "clock", identifier: "emoji-category-recent") {
+                proxy.scrollTo("recent", anchor: .top)
             }
         }
-        .padding(.horizontal, HaloSpacing.s)
-    }
-
-    private func categoryButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(HaloTypography.body)
-                .foregroundStyle(HaloColor.textSecondary)
-                .frame(maxWidth: .infinity, minHeight: 36)
-                .contentShape(.rect)
+        ForEach(EmojiKeyboard.Section.allCases) { section in
+            PanelSearchFilter(section.title, systemImage: Self.symbol(section), identifier: "emoji-category-\(section.id)") {
+                proxy.scrollTo(section.id, anchor: .top)
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
     }
 
     private func section(_ title: String, _ emoji: [String]) -> some View {
@@ -214,18 +211,19 @@ struct EmojiPanel: View {
 
 // MARK: - Attachment panel
 
-/// Telegram's attach sheet as a panel (COMPOSER_PANELS §7, D100, D154, D159): Gallery · File · Location · Express · Article · More
-/// behind a floating pill. Effects have their own Express tab; polls live in More alongside the other interactive messages.
+/// Telegram's attach sheet as a panel (COMPOSER_PANELS §7, D100, D154, D163, D168): Gallery · File · Share · Article · More
+/// behind a floating pill of icons. Share holds location and LifeShare; effects moved to the expression panel's Express tab
+/// (D168); polls live in More alongside the other interactive messages.
 /// It always opens on Gallery.
 struct AttachmentPanel: View {
     enum Tab: String, Hashable, Identifiable {
-        case gallery, file, location, express, article, more
+        case gallery, file, share, article, more
         var id: String { rawValue }
     }
 
     let model: TimelineViewModel
     let input: ComposerInputController
-    let lifeShare: (@MainActor (_ close: @escaping @MainActor () -> Void) -> AnyView)?
+    let lifeShare: LifeSharePanel?
     @Binding var choosingFile: Bool
     @State private var tab = Tab.gallery
 
@@ -233,12 +231,13 @@ struct AttachmentPanel: View {
         ZStack(alignment: .bottom) {
             Group {
                 switch tab {
-                case .gallery: GalleryTab(model: model)
+                // Only the scrolling grids reach under the home indicator (D175); fixed layouts (File, Share's location
+                // buttons, Article) keep the safe area, or the pill would cover their bottom buttons.
+                case .gallery: GalleryTab(model: model).ignoresSafeArea(.container, edges: .bottom)
                 case .file: FileTab(model: model, choosingFile: $choosingFile)
-                case .location: LocationTab(model: model, input: input)
-                case .express: ExpressTab(model: model, input: input)
+                case .share: ShareTab(model: model, input: input, lifeShare: lifeShare)
                 case .article: ArticleTab(model: model, input: input)
-                case .more: MoreTab(model: model, input: input, lifeShare: lifeShare)
+                case .more: MoreTab(model: model, input: input).ignoresSafeArea(.container, edges: .bottom)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -248,13 +247,13 @@ struct AttachmentPanel: View {
                     items: [
                         .init(tab: .gallery, title: String(localized: "Gallery", bundle: .module), systemImage: "photo.on.rectangle", identifier: "attach-tab-gallery"),
                         .init(tab: .file, title: String(localized: "File", bundle: .module), systemImage: "doc", identifier: "attach-tab-file"),
-                        .init(tab: .location, title: String(localized: "Location", bundle: .module), systemImage: "mappin.and.ellipse", identifier: "attach-tab-location"),
-                        .init(tab: .express, title: String(localized: "Express", bundle: .module), systemImage: "sparkles", identifier: "attach-tab-express"),
+                        .init(tab: .share, title: String(localized: "Share", bundle: .module), systemImage: "square.and.arrow.up", identifier: "attach-tab-share"),
                         .init(tab: .article, title: String(localized: "Article", bundle: .module), systemImage: "doc.richtext", identifier: "attach-tab-article"),
                         .init(tab: .more, title: String(localized: "More", bundle: .module), systemImage: "square.grid.2x2", identifier: "attach-tab-more"),
                     ],
                     selection: $tab,
-                    stacked: true
+                    stacked: true,
+                    showsTitles: false  // icons alone (founder, D168)
                 )
                 .padding(.bottom, HaloSpacing.s)
                 .transition(.opacity)
@@ -474,7 +473,8 @@ private struct FileTab: View {
 
 /// A map to send the current location or a pin dropped at the map's centre (D100). Location access is asked for only
 /// when this tab opens; without it the pin still works.
-private struct LocationTab: View {
+/// Halo's location sharing (D100): the current position or a pinned place as `m.location`; the Share tab's Location item (D163).
+struct LocationTab: View {
     let model: TimelineViewModel
     let input: ComposerInputController
     @State private var position = MapCameraPosition.userLocation(fallback: .automatic)
@@ -482,6 +482,7 @@ private struct LocationTab: View {
     @State private var current: CLLocation?
     @State private var access = CLAuthorizationStatus.notDetermined
     @State private var sending = false
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         VStack(spacing: 0) {
@@ -499,29 +500,22 @@ private struct LocationTab: View {
             .clipShape(.rect(cornerRadius: HaloRadius.medium, style: .continuous))
             .padding(.horizontal, HaloSpacing.s)
             .padding(.top, HaloSpacing.s)
-            VStack(spacing: HaloSpacing.s) {
-                if let current {
-                    Button { send(OutgoingLocation(latitude: current.coordinate.latitude, longitude: current.coordinate.longitude,
-                                                   accuracy: current.horizontalAccuracy, isOwnLocation: true)) } label: {
-                        Label(String(localized: "Send my current location", bundle: .module), systemImage: "location.fill").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityIdentifier("send-current-location")
-                } else if access == .denied || access == .restricted {
-                    Text("Location access is off for Halo. You can still send the pinned place.", bundle: .module)
+            VStack(spacing: HaloSpacing.xs) {
+                // Both in one row with short titles, so the map gets the room (founder, D170); stacked only when the text is
+                // too large for one row. The current-location button is always offered (D165).
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: HaloSpacing.s) { currentLocationButton; pinnedPlaceButton }
+                    VStack(spacing: HaloSpacing.s) { currentLocationButton; pinnedPlaceButton }
+                }
+                if access == .denied || access == .restricted {
+                    Text("Location access is off for Halo.", bundle: .module)
                         .font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
                 }
-                Button { if let center { send(OutgoingLocation(latitude: center.latitude, longitude: center.longitude, isOwnLocation: false)) } } label: {
-                    Label(String(localized: "Send the pinned place", bundle: .module), systemImage: "mappin").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .disabled(center == nil)
-                .accessibilityIdentifier("send-pinned-location")
             }
             .disabled(sending)
-            .padding(.horizontal, HaloSpacing.l)
+            .padding(.horizontal, HaloSpacing.m)
             .padding(.top, HaloSpacing.s)
-            .padding(.bottom, 80)
+            .padding(.bottom, ComposerPanelMetrics.tabPillClearance)
         }
         .task {
             // Asks for "while using" access the first time this tab opens, then follows the position while it is shown.
@@ -537,6 +531,52 @@ private struct LocationTab: View {
                     }
                 }
             } catch {}
+        }
+    }
+
+    private var pinnedPlaceButton: some View {
+        Button { if let center { send(OutgoingLocation(latitude: center.latitude, longitude: center.longitude, isOwnLocation: false)) } } label: {
+            Label(String(localized: "Pinned place", bundle: .module), systemImage: "mappin").lineLimit(1).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.regular)
+        .disabled(center == nil)
+        .accessibilityLabel(Text("Send the pinned place", bundle: .module))
+        .accessibilityIdentifier("send-pinned-location")
+    }
+
+    @ViewBuilder private var currentLocationButton: some View {
+        if access == .denied || access == .restricted {
+            Button { if let settings = URL(string: UIApplication.openSettingsURLString) { openURL(settings) } } label: {
+                Label(String(localized: "Allow access", bundle: .module), systemImage: "location.slash").lineLimit(1).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.regular)
+            .accessibilityLabel(Text("Allow location access", bundle: .module))
+            .accessibilityIdentifier("send-current-location")
+        } else {
+            Button {
+                if let current {
+                    send(OutgoingLocation(latitude: current.coordinate.latitude, longitude: current.coordinate.longitude,
+                                          accuracy: current.horizontalAccuracy, isOwnLocation: true))
+                }
+            } label: {
+                HStack(spacing: HaloSpacing.xs) {
+                    if current == nil {
+                        ProgressView().controlSize(.small)
+                        Text("Locating…", bundle: .module)
+                    } else {
+                        Label(String(localized: "My location", bundle: .module), systemImage: "location.fill")
+                    }
+                }
+                .lineLimit(1)
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.regular)
+            .disabled(current == nil)
+            .accessibilityLabel(current == nil ? Text("Finding your location…", bundle: .module) : Text("Send my current location", bundle: .module))
+            .accessibilityIdentifier("send-current-location")
         }
     }
 

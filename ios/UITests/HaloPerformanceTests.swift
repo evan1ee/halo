@@ -120,9 +120,9 @@ final class HaloPerformanceTests: XCTestCase {
         let app = try requireSignedIn()
         openRoom(app, 0, named: env["HALO_PERF_INTERACTIVE_ROOM"])
         // Its own effect first, so a card is on screen at the bottom (the room's older effects may be pages up).
-        app.buttons["attachment-button"].tap()
-        guard app.buttons["attach-tab-express"].waitForExistence(timeout: 5) else { throw XCTSkip("No Express tab.") }
-        app.buttons["attach-tab-express"].tap()
+        app.buttons["sticker-button"].tap()
+        guard app.buttons["panel-tab-express"].waitForExistence(timeout: 5) else { throw XCTSkip("No Express tab.") }
+        app.buttons["panel-tab-express"].tap()
         let search = app.textFields["effect-search"]
         guard search.waitForExistence(timeout: 5) else { throw XCTSkip("No Express search.") }
         search.tap()
