@@ -1257,6 +1257,7 @@ final class HaloUITests: XCTestCase {
         await fulfillment(of: [XCTNSPredicateExpectation(predicate: ready, object: send)], timeout: 20)
         XCTAssertTrue(send.isEnabled, "With a template and the room's other person, Send is on")
         shot("card-designer")
+        try audit(app, screen: "card designer")
         send.tap()
 
         let withdraw = app.buttons["card-action-cancel"]
@@ -1264,6 +1265,7 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["card-face"].exists, "It draws as a card, not as text")
         XCTAssertFalse(app.buttons["card-action-accept"].exists, "The issuer can't accept their own card")
         shot("card-in-chat")
+        try audit(app, screen: "card in chat")
 
         returnToChatList(app)
         if !chatsRoot(app).waitForExistence(timeout: 3) { returnToChatList(app) }
@@ -1282,6 +1284,7 @@ final class HaloUITests: XCTestCase {
         await fulfillment(of: [XCTNSPredicateExpectation(predicate: listed, object: card)], timeout: 60)
         XCTAssertTrue(card.exists, "The card is under Sent")
         shot("card-collection")
+        try audit(app, screen: "card collection")
         returnToChatList(app)
     }
 

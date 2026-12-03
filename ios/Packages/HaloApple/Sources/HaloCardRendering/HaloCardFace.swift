@@ -208,7 +208,7 @@ public struct HaloCardFace: View {
     /// transaction started on appear also animated the face's own layout (its text kept sliding from zero size), and a still
     /// renderer caught it collapsed. Reduce Motion pauses it.
     private var shimmerBorder: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
+        TimelineView(AnimationTimelineSchedule(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
             let period = 3.4
             let angle = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period * 360
             RoundedRectangle(cornerRadius: Self.corner, style: .continuous)
