@@ -261,7 +261,8 @@ private struct RootView: View {
                     }
                     .toolbar {
                         ToolbarItem(placement: .topBarLeading) {
-                            Button { router.push(.settings) } label: {
+                            // A tap opens Settings; holding lists the accounts (ADR-0031, FR-1).
+                            Menu { accountsMenu } label: {
                                 AvatarCircle(
                                     name: ownName.isEmpty ? (root.signedInUserID ?? "?") : ownName,
                                     imageData: ownAvatar,
@@ -271,7 +272,10 @@ private struct RootView: View {
                                 )
                                 .frame(width: 44, height: 44)
                                 .contentShape(.circle)
+                            } primaryAction: {
+                                router.push(.settings)
                             }
+                            .menuStyle(.button)
                             .buttonStyle(.plain)
                             .glassEffect(.regular.interactive(), in: .circle)
                             .overlay(alignment: .topTrailing) {
@@ -280,7 +284,6 @@ private struct RootView: View {
                                     Circle().fill(HaloColor.accent).frame(width: 10, height: 10).accessibilityHidden(true)
                                 }
                             }
-                            .contextMenu { accountsMenu }
                             .accessibilityLabel("Settings")
                             .accessibilityAction(named: Text("Accounts")) { showingAccounts = true }
                             .accessibilityValue(root.recovery.needsRecovery ? "Verification needed" : "")
@@ -618,10 +621,10 @@ private struct RootView: View {
                 remove: { await shell.remove($0) }))
         }
         .sheet(isPresented: Binding(
-            get: { shell.adding != nil },
+            get: { shell.adding.map { $0 !== shell.active } ?? false },
             set: { if !$0 { Task { await shell.cancelAddAccount() } } }
         )) {
-            if let adding = shell.adding {
+            if let adding = shell.adding, adding !== shell.active {
                 NavigationStack {
                     SignInView(model: adding.auth)
                         .toolbar {

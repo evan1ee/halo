@@ -640,6 +640,128 @@ final class HaloUITests: XCTestCase {
         XCTAssertLessThan(rowsShown, 15, "A signed-in launch reaches the chat list without waiting on the network")
     }
 
+    /// ADR-0031 (M26-6): a second account is added from the avatar, the person switches back and forth without signing in
+    /// again, and removing the second account leaves the first signed in. Needs a second throwaway account
+    /// (`TEST_RUNNER_HALO_UI_TEST_SECOND_HOMESERVER`, `…_USER`, `…_PASSWORD`); the switcher passes the accessibility audit.
+    @MainActor
+    func testAccountsAddSwitchRemove() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let server = env["HALO_UI_TEST_SECOND_HOMESERVER"], let user = env["HALO_UI_TEST_SECOND_USER"],
+              let password = env["HALO_UI_TEST_SECOND_PASSWORD"] else {
+            throw XCTSkip("Set TEST_RUNNER_HALO_UI_TEST_SECOND_HOMESERVER, _USER and _PASSWORD to add a second account.")
+        }
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
+        let accountRows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "account-@"))
+
+        // Holding the avatar opens its menu; a press while the screen still settles can be taken as a tap, so it is retried.
+        func holdAvatar(for item: String) {
+            let entry = app.buttons[item]
+            for _ in 0..<3 where !entry.exists {
+                if app.navigationBars["Settings"].exists { app.navigationBars.buttons.firstMatch.tap() }
+                XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 10))
+                chatsRoot(app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 1.2)
+                _ = entry.waitForExistence(timeout: 3)
+            }
+            XCTAssertTrue(entry.exists, "Holding the avatar offers \(item)")
+            entry.tap()
+        }
+
+        func openAccounts() {
+            holdAvatar(for: "Accounts…")
+            XCTAssertTrue(app.navigationBars["Accounts"].waitForExistence(timeout: 5))
+        }
+
+        let current = accountRows.matching(NSPredicate(format: "label CONTAINS %@", "Current account")).firstMatch
+
+        // Clean up the second account a failed earlier run left behind (switching away from it first when it is on screen).
+        let localpart = user.hasPrefix("@") ? String(user.dropFirst().prefix { $0 != ":" }) : user
+        let second = accountRows.matching(NSPredicate(format: "identifier BEGINSWITH %@", "account-@\(localpart):")).firstMatch
+        openAccounts()
+        if second.exists, accountRows.count > 1 {
+            if second.label.contains("Current account") {
+                accountRows.matching(NSPredicate(format: "NOT (label CONTAINS %@)", "Current account")).firstMatch.tap()
+                XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 15))
+                openAccounts()
+            }
+            removeOtherAccount(app, rows: accountRows)
+            openAccounts()
+        } else if second.exists {
+            throw XCTSkip("The phone is signed in to the second account itself; sign in to another one first.")
+        }
+        let first = current.identifier
+        XCTAssertFalse(first.isEmpty, "The account on screen is marked current")
+        app.buttons["Done"].tap()
+
+        // Add: the sign-in opens over the current account, which stays as it is.
+        holdAvatar(for: "Add Account")
+        let homeserver = app.textFields["Homeserver"]
+        XCTAssertTrue(homeserver.waitForExistence(timeout: 10), "Add Account shows sign-in")
+        XCTAssertTrue(app.buttons["add-account-cancel"].exists, "Adding an account can be cancelled")
+        homeserver.tap()
+        homeserver.typeText(server + "\n")
+        let username = app.textFields["Username"]
+        XCTAssertTrue(username.waitForExistence(timeout: 20), "The server offers password sign-in")
+        username.tap()
+        username.typeText(user)
+        let secret = app.secureTextFields["Password"]
+        secret.tap()
+        secret.typeText(password)
+        app.buttons["Sign in"].tap()
+        for _ in 0..<60 where !(chatsRoot(app).exists && !homeserver.exists) {
+            dismissFirstRunSheets(app)
+            _ = chatsRoot(app).waitForExistence(timeout: 0.5)
+        }
+        XCTAssertFalse(homeserver.exists, "The added account comes on screen")
+
+        // Two accounts; the new one is current. Switching back needs no sign-in.
+        openAccounts()
+        XCTAssertEqual(accountRows.count, 2, "Both accounts are listed")
+        XCTAssertNotEqual(current.identifier, first, "The added account is the current one")
+        // The rows are combined elements, which `waitUntilStill` doesn't see: wait until the sheet has stopped sliding in.
+        var lastFrame = CGRect.null
+        for _ in 0..<40 {
+            let frame = accountRows.firstMatch.frame
+            if frame == lastFrame { break }
+            lastFrame = frame
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        try audit(app, screen: "accounts")
+        let other = accountRows.matching(NSPredicate(format: "NOT (label CONTAINS %@)", "Current account")).firstMatch
+        XCTAssertTrue(other.exists)
+        other.tap()
+        XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 15), "Switching shows the other account's chats")
+        XCTAssertFalse(app.textFields["Homeserver"].exists, "Switching never asks to sign in again")
+
+        // Remove the second account: the first stays signed in and on screen.
+        openAccounts()
+        XCTAssertEqual(current.identifier, first, "Switching back made the first account current")
+        removeOtherAccount(app, rows: accountRows)
+        XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 10), "The remaining account stays signed in")
+        openAccounts()
+        XCTAssertEqual(accountRows.count, 1, "Only the first account is left")
+        XCTAssertEqual(accountRows.firstMatch.identifier, first, "The account left is the first one")
+        app.buttons["Done"].tap()
+    }
+
+    /// Removes the account that isn't current from the open switcher and waits for it to go.
+    @MainActor
+    private func removeOtherAccount(_ app: XCUIApplication, rows: XCUIElementQuery) {
+        let other = rows.matching(NSPredicate(format: "NOT (label CONTAINS %@)", "Current account")).firstMatch
+        guard other.exists else { return }
+        other.swipeLeft()
+        app.buttons["Remove"].firstMatch.tap()
+        let confirm = app.alerts.buttons["Remove"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Removing asks first")
+        confirm.tap()
+        let gone = NSPredicate(format: "count == 1")
+        let expectation = XCTNSPredicateExpectation(predicate: gone, object: rows)
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 60), .completed, "The removed account leaves the list")
+        if app.buttons["Done"].exists { app.buttons["Done"].tap() }
+    }
+
     /// Founder report (2026-11-30): a launch flashed "Offline — waiting to reconnect" until sync connected. A signed-in
     /// launch never shows the sync indicator while the connection is coming up (ConnectionStateMachine, ROOM_LIST FR-7).
     @MainActor

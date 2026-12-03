@@ -164,7 +164,7 @@ final class AppShell {
 
     /// Closes the "Add account" sign-in; nothing of any account changes.
     func cancelAddAccount() async {
-        guard let root = adding else { return }
+        guard let root = adding, root !== active else { return }  // signed in already: it is the account on screen
         adding = nil
         await root.close()
     }
@@ -184,6 +184,11 @@ final class AppShell {
         }
         _ = await root.sessionIsReady()
         await root.auth.signOut()
+        // The scope erases the account when its session reports signed out; the switcher reads the registry after that.
+        for _ in 0..<150 where registry.profile(account) != nil {
+            do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+            refreshRegistry()
+        }
     }
 
     // MARK: Notifications and background work
@@ -280,10 +285,10 @@ final class AppShell {
     func scopeReady(_ root: AppRoot, user: UserID) async {
         refreshRegistry()
         if root === adding {
-            adding = nil
             root.isAddingAccount = false
             scopes[user] = root
             await activate(root, account: user)
+            adding = nil  // the sheet closes once the added account is on screen, so nothing can act on the old one meanwhile
         } else {
             scopes[user] = root
             if root === active { await activate(root, account: user) }

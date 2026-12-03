@@ -130,7 +130,7 @@ private struct AccountSwitcherRowView: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            AvatarCircle(name: row.title, imageData: row.avatar, size: 44)
+            AvatarCircle(name: row.title, imageData: row.avatar, size: 44, showsOuterFrame: false)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.title).font(.body.weight(.semibold)).lineLimit(1)
@@ -156,7 +156,17 @@ private struct AccountSwitcherRowView: View {
         }
         .padding(.vertical, 4)
         .contentShape(.rect)
-        .accessibilityElement(children: .combine)
+        // One element with a written label, like a chat row: the avatar's letter repeats the name and is not read.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+    }
+
+    private var accessibilityText: String {
+        var parts = [row.title, row.id.rawValue, row.homeserver]
+        if row.needsSignIn { parts.append(String(localized: "Sign in again", bundle: .module)) }
+        if let unread = row.unread, unread > 0 { parts.append(String(localized: "\(unread) chats need attention", bundle: .module)) }
+        if row.isActive { parts.append(String(localized: "Current account", bundle: .module)) }
+        return parts.joined(separator: ", ")
     }
 }
 #endif
