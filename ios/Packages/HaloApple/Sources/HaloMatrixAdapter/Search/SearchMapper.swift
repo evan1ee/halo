@@ -54,7 +54,11 @@ enum SearchMapper {
         guard let found, let sender = try? UserID(event.sender) else { return .other(id, time, threadRoot: root) }
         var name: String?
         if case .ready(let displayName, _, _, _, _) = event.senderProfile { name = displayName }
-        return .message(SearchIndexEntry(room: room, event: id, sender: sender, senderName: name, threadRoot: root, timestamp: time, content: found))
+        // Interactive objects of an indexed kind (cards) travel with the entry; the timestamp stays the real `origin_server_ts`.
+        var interactive: InteractiveEnvelope?
+        if case .message = content.kind { interactive = InteractiveIndexPolicy.indexed(InteractiveEventExtractor.envelope(of: event)) }
+        return .message(SearchIndexEntry(
+            room: room, event: id, sender: sender, senderName: name, threadRoot: root, timestamp: time, content: found, interactive: interactive))
     }
 
     /// `nil` for a type without words (a location, an unknown type).

@@ -194,9 +194,13 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
             if let target = parsed.replaces { return .edit(event.room, target: target, sender: sender, content) }
             return .message(SearchIndexEntry(
                 room: event.room, event: event.event, sender: sender, senderName: await name(of: event.sender, in: event.room), threadRoot: parsed.threadRoot,
-                timestamp: TimelineMapper.date(event.timestamp), content: content))
+                timestamp: TimelineMapper.date(event.timestamp), content: content,
+                interactive: event.kind == .message ? Self.interactive(in: event.json) : nil))
         }
     }
+
+    /// The Halo object of a live `m.room.message`'s decrypted content when its kind is indexed (cards), else nil (ADR-0030).
+    static func interactive(in contentJSON: String) -> InteractiveEnvelope? { InteractiveIndexPolicy.envelope(ofMessageContent: contentJSON) }
 
     /// Resolves a validated `MediaRef` for an attachment's thumbnail (or image source) from a live event's JSON.
     static func thumbnailRef(in json: String) -> MediaRef? {

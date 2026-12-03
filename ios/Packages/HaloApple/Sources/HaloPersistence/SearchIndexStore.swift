@@ -8,9 +8,9 @@ import Synchronization
 /// `LocalSearchIndexPort` over `search-index.sqlite` (DATA_MODELS §3b, D123, D124): one file per account in the app's private folder, with
 /// `complete` protection and no backup. It is derived data: a damaged file or one of another version is deleted and filled again.
 /// While the phone is locked the file can't be opened; writes then go, encrypted, to the holding file and move over at the next opening.
-public final class SearchIndexStore: AccountSearchIndexPort {
+public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort {
     /// Any other version is deleted (MIGRATIONS §1b).
-    static let schemaVersion = 2
+    static let schemaVersion = 3
 
     private struct State {
         var pool: DatabasePool?
@@ -150,6 +150,14 @@ public final class SearchIndexStore: AccountSearchIndexPort {
               room INTEGER NOT NULL, event_id TEXT NOT NULL, state INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, next_at INTEGER NOT NULL DEFAULT 0,
               PRIMARY KEY (room, event_id));
             CREATE INDEX pending_due ON pending(state, next_at);
+            -- Card events (ADR-0030), written by the search lanes and deleted with the message: the cross-room card collection reads them.
+            CREATE TABLE card_event (
+              room INTEGER NOT NULL, event_id TEXT NOT NULL, root_id TEXT NOT NULL, role TEXT NOT NULL, sender TEXT NOT NULL, ts INTEGER NOT NULL,
+              kind TEXT NOT NULL, version INTEGER NOT NULL, op TEXT, op_id TEXT, data BLOB NOT NULL, issuer TEXT, recipient TEXT,
+              PRIMARY KEY (room, event_id));
+            CREATE INDEX card_event_root ON card_event(room, root_id);
+            CREATE INDEX card_event_recipient ON card_event(recipient, ts DESC, event_id DESC) WHERE role = 'root';
+            CREATE INDEX card_event_issuer ON card_event(issuer, ts DESC, event_id DESC) WHERE role = 'root';
             """)
         // The tokeniser of HaloDomain has already folded the text; marks stay part of their word. Own triggers instead of GRDB's: taking a
         // row out of the full-text index costs 3 ms (secure-delete), so it only happens when the words change.
@@ -255,7 +263,7 @@ public final class SearchIndexStore: AccountSearchIndexPort {
                 guard let id = try Self.roomRow(room, create: false, db) else { return false }
                 try db.execute(sql: "DELETE FROM event WHERE id IN (SELECT id FROM event WHERE room = ? LIMIT 100)", arguments: [id])
                 if db.changesCount > 0 { return true }
-                for table in ["coverage", "gap", "pending"] { try db.execute(sql: "DELETE FROM \(table) WHERE room = ?", arguments: [id]) }
+                for table in ["coverage", "gap", "pending", "card_event"] { try db.execute(sql: "DELETE FROM \(table) WHERE room = ?", arguments: [id]) }
                 try db.execute(sql: "DELETE FROM room WHERE id = ?", arguments: [id])
                 return false
             }
@@ -304,6 +312,7 @@ public final class SearchIndexStore: AccountSearchIndexPort {
         case .removed(let room, let event):
             guard let id = try roomRow(room, create: false, db) else { return }
             try db.execute(sql: "DELETE FROM event WHERE room = ? AND event_id = ?", arguments: [id, event.rawValue])
+            try db.execute(sql: "DELETE FROM card_event WHERE room = ? AND event_id = ?", arguments: [id, event.rawValue])
             try db.execute(sql: "DELETE FROM pending WHERE room = ? AND event_id = ?", arguments: [id, event.rawValue])
         }
     }
@@ -320,6 +329,7 @@ public final class SearchIndexStore: AccountSearchIndexPort {
         for event in slice.undecryptable { try pend(event, room: room, stamp: stamp, db) }
         for event in slice.other {
             try db.execute(sql: "DELETE FROM event WHERE room = ? AND event_id = ?", arguments: [room, event.rawValue])
+            try db.execute(sql: "DELETE FROM card_event WHERE room = ? AND event_id = ?", arguments: [room, event.rawValue])
             try db.execute(sql: "DELETE FROM pending WHERE room = ? AND event_id = ? AND state = 0", arguments: [room, event.rawValue])
         }
         switch target {
@@ -359,6 +369,31 @@ public final class SearchIndexStore: AccountSearchIndexPort {
                 room, sender, entry.event.rawValue, entry.threadRoot?.rawValue, timestamp, entry.content.kind.rawValue, entry.content.body, encodeAttachment(entry.content.attachment), entry.indexText, stamp,
             ])
         try db.cachedStatement(sql: "DELETE FROM pending WHERE room = ? AND event_id = ?").execute(arguments: [room, entry.event.rawValue])
+        if let envelope = entry.interactive { try upsertCard(entry, envelope, room: room, db) }
+    }
+
+    /// The card row of an event: roots name their party, steps the root they belong to. The time is the event's own `origin_server_ts`,
+    /// never clamped like the search ordering: card reduction sorts by it and every device must agree. A root that isn't a valid card isn't kept.
+    private static func upsertCard(_ entry: SearchIndexEntry, _ envelope: InteractiveEnvelope, room: Int64, _ db: Database) throws {
+        let rootID: String, issuer: String?, recipient: String?
+        if envelope.role == .root {
+            // A card to oneself is invalid (PROTOCOL §2): the reducer would show fallback text, so nothing is kept.
+            guard let root = CardModule.decodeRoot(envelope), root.recipient != entry.sender.rawValue else { return }
+            (rootID, issuer, recipient) = (entry.event.rawValue, entry.sender.rawValue, root.recipient)
+        } else {
+            guard let related = envelope.relatesTo else { return }
+            (rootID, issuer, recipient) = (related.rawValue, nil, nil)
+        }
+        try db.cachedStatement(sql: """
+            INSERT INTO card_event (room, event_id, root_id, role, sender, ts, kind, version, op, op_id, data, issuer, recipient)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT (room, event_id) DO UPDATE SET
+              root_id = excluded.root_id, role = excluded.role, sender = excluded.sender, ts = excluded.ts, kind = excluded.kind, version = excluded.version,
+              op = excluded.op, op_id = excluded.op_id, data = excluded.data, issuer = excluded.issuer, recipient = excluded.recipient
+            """).execute(arguments: [
+                room, entry.event.rawValue, rootID, envelope.role.rawValue, entry.sender.rawValue, milliseconds(entry.timestamp), envelope.kind.rawValue,
+                envelope.version, envelope.op, envelope.opID, envelope.data, issuer, recipient,
+            ])
     }
 
     /// Remembers a message without a key; seen again without one, the next attempt comes later.
@@ -432,6 +467,7 @@ public final class SearchIndexStore: AccountSearchIndexPort {
                             arguments: [content.body, content.kind.rawValue, Self.encodeAttachment(content.attachment), stamp, SearchTokeniser.indexText([content.body] + content.extra), room, recheck.event.rawValue])
                     case .gone:
                         try db.execute(sql: "DELETE FROM event WHERE room = ? AND event_id = ?", arguments: [room, recheck.event.rawValue])
+                        try db.execute(sql: "DELETE FROM card_event WHERE room = ? AND event_id = ?", arguments: [room, recheck.event.rawValue])
                     }
                 }
             }
@@ -593,5 +629,73 @@ public final class SearchIndexStore: AccountSearchIndexPort {
     public func indexedRooms() async throws(HaloError) -> Set<RoomID> {
         let pool = try await database()
         do { return try await pool.read { Set(try String.fetchAll($0, sql: "SELECT room_id FROM room").compactMap { try? RoomID($0) }) } } catch { throw map(error) }
+    }
+
+    // MARK: Cards (CardIndexPort)
+
+    public func cards(involving user: UserID, after cursor: CardIndexCursor?, limit: Int) async throws(HaloError) -> [IndexedCardEvents] {
+        guard limit > 0 else { return [] }
+        let pool = try await database()
+        var filter = "WHERE c.role = 'root' AND (c.issuer = ?1 OR c.recipient = ?1)"
+        var arguments: [(any DatabaseValueConvertible)?] = [user.rawValue]
+        if let cursor {
+            filter += " AND (c.ts, c.event_id) < (?2, ?3)"  // l10n:exempt: SQL
+            arguments += [cursor.timestamp, cursor.event.rawValue]
+        }
+        arguments.append(limit)
+        let sql = "\(Self.cardColumns) \(filter) ORDER BY c.ts DESC, c.event_id DESC LIMIT ?\(arguments.count)"  // l10n:exempt: SQL
+        let values = StatementArguments(arguments)
+        do {
+            return try await pool.read { db in
+                let roots = try Row.fetchAll(db, sql: sql, arguments: values).compactMap(Self.cardEvent)
+                return try Self.assemble(roots, db)
+            }
+        } catch { throw map(error) }
+    }
+
+    public func card(room: RoomID, root: EventID) async throws(HaloError) -> IndexedCardEvents? {
+        let pool = try await database()
+        let sql = "\(Self.cardColumns) WHERE c.role = 'root' AND r.room_id = ? AND c.event_id = ?"
+        do {
+            return try await pool.read { db in
+                guard let row = try Row.fetchOne(db, sql: sql, arguments: [room.rawValue, root.rawValue]), let found = Self.cardEvent(row) else { return nil }
+                return try Self.assemble([found], db).first
+            }
+        } catch { throw map(error) }
+    }
+
+    private static let cardColumns = """
+        SELECT r.room_id, c.event_id, c.root_id, c.role, c.sender, c.ts, c.kind, c.version, c.op, c.op_id, c.data
+        FROM card_event c JOIN room r ON r.id = c.room
+        """
+
+    private typealias CardRow = (room: RoomID, root: EventID, event: InteractiveEvent)
+
+    private static func cardEvent(_ row: Row) -> CardRow? {
+        guard let room = try? RoomID(row["room_id"]), let eventID = try? EventID(row["event_id"]), let rootID = try? EventID(row["root_id"]),
+              let sender = try? UserID(row["sender"]), let role = InteractiveRole(rawValue: row["role"])
+        else { return nil }
+        let data: Data = row["data"]
+        let envelope = InteractiveEnvelope(
+            role: role, kind: InteractiveKind(rawValue: row["kind"]), version: row["version"], op: row["op"], opID: row["op_id"], data: data,
+            relatesTo: role == .root ? nil : rootID)
+        return (room, rootID, InteractiveEvent(eventID: eventID, sender: sender, timestamp: row["ts"], envelope: envelope))
+    }
+
+    /// The operations of every root in one query per few hundred roots, matched on room and root ID.
+    private static func assemble(_ roots: [CardRow], _ db: Database) throws -> [IndexedCardEvents] {
+        var steps: [String: [InteractiveEvent]] = [:]
+        for chunk in stride(from: 0, to: roots.count, by: 200).map({ Array(roots[$0..<min($0 + 200, roots.count)]) }) {
+            let pairs = Array(repeating: "(?, ?)", count: chunk.count).joined(separator: ", ")
+            let sql = "\(cardColumns) WHERE c.role <> 'root' AND (r.room_id, c.root_id) IN (VALUES \(pairs)) ORDER BY c.ts, c.event_id"
+            let values = StatementArguments(chunk.flatMap { [$0.room.rawValue, $0.root.rawValue] })
+            for row in try Row.fetchAll(db, sql: sql, arguments: values) {
+                guard let step = cardEvent(row) else { continue }
+                steps[step.room.rawValue + "\u{0}" + step.root.rawValue, default: []].append(step.event)
+            }
+        }
+        return roots.map {
+            IndexedCardEvents(room: $0.room, root: $0.event, operations: steps[$0.room.rawValue + "\u{0}" + $0.root.rawValue] ?? [])
+        }
     }
 }
