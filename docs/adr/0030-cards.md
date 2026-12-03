@@ -85,6 +85,12 @@ anywhere.
   reaches them (MESSAGE_SEARCH FR-10). While the phone is locked the file is closed (D124): the collection opens after
   unlock.
 - Cross-device duplicates of the expiry reminder (each device schedules its own).
+- **Gaps made only of steps:** the search lanes find a sync gap by comparing a room's newest messages with the index, and leave
+  `m.reference` events out of that comparison (poll answers would otherwise look missing forever; in encrypted rooms a card
+  step and a poll answer can't be told apart before decryption). A gap is read whole once any ordinary message in it is
+  missed, steps included; a gap holding *only* card steps (more than a sync response's ~10 events) stays unread, and the
+  collection shows an older phase until a later gap or the history lane covers it. The card in its chat is always exact
+  (it reduces the room's own timeline), and "Open in chat" is one tap from the detail.
 
 ## Consequences
 - New: `CardModule`, `CardCollection` (HaloDomain); `CardIndexPort`, `InteractiveSendPort` (ports); `CardCoordinator`

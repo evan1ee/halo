@@ -1,16 +1,26 @@
 # Halo — Session Handoff
 
-Last updated: 2026-12-03 · Branch: `feat/lifeshare-composer` (PR open, see §1; PRs #1–#141 merged)
+Last updated: 2026-12-03 · Branch: `feat/cards` (PR open, see §1; PRs #1–#142 merged)
 
 State and next steps only; history is in `git log`, facts in `docs/`. Updated in the last commit of every push (AGENTS.md §18).
 
 ## 1. Current status
-- **Roadmap:** M0–M16 built. M17–M20 non-device/non-founder tasks merged. **M21 in progress:** left M21-2 (👤), M21-5 hand checks (👤📱), M21-8 (📱). **M23 Interactive Messages:** M23-1…M23-8, M23-10 (D158) and M23-11 Halo Express (PR #139, D159) merged; M23-9 awaits the founder's IMQ-3 decision. **M24 LifeShare** (D160, [ADR-0029](docs/adr/0029-lifeshare.md)) merged (PR #140); founder answers D161. **M24-7** (D163) and **M24-8** (D164) on `feat/lifeshare-composer`, PR #142 open: the attachment panel's Share tab (Location + LifeShare) and the sleep score. Left in M24: V-LIFE-2 (📱, Debug build installed on the iPhone 16), V-LIFE-3 (👤).
+- **Roadmap:** M0–M16 built. M17–M20 non-device/non-founder tasks merged. **M21 in progress:** left M21-2 (👤), M21-5 hand checks (👤📱), M21-8 (📱). **M23 Interactive Messages:** M23-1…M23-8, M23-10 (D158) and M23-11 Halo Express (PR #139, D159) merged; M23-9 awaits the founder's IMQ-3 decision. **M24 LifeShare** (D160) merged (PRs #140, #142); left: V-LIFE-2 (📱), V-LIFE-3 (👤). **M25 Halo Cards** (D176, [ADR-0030](docs/adr/0030-cards.md)) built on `feat/cards`, PR open: M25-1, M25-2 done; M25-3 built on the simulator, open: two phones (📱) and V-CARD-2 (👤).
 - **Environment:** Xcode 27.2, Swift 6.4.2; simulator `HALO_SIM="iPhone Air"`; devices: iPhone 16 (`00008140-000222592ED0801C`), iPhone 17e (`00008150-001149800E7B401C`).
 - **CI:** Linux CI (`HaloCore`), `scenarios.yml`, `pushkin.yml`, manual `macos-build.yml` (iOS Simulator + `HaloUITests`).
 
 ## 2. Completed work (last 3 sessions)
 Summary only; older history lives in `git log`.
+- **Halo Cards (`feat/cards`, 2026-12-03, D176, M25):** founder brief: digital promise cards with an auditable lifecycle on Matrix
+  only ([CARDS](docs/features/CARDS.md), [PROTOCOL](docs/cards/PROTOCOL.md), [ADR-0030](docs/adr/0030-cards.md)). A card is an IMP
+  kind `give.card` (not the brief's suggested new event types: no parallel protocol); the immutable root mentions the recipient;
+  steps `accept/reject/cancel/redeem/fulfill/confirm/dispute` are notify-updates mentioning the other party (push rules notify,
+  Element shows sentences). `CardModule` folds by sender/phase/expiry; non-parties are dropped before `op_id` de-dup (op_id
+  hijack). Collection: derived `card_event` table in `search-index.sqlite` (schema 3, refilled), fed by the search lanes;
+  `MatrixInteractiveSendPort` sends from the collection (one shared send helper with the timeline); local expiry reminders.
+  UI: `HaloCardRendering` (artwork, templates, face, step chip, actions, history), `FeatureCards` (designer, wallet collection
+  with Received/Sent and All·Available·Pending·Used·Expired, detail), timeline card rows and step chips, More tab Give → Card,
+  chat-list More → Cards. Two Sonnet agents built the index/ports and the UI; reviewed here.
 - **Sleep score (`feat/lifeshare-composer`, 2026-12-03, D164, M24-8):** HealthKit has no Sleep Score API, so the founder chose
   "Both": `SleepScoreCalculator` (HaloDomain) scores last night with Apple's published weighting — duration 50, bedtime
   consistency 30 (circular mean of 14 earlier nights, ≥ 3 needed), interruptions 20 — from recorded figures only; the
@@ -20,10 +30,9 @@ Summary only; older history lives in `git log`.
 - **LifeShare from a chat (`feat/lifeshare-composer`, 2026-12-03, D162 → D163, M24-7):** the founder looked for LifeShare in the composer; after a More tile (D162) they asked for a **Share tab replacing Location**. The attachment panel is now Gallery · File · **Share** · Express · Article · More: Share opens on Location (the old Location tab's view, unchanged) with chips Sleep · Activity · Workout · Recap, each LifeShare inline for this chat (`ShareTab.swift`, `LifeShareSignalPanel.swift`; `AppRoot.makeLifeSharePanel(room:)` gives one view model per open room; preview sheet shows a "To" row; the panel closes after a share). More lost its Share section; the chat-list LifeShare dashboard is unchanged (location included). Checked on the iPhone Air simulator: tab bar, Share → Location map, Sleep chip → empty state.
 - **LifeShare (`feat/lifeshare`, 2026-12-03, D160, M24):** an independent life-sharing system ([LIFESHARE](docs/features/LIFESHARE.md), [PROTOCOL](docs/lifeshare/PROTOCOL.md)). HealthKit (read-only) → `SleepNormalizer`/`ActivityNormalizer`/`WorkoutNormalizer` (one source per night, HealthKit statistics merge sources, nothing estimated) → versioned snapshots sent as `m.room.message` with msgtype `one.mbm.halo.life.{sleep,activity,workout,recap}` through the queued raw send (ADR-0027; no SDK change) → cards in a new `HaloLifeRendering` module inside the normal timeline row (reactions, replies, grouping kept; older revisions "Updated"). Location keeps the existing `m.location` (founder); LifeShare only adds a one-fix "Use my current location" entry. `FeatureLifeShare`: More → LifeShare dashboard, preview-and-share sheet (chat picker, encryption note, leave-out switches), settings (per-signal, per-chat, opt-in automatic sharing with last-run status). Ledger table `life_share_record` (migration `v10-life-share`) dedupes and numbers revisions; automatic runs on foreground and background refresh, never retroactive. Two Sonnet agents wrote `HealthKitDataSource` and the cards; reviewed and integrated here.
 - **Halo Express (`feat/express`, 2026-12-02, D159, M23-11):** effects moved from More into their own **Express** tab (`ExpressTab`: search, shelves Featured/Favorites/Recent/7 categories/9 collections, grid; long press = Send Now/favourite); `EffectPicker` is now one effect's preview sheet (description, related effects, intensity, message, Send); effect cards from others offer **Send back**. 22 new effects on the engine (`Library/Express/`: Celebrate, Love, Fun, Mood, Nature, Magic, Support) with new renderer shapes (heart, bubble, butterfly, drop, ring, burst, bolt, ray, ribbon, leaf) and voices (thunder, zap, fizz, clap, boing, fanfare, rain, lullaby); heart rain and hug gain drawn hearts. Frames of every effect were rendered and checked by eye (rain, champagne, slap, high five, lightning tuned).
-- **Halo Effects Engine (`feat/effects-engine`, 2026-12-02, D158, M23-10):** effects rebuilt as one engine ([EFFECTS_ENGINE](docs/interactive-message/EFFECTS_ENGINE.md)): `EffectCatalog`/`EffectResolver` (HaloDomain), `EffectRegistry` + `Library/` choreographies on a seeded `EffectStage`, `EffectScript`, `EffectRenderer`, `EffectAudioEngine`, `EffectHapticsEngine` (HaloDesignSystem), `EffectPlaybackCoordinator`, `EffectPicker`, inline playback in the card (FeatureTimeline); Settings → Effects (sound, haptics). The four D157 effects give bit-identical shows (golden test); new: heart rain, hug, star shower, cherry blossom, balloons, snow, inline sparkles. Optional `intensity` in the root (normal omitted). Tap on a playing card stops it; leaving the room or the foreground cancels shows.
-
 ## 3. Key decisions
-Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D175), [docs/adr/README.md](docs/adr/README.md).
+Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D176), [docs/adr/README.md](docs/adr/README.md).
+- **D176 (2026-12-03):** Halo Cards: `give.card` IMP kind, notify-update steps, derived `card_event` index in the search file, `InteractiveSendPort` (ADR-0030).
 - **D165 (2026-12-03):** composer polish: current-location button always shown; Express has All first, icon-only shelf chips and name-less tiles.
 - **D166 (2026-12-03):** Express and Emoji filters sit inside the search bar and scroll sideways; Express tiles have no background.
 - **D167 (2026-12-03):** Emoji · GIF · Sticker tabs are icons alone (drawn sticker glyph); panels clear the taller pill.
@@ -49,21 +58,15 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D175), [docs/adr/R
 - **D146–D151:** App Review seeder, App Lock, opt-in Link previews, Low-priority chats / Mark all read, Notification keywords, Multi-select.
 
 ## 4. Modified files (this push)
-- Composer polish (D165): FeatureTimeline `ComposerPanels.swift` (`LocationTab.currentLocationButton`), `ExpressTab.swift` (All shelf, icon chips, icon tiles); String Catalog; docs COMPOSER_PANELS §7c/§7d, DECISION_LOG D165. Checked on the iPhone Air simulator (no location → "Finding your location…", with a simulated location → Send my current location; Express strip and grid).
-- Filters in the search bar (D166): HaloDesignSystem `PanelSearchField` (generic `filters`, `PanelSearchFilter`); `ExpressTab` (shelves in the bar, tiles without background); `EmojiPanel` (category jumps in the bar); UI test `tapShelf` scrolls the bar. Checked on the iPhone Air simulator (both bars, sideways scroll, focus widens the field).
-- Expression tabs as icons (D167): HaloDesignSystem `PanelTabPill` (`PanelGlyph.sticker`, `StickerGlyph`), `ComposerPanelMetrics.tabPillClearance`; `ExpressionPanel` stacked pill with the delete key always in place; sticker, KLIPY, emoji, Express and Location bottom clearances. Checked on the iPhone Air simulator (all three tabs; the empty sticker panel's button scrolls clear).
-- Express in the expression panel (D168): `ExpressionPanel.Tab.express`, `AttachmentPanel` without Express and with `showsTitles: false`; UI and performance tests open Express via `sticker-button` → `panel-tab-express`.
-- No All chip (D169): `ExpressTab.chip` toggles back to `.all`; UI test `tapShelf` swipes the bar via `express-shelf-featured`.
-- Location (D170): `LocationTab` (`ViewThatFits` row of `currentLocationButton` and `pinnedPlaceButton`), `ComposerPanelMetrics.tabPillClearance` 76. Checked on the iPhone Air simulator (map about twice as tall, one row).
-- Sleep score (D164): HaloDomain `LifeShare/SleepScore.swift` (new), `LifeSnapshot.swift` (`SleepSummary.score`), `LifeShareCodec.swift`, `LifeFallbackText.swift`; HaloApplication `LifeShareCoordinator.swift` (15-night read); `LifeShareViewModel.swift` (`includesScore`, `appleScore`), `LifeShareComposeSheet.swift` (score section); HaloLifeRendering `SleepCardView.swift` (`SleepScoreBadge`); String Catalogs; tests `SleepScoreTests`, `LifeShareCoordinatorTests.sleepScore`/`noSleepScoreWithoutHistory`, `LifeShareViewModelTests.appleSleepScore`; docs PROTOCOL §4/§7, LIFESHARE FR-S5, DECISION_LOG D164, ROADMAP M24-8.
-- FeatureTimeline: `ShareTab.swift` (new: chips, `LifeSharePanel`), `ComposerPanels.swift` (Share replaces Location; `LocationTab` internal), `InteractivePanel.swift` (no Share section), `TimelineView.swift`; String Catalog.
-- FeatureLifeShare: `LifeShareSignalPanel.swift` (new), `LifeShareViewModel.swift` (`targetRoom`, `canShare`, `targetShareCount`), `LifeShareComposeSheet.swift` ("To" row for one chat), `LifeShareDashboardView.swift` (one empty state); String Catalog; `LifeShareViewModelTests` (`fromAChat`, `fromABlockedChat`, `chatRules`).
-- App: `Composition/LifeShareAssembly.swift` (`makeLifeShare(targetRoom:)`, `makeLifeSharePanel(room:)`), `HaloApp.swift`; `UITests/HaloUITests.swift` (Share tab in the LifeShare, panels and live tests).
-- Fix carried from PR #140: `FeatureSettingsTests/AcknowledgementsTests.privacyManifestsAreValid` expects Health and Fitness in the app manifest (D161); `main` fails it since #140.
-- Docs: `DECISION_LOG` (D162 superseded, D163), `LIFESHARE` §2/§5, `COMPOSER_PANELS` §7/§7d, `ROADMAP` (M24-7), `HANDOFF.md`.
+- Domain (HaloCore): `Interactive/CardModule.swift`, `CardCollection.swift`, `InteractiveIndexPolicy.swift` (new), `InteractiveEnvelope.swift` (Codable, `.card`), `InteractiveTimelineState.swift` (`.card`), `Ports/CardPorts.swift` (new), `Search/SearchModels.swift` (`SearchIndexEntry.interactive`), `Errors/HaloErrorCopy+Chat.swift`; Application `Timeline/CardCoordinator.swift`, `Navigation/ChatsRoute.swift` (`.cards`), `Search/MessageSearchEngine.swift` (`indexWrites()`); TestSupport `Cards/FakeCards.swift`, `CardFixtures.swift`; tests `CardModuleTests`, `CardCoordinatorTests`, `InteractiveIndexPolicyTests`.
+- Adapter/persistence/platform: `MatrixInteractiveSendPort.swift` (new, `InteractiveSend` helper shared with `MatrixTimelinePort`), `MatrixMessageIndexSource`, `SearchMapper`; `SearchIndexStore` (schema 3, `card_event`, `CardIndexPort`); `UserNotificationCardReminders` + String Catalog; tests `SearchIndexCardTests`, `UserNotificationCardRemindersTests`, `SearchMapperTests`, `CardContractTests` (V-CARD-1).
+- UI: new `HaloCardRendering` and `FeatureCards` modules (+ tests); FeatureTimeline `CardTimelineViews.swift`, `TimelineCardModel.swift`, `InteractivePanel.swift` (Give), rows/mapping; App `Composition/CardsAssembly.swift`, `HaloApp.swift`, `AppRoot.swift`, `SessionAssembly.swift`, `project.yml`/`Halo.xcodeproj` (XcodeGen), `UITests/HaloUITests.swift` (`testCardDesignerSendsCardAndCollectionShowsIt`); `Package.swift`; `scripts/check_boundaries.py`, `check_localisation.py`.
+- Docs: ADR-0030, `docs/cards/PROTOCOL.md`, `docs/features/CARDS.md`, DECISION_LOG D176, ROADMAP M25, OPEN_QUESTIONS V-CARD-1/2, IMP PROTOCOL §7 pointer, DATA_MODELS §3b, MIGRATIONS §1b, PERSISTENCE, MODULE_BOUNDARIES, COMPOSER_PANELS.
 
 ## 5. Outstanding issues
 Non-founder limits and test-harness notes: [docs/development/OUTSTANDING_ISSUES.md](docs/development/OUTSTANDING_ISSUES.md).
+- **Cards checks run (2026-12-03, `feat/cards`):** HaloCore `swift test` (incl. 18 `CardModuleTests`, 9 `CardCoordinatorTests`); `infra/test/run.sh interop cardLifecycleEncrypted cardLifecycleClear` 2/2 (V-CARD-1) and, after the shared send refactor, `interactiveListTickAndAssignment(Clear)`, `interactiveLedgerTwoAccounts`, `lifeShareRoundTripEncrypted` 4/4; `scripts/prepush.sh` with `HALO_UI_TESTS="testCardDesignerSendsCardAndCollectionShowsIt"` (results in the PR). Not run: two phones, Element (V-CARD-2), the history-lane card attachment on a real backlog, VoiceOver by hand.
+- **Cards known limits (ADR-0030 Trade-offs, PROTOCOL §8):** client-side authorisation only; concurrent steps ordered by server timestamps; a gap made only of card steps isn't re-read by the search lanes (the chat stays exact); expiry reminders per device; collection closed while the phone is locked; drawn artwork only, one-time cards.
 - **LifeShare checks run (2026-12-03, `feat/lifeshare`):** `scripts/prepush.sh` with `HALO_SIM="iPhone Air" HALO_UI_TESTS="testLifeShareCardInChatAndDashboardFromMoreMenu"`: every step passed (HaloCore 294+368+…, HaloApple package tests, app build, the UI test, gitleaks, swiftlint); its handoff step failed only because HANDOFF.md wasn't committed yet (this commit). `infra/test/run.sh interop lifeShareRoundTripEncrypted lifeShareRoundTripClear`: 2/2 passed (V-LIFE-1). Simulator by hand: dashboard, Health sheet (11 read types, declined → "nothing recorded"), timeline cards light/dark, "Updated" badge, newer-schema hint, malformed → body, location share to a dev room, settings. Not run: HealthKit with real data (no data on the simulator; V-LIFE-2 📱), Element X/Web (V-LIFE-3).
 - **LifeShare founder items:** done 2026-12-03 (D161): HealthKit on the App ID — a Debug device build with `-allowProvisioningUpdates` got a new team profile (09:27) and the signed app carries `com.apple.developer.healthkit`; installed and launched on the iPhone 16 for V-LIFE-2. The founder's uncommitted Xcode edit on `main` (clinical records + background delivery) was discarded at their request; the portal may still allow both, which is harmless. Q-LIFE-PRIVACY and Q-LIFE-ELEMENTX decided. Still open: Q-LIFE-LIVE (live location not built, by founder instruction).
 - **LifeShare known limits:** automatic sharing runs only when iOS gives Halo foreground or background-refresh time (no HealthKit background delivery entitlement); forwarding a LifeShare message forwards its body text.
@@ -77,25 +80,24 @@ Non-founder limits and test-harness notes: [docs/development/OUTSTANDING_ISSUES.
 
 ## 6. Next steps
 Queue: [docs/ROADMAP.md](docs/ROADMAP.md) §3.
-1. **Founder review and merge of the LifeShare PR** (M24); the founder questions are answered (D161).
-2. **V-LIFE-2 on the iPhone 16 (📱; the Debug build is installed):** connect Health, compare the dashboard with the Health app for one day (sleep stages from the Watch, steps, workouts; Halo's sleep score beside Apple's), share each card to a second account; turn on automatic sharing for one chat and check the next morning's sleep share.
-3. **V-LIFE-3 (👤):** send each signal to an account in Element Web and Element X; record what each shows.
-4. **IMQ-3 decision (👤):** unblocks M23-9. Then the device/founder checks of §5.
+1. **Founder review and merge of the Cards PR** (M25).
+2. **M25-3 on two phones (📱):** Alice sends Bob a card in an encrypted DM; accept, redeem with a note, fulfil, dispute, confirm; check each notification, the collection tabs on both, a second device of Bob's, and an expiry reminder.
+3. **V-CARD-2 (👤):** a card and its steps in Element Web and Element X.
+4. **V-LIFE-2 / V-LIFE-3**, then **IMQ-3** (M23-9) and the device/founder checks of §5.
 
 ## 7. Next Session Prompt
 ```text
 /loop Read AGENTS.md, HANDOFF.md, docs/development/AUTONOMOUS_LOOP.md and docs/ROADMAP.md (§1–§3, §7).
 
-Branch: feat/lifeshare-composer (PR #142 open: Share tab with LifeShare M24-7/D163, sleep score M24-8/D164). If merged, continue on main.
-Spec: docs/features/LIFESHARE.md; wire format: docs/lifeshare/PROTOCOL.md; decision: docs/adr/0029-lifeshare.md.
-Adding a LifeShare signal: domain payload in HaloDomain/LifeShare (codec + validation + body), coordinator,
-a card in HaloLifeRendering, PROTOCOL §2/§4; never couple to Interactive Messages.
-Blocked on founder: IMQ-3 (M23-9). LifeShare questions answered (D161).
-Device checks: V-LIFE-2 on the iPhone 16 (HANDOFF §6).
+Branch: feat/cards (PR open: Halo Cards M25, D176). If merged, continue on main.
+Spec: docs/features/CARDS.md; wire: docs/cards/PROTOCOL.md; decision: docs/adr/0030-cards.md (base: IMP, ADR-0028).
+Adding a card feature: rules in HaloDomain CardModule (+ CardModuleTests matrix), sends via CardCoordinator,
+views in HaloCardRendering/FeatureCards; never a second source of truth (collection = card_event rows, derived).
+Blocked on founder: IMQ-3 (M23-9), V-CARD-2, V-LIFE-3. Device checks: M25-3 and V-LIFE-2 (HANDOFF §6).
 
 Checks per iteration:
 - HALO_SIM="iPhone Air" HALO_UI_TESTS="<touched HaloUITests>" scripts/prepush.sh (last line: "prepush: passed")
-  UI tests need TEST_RUNNER_HALO_UI_TEST_HOMESERVER/_USER/_PASSWORD (the dev peer account), nothing else from contract.env.
-- HALO_SIM="iPhone Air" infra/test/run.sh interop lifeShareRoundTripEncrypted lifeShareRoundTripClear
+  UI tests need TEST_RUNNER_HALO_UI_TEST_HOMESERVER/_USER/_PASSWORD/_PEER_USER (mapped from the dev entries of contract.env).
+- HALO_SIM="iPhone Air" infra/test/run.sh interop cardLifecycleEncrypted cardLifecycleClear
 - Update HANDOFF.md, ROADMAP.md and owning spec in the last commit of every push (AGENTS.md §18).
 ```

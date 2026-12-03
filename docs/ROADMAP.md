@@ -190,9 +190,9 @@ a Card Collection, redeems, and confirms once fulfilled (D176, [ADR-0030](adr/00
 
 | Task | Class · size | Done when |
 |---|---|---|
-| [ ] **M25-1 Protocol and state machine** (*built 2026-12-03*): `give.card` kind, `CardModule` reducer, collection tabs, ports, `CardCoordinator` | R · M | `CardModuleTests` (every transition × sender × phase, 200 permutations, duplicates, races, expiry, redaction, op_id hijack) |
-| [ ] **M25-2 Collection index and sends** (*built 2026-12-03*): `card_event` in the search index file (schema 3) from both search lanes; `MatrixInteractiveSendPort`; expiry reminders | R · M | `CardCoordinatorTests`, search store card tests; V-CARD-1 (two accounts, encrypted and clear) |
-| [ ] **M25-3 Cards in chats, designer, collection** (*built 2026-12-03*): `HaloCardRendering`, timeline card and step rows with actions, `FeatureCards` (designer, collection, detail, history), More entries | R · L | View-model tests; UI test `testCardDesignerSendsCardAndCollectionShowsIt`; two accounts on two devices 📱; Element shows each step (V-CARD-2 👤) |
+| [x] **M25-1 Protocol and state machine** (*built 2026-12-03*): `give.card` kind, `CardModule` reducer, collection tabs, ports, `CardCoordinator` | R · M | `CardModuleTests` (every transition × sender × phase, 200 permutations, duplicates, races, expiry, redaction, op_id hijack) |
+| [x] **M25-2 Collection index and sends** (*built 2026-12-03; V-CARD-1 passed: `cardLifecycleEncrypted`, `cardLifecycleClear`*): `card_event` in the search index file (schema 3) from both search lanes; `MatrixInteractiveSendPort`; expiry reminders | R · M | `CardCoordinatorTests`, search store card tests; V-CARD-1 (two accounts, encrypted and clear) |
+| [ ] **M25-3 Cards in chats, designer, collection** (*built 2026-12-03 on the simulator; open: two phones 📱, V-CARD-2 👤*): `HaloCardRendering`, timeline card and step rows with actions, `FeatureCards` (designer, collection, detail, history), More entries | R · L | View-model tests; UI test `testCardDesignerSendsCardAndCollectionShowsIt`; two accounts on two devices 📱; Element shows each step (V-CARD-2 👤) |
 
 **Exit:** AC-CARD-1…6 green; V-CARD-1 recorded; V-CARD-2 by the founder.
 
