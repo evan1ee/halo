@@ -26,7 +26,9 @@ public struct UserNotificationCardReminders: CardReminderPort {
     public func replaceReminders(_ reminders: [CardReminderRequest]) async {
         let center = makeCenter()
         let current = now()
-        let wanted = Self.schedulable(reminders, at: current)
+        // One that fired and is still shown isn't added again (a load inside the minute of tolerance would repeat it).
+        let delivered = Set(await center.deliveredNotifications().map(\.request.identifier))
+        let wanted = Self.schedulable(reminders, at: current).filter { !delivered.contains($0.identifier) }
         let pending = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(Self.identifierPrefix) }
         let stale = Self.staleIdentifiers(pending: pending, wanted: wanted)
         if !stale.isEmpty { center.removePendingNotificationRequests(withIdentifiers: stale) }

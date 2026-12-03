@@ -241,6 +241,8 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
         /// The card's title, once its root is loaded.
         public let cardTitle: String?
         public let note: String?
+        /// False when the card is known and its rules didn't apply this step (a forged, duplicate or late step).
+        public var isApplied = true
     }
 
     /// Whether the row shows its `text` in a bubble. A sticker never does, nor does a file tile, audio bubble, video poster, poll card or location card, and neither does an image whose

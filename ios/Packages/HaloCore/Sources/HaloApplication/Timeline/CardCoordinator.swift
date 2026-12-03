@@ -26,15 +26,22 @@ public actor CardCoordinator {
 
     private let sender: any InteractiveSendPort
     private let index: any CardIndexPort
+    private let repairer: (any CardIndexRepairPort)?
     private let makeOpID: @Sendable () -> String
     private let now: @Sendable () -> Date
     private var pending: [String: PendingStep] = [:]
+    /// The step event IDs the index held for each root at the last load: what a resync compares with the server.
+    private var indexedSteps: [EventID: Set<EventID>] = [:]
+    /// When each root was last brought in line with the server (milliseconds).
+    private var resyncedAt: [EventID: Int64] = [:]
+    private var isResyncing = false
 
-    public init(sender: any InteractiveSendPort, index: any CardIndexPort,
+    public init(sender: any InteractiveSendPort, index: any CardIndexPort, repairer: (any CardIndexRepairPort)? = nil,
                 makeOpID: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() },
                 now: @escaping @Sendable () -> Date = { Date() }) {
         self.sender = sender
         self.index = index
+        self.repairer = repairer
         self.makeOpID = makeOpID
         self.now = now
     }
@@ -132,6 +139,7 @@ public actor CardCoordinator {
     public func page(for me: UserID, after cursor: CardIndexCursor?, limit: Int = pageSize) async throws(HaloError) -> Page {
         let found = try await index.cards(involving: me, after: cursor, limit: limit)
         reconcile(with: found.flatMap(\.operations))
+        remember(found)
         return Page(cards: found.compactMap(\.card), next: found.count < limit ? nil : found.last?.cursor)
     }
 
@@ -151,19 +159,57 @@ public actor CardCoordinator {
     public func card(room: RoomID, root: EventID) async throws(HaloError) -> CollectedCard? {
         guard let found = try await index.card(room: room, root: root) else { return nil }
         reconcile(with: found.operations)
+        remember([found])
         return found.card
+    }
+
+    private func remember(_ found: [IndexedCardEvents]) {
+        for card in found { indexedSteps[card.root.eventID] = Set(card.operations.map(\.eventID)) }
+    }
+
+    // MARK: Resync (ADR-0030)
+
+    /// How long a card counts as in line with the server after a resync.
+    public static let resyncInterval: Int64 = 10 * 60_000
+    /// At most this many cards are compared with the server per pass (one request each, plus a read per missing step).
+    public static let resyncLimit = 25
+
+    /// Compares the steps the index has for `cards` with the server's list of each root's steps and repairs the index (a sync gap
+    /// made only of steps, a write lost to a crash, a redaction missed offline). Only cards that can still change (not completed,
+    /// declined or withdrawn), most recent first, each at most once per `resyncInterval` unless `force`. Returns whether the index
+    /// changed; the indexer then also announces the write. Best-effort: offline, nothing changes and the next load tries again.
+    @discardableResult
+    public func resync(_ cards: [CollectedCard], force: Bool = false) async -> Bool {
+        // One pass at a time: loads come with every index write, and a pass writes the index.
+        guard let repairer, !isResyncing else { return false }
+        isResyncing = true
+        defer { isResyncing = false }
+        let now = nowMilliseconds
+        let due = cards
+            .filter { force || !$0.state.phase.isFinal }
+            .filter { force || now - (resyncedAt[$0.id] ?? .min / 2) >= Self.resyncInterval }
+            .sorted { $0.lastActivity > $1.lastActivity }
+            .prefix(Self.resyncLimit)
+        guard !due.isEmpty else { return false }
+        let requests = due.map { CardResyncRequest(room: $0.room, root: $0.id, indexedSteps: indexedSteps[$0.id] ?? []) }
+        guard let changed = try? await repairer.repair(requests) else { return false }  // best-effort: offline or locked; the next load asks again
+        for card in due { resyncedAt[card.id] = now }
+        return !changed.isEmpty
     }
 
     // MARK: Reminders
 
-    /// When to remind `me` about received, still-available cards that expire: a day before, or at once if that has passed but
-    /// the card hasn't expired yet. Keyed by root event ID so scheduling again replaces, never duplicates.
+    /// When to remind `me` about received, still-available cards that expire: a day before expiry, or an hour before when less than
+    /// a day was left at acceptance; none when less than an hour was. The time depends only on the card's events, never on when the
+    /// collection loads, so loading again replaces the reminder with the same one instead of firing it again. Keyed by root event ID.
     public nonisolated static func expiryReminders(_ cards: [CollectedCard], me: UserID, at now: Int64) -> [CardReminderRequest] {
-        let day: Int64 = 86_400_000
+        let day: Int64 = 86_400_000, hour: Int64 = 3_600_000
         return cards.compactMap { card in
             guard card.state.recipient == me, card.state.status(at: now) == .accepted, let expiresAt = card.state.root.expiresAt
             else { return nil }
-            let fire = max(expiresAt - day, now)
+            let accepted = card.state.history.last { $0.op == .accept }?.timestamp ?? card.state.issuedAt
+            let fire = [expiresAt - day, expiresAt - hour].first { $0 >= accepted }
+            guard let fire else { return nil }
             return CardReminderRequest(identifier: "card-expiry:" + card.state.rootEventID.rawValue, room: card.room, title: card.state.root.title,
                                 fireAt: Date(timeIntervalSince1970: Double(fire) / 1000),
                                 expiresAt: Date(timeIntervalSince1970: Double(expiresAt) / 1000))

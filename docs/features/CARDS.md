@@ -38,19 +38,28 @@ it, and the recipient confirms. Matrix events are the only record; the collectio
   | completed | "Used" · History | "Used" · History | status |
   | rejected / cancelled / expired | status | status | status |
 
-  Each step is a message in the chat (a compact card-step row in Halo, a sentence elsewhere). Redeem, Mark fulfilled and Not
-  yet take an optional note; Decline and Withdraw ask first.
+  Each step is a message in the chat (a compact card-step row in Halo, a sentence elsewhere). A step the rules didn't apply
+  (wrong sender, wrong phase, a duplicate, after expiry) is struck through and marked "Not applied", so a forged step never
+  reads like a real one in Halo. Redeem, Mark fulfilled and Not yet take an optional note; Decline and Withdraw ask first.
 - **FR-C5 History:** the applied steps in protocol order (who, what, when, note), plus a count of ignored events.
 - **FR-C6 Index:** rows of `card_event` in the account's search index file (ADR-0030), written by the search lanes from
   decrypted events, deleted with the message (redaction, leaving the room, sign-out, rebuild); reduced with `CardModule` on
-  each load. The collection refreshes when the indexer writes and after own steps.
+  each load. The collection refreshes when the indexer writes and after own steps. **Resync (D177):** after each load the
+  cards that can still change are compared with the server's list of each root's steps (relations), at most once per card per
+  10 minutes and 25 cards a pass; opening a card and pull to refresh compare at once. Missing steps are read and indexed,
+  steps the server no longer has (redacted) are removed, so the collection ends where the chat is after a sync gap, a restart,
+  being offline or using a second device.
 - **FR-C7 Notifications:** the root and every step mention the other party, so Matrix push rules notify them on every device
   (the NSE shows the body); reading on one device clears the others through the normal read state. Expiry: one local
-  reminder per available received card, a day before (or at) its expiry, keyed by the root event ID.
+  reminder per available received card, keyed by the root event ID, a day before its expiry, or an hour before when less than
+  a day was left at acceptance (none below an hour). The time comes from the card's events, so loading the collection again
+  replaces the reminder with the same one and never fires it again; one already delivered isn't added again. Each of the
+  person's devices schedules its own (Matrix has no shared local-notification state).
 
 ## 4. Non-functional requirements
 - No new database, backend or SDK change (ADR-0030); the index is derived and rebuildable.
-- Collection loads in pages of 100 roots; reduction is linear in a card's steps.
+- Collection loads in pages of 100 roots; reduction is linear in a card's steps. Measured: 1,000 cards with four steps each
+  read and reduced in 0.12 s (debug build, simulator, `CardResyncTests.loadTime`).
 - Encrypted rooms stay encrypted (the SDK send queue); no card content in logs (AGENTS §4.6).
 - Accessibility: every card has one VoiceOver label (title, status, from/to, expiry) and named actions; Reduce Motion drops
   shimmer and stamps' animation.
@@ -87,11 +96,13 @@ from a chat; "Open in chat" opens the room focused on the root. Not built: a bad
 - Send fails (offline, forbidden): the step shows its error with Retry; the queue retries network errors by itself.
 - Index unavailable (phone locked, file damaged): the collection says so and loads after unlock / refill.
 - A step this device thought allowed is ignored by readers (a race): the card shows the state the events give.
+- Offline: the collection shows what the index holds; the resync fails quietly and runs at the next load or pull to refresh.
 
 ## 10. Edge cases
 Duplicate taps or retries (same `op_id` or wrong phase → applied once); out-of-order and delayed events (protocol order);
 steps before their root is loaded (nothing shown until it is); redacted root or step; a party leaving the room; homeserver
-clock skew (PROTOCOL §8); a card from a newer Halo (fallback text with "update Halo").
+clock skew (PROTOCOL §8); a card from a newer Halo (fallback text with "update Halo"); an edited card or step (the original
+payload counts); a sync gap made only of steps (resync).
 
 ## 11. Acceptance criteria
 - AC-CARD-1 Alice sends Bob a card; Bob accepts; it is in Bob's collection under Available.
@@ -103,9 +114,12 @@ clock skew (PROTOCOL §8); a card from a newer Halo (fallback text with "update 
 
 ## 12. Test requirements
 `CardModuleTests` (every op × sender × phase, permutations, duplicates, races, expiry, redaction), `CardCoordinatorTests`,
-`SearchIndexCardTests`, `UserNotificationCardRemindersTests`, FeatureCards view-model tests, UI test
+`SearchIndexCardTests`, `CardResyncTests` (gap of only steps, restart, duplicates, missed redaction, offline and keys, two
+devices, load time), `CardFaceRenderTests` (every status, light and dark, default and AX5 text), `CardTimelineTests` (not
+applied steps), `UserNotificationCardRemindersTests`, FeatureCards view-model tests, UI test
 `testCardDesignerSendsCardAndCollectionShowsIt`, interop `cardLifecycleEncrypted`/`cardLifecycleClear` (V-CARD-1).
 
 ## 13. Open questions
 V-CARD-2 (Element shows each step, 👤). Limits: one-time cards and drawn artwork only in v1; client-side authorisation
-(PROTOCOL §8).
+(PROTOCOL §8, which lists what Matrix guarantees and what only Halo enforces); other clients show forged or edited steps as
+ordinary sentences.

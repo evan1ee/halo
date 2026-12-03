@@ -51,7 +51,7 @@ struct CardStepRow: View {
     var body: some View {
         Button { model.interactive.activeSheet = .cardHistory(step.root) } label: {
             HaloCardStepChip(op: step.op, actor: step.actor.map { model.cardName(of: $0) } ?? String(localized: "Someone", bundle: .module),
-                             cardTitle: step.cardTitle, note: step.note)
+                             cardTitle: step.cardTitle, note: step.note, isApplied: step.isApplied)
         }
         .buttonStyle(ScrollFriendlyTapButtonStyle())
         .accessibilityHint(String(localized: "Shows the card's history", bundle: .module))

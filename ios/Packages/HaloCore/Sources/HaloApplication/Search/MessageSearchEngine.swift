@@ -8,7 +8,7 @@ import Synchronization
 /// out of the app target so it is unit-tested). Platform facts — the device's state, the phone's lock, the background task —
 /// come in through `Environment` and the `phoneWillLock` / `phoneUnlocked` / `conditionsChanged` calls.
 @MainActor
-public final class MessageSearchEngine {
+public final class MessageSearchEngine: CardIndexRepairPort {
     /// What the device allows right now (Low Power Mode, heat, network); read each time the indexer asks.
     public struct DeviceState: Sendable, Equatable {
         public var lowPower: Bool
@@ -226,6 +226,13 @@ public final class MessageSearchEngine {
                 }
             },
         ]
+    }
+
+    /// Repairs the card rows of the signed-in account's index from the server (ADR-0030); `.storage(.unavailable)` while no index is
+    /// attached.
+    public nonisolated func repair(_ cards: [CardResyncRequest]) async throws(HaloError) -> Set<RoomID> {
+        guard let indexer = indexerBox.current else { throw .storage(.unavailable) }
+        return try await indexer.repair(cards)
     }
 
     /// The rooms whose index changed, each time the indexer commits (new messages, edits, deletions, history slices). A new stream

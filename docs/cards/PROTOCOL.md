@@ -130,10 +130,28 @@ as readable messages and notify the mentioned party. They don't show live state 
 In encrypted rooms everything but `m.relates_to` is encrypted, including the card's title and the recipient. In unencrypted
 rooms the card is readable by the server; Halo shows the usual unencrypted-chat notice in the designer.
 
-## 8. What Matrix doesn't guarantee
-- **No server-side enforcement.** The homeserver accepts any event from a joined member. Halo's rules are applied by every
-  Halo client when reading; a modified client can send invalid steps, which every Halo shows as ignored.
-- **No atomic transitions.** Concurrent steps are ordered by `origin_server_ts` then `event_id`; homeserver clock skew can
-  reorder near-simultaneous steps across servers. The result is still the same on every client.
-- **Redaction** removes a step's content, so a redacted step no longer counts; a redacted root removes the card.
-- **Leaving the room** ends the card for the person who left: they can no longer read or send its steps.
+## 8. Security: what Matrix guarantees and what only Halo enforces
+Audited 2026-12-03 for release (every rule below has a test: `CardModuleTests` covers every op × sender × phase, 200 random
+orders, duplicates, races, expiry and redaction; V-CARD-1 runs a forged step, two devices racing and a forged edit on a real
+server).
+
+| Threat | Protection | Guaranteed by |
+|---|---|---|
+| Someone claims to be a party | The step's authenticated `sender` (set by the sender's homeserver, signed between servers) is compared with the issuer (root `sender`) and recipient (`data.recipient`); nothing in `content` names who acted. | Matrix for `sender`; Halo for the comparison |
+| A third room member sends steps | Dropped before `op_id` de-duplication (§5 step 2), so they can neither act nor suppress a party's step. | Halo client |
+| A party sends a step it may not (issuer redeems, recipient fulfils) | The transition table (§3, §4): the step is recorded as ignored; it still shows as a sentence in the room. | Halo client |
+| The same step twice (retry, double tap, two devices) | The send queue's transaction ID makes a retry one event (per device); the same `op_id` applies once; a second step from the other device is in the wrong phase and is ignored. | Matrix (transaction ID) + Halo client |
+| Two steps at the same moment (cancel vs accept, two redeems) | Ordered by `(origin_server_ts, event_id)`; the first valid one wins on every device. Matrix has no compare-and-set: the loser was already sent and shows as ignored. Clock skew between homeservers can decide a near tie. | Halo client (deterministic), not atomic |
+| Expired cards | `accept` and `redeem` count only when `origin_server_ts ≤ expires_at`; `expired` is derived at read time. The timestamp is the sender's homeserver's: a dishonest homeserver could backdate. | Halo client, trusting the homeserver clock |
+| Changing a card after sending | Halo never edits interactive events and reads only the **original** payload of an edited event (the edit's own content is ignored), so an `m.replace` can't change recipient, title or expiry. Matrix already limits edits to the original sender. | Matrix (edit sender) + Halo client |
+| Redaction | Redacting needs the sender or a moderator (room power levels). A redacted step stops counting; a redacted root removes the card. A moderator can therefore undo either party's step; the redaction itself stays visible. | Matrix (who may redact) + Halo client (effect) |
+| Reading a card | End-to-end encryption (Megolm) in encrypted rooms; only `m.relates_to` stays in the clear, so the server sees which events are steps of which root and how many there are, not what they say. Unencrypted rooms: the server reads everything. | Matrix |
+| A step from an unverified or new device of a party | Counts like any other: the party's account sent it. The SDK's authenticity warnings apply as for any message. | Not checked (as every message) |
+| A collection that differs from the chat | Same events, same `CardModule`; the collection's index is repaired from the server's relations (ADR-0030 resync). | Halo client |
+
+What this means: **the homeserver accepts any event from a joined member**. Every rule is applied by every Halo client when
+it reads, so a modified client can *send* an invalid step but can't make any Halo show it as applied. A non-Halo client shows
+the sentences only, and a forged sentence there reads like a real one (§6).
+
+- **Leaving the room** ends the card for the person who left: they can no longer read or send its steps, and their collection
+  drops the room's cards.

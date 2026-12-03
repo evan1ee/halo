@@ -9,11 +9,12 @@ import HaloPlatform
 import SwiftUI
 
 /// Halo Cards wiring (ADR-0030, docs/features/CARDS.md §8): the coordinator lives for the signed-in account, over the SDK's send
-/// queue and the account's search index file, which holds the derived `card_event` rows.
+/// queue and the account's search index file, which holds the derived `card_event` rows; the search indexer, the file's only writer,
+/// repairs card rows from the server (resync).
 extension AppRoot {
     /// Builds the coordinator when the account's search index exists.
     func attachCards(index: SearchIndexStore) {
-        cards = CardCoordinator(sender: MatrixInteractiveSendPort(session: matrixSession), index: index)
+        cards = CardCoordinator(sender: MatrixInteractiveSendPort(session: matrixSession), index: index, repairer: search)
     }
 
     func detachCards() { cards = nil }

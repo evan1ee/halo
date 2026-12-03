@@ -116,3 +116,29 @@ public final class FakeCardReminders: CardReminderPort, Sendable {
 
     public func replaceReminders(_ reminders: [CardReminderRequest]) async { state.withLock { $0.append(reminders) } }
 }
+
+/// `CardIndexRepairPort` that records what it was asked and answers as told.
+public final class FakeCardIndexRepair: CardIndexRepairPort, Sendable {
+    private struct State {
+        var requests: [[CardResyncRequest]] = []
+        var changed: Set<RoomID> = []
+        var failure: HaloError?
+    }
+
+    private let state = Mutex(State())
+
+    public init() {}
+
+    public var requests: [[CardResyncRequest]] { state.withLock { $0.requests } }
+    public func answer(_ changed: Set<RoomID>) { state.withLock { $0.changed = changed } }
+    public func fail(with error: HaloError?) { state.withLock { $0.failure = error } }
+
+    public func repair(_ cards: [CardResyncRequest]) async throws(HaloError) -> Set<RoomID> {
+        let (failure, changed) = state.withLock { state in
+            state.requests.append(cards)
+            return (state.failure, state.changed)
+        }
+        if let failure { throw failure }
+        return changed
+    }
+}

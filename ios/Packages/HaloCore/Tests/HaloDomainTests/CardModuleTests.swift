@@ -316,4 +316,19 @@ struct CardModuleTests {
         #expect(CardCollectionTab.needingAction(all, me: bob, at: 100) == 1, "the issued card waits for Bob")
         #expect(CardCollectionTab.needingAction(all, me: alice, at: 100) == 1, "the redeemed card waits for Alice")
     }
+
+    @Test("an edit is never an interactive event, whatever object its content carries (D177)")
+    func editsAreNotCards() throws {
+        let object: [String: Any] = ["kind": "give.card", "v": 1, "data": [
+            "card_id": "6f1c2a9e-3b0d-4c55-9f0e-1d2b7a8c4e11", "template": "custom", "category": "gift", "title": "Forged",
+            "art": ["template": "gold"], "recipient": "@bob:x.org"]]
+        let edit: [String: Any] = ["msgtype": "m.text", "body": "* Forged", InteractiveCodec.contentKey: object,
+                                   "m.new_content": ["msgtype": "m.text", "body": "Forged", InteractiveCodec.contentKey: object],
+                                   "m.relates_to": ["rel_type": "m.replace", "event_id": "$card"]]
+        #expect(InteractiveCodec.decode(type: "m.room.message", content: edit) == nil)
+        var root = edit
+        root["m.relates_to"] = nil
+        root["m.new_content"] = nil
+        #expect(InteractiveCodec.decode(type: "m.room.message", content: root)?.role == .root, "the same object outside an edit is a root")
+    }
 }

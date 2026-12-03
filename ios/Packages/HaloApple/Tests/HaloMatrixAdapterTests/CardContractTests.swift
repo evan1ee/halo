@@ -9,7 +9,9 @@ private let env = ProcessInfo.processInfo.environment
 
 /// Halo Cards against the throwaway server (V-CARD-1, ADR-0030): Ann issues a card to Bob through the collection's send port
 /// (no open timeline), the whole lifecycle runs between two accounts — each step a notify-update — and both reduce the room's
-/// events to the same completed card. A step from the wrong party is ignored by both. Run with
+/// events to the same completed card. A step from the wrong party is ignored by both. Bob also uses a second device (the same
+/// account): it sees every step, sends a redeem at the same moment as his phone (one applies) and confirms; the server's relations
+/// list every step, and the resync path reads one step on its own, decrypted (ADR-0030 resync). Run with
 /// `infra/test/run.sh interop cardLifecycleEncrypted cardLifecycleClear`.
 extension InteropTests {
     @Test("A card runs its whole lifecycle between two accounts and both agree (encrypted)", .timeLimit(.minutes(6)))
@@ -64,9 +66,12 @@ extension InteropTests {
         let ann = try await signIn("card-ann", as: user)
         let bob = try await signIn("card-bob", as: user + "peer")
         let bobID = try UserID(try await bob.signedInClient().userId())
+        let tablet = try await signIn("card-bob-tablet", as: user + "peer")
         let annMirror = try await open(ann)
         let bobMirror = try await open(bob)
+        let tabletMirror = try await open(tablet)
         let annSend = MatrixInteractiveSendPort(session: ann), bobSend = MatrixInteractiveSendPort(session: bob)
+        let tabletSend = MatrixInteractiveSendPort(session: tablet)
 
         let title = "Breakfast \(UUID().uuidString.prefix(6))"
         let root = CardModule.Root(cardID: UUID().uuidString.lowercased(), template: "breakfast_in_bed", category: .experience, title: title,
@@ -76,6 +81,7 @@ extension InteropTests {
             mirror.interactiveEvents().first { $0.isOwn && $0.interactive.flatMap(CardModule.decodeRoot)?.title == title }?.eventID
         }
         let issued = try await bobMirror.wait(seconds: 90, "Bob has the card") { card($0, rootID) }
+        _ = try await tabletMirror.wait(seconds: 90, "Bob's second device has the card") { card($0, rootID) }
         #expect(issued.phase == .issued && issued.recipient == bobID)
 
         func step(_ op: CardModule.Op, by port: MatrixInteractiveSendPort, counterpart: UserID, note: String? = nil, waitFor phase: CardModule.Phase) async throws {
@@ -83,25 +89,73 @@ extension InteropTests {
                                                                  opID: UUID().uuidString.lowercased()), to: room)
             _ = try await annMirror.wait(seconds: 90, "Ann sees \(op)") { mirror in card(mirror, rootID).flatMap { $0.phase == phase ? $0 : nil } }
             _ = try await bobMirror.wait(seconds: 90, "Bob sees \(op)") { mirror in card(mirror, rootID).flatMap { $0.phase == phase ? $0 : nil } }
+            _ = try await tabletMirror.wait(seconds: 90, "Bob's second device sees \(op)") { mirror in card(mirror, rootID).flatMap { $0.phase == phase ? $0 : nil } }
         }
         let annID = issued.issuer
         try await step(.accept, by: bobSend, counterpart: annID, waitFor: .accepted)
         // Ann may not redeem her own card: every reader ignores it, and the card stays accepted.
         try await annSend.send(try CardModule.outgoingOperation(.redeem, title: title, note: nil, counterpart: bobID, rootEvent: rootID,
                                                                 opID: "forged-\(title)"), to: room)
-        try await step(.redeem, by: bobSend, counterpart: annID, note: "Saturday?", waitFor: .redeemed)
+        // Bob's two devices redeem at the same moment: both events arrive, one applies (protocol order), the other is ignored.
+        func redeem(_ port: MatrixInteractiveSendPort, _ note: String) async throws {
+            try await port.send(try CardModule.outgoingOperation(.redeem, title: title, note: note, counterpart: annID, rootEvent: rootID,
+                                                                 opID: UUID().uuidString.lowercased()), to: room)
+        }
+        async let fromPhone: Void = redeem(bobSend, "Saturday?")
+        async let fromTablet: Void = redeem(tabletSend, "Sunday?")
+        _ = try await (fromPhone, fromTablet)
+        for (mirror, name) in [(annMirror, "Ann"), (bobMirror, "Bob"), (tabletMirror, "Bob's second device")] {
+            _ = try await mirror.wait(seconds: 90, "\(name) sees both redeems") { mirror in
+                card(mirror, rootID).flatMap { $0.phase == .redeemed && $0.ignoredOperations.count == 2 ? $0 : nil }
+            }
+        }
         try await step(.fulfill, by: annSend, counterpart: bobID, waitFor: .fulfilled)
         try await step(.dispute, by: bobSend, counterpart: annID, waitFor: .redeemed)
         try await step(.fulfill, by: annSend, counterpart: bobID, waitFor: .fulfilled)
-        try await step(.confirm, by: bobSend, counterpart: annID, waitFor: .completed)
+        try await step(.confirm, by: tabletSend, counterpart: annID, waitFor: .completed)
 
         let onAnn = try #require(card(annMirror, rootID)), onBob = try #require(card(bobMirror, rootID))
-        #expect(onAnn == onBob, "both accounts reduce to the same card")
+        let onTablet = try #require(card(tabletMirror, rootID))
+        #expect(onAnn == onBob && onBob == onTablet, "both accounts and both of Bob's devices reduce to the same card")
         #expect(onAnn.history.map(\.op) == [.accept, .redeem, .fulfill, .dispute, .fulfill, .confirm])
-        #expect(onAnn.history[1].note == "Saturday?")
-        #expect(onAnn.ignoredOperations.count == 1, "Ann's forged redeem is ignored")
+        #expect(["Saturday?", "Sunday?"].contains(onAnn.history[1].note ?? ""))
+        #expect(onAnn.ignoredOperations.count == 2, "Ann's forged redeem and the second device's redeem are ignored")
         // Every step is a visible message: it mentions the other party and keeps its row (not a hidden update).
         let steps = bobMirror.interactiveEvents().filter { $0.interactive?.relatesTo == rootID }
-        #expect(steps.count == 7 && steps.allSatisfy { $0.interactive?.role == .notifyUpdate })
+        #expect(steps.count == 8 && steps.allSatisfy { $0.interactive?.role == .notifyUpdate })
+
+        // The issuer edits the card message with another card object at the edit's top level (Matrix lets a sender edit their own
+        // message; a modified client could): the card keeps its original payload, so it can't be changed after the other party acted.
+        if !encrypted {
+            let raw = try await TestPeer(server: direct, user: user, password: password)
+            let forged = CardModule.Root(cardID: root.cardID, template: root.template, category: .experience, title: "Forged", description: nil,
+                                         art: root.art, recipient: annID, expiresAt: 1)
+            let object = try JSONSerialization.jsonObject(with: try CardModule.outgoingRoot(forged, recipientName: "Ann").payload)
+            try await raw.send([
+                "msgtype": "m.text", "body": "* Forged", InteractiveCodec.contentKey: object,
+                "m.new_content": ["msgtype": "m.text", "body": "Forged", InteractiveCodec.contentKey: object],
+                "m.relates_to": ["rel_type": "m.replace", "event_id": rootID.rawValue],
+            ], to: room)
+            await raw.logout()
+            for mirror in [annMirror, bobMirror] {
+                _ = try await mirror.wait(seconds: 90, "the edit arrives") { mirror in
+                    mirror.interactiveEvents().first { $0.eventID == rootID }.flatMap { event -> Bool? in
+                        if case .text(_, isEdited: true) = event.kind { return true } else { return nil }
+                    }
+                }
+                let kept = try #require(card(mirror, rootID))
+                #expect(kept == onAnn && kept.root.title == title, "the edit doesn't change the card")
+            }
+        }
+
+        // Resync (ADR-0030): the server's relations list every step, also in an encrypted room, and one step read on its own is
+        // decrypted with its card object, as the index repair reads it.
+        let source = MatrixMessageIndexSource(session: tablet)
+        let related = try await source.references(to: rootID, in: room)
+        #expect(Set(related) == Set(steps.compactMap(\.eventID)))
+        let confirmID = try #require(steps.first { $0.interactive?.op == "confirm" }?.eventID)
+        let slice = try await source.history(in: room, from: confirmID, pages: 0)
+        #expect(slice.entries.first { $0.event == confirmID }?.interactive?.op == "confirm")
+        await source.endBatch()
     }
 }

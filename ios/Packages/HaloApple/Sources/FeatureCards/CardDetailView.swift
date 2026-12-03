@@ -48,6 +48,7 @@ public struct CardDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             await model.reload()
+            Task { await model.verify() }
             for await _ in changes() {
                 if Task.isCancelled { return }
                 await model.reload()

@@ -48,8 +48,24 @@ struct CardTimelineTests {
         #expect(steps.map(\.op) == [.accept, .redeem])
         #expect(steps.allSatisfy { $0.root == root.eventID && $0.cardTitle == "Breakfast in bed" && $0.actor == bob })
         #expect(steps.last?.note == "Saturday morning?")
+        #expect(steps.filter(\.isApplied).count == steps.count)
         let stepRow = try #require(all.first { $0.eventID == accept.eventID })
         #expect(!stepRow.showsText && !stepRow.showsInteractiveCard, "the chip replaces the bubble")
+        await model.stop()
+    }
+
+    @Test("a step the rules didn't apply (the issuer redeeming her own card, a third member accepting) is marked not applied")
+    func forgedStepsAreMarked() async throws {
+        let root = try CardFixtures.root(id: "$card", at: 500_000)
+        let forged = try CardFixtures.step(.accept, on: root, by: alice, at: 550_000, opID: "op-forged")
+        let stranger = try CardFixtures.step(.accept, on: root, by: try UserID("@carol:x.org"), at: 560_000, opID: "op-stranger")
+        let accept = try CardFixtures.step(.accept, on: root, by: bob, at: 600_000, opID: "op-accept-1")
+        let port = FakeTimelinePort()
+        port.addRoom(room, items: [item(root, body: "🎁"), item(forged, body: "✅"), item(stranger, body: "✅"), item(accept, body: "✅")])
+        let model = await open(port, until: accept.eventID.rawValue)
+        let all = rows(model)
+        let applied = Dictionary(uniqueKeysWithValues: all.compactMap { row in row.cardStep.map { (row.eventID, $0.isApplied) } })
+        #expect(applied == [forged.eventID: false, stranger.eventID: false, accept.eventID: true])
         await model.stop()
     }
 

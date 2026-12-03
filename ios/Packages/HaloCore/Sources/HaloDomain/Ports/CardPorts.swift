@@ -31,6 +31,27 @@ public protocol CardIndexPort: Sendable {
     func card(room: RoomID, root: EventID) async throws(HaloError) -> IndexedCardEvents?
 }
 
+/// One card to bring in line with the server: its root and the IDs of the steps the index holds for it.
+public struct CardResyncRequest: Sendable, Equatable {
+    public let room: RoomID
+    public let root: EventID
+    public let indexedSteps: Set<EventID>
+
+    public init(room: RoomID, root: EventID, indexedSteps: Set<EventID>) {
+        self.room = room
+        self.root = root
+        self.indexedSteps = indexedSteps
+    }
+}
+
+/// Repairs the card index from the server (ADR-0030 "Resync"): the server's `m.reference` children of a root are every step the
+/// card has, whatever sync left out. Steps the index misses are read and indexed through the search lanes' own path; indexed steps
+/// the server no longer relates (redacted) are checked and removed. Implemented by the search indexer, the index's only writer.
+public protocol CardIndexRepairPort: Sendable {
+    /// Returns the rooms whose card rows changed. Throws when the server can't be asked (offline): nothing changes then.
+    func repair(_ cards: [CardResyncRequest]) async throws(HaloError) -> Set<RoomID>
+}
+
 extension IndexedCardEvents {
     /// Where the next page starts after this card.
     public var cursor: CardIndexCursor { CardIndexCursor(timestamp: root.timestamp, event: root.eventID) }

@@ -197,28 +197,60 @@ struct CardCoordinatorTests {
 
     // MARK: Reminders
 
-    @Test("expiryReminders: received, accepted, expiring cards get one reminder a day before, or at once when that has passed")
+    @Test("resync: only cards that can still change, most recent first, with the steps the index holds; at most once per interval; not after a failure")
+    func resync() async throws {
+        let index = FakeCardIndex(), repair = FakeCardIndexRepair()
+        let clock = Mutex(Date(timeIntervalSince1970: 1_000))
+        let coordinator = CardCoordinator(sender: FakeInteractiveSendPort(), index: index, repairer: repair, now: { clock.withLock { $0 } })
+        let open = try rootEvent(id: "$open", at: 100), done = try rootEvent(id: "$done", at: 200), newer = try rootEvent(id: "$newer", at: 300)
+        let accept = try step(.accept, on: open, by: bob, at: 110, opID: "acc")
+        let doneSteps = [try step(.accept, on: done, by: bob, at: 210, opID: "d1"), try step(.redeem, on: done, by: bob, at: 220, opID: "d2"),
+                         try step(.fulfill, on: done, by: alice, at: 230, opID: "d3"), try step(.confirm, on: done, by: bob, at: 240, opID: "d4")]
+        for event in [open, accept, done, newer] + doneSteps { index.add(event, in: room) }
+        let cards = try await coordinator.collection(for: bob)
+        #expect(cards.first { $0.id == done.eventID }?.state.phase == .completed)
+
+        repair.fail(with: .network(retryable: true))
+        #expect(await coordinator.resync(cards) == false)
+        repair.fail(with: nil)
+        repair.answer([room])
+        #expect(await coordinator.resync(cards))
+        #expect(repair.requests.count == 2, "the failed pass didn't count as checked")
+        #expect(repair.requests[1] == [CardResyncRequest(room: room, root: newer.eventID, indexedSteps: []),
+                                       CardResyncRequest(room: room, root: open.eventID, indexedSteps: [accept.eventID])])
+        #expect(await coordinator.resync(cards) == false && repair.requests.count == 2, "inside the interval: nothing asked")
+        #expect(await coordinator.resync(cards, force: true))
+        #expect(repair.requests[2].map(\.root).contains(done.eventID), "forced: a finished card too (a redaction could change it)")
+        clock.withLock { $0 += TimeInterval(CardCoordinator.resyncInterval / 1000) }
+        _ = await coordinator.resync(cards)
+        #expect(repair.requests.count == 4, "due again after the interval")
+    }
+
+    @Test("expiryReminders: a day before expiry, an hour before when less than a day was left at acceptance, none below an hour; never moves with the load time")
     func reminders() async throws {
-        let day: Int64 = 86_400_000
-        func collected(_ id: String, expiresAt: Int64?, accepted: Bool, recipient: UserID? = nil) throws -> CollectedCard {
+        let day: Int64 = 86_400_000, hour: Int64 = 3_600_000
+        let now = nowMilliseconds
+        func collected(_ id: String, expiresAt: Int64?, acceptedAt: Int64? = 200, recipient: UserID? = nil) throws -> CollectedCard {
             let root = try rootEvent(id: id, at: 100, recipient: recipient, expiresAt: expiresAt)
-            let steps = accepted ? [try step(.accept, on: root, by: recipient ?? bob, at: 200, opID: "a\(id)")] : []
+            let steps = try acceptedAt.map { [try step(.accept, on: root, by: recipient ?? bob, at: $0, opID: "a\(id)")] } ?? []
             return CollectedCard(room: room, state: try #require(CardModule.state(of: root, in: [root] + steps)))
         }
-        let now = nowMilliseconds
         let cards = [
-            try collected("$far", expiresAt: now + 3 * day, accepted: true),
-            try collected("$soon", expiresAt: now + day / 2, accepted: true),
-            try collected("$never", expiresAt: nil, accepted: true),
-            try collected("$issued", expiresAt: now + 3 * day, accepted: false),
-            try collected("$expired", expiresAt: now - 1, accepted: true),
-            try collected("$given", expiresAt: now + 3 * day, accepted: true, recipient: try UserID("@carol:x.org")),
+            try collected("$far", expiresAt: now + 3 * day),
+            try collected("$soon", expiresAt: now + day / 2, acceptedAt: now - hour),
+            try collected("$late", expiresAt: now + hour / 2, acceptedAt: now - hour / 6),
+            try collected("$never", expiresAt: nil),
+            try collected("$issued", expiresAt: now + 3 * day, acceptedAt: nil),
+            try collected("$expired", expiresAt: now - 1),
+            try collected("$given", expiresAt: now + 3 * day, recipient: try UserID("@carol:x.org")),
         ]
         let reminders = CardCoordinator.expiryReminders(cards, me: bob, at: now)
         #expect(reminders.map(\.identifier) == ["card-expiry:$far", "card-expiry:$soon"])
         #expect(reminders[0].fireAt == Date(timeIntervalSince1970: Double(now + 2 * day) / 1000))
         #expect(reminders[0].expiresAt == Date(timeIntervalSince1970: Double(now + 3 * day) / 1000) && reminders[0].title == "Breakfast in bed")
-        #expect(reminders[1].fireAt == Date(timeIntervalSince1970: Double(now) / 1000), "less than a day left: at once")
+        #expect(reminders[1].fireAt == Date(timeIntervalSince1970: Double(now + day / 2 - hour) / 1000), "less than a day left at acceptance: an hour before")
         #expect(reminders[0].room == room)
+        // Loading again later gives the same times: a reminder that fired isn't scheduled again at "now".
+        #expect(CardCoordinator.expiryReminders(cards, me: bob, at: now + 5 * hour).map(\.fireAt) == reminders.map(\.fireAt))
     }
 }

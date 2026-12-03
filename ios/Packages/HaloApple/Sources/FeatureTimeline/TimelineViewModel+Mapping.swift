@@ -390,10 +390,15 @@ extension TimelineViewModel {
         guard let envelope = event.interactive, envelope.role == .notifyUpdate, envelope.kind == CardModule.kind,
               let name = envelope.op, let op = CardModule.Op(rawValue: name), let root = envelope.relatesTo
         else { return nil }
-        var title: String?
-        if case .card(let card)? = state?[root] { title = card.root.title }
-        return TimelineRow.CardStep(op: op, root: root, actor: event.sender, cardTitle: title,
-                                    note: InteractiveCodec.data(CardModule.OperationData.self, from: envelope)?.note)
+        var title: String?, isApplied = true
+        if case .card(let card)? = state?[root] {
+            title = card.root.title
+            isApplied = event.eventID.map { id in card.history.contains { $0.eventID == id } } ?? true
+        }
+        var step = TimelineRow.CardStep(op: op, root: root, actor: event.sender, cardTitle: title,
+                                        note: InteractiveCodec.data(CardModule.OperationData.self, from: envelope)?.note)
+        step.isApplied = isApplied
+        return step
     }
 
     static func interactiveEvents(_ items: [TimelineItem]) -> [InteractiveEvent] {

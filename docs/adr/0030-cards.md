@@ -1,7 +1,7 @@
 # ADR-0030: Halo Cards — a card kind on the Interactive Message Protocol, a derived cross-room index in the search file
 
 - **Status:** Accepted (founder brief, 2026-12-03) · **Date:** 2026-12-03
-- **Decision IDs:** D176
+- **Decision IDs:** D176, D177 (release review: resync, original payload of edits)
 - **Validation:** V-CARD-1 (two-account round trip, encrypted and clear, contract test), V-CARD-2 (Element shows each step as a sentence, 👤)
 
 ## Context
@@ -62,7 +62,20 @@ pipeline, or trusting what a client puts in content?
 - **Sending from the collection:** a new `InteractiveSendPort` queues an IMP message into any room through the SDK's send
   queue (same content as `TimelineSession.sendInteractive`), like `LifeShareSendPort`.
 - **Notifications:** Matrix push rules (the mention) and the NSE's normal message path; no Halo-generated push. Expiry
-  reminders are local notifications scheduled per device from the collection.
+  reminders are local notifications scheduled per device from the collection, at a time derived from the card's events (a day
+  before expiry; an hour before when less than a day was left at acceptance), so loading again never fires one again.
+- **Resync (D177):** the index is repaired from the server, not only from sync. The server keeps every card step as an
+  `m.reference` relation of its root, in the clear even in encrypted rooms, and lists them
+  (`GET /_matrix/client/v1/rooms/{room}/relations/{root}/m.reference`). After each collection load, `CardCoordinator.resync`
+  sends the cards that can still change (not completed, declined or withdrawn; any card when the person opens it or pulls to
+  refresh) with the step IDs the index holds to `CardIndexRepairPort`, implemented by the search indexer, the index's only
+  writer: it reads each missing step through the history path (`history(from: step, pages: 0)`, decrypted like any history
+  slice; without a key it waits in the key-retry queue) and removes indexed steps the server no longer relates once a recheck
+  says they are gone. Once per card per 10 minutes, at most 25 cards a pass, never two passes at once; offline it changes
+  nothing and the next load tries again. This covers a sync gap made only of steps, a write lost to a crash, a restart, a
+  redaction missed offline and a second device that saw different parts of the room.
+- **Edits:** an edited interactive event is read from its original payload only (`debugInfo().originalJson`); the edit's own
+  content is never the object, so an `m.replace` can't change a card after the other party acted on it.
 
 ## Rationale
 Every requirement maps onto something that already works: send queue, E2EE, sync, local echo, NSE and push rules (via
@@ -85,12 +98,11 @@ anywhere.
   reaches them (MESSAGE_SEARCH FR-10). While the phone is locked the file is closed (D124): the collection opens after
   unlock.
 - Cross-device duplicates of the expiry reminder (each device schedules its own).
-- **Gaps made only of steps:** the search lanes find a sync gap by comparing a room's newest messages with the index, and leave
-  `m.reference` events out of that comparison (poll answers would otherwise look missing forever; in encrypted rooms a card
-  step and a poll answer can't be told apart before decryption). A gap is read whole once any ordinary message in it is
-  missed, steps included; a gap holding *only* card steps (more than a sync response's ~10 events) stays unread, and the
-  collection shows an older phase until a later gap or the history lane covers it. The card in its chat is always exact
-  (it reduces the room's own timeline), and "Open in chat" is one tap from the detail.
+- **Resync costs a request per card that can still change** (once per 10 minutes, 25 cards a pass) and reveals nothing new to
+  the server (it already holds the relations). Finished cards are checked only when opened or on pull to refresh: a moderator's
+  redaction of a finished card's step can stay unseen in the collection until then. The search lanes' own gap check still
+  leaves `m.reference` events out (poll answers would look missing forever), so the resync, not the gap check, is what brings
+  steps from a gap of only steps.
 
 ## Consequences
 - New: `CardModule`, `CardCollection` (HaloDomain); `CardIndexPort`, `InteractiveSendPort` (ports); `CardCoordinator`
@@ -101,4 +113,7 @@ anywhere.
 
 ## Verified facts and assumptions
 - [VERIFIED] SDK APIs named above, in `matrix_sdk_ffi.swift` of the pinned build `26.11.17-halo.2` (D152).
+- [VERIFIED, V-CARD-1] Synapse lists every step of a card through the relations endpoint in encrypted and clear rooms, and a step
+  read on its own through the history path comes back decrypted with its card object; two devices of one account see every
+  step, race a redeem (one applies) and agree; an edit with a forged card object leaves the card unchanged.
 - [ASSUMPTION, V-CARD-2] Element Web/X show notify-update sentences as normal text (IMV-3 already showed this for list assignment).

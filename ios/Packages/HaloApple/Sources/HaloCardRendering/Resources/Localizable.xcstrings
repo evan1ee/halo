@@ -81,6 +81,16 @@
         }
       }
     },
+    "%@, not applied" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, not applied"
+          }
+        }
+      }
+    },
     "%lld ignored events" : {
       "localizations" : {
         "en" : {
@@ -569,6 +579,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nebula"
+          }
+        }
+      }
+    },
+    "Not applied" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not applied"
           }
         }
       }

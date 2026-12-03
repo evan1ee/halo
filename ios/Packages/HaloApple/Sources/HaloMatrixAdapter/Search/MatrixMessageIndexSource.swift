@@ -261,6 +261,30 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
         }
     }
 
+    /// Server-side relations (`/v1/rooms/…/relations/…/m.reference`): the server keeps `m.relates_to` in the clear even for encrypted
+    /// events, so this lists a card's steps in any room, including ones sync never delivered; redactions remove the relation.
+    public func references(to event: EventID, in room: RoomID) async throws(HaloError) -> [EventID] {
+        let client = try await session.signedInClient()
+        let path = "rooms/\(ClientServerGET.escape(room.rawValue))/relations/\(ClientServerGET.escape(event.rawValue))/m.reference"
+        var result: [EventID] = [], from: String?
+        do {
+            for _ in 0..<Self.referencePages {
+                var query = [URLQueryItem(name: "limit", value: "100"), URLQueryItem(name: "dir", value: "f")]
+                if let from { query.append(URLQueryItem(name: "from", value: from)) }
+                guard let data = try await ClientServerGET(fetch: fetch).get(client, path, query: query, version: "v1") else { throw HaloError.notFound }
+                guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any], let chunk = object["chunk"] as? [[String: Any]]
+                else { throw HaloError.internal(code: "RELATIONS_MALFORMED") }
+                result += chunk.compactMap { ($0["event_id"] as? String).flatMap { try? EventID($0) } }
+                guard let next = object["next_batch"] as? String else { break }
+                from = next
+            }
+            return result
+        } catch is ClientServerGET.Forbidden { throw .forbidden } catch { throw ErrorMapper.map(error) }
+    }
+
+    /// A card has a handful of steps; a root with more than this many references is read in part.
+    static let referencePages = 5
+
     private static func relation(of event: [String: Any]) -> String {
         ((event["content"] as? [String: Any])?["m.relates_to"] as? [String: Any])?["rel_type"] as? String ?? ""
     }

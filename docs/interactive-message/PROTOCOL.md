@@ -182,7 +182,8 @@ suggests a new ledger. Oversized or invalid roots render as their fallback text.
 
 ## 8. Edits, redactions and replies
 - Halo **never edits** interactive events. Delete = redaction (existing `delete(event:)`, `redactionPermissions()`).
-- If another client edits a root, the card keeps the **original** payload (`debugInfo().originalJson`).
+- If another client edits an interactive event (root or update), Halo reads only its **original** payload
+  (`debugInfo().originalJson`); the edit's content is never read as the object, so an edit can't change a card after the fact (D177).
 - Redacted root → the object disappears; its updates have nothing to apply to.
 - Replies to roots are normal replies quoting the fallback body.
 - Threads: v1 offers interactive messages in the main timeline only (an update can't carry both a reference and a thread relation).

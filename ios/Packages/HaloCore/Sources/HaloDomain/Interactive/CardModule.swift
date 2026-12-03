@@ -99,6 +99,9 @@ public enum CardModule {
     /// The stored lifecycle position (PROTOCOL §5). `expired` is not stored: see `State.status(at:)`.
     public enum Phase: String, Sendable, Equatable, CaseIterable {
         case issued, accepted, rejected, cancelled, redeemed, fulfilled, completed
+
+        /// No operation applies any more (PROTOCOL §4): only a redaction can still change the card.
+        public var isFinal: Bool { self == .completed || self == .rejected || self == .cancelled }
     }
 
     /// What a person sees: the phase, with expiry applied at a given time.

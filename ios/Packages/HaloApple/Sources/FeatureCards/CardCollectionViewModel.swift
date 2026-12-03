@@ -92,8 +92,17 @@ public final class CardCollectionViewModel {
 
     // MARK: Loading
 
-    /// Reads the collection; the first call shows "loading", later ones swap the cards in place.
+    /// Reads the collection; the first call shows "loading", later ones swap the cards in place. Then cards that can still change
+    /// are compared with the server in the background (`CardCoordinator.resync`, throttled per card): a repair writes the index,
+    /// which announces the write, and the collection loads again.
     public func load() async {
+        await read()
+        guard content == .loaded else { return }
+        let cards = cards, coordinator = coordinator
+        Task { await coordinator.resync(cards) }
+    }
+
+    private func read() async {
         nowMilliseconds = Int64((now().timeIntervalSince1970 * 1000).rounded())
         do {
             let loaded = try await coordinator.collection(for: me)
@@ -110,8 +119,13 @@ public final class CardCollectionViewModel {
         }
     }
 
-    /// Pull to refresh.
-    public func refresh() async { await load() }
+    /// Pull to refresh: every card that can still change is compared with the server now, then the collection is read.
+    public func refresh() async {
+        await read()
+        guard content == .loaded else { return }
+        _ = await coordinator.resync(cards.filter { !$0.state.phase.isFinal }, force: true)
+        await read()
+    }
 
     /// Loads, then again each time the app says the index changed; ends when the task is cancelled.
     public func run() async {

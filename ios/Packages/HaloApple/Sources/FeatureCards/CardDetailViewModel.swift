@@ -55,6 +55,12 @@ public final class CardDetailViewModel {
         await perform(attempt.op, note: attempt.note)
     }
 
+    /// Compares the card with the server once on opening (ADR-0030 resync): whatever the index missed is read, then the card is
+    /// read again. Offline it stays as it is.
+    public func verify() async {
+        if await coordinator.resync([card], force: true) { await reload() }
+    }
+
     /// Reads the card again (the index changed): the state, and whether an own step is still going out or failed.
     public func reload() async {
         if let fresh = try? await coordinator.card(room: card.room, root: card.id) { card = fresh }  // best-effort: the card on screen stays while the index can't be read

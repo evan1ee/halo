@@ -16,7 +16,6 @@ public struct HaloCardFace: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .title) private var emojiSize: CGFloat = 40
-    @State private var shimmer = 0.0
     @State private var bandHeight: CGFloat = 0
 
     public static let aspectRatio: CGFloat = 1.586
@@ -75,13 +74,21 @@ public struct HaloCardFace: View {
 
     private var main: some View {
         VStack(alignment: .leading, spacing: HaloSpacing.xs) {
-            HStack(alignment: .center, spacing: HaloSpacing.xs) {
-                chip(symbol: model.category.symbolName, text: model.category.displayName)
-                Spacer(minLength: HaloSpacing.xs)
-                chip(symbol: nil, text: CardText.status(model.status)).foregroundStyle(statusInk)
+            // Side by side; stacked when the text is too large for both on one line.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: HaloSpacing.xs) {
+                    chip(symbol: model.category.symbolName, text: model.category.displayName)
+                    Spacer(minLength: HaloSpacing.xs)
+                    chip(symbol: nil, text: CardText.status(model.status)).foregroundStyle(statusInk)
+                }
+                VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
+                    chip(symbol: model.category.symbolName, text: model.category.displayName)
+                    chip(symbol: nil, text: CardText.status(model.status)).foregroundStyle(statusInk)
+                }
             }
             Spacer(minLength: HaloSpacing.xxs)
-            HStack(alignment: .center, spacing: HaloSpacing.m) {
+            // At accessibility sizes the emoji sits above the title, so the text gets the card's whole width.
+            (isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: HaloSpacing.xs)) : AnyLayout(HStackLayout(alignment: .center, spacing: HaloSpacing.m))) {
                 if let emoji = model.emoji, !emoji.isEmpty {
                     Text(emoji)
                         .font(.system(size: emojiSize))
@@ -110,8 +117,10 @@ public struct HaloCardFace: View {
                     .font(.caption.weight(.semibold))
                     .lineLimit(isLarge ? nil : 1)
                     .minimumScaleFactor(isLarge ? 1 : 0.8)
+                    .fixedSize(horizontal: false, vertical: isLarge)
                 if let expiry = model.expiryLine {
                     Text(expiry).font(.caption2).foregroundStyle(secondaryInk)
+                        .fixedSize(horizontal: false, vertical: isLarge)
                 }
             }
         }
@@ -195,20 +204,23 @@ public struct HaloCardFace: View {
             .transition(.opacity)
     }
 
+    /// A light that runs round the edge of an issued card. Driven by the clock, not by a repeating animation: a `repeatForever`
+    /// transaction started on appear also animated the face's own layout (its text kept sliding from zero size), and a still
+    /// renderer caught it collapsed. Reduce Motion pauses it.
     private var shimmerBorder: some View {
-        RoundedRectangle(cornerRadius: Self.corner, style: .continuous)
-            .strokeBorder(
-                // Faint white, never clear: a fade to clear white drew a dark arc.
-                AngularGradient(stops: [.init(color: .white.opacity(0.12), location: 0), .init(color: .white.opacity(0.95), location: 0.12),
-                                        .init(color: .white.opacity(0.12), location: 0.3), .init(color: .white.opacity(0.12), location: 1)],
-                                center: .center, angle: .degrees(shimmer)),
-                lineWidth: 3)
-            .allowsHitTesting(false)
-            .task(id: reduceMotion) {
-                shimmer = 0
-                guard !reduceMotion else { return }
-                HaloMotion.animate(.linear(duration: 3.4).repeatForever(autoreverses: false)) { shimmer = 360 }  // reduceMotion returned above
-            }
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
+            let period = 3.4
+            let angle = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period * 360
+            RoundedRectangle(cornerRadius: Self.corner, style: .continuous)
+                .strokeBorder(
+                    // Faint white, never clear: a fade to clear white drew a dark arc.
+                    AngularGradient(stops: [.init(color: .white.opacity(0.12), location: 0), .init(color: .white.opacity(0.95), location: 0.12),
+                                            .init(color: .white.opacity(0.12), location: 0.3), .init(color: .white.opacity(0.12), location: 1)],
+                                    center: .center, angle: .degrees(angle)),
+                    lineWidth: 3)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

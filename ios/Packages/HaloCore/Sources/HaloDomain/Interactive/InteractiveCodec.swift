@@ -33,6 +33,9 @@ public enum InteractiveCodec {
         else { return nil }
         let kind = header.kind, version = header.version, op = header.operation, opID = header.operationID
         let relation = content["m.relates_to"] as? [String: Any]
+        // An edit is never an interactive event: its content is whatever the editor wrote, so read alone it could pass for a new
+        // root (PROTOCOL §8, D177). Halo reads an edited event's original payload instead.
+        if relation?["rel_type"] as? String == "m.replace" { return nil }
         let reference: EventID? = relation.flatMap { relation in
             guard relation["rel_type"] as? String == "m.reference", let id = relation["event_id"] as? String else { return nil }
             return try? EventID(id)
