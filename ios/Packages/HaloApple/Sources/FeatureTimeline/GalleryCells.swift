@@ -26,14 +26,14 @@ struct LibraryCell: View {
                         HaloColor.textSecondary.opacity(0.12)
                     }
                 }
-                .overlay { if number != nil { Color.black.opacity(0.18) } }
+                .overlay { if number != nil { HaloColor.mediaBackdrop.opacity(0.18) } }
                 .clipped()
                 .overlay(alignment: .bottomLeading) {
                     if item.isVideo {
                         Label(Self.length(item.duration), systemImage: "video.fill")
                             .font(HaloTypography.captionEmphasis)
-                            .foregroundStyle(.white)
-                            .shadow(color: .black.opacity(0.5), radius: 2)
+                            .foregroundStyle(HaloColor.mediaOverlayForeground)
+                            .shadow(color: HaloColor.mediaBackdrop.opacity(0.5), radius: 2)
                             .padding(HaloSpacing.xs)
                     }
                 }
@@ -51,8 +51,8 @@ struct LibraryCell: View {
 
     private var check: some View {
         ZStack {
-            Circle().fill(number == nil ? Color.black.opacity(0.18) : HaloColor.accent)
-            Circle().strokeBorder(.white, lineWidth: 1.5)
+            Circle().fill(number == nil ? HaloColor.mediaBackdrop.opacity(0.18) : HaloColor.accent)
+            Circle().strokeBorder(HaloColor.mediaOverlayForeground, lineWidth: 1.5)
             if let number {
                 Text(number, format: .number).font(HaloTypography.captionEmphasis).foregroundStyle(HaloColor.onAccent)
             }

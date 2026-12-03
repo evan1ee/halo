@@ -34,6 +34,9 @@ Summary only; older history lives in `git log`.
   picker as a sheet). PhotoKit in `HaloPlatform` `SystemPhotoBrowsing`, behind `PhotoLibraryBrowser` (HaloDesignSystem),
   wired in `HaloApp`. File's Paste image button removed; Emoji's category icons filter like Express; Share chips grey.
   Not checked on a device: limited access, iCloud-only originals, a large library's scrolling.
+  D179 (founder): App Lock asks Face ID by itself when the lock screen appears (launch, back from the background), once per
+  arrival (`AppLockCoordinator.unlockOnArrival`); a failed or dismissed check leaves the Unlock button. Not checked on a
+  device: real Face ID timing on arrival.
 - **Halo Cards (`feat/cards`, 2026-12-03, D176, M25):** founder brief: digital promise cards with an auditable lifecycle on Matrix
   only ([CARDS](docs/features/CARDS.md), [PROTOCOL](docs/cards/PROTOCOL.md), [ADR-0030](docs/adr/0030-cards.md)). A card is an IMP
   kind `give.card` (not the brief's suggested new event types: no parallel protocol); the immutable root mentions the recipient;

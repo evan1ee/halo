@@ -2583,24 +2583,24 @@ final class HaloUITests: XCTestCase {
         app.descendants(matching: .any)["app-lock-screen"].firstMatch
     }
 
-    /// With App Lock on and the delay "Immediately": a launch opens behind the lock screen, a failed check keeps it locked and says so,
-    /// a successful one opens Halo, and leaving and coming back locks again. The device's check is scripted (Debug-only launch
+    /// With App Lock on and the delay "Immediately": a launch opens behind the lock screen and the device checks by itself (no tap,
+    /// founder 2026-12-03); a failed check keeps it locked and says so, the Unlock button tries again and a success opens Halo;
+    /// leaving and coming back locks again and checks by itself again. The device's check is scripted (Debug-only launch
     /// arguments; the simulator can't answer Face ID or a passcode from a test).
     @MainActor
     func testAppLockCoversTheAppUntilUnlocked() throws {
         addTeardownBlock { @MainActor in self.resetAppLock() }
         let app = XCUIApplication()
         app.terminate()
-        app.launchArguments = ["-halo.appLock.enabled", "YES", "-halo.appLock.delay", "immediately", "-halo.debug.authResult", "fail,success"]
+        app.launchArguments = [
+            "-halo.appLock.enabled", "YES", "-halo.appLock.delay", "immediately", "-halo.debug.authResult", "fail,success,fail,success",
+        ]
         app.launch()
         let screen = appLockScreen(app)
         XCTAssertTrue(screen.waitForExistence(timeout: 10), "a launch with App Lock on shows the lock screen")
-        XCTAssertFalse(app.staticTexts["app-lock-message"].exists)
-        XCTAssertFalse(chatsRoot(app).isHittable, "nothing behind the lock screen can be tapped")
-
-        app.buttons["app-lock-unlock"].tap()
-        XCTAssertTrue(app.staticTexts["app-lock-message"].waitForExistence(timeout: 5), "a failed check says so")
+        XCTAssertTrue(app.staticTexts["app-lock-message"].waitForExistence(timeout: 5), "it checked by itself, and a failed check says so")
         XCTAssertTrue(screen.exists, "and stays locked")
+        XCTAssertFalse(chatsRoot(app).isHittable, "nothing behind the lock screen can be tapped")
 
         app.buttons["app-lock-unlock"].tap()
         XCTAssertTrue(screen.waitForNonExistence(timeout: 5), "a successful check opens Halo")
@@ -2608,12 +2608,14 @@ final class HaloUITests: XCTestCase {
         XCUIDevice.shared.press(.home)
         _ = app.wait(for: .runningBackground, timeout: 5)
         app.activate()
-        XCTAssertTrue(screen.waitForExistence(timeout: 5), "with the delay \"Immediately\" it locks again after leaving")
+        XCTAssertTrue(app.staticTexts["app-lock-message"].waitForExistence(timeout: 5),
+                      "with the delay \"Immediately\" it locks again after leaving, and checks by itself again")
         app.buttons["app-lock-unlock"].tap()
         XCTAssertTrue(screen.waitForNonExistence(timeout: 5))
     }
 
-    /// With a delay of one hour, leaving Halo for a moment doesn't lock it.
+    /// With a delay of one hour, leaving Halo for a moment doesn't lock it. A cold start asks, and a successful check opens
+    /// Halo by itself.
     @MainActor
     func testAppLockStaysOpenInsideTheDelay() throws {
         addTeardownBlock { @MainActor in self.resetAppLock() }
@@ -2622,9 +2624,8 @@ final class HaloUITests: XCTestCase {
         app.launchArguments = ["-halo.appLock.enabled", "YES", "-halo.appLock.delay", "oneHour", "-halo.debug.authResult", "success"]
         app.launch()
         let screen = appLockScreen(app)
-        XCTAssertTrue(screen.waitForExistence(timeout: 10), "a cold start always asks")
-        app.buttons["app-lock-unlock"].tap()
-        XCTAssertTrue(screen.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        XCTAssertTrue(screen.waitForNonExistence(timeout: 10), "a cold start asks by itself and the success opens Halo with no tap")
 
         XCUIDevice.shared.press(.home)
         _ = app.wait(for: .runningBackground, timeout: 5)

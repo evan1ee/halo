@@ -472,7 +472,9 @@ private struct RootView: View {
         .onChange(of: scenePhase, initial: true) {
             if LaunchTrace.isEnabled { LaunchTrace.note("phase:\(scenePhase)") }
             switch scenePhase {
-            case .active: root.appLock.sceneDidBecomeActive()
+            case .active:
+                root.appLock.sceneDidBecomeActive()
+                Task { await root.appLock.unlockOnArrival() }
             case .background: root.appLock.sceneDidEnterBackground()
             default: break
             }
