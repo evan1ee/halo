@@ -106,7 +106,9 @@ public struct PanelTabPill<Tab: Hashable & Identifiable>: View {
                                     Text(item.title).font(HaloTypography.captionEmphasis).minimumScaleFactor(0.6)
                                 }
                             }
-                            .frame(maxWidth: .infinity)
+                            // Titled tabs share the pill's width; icons alone sit close together in a compact pill (D172).
+                            .frame(maxWidth: showsTitles ? .infinity : nil)
+                            .frame(width: showsTitles ? nil : 52)
                         } else if let symbol = item.systemImage {
                             Label(item.title, systemImage: symbol).font(HaloTypography.bodyEmphasis)
                         } else {
@@ -136,7 +138,7 @@ public struct PanelTabPill<Tab: Hashable & Identifiable>: View {
         }
         .padding(HaloSpacing.xs)
         .glassEffect(.regular, in: .capsule)
-        .padding(.horizontal, stacked ? HaloSpacing.m : 0)
+        .padding(.horizontal, stacked && showsTitles ? HaloSpacing.m : 0)
         // The pill floats at a fixed height: past these sizes its titles would truncate (the large content viewer shows them).
         .dynamicTypeSize(stacked ? ...DynamicTypeSize.xxLarge : ...DynamicTypeSize.xxxLarge)
     }

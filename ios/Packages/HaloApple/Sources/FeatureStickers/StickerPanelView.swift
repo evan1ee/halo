@@ -17,6 +17,27 @@ public struct StickerPanelView: View {
         self.embedded = embedded
     }
 
+    private var compactEmptyState: some View {
+        VStack(spacing: HaloSpacing.xs) {
+            Text("No sticker packs yet", bundle: .module)
+                .font(HaloTypography.headline)
+                .foregroundStyle(HaloColor.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            Text("Create a pack to send stickers here.", bundle: .module)
+                .font(HaloTypography.meta)
+                .foregroundStyle(HaloColor.textSecondary)
+            if model.canCreatePack {
+                Button(String(localized: "New sticker pack", bundle: .module)) { newPack = model.beginNewPack() }
+                    .buttonStyle(.borderedProminent)
+                    .padding(.top, HaloSpacing.xs)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, HaloSpacing.m)
+        .padding(.top, HaloSpacing.l)
+    }
+
     /// After a send: a sheet closes, an embedded panel stays.
     private func sent() { if !embedded { dismiss() } }
 
@@ -90,15 +111,20 @@ public struct StickerPanelView: View {
                         Task { await model.retryLoad() }
                     }
                 } else {
-                    // Scrolls, with room below for the panel's floating tabs: they would cover the button (AC-UX-9).
+                    // Scrolls, with room below for the panel's floating tabs: they would cover the button (AC-UX-9). In the
+                    // composer panel it is compact, without the big icon, so the button sits above the tabs unscrolled (D172).
                     ScrollView {
-                        EmptyState(
-                            icon: "face.smiling",
-                            title: String(localized: "No sticker packs yet", bundle: .module),
-                            message: String(localized: "Create a pack to send stickers here.", bundle: .module),
-                            actionTitle: model.canCreatePack ? String(localized: "New sticker pack", bundle: .module) : nil,
-                            onAction: model.canCreatePack ? { newPack = model.beginNewPack() } : nil
-                        )
+                        if embedded {
+                            compactEmptyState
+                        } else {
+                            EmptyState(
+                                icon: "face.smiling",
+                                title: String(localized: "No sticker packs yet", bundle: .module),
+                                message: String(localized: "Create a pack to send stickers here.", bundle: .module),
+                                actionTitle: model.canCreatePack ? String(localized: "New sticker pack", bundle: .module) : nil,
+                                onAction: model.canCreatePack ? { newPack = model.beginNewPack() } : nil
+                            )
+                        }
                     }
                     .contentMargins(.bottom, embedded ? ComposerPanelMetrics.tabPillClearance : 0, for: .scrollContent)
                     .accessibilityElement(children: .contain)
