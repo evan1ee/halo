@@ -515,28 +515,7 @@ final class MatrixTimelineSession: TimelineSession {
     }
 
     func sendInteractive(_ message: OutgoingInteractive) async throws(HaloError) {
-        let object: Any
-        do { object = try JSONSerialization.jsonObject(with: message.payload) } catch { throw .invalidInput("INTERACTIVE_ENCODING") }
-        var extra: [String: Any] = [InteractiveCodec.contentKey: object]
-        if let root = message.relatesTo { extra["m.relates_to"] = ["rel_type": "m.reference", "event_id": root.rawValue] }
-        let json: String
-        do { json = String(decoding: try JSONSerialization.data(withJSONObject: extra), as: UTF8.self) } catch {
-            throw .invalidInput("INTERACTIVE_ENCODING")
-        }
-        do {
-            switch message.role {
-            case .root, .notifyUpdate:
-                // Plain text (no Markdown), `m.mentions` always present (empty for roots), the Halo object merged in.
-                let content = try messageEventContentNew(msgtype: .text(content: TextMessageContent(body: message.body, formatted: nil)))
-                    .withMentions(mentions: Mentions(userIds: message.mentions.map(\.rawValue), room: false))
-                _ = try await timeline.sendWithExtraContent(msg: content, extraContentJson: json)
-            case .update:
-                guard message.relatesTo != nil else { throw HaloError.invalidInput("INTERACTIVE_UPDATE_WITHOUT_ROOT") }
-                _ = try await timeline.sendRawQueued(eventType: InteractiveCodec.updateEventType, contentJson: json)
-            }
-        } catch let error as HaloError {
-            throw error
-        } catch { throw ErrorMapper.map(error) }
+        try await InteractiveSend.send(message, on: timeline)
     }
 
     func pinnedEventIDs() async -> [EventID] {

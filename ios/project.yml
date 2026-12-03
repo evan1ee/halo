@@ -66,6 +66,10 @@ targets:
         product: FeatureLifeShare
       - package: HaloApple
         product: HaloLifeRendering
+      - package: HaloApple
+        product: FeatureCards
+      - package: HaloApple
+        product: HaloCardRendering
       - target: HaloNotificationService
         embed: true
       - target: HaloShareExtension

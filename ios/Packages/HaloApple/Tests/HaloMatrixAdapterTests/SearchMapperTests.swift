@@ -31,6 +31,17 @@ struct SearchMapperTests {
         #expect(doc == nil, "a plain file without thumbnail_url uses its format icon tile")
     }
 
+    @Test("a live card message keeps its envelope for the card index, and stays searchable by its sentence (ADR-0030)")
+    func liveCardEnvelope() throws {
+        let card = #"{"msgtype":"m.text","body":"🎁 A card for Bob: Breakfast in bed","m.mentions":{"user_ids":["@bob:x.org"]},"one.mbm.halo.interactive":{"kind":"give.card","v":1,"data":{"title":"Breakfast in bed"}}}"#
+        let envelope = try #require(MatrixMessageIndexSource.interactive(in: card))
+        #expect(envelope.kind == .card && envelope.role == .root)
+        #expect(SearchContent.parse(message: card)?.content?.body.contains("Breakfast in bed") == true)
+        // Other kinds and plain messages carry nothing into the card index.
+        #expect(MatrixMessageIndexSource.interactive(in: card.replacingOccurrences(of: "give.card", with: "organize.list")) == nil)
+        #expect(MatrixMessageIndexSource.interactive(in: #"{"msgtype":"m.text","body":"hello"}"#) == nil)
+    }
+
     @Test("clampedInt prevents trapping on out-of-range UInt64 sizes and dimensions")
     func clampedUnsignedIntegers() {
         #expect(SearchMapper.clampedInt(nil) == nil)

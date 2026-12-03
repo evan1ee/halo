@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// UI smoke tests and automated accessibility audits for Halo (`docs/ROADMAP.md` M14, TD-03, AC-UX-8).
@@ -25,6 +26,13 @@ final class HaloUITests: XCTestCase {
         }
         // ...and floating pills found by identifier: "Jump to unread" and the panel's tabs. A finding whose element overlaps one
         // is measured against the pill covering it. Findings fully in the content area still fail.
+        // Text on a card face (M25) sits on a drawn gradient under a readability scrim; measured in the designer's screenshot at
+        // 5.8:1 and 6.2:1 for the smallest lines (release review, D177), yet the audit flags small text over the gradient.
+        // Only contrast findings inside a face are skipped; its other audits still run.
+        // In the collection a face is drawn inside its `collection-card` button, which carries that identifier instead.
+        let cardFaces = ["card-face", "collection-card"].flatMap { id in
+            app.descendants(matching: .any).matching(identifier: id).allElementsBoundByIndex.filter(\.exists).map(\.frame)
+        }
         let windowFrame = app.windows.firstMatch.frame
         var pillFrames: [CGRect] = []
         let jump = app.descendants(matching: .any)["jump-to-unread"].firstMatch
@@ -81,6 +89,14 @@ final class HaloUITests: XCTestCase {
                 return true
             }
             if issue.detailedDescription.contains("TUIPredictionViewCell") {
+                return true
+            }
+            if issue.auditType == .contrast, let frame = issue.element?.frame, cardFaces.contains(where: { $0.insetBy(dx: -1, dy: -1).contains(frame) }) {
+                return true
+            }
+            // An emoji is a colour glyph, not text on a background: a contrast measure has nothing to judge (card templates, M25).
+            if issue.auditType == .contrast, let label = issue.element?.label, !label.isEmpty,
+               label.unicodeScalars.allSatisfy({ $0.properties.isEmojiPresentation || $0.properties.isEmoji && $0.value > 0x238C || $0.value == 0xFE0F || $0.value == 0x200D }) {
                 return true
             }
             let label = issue.element?.label ?? "unknown"
@@ -1117,7 +1133,7 @@ final class HaloUITests: XCTestCase {
     /// A room of the signed-in test account with `count` messages of its own ("<name> 1" … "<name> N"), created once on the
     /// dev homeserver and reused afterwards, so the keyboard checks don't depend on whatever the account's rooms hold.
     /// Skips when the homeserver settings (`HALO_UI_TEST_*`) aren't given.
-    private static func fixtureRoom(named name: String, messages count: Int) async throws {
+    private static func fixtureRoom(named name: String, messages count: Int, invitingPeer: Bool = false) async throws {
         let env = ProcessInfo.processInfo.environment
         // On a phone the test runner may have no Local Network access: `scripts/ui-fixtures.py prepare` makes these rooms from the Mac.
         if env["HALO_UI_TEST_FIXTURES"] == "prepared" { return }
@@ -1148,7 +1164,14 @@ final class HaloUITests: XCTestCase {
                 return
             }
         }
-        let created = try await call("POST", "/_matrix/client/v3/createRoom", token: token, body: ["name": name, "preset": "private_chat"])
+        var creation: [String: Any] = ["name": name, "preset": "private_chat"]
+        if invitingPeer {
+            // The dev peer (`HALO_UI_TEST_PEER_USER`: a Matrix ID, or the part before the colon) shares the room, so a card has someone to go to.
+            guard let peer = env["HALO_UI_TEST_PEER_USER"], !peer.isEmpty else { throw XCTSkip("Set HALO_UI_TEST_PEER_USER: a card needs a second person in the room.") }
+            let domain = (login["user_id"] as? String)?.split(separator: ":", maxSplits: 1).last.map(String.init) ?? ""
+            creation["invite"] = [peer.hasPrefix("@") ? peer : "@\(peer):\(domain)"]
+        }
+        let created = try await call("POST", "/_matrix/client/v3/createRoom", token: token, body: creation)
         guard let room = created["room_id"] as? String else { throw XCTSkip("The test account can't create the room.") }
         for index in 1...count {
             if count <= 5 { try await Task.sleep(for: .milliseconds(500)) }  // a burst right after the join was once missing from the app
@@ -1187,6 +1210,11 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(sleepChip.waitForExistence(timeout: 3), "Share offers LifeShare's signals")
         sleepChip.tap()
         XCTAssertTrue(app.descendants(matching: .any)["lifeshare-panel-sleep"].waitForExistence(timeout: 8), "Sleep shows inline")
+        XCTAssertEqual(sleepChip.label, "Sleep", "Icon-only chips keep their names for VoiceOver")
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "share-sleep"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
         XCTAssertTrue(app.buttons["share-chip-location"].isHittable, "Location is one tap back")
         app.buttons["share-chip-location"].tap()
         XCTAssertTrue(app.buttons["send-pinned-location"].waitForExistence(timeout: 5))
@@ -1206,6 +1234,80 @@ final class HaloUITests: XCTestCase {
         app.buttons["lifeshare-settings"].tap()
         XCTAssertTrue(app.switches["lifeshare-automatic"].waitForExistence(timeout: 5), "Settings offer automatic sharing")
         XCTAssertEqual(app.switches["lifeshare-automatic"].value as? String, "0", "Automatic sharing is off by default")
+        returnToChatList(app)
+    }
+
+    // MARK: Cards (ADR-0030, CARDS §11)
+
+    /// More tab → Card opens the designer; a template and Send put the card in the chat with its Withdraw button, and the chat
+    /// list's More → Cards shows it under Sent (AC-CARD-1, FR-C1, FR-C2).
+    @MainActor
+    func testCardDesignerSendsCardAndCollectionShowsIt() async throws {
+        let name = "Cards fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 1, invitingPeer: true)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        // The app's account is the one the fixture invites: it joins first (a run that already did finds no invitation).
+        if chatsRoot(app).waitForExistence(timeout: 10) {
+            let invite = app.staticTexts[name]
+            if invite.waitForExistence(timeout: 30), app.buttons["Accept"].firstMatch.waitForExistence(timeout: 5) {
+                app.buttons["Accept"].firstMatch.tap()
+            }
+        }
+        try openRoom(app, named: name)
+        func shot(_ label: String) {
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = label
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+
+        app.buttons["attachment-button"].tap()
+        XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 5), "The attachment panel has a More tab")
+        app.buttons["attach-tab-more"].tap()
+        let give = app.buttons["more-card-button"]
+        XCTAssertTrue(give.waitForExistence(timeout: 5), "More has a Card tile under Give")
+        give.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["card-designer"].waitForExistence(timeout: 8), "The designer opens")
+        let template = app.buttons["card-template-breakfast_in_bed"]
+        XCTAssertTrue(template.waitForExistence(timeout: 5), "The gallery has Breakfast in bed")
+        template.tap()
+        let send = app.buttons["card-send-button"]
+        let ready = NSPredicate(format: "exists == true AND isEnabled == true")
+        await fulfillment(of: [XCTNSPredicateExpectation(predicate: ready, object: send)], timeout: 20)
+        XCTAssertTrue(send.isEnabled, "With a template and the room's other person, Send is on")
+        shot("card-designer")
+        try audit(app, screen: "card designer")
+        send.tap()
+
+        let withdraw = app.buttons["card-action-cancel"]
+        XCTAssertTrue(withdraw.waitForExistence(timeout: 30), "The card is in the chat with the issuer's Withdraw button")
+        XCTAssertTrue(app.descendants(matching: .any)["card-face"].exists, "It draws as a card, not as text")
+        XCTAssertFalse(app.buttons["card-action-accept"].exists, "The issuer can't accept their own card")
+        shot("card-in-chat")
+        // A new card's edge light runs three sweeps (about 10 s) and then rests; an audit can't finish on a moving screen.
+        try await Task.sleep(for: .seconds(11))
+        try audit(app, screen: "card in chat")
+
+        returnToChatList(app)
+        if !chatsRoot(app).waitForExistence(timeout: 3) { returnToChatList(app) }
+        for _ in 0..<15 where !(app.buttons["more-menu"].exists && app.buttons["more-menu"].isHittable) {
+            app.collectionViews.firstMatch.swipeDown()
+        }
+        app.buttons["more-menu"].tap()
+        let entry = app.buttons["Cards"]  // menu items carry no identifier
+        XCTAssertTrue(entry.waitForExistence(timeout: 5), "The chat list's More menu has Cards")
+        entry.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["card-collection"].waitForExistence(timeout: 8), "The collection opens")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Sent")).firstMatch.tap()
+        // The collection reads the search index, which the indexer fills a moment after the card arrives.
+        let card = app.buttons["collection-card"].firstMatch
+        let listed = NSPredicate(format: "exists == true")
+        await fulfillment(of: [XCTNSPredicateExpectation(predicate: listed, object: card)], timeout: 60)
+        XCTAssertTrue(card.exists, "The card is under Sent")
+        shot("card-collection")
+        try audit(app, screen: "card collection")
         returnToChatList(app)
     }
 
@@ -1502,6 +1604,17 @@ final class HaloUITests: XCTestCase {
             XCTAssertLessThan(app.buttons["panel-tab-emoji"].frame.minX, app.buttons["panel-tab-gifs"].frame.minX)
             XCTAssertLessThan(app.buttons["panel-tab-gifs"].frame.minX, app.buttons["panel-tab-stickers"].frame.minX)
         }
+        // The category icons in the search bar filter, as Express's shelves do: one category alone, tapped again for all.
+        let food = app.buttons["emoji-category-food"]
+        if food.waitForExistence(timeout: 2) {
+            food.tap()
+            XCTAssertTrue(food.isSelected, "The chosen category is marked")
+            XCTAssertTrue(app.staticTexts["FOOD & DRINK"].waitForExistence(timeout: 2) || app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'FOOD'")).firstMatch.exists,
+                          "Only the chosen category shows")
+            XCTAssertFalse(app.staticTexts["SMILEYS & PEOPLE"].exists, "…not the others")
+            food.tap()
+            XCTAssertFalse(food.isSelected, "Tapped again, every category shows")
+        }
         _ = app.staticTexts["settle"].waitForExistence(timeout: 1)
         let firstPanelTop = Double(attach.frame.minY)
         let anyEmoji = app.buttons.matching(identifier: "grinning").firstMatch.exists
@@ -1623,22 +1736,63 @@ final class HaloUITests: XCTestCase {
         if app.buttons["panel-tab-gifs"].exists {
             app.buttons["panel-tab-gifs"].tap()
             XCTAssertTrue(app.textFields["gif-search"].waitForExistence(timeout: 3))
-            XCTAssertEqual(app.textFields["gif-search"].placeholderValue, "Search KLIPY")
+            XCTAssertEqual(app.textFields["gif-search"].label, "Search KLIPY", "KLIPY's attribution (it reads \"Search\" while idle beside its filters, D166)")
             XCTAssertTrue(app.staticTexts["TRENDING"].waitForExistence(timeout: 30), "KLIPY trending should load")
             _ = app.staticTexts["media-settle"].waitForExistence(timeout: 12)  // gives the previews time to arrive
             shot("5-gifs")
         }
 
         // Attachment panel.
+        // Halo's own grid asks for Photos access the first time (the simulator's alert is answered here).
+        addUIInterruptionMonitor(withDescription: "Photos access") { alert in
+            for label in ["Allow Full Access", "Allow Access to All Photos", "OK"] where alert.buttons[label].exists {
+                alert.buttons[label].tap()
+                return true
+            }
+            return false
+        }
         app.buttons["attachment-button"].tap()
         XCTAssertTrue(app.buttons["attach-tab-gallery"].waitForExistence(timeout: 3), "Attachment panel should show its tabs")
-        _ = app.staticTexts["photos-settle"].waitForExistence(timeout: 3)
+        // The alert may be drawn by SpringBoard or inside the app, depending on the OS.
+        let allowPhotos = [XCUIApplication(bundleIdentifier: "com.apple.springboard"), app].map { $0.buttons["Allow Full Access"] }
+        for _ in 0..<10 {
+            if let button = allowPhotos.first(where: \.exists) { button.tap(); break }
+            if app.buttons["library-item-0"].exists { break }
+            _ = app.staticTexts["photos-alert"].waitForExistence(timeout: 0.5)
+        }
+        _ = app.buttons["library-item-0"].waitForExistence(timeout: 5)
+        _ = app.staticTexts["photos-settle"].waitForExistence(timeout: 1)
         shot("6-attachments")
+        // The camera is the grid's first square, the same size as a photo; five to a row.
+        let cameraTile = app.buttons["camera-button"]
+        XCTAssertTrue(cameraTile.exists, "Gallery offers the camera")
+        XCTAssertEqual(cameraTile.frame.width, cameraTile.frame.height, accuracy: 1, "The camera is a square")
+        XCTAssertEqual(cameraTile.frame.width, (app.frame.width - 16) / 5, accuracy: 3, "…a fifth of the row")
+        XCTAssertLessThanOrEqual(cameraTile.frame.minX, 6, "…at the grid's leading edge, clear of the panel's corner")
+        if app.buttons["library-item-3"].exists {
+            let photo = app.buttons["library-item-0"], fourth = app.buttons["library-item-3"]
+            XCTAssertEqual(photo.frame.width, cameraTile.frame.width, accuracy: 1, "Photos are the camera's size")
+            XCTAssertEqual(photo.frame.minY, cameraTile.frame.minY, accuracy: 1, "The first photos share the camera's row")
+            XCTAssertEqual(fourth.frame.minY, cameraTile.frame.minY, accuracy: 1, "…four of them: five to a row")
+            photo.tap()
+            XCTAssertTrue(app.buttons["remove-photo"].waitForExistence(timeout: 8), "A checked photo joins the pending strip")
+            XCTAssertTrue(photo.isSelected)
+            photo.tap()
+            XCTAssertTrue(app.buttons["remove-photo"].waitForNonExistence(timeout: 5), "Unchecked, it leaves the strip")
+        }
         // Gallery · File · Share · Express · Article · More (D100, D154, D163: Poll lives in More, not as a second tab).
         XCTAssertFalse(app.buttons["attach-tab-poll"].exists, "Poll is in More, not duplicated in the attachment bar")
+        // The pill stays where it is whatever the tab holds (a taller File tab once grew the panel and pushed it down).
+        let pillY = app.buttons["attach-tab-file"].frame.midY
         app.buttons["attach-tab-file"].tap()
         XCTAssertTrue(app.buttons["file-button"].waitForExistence(timeout: 3), "File tab offers Files")
+        XCTAssertEqual(app.buttons["attach-tab-file"].frame.midY, pillY, accuracy: 1, "The pill doesn't move on File")
+        XCTAssertFalse(app.buttons["paste-image-button"].exists, "No Paste image button: images paste into the message field")
+        XCTAssertLessThan(app.buttons["file-button"].frame.width, app.frame.width * 0.75, "Choose from Files is sized to its label")
         shot("6b-file")
+        app.buttons["attach-tab-article"].tap()
+        XCTAssertTrue(app.buttons["write-article-button"].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.buttons["attach-tab-file"].frame.midY, pillY, accuracy: 1, "The pill doesn't move on Article")
         app.buttons["attach-tab-more"].tap()
         XCTAssertTrue(app.buttons["more-poll-button"].waitForExistence(timeout: 3))
         if !app.buttons["more-poll-button"].isHittable { app.buttons["roll-dice-button"].swipeUp() }
@@ -2429,24 +2583,24 @@ final class HaloUITests: XCTestCase {
         app.descendants(matching: .any)["app-lock-screen"].firstMatch
     }
 
-    /// With App Lock on and the delay "Immediately": a launch opens behind the lock screen, a failed check keeps it locked and says so,
-    /// a successful one opens Halo, and leaving and coming back locks again. The device's check is scripted (Debug-only launch
+    /// With App Lock on and the delay "Immediately": a launch opens behind the lock screen and the device checks by itself (no tap,
+    /// founder 2026-12-03); a failed check keeps it locked and says so, the Unlock button tries again and a success opens Halo;
+    /// leaving and coming back locks again and checks by itself again. The device's check is scripted (Debug-only launch
     /// arguments; the simulator can't answer Face ID or a passcode from a test).
     @MainActor
     func testAppLockCoversTheAppUntilUnlocked() throws {
         addTeardownBlock { @MainActor in self.resetAppLock() }
         let app = XCUIApplication()
         app.terminate()
-        app.launchArguments = ["-halo.appLock.enabled", "YES", "-halo.appLock.delay", "immediately", "-halo.debug.authResult", "fail,success"]
+        app.launchArguments = [
+            "-halo.appLock.enabled", "YES", "-halo.appLock.delay", "immediately", "-halo.debug.authResult", "fail,success,fail,success",
+        ]
         app.launch()
         let screen = appLockScreen(app)
         XCTAssertTrue(screen.waitForExistence(timeout: 10), "a launch with App Lock on shows the lock screen")
-        XCTAssertFalse(app.staticTexts["app-lock-message"].exists)
-        XCTAssertFalse(chatsRoot(app).isHittable, "nothing behind the lock screen can be tapped")
-
-        app.buttons["app-lock-unlock"].tap()
-        XCTAssertTrue(app.staticTexts["app-lock-message"].waitForExistence(timeout: 5), "a failed check says so")
+        XCTAssertTrue(app.staticTexts["app-lock-message"].waitForExistence(timeout: 5), "it checked by itself, and a failed check says so")
         XCTAssertTrue(screen.exists, "and stays locked")
+        XCTAssertFalse(chatsRoot(app).isHittable, "nothing behind the lock screen can be tapped")
 
         app.buttons["app-lock-unlock"].tap()
         XCTAssertTrue(screen.waitForNonExistence(timeout: 5), "a successful check opens Halo")
@@ -2454,12 +2608,14 @@ final class HaloUITests: XCTestCase {
         XCUIDevice.shared.press(.home)
         _ = app.wait(for: .runningBackground, timeout: 5)
         app.activate()
-        XCTAssertTrue(screen.waitForExistence(timeout: 5), "with the delay \"Immediately\" it locks again after leaving")
+        XCTAssertTrue(app.staticTexts["app-lock-message"].waitForExistence(timeout: 5),
+                      "with the delay \"Immediately\" it locks again after leaving, and checks by itself again")
         app.buttons["app-lock-unlock"].tap()
         XCTAssertTrue(screen.waitForNonExistence(timeout: 5))
     }
 
-    /// With a delay of one hour, leaving Halo for a moment doesn't lock it.
+    /// With a delay of one hour, leaving Halo for a moment doesn't lock it. A cold start asks, and a successful check opens
+    /// Halo by itself.
     @MainActor
     func testAppLockStaysOpenInsideTheDelay() throws {
         addTeardownBlock { @MainActor in self.resetAppLock() }
@@ -2468,9 +2624,8 @@ final class HaloUITests: XCTestCase {
         app.launchArguments = ["-halo.appLock.enabled", "YES", "-halo.appLock.delay", "oneHour", "-halo.debug.authResult", "success"]
         app.launch()
         let screen = appLockScreen(app)
-        XCTAssertTrue(screen.waitForExistence(timeout: 10), "a cold start always asks")
-        app.buttons["app-lock-unlock"].tap()
-        XCTAssertTrue(screen.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        XCTAssertTrue(screen.waitForNonExistence(timeout: 10), "a cold start asks by itself and the success opens Halo with no tap")
 
         XCUIDevice.shared.press(.home)
         _ = app.wait(for: .runningBackground, timeout: 5)

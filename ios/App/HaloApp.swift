@@ -472,7 +472,9 @@ private struct RootView: View {
         .onChange(of: scenePhase, initial: true) {
             if LaunchTrace.isEnabled { LaunchTrace.note("phase:\(scenePhase)") }
             switch scenePhase {
-            case .active: root.appLock.sceneDidBecomeActive()
+            case .active:
+                root.appLock.sceneDidBecomeActive()
+                Task { await root.appLock.unlockOnArrival() }
             case .background: root.appLock.sceneDidEnterBackground()
             default: break
             }
@@ -508,6 +510,8 @@ private struct RootView: View {
             case .failed: .failed
             }
         })
+        // The Gallery tab's own grid reads the library through HaloPlatform (audit F-07).
+        .environment(\.photoLibrary, .system)
         .environment(\.openURL, OpenURLAction { url in
             guard MatrixLink.parse(url) != nil else { return .systemAction }
             Task { await root.matrixLinks.handle(url) }
@@ -709,6 +713,12 @@ private struct RootView: View {
                 }
                 .accessibilityIdentifier("more-lifeshare")
                 Button {
+                    router.push(.cards)
+                } label: {
+                    Label("Cards", systemImage: "wallet.pass")
+                }
+                .accessibilityIdentifier("more-cards")
+                Button {
                     Task { await openSavedMessages() }
                 } label: {
                     Label("Saved Messages", systemImage: "bookmark")
@@ -762,6 +772,7 @@ private struct RootView: View {
                 openRoomInfo: { router.openRoomInfo(room) },
                 openThread: { router.openThread(room: room, rootEvent: $0) },
                 openThreadMessage: { router.openThread(room: room, rootEvent: $0, focus: $1) },
+                openCards: { router.push(.cards) },
                 onRoomClosed: { router.removeRoom(room) }
             )
             // On iPad another chat replaces the room in place, and a screen keeps its `@State` view models while its identity
@@ -797,6 +808,8 @@ private struct RootView: View {
             }
         case .lifeShare:
             LifeShareScreen(root: root)
+        case .cards:
+            CardsScreen(root: root) { room, event in router.openRoom(room, focus: event) }
         }
     }
 }
@@ -844,7 +857,10 @@ private struct TimelineScreen: View {
     private let openRoomInfo: @MainActor () -> Void
     private let openThread: @MainActor (EventID) -> Void
     private let openThreadMessage: @MainActor (EventID, EventID) -> Void
+    private let openCards: @MainActor () -> Void
     private let onRoomClosed: @MainActor () -> Void
+    /// The Card Designer of this chat, opened from the attachment panel's More tab (ADR-0030).
+    private let cardDesigner: CardDesignerPanel?
 
     init(
         root: AppRoot,
@@ -856,8 +872,11 @@ private struct TimelineScreen: View {
         openRoomInfo: @escaping @MainActor () -> Void,
         openThread: @escaping @MainActor (EventID) -> Void,
         openThreadMessage: @escaping @MainActor (EventID, EventID) -> Void = { _, _ in },
+        openCards: @escaping @MainActor () -> Void = {},
         onRoomClosed: @escaping @MainActor () -> Void = {}
     ) {
+        self.openCards = openCards
+        cardDesigner = root.makeCardDesignerPanel(room: room)
         self.openRoom = openRoom
         self.openRoomInfo = openRoomInfo
         self.openThread = openThread
@@ -868,6 +887,7 @@ private struct TimelineScreen: View {
         _pendingRoomSearch = pendingRoomSearch
         _inspectorRoom = inspectorRoom
         let timeline = root.makeRoomTimeline(room: room, jumpTo: jumpTo)
+        root.configureCards(timeline, room: room)
         _model = State(initialValue: timeline)
         _roomSearch = State(initialValue: root.makeRoomSearch(room: room, timeline: timeline))
         _lifeSharePanel = State(initialValue: root.makeLifeSharePanel(room: room))
@@ -906,6 +926,8 @@ private struct TimelineScreen: View {
             stickerPanel: { AnyView(StickerTabView(packs: stickers, klipy: klipyStickers)) },
             gifPanel: klipyGIFs.map { gifs -> @MainActor () -> AnyView in { AnyView(KlipyPanelView(model: gifs)) } },
             lifeShare: lifeSharePanel,
+            cardDesigner: cardDesigner,
+            onOpenCardCollection: openCards,
             onOpenThread: openThread,
             onOpenThreadMessage: openThreadMessage,
             onSaveAsSticker: { data, filename in
@@ -1150,6 +1172,37 @@ private struct GlobalMediaGalleryScreen: View {
         )
         .sheet(item: $stickerToSave) { pending in
             AddToStickerPackSheet(model: root.makeStickerLibrary(), imageData: pending.data, filename: pending.filename)
+        }
+    }
+}
+
+/// The Gallery tab's photo library, read through HaloPlatform (audit F-07).
+extension PhotoLibraryBrowser {
+    static let system = PhotoLibraryBrowser(
+        access: { map(SystemPhotoBrowsing.access()) },
+        requestAccess: { map(await SystemPhotoBrowsing.requestAccess()) },
+        recent: { limit, includeVideos in
+            SystemPhotoBrowsing.recent(limit: limit, includeVideos: includeVideos)
+                .map { PhotoLibraryItem(id: $0.id, isVideo: $0.isVideo, duration: $0.duration) }
+        },
+        thumbnail: { id, pixels in await SystemPhotoBrowsing.thumbnail(id: id, pixels: pixels) },
+        load: { id in
+            switch await SystemPhotoBrowsing.load(id: id) {
+            case .photo(let data, let filename)?: .photo(data: data, filename: filename)
+            case .video(let url, let filename, let mime)?: .video(fileURL: url, filename: filename, mimeType: mime)
+            case nil: nil
+            }
+        },
+        changes: { SystemPhotoBrowsing.changes() },
+        manageLimitedSelection: { SystemPhotoBrowsing.manageLimitedSelection() }
+    )
+
+    private static func map(_ access: SystemPhotoBrowsing.Access) -> PhotoLibraryAccess {
+        switch access {
+        case .notDetermined: .notDetermined
+        case .full: .full
+        case .limited: .limited
+        case .denied: .denied
         }
     }
 }

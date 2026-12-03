@@ -181,7 +181,10 @@ public enum LifeShareCodec {
     }
 
     /// Reads an `m.room.message` content whose msgtype starts with the LifeShare prefix.
+    /// An edit (`m.replace`) is never a snapshot: snapshots are immutable (PROTOCOL §6), and an edit's content is whatever its
+    /// sender wrote.
     public static func decode(msgtype: String, content: [String: Any]) -> Decoded {
+        if (content["m.relates_to"] as? [String: Any])?["rel_type"] as? String == "m.replace" { return .invalid }
         guard let signal = LifeSignal(rawValue: String(msgtype.dropFirst(msgtypePrefix.count))),
               msgtype.hasPrefix(msgtypePrefix),
               let size = try? JSONSerialization.data(withJSONObject: content).count, size <= maximumContentBytes,

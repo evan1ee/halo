@@ -56,6 +56,7 @@ extension TimelineViewModel {
                 reportOwnMessage(newest: scan.newestOwn)
                 interactive.update(rows: rows, previousTail: previousTail)
                 if !interactive.pending.isEmpty { interactive.reconcile(Self.interactiveEvents(snapshot.items)) }
+                if cards.hasPendingSteps { cards.reconcile(Self.interactiveEvents(snapshot.items)) }
             }
             reevaluateSeen()
             typingText = Self.typingText(snapshot.typing, names: scan.senderNames)
@@ -341,6 +342,7 @@ extension TimelineViewModel {
             }
 
             if let interactive, let id = currentEvent?.eventID { built.interactive = interactive[id] }
+            if let event = currentEvent, let step = Self.cardStep(of: event, in: interactive) { built.cardStep = step }
             if let event = currentEvent, let life = event.life {
                 built.life = life
                 if let lifeRevisions, case .snapshot(let snapshot) = life, let sender = event.sender?.rawValue {
@@ -381,6 +383,22 @@ extension TimelineViewModel {
     static func interactiveState(_ items: [TimelineItem]) -> InteractiveTimelineState? {
         let events = interactiveEvents(items)
         return events.isEmpty ? nil : InteractiveTimelineState(events)
+    }
+
+    /// The card step an event is, when it is a notify-update of a card with a known operation.
+    static func cardStep(of event: TimelineEvent, in state: InteractiveTimelineState?) -> TimelineRow.CardStep? {
+        guard let envelope = event.interactive, envelope.role == .notifyUpdate, envelope.kind == CardModule.kind,
+              let name = envelope.op, let op = CardModule.Op(rawValue: name), let root = envelope.relatesTo
+        else { return nil }
+        var title: String?, isApplied = true
+        if case .card(let card)? = state?[root] {
+            title = card.root.title
+            isApplied = event.eventID.map { id in card.history.contains { $0.eventID == id } } ?? true
+        }
+        var step = TimelineRow.CardStep(op: op, root: root, actor: event.sender, cardTitle: title,
+                                        note: InteractiveCodec.data(CardModule.OperationData.self, from: envelope)?.note)
+        step.isApplied = isApplied
+        return step
     }
 
     static func interactiveEvents(_ items: [TimelineItem]) -> [InteractiveEvent] {

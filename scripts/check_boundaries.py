@@ -23,7 +23,7 @@ FEATURES = PACKAGES / "Features"
 APPLE_UI = {"SwiftUI", "UIKit", "UserNotifications"}
 INFRASTRUCTURE = {"HaloMatrixAdapter", "HaloPersistence", "HaloPlatform"}
 HALO_MODULES = {"HaloFoundation", "HaloDomain", "HaloApplication", "HaloDesignSystem", "HaloBotRendering",
-                "HaloLifeRendering", "HaloTestSupport"} | INFRASTRUCTURE
+                "HaloLifeRendering", "HaloCardRendering", "HaloTestSupport"} | INFRASTRUCTURE
 
 # module → (forbidden imports, reason). Feature* modules are handled separately.
 RULES: dict[str, tuple[set[str], str]] = {
@@ -31,7 +31,7 @@ RULES: dict[str, tuple[set[str], str]] = {
                        "HaloFoundation is the base and imports nothing from Halo"),
     "HaloDomain": (HALO_MODULES - {"HaloFoundation", "HaloDomain"} | APPLE_UI | {"GRDB", "MatrixRustSDK"},
                    "HaloDomain imports only HaloFoundation"),
-    "HaloApplication": (INFRASTRUCTURE | APPLE_UI | {"HaloDesignSystem", "HaloBotRendering", "HaloLifeRendering", "GRDB", "MatrixRustSDK"},
+    "HaloApplication": (INFRASTRUCTURE | APPLE_UI | {"HaloDesignSystem", "HaloBotRendering", "HaloLifeRendering", "HaloCardRendering", "GRDB", "MatrixRustSDK"},
                         "HaloApplication uses ports, not infrastructure or UI frameworks"),
     "HaloTestSupport": ({"HaloApplication"} | INFRASTRUCTURE | {"MatrixRustSDK"},
                         "HaloTestSupport depends only on HaloDomain and HaloFoundation"),
@@ -43,6 +43,8 @@ RULES: dict[str, tuple[set[str], str]] = {
                          | {"MatrixRustSDK", "GRDB"}, "HaloBotRendering depends on HaloDomain + HaloDesignSystem (D19)"),
     "HaloLifeRendering": (HALO_MODULES - {"HaloFoundation", "HaloDomain", "HaloDesignSystem", "HaloLifeRendering"}
                           | {"MatrixRustSDK", "GRDB"}, "HaloLifeRendering depends on HaloDomain + HaloDesignSystem (ADR-0029)"),
+    "HaloCardRendering": (HALO_MODULES - {"HaloFoundation", "HaloDomain", "HaloDesignSystem", "HaloCardRendering"}
+                          | {"MatrixRustSDK", "GRDB"}, "HaloCardRendering depends on HaloDomain + HaloDesignSystem (ADR-0030)"),
 }
 
 IMPORT_RE = re.compile(r"^\s*(?:@\w+(?:\([^)]*\))?\s+)*import\s+(?:(?:struct|class|enum|protocol|func|var|let|typealias)\s+)?([A-Za-z_][\w]*)", re.M)

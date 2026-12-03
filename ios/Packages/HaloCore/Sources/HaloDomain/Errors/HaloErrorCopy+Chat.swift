@@ -66,6 +66,12 @@ extension HaloErrorCopy {
         case (.sendInteractive, "LEDGER_EXPENSE"): coreString("Check the amount, the description and how it's split.")
         case (.sendInteractive, "LEDGER_SETTLEMENT"): coreString("A payment needs an amount and two different people.")
         case (.sendInteractive, "LIST"): coreString("Give the list a title and at most 100 items.")
+        case (.sendInteractive, "CARD"): coreString("A card needs a title (80 characters at most) and a description of 500 at most.")
+        case (.sendInteractive, "CARD_SELF"): coreString("Choose someone else to give the card to.")
+        case (.sendInteractive, "CARD_EXPIRED"): coreString("Pick an expiry date in the future.")
+        case (.sendInteractive, "CARD_NOTE"): coreString("The note is too long (200 characters at most).")
+        case (.sendInteractive, "CARD_NOT_ALLOWED"): coreString("That isn't possible for this card any more.")
+        case (.sendInteractive, "CARD_STEP_PENDING"): coreString("Wait until the last step has been sent.")
         default: nil
         }
     }

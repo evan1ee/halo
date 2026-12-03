@@ -179,8 +179,9 @@ struct RoomRuleView: View {
         }
         .navigationTitle(model.roomName(room))
         .navigationBarTitleDisplayMode(.inline)
-        .confirmationDialog(String(localized: "Stop sharing to this chat?", bundle: .module), isPresented: $confirmingStop, titleVisibility: .visible) {
+        .alert(String(localized: "Stop sharing to this chat?", bundle: .module), isPresented: $confirmingStop) {
             Button(String(localized: "Stop Sharing", bundle: .module), role: .destructive) { Task { await model.stopSharing(in: room) } }
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         } message: {
             Text("Nothing more will be shared here, by hand or automatically. Messages already sent stay in the chat.", bundle: .module)
         }

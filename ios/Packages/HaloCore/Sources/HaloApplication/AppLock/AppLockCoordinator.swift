@@ -12,6 +12,9 @@ public final class AppLockCoordinator {
     public private(set) var isAuthenticating = false
     /// One sentence about the last failed check (not a dismissed one); cleared by the next attempt.
     public private(set) var message: String?
+    /// Whether the lock screen still asks by itself on this arrival: true at launch and after each stay in the background,
+    /// false once it asked (founder 2026-12-03: Face ID opens Halo with no tap).
+    private var asksOnArrival = true
 
     private let preferences: PreferencesStore
     private let authentication: any AuthenticationPort
@@ -48,6 +51,7 @@ public final class AppLockCoordinator {
     public func sceneDidEnterBackground() {
         policy.didEnterBackground(at: clock.now())
         state.saveBackgroundedAt(policy.backgroundedAt)
+        asksOnArrival = true
     }
 
     /// Halo is in front again: after a stay in the background the delay decides whether it is locked now.
@@ -57,6 +61,15 @@ public final class AppLockCoordinator {
     }
 
     // MARK: Unlock
+
+    /// Halo is in front behind the lock screen: the device checks once by itself, so Face ID opens Halo without a tap. A failed
+    /// or dismissed check leaves the Unlock button, and it doesn't ask by itself again until Halo has been in the background
+    /// (the prompt's own inactive/active round trip must not start another prompt).
+    public func unlockOnArrival() async {
+        guard policy.isLocked, asksOnArrival else { return }
+        asksOnArrival = false
+        await unlock()
+    }
 
     /// The lock screen's Unlock button: the device checks, and a success opens Halo. A failure keeps it locked and says why,
     /// a dismissed prompt only keeps it locked.

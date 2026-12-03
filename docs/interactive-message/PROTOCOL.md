@@ -172,6 +172,8 @@ near-simultaneous ops; every client still reaches the same result.
 | `organize.list` | `title` (≤ 200), `mode` ∈ {`checklist`, `todo`}, `items` [{`id`, `text`, `assignee`?, `due`? (`YYYY-MM-DD`)}] ≤ 100 | `item.add` {item}, `item.check` {item, checked}, `item.edit` {item, text}, `item.remove` {item}, `item.assign` {item, assignee or null} (notify-update when assigning someone else), `item.due` {item, due or null}, `list.close` {}, `list.reopen` {} | add/check: any member · edit/remove: the item's creator or the list's creator · assign: the list's creator, or anyone assigning themselves · close/reopen: the list's creator |
 | `manage.ledger` | `title`, `currency` (ISO 4217) | `expense.add` {expense}, `expense.void` {expense}, `settle.add` {settlement: {id, from, to, amount_minor}}, `settle.void` {settlement} | add: any member · void: whoever added it, or the ledger's creator · settle: `from` or `to` |
 
+`give.card` (Halo Cards, D176) is specified in [cards/PROTOCOL](../cards/PROTOCOL.md): its steps are notify-updates only.
+
 Polls are **not** a Halo kind: they stay native MSC3381 via the SDK's `createPoll`/`sendPollResponse`/`endPoll`. Item and
 expense IDs are 6 random base-32 characters, unique within their object; a duplicate ID in an `item.add` is ignored.
 
@@ -180,7 +182,8 @@ suggests a new ledger. Oversized or invalid roots render as their fallback text.
 
 ## 8. Edits, redactions and replies
 - Halo **never edits** interactive events. Delete = redaction (existing `delete(event:)`, `redactionPermissions()`).
-- If another client edits a root, the card keeps the **original** payload (`debugInfo().originalJson`).
+- If another client edits an interactive event (root or update), Halo reads only its **original** payload
+  (`debugInfo().originalJson`); the edit's content is never read as the object, so an edit can't change a card after the fact (D177).
 - Redacted root → the object disappears; its updates have nothing to apply to.
 - Replies to roots are normal replies quoting the fallback body.
 - Threads: v1 offers interactive messages in the main timeline only (an update can't carry both a reference and a thread relation).

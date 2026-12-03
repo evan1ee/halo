@@ -327,6 +327,16 @@
         }
       }
     },
+    "A card needs a title (80 characters at most) and a description of 500 at most." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A card needs a title (80 characters at most) and a description of 500 at most."
+          }
+        }
+      }
+    },
     "A key backup from another session already exists on your account. A new recovery key replaces it: messages that are only in the old backup can't be restored afterwards." : {
       "localizations" : {
         "en" : {
@@ -663,6 +673,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check what you entered and try again."
+          }
+        }
+      }
+    },
+    "Choose someone else to give the card to." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose someone else to give the card to."
           }
         }
       }
@@ -1417,6 +1437,16 @@
         }
       }
     },
+    "Pick an expiry date in the future." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick an expiry date in the future."
+          }
+        }
+      }
+    },
     "Reminder #%@ (%@): %@" : {
       "localizations" : {
         "en" : {
@@ -1677,6 +1707,16 @@
         }
       }
     },
+    "That isn't possible for this card any more." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That isn't possible for this card any more."
+          }
+        }
+      }
+    },
     "That item could not be found." : {
       "localizations" : {
         "en" : {
@@ -1933,6 +1973,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The messages couldn't be loaded."
+          }
+        }
+      }
+    },
+    "The note is too long (200 characters at most)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The note is too long (200 characters at most)."
           }
         }
       }
@@ -2253,6 +2303,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voice message"
+          }
+        }
+      }
+    },
+    "Wait until the last step has been sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait until the last step has been sent."
           }
         }
       }

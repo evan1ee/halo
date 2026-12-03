@@ -109,8 +109,9 @@ public final class CameraPermissionController {
     }
 }
 
-/// Prominent, accessible camera entry button placed at the top of the Gallery attachment tab (M20-5).
-struct CameraEntryButton: View {
+/// The camera, as the first square of the Gallery tab's photo grid (M20-5; a row above the grid until the founder's polish).
+/// The grid sizes it as a photo cell; its name and hint stay for VoiceOver.
+struct CameraTile: View {
     let allowsVideo: Bool
     let isLoading: Bool
     let action: () -> Void
@@ -121,33 +122,19 @@ struct CameraEntryButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: HaloSpacing.s) {
+            ZStack {
+                Rectangle().fill(HaloColor.accent.opacity(0.12))
+                    .aspectRatio(1, contentMode: .fit)
                 if isLoading {
                     ProgressView()
-                        .controlSize(.small)
-                        .frame(width: 24, height: 24)
                 } else {
                     Image(systemName: "camera.fill")
-                        .font(HaloTypography.bodyEmphasis)
+                        .font(HaloTypography.title)
                         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                         .foregroundStyle(HaloColor.accent)
-                        .frame(width: 24, height: 24)
                         .accessibilityHidden(true)
                 }
-                Text(title)
-                    .font(HaloTypography.bodyEmphasis)
-                    .foregroundStyle(HaloColor.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: HaloSpacing.xs)
-                Image(systemName: "chevron.right")
-                    .font(HaloTypography.captionEmphasis)
-                    .foregroundStyle(HaloColor.textSecondary)
-                    .accessibilityHidden(true)
             }
-            .padding(.horizontal, HaloSpacing.m)
-            .padding(.vertical, HaloSpacing.s)
-            .frame(minHeight: 44)
-            .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.small, style: .continuous))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

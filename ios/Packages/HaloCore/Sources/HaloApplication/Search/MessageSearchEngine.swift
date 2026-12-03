@@ -8,7 +8,7 @@ import Synchronization
 /// out of the app target so it is unit-tested). Platform facts — the device's state, the phone's lock, the background task —
 /// come in through `Environment` and the `phoneWillLock` / `phoneUnlocked` / `conditionsChanged` calls.
 @MainActor
-public final class MessageSearchEngine {
+public final class MessageSearchEngine: CardIndexRepairPort {
     /// What the device allows right now (Low Power Mode, heat, network); read each time the indexer asks.
     public struct DeviceState: Sendable, Equatable {
         public var lowPower: Bool
@@ -89,6 +89,25 @@ public final class MessageSearchEngine {
         }
     }
 
+    /// Everyone who wants to know when the index was written (the Card Collection, ADR-0030): a fan-out of the indexer's
+    /// `onWrite`, safe to call from any thread.
+    private final class WriteListeners: Sendable {
+        private let continuations = Mutex<[UUID: AsyncStream<Set<RoomID>>.Continuation]>([:])
+
+        func stream() -> AsyncStream<Set<RoomID>> {
+            let id = UUID()
+            let (stream, continuation) = AsyncStream<Set<RoomID>>.makeStream(bufferingPolicy: .bufferingNewest(1))
+            continuation.onTermination = { [weak self] _ in self?.continuations.withLock { $0[id] = nil } }
+            continuations.withLock { $0[id] = continuation }
+            return stream
+        }
+
+        func yield(_ rooms: Set<RoomID>) {
+            let all = continuations.withLock { Array($0.values) }
+            for continuation in all { continuation.yield(rooms) }
+        }
+    }
+
     public let coordinator: SearchCoordinator
     /// Holds the first sync back until search listens.
     public let gate = SearchStartGate()
@@ -101,6 +120,7 @@ public final class MessageSearchEngine {
     private let filterCache = FilterCache()
     private let indexerBox = IndexerBox()
     private let roomCoordinators = RoomCoordinatorsBox()
+    private let writeListeners = WriteListeners()
     private let source: any MessageIndexSourcePort
     private let rooms: RoomListCoordinator
     private let profiles: any ProfilePort
@@ -156,11 +176,12 @@ public final class MessageSearchEngine {
             if !loaded.isEmpty { return loaded }
             return Array(filterCache.joined)
         }
-        let coordinator = self.coordinator, roomCoordinators = self.roomCoordinators
+        let coordinator = self.coordinator, roomCoordinators = self.roomCoordinators, writeListeners = self.writeListeners
         let indexer = SearchIndexer(
             index: store, source: source, rooms: joined,
             conditions: { [weak self] in await self?.conditions() ?? SearchIndexPolicy.Conditions(mayRun: false) }, log: log,
             onWrite: { changedRooms in
+                writeListeners.yield(changedRooms)
                 await coordinator.refresh(in: changedRooms)
                 for roomCoordinator in roomCoordinators.active() {
                     await roomCoordinator.refresh(in: changedRooms)
@@ -206,6 +227,17 @@ public final class MessageSearchEngine {
             },
         ]
     }
+
+    /// Repairs the card rows of the signed-in account's index from the server (ADR-0030); `.storage(.unavailable)` while no index is
+    /// attached.
+    public nonisolated func repair(_ cards: [CardResyncRequest]) async throws(HaloError) -> Set<RoomID> {
+        guard let indexer = indexerBox.current else { throw .storage(.unavailable) }
+        return try await indexer.repair(cards)
+    }
+
+    /// The rooms whose index changed, each time the indexer commits (new messages, edits, deletions, history slices). A new stream
+    /// per call; it keeps only the newest unread value and ends when the consumer stops listening.
+    public func indexWrites() -> AsyncStream<Set<RoomID>> { writeListeners.stream() }
 
     /// Refreshes the cached ignored-user set after an ignore/unignore action and updates any open search results immediately.
     public func refreshIgnoredUsers() async {

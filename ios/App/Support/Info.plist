@@ -27,6 +27,10 @@
 	<string>Halo uses your location only when you choose to send it in a chat.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Halo uses the microphone only while you record a voice message or video to send.</string>
+	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
+	<true/>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Halo shows your recent photos and videos in a chat's Gallery so you can pick what to send. Nothing is shared until you send it.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Halo saves photos to your library only when you choose to save them.</string>
 	<key>HaloKlipyAPIKey</key>

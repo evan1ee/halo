@@ -9,6 +9,7 @@ public struct InteractiveTimelineState: Sendable, Equatable {
         case effect(EffectModule.Root)
         case list(ListModule.State)
         case ledger(LedgerModule.State)
+        case card(CardModule.State)
         /// Render the fallback text: a kind this version doesn't know, a newer major version, or invalid data (PROTOCOL §9).
         case fallback(FallbackReason)
     }
@@ -44,7 +45,8 @@ public struct InteractiveTimelineState: Sendable, Equatable {
     static func object(for root: InteractiveEvent, in events: [InteractiveEvent]) -> Object {
         let envelope = root.envelope
         let known: [InteractiveKind: Int] = [DiceModule.kind: DiceModule.version, EffectModule.kind: EffectModule.version,
-                                             ListModule.kind: ListModule.version, LedgerModule.kind: LedgerModule.version]
+                                             ListModule.kind: ListModule.version, LedgerModule.kind: LedgerModule.version,
+                                             CardModule.kind: CardModule.version]
         guard let supported = known[envelope.kind] else { return .fallback(.unknownKind) }
         guard envelope.version <= supported else { return .fallback(.newerVersion) }
         switch envelope.kind {
@@ -60,6 +62,8 @@ public struct InteractiveTimelineState: Sendable, Equatable {
             guard let ledger = LedgerModule.decodeRoot(envelope) else { return .fallback(.invalid) }
             let operations = InteractiveReducer.operations(for: root, in: events)
             return .ledger(LedgerModule.reduce(ledger, creator: root.sender, operations: operations))
+        case CardModule.kind:
+            return CardModule.state(of: root, in: events).map(Object.card) ?? .fallback(.invalid)
         default:
             return .fallback(.unknownKind)
         }

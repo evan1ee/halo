@@ -103,6 +103,26 @@
         }
       }
     },
+    "Cards" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cards"
+          }
+        }
+      }
+    },
+    "Cards aren't available" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cards aren't available"
+          }
+        }
+      }
+    },
     "Chat" : {
       "localizations" : {
         "en" : {
@@ -659,6 +679,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show only"
+          }
+        }
+      }
+    },
+    "Sign in again to see your cards." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in again to see your cards."
           }
         }
       }

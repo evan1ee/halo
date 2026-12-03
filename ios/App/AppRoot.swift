@@ -104,6 +104,8 @@ final class AppRoot {
     )
     /// LifeShare for the signed-in account (ADR-0029); `nil` while signed out or without a database.
     var lifeShare: LifeShareCoordinator?
+    /// Halo Cards for the signed-in account (ADR-0030); `nil` while signed out. Built with the account's search index.
+    var cards: CardCoordinator?
     /// The signed-in account, once the session is ready (kept out of "New chat" results).
     var signedInUser: UserID?
     /// The signed-in Matrix ID, for the avatar's initial before the display name is known.

@@ -10,30 +10,17 @@ struct ArticleTab: View {
     @State private var composing = false
 
     var body: some View {
-        VStack(spacing: HaloSpacing.m) {
-            Spacer(minLength: HaloSpacing.s)
-            Image(systemName: "doc.richtext")
-                .font(HaloTypography.title)
-                .imageScale(.large)
-                .foregroundStyle(HaloColor.accent)
-                .accessibilityHidden(true)
-            Text("Write an article", bundle: .module)
-                .font(HaloTypography.headline)
-                .foregroundStyle(HaloColor.textPrimary)
-            Text("A longer message with headings, lists, quotes, links and code, written in Markdown.", bundle: .module)
-                .font(HaloTypography.meta)
-                .foregroundStyle(HaloColor.textSecondary)
-                .multilineTextAlignment(.center)
+        PanelPrompt(
+            symbol: "doc.richtext",
+            title: String(localized: "Write an article", bundle: .module),
+            detail: String(localized: "A longer message with headings, lists, quotes, links and code, written in Markdown.", bundle: .module)
+        ) {
             Button { composing = true } label: {
                 Label(model.articleDraft.isEmpty ? String(localized: "New article", bundle: .module) : String(localized: "Continue article", bundle: .module), systemImage: "square.and.pencil")
-                    .frame(maxWidth: 260)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .buttonStyle(PanelPromptButtonStyle(prominent: true))
             .accessibilityIdentifier("write-article-button")
-            Spacer(minLength: 72)
         }
-        .padding(.horizontal, HaloSpacing.l)
         .fullScreenCover(isPresented: $composing) {
             ArticleComposer(model: model) { input.dismiss() }
         }

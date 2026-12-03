@@ -24,6 +24,7 @@ public final class FakeMessageIndexSource: MessageIndexSourcePort {
         var recheckHangs = false
         var joined: Set<RoomID>?
         var readsHang = false
+        var referenceCalls: [EventID] = []
     }
 
     private let state = Mutex(State())
@@ -85,6 +86,19 @@ public final class FakeMessageIndexSource: MessageIndexSourcePort {
     public func recentMessages(in room: RoomID, limit: Int) async throws(HaloError) -> [SearchRecentMessage] {
         try events(room).suffix(limit).reversed().map { SearchRecentMessage(event: $0.entry.event, isThreaded: $0.entry.threadRoot != nil) }
     }
+
+    /// Every event of `room` whose interactive envelope relates to `event` (a card's steps), oldest first.
+    public func references(to event: EventID, in room: RoomID) async throws(HaloError) -> [EventID] {
+        state.withLock { $0.referenceCalls.append(event) }
+        return try events(room).filter { $0.entry.interactive?.relatesTo == event }.map(\.entry.event)
+    }
+
+    /// Removes an event from the server, like a redaction does for relations.
+    public func remove(_ event: EventID, from room: RoomID) {
+        state.withLock { $0.rooms[room]?.removeAll { $0.entry.event == event } }
+    }
+
+    public var referenceCalls: [EventID] { state.withLock { $0.referenceCalls } }
 
     public func history(in room: RoomID, from event: EventID, pages: Int) async throws(HaloError) -> SearchHistorySlice {
         let hangs = state.withLock { state in

@@ -5,7 +5,7 @@ import HaloFoundation
 /// Fills Halo's search index (MESSAGE_SEARCH FR-9, FR-10; ADR-0024): the live lane writes what each sync brings, the history lane reads
 /// every room back to its start while nothing speaks against it. One writer; the index and the rooms decide what comes next, so killing
 /// the app at any point repeats at most one slice.
-public actor SearchIndexer {
+public actor SearchIndexer: CardIndexRepairPort {
     public typealias Sleep = @Sendable (Duration) async throws -> Void
 
     /// Wait before history starts after a launch: sync and the first screen come first.
@@ -373,6 +373,59 @@ public actor SearchIndexer {
         await endBatch()
         log?.info("search: reading history failed", error: error)
         return .failed
+    }
+
+    // MARK: Card resync (ADR-0030)
+
+    /// Brings the card rows of `cards` in line with the server (`CardIndexRepairPort`): reads each step the server relates to a root
+    /// and the index lacks (a sync gap made only of steps, a write that failed), and removes indexed steps the server no longer relates
+    /// once a recheck says they are gone (redacted). Waits for a history slice being read, then holds the lane: one reader at a time.
+    public func repair(_ cards: [CardResyncRequest]) async throws(HaloError) -> Set<RoomID> {
+        while isWorking {
+            guard !Task.isCancelled else { throw .cancelled }
+            try? await sleep(.milliseconds(50))  // best-effort: only paces the wait for the slice being read
+        }
+        isWorking = true
+        var changed: Set<RoomID> = []
+        do throws(HaloError) {
+            for card in cards {
+                if Task.isCancelled { throw .cancelled }
+                if try await repair(card) { changed.insert(card.room) }
+            }
+        } catch {
+            await finishRepair(changed)
+            throw error
+        }
+        await finishRepair(changed)
+        return changed
+    }
+
+    private func repair(_ card: CardResyncRequest) async throws(HaloError) -> Bool {
+        let related = Set(try await source.references(to: card.root, in: card.room))
+        var operations: [SearchIndexOperation] = []
+        for event in related.subtracting(card.indexedSteps).sorted(by: { $0.rawValue < $1.rawValue }) {
+            do {
+                let slice = try await read(card.room, from: event, pages: 0)
+                // Like a key retry: the step's row is written, the room's position doesn't move; without a key it waits for one.
+                operations.append(.slice(slice, .retry(card.room, around: event)))
+            } catch .notFound, .forbidden {
+                continue  // not readable for this user: nothing to index
+            }
+        }
+        for event in card.indexedSteps.subtracting(related).sorted(by: { $0.rawValue < $1.rawValue }) {
+            if try await source.recheck(event, in: card.room) == .gone { operations.append(.live([.removed(card.room, event)])) }
+        }
+        guard !operations.isEmpty else { return false }
+        hasWritten = true
+        try await index.apply(operations)
+        return true
+    }
+
+    private func finishRepair(_ changed: Set<RoomID>) async {
+        await endBatch()
+        isWorking = false
+        if !changed.isEmpty, let onWrite { Task { await onWrite(changed) } }
+        nudge()
     }
 
     // MARK: Status

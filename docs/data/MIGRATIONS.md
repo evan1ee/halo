@@ -8,7 +8,7 @@
 - Failure → recovery per [../architecture/ERROR_HANDLING.md](../architecture/ERROR_HANDLING.md) §4 (move aside, recreate; derived data rebuilds; unsent intents may be lost — logged).
 
 ## 1b. `search-index.sqlite` (D123)
-Derived data: no migrations. A version in `PRAGMA user_version`; any other version, or a file that can't be opened, is deleted and indexing starts again. On the first start with this index the SDK's `search-index` folder is deleted.
+Derived data: no migrations. A version in `PRAGMA user_version`; any other version, or a file that can't be opened, is deleted and indexing starts again. Schema 3 (ADR-0030) added `card_event`: a version-2 file is deleted and refilled by the search lanes like any other change. On the first start with this index the SDK's `search-index` folder is deleted.
 
 ## 2. Account data (`one.mbm.halo.*`)
 Versioned JSON (`version` field). Readers accept `version ≤ current`, upgrade in memory, and write back the current version only when changing something. Unknown higher versions → read-only mode for that feature with a notice ("Update Halo to edit stickers").

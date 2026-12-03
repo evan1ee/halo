@@ -176,10 +176,16 @@ public struct SearchIndexEntry: Sendable, Equatable, Codable {
     public let sender: UserID
     public let senderName: String?
     public let threadRoot: EventID?
+    /// `origin_server_ts`. For an entry with an `interactive` envelope this is the event's real time: the store keeps it unclamped,
+    /// because card reduction orders by it and every device must agree (ADR-0030).
     public let timestamp: Date
     public let content: SearchableContent
+    /// The Halo interactive object of the event, when its kind is indexed (`InteractiveIndexPolicy`); the card index is built from it.
+    public let interactive: InteractiveEnvelope?
 
-    public init(room: RoomID, event: EventID, sender: UserID, senderName: String?, threadRoot: EventID?, timestamp: Date, content: SearchableContent) {
+    public init(room: RoomID, event: EventID, sender: UserID, senderName: String?, threadRoot: EventID?, timestamp: Date, content: SearchableContent,
+                interactive: InteractiveEnvelope? = nil) {
+        self.interactive = interactive
         self.room = room
         self.event = event
         self.sender = sender

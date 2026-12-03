@@ -29,6 +29,8 @@ struct InteractiveCardView: View {
             if let id = row.eventID { ListCardView(root: id, state: state, model: model).opacity(row.status == nil ? 1 : 0.6) }
         case .ledger(let state):
             if let id = row.eventID { LedgerCardView(root: id, state: state, model: model).opacity(row.status == nil ? 1 : 0.6) }
+        case .card(let state):
+            CardTimelineView(state: state, model: model).opacity(row.status == nil ? 1 : 0.6)
         case .fallback:
             EmptyView()  // the text shows
         }

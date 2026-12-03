@@ -19,6 +19,7 @@ struct ShareTab: View {
     let lifeShare: LifeSharePanel?
     @State private var item = Item.location
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .headline) private var chipSize: CGFloat = 46
 
     private var items: [Item] {
         lifeShare == nil ? [.location] : [.location] + LifeSignal.allCases.map(Item.life)
@@ -43,14 +44,19 @@ struct ShareTab: View {
         .accessibilityIdentifier("share-tab")
     }
 
+    /// Icons only, centred: five fit on the narrowest phone. Each keeps its name for VoiceOver and a long press.
     private var strip: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: HaloSpacing.xs) {
-                ForEach(items, id: \.self) { chip($0) }
-            }
-            .padding(.horizontal, HaloSpacing.m)
+        ViewThatFits(in: .horizontal) {
+            row.frame(maxWidth: .infinity)
+            ScrollView(.horizontal) { row }.scrollIndicators(.hidden)  // the largest text sizes
         }
-        .scrollIndicators(.hidden)
+    }
+
+    private var row: some View {
+        HStack(spacing: HaloSpacing.s) {
+            ForEach(items, id: \.self) { chip($0) }
+        }
+        .padding(.horizontal, HaloSpacing.m)
     }
 
     private func chip(_ chipItem: Item) -> some View {
@@ -58,20 +64,17 @@ struct ShareTab: View {
         return Button {
             HaloMotion.animate(HaloMotion.snappy(reduceMotion: reduceMotion)) { item = chipItem }
         } label: {
-            HStack(spacing: HaloSpacing.xxs) {
-                Image(systemName: symbol(chipItem))
-                    .foregroundStyle(selected ? HaloColor.onAccent : tint(chipItem))
-                    .accessibilityHidden(true)
-                Text(title(chipItem)).lineLimit(1)
-            }
-            .font(HaloTypography.meta.weight(.semibold))
-            .foregroundStyle(selected ? HaloColor.onAccent : HaloColor.textPrimary)
-            .padding(.horizontal, HaloSpacing.s)
-            .frame(minHeight: 34)
-            .background(selected ? HaloColor.accent : HaloColor.textSecondary.opacity(0.12), in: .capsule)
-            .contentShape(.capsule)
+            Image(systemName: symbol(chipItem))
+                .font(HaloTypography.headline)
+                // Grey icons, the chosen one in the accent on a deeper circle: the same language as the panel's tab pill.
+                .foregroundStyle(selected ? HaloColor.accent : HaloColor.textSecondary)
+                .frame(width: chipSize, height: chipSize)
+                .background(HaloColor.textSecondary.opacity(selected ? 0.2 : 0.1), in: Circle())
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(title(chipItem))
+        .help(title(chipItem))
         .accessibilityAddTraits(selected ? [.isSelected] : [])
         .accessibilityIdentifier("share-chip-\(identifier(chipItem))")
     }
@@ -80,13 +83,6 @@ struct ShareTab: View {
         switch item {
         case .location: "mappin.and.ellipse"
         case .life(let signal): LifeSignalStyle(signal).iconName
-        }
-    }
-
-    private func tint(_ item: Item) -> Color {
-        switch item {
-        case .location: HaloColor.danger
-        case .life(let signal): LifeSignalStyle(signal).accent
         }
     }
 
@@ -109,3 +105,7 @@ struct ShareTab: View {
 /// LifeShare for one signal in this chat, inline in the Share tab; `close` closes the panel after a share.
 public typealias LifeSharePanel = @MainActor (_ signal: LifeSignal, _ close: @escaping @MainActor () -> Void) -> AnyView
 #endif
+
+/// The Card Designer for one chat, made by the app (a feature never imports another feature): a view to present in a sheet over
+/// the chat. `close` dismisses it once a card is queued or the person cancels.
+public typealias CardDesignerPanel = @MainActor (_ close: @escaping @MainActor () -> Void) -> AnyView
