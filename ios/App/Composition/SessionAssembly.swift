@@ -19,6 +19,11 @@ extension AppRoot {
                 if current != nil { await resetAccountState() }
                 current = user
                 signedInUser = user
+                accountHash.value = AccountHash.of(user)
+                botSendersBox.bind(user)
+                if botSendersBox.stored == nil, shell?.active === self || shell == nil {
+                    botSendersBox.current = preferences.botSenders  // an install from before ADR-0031: the list was app-wide
+                }
                 let profile = await recordReadyAccount(user)
                 let fieldCipher: FieldCipher?
                 do {
@@ -73,14 +78,19 @@ extension AppRoot {
                 await search.attach(user) { searchIndex }
                 attachCards(index: searchIndex)
                 await syncBotAllowlist()
+                await shell?.scopeReady(self, user: user)
             case .signedOut:
+                guard !isAddingAccount else { continue }  // the "Add account" sheet: nothing of another account is touched
                 guard let user = current else {
                     // Signed out while the app wasn't running, killed while signing out, or restored from a backup (its Keychain
                     // items stayed behind): nothing of that account may stay (AC-SRCH-8, AC-AUTH-4, AC-SEC-4). Its profile goes;
                     // the other accounts' files stay, also when their session can't be read right now (ADR-0031).
                     var registry = accountRegistry.load()
-                    let gone = await sessionCoordinator.account ?? registry.activeID
-                    if let gone { registry.remove(gone) }
+                    let gone = await sessionCoordinator.account
+                    if let gone {
+                        registry.remove(gone)
+                        AttentionCache(suiteName: services.suite).removeAccount(AccountHash.of(gone))
+                    }
                     accountRegistry.save(registry)
                     await eraseAccountData(for: gone, keeping: registry.profiles)
                     continue
@@ -88,6 +98,8 @@ extension AppRoot {
                 current = nil
                 signedInUser = nil
                 await resetAccountState()
+                AttentionCache(suiteName: services.suite).removeAccount(AccountHash.of(user))  // its rooms leave the icon
+                accountHash.value = nil
                 var registry = accountRegistry.load()
                 let removed = registry.profile(user)
                 registry.remove(user)
@@ -96,6 +108,7 @@ extension AppRoot {
                     await deleteSharedRows(of: user)
                 }
                 await eraseAccountData(for: user, keeping: registry.profiles)
+                await shell?.scopeSignedOut(self, user: user)
             default:
                 continue
             }
@@ -111,7 +124,8 @@ extension AppRoot {
         await AccountDataEraser.erase(.standard(), account: user, keeping: kept, keychain: HaloShared.keychain(), shortcuts: shortcuts)
     }
 
-    /// Records the account that became ready in the registry (ADR-0031) and makes it the active one.
+    /// Records the account that became ready in the registry (ADR-0031). The first account becomes the active one; after that
+    /// the shell decides which is active.
     func recordReadyAccount(_ user: UserID) async -> AccountProfile {
         var registry = accountRegistry.load()
         var profile = registry.profile(user)
@@ -120,19 +134,12 @@ extension AppRoot {
         profile.homeserver = user.serverName
         profile.needsSignIn = false
         registry.upsert(profile)
-        registry.activate(user, at: Date())
         accountRegistry.save(registry)
         return registry.profile(user) ?? profile
     }
 
     /// Where the account's `halo.sqlite` lives: the shared file, or a folder of its own (ADR-0031).
-    static func databaseDirectory(for profile: AccountProfile) -> URL {
-        let halo = HaloShared.storeDirectory().appendingPathComponent("halo", isDirectory: true)
-        switch profile.database {
-        case .shared: return halo
-        case .own: return halo.appendingPathComponent(AccountHash.of(profile.id), isDirectory: true)
-        }
-    }
+    static func databaseDirectory(for profile: AccountProfile) -> URL { ExtensionAccount.databaseDirectory(for: profile) }
 
     /// Deletes a removed account's rows from the shared `halo.sqlite`, which the remaining accounts keep using.
     func deleteSharedRows(of user: UserID) async {
@@ -164,7 +171,8 @@ extension AppRoot {
         roomListPort.clearEventTimeCache()
         await timelinePort.dropWarm()
         await search.detach(deletingIndex: true)
-        preferences.botSenders = []
+        botSenders = []
+        botSendersBox.erase()
     }
 
     /// Updates foreground state for sync, read-state auditing, and the shared App Group flag checked by the NSE (R-08).
@@ -178,7 +186,8 @@ extension AppRoot {
     /// Catches up without a window (a silent push, ADR-0015 / D112, or iOS's app refresh): the badge and the widgets have the
     /// new counts when this returns. `true` when a sync succeeded.
     func refreshInBackground() async -> Bool {
-        guard UIApplication.shared.applicationState != .active else { return false }  // the sync loop delivers it
+        // The sync loop of the account on screen delivers it; an account parked behind it has no running loop (ADR-0031).
+        guard UIApplication.shared.applicationState != .active || (shell != nil && shell?.active !== self) else { return false }
         coldStart = nil  // launched without a window: not the start a person waits for
         HaloDatabase.resumeAll()
         await begin()

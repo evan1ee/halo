@@ -281,6 +281,17 @@ public actor MatrixSessionPort: SessionPort {
         if let failure { throw failure }
     }
 
+    /// Lets go of the client without signing out: the sync loop stops, the client is dropped, the store and the Keychain stay,
+    /// so `restore` opens the same session again later. For an account that stays on the device but leaves the few kept open
+    /// (ADR-0031, Q-MA-2), and for a sign-in sheet that was cancelled.
+    public func close() async {
+        sessionGeneration &+= 1
+        inFlightRestore = nil
+        await abortOAuth()
+        await stopSync()
+        clearClientState()
+    }
+
     public nonisolated func sessionUpdates() -> AsyncStream<SessionEvent> { events.subscribe() }
 
     // MARK: Classic sync (V-RS-7 / D73)

@@ -47,6 +47,9 @@ public actor SessionCoordinator {
     /// The account this coordinator restores and signs out (ADR-0031); `nil` until a sign-in on an install without one,
     /// when only the legacy item can say who it is.
     public private(set) var account: AccountID?
+    /// Accounts already on the device (ADR-0031): a sign-in to one of them is undone before its session is written, so the
+    /// new device's tokens never replace the existing account's.
+    private var excludedAccounts: Set<AccountID> = []
     /// Whether this account is also written to the legacy item, for an older build after a downgrade (Q-MA-1): the active one.
     private var mirrorsLegacy = true
     private let deviceDisplayName: String
@@ -172,6 +175,7 @@ public actor SessionCoordinator {
             state = .choosingMethod(details, failure: error)
             return
         }
+        if await refuseIfAlreadyAdded(session, details: details) { return }
         do {
             try await persist(session)
         } catch {
@@ -213,6 +217,7 @@ public actor SessionCoordinator {
             state = .choosingMethod(details, failure: error)
             return
         }
+        if await refuseIfAlreadyAdded(session, details: details) { return }
         do {
             try await persist(session)
         } catch {
@@ -230,6 +235,9 @@ public actor SessionCoordinator {
         await port.abortOAuth()
         state = .choosingMethod(details, failure: nil)
     }
+
+    /// The accounts a sign-in here may not add again (adding an account, ADR-0031).
+    public func setExcludedAccounts(_ accounts: Set<AccountID>) { excludedAccounts = accounts }
 
     /// Makes this account the one written to the legacy session item too (the active account, Q-MA-1), or stops it.
     public func setMirrorsLegacy(_ mirrors: Bool) async {
@@ -259,6 +267,14 @@ public actor SessionCoordinator {
     }
 
     // MARK: Private
+
+    /// Signs out the device a sign-in just made when its account is already on this device; nothing is written.
+    private func refuseIfAlreadyAdded(_ session: StoredSession, details: ServerDetails) async -> Bool {
+        guard excludedAccounts.contains(session.userID) else { return false }
+        try? await port.logout()  // best-effort: removes the extra device and its new store; the existing account is untouched
+        state = .choosingMethod(details, failure: .unsupported("ACCOUNT_ALREADY_ADDED"))
+        return true
+    }
 
     private func logoutOnServer() async -> HaloError? {
         let port = self.port

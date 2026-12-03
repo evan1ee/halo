@@ -1,4 +1,5 @@
 import AppIntents
+import FeatureProfile
 import Foundation
 import HaloApplication
 import HaloDomain
@@ -80,16 +81,244 @@ final class AppServices {
     }
 }
 
-/// The process: its shared services and the account scope on screen (ADR-0031). One scope for now; several, and switching
-/// between them, arrive with `AccountManager` (M26-4).
+/// The process: its shared services and the accounts' scopes (ADR-0031). The active scope is on screen; up to
+/// `WarmAccounts.limit` signed-in accounts keep their client open so switching back is instant; another one is closed (its
+/// files and session stay) and restored when chosen. "Add account" signs in in a scope of its own, shown as a sheet.
 @MainActor
+@Observable
 final class AppShell {
-    let services: AppServices
+    @ObservationIgnored let services: AppServices
+    /// The account on screen.
     private(set) var active: AppRoot
+    /// The scope of an "Add account" sign-in in progress; `nil` otherwise.
+    private(set) var adding: AppRoot?
+    /// The accounts on the device, for the switcher; refreshed on every change.
+    private(set) var registry: AccountRegistry
+    @ObservationIgnored private var scopes: [AccountID: AppRoot] = [:]
+    @ObservationIgnored private var warm = WarmAccounts()
+    /// The device's APNs token, handed to every account's pusher (each registers its own, ADR-0031).
+    @ObservationIgnored private var deviceToken: Data?
 
     init() {
         let services = AppServices()
         self.services = services
-        active = AppRoot(services: services, account: services.accountRegistry.load().activeID)
+        let registry = services.accountRegistry.load()
+        self.registry = registry
+        let root = AppRoot(services: services, account: registry.activeID)
+        active = root
+        root.shell = self
+        if let id = registry.activeID {
+            scopes[id] = root
+            _ = warm.use(id)
+        }
+        Task { [weak self] in await self?.refreshParkedAccounts() }
     }
+
+    /// Changes whenever another scope comes on screen: the root view is rebuilt for it.
+    var activeIdentity: ObjectIdentifier { ObjectIdentifier(active) }
+
+    // MARK: Switching
+
+    /// Shows `account`: its warm scope at once, or one restored from its stored session.
+    func switchTo(_ account: AccountID) async {
+        guard scopes[account] !== active, registry.profile(account) != nil else { return }
+        let target = scopes[account] ?? makeScope(account)
+        await activate(target, account: account)
+    }
+
+    private func makeScope(_ account: AccountID) -> AppRoot {
+        let root = AppRoot(services: services, account: account)
+        root.shell = self
+        scopes[account] = root
+        if let deviceToken { Task { await root.push?.deviceTokenReceived(deviceToken) } }
+        return root
+    }
+
+    private func activate(_ root: AppRoot, account: AccountID) async {
+        let previous = active
+        if previous !== root { await previous.park() }
+        active = root
+        await root.becomeActive()
+        var registry = services.accountRegistry.load()
+        registry.activate(account, at: Date())
+        services.accountRegistry.save(registry)
+        self.registry = registry
+        services.siriSend.coordinator = SiriSendCoordinator(session: root.sessionCoordinator, timelines: root.timelinePort)
+        for closed in warm.use(account) where scopes[closed] !== root {
+            await scopes[closed]?.close()
+            scopes[closed] = nil
+        }
+    }
+
+    // MARK: Adding
+
+    /// Opens the "Add account" sign-in in a scope of its own; the current account stays as it is.
+    func beginAddAccount() {
+        guard adding == nil else { return }
+        let root = AppRoot(services: services, account: nil, addingAccount: true)
+        root.shell = self
+        adding = root
+        if let deviceToken { Task { await root.push?.deviceTokenReceived(deviceToken) } }
+        Task { await root.begin() }
+    }
+
+    /// Closes the "Add account" sign-in; nothing of any account changes.
+    func cancelAddAccount() async {
+        guard let root = adding else { return }
+        adding = nil
+        await root.close()
+    }
+
+    // MARK: Removing
+
+    /// Signs `account` out on its server and erases it from this device; the other accounts stay (FR-4). An account that
+    /// isn't open is restored first, since signing out needs its session.
+    func remove(_ account: AccountID) async {
+        guard registry.profile(account) != nil else { return }
+        let root: AppRoot
+        if let existing = scopes[account] {
+            root = existing
+        } else {
+            root = makeScope(account)
+            await root.begin()
+        }
+        _ = await root.sessionIsReady()
+        await root.auth.signOut()
+    }
+
+    // MARK: Notifications and background work
+
+    /// A notification tap for another account: the room it opens once that account is on screen.
+    @ObservationIgnored private var pendingOpen: (room: RoomID, event: EventID?)?
+
+    /// The scope of the account a push or notification names by its `halo_account` tag (ADR-0031): the active one when it
+    /// names none (a pusher registered before several accounts) or one no longer on this device.
+    func scope(forTag tag: String?) -> AppRoot {
+        refreshRegistry()
+        guard let account = account(forTag: tag), account != registry.activeID else { return active }
+        return scopes[account] ?? makeScope(account)
+    }
+
+    private func account(forTag tag: String?) -> AccountID? {
+        guard let tag else { return nil }
+        return registry.profiles.first { AccountHash.of($0.id) == tag }?.id
+    }
+
+    /// Lets go of a scope opened only for a push or a notification action, when its account isn't one kept open.
+    func releaseIfCold(_ root: AppRoot) async {
+        guard root !== active, root !== adding else { return }
+        guard let entry = scopes.first(where: { $0.value === root }), !warm.contains(entry.key) else { return }
+        scopes[entry.key] = nil
+        await root.close()
+    }
+
+    /// A notification was tapped: its room opens in its account, which comes on screen first when it isn't (FR-5).
+    func openNotification(room: RoomID, event: EventID?, tag: String?) async {
+        refreshRegistry()
+        guard let account = account(forTag: tag), account != registry.activeID else {
+            PushDelegate.onNotificationTap?(room, event)
+            return
+        }
+        pendingOpen = (room, event)
+        await switchTo(account)
+    }
+
+    /// The room a tap for this account asked for, once; the root view opens it when it appears.
+    func takePendingOpen() -> (room: RoomID, event: EventID?)? {
+        defer { pendingOpen = nil }
+        return pendingOpen
+    }
+
+    /// Reply or Mark as read from a notification, in the account it came from.
+    func perform(_ action: NotificationAction, tag: String?) async {
+        let root = scope(forTag: tag)
+        await root.perform(action)
+        await releaseIfCold(root)
+    }
+
+    /// A silent push or a push the app is woken for: the account it is for catches up (Q-MA-2).
+    func refreshForPush(tag: String?) async -> Bool {
+        let root = scope(forTag: tag)
+        let refreshed = await root.refreshInBackground()
+        await releaseIfCold(root)
+        return refreshed
+    }
+
+    /// iOS's app refresh: every open account catches up, the one on screen first.
+    func refreshAllInBackground() async {
+        for root in allScopes where root !== adding { _ = await root.refreshInBackground() }
+    }
+
+    /// Accounts kept open behind the active one catch up every `parkedRefresh` while Halo runs (Q-MA-2); their own pushes
+    /// wake them in between.
+    static let parkedRefresh: Duration = .seconds(5 * 60)
+
+    private func refreshParkedAccounts() async {
+        while !Task.isCancelled {
+            do { try await Task.sleep(for: Self.parkedRefresh) } catch { return }
+            for root in scopes.values where root !== active { _ = await root.refreshInBackground() }
+        }
+    }
+
+    // MARK: The switcher
+
+    /// The switcher's rows: every account with its cached name and photo and its chats needing attention.
+    func switcherRows() -> [AccountSwitcherRow] {
+        refreshRegistry()
+        return registry.profiles.map { profile in
+            let cached = OwnProfileCache.load(user: profile.id.rawValue)
+            return AccountSwitcherRow(
+                id: profile.id, displayName: cached?.name ?? profile.displayName, homeserver: profile.homeserver ?? profile.id.serverName,
+                avatar: cached?.avatar, unread: services.attentionCache.attentionCount(account: AccountHash.of(profile.id)),
+                isActive: profile.id == registry.activeID, needsSignIn: profile.needsSignIn)
+        }
+    }
+
+    // MARK: From the scopes
+
+    /// A scope's session became ready: an added account comes on screen; a restored one takes its place.
+    func scopeReady(_ root: AppRoot, user: UserID) async {
+        refreshRegistry()
+        if root === adding {
+            adding = nil
+            root.isAddingAccount = false
+            scopes[user] = root
+            await activate(root, account: user)
+        } else {
+            scopes[user] = root
+            if root === active { await activate(root, account: user) }
+        }
+    }
+
+    /// A scope's account was signed out (by the person or the server) and erased: another account comes on screen, or the
+    /// sign-in screen when none is left.
+    func scopeSignedOut(_ root: AppRoot, user: UserID) async {
+        scopes[user] = nil
+        warm.remove(user)
+        refreshRegistry()
+        guard root === active else {
+            await root.close()
+            return
+        }
+        guard let next = registry.activeID else { return }  // the last account: this scope shows sign-in, as before
+        let target = scopes[next] ?? makeScope(next)
+        await activate(target, account: next)
+        await root.close()
+    }
+
+    /// The APNs token arrived or changed: every account registers its pusher with it.
+    func deviceTokenReceived(_ token: Data) async {
+        deviceToken = token
+        for root in allScopes { await root.push?.deviceTokenReceived(token) }
+    }
+
+    /// Every scope there is, the active one and an "Add account" one included.
+    var allScopes: [AppRoot] {
+        var all: [AppRoot] = [active]
+        for root in scopes.values where !all.contains(where: { $0 === root }) { all.append(root) }
+        if let adding { all.append(adding) }
+        return all
+    }
+
+    func refreshRegistry() { registry = services.accountRegistry.load() }
 }

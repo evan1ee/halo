@@ -1,0 +1,162 @@
+#if canImport(SwiftUI)
+import HaloDesignSystem
+import HaloFoundation
+import SwiftUI
+
+/// One account in the switcher (ADR-0031): what the person recognises it by and whether it needs them.
+public struct AccountSwitcherRow: Identifiable, Equatable, Sendable {
+    public let id: AccountID
+    public var displayName: String?
+    public var homeserver: String
+    public var avatar: Data?
+    /// Chats that need attention in this account; `nil` when not known yet.
+    public var unread: Int?
+    public var isActive: Bool
+    /// The server ended this account's session; choosing it shows sign-in.
+    public var needsSignIn: Bool
+
+    public init(
+        id: AccountID, displayName: String?, homeserver: String, avatar: Data?, unread: Int?, isActive: Bool, needsSignIn: Bool
+    ) {
+        self.id = id
+        self.displayName = displayName
+        self.homeserver = homeserver
+        self.avatar = avatar
+        self.unread = unread
+        self.isActive = isActive
+        self.needsSignIn = needsSignIn
+    }
+
+    public var title: String { displayName.flatMap { $0.isEmpty ? nil : $0 } ?? id.rawValue }
+}
+
+/// What the switcher does; the app carries it out on the account scopes.
+public struct AccountSwitcherActions {
+    public var rows: @MainActor () -> [AccountSwitcherRow]
+    public var select: @MainActor (AccountID) async -> Void
+    public var add: @MainActor () -> Void
+    public var remove: @MainActor (AccountID) async -> Void
+
+    public init(
+        rows: @escaping @MainActor () -> [AccountSwitcherRow], select: @escaping @MainActor (AccountID) async -> Void,
+        add: @escaping @MainActor () -> Void, remove: @escaping @MainActor (AccountID) async -> Void
+    ) {
+        self.rows = rows
+        self.select = select
+        self.add = add
+        self.remove = remove
+    }
+}
+
+/// The accounts on this iPhone: switch, add, remove (ADR-0031, features/MULTI_ACCOUNT FR-1…FR-4).
+public struct AccountSwitcherView: View {
+    private let actions: AccountSwitcherActions
+    @Environment(\.dismiss) private var dismiss
+    @State private var rows: [AccountSwitcherRow] = []
+    @State private var removing: AccountSwitcherRow?
+    @State private var busy = false
+
+    public init(actions: AccountSwitcherActions) { self.actions = actions }
+
+    public var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(rows) { row in
+                        Button {
+                            guard !row.isActive, !busy else { return dismiss() }
+                            busy = true
+                            Task {
+                                await actions.select(row.id)
+                                busy = false
+                                dismiss()
+                            }
+                        } label: {
+                            AccountSwitcherRowView(row: row)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("account-\(row.id.rawValue)")
+                        .swipeActions(edge: .trailing) {
+                            Button(String(localized: "Remove", bundle: .module), role: .destructive) { removing = row }
+                        }
+                        .contextMenu {
+                            Button(String(localized: "Remove account", bundle: .module), systemImage: "trash", role: .destructive) { removing = row }
+                        }
+                    }
+                }
+                Section {
+                    Button {
+                        dismiss()
+                        actions.add()
+                    } label: {
+                        Label(String(localized: "Add account", bundle: .module), systemImage: "plus.circle")
+                    }
+                    .accessibilityIdentifier("account-add")
+                }
+            }
+            .navigationTitle(String(localized: "Accounts", bundle: .module))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(String(localized: "Done", bundle: .module)) { dismiss() }
+                }
+            }
+            .overlay { if busy { ProgressView() } }
+            .task { rows = actions.rows() }
+            .alert(
+                String(localized: "Remove this account?", bundle: .module),
+                isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+                presenting: removing
+            ) { row in
+                Button(String(localized: "Remove", bundle: .module), role: .destructive) {
+                    busy = true
+                    Task {
+                        await actions.remove(row.id)
+                        rows = actions.rows()
+                        busy = false
+                        if rows.isEmpty { dismiss() }
+                    }
+                }
+                Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
+            } message: { row in
+                Text(String(localized: "\(row.id.rawValue) is signed out on this iPhone and its messages, keys and drafts here are deleted. Your other accounts stay as they are.", bundle: .module))
+            }
+        }
+    }
+}
+
+private struct AccountSwitcherRowView: View {
+    let row: AccountSwitcherRow
+
+    var body: some View {
+        HStack(spacing: 12) {
+            AvatarCircle(name: row.title, imageData: row.avatar, size: 44)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.title).font(.body.weight(.semibold)).lineLimit(1)
+                Text(row.id.rawValue).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                Text(row.homeserver).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                if row.needsSignIn {
+                    Text(String(localized: "Sign in again", bundle: .module)).font(.caption.weight(.semibold)).foregroundStyle(HaloColor.warning)
+                }
+            }
+            Spacer(minLength: 8)
+            if let unread = row.unread, unread > 0 {
+                Text(unread, format: .number)
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 7).padding(.vertical, 2)
+                    .background(Capsule().fill(HaloColor.accent))
+                    .accessibilityLabel(String(localized: "\(unread) chats need attention", bundle: .module))
+            }
+            if row.isActive {
+                Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(HaloColor.accent)
+                    .accessibilityLabel(String(localized: "Current account", bundle: .module))
+            }
+        }
+        .padding(.vertical, 4)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+}
+#endif

@@ -86,4 +86,20 @@ struct SessionKeychainMigrationTests {
         await second.setMirrorsLegacy(true)
         #expect(user(in: keychain.stored(.session)) == bob)
     }
+
+    @Test("adding an account that is already on the device signs the new device out and writes nothing")
+    func alreadyAdded() async throws {
+        let (port, keychain) = fixture()
+        _ = await signIn("alice", "correct horse", port: port, keychain: keychain)
+        let before = keychain.stored(.accountSession(alice))
+        let adding = SessionCoordinator(port: port, keychain: keychain)
+        await adding.setMirrorsLegacy(false)
+        await adding.setExcludedAccounts([alice])
+        await adding.startNewAccount()
+        await adding.discover(server: "halo.localhost")
+        await adding.loginPassword(username: "alice", password: "correct horse")
+        #expect(await adding.state == .choosingMethod(devServer, failure: .unsupported("ACCOUNT_ALREADY_ADDED")))
+        #expect(keychain.stored(.accountSession(alice)) == before)
+        #expect(port.calls.last == "logout")
+    }
 }

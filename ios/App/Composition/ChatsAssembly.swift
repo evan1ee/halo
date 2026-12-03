@@ -144,7 +144,7 @@ extension AppRoot {
 
     /// The settings a model reads when it is shown; set again on a model started ahead, as they may have changed meanwhile.
     private func configure(_ model: TimelineViewModel) {
-        model.botSenders = Set(preferences.botSenders)
+        model.botSenders = Set(botSenders)
         model.klipy = klipy.isAvailable ? klipy : nil
     }
 
