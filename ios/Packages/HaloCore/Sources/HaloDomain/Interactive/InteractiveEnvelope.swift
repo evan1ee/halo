@@ -2,7 +2,7 @@ import Foundation
 import HaloFoundation
 
 /// A kind of interactive object, `<category>.<type>` (docs/interactive-message/PROTOCOL.md §4, §7).
-public struct InteractiveKind: RawRepresentable, Hashable, Sendable, CustomStringConvertible {
+public struct InteractiveKind: RawRepresentable, Hashable, Sendable, Codable, CustomStringConvertible {
     public let rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }
     public var description: String { rawValue }
@@ -14,7 +14,7 @@ public struct InteractiveKind: RawRepresentable, Hashable, Sendable, CustomStrin
 }
 
 /// How an event takes part in an interactive object (PROTOCOL §3).
-public enum InteractiveRole: String, Sendable, Equatable {
+public enum InteractiveRole: String, Sendable, Equatable, Codable {
     /// An `m.room.message` that creates the object; its event ID is the object's identity.
     case root
     /// A silent `one.mbm.halo.interactive.update` event (or the `m.notice` contingency form) carrying one operation.
@@ -24,7 +24,7 @@ public enum InteractiveRole: String, Sendable, Equatable {
 }
 
 /// The Halo object of one event, decoded but with `data` still raw: a kind module decodes it (ARCHITECTURE §3).
-public struct InteractiveEnvelope: Sendable, Equatable {
+public struct InteractiveEnvelope: Sendable, Equatable, Codable {
     public let role: InteractiveRole
     public let kind: InteractiveKind
     /// The kind's schema major version.
