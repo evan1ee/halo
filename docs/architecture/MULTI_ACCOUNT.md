@@ -252,7 +252,7 @@ Each milestone ships alone with a single account behaving exactly as today (regr
   delivered notification, so taps and actions route by it. The share extension asks which account when there are several.
 - **Background:** silent pushes refresh the tagged account; iOS app refresh refreshes every open scope; parked scopes catch up every
   5 minutes while Halo runs (`AppShell.parkedRefresh`).
-- **Per-account features:** bot allowlist (`AccountBotSenders`), own-profile cache, LifeShare opt-ins (per account database), card
+- **Per-account features:** bot allowlist (`AccountBotSendersBox`), own-profile cache, LifeShare opt-ins (per account database), card
   reminders (`card-expiry:<hash>:<root>`). Halo Coin and Badges don't exist yet (Q-MA-4).
 - **Tests:** `MultiAccountAttentionTests`, `ExtensionAccountTests`, `CardRemindersPerAccountTests`, `WarmAccountsTests`,
   `SessionKeychainMigrationTests`, contract tests `pushersOfTwoAccounts` and `twoAccountsEncryptionAndRestore`, UI test

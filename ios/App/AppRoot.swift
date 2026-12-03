@@ -145,7 +145,7 @@ final class AppRoot {
     var followTask: Task<Void, Never>?
     /// This account's bot allowlist (`one.mbm.halo.bot_allowlist`), mirrored from its account data. Settings edits
     /// `Preferences.botSenders`, which holds the list of the account on screen; the shell swaps it on a switch (ADR-0031).
-    let botSendersBox = AccountBotSenders()
+    let botSendersBox = AccountBotSendersBox()
     var botSenders: [String] {
         get { shell?.active === self || shell == nil ? preferences.botSenders : botSendersBox.current }
         set {
@@ -401,7 +401,7 @@ final class AccountHashBox: Sendable {
 }
 
 /// One account's bot allowlist, kept in the app's defaults under the account's hash (ADR-0031).
-final class AccountBotSenders: Sendable {
+final class AccountBotSendersBox: Sendable {
     private struct State { var key: String?; var value: [String] = [] }
     private let state = Mutex(State())
 

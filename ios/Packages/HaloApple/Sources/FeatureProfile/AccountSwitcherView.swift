@@ -143,7 +143,7 @@ private struct AccountSwitcherRowView: View {
             if let unread = row.unread, unread > 0 {
                 Text(unread, format: .number)
                     .font(.caption.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(.white)
+                    .foregroundStyle(HaloColor.onAccent)
                     .padding(.horizontal, 7).padding(.vertical, 2)
                     .background(Capsule().fill(HaloColor.accent))
                     .accessibilityLabel(String(localized: "\(unread) chats need attention", bundle: .module))
