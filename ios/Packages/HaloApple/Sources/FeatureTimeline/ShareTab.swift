@@ -66,12 +66,11 @@ struct ShareTab: View {
         } label: {
             Image(systemName: symbol(chipItem))
                 .font(HaloTypography.headline)
-                .foregroundStyle(selected ? HaloColor.onAccent : tint(chipItem))
+                // Grey icons, the chosen one in the accent on a deeper circle: the same language as the panel's tab pill.
+                .foregroundStyle(selected ? HaloColor.accent : HaloColor.textSecondary)
                 .frame(width: chipSize, height: chipSize)
-                .background(selected ? tint(chipItem) : tint(chipItem).opacity(0.14), in: Circle())
-                .overlay { if selected { Circle().strokeBorder(HaloColor.onAccent.opacity(0.35), lineWidth: 1.5).padding(2) } }
+                .background(HaloColor.textSecondary.opacity(selected ? 0.2 : 0.1), in: Circle())
                 .contentShape(Circle())
-                .scaleEffect(selected ? 1.06 : 1)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title(chipItem))
@@ -84,13 +83,6 @@ struct ShareTab: View {
         switch item {
         case .location: "mappin.and.ellipse"
         case .life(let signal): LifeSignalStyle(signal).iconName
-        }
-    }
-
-    private func tint(_ item: Item) -> Color {
-        switch item {
-        case .location: HaloColor.danger
-        case .life(let signal): LifeSignalStyle(signal).accent
         }
     }
 

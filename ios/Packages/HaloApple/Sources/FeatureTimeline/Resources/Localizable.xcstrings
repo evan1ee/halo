@@ -11,6 +11,66 @@
         }
       }
     },
+    ":%@:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ":%@:"
+          }
+        }
+      }
+    },
+    "(no text)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(no text)"
+          }
+        }
+      }
+    },
+    "[Audio] %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Audio] %@"
+          }
+        }
+      }
+    },
+    "[Sticker] %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Sticker] %@"
+          }
+        }
+      }
+    },
+    "[Video] %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Video] %@"
+          }
+        }
+      }
+    },
+    "[Voice message]" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Voice message]"
+          }
+        }
+      }
+    },
     "# Title\n\nWrite in Markdown: **bold**, _italic_, `code`, [links](https://), lists and > quotes." : {
       "localizations" : {
         "en" : {
@@ -31,6 +91,36 @@
         }
       }
     },
+    "%@ · Results hidden until poll ends" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Results hidden until poll ends"
+          }
+        }
+      }
+    },
+    "%@ · Total %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · Total %2$lld"
+          }
+        }
+      }
+    },
+    "%@ · Up to %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · Up to %2$lld"
+          }
+        }
+      }
+    },
     "%@ %@" : {
       "localizations" : {
         "en" : {
@@ -47,6 +137,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ %2$lld"
+          }
+        }
+      }
+    },
+    "%@ → %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ → %2$@: %3$@"
           }
         }
       }
@@ -141,56 +241,6 @@
         }
       }
     },
-    "%@ · Results hidden until poll ends" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · Results hidden until poll ends"
-          }
-        }
-      }
-    },
-    "%@ · Total %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · Total %2$lld"
-          }
-        }
-      }
-    },
-    "%@ · Up to %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · Up to %2$lld"
-          }
-        }
-      }
-    },
-    "%@ → %@: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ → %2$@: %3$@"
-          }
-        }
-      }
-    },
-    "%@'s security identity changed. They may have a new device, or someone else may be pretending to be them. Messages you send now go to the new identity." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@'s security identity changed. They may have a new device, or someone else may be pretending to be them. Messages you send now go to the new identity."
-          }
-        }
-      }
-    },
     "%@, %@" : {
       "localizations" : {
         "en" : {
@@ -231,24 +281,12 @@
         }
       }
     },
-    "%lld Pinned Messages" : {
+    "%@'s security identity changed. They may have a new device, or someone else may be pretending to be them. Messages you send now go to the new identity." : {
       "localizations" : {
         "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Pinned Message"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Pinned Messages"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@'s security identity changed. They may have a new device, or someone else may be pretending to be them. Messages you send now go to the new identity."
           }
         }
       }
@@ -411,6 +449,28 @@
         }
       }
     },
+    "%lld Pinned Messages" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Pinned Message"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Pinned Messages"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld remaining" : {
       "localizations" : {
         "en" : {
@@ -463,16 +523,6 @@
         }
       }
     },
-    "(no text)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "(no text)"
-          }
-        }
-      }
-    },
     "+%lld" : {
       "localizations" : {
         "en" : {
@@ -489,16 +539,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 die"
-          }
-        }
-      }
-    },
-    ":%@:" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ":%@:"
           }
         }
       }
@@ -723,6 +763,9 @@
         }
       }
     },
+    "All photos" : {
+
+    },
     "Allow access" : {
       "localizations" : {
         "en" : {
@@ -732,6 +775,9 @@
           }
         }
       }
+    },
+    "Allow access to your photos to see them here." : {
+
     },
     "Allow location access" : {
       "localizations" : {
@@ -789,6 +835,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ask a question"
+          }
+        }
+      }
+    },
+    "asked to join" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "asked to join"
           }
         }
       }
@@ -853,6 +909,16 @@
         }
       }
     },
+    "audio" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "audio"
+          }
+        }
+      }
+    },
     "Audio" : {
       "localizations" : {
         "en" : {
@@ -889,16 +955,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autumn Leaves"
-          }
-        }
-      }
-    },
-    "BOOM" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BOOM"
           }
         }
       }
@@ -953,6 +1009,16 @@
         }
       }
     },
+    "BOOM" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BOOM"
+          }
+        }
+      }
+    },
     "Bubbles with hearts inside, floating up" : {
       "localizations" : {
         "en" : {
@@ -999,16 +1065,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "By amounts"
-          }
-        }
-      }
-    },
-    "CODE" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CODE"
           }
         }
       }
@@ -1153,6 +1209,16 @@
         }
       }
     },
+    "changed their membership" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "changed their membership"
+          }
+        }
+      }
+    },
     "Changes playback speed" : {
       "localizations" : {
         "en" : {
@@ -1249,6 +1315,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Closed"
+          }
+        }
+      }
+    },
+    "CODE" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CODE"
           }
         }
       }
@@ -1533,6 +1609,26 @@
         }
       }
     },
+    "d%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d%lld"
+          }
+        }
+      }
+    },
+    "declined the invitation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "declined the invitation"
+          }
+        }
+      }
+    },
     "Deep red petals drifting slowly down" : {
       "localizations" : {
         "en" : {
@@ -1753,6 +1849,16 @@
         }
       }
     },
+    "encrypted" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "encrypted"
+          }
+        }
+      }
+    },
     "Encrypted" : {
       "localizations" : {
         "en" : {
@@ -1919,6 +2025,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Express"
+          }
+        }
+      }
+    },
+    "failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "failed"
           }
         }
       }
@@ -2133,6 +2249,16 @@
         }
       }
     },
+    "Gallery" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gallery"
+          }
+        }
+      }
+    },
     "GIF didn't load. Tap to retry" : {
       "localizations" : {
         "en" : {
@@ -2159,16 +2285,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "GIF from KLIPY, didn't load"
-          }
-        }
-      }
-    },
-    "Gallery" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gallery"
           }
         }
       }
@@ -2259,6 +2375,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gusts of amber leaves tumbling past"
+          }
+        }
+      }
+    },
+    "had the invitation withdrawn" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "had the invitation withdrawn"
           }
         }
       }
@@ -2423,6 +2549,16 @@
         }
       }
     },
+    "joined" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "joined"
+          }
+        }
+      }
+    },
     "Jump to bottom" : {
       "localizations" : {
         "en" : {
@@ -2473,16 +2609,6 @@
         }
       }
     },
-    "LOL Storm" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LOL Storm"
-          }
-        }
-      }
-    },
     "Laughing faces bouncing everywhere" : {
       "localizations" : {
         "en" : {
@@ -2499,6 +2625,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Leave old room"
+          }
+        }
+      }
+    },
+    "left" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "left"
           }
         }
       }
@@ -2551,6 +2687,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Load earlier messages"
+          }
+        }
+      }
+    },
+    "loaded" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "loaded"
+          }
+        }
+      }
+    },
+    "loading" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "loading"
           }
         }
       }
@@ -2621,6 +2777,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Location access is off for Halo."
+          }
+        }
+      }
+    },
+    "LOL Storm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LOL Storm"
           }
         }
       }
@@ -2701,6 +2867,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Media can't be sent here"
+          }
+        }
+      }
+    },
+    "message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "message"
           }
         }
       }
@@ -2844,6 +3020,9 @@
           }
         }
       }
+    },
+    "More photos" : {
+
     },
     "More reactions" : {
       "localizations" : {
@@ -3135,6 +3314,16 @@
         }
       }
     },
+    "not encrypted" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not encrypted"
+          }
+        }
+      }
+    },
     "Not encrypted" : {
       "localizations" : {
         "en" : {
@@ -3295,16 +3484,6 @@
         }
       }
     },
-    "Open Settings" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Settings"
-          }
-        }
-      }
-    },
     "Open file" : {
       "localizations" : {
         "en" : {
@@ -3331,6 +3510,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open list"
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
           }
         }
       }
@@ -3465,16 +3654,6 @@
         }
       }
     },
-    "Paste image" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paste image"
-          }
-        }
-      }
-    },
     "Pause %@" : {
       "localizations" : {
         "en" : {
@@ -3526,6 +3705,7 @@
       }
     },
     "Photos & Videos" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3575,22 +3755,22 @@
         }
       }
     },
-    "Pinned Location" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pinned Location"
-          }
-        }
-      }
-    },
     "Pinned in room" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pinned in room"
+          }
+        }
+      }
+    },
+    "Pinned Location" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned Location"
           }
         }
       }
@@ -3845,6 +4025,16 @@
         }
       }
     },
+    "Read by (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read by (%lld)"
+          }
+        }
+      }
+    },
     "Read by %lld people" : {
       "localizations" : {
         "en" : {
@@ -3863,16 +4053,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "Read by (%lld)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Read by (%lld)"
           }
         }
       }
@@ -4277,6 +4457,16 @@
         }
       }
     },
+    "selected" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "selected"
+          }
+        }
+      }
+    },
     "Selected" : {
       "localizations" : {
         "en" : {
@@ -4293,16 +4483,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Send"
-          }
-        }
-      }
-    },
-    "Send Now" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Send Now"
           }
         }
       }
@@ -4343,6 +4523,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Send my current location"
+          }
+        }
+      }
+    },
+    "Send Now" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send Now"
           }
         }
       }
@@ -4413,6 +4603,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sending photo…"
+          }
+        }
+      }
+    },
+    "sending vote" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sending vote"
           }
         }
       }
@@ -4507,16 +4707,6 @@
         }
       }
     },
-    "Shared Location" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shared Location"
-          }
-        }
-      }
-    },
     "Shared expenses" : {
       "localizations" : {
         "en" : {
@@ -4533,6 +4723,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shared location"
+          }
+        }
+      }
+    },
+    "Shared Location" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shared Location"
           }
         }
       }
@@ -5007,6 +5207,16 @@
         }
       }
     },
+    "the selected chats" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the selected chats"
+          }
+        }
+      }
+    },
     "The server can read the amounts, names and descriptions in this ledger. Use an encrypted chat to keep them private." : {
       "localizations" : {
         "en" : {
@@ -5103,6 +5313,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This list is no longer loaded"
+          }
+        }
+      }
+    },
+    "this person" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "this person"
           }
         }
       }
@@ -5357,6 +5577,10 @@
         }
       }
     },
+    "Video, %@" : {
+      "comment" : "A label for a photo in the Gallery. The argument is the string “%1$d:%2$02d”.",
+      "isCommentAutoGenerated" : true
+    },
     "View edit history" : {
       "localizations" : {
         "en" : {
@@ -5373,6 +5597,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "View source"
+          }
+        }
+      }
+    },
+    "voice message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "voice message"
           }
         }
       }
@@ -5477,12 +5711,62 @@
         }
       }
     },
+    "was banned" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "was banned"
+          }
+        }
+      }
+    },
+    "was invited" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "was invited"
+          }
+        }
+      }
+    },
+    "was removed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "was removed"
+          }
+        }
+      }
+    },
+    "was unbanned" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "was unbanned"
+          }
+        }
+      }
+    },
     "What for" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "What for"
+          }
+        }
+      }
+    },
+    "winner" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "winner"
           }
         }
       }
@@ -5537,22 +5821,22 @@
         }
       }
     },
+    "you" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "you"
+          }
+        }
+      }
+    },
     "You" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "You"
-          }
-        }
-      }
-    },
-    "You Got This" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You Got This"
           }
         }
       }
@@ -5593,6 +5877,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You can't send new messages here. Forget this room to remove it."
+          }
+        }
+      }
+    },
+    "You Got This" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You Got This"
           }
         }
       }
@@ -5643,296 +5937,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You're owed %@"
-          }
-        }
-      }
-    },
-    "[Audio] %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Audio] %@"
-          }
-        }
-      }
-    },
-    "[Sticker] %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Sticker] %@"
-          }
-        }
-      }
-    },
-    "[Video] %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Video] %@"
-          }
-        }
-      }
-    },
-    "[Voice message]" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[Voice message]"
-          }
-        }
-      }
-    },
-    "asked to join" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "asked to join"
-          }
-        }
-      }
-    },
-    "audio" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "audio"
-          }
-        }
-      }
-    },
-    "changed their membership" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "changed their membership"
-          }
-        }
-      }
-    },
-    "d%lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "d%lld"
-          }
-        }
-      }
-    },
-    "declined the invitation" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "declined the invitation"
-          }
-        }
-      }
-    },
-    "encrypted" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "encrypted"
-          }
-        }
-      }
-    },
-    "failed" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "failed"
-          }
-        }
-      }
-    },
-    "had the invitation withdrawn" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "had the invitation withdrawn"
-          }
-        }
-      }
-    },
-    "joined" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "joined"
-          }
-        }
-      }
-    },
-    "left" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "left"
-          }
-        }
-      }
-    },
-    "loaded" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "loaded"
-          }
-        }
-      }
-    },
-    "loading" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "loading"
-          }
-        }
-      }
-    },
-    "message" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "message"
-          }
-        }
-      }
-    },
-    "not encrypted" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "not encrypted"
-          }
-        }
-      }
-    },
-    "selected" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "selected"
-          }
-        }
-      }
-    },
-    "sending vote" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sending vote"
-          }
-        }
-      }
-    },
-    "the selected chats" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "the selected chats"
-          }
-        }
-      }
-    },
-    "this person" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "this person"
-          }
-        }
-      }
-    },
-    "voice message" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "voice message"
-          }
-        }
-      }
-    },
-    "was banned" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "was banned"
-          }
-        }
-      }
-    },
-    "was invited" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "was invited"
-          }
-        }
-      }
-    },
-    "was removed" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "was removed"
-          }
-        }
-      }
-    },
-    "was unbanned" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "was unbanned"
-          }
-        }
-      }
-    },
-    "winner" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "winner"
-          }
-        }
-      }
-    },
-    "you" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "you"
           }
         }
       }

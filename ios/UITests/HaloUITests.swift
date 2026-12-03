@@ -1604,6 +1604,17 @@ final class HaloUITests: XCTestCase {
             XCTAssertLessThan(app.buttons["panel-tab-emoji"].frame.minX, app.buttons["panel-tab-gifs"].frame.minX)
             XCTAssertLessThan(app.buttons["panel-tab-gifs"].frame.minX, app.buttons["panel-tab-stickers"].frame.minX)
         }
+        // The category icons in the search bar filter, as Express's shelves do: one category alone, tapped again for all.
+        let food = app.buttons["emoji-category-food"]
+        if food.waitForExistence(timeout: 2) {
+            food.tap()
+            XCTAssertTrue(food.isSelected, "The chosen category is marked")
+            XCTAssertTrue(app.staticTexts["FOOD & DRINK"].waitForExistence(timeout: 2) || app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'FOOD'")).firstMatch.exists,
+                          "Only the chosen category shows")
+            XCTAssertFalse(app.staticTexts["SMILEYS & PEOPLE"].exists, "…not the others")
+            food.tap()
+            XCTAssertFalse(food.isSelected, "Tapped again, every category shows")
+        }
         _ = app.staticTexts["settle"].waitForExistence(timeout: 1)
         let firstPanelTop = Double(attach.frame.minY)
         let anyEmoji = app.buttons.matching(identifier: "grinning").firstMatch.exists
@@ -1732,37 +1743,56 @@ final class HaloUITests: XCTestCase {
         }
 
         // Attachment panel.
+        // Halo's own grid asks for Photos access the first time (the simulator's alert is answered here).
+        addUIInterruptionMonitor(withDescription: "Photos access") { alert in
+            for label in ["Allow Full Access", "Allow Access to All Photos", "OK"] where alert.buttons[label].exists {
+                alert.buttons[label].tap()
+                return true
+            }
+            return false
+        }
         app.buttons["attachment-button"].tap()
         XCTAssertTrue(app.buttons["attach-tab-gallery"].waitForExistence(timeout: 3), "Attachment panel should show its tabs")
-        _ = app.staticTexts["photos-settle"].waitForExistence(timeout: 3)
+        // The alert may be drawn by SpringBoard or inside the app, depending on the OS.
+        let allowPhotos = [XCUIApplication(bundleIdentifier: "com.apple.springboard"), app].map { $0.buttons["Allow Full Access"] }
+        for _ in 0..<10 {
+            if let button = allowPhotos.first(where: \.exists) { button.tap(); break }
+            if app.buttons["library-item-0"].exists { break }
+            _ = app.staticTexts["photos-alert"].waitForExistence(timeout: 0.5)
+        }
+        _ = app.buttons["library-item-0"].waitForExistence(timeout: 5)
+        _ = app.staticTexts["photos-settle"].waitForExistence(timeout: 1)
         shot("6-attachments")
-        // The camera is the photo grid's first square, not a row above it.
+        // The camera is the grid's first square, the same size as a photo; five to a row.
         let cameraTile = app.buttons["camera-button"]
         XCTAssertTrue(cameraTile.exists, "Gallery offers the camera")
         XCTAssertEqual(cameraTile.frame.width, cameraTile.frame.height, accuracy: 1, "The camera is a square")
-        XCTAssertLessThan(cameraTile.frame.width, app.frame.width / 3, "…the size of a photo cell")
+        XCTAssertEqual(cameraTile.frame.width, (app.frame.width - 16) / 5, accuracy: 3, "…a fifth of the row")
         XCTAssertLessThanOrEqual(cameraTile.frame.minX, 6, "…at the grid's leading edge, clear of the panel's corner")
+        if app.buttons["library-item-3"].exists {
+            let photo = app.buttons["library-item-0"], fourth = app.buttons["library-item-3"]
+            XCTAssertEqual(photo.frame.width, cameraTile.frame.width, accuracy: 1, "Photos are the camera's size")
+            XCTAssertEqual(photo.frame.minY, cameraTile.frame.minY, accuracy: 1, "The first photos share the camera's row")
+            XCTAssertEqual(fourth.frame.minY, cameraTile.frame.minY, accuracy: 1, "…four of them: five to a row")
+            photo.tap()
+            XCTAssertTrue(app.buttons["remove-photo"].waitForExistence(timeout: 8), "A checked photo joins the pending strip")
+            XCTAssertTrue(photo.isSelected)
+            photo.tap()
+            XCTAssertTrue(app.buttons["remove-photo"].waitForNonExistence(timeout: 5), "Unchecked, it leaves the strip")
+        }
         // Gallery · File · Share · Express · Article · More (D100, D154, D163: Poll lives in More, not as a second tab).
         XCTAssertFalse(app.buttons["attach-tab-poll"].exists, "Poll is in More, not duplicated in the attachment bar")
-        // The pill stays where it is whatever the tab holds: File with an image on the clipboard (two buttons) once grew the
-        // panel and pushed it down.
+        // The pill stays where it is whatever the tab holds (a taller File tab once grew the panel and pushed it down).
         let pillY = app.buttons["attach-tab-file"].frame.midY
-        UIPasteboard.general.image = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { context in
-            UIColor.systemBlue.setFill()
-            context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
-        }
         app.buttons["attach-tab-file"].tap()
         XCTAssertTrue(app.buttons["file-button"].waitForExistence(timeout: 3), "File tab offers Files")
         XCTAssertEqual(app.buttons["attach-tab-file"].frame.midY, pillY, accuracy: 1, "The pill doesn't move on File")
-        if app.buttons["paste-image-button"].exists {
-            XCTAssertTrue(app.buttons["paste-image-button"].isHittable, "Paste image clears the pill")
-        }
+        XCTAssertFalse(app.buttons["paste-image-button"].exists, "No Paste image button: images paste into the message field")
         XCTAssertLessThan(app.buttons["file-button"].frame.width, app.frame.width * 0.75, "Choose from Files is sized to its label")
         shot("6b-file")
         app.buttons["attach-tab-article"].tap()
         XCTAssertTrue(app.buttons["write-article-button"].waitForExistence(timeout: 3))
         XCTAssertEqual(app.buttons["attach-tab-file"].frame.midY, pillY, accuracy: 1, "The pill doesn't move on Article")
-        UIPasteboard.general.items = []
         app.buttons["attach-tab-more"].tap()
         XCTAssertTrue(app.buttons["more-poll-button"].waitForExistence(timeout: 3))
         if !app.buttons["more-poll-button"].isHittable { app.buttons["roll-dice-button"].swipeUp() }

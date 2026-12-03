@@ -113,11 +113,19 @@ struct ExpressionPanel: View {
 
 // MARK: - Emoji panel
 
-/// The full emoji set (`EmojiKeyboard`): recently used first, and a search bar holding the category jumps (D166). Tapping inserts at the
-/// end of the draft and keeps the panel open.
+/// The full emoji set (`EmojiKeyboard`): recently used first, and a search bar holding the category filters (D166). A filter
+/// shows that category alone, as Express's shelves do; tapping it again shows everything. Tapping an emoji inserts it at the end
+/// of the draft and keeps the panel open.
 struct EmojiPanel: View {
+    /// A category filter: recently used, or one of the keyboard's sections.
+    enum Filter: Hashable {
+        case recent
+        case section(EmojiKeyboard.Section)
+    }
+
     let model: TimelineViewModel
     @State private var search = ""
+    @State private var filter: Filter?
 
     private let columns = [GridItem(.adaptive(minimum: 42), spacing: HaloSpacing.xs)]
 
@@ -134,22 +142,32 @@ struct EmojiPanel: View {
         }
     }
 
+    /// The filter on show: the chosen one while it exists (Recently used is empty until an emoji is used).
+    private var current: Filter? { filter == .recent && model.recentEmoji.isEmpty ? nil : filter }
+
     var body: some View {
         ScrollViewReader { proxy in
             VStack(spacing: HaloSpacing.xs) {
                 PanelSearchField(text: $search, placeholder: String(localized: "Search emoji", bundle: .module), identifier: "emoji-search") {
-                    categoryFilters(proxy)
+                    categoryFilters
                 }
                 .padding(.horizontal, HaloSpacing.m)
                 .padding(.top, HaloSpacing.s)
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: HaloSpacing.s) {
                         if search.trimmingCharacters(in: .whitespaces).isEmpty {
-                            if !model.recentEmoji.isEmpty {
-                                section(String(localized: "Recently used", bundle: .module), model.recentEmoji).id("recent")
-                            }
-                            ForEach(EmojiKeyboard.Section.allCases) { section in
-                                self.section(section.title, EmojiKeyboard.emoji(in: section)).id(section.id)
+                            switch current {
+                            case .recent?:
+                                section(String(localized: "Recently used", bundle: .module), model.recentEmoji)
+                            case .section(let only)?:
+                                section(only.title, EmojiKeyboard.emoji(in: only))
+                            case nil:
+                                if !model.recentEmoji.isEmpty {
+                                    section(String(localized: "Recently used", bundle: .module), model.recentEmoji)
+                                }
+                                ForEach(EmojiKeyboard.Section.allCases) { section in
+                                    self.section(section.title, EmojiKeyboard.emoji(in: section))
+                                }
                             }
                         } else {
                             let hits = EmojiKeyboard.search(search)
@@ -163,23 +181,29 @@ struct EmojiPanel: View {
                     }
                     .padding(.horizontal, HaloSpacing.m)
                     .padding(.bottom, ComposerPanelMetrics.tabPillClearance)
+                    .id("emoji-top")
                 }
                 .scrollDismissesKeyboard(.immediately)
+                .onChange(of: current) { proxy.scrollTo("emoji-top", anchor: .top) }
             }
         }
     }
 
-    /// The category jumps, inside the search bar and scrolling sideways (founder, D166).
-    @ViewBuilder private func categoryFilters(_ proxy: ScrollViewProxy) -> some View {
+    /// The category filters, inside the search bar and scrolling sideways (founder, D166): one at a time, as in Express.
+    @ViewBuilder private var categoryFilters: some View {
         if !model.recentEmoji.isEmpty {
-            PanelSearchFilter(String(localized: "Recently used", bundle: .module), systemImage: "clock", identifier: "emoji-category-recent") {
-                proxy.scrollTo("recent", anchor: .top)
-            }
+            filterChip(.recent, title: String(localized: "Recently used", bundle: .module), symbol: "clock", identifier: "emoji-category-recent")
         }
         ForEach(EmojiKeyboard.Section.allCases) { section in
-            PanelSearchFilter(section.title, systemImage: Self.symbol(section), identifier: "emoji-category-\(section.id)") {
-                proxy.scrollTo(section.id, anchor: .top)
-            }
+            filterChip(.section(section), title: section.title, symbol: Self.symbol(section), identifier: "emoji-category-\(section.id)")
+        }
+    }
+
+    private func filterChip(_ item: Filter, title: String, symbol: String, identifier: String) -> some View {
+        let selected = item == current
+        return PanelSearchFilter(title, systemImage: symbol, selected: selected, identifier: identifier) {
+            filter = selected ? nil : item
+            search = ""
         }
     }
 
@@ -287,8 +311,10 @@ private struct PickedVideoFile: Transferable {
     }
 }
 
-/// An inline, privacy-preserving system Photos picker (no photo-library permission needed) paired with an in-context
-/// Camera entry (M20-5); checked or captured photos and videos join the composer's pending strip (with captions on send, M20-3).
+/// The Gallery tab: Halo's own grid of the photo library, five to a row, with the camera as its first square (founder
+/// 2026-12-03; M20-5 used the system's inline picker, which can't take a cell of ours). Read access is asked when the tab first
+/// opens; with limited access the last square changes the selection; without access the camera stays and the system picker
+/// (which needs no access) opens as a sheet. Checked or captured photos and videos join the composer's pending strip (M20-3).
 private struct GalleryTab: View {
     private struct AttachedItem: Equatable {
         let id: String
@@ -296,11 +322,21 @@ private struct GalleryTab: View {
     }
 
     let model: TimelineViewModel
+    /// The system picker's selection (the sheet offered without library access).
     @State private var selection: [PhotosPickerItem] = []
-    /// Picker item identifiers in the order their items were attached, to mirror deselection.
+    /// Library items checked in the grid, in order.
+    @State private var checked: [String] = []
+    @State private var items: [PhotoLibraryItem] = []
+    @State private var access: PhotoLibraryAccess?
+    @State private var showsSystemPicker = false
+    /// Item identifiers in the order their items were attached, to mirror unchecking.
     @State private var attached: [AttachedItem] = []
     @State private var camera = CameraPermissionController()
     @Environment(\.openURL) private var openURL
+    @Environment(\.photoLibrary) private var library
+
+    static let columns = 5
+    static let gap: CGFloat = 2
 
     private var remaining: Int {
         let totalPending = model.pendingPhotos.count + model.pendingVideos.count
@@ -310,41 +346,59 @@ private struct GalleryTab: View {
     var body: some View {
         Group {
             if model.canSendImages || model.canSendVideos {
-                // The camera is the grid's first square (founder): a column one photo cell wide, then the system picker, which
-                // can't take a cell of ours and lays the rest out at the same cell size.
-                GeometryReader { proxy in
-                    let side = CameraTile.side(forWidth: proxy.size.width - 2 * HaloSpacing.xs)
-                    HStack(alignment: .top, spacing: CameraTile.gap) {
+                ScrollView {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Self.gap), count: Self.columns), spacing: Self.gap) {
                         CameraTile(allowsVideo: model.canSendVideos, isLoading: camera.isRequestingPermission) {
                             Task { await camera.openCamera() }
                         }
-                        .frame(width: side, height: side)
-                        PhotosPicker(
-                            selection: $selection,
-                            maxSelectionCount: remaining,
-                            selectionBehavior: .continuousAndOrdered,
-                            matching: model.canSendVideos ? .any(of: [.images, .videos]) : .images,
-                            preferredItemEncoding: .current,
-                            photoLibrary: .shared()
-                        ) {
-                            Text("Photos & Videos", bundle: .module)
+                        .aspectRatio(1, contentMode: .fit)
+                        if access?.canBrowse == true {
+                            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                                LibraryCell(item: item, number: checked.firstIndex(of: item.id).map { $0 + 1 }, index: index) { toggle(item) }
+                            }
+                            if access == .limited {
+                                GalleryActionTile(symbol: "plus", title: String(localized: "More photos", bundle: .module), identifier: "library-manage") {
+                                    library.manageLimitedSelection()
+                                }
+                            }
+                        } else if access == .denied || access == .unavailable {
+                            GalleryActionTile(symbol: "photo.on.rectangle", title: String(localized: "All photos", bundle: .module), identifier: "library-system-picker") {
+                                showsSystemPicker = true
+                            }
                         }
-                        .photosPickerStyle(.inline)
-                        .photosPickerDisabledCapabilities([.stagingArea, .selectionActions])
-                        .photosPickerAccessoryVisibility(.hidden, edges: .all)
-                        .accessibilityIdentifier("photo-button")
                     }
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    // Inset from the panel's rounded top corners, which would otherwise round the tile's outer corner.
-                    .padding(.top, HaloSpacing.l)
-                    .padding(.horizontal, HaloSpacing.xs)
-                    // The picker paints its own background; the camera's column and the inset match it.
-                    .background(HaloColor.bgPrimary)
+                    if access == .denied {
+                        VStack(spacing: HaloSpacing.s) {
+                            Text("Allow access to your photos to see them here.", bundle: .module)
+                                .font(HaloTypography.meta)
+                                .foregroundStyle(HaloColor.textSecondary)
+                                .multilineTextAlignment(.center)
+                            if let settings = URL(string: UIApplication.openSettingsURLString) {
+                                Button(String(localized: "Open Settings", bundle: .module)) { openURL(settings) }
+                                    .buttonStyle(PanelPromptButtonStyle(prominent: false))
+                                    .accessibilityIdentifier("library-open-settings")
+                            }
+                        }
+                        .padding(HaloSpacing.l)
+                    }
+                }
+                .scrollIndicators(.hidden)
+                // Inset from the panel's rounded top corners, which would otherwise round the first square; the bottom clears the pill.
+                .contentMargins(.top, HaloSpacing.m, for: .scrollContent)
+                .contentMargins(.horizontal, HaloSpacing.xs, for: .scrollContent)
+                .contentMargins(.bottom, ComposerPanelMetrics.tabPillClearance, for: .scrollContent)
+                .accessibilityIdentifier("photo-grid")
+                .task { await loadLibrary() }
+                .task {
+                    for await _ in library.changes() { await reload() }
                 }
             } else {
                 ContentUnavailableView(String(localized: "Media can't be sent here", bundle: .module), systemImage: "photo.badge.exclamationmark")
             }
         }
+        .photosPicker(
+            isPresented: $showsSystemPicker, selection: $selection, maxSelectionCount: remaining, selectionBehavior: .ordered,
+            matching: model.canSendVideos ? .any(of: [.images, .videos]) : .images, preferredItemEncoding: .current)
         .fullScreenCover(isPresented: Binding(
             get: { camera.isPresentingCamera },
             set: { if !$0 { camera.dismissCamera() } }
@@ -387,8 +441,71 @@ private struct GalleryTab: View {
             if count < attached.count {
                 attached = []
                 selection = []
+                checked = []
             }
         }
+    }
+
+    private func loadLibrary() async {
+        var current = library.access()
+        if current == .notDetermined { current = await library.requestAccess() }
+        access = current
+        await reload()
+    }
+
+    private func reload() async {
+        let current = library.access()
+        access = current
+        guard current.canBrowse else { items = []; return }
+        items = await library.recent(600, model.canSendVideos)
+        checked.removeAll { id in !items.contains { $0.id == id } }
+    }
+
+    private func toggle(_ item: PhotoLibraryItem) {
+        if let index = checked.firstIndex(of: item.id) {
+            checked.remove(at: index)
+        } else {
+            guard checked.count < remaining else { return }
+            checked.append(item.id)
+        }
+        let order = checked
+        Task { await syncLibrary(to: order) }
+    }
+
+    /// Mirrors the grid's checks into pending photos and videos, as `sync(to:)` does for the system picker.
+    private func syncLibrary(to new: [String]) async {
+        removeUnchecked(keeping: Set(new))
+        for id in new where !attached.contains(where: { $0.id == id }) {
+            guard checked.contains(id) else { continue }  // unchecked again while an earlier item loaded
+            switch await library.load(id) {
+            case .photo(let data, let filename)?:
+                let before = model.pendingPhotos.count
+                await model.attachPhoto(data: data, filename: filename)
+                if model.pendingPhotos.count > before { attached.append(AttachedItem(id: id, isVideo: false)) }
+            case .video(let fileURL, let filename, let mimeType)?:
+                defer { try? FileManager.default.removeItem(at: fileURL.deletingLastPathComponent()) }  // best-effort: temporary copy
+                let before = model.pendingVideos.count
+                await model.attachVideo(fileURL: fileURL, filename: filename, mimeType: mimeType)
+                if model.pendingVideos.count > before { attached.append(AttachedItem(id: id, isVideo: true)) }
+            case nil:
+                checked.removeAll { $0 == id }  // couldn't be read (an iCloud original offline): not shown as checked
+            }
+        }
+    }
+
+    /// Removes attached items whose identifiers aren't in `ids` from the end of their pending strips.
+    private func removeUnchecked(keeping ids: Set<String>) {
+        let attachedPhotos = attached.filter { !$0.isVideo }
+        let photoBase = max(0, model.pendingPhotos.count - attachedPhotos.count)
+        for (offset, entry) in attachedPhotos.enumerated().reversed() where !ids.contains(entry.id) {
+            model.removePendingPhoto(at: photoBase + offset)
+        }
+        let attachedVideos = attached.filter(\.isVideo)
+        let videoBase = max(0, model.pendingVideos.count - attachedVideos.count)
+        for (offset, entry) in attachedVideos.enumerated().reversed() where !ids.contains(entry.id) {
+            model.removePendingVideo(at: videoBase + offset)
+        }
+        attached.removeAll { !ids.contains($0.id) }
     }
 
     private func handleCapture(_ result: CameraCaptureResult) async {
@@ -405,18 +522,7 @@ private struct GalleryTab: View {
     /// in order, unchecked ones are removed again.
     private func sync(to new: [PhotosPickerItem]) async {
         let newIDs = Set(new.enumerated().map { index, item in item.itemIdentifier ?? "item-\(index)" })
-        // Remove any unchecked photos/videos from the end of their respective pending strips.
-        let attachedPhotos = attached.filter { !$0.isVideo }
-        let photoBase = max(0, model.pendingPhotos.count - attachedPhotos.count)
-        for (offset, entry) in attachedPhotos.enumerated().reversed() where !newIDs.contains(entry.id) {
-            model.removePendingPhoto(at: photoBase + offset)
-        }
-        let attachedVideos = attached.filter(\.isVideo)
-        let videoBase = max(0, model.pendingVideos.count - attachedVideos.count)
-        for (offset, entry) in attachedVideos.enumerated().reversed() where !newIDs.contains(entry.id) {
-            model.removePendingVideo(at: videoBase + offset)
-        }
-        attached.removeAll { !newIDs.contains($0.id) }
+        removeUnchecked(keeping: newIDs)
 
         for (index, item) in new.enumerated() {
             let id = item.itemIdentifier ?? "item-\(index)"
@@ -507,7 +613,7 @@ struct PanelPromptButtonStyle: ButtonStyle {
     }
 }
 
-/// Any file from Files (sent as is, up to 50 MB), or an image on the clipboard.
+/// Any file from Files, sent as is (up to 50 MB). An image on the clipboard is pasted into the message field instead.
 private struct FileTab: View {
     let model: TimelineViewModel
     @Binding var choosingFile: Bool
@@ -524,19 +630,7 @@ private struct FileTab: View {
             .buttonStyle(PanelPromptButtonStyle(prominent: true))
             .disabled(model.isSendingFile)
             .accessibilityIdentifier("file-button")
-            if model.canSendImages, UIPasteboard.general.hasImages {
-                Button { pasteImage() } label: {
-                    Label(String(localized: "Paste image", bundle: .module), systemImage: "doc.on.clipboard")
-                }
-                .buttonStyle(PanelPromptButtonStyle(prominent: false))
-                .accessibilityIdentifier("paste-image-button")
-            }
         }
-    }
-
-    private func pasteImage() {
-        guard let image = UIPasteboard.general.image, let data = image.pngData() ?? image.jpegData(compressionQuality: 0.9) else { return }
-        Task { await model.attachPhoto(data: data, filename: "pasted") }
     }
 }
 

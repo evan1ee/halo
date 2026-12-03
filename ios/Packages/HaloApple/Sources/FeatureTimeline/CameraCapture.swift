@@ -110,16 +110,11 @@ public final class CameraPermissionController {
 }
 
 /// The camera, as the first square of the Gallery tab's photo grid (M20-5; a row above the grid until the founder's polish).
-/// Same size as a photo cell; its name and hint stay for VoiceOver.
+/// The grid sizes it as a photo cell; its name and hint stay for VoiceOver.
 struct CameraTile: View {
     let allowsVideo: Bool
     let isLoading: Bool
     let action: () -> Void
-
-    /// The system picker's gap between cells, and the tile's side for the gallery's width: the picker keeps five columns in the
-    /// width the tile leaves it, so the tile and five photo cells share the row as six equal squares.
-    static let gap: CGFloat = 2
-    static func side(forWidth width: CGFloat) -> CGFloat { max(44, ((width - 5 * gap) / 6).rounded(.down)) }
 
     private var title: String {
         allowsVideo ? String(localized: "Take photo or video", bundle: .module) : String(localized: "Take photo", bundle: .module)
@@ -129,6 +124,7 @@ struct CameraTile: View {
         Button(action: action) {
             ZStack {
                 Rectangle().fill(HaloColor.accent.opacity(0.12))
+                    .aspectRatio(1, contentMode: .fit)
                 if isLoading {
                     ProgressView()
                 } else {

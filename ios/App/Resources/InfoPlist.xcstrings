@@ -101,6 +101,18 @@
           }
         }
       }
+    },
+    "NSPhotoLibraryUsageDescription" : {
+      "comment" : "Privacy - Photo Library Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Halo shows your recent photos and videos in a chat's Gallery so you can pick what to send. Nothing is shared until you send it."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

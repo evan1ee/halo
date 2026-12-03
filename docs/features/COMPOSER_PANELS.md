@@ -13,7 +13,7 @@ place under the composer, with no jumps while they swap.
 - In the panel I switch Emoji · Express · GIF · Sticker with a floating pill, each an icon alone, named for VoiceOver, in a compact pill that stays centred (D167, D168, D172); it opens on Emoji the first time, then on the last tab used.
 - I search GIFs and KLIPY stickers, keep favourites, and find what I sent recently.
 - I long-press a GIF or sticker to preview it, send it or favourite it.
-- I tap the paperclip and pick photos from an inline picker, a file, or a pasted image.
+- I tap the paperclip and pick photos from the Gallery grid (the camera first) or a file; an image on the clipboard pastes into the message field.
 - Dragging or tapping the conversation puts the keyboard or panel away.
 
 ### 2a. Composer layout (founder, 2026-11-23, D99)
@@ -68,7 +68,7 @@ stateDiagram-v2
 The full emoji set from `EmojiKeyboard` (HaloDomain): sections by Unicode block (Smileys & People, Animals & Nature,
 Food & Drink, Activity, Travel & Places, Objects, Symbols, Flags), only scalars with default emoji presentation, each
 listed once; flags from ISO 3166 codes. Recently used first; the category icons sit inside the search bar after a short
-"Search" and scroll sideways, as in the system emoji keyboard (D166), each jumping to its section; search matches curated
+"Search" and scroll sideways, as in the system emoji keyboard (D166), each a filter showing that category alone, as Express's shelves do (tapped again: everything, D178); search matches curated
 shortcodes, then word prefixes of Unicode names. Tapping inserts and keeps the panel open; a delete key removes one
 whole emoji (flags and ZWJ families included). VoiceOver reads names.
 
@@ -118,8 +118,8 @@ hour (Q-KLIPY-PROD).
 ## 7. Attachment panel (D100, D154)
 Telegram's attach sheet as a panel: **Gallery · File · Share · Article · More** (Article per D101, §7a; More per D154, §7b; Share per D163, §7d, in place of Location; Poll moved into More so it isn't duplicated in the bar, founder 2026-12-02; Express, §7c, moved to the expression panel, D168) in a floating
 pill of icons alone (titles for VoiceOver and the large content viewer; Share uses the system share icon, D168), always opening on Gallery.
-- **Gallery:** a **Take photo or video** camera button at the top (permission requested in context on tap, denied/unavailable sheet with Settings link, 60 s short-video cap, EXIF/GPS stripped via `ImagePreparer`/`VideoPreparer`, M20-5) above the inline system Photos picker (`PhotosPicker`, `.inline`, continuous ordered selection; no photo-library permission is needed); checked or captured photos and videos join the composer's pending strip (M13/M20-3 batching, caption on the first), unchecked ones leave it. GIFs keep their animation (`ImagePreparer`).
-- **File:** Files picker (≤ 50 MiB, sent as is as `m.file`/`m.audio`/`m.video`) and Paste when the clipboard has an image.
+- **Gallery (D178):** Halo's own grid of the photo library, five to a row on the panel's background, the **camera as its first square** (permission requested in context on tap, denied/unavailable sheet with Settings link, 60 s short-video cap, EXIF/GPS stripped via `ImagePreparer`/`VideoPreparer`, M20-5), then the newest photos and videos with a check numbered in pick order and a video's length. Read access is asked when the Gallery first opens (`NSPhotoLibraryUsageDescription`); with limited access a last **More photos** square changes the selection (the automatic limited-access alert is off); without access the camera stays, an **All photos** square opens the system picker as a sheet (which needs no access) and a line offers Settings. The library is read in `HaloPlatform` (`SystemPhotoBrowsing`) through the design system's `PhotoLibraryBrowser` environment value (audit F-07). Checked or captured photos and videos join the composer's pending strip (M13/M20-3 batching, caption on the first), unchecked ones leave it. GIFs keep their animation (`ImagePreparer`).
+- **File:** Files picker (≤ 50 MiB, sent as is as `m.file`/`m.audio`/`m.video`); no Paste image button (founder, D178): an image on the clipboard pastes into the message field.
 - **Location:** a map with the user's position; **Send my current location** (`m.location`, `geo:` URI with accuracy, asset `m.self`) once a position is known, and **Send the pinned place** for the map's centre (asset `m.pin`). "While using" location access is asked for only when this tab opens; without it the pin still works. Sent through `Timeline.send_location` [VERIFIED F-FFI pinned SDK], encrypted in encrypted rooms. Received locations already render (TimelineMapper `.location`).
 Domain: `OutgoingLocation`, `OutgoingPoll` (validation); ports `TimelineSession.sendLocation` / `createPoll` (adapter, fake, coordinator).
 

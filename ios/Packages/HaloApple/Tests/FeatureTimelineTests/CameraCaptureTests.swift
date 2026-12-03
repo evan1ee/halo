@@ -174,7 +174,7 @@ struct CameraCaptureTests {
 
         for config in configs {
             let content = VStack(spacing: 16) {
-                CameraTile(allowsVideo: true, isLoading: false, action: {}).frame(width: CameraTile.side(forWidth: 390), height: CameraTile.side(forWidth: 390))
+                CameraTile(allowsVideo: true, isLoading: false, action: {}).frame(width: 76, height: 76)
                 CameraStatusSheet(
                     status: .denied(canOpenSettings: true),
                     onOpenSettings: {},
