@@ -139,6 +139,17 @@ struct LifeShareTests {
         #expect(LifeShareCodec.decode(event: Data("not json".utf8)) == nil)
     }
 
+    @Test("An edit is never a snapshot, even one carrying a valid snapshot object (snapshots are immutable, PROTOCOL §6)")
+    func editsAreNotSnapshots() throws {
+        var content = try Self.content(Self.sleepSnapshot())
+        guard case .snapshot = Self.decode(content) else { Issue.record("the original must decode"); return }
+        content["m.relates_to"] = ["rel_type": "m.replace", "event_id": "$original"]
+        content["m.new_content"] = try Self.content(Self.sleepSnapshot())
+        #expect(Self.decode(content) == .invalid)
+        content["m.relates_to"] = ["rel_type": "m.reference", "event_id": "$other"]
+        guard case .snapshot = Self.decode(content) else { Issue.record("other relations still decode"); return }
+    }
+
     @Test("An unknown workout type reads as a generic workout")
     func unknownWorkoutType() throws {
         let workout = WorkoutSummary(kind: .cycling, start: Self.sg(3, 6), end: Self.sg(3, 7), durationSeconds: 3_000, distanceMeters: 20_000)

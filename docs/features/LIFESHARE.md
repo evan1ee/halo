@@ -132,7 +132,7 @@ with "couldn't be saved". No database → "LifeShare isn't available".
 Daylight-saving nights (windows are wall-clock 18:00–18:00); travel (times in the sender's zone, "Their time" hint);
 two Watch + phone sources; naps; a night still in progress; workouts across midnight (belong to the day they ended); goals of 0
 (no progress ring); a recap with only workouts; the same snapshot from two senders (revisions per sender); an own message
-confirmed before its synced copy (pending card kept); edits by other clients (original snapshot shown).
+confirmed before its synced copy (pending card kept); edits (original snapshot shown, even when the edit carries another snapshot: D177).
 
 ## 11. Acceptance criteria
 - **AC-LIFE-1** A shared sleep snapshot arrives at another account in an encrypted room and renders the same snapshot

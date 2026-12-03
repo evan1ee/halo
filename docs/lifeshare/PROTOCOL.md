@@ -8,7 +8,9 @@
    `sender`, never a field inside the snapshot.
 2. Everything Halo defines sits under one namespaced key, `one.mbm.halo.life` (D63).
 3. Every message reads well without Halo: `body` is a complete English line (text sent to others stays English, as in IMP).
-4. Snapshots are immutable (§6). LifeShare never edits or redacts a message.
+4. Snapshots are immutable (§6). LifeShare never edits or redacts a message. An edit (`m.replace`) of a LifeShare message is
+   never read as a snapshot: Halo reads an edited message's original payload only, so its sender (or a modified client) can't
+   change the numbers after sharing; other clients show the edited text.
 5. Raw health samples never leave the device: only the summaries below, after the person's preview.
 6. LifeShare is independent of Interactive Messages (ADR-0028): no shared keys, types or state.
 
