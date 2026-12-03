@@ -11,12 +11,16 @@ public actor PushCoordinator {
     private let appID: String
     private let gatewayURL: URL
     private let deviceName: String
+    /// The account's tag for the push payload (ADR-0031); `nil` registers without one.
+    private let accountTag: (@Sendable (UserID) -> String)?
     private var token: Data?
     private var sessionReady = false
+    private var user: UserID?
     private var registered: Data?
     private var sessionTask: Task<Void, Never>?
 
-    public init(port: any PushPort, session: SessionCoordinator, appID: String, gatewayURL: URL, deviceName: String = "Halo (iPhone)") {  // l10n:exempt: device name stored on the server
+    public init(port: any PushPort, session: SessionCoordinator, appID: String, gatewayURL: URL, deviceName: String = "Halo (iPhone)", accountTag: (@Sendable (UserID) -> String)? = nil) {  // l10n:exempt: device name stored on the server
+        self.accountTag = accountTag
         self.port = port
         self.session = session
         self.appID = appID
@@ -32,9 +36,9 @@ public actor PushCoordinator {
         let states = await session.states()
         sessionTask = Task { [weak self] in
             for await state in states {
-                var ready = false
-                if case .ready = state { ready = true }
-                await self?.setSessionReady(ready)
+                var user: UserID?
+                if case .ready(let ready) = state { user = ready }
+                await self?.setSessionReady(user)
             }
         }
     }
@@ -56,16 +60,18 @@ public actor PushCoordinator {
     /// Tries again after a failure.
     public func retry() async { await registerIfPossible() }
 
-    private func setSessionReady(_ ready: Bool) async {
-        sessionReady = ready
-        if !ready { registered = nil }  // a new session must register again
+    private func setSessionReady(_ user: UserID?) async {
+        if user != self.user { registered = nil }  // a new or another session must register again
+        self.user = user
+        sessionReady = user != nil
         await registerIfPossible()
     }
 
     private func registerIfPossible() async {
         guard sessionReady, let token, registered != token else { return }
         do {
-            try await port.register(deviceToken: token, appID: appID, gatewayURL: gatewayURL, deviceName: deviceName)
+            let tag = user.flatMap { user in accountTag?(user) }
+            try await port.register(deviceToken: token, appID: appID, gatewayURL: gatewayURL, deviceName: deviceName, accountTag: tag)
             registered = token
         } catch {
             // Left unregistered: the next trigger tries again.

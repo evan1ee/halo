@@ -257,7 +257,7 @@ final class AppRoot {
         let gate = search.gate
         sync = SyncCoordinator(port: MatrixSyncPort(session: session), session: sessionCoordinator, beforeStart: { await gate.wait() })
         let push = Self.pushConfiguration().map {
-            PushCoordinator(port: MatrixPushPort(session: session), session: sessionCoordinator, appID: $0.appID, gatewayURL: $0.gateway)
+            PushCoordinator(port: MatrixPushPort(session: session), session: sessionCoordinator, appID: $0.appID, gatewayURL: $0.gateway, accountTag: { user in AccountHash.of(user) })
         }
         self.push = push
 

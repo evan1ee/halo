@@ -27,6 +27,11 @@ sequenceDiagram
 - Re-register on every launch if the APNs token changed; `delete_pusher` on logout.
 - Synapse also sends **count-only** pushes to this pusher (no event id) whenever the badge changes; stock Sygnal would set them as `aps.badge` **[VERIFIED F-PUSH-1, F-PUSH-2]**. Halo's Sygnal deployment converts them into background pushes with Halo's pushkin and strips `aps.badge` and server counts from every payload (ADR-0015, accepted); the relay is only a fallback.
 - `default_payload` never contains `badge`.
+- `append = true`, and `default_payload` carries `halo_account` = the account's directory hash (16 hex digits, never the user
+  ID; `PushPayloadKey.account`). With `append = false` the homeserver removes every other user's pusher with the same app ID
+  and pushkey, so a second signed-in account on the same homeserver silently ended the first one's pushes [VERIFIED contract
+  test `pushersOfTwoAccounts`, fails with `false`] (ADR-0031). The pushkin passes the key through unchanged
+  (`test_account_tag_from_the_default_payload_reaches_the_device`); count-only pushes carry no account.
 
 ## 3. NSE pipeline
 0. No `event_id` or `room_id` in the payload (a count-only push that wasn't converted, or a misconfiguration) → show nothing: suppress with the entitlement, otherwise a low-relevance generic notification that the app removes on the next run; log `PUSH_NO_EVENT`.

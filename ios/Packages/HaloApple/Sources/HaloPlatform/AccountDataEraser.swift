@@ -35,6 +35,17 @@ public struct AccountDataLocations: Sendable {
     var all: [URL] { [stores, shareInbox, search, chatShortcuts] + (eventTimeCache.map { [$0] } ?? []) }
 }
 
+/// An account that stays on the device while another is erased (ADR-0031): its user ID and its SDK store folder.
+public struct KeptAccount: Sendable, Equatable {
+    public let userID: UserID
+    public let storeID: String
+
+    public init(userID: UserID, storeID: String) {
+        self.userID = userID
+        self.storeID = storeID
+    }
+}
+
 /// Removes what an account left on the device, and keeps it out of backups (AC-AUTH-4, AC-SEC-4).
 public enum AccountDataEraser {
     /// The places that still hold something.
@@ -45,17 +56,51 @@ public enum AccountDataEraser {
     /// Deletes every per-account folder and file, the account's database key and its KLIPY shelf, and the chats offered to
     /// the system. Used on sign-out, and at launch when no session is stored but files are (a device restored from a backup,
     /// an app killed while signing out): the session's Keychain items never leave the device, so such files can't be opened.
+    ///
+    /// With other accounts still on the device (`keeping` not empty, ADR-0031) only what is `account`'s goes: SDK store folders
+    /// that no kept account uses, `account`'s own folders under the stores and the search index, the shortcuts and the derived
+    /// event-time cache (both rebuilt for the account that stays). The shared `halo.sqlite` and staged shares stay; the caller
+    /// deletes `account`'s rows (`HaloDatabase.deleteAccount`). A kept account is never touched, also when its session item
+    /// can't be read right now: the caller lists every account it knows, readable or not.
     public static func erase(
-        _ locations: AccountDataLocations, account: UserID?, keychain: any KeychainPort,
+        _ locations: AccountDataLocations, account: UserID?, keeping: [KeptAccount] = [], keychain: any KeychainPort,
         shortcuts: (any ChatShortcutPort)? = nil, defaults: UserDefaults = .standard
     ) async {
-        for url in locations.all { try? FileManager.default.removeItem(at: url) }
+        if keeping.isEmpty {
+            for url in locations.all { try? FileManager.default.removeItem(at: url) }
+        } else {
+            for url in accountFiles(locations, keeping: keeping) { try? FileManager.default.removeItem(at: url) }
+        }
         await shortcuts?.clear()
-        if let account {
+        if let account, !keeping.contains(where: { $0.userID == account }) {
             try? await keychain.delete(.haloDatabaseKey(account))  // best-effort: a key that is already gone is the goal; the rest of the erase must still run
             KlipyShelfStore(account: account, defaults: defaults).erase()
         }
     }
+
+    /// What `erase` removes while other accounts stay: never a kept account's store, folders or search index.
+    static func accountFiles(_ locations: AccountDataLocations, keeping: [KeptAccount]) -> [URL] {
+        let fm = FileManager.default
+        let keptStores = Set(keeping.map(\.storeID))
+        let keptHashes = Set(keeping.map { AccountHash.of($0.userID) })
+        var urls: [URL] = []
+        let stores = (try? fm.contentsOfDirectory(at: locations.stores, includingPropertiesForKeys: nil)) ?? []
+        for url in stores where url.lastPathComponent != haloFolder && !keptStores.contains(url.lastPathComponent) {
+            urls.append(url)
+        }
+        // Per-account folders (databases under `halo/`, search indexes) of anyone not kept: `account`'s and orphans.
+        let haloAccounts = (try? fm.contentsOfDirectory(
+            at: locations.stores.appendingPathComponent(haloFolder, isDirectory: true), includingPropertiesForKeys: [.isDirectoryKey])) ?? []
+        for url in haloAccounts where url.hasDirectoryPath && !keptHashes.contains(url.lastPathComponent) { urls.append(url) }
+        let searchAccounts = (try? fm.contentsOfDirectory(at: locations.search, includingPropertiesForKeys: nil)) ?? []
+        for url in searchAccounts where !keptHashes.contains(url.lastPathComponent) { urls.append(url) }
+        urls.append(locations.chatShortcuts)
+        if let cache = locations.eventTimeCache { urls.append(cache) }
+        return urls
+    }
+
+    /// Halo's own folder inside the stores folder (`halo.sqlite`, per-account databases); never an SDK store.
+    static let haloFolder = "halo"
 
     /// Keeps the stores and everything staged for the app out of iCloud and device backups. Call at launch: the folders are
     /// created by other code, so a folder that doesn't exist yet is skipped and flagged the next time.

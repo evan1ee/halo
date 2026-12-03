@@ -56,6 +56,8 @@
 | V-LIFE-2 | HealthKit on a real iPhone with an Apple Watch gives the expected night (one source, stages), activity totals equal the Health app's, workouts with distance and heart rate (📱) | Connect Health on the iPhone 16, compare the dashboard with the Health app for one day, share each card to a second account | M24-2…M24-5 | M24 exit |
 | V-LIFE-3 | Which clients show LifeShare messages: Element Web/desktop show the `body`; Element X (same SDK, default filter) drops custom msgtypes | Send each signal to an account open in Element Web and Element X; record what each shows | M24 | Q-LIFE-ELEMENTX |
 
+| V-MA-1 | Three warm idle clients (multi-account, ADR-0031) fit the memory and energy budgets | Two and three signed-in accounts on the iPhone 16, Release build: resident memory with the inactive ones idle, energy over an hour idle (Instruments) | M26-4 | M26 exit |
+
 ## Open decisions
 
 | ID | Question | Options | Recommendation | Decide by |
@@ -63,6 +65,10 @@
 | Q-LIFE-ELEMENTX | ~~LifeShare messages use custom msgtypes (founder brief, ADR-0029), which Element X drops~~ **Decided (founder, 2026-12-03, D161): keep custom msgtypes**; Element X users don't see LifeShare messages. Revisit only if V-LIFE-3 or feedback shows real harm | Keep custom msgtypes; or switch roots to `m.text` + the `one.mbm.halo.life` object (readers keep accepting both) | Keep until V-LIFE-3 shows how many people it affects | Founder, before 1.x release of LifeShare |
 | Q-LIFE-PRIVACY | ~~App Store privacy answers and the privacy policy for health data people share with each other in chats~~ **Decided (founder, 2026-12-03, D161): declare Health and Fitness as linked to the user, App Functionality, no tracking; all chats allowed, with the unencrypted-chat warning** (`PrivacyInfo.xcprivacy`, APP_STORE_METADATA §4, PRIVACY_POLICY §2) | — | Declare per Apple's definitions with the legal review (M22-4) | Founder, before TestFlight with LifeShare |
 | Q-LIFE-LIVE | Live location (beacons, MSC3489) in LifeShare | Keep static `m.location` only (founder 2026-12-03); or add live sharing with background location | Static only for now | Founder |
+| Q-MA-1 | Downgrade after multi-account: does an older build stay signed in? | Keep writing `session.v1` for the active account for one release / no downgrade support | **Decided (founder, 2026-12-04, D181):** keep it one release | — |
+| Q-MA-2 | Warm clients and inactive catch-up | 3 + 5 min / 2 + 10 min / all + 5 min | **Decided (founder, 2026-12-04, D181):** 3 warm, 5 min | — |
+| Q-MA-3 | When a notification names its account | Only non-active / always / never | **Decided (founder, 2026-12-04, D181):** only for a non-active account | — |
+| Q-MA-4 | Halo Coin, Halo Badges in the multi-account brief | Future features / other names / drop | **Decided (founder, 2026-12-04, D181):** future features, nothing to scope now | — |
 | Q-BUNDLE | Bundle ID prefix, App Group, account-data namespace | — | **Decided D63**: namespace root `one.mbm.halo` for app and extensions (identifiers in DEVELOPMENT_SETUP §3) | — |
 | Q-PUSH-BADGE | How to stop Synapse's count-only pushes from setting the icon badge | — | **Decided: ADR-0015 accepted with conditions, D65** — Halo pushkin; relay only as fallback | — |
 | Q-XCODEGEN | ADR-0008 rejected a project generator, but adding packages to `ios/Halo.xcodeproj` by hand is error-prone: it was regenerated twice with XcodeGen from a spec kept outside the repo | Founder: adopt XcodeGen with a committed `project.yml` (new ADR), or hand-edit the project | **Resolved 2026-11-19** by the founder: adopt XcodeGen — ADR-0017 | M0 |

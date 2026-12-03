@@ -196,6 +196,22 @@ a Card Collection, redeems, and confirms once fulfilled (D176, [ADR-0030](adr/00
 
 **Exit:** AC-CARD-1…6 green; V-CARD-1 recorded; V-CARD-2 by the founder.
 
+### M26 — Several accounts
+**Goal:** add, keep and switch between several Matrix accounts without signing in again, nothing crossing between them
+(D181, [ADR-0031](adr/0031-multi-account.md), [MULTI_ACCOUNT](architecture/MULTI_ACCOUNT.md)). One branch, `feat/multi-account` (D75).
+
+| Task | Class · size | Done when |
+|---|---|---|
+| [ ] **M26-1 Safety fixes first**: pusher `append: true` + account hash in the payload; sign-out erases one account only; orphan rule | R · M | Two accounts on one homeserver both keep their pusher (contract test); eraser tests: B's sign-out leaves A's files and keys |
+| [ ] **M26-2 Keychain and registry**: `session.v2.<hash>`, account registry, migration from `session.v1` (kept one release, Q-MA-1) | R · M | Upgrade from a v1 install stays signed in; downgrade stays signed in |
+| [ ] **M26-3 `AccountScope` extraction** (pure refactor, one account) | R · L | All suites unchanged and green |
+| [ ] **M26-4 `AccountManager`**: several scopes, switch, warm/idle clients, per-account caches and navigation | R · L | Switching tests; V-MA-1 📱 |
+| [ ] **M26-5 Notifications and background per account**: NSE, actions, refresh, `AttentionCache` v3, summed badge | R · L | NSE contract test per account; P1–P10, S01–S22 green |
+| [ ] **M26-6 Account switcher UI**: list, add, switch, remove, per-account unread | R · M | UI test add → switch → remove; accessibility audit |
+| [ ] **M26-7 Share extension, widgets, LifeShare/Cards per account** | R · M | Two accounts on a device 📱 |
+
+**Exit:** both accounts of a two-account install receive pushes, decrypt, switch and restore after relaunch; one-account installs unchanged.
+
 ### M22 — Beta, compliance and launch
 **Goal:** proven by people, accepted by Apple, launched calmly. **Depends on:** see §5 entry conditions.
 
@@ -290,7 +306,7 @@ If capacity runs short, cut C tasks first, then move M20-9/10/11 to 1.1 by a fou
 ## 10. Post-launch (P)
 Not scheduled; each needs a spec and, where noted, a decision.
 - **Spaces** as room-list filters (D85 shell kept); **room settings** (roles editor, aliases, join rules, history visibility); **QR codes** for people and rooms.
-- **QR sign-in and verifying contacts** (Q-VERIFY); **several accounts** (no decision; touches every store and the NSE).
+- **QR sign-in and verifying contacts** (Q-VERIFY). Several accounts: M26 (D181).
 - **Sticker v2** (STICKERS §14), custom emoticons, sticker packs in spaces; **sequential voice playback**; live location; threads list.
 - **More languages**, accent colours, Live Activity for uploads, Apple Watch. Calls stay out (D94).
 - 📤 TD-15: filter in `SyncSettingsV2` (R-18, may become R through G-SCALE) and queued `sendSticker` (R-21; queued raw sends come with M23-2). Always-on macOS CI (Q-CI-MAC, D71).

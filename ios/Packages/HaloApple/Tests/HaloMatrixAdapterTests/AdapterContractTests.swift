@@ -1632,14 +1632,19 @@ struct AdapterContractTests {
     }
 
     /// The pushers the account has on the server, read with a plain HTTP login of its own (not through the adapter).
-    private func pushkeys() async throws -> [String] {
+    private func pushkeys(user: String? = nil, password: String? = nil) async throws -> [String] {
+        try await pushers(user: user, password: password).compactMap { $0["pushkey"] as? String }
+    }
+
+    /// The account's pushers as the server lists them (`pushkey`, `data.default_payload`, …).
+    private func pushers(user: String? = nil, password: String? = nil) async throws -> [[String: Any]] {
         let server = try #require(env["HALO_DEV_SERVER"])
         var login = URLRequest(url: try #require(URL(string: server + "/_matrix/client/v3/login")))
         login.httpMethod = "POST"
         login.setValue("application/json", forHTTPHeaderField: "Content-Type")
         login.httpBody = try JSONSerialization.data(withJSONObject: [
-            "type": "m.login.password", "identifier": ["type": "m.id.user", "user": env["HALO_DEV_USER"] ?? ""],
-            "password": env["HALO_DEV_PASSWORD"] ?? "", "initial_device_display_name": "pushers",
+            "type": "m.login.password", "identifier": ["type": "m.id.user", "user": user ?? env["HALO_DEV_USER"] ?? ""],
+            "password": password ?? env["HALO_DEV_PASSWORD"] ?? "", "initial_device_display_name": "pushers",
         ])
         let (loginData, _) = try await URLSession.shared.data(for: login)
         let token = try #require((try JSONSerialization.jsonObject(with: loginData) as? [String: Any])?["access_token"] as? String)
@@ -1647,8 +1652,7 @@ struct AdapterContractTests {
         var request = URLRequest(url: try #require(URL(string: server + "/_matrix/client/v3/pushers")))
         request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
         let (data, _) = try await URLSession.shared.data(for: request)
-        let pushers = (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["pushers"] as? [[String: Any]] ?? []
-        return pushers.compactMap { $0["pushkey"] as? String }
+        return (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["pushers"] as? [[String: Any]] ?? []
     }
 
     @Test("PushPort: register creates the pusher on the server, unregister (deletePusher) removes it and is repeatable")
@@ -1662,11 +1666,43 @@ struct AdapterContractTests {
         let token = Data((0..<16).map { _ in UInt8.random(in: 0...255) })
         let pushkey = token.map { String(format: "%02x", $0) }.joined()
         let appID = "one.mbm.halo.contract"
-        try await push.register(deviceToken: token, appID: appID, gatewayURL: try #require(URL(string: "http://localhost:5000/_matrix/push/v1/notify")), deviceName: "contract")
+        try await push.register(deviceToken: token, appID: appID, gatewayURL: try #require(URL(string: "http://localhost:5000/_matrix/push/v1/notify")), deviceName: "contract", accountTag: nil)
         #expect(try await pushkeys().contains(pushkey))
         try await push.unregister(deviceToken: token, appID: appID)
         #expect(try await !pushkeys().contains(pushkey))
         try await push.unregister(deviceToken: token, appID: appID)  // already gone: must not fail the sign-out
+    }
+
+    /// AC-MA-2 (ADR-0031): with `append: false` the homeserver deleted the first account's pusher when the second registered
+    /// the same token; both must stay, each with its own account tag.
+    @Test("PushPort: two accounts on one homeserver register the same token and both keep their pusher, each with its tag",
+          .enabled(if: env["HALO_DEV_PEER_USER"] != nil && env["HALO_DEV_PEER_PASSWORD"] != nil))
+    func pushersOfTwoAccounts() async throws {
+        let server = env["HALO_DEV_SERVER"] ?? ""
+        let first = port(), second = port()
+        let details = try await first.loginDetails(server: server)
+        _ = try await first.loginPassword(
+            PasswordCredentials(username: env["HALO_DEV_USER"] ?? "", password: env["HALO_DEV_PASSWORD"] ?? "", deviceDisplayName: "contract"),
+            on: details)
+        _ = try await second.loginPassword(
+            PasswordCredentials(username: env["HALO_DEV_PEER_USER"] ?? "", password: env["HALO_DEV_PEER_PASSWORD"] ?? "", deviceDisplayName: "contract"),
+            on: details)
+        let token = Data((0..<16).map { _ in UInt8.random(in: 0...255) })
+        let pushkey = token.map { String(format: "%02x", $0) }.joined()
+        let appID = "one.mbm.halo.contract"
+        let gateway = try #require(URL(string: "http://localhost:5000/_matrix/push/v1/notify"))
+        try await MatrixPushPort(session: first).register(deviceToken: token, appID: appID, gatewayURL: gateway, deviceName: "contract", accountTag: "aaaaaaaaaaaaaaaa")
+        try await MatrixPushPort(session: second).register(deviceToken: token, appID: appID, gatewayURL: gateway, deviceName: "contract", accountTag: "bbbbbbbbbbbbbbbb")
+        func tag(_ pushers: [[String: Any]]) -> String? {
+            let pusher = pushers.first { $0["pushkey"] as? String == pushkey }
+            let payload = (pusher?["data"] as? [String: Any])?["default_payload"] as? [String: Any]
+            return payload?[PushPayloadKey.account] as? String
+        }
+        #expect(tag(try await pushers()) == "aaaaaaaaaaaaaaaa")
+        #expect(tag(try await pushers(user: env["HALO_DEV_PEER_USER"], password: env["HALO_DEV_PEER_PASSWORD"])) == "bbbbbbbbbbbbbbbb")
+        try await MatrixPushPort(session: second).unregister(deviceToken: token, appID: appID)
+        #expect(try await pushkeys().contains(pushkey))  // removing the second account's pusher keeps the first's
+        try await MatrixPushPort(session: first).unregister(deviceToken: token, appID: appID)
     }
 
     @Test("OIDC/MAS discovery & authorization URL (V-AUTH-1): MatrixSessionPort discovers OIDC on Synapse + MAS and obtains an authorization URL",

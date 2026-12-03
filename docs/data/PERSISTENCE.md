@@ -64,3 +64,11 @@ On launch: Keychain session → SDK client (cached rooms appear) → `halo.sqlit
 
 ## 8. Deletion
 Logout or account removal deletes the account's directory, its search index and holding file, Keychain items and badge cache. "Clear cache" deletes SDK caches and Halo caches but not intents or keys.
+
+## Several accounts (ADR-0031)
+Removing one of several accounts deletes only that account's data: SDK store folders no kept account uses, its folders
+under `matrix/halo/<hash>/` and `search/<hash>/`, its rows in the shared `halo.sqlite` (`HaloDatabase.deleteAccount`, every
+table has an `account` column, checked by `accountTablesComplete`), its database key and KLIPY shelf; the shortcuts and
+`halo-event-times.json` are derived and rebuilt for the account that stays. A kept account is never erased, also when its
+session item can't be read at the moment (`AccountDataEraser.erase(…, keeping:)`). With no account left, sign-out erases
+everything as before (AC-AUTH-4).

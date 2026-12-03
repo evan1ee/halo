@@ -132,4 +132,31 @@ struct HaloDatabaseTests {
         let value = try db.pool.read { try String.fetchOne($0, sql: "SELECT value FROM halo_meta WHERE key = 'k'") }
         #expect(value == "resumed")
     }
+
+    @Test("deleting one account's rows keeps the other account's rows (ADR-0031)")
+    func deletesOneAccount() async throws {
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent("halo-\(UUID().uuidString).sqlite").path
+        let database = try HaloDatabase(path: path, observesSuspensionNotifications: false)
+        let room = try RoomID("!r:x.org")
+        let alice = try UserID("@alice:x.org"), bob = try UserID("@bob:x.org")
+        try await DraftStore(database: database, account: alice).save("from alice", for: room)
+        try await DraftStore(database: database, account: bob).save("from bob", for: room)
+        try await database.deleteAccount(bob)
+        #expect(try await DraftStore(database: database, account: alice).draft(for: room) == "from alice")
+        #expect(try await DraftStore(database: database, account: bob).draft(for: room) == nil)
+    }
+
+    @Test("every table but halo_meta has an account column and is listed for deleteAccount, so a new table can't be forgotten")
+    func accountTablesComplete() throws {
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent("halo-\(UUID().uuidString).sqlite").path
+        let database = try HaloDatabase(path: path, observesSuspensionNotifications: false)
+        let tables = try database.pool.read { db in
+            try String.fetchAll(db, sql: "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'grdb_%'")
+        }
+        #expect(Set(tables).subtracting(["halo_meta"]) == Set(HaloDatabase.accountTables))
+        for table in HaloDatabase.accountTables {
+            let columns = try database.pool.read { db in try db.columns(in: table).map(\.name) }
+            #expect(columns.contains("account"), "\(table)")
+        }
+    }
 }
