@@ -34,6 +34,7 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D162), [docs/adr/R
 - FeatureTimeline: `InteractivePanel.swift` (More → Share → LifeShare tile, sheet), `ComposerPanels.swift`, `TimelineView.swift` (`lifeShare:` factory); String Catalog.
 - FeatureLifeShare: `LifeShareViewModel.swift` (`targetRoom`, `target`, `targetShareCount`), `LifeShareDashboardView.swift` (`onClose`, Done, chat-named intro), `LifeShareComposeSheet.swift` ("To" row, no chat search, for one chat); `canShare`, `showsLocation`, `showsRecent`, one empty state; String Catalog; `LifeShareViewModelTests` (`fromAChat`, `fromABlockedChat`, `chatSheetSections`).
 - App: `Composition/LifeShareAssembly.swift` (`makeLifeShare(targetRoom:)`, `LifeShareRoomSheet`), `HaloApp.swift` (passes it to `TimelineView`); `UITests/HaloUITests.swift` (`testLifeShareCardInChatAndDashboardFromMoreMenu` opens it from the composer).
+- Fix carried from PR #140: `FeatureSettingsTests/AcknowledgementsTests.privacyManifestsAreValid` still expected no collected data types; it now expects exactly Health and Fitness (linked, App Functionality, no tracking) in the app manifest and none in the extensions (D161). `main` failed this test since #140 merged.
 - Docs: `DECISION_LOG` (D162), `LIFESHARE` §2/§5, `COMPOSER_PANELS` §7b, `ROADMAP` (M24-7), `HANDOFF.md`.
 
 ## 5. Outstanding issues
