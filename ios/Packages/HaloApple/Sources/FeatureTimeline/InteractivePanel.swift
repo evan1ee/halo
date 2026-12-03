@@ -6,13 +6,12 @@ import SwiftUI
 
 /// The attachment panel's "More" tab (D154, M23-4): interactive messages by category, compact enough that every section sits
 /// clear above the floating tab pill at the panel's normal height. Play rolls dice; Create opens a checklist/to-do list
-/// (M23-7), shared-expenses ledger (M23-8), or poll (M23-6). Share opens LifeShare for this chat (D162) when the composition
-/// root provides it. Effects have their own tab, Express (D159).
+/// (M23-7), shared-expenses ledger (M23-8), or poll (M23-6). Effects have their own tab, Express (D159); LifeShare and location
+/// have the Share tab (D163).
 /// Text is typed in sheets, never in the panel, which sits where the keyboard goes.
 struct MoreTab: View {
     let model: TimelineViewModel
     let input: ComposerInputController
-    let lifeShare: (@MainActor (_ close: @escaping @MainActor () -> Void) -> AnyView)?
     @State private var diceCount = 1
     @State private var sides = 6
     @State private var sending = false
@@ -20,7 +19,6 @@ struct MoreTab: View {
     @State private var composingPoll = false
     @State private var composingList = false
     @State private var composingLedger = false
-    @State private var sharingLife = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private static let sideChoices = [4, 6, 8, 10, 12, 20, 100]
@@ -69,19 +67,6 @@ struct MoreTab: View {
                     }
                 }
 
-                if lifeShare != nil {
-                    section(String(localized: "Share", bundle: .module)) {
-                        LazyVGrid(columns: createColumns, spacing: HaloSpacing.s) {
-                            createTile(
-                                title: String(localized: "LifeShare", bundle: .module),
-                                symbol: "heart.text.square",
-                                accessibilityLabel: String(localized: "LifeShare: sleep, activity, workouts or location", bundle: .module),
-                                identifier: "more-lifeshare-button"
-                            ) { sharingLife = true }
-                        }
-                    }
-                }
-
                 if let error = model.interactive.sendError {
                     Text(error)
                         .font(HaloTypography.meta)
@@ -102,12 +87,6 @@ struct MoreTab: View {
         .sheet(isPresented: $composingLedger) {
             LedgerComposer(model: model) { input.dismiss() }
                 .presentationDetents([.large])
-        }
-        .sheet(isPresented: $sharingLife) {
-            lifeShare? {
-                sharingLife = false
-                input.dismiss()
-            }
         }
         .sheet(isPresented: $composingPoll) {
             PollComposer(model: model) { input.dismiss() }

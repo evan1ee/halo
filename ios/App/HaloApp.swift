@@ -830,6 +830,8 @@ private struct TimelineScreen: View {
     @State private var stickers: StickerPanelViewModel
     @State private var klipyGIFs: KlipyPanelModel?
     @State private var klipyStickers: KlipyPanelModel?
+    /// The Share tab's LifeShare for this chat (D163), one model for the room's life on screen.
+    @State private var lifeSharePanel: LifeSharePanel?
     @State private var stickerToSave: PendingStickerSave?
     @State private var title = ""
     @Binding private var pendingRoomSearch: RoomID?
@@ -868,6 +870,7 @@ private struct TimelineScreen: View {
         let timeline = root.makeRoomTimeline(room: room, jumpTo: jumpTo)
         _model = State(initialValue: timeline)
         _roomSearch = State(initialValue: root.makeRoomSearch(room: room, timeline: timeline))
+        _lifeSharePanel = State(initialValue: root.makeLifeSharePanel(room: room))
         _stickers = State(initialValue: root.makeStickerPanel(room: room, timeline: timeline))
         _klipyGIFs = State(initialValue: root.makeKlipyPanel(.gifs, timeline: timeline))
         _klipyStickers = State(initialValue: root.makeKlipyPanel(.stickers, timeline: timeline))
@@ -902,7 +905,7 @@ private struct TimelineScreen: View {
             roomSearch: roomSearch,
             stickerPanel: { AnyView(StickerTabView(packs: stickers, klipy: klipyStickers)) },
             gifPanel: klipyGIFs.map { gifs -> @MainActor () -> AnyView in { AnyView(KlipyPanelView(model: gifs)) } },
-            lifeShare: { [root, room] close in AnyView(LifeShareRoomSheet(root: root, room: room, close: close)) },
+            lifeShare: lifeSharePanel,
             onOpenThread: openThread,
             onOpenThreadMessage: openThreadMessage,
             onSaveAsSticker: { data, filename in

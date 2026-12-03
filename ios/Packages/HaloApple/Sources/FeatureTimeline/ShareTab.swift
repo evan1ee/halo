@@ -1,0 +1,111 @@
+#if canImport(UIKit)
+import HaloDesignSystem
+import HaloDomain
+import HaloLifeRendering
+import SwiftUI
+
+/// The attachment panel's **Share** tab (D163, replaces the Location tab): what's going on in your life, for this chat.
+/// Location is Halo's existing location sharing, unchanged (current position or a pinned place, `m.location`); Sleep,
+/// Activity, Workout and Daily recap come from LifeShare (ADR-0029), made by the composition root so this feature never
+/// imports `FeatureLifeShare`. Without LifeShare the tab is the location view alone.
+struct ShareTab: View {
+    enum Item: Hashable {
+        case location
+        case life(LifeSignal)
+    }
+
+    let model: TimelineViewModel
+    let input: ComposerInputController
+    let lifeShare: LifeSharePanel?
+    @State private var item = Item.location
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var items: [Item] {
+        lifeShare == nil ? [.location] : [.location] + LifeSignal.allCases.map(Item.life)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if items.count > 1 {
+                strip.padding(.top, HaloSpacing.s)
+            }
+            Group {
+                switch item {
+                case .location:
+                    LocationTab(model: model, input: input)
+                case .life(let signal):
+                    lifeShare?(signal) { input.dismiss() }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("share-tab")
+    }
+
+    private var strip: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: HaloSpacing.xs) {
+                ForEach(items, id: \.self) { chip($0) }
+            }
+            .padding(.horizontal, HaloSpacing.m)
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    private func chip(_ chipItem: Item) -> some View {
+        let selected = chipItem == item
+        return Button {
+            HaloMotion.animate(HaloMotion.snappy(reduceMotion: reduceMotion)) { item = chipItem }
+        } label: {
+            HStack(spacing: HaloSpacing.xxs) {
+                Image(systemName: symbol(chipItem))
+                    .foregroundStyle(selected ? HaloColor.onAccent : tint(chipItem))
+                    .accessibilityHidden(true)
+                Text(title(chipItem)).lineLimit(1)
+            }
+            .font(HaloTypography.meta.weight(.semibold))
+            .foregroundStyle(selected ? HaloColor.onAccent : HaloColor.textPrimary)
+            .padding(.horizontal, HaloSpacing.s)
+            .frame(minHeight: 34)
+            .background(selected ? HaloColor.accent : HaloColor.textSecondary.opacity(0.12), in: .capsule)
+            .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? [.isSelected] : [])
+        .accessibilityIdentifier("share-chip-\(identifier(chipItem))")
+    }
+
+    private func symbol(_ item: Item) -> String {
+        switch item {
+        case .location: "mappin.and.ellipse"
+        case .life(let signal): LifeSignalStyle(signal).iconName
+        }
+    }
+
+    private func tint(_ item: Item) -> Color {
+        switch item {
+        case .location: HaloColor.danger
+        case .life(let signal): LifeSignalStyle(signal).accent
+        }
+    }
+
+    private func title(_ item: Item) -> String {
+        switch item {
+        case .location: String(localized: "Location", bundle: .module)
+        case .life(.recap): String(localized: "Recap", bundle: .module)  // short enough for the chip row
+        case .life(let signal): LifeSignalStyle(signal).title
+        }
+    }
+
+    private func identifier(_ item: Item) -> String {
+        switch item {
+        case .location: "location"
+        case .life(let signal): signal.rawValue
+        }
+    }
+}
+
+/// LifeShare for one signal in this chat, inline in the Share tab; `close` closes the panel after a share.
+public typealias LifeSharePanel = @MainActor (_ signal: LifeSignal, _ close: @escaping @MainActor () -> Void) -> AnyView
+#endif

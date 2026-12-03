@@ -14,13 +14,7 @@ public struct LifeShareDashboardView: View {
     @State private var showingSettings = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let onClose: (@MainActor () -> Void)?
-
-    /// - Parameter onClose: set when shown as a sheet from a chat (D162): adds Done, and closes after a share to that chat.
-    public init(model: LifeShareViewModel, onClose: (@MainActor () -> Void)? = nil) {
-        self.model = model
-        self.onClose = onClose
-    }
+    public init(model: LifeShareViewModel) { self.model = model }
 
     public var body: some View {
         ScrollView {
@@ -29,8 +23,8 @@ public struct LifeShareDashboardView: View {
                 if model.access == .notRequested { ConnectHealthCard { Task { await model.connectHealth() } } }
                 if model.access == .unavailable { unavailableNote }
                 if model.access == .requested { healthSections }
-                if model.showsLocation { LocationSection(model: model) }
-                if model.showsRecent { recentSection }
+                LocationSection(model: model)
+                if !model.recent.isEmpty { recentSection }
             }
             .padding(.horizontal, HaloSpacing.l)
             .padding(.vertical, HaloSpacing.m)
@@ -40,12 +34,6 @@ public struct LifeShareDashboardView: View {
         .background(HaloColor.bgPrimary)
         .navigationTitle(Text("LifeShare", bundle: .module))
         .toolbar {
-            if let onClose {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "Done", bundle: .module)) { onClose() }
-                        .accessibilityIdentifier("lifeshare-done")
-                }
-            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showingSettings = true } label: {
                     Label(String(localized: "LifeShare Settings", bundle: .module), systemImage: "slider.horizontal.3")
@@ -68,7 +56,6 @@ public struct LifeShareDashboardView: View {
             }
         }
         .animation(HaloMotion.standard(reduceMotion: reduceMotion), value: model.notice)
-        .onChange(of: model.targetShareCount) { onClose?() }
         .accessibilityIdentifier("lifeshare-dashboard")
     }
 
@@ -77,25 +64,15 @@ public struct LifeShareDashboardView: View {
             Text("Today · \(Date().formatted(.dateTime.weekday(.wide).day().month(.wide)))", bundle: .module)
                 .font(HaloTypography.meta)
                 .foregroundStyle(HaloColor.textSecondary)
-            if let target = model.target {
-                Text("Share your day with \(target.name). You see exactly what they'll see before you send it.", bundle: .module)
-                    .font(HaloTypography.body)
-                    .foregroundStyle(HaloColor.textPrimary)
-            } else {
-                Text("Share your day with the people you choose. You see exactly what they'll see before you send it.", bundle: .module)
-                    .font(HaloTypography.body)
-                    .foregroundStyle(HaloColor.textPrimary)
-            }
+            Text("Share your day with the people you choose. You see exactly what they'll see before you send it.", bundle: .module)
+                .font(HaloTypography.body)
+                .foregroundStyle(HaloColor.textPrimary)
         }
     }
 
     private var unavailableNote: some View {
         Label {
-            if model.showsLocation {
-                Text("Apple Health isn't available on this device. You can still share your location.", bundle: .module)
-            } else {
-                Text("Apple Health isn't available on this device.", bundle: .module)
-            }
+            Text("Apple Health isn't available on this device. You can still share your location.", bundle: .module)
         } icon: {
             Image(systemName: "heart.slash")
         }

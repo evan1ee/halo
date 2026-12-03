@@ -16,7 +16,7 @@ struct ComposerPanelContent: View {
     let input: ComposerInputController
     let gifPanel: (@MainActor () -> AnyView)?
     let stickerPanel: (@MainActor () -> AnyView)?
-    let lifeShare: (@MainActor (_ close: @escaping @MainActor () -> Void) -> AnyView)?
+    let lifeShare: LifeSharePanel?
     @Binding var choosingFile: Bool
 
     var body: some View {
@@ -214,18 +214,19 @@ struct EmojiPanel: View {
 
 // MARK: - Attachment panel
 
-/// Telegram's attach sheet as a panel (COMPOSER_PANELS §7, D100, D154, D159): Gallery · File · Location · Express · Article · More
-/// behind a floating pill. Effects have their own Express tab; polls live in More alongside the other interactive messages.
+/// Telegram's attach sheet as a panel (COMPOSER_PANELS §7, D100, D154, D159, D163): Gallery · File · Share · Express · Article ·
+/// More behind a floating pill. Share holds location and LifeShare; effects have their own Express tab; polls live in More
+/// alongside the other interactive messages.
 /// It always opens on Gallery.
 struct AttachmentPanel: View {
     enum Tab: String, Hashable, Identifiable {
-        case gallery, file, location, express, article, more
+        case gallery, file, share, express, article, more
         var id: String { rawValue }
     }
 
     let model: TimelineViewModel
     let input: ComposerInputController
-    let lifeShare: (@MainActor (_ close: @escaping @MainActor () -> Void) -> AnyView)?
+    let lifeShare: LifeSharePanel?
     @Binding var choosingFile: Bool
     @State private var tab = Tab.gallery
 
@@ -235,10 +236,10 @@ struct AttachmentPanel: View {
                 switch tab {
                 case .gallery: GalleryTab(model: model)
                 case .file: FileTab(model: model, choosingFile: $choosingFile)
-                case .location: LocationTab(model: model, input: input)
+                case .share: ShareTab(model: model, input: input, lifeShare: lifeShare)
                 case .express: ExpressTab(model: model, input: input)
                 case .article: ArticleTab(model: model, input: input)
-                case .more: MoreTab(model: model, input: input, lifeShare: lifeShare)
+                case .more: MoreTab(model: model, input: input)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -248,7 +249,7 @@ struct AttachmentPanel: View {
                     items: [
                         .init(tab: .gallery, title: String(localized: "Gallery", bundle: .module), systemImage: "photo.on.rectangle", identifier: "attach-tab-gallery"),
                         .init(tab: .file, title: String(localized: "File", bundle: .module), systemImage: "doc", identifier: "attach-tab-file"),
-                        .init(tab: .location, title: String(localized: "Location", bundle: .module), systemImage: "mappin.and.ellipse", identifier: "attach-tab-location"),
+                        .init(tab: .share, title: String(localized: "Share", bundle: .module), systemImage: "heart.text.square", identifier: "attach-tab-share"),
                         .init(tab: .express, title: String(localized: "Express", bundle: .module), systemImage: "sparkles", identifier: "attach-tab-express"),
                         .init(tab: .article, title: String(localized: "Article", bundle: .module), systemImage: "doc.richtext", identifier: "attach-tab-article"),
                         .init(tab: .more, title: String(localized: "More", bundle: .module), systemImage: "square.grid.2x2", identifier: "attach-tab-more"),
@@ -474,7 +475,8 @@ private struct FileTab: View {
 
 /// A map to send the current location or a pin dropped at the map's centre (D100). Location access is asked for only
 /// when this tab opens; without it the pin still works.
-private struct LocationTab: View {
+/// Halo's location sharing (D100): the current position or a pinned place as `m.location`; the Share tab's Location item (D163).
+struct LocationTab: View {
     let model: TimelineViewModel
     let input: ComposerInputController
     @State private var position = MapCameraPosition.userLocation(fallback: .automatic)

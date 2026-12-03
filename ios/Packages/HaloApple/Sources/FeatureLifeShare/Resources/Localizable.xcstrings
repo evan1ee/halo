@@ -191,6 +191,16 @@
         }
       }
     },
+    "Couldn't read Apple Health." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read Apple Health."
+          }
+        }
+      }
+    },
     "Couldn't read Apple Health. Pull to try again." : {
       "localizations" : {
         "en" : {
@@ -461,6 +471,16 @@
         }
       }
     },
+    "Nothing recorded today yet for a recap." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing recorded today yet for a recap."
+          }
+        }
+      }
+    },
     "Nothing to share yet" : {
       "localizations" : {
         "en" : {
@@ -571,16 +591,6 @@
         }
       }
     },
-    "Share your day with %@. You see exactly what they'll see before you send it." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Share your day with %@. You see exactly what they'll see before you send it."
-          }
-        }
-      }
-    },
     "Share your day with the people you choose. You see exactly what they'll see before you send it." : {
       "localizations" : {
         "en" : {
@@ -611,12 +621,32 @@
         }
       }
     },
+    "Sharing this is turned off in LifeShare settings." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sharing this is turned off in LifeShare settings."
+          }
+        }
+      }
+    },
     "Sharing this to %@ is turned off in LifeShare settings." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sharing this to %@ is turned off in LifeShare settings."
+          }
+        }
+      }
+    },
+    "Sharing this to this chat is turned off in LifeShare settings." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sharing this to this chat is turned off in LifeShare settings."
           }
         }
       }
