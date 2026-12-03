@@ -146,10 +146,19 @@ struct RowView: View {
                                     .opacity(row.status == nil ? 1 : 0.6)
                             }
                             if let object = row.interactive, row.showsInteractiveCard {
-                                InteractiveCardView(row: row, object: object, model: model)
-                                    .padding(HaloSpacing.m)
-                                    .background(bubbleFill, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
-                                    .haloContrastBorder(cornerRadius: HaloRadius.bubble)
+                                if case .card = object {
+                                    // A card is its own object, not text in a bubble (ADR-0030).
+                                    InteractiveCardView(row: row, object: object, model: model)
+                                } else {
+                                    InteractiveCardView(row: row, object: object, model: model)
+                                        .padding(HaloSpacing.m)
+                                        .background(bubbleFill, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+                                        .haloContrastBorder(cornerRadius: HaloRadius.bubble)
+                                }
+                            }
+                            if let step = row.cardStep {
+                                CardStepRow(step: step, model: model)
+                                    .opacity(row.status == nil ? 1 : 0.6)
                             }
                             if let poll = row.poll {
                                 PollCardView(

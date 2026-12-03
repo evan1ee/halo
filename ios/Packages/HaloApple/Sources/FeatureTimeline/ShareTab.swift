@@ -109,3 +109,7 @@ struct ShareTab: View {
 /// LifeShare for one signal in this chat, inline in the Share tab; `close` closes the panel after a share.
 public typealias LifeSharePanel = @MainActor (_ signal: LifeSignal, _ close: @escaping @MainActor () -> Void) -> AnyView
 #endif
+
+/// The Card Designer for one chat, made by the app (a feature never imports another feature): a view to present in a sheet over
+/// the chat. `close` dismisses it once a card is queued or the person cancels.
+public typealias CardDesignerPanel = @MainActor (_ close: @escaping @MainActor () -> Void) -> AnyView

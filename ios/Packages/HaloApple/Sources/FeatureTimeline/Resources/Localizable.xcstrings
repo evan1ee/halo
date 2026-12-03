@@ -1103,6 +1103,16 @@
         }
       }
     },
+    "Card" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Card"
+          }
+        }
+      }
+    },
     "Cartoon Slap" : {
       "localizations" : {
         "en" : {
@@ -2163,6 +2173,26 @@
         }
       }
     },
+    "Give" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give"
+          }
+        }
+      }
+    },
+    "Give a card" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give a card"
+          }
+        }
+      }
+    },
     "Glowing fireflies waking at dusk" : {
       "localizations" : {
         "en" : {
@@ -2289,6 +2319,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "High Five"
+          }
+        }
+      }
+    },
+    "History" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History"
           }
         }
       }
@@ -4527,6 +4567,16 @@
         }
       }
     },
+    "Shows the card's history" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the card's history"
+          }
+        }
+      }
+    },
     "Shrink panel" : {
       "localizations" : {
         "en" : {
@@ -4563,6 +4613,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Snowflakes drifting softly down"
+          }
+        }
+      }
+    },
+    "Someone" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone"
           }
         }
       }
@@ -4953,6 +5013,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The server can read the amounts, names and descriptions in this ledger. Use an encrypted chat to keep them private."
+          }
+        }
+      }
+    },
+    "This card isn't loaded" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This card isn't loaded"
           }
         }
       }

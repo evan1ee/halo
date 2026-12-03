@@ -12,11 +12,14 @@ public final class TimelineInteractiveModel {
     public enum ActiveSheet: Equatable, Identifiable, Sendable {
         case list(EventID)
         case ledger(EventID)
+        /// A card's history: the card and every step.
+        case cardHistory(EventID)
 
         public var id: String {
             switch self {
             case .list(let root): "list:\(root.rawValue)"
             case .ledger(let root): "ledger:\(root.rawValue)"
+            case .cardHistory(let root): "card-history:\(root.rawValue)"
             }
         }
     }

@@ -12,6 +12,8 @@ import SwiftUI
 struct MoreTab: View {
     let model: TimelineViewModel
     let input: ComposerInputController
+    let cardDesigner: CardDesignerPanel?
+    @State private var designingCard = false
     @State private var diceCount = 1
     @State private var sides = 6
     @State private var sending = false
@@ -67,6 +69,18 @@ struct MoreTab: View {
                     }
                 }
 
+                if cardDesigner != nil {
+                    section(String(localized: "Give", bundle: .module)) {
+                        createTile(
+                            title: String(localized: "Card", bundle: .module),
+                            symbol: "giftcard",
+                            accessibilityLabel: String(localized: "Give a card", bundle: .module),
+                            identifier: "more-card-button",
+                            wide: true
+                        ) { designingCard = true }
+                    }
+                }
+
                 if let error = model.interactive.sendError {
                     Text(error)
                         .font(HaloTypography.meta)
@@ -88,6 +102,11 @@ struct MoreTab: View {
             LedgerComposer(model: model) { input.dismiss() }
                 .presentationDetents([.large])
         }
+        .sheet(isPresented: $designingCard) {
+            if let cardDesigner {
+                cardDesigner { designingCard = false; input.dismiss() }
+            }
+        }
         .sheet(isPresented: $composingPoll) {
             PollComposer(model: model) { input.dismiss() }
                 .presentationDetents([.large])
@@ -99,11 +118,12 @@ struct MoreTab: View {
         symbol: String,
         accessibilityLabel: String,
         identifier: String,
+        wide: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             Group {
-                if dynamicTypeSize.isAccessibilitySize {
+                if dynamicTypeSize.isAccessibilitySize || wide {
                     HStack(spacing: HaloSpacing.s) {
                         Image(systemName: symbol)
                             .font(HaloTypography.headline)

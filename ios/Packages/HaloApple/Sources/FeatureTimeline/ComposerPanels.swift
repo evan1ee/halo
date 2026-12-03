@@ -17,6 +17,7 @@ struct ComposerPanelContent: View {
     let gifPanel: (@MainActor () -> AnyView)?
     let stickerPanel: (@MainActor () -> AnyView)?
     let lifeShare: LifeSharePanel?
+    let cardDesigner: CardDesignerPanel?
     @Binding var choosingFile: Bool
 
     var body: some View {
@@ -24,7 +25,7 @@ struct ComposerPanelContent: View {
         case .expression:
             ExpressionPanel(model: model, input: input, gifPanel: gifPanel, stickerPanel: stickerPanel)
         case .attachments:
-            AttachmentPanel(model: model, input: input, lifeShare: lifeShare, choosingFile: $choosingFile)
+            AttachmentPanel(model: model, input: input, lifeShare: lifeShare, cardDesigner: cardDesigner, choosingFile: $choosingFile)
         }
     }
 }
@@ -224,6 +225,7 @@ struct AttachmentPanel: View {
     let model: TimelineViewModel
     let input: ComposerInputController
     let lifeShare: LifeSharePanel?
+    let cardDesigner: CardDesignerPanel?
     @Binding var choosingFile: Bool
     @State private var tab = Tab.gallery
 
@@ -237,7 +239,7 @@ struct AttachmentPanel: View {
                 case .file: FileTab(model: model, choosingFile: $choosingFile)
                 case .share: ShareTab(model: model, input: input, lifeShare: lifeShare)
                 case .article: ArticleTab(model: model, input: input)
-                case .more: MoreTab(model: model, input: input).ignoresSafeArea(.container, edges: .bottom)
+                case .more: MoreTab(model: model, input: input, cardDesigner: cardDesigner).ignoresSafeArea(.container, edges: .bottom)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
