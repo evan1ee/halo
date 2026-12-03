@@ -230,6 +230,13 @@ struct AttachmentPanel: View {
     @State private var tab = Tab.gallery
 
     var body: some View {
+        // Sized by the panel, never by the tab: a tab taller than the panel used to grow the stack and push the pill down.
+        GeometryReader { proxy in
+            stack.frame(width: proxy.size.width, height: proxy.size.height)
+        }
+    }
+
+    private var stack: some View {
         ZStack(alignment: .bottom) {
             Group {
                 switch tab {
@@ -427,44 +434,98 @@ private struct GalleryTab: View {
     }
 }
 
+/// A fixed panel tab's invitation (File, Article): an icon, a line, a sentence and compact capsule buttons, centred in the
+/// room above the tab pill. Two buttons sit side by side when they fit, else stacked; a panel too short for it all scrolls.
+struct PanelPrompt<Actions: View>: View {
+    let symbol: String
+    let title: String
+    let detail: String
+    @ViewBuilder let actions: Actions
+    @ScaledMetric(relativeTo: .title) private var badge: CGFloat = 52
+
+    var body: some View {
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: HaloSpacing.s) {
+                    Image(systemName: symbol)
+                        .font(HaloTypography.title)
+                        .foregroundStyle(HaloColor.accent)
+                        .frame(width: badge, height: badge)
+                        .background(HaloColor.accent.opacity(0.12), in: Circle())
+                        .accessibilityHidden(true)
+                    Text(title)
+                        .font(HaloTypography.headline)
+                        .foregroundStyle(HaloColor.textPrimary)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, HaloSpacing.xs)
+                    Text(detail)
+                        .font(HaloTypography.meta)
+                        .foregroundStyle(HaloColor.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 300)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: HaloSpacing.s) { actions }
+                        VStack(spacing: HaloSpacing.s) { actions }
+                    }
+                    .padding(.top, HaloSpacing.s)
+                }
+                .padding(.horizontal, HaloSpacing.l)
+                .padding(.top, HaloSpacing.m)
+                .padding(.bottom, ComposerPanelMetrics.tabPillClearance)
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+}
+
+/// A compact capsule sized to its label: filled for the main action, tinted for the other.
+struct PanelPromptButtonStyle: ButtonStyle {
+    let prominent: Bool
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(HaloTypography.bodyEmphasis)
+            .lineLimit(1)
+            .foregroundStyle(prominent ? HaloColor.onAccent : HaloColor.accent)
+            .padding(.horizontal, HaloSpacing.l)
+            .padding(.vertical, HaloSpacing.s)
+            .frame(minHeight: 44)
+            .background(prominent ? HaloColor.accent : HaloColor.accent.opacity(0.12), in: Capsule())
+            .contentShape(Capsule())
+            .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.45)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: configuration.isPressed)
+    }
+}
+
 /// Any file from Files (sent as is, up to 50 MB), or an image on the clipboard.
 private struct FileTab: View {
     let model: TimelineViewModel
     @Binding var choosingFile: Bool
 
     var body: some View {
-        VStack(spacing: HaloSpacing.m) {
-            Spacer(minLength: HaloSpacing.s)
-            Image(systemName: "doc.badge.plus")
-                .font(HaloTypography.title)
-                .imageScale(.large)
-                .foregroundStyle(HaloColor.accent)
-                .accessibilityHidden(true)
-            Text("Send a file as it is", bundle: .module)
-                .font(HaloTypography.headline)
-                .foregroundStyle(HaloColor.textPrimary)
-            Text("Documents, audio, video or anything else up to 50 MB.", bundle: .module)
-                .font(HaloTypography.meta)
-                .foregroundStyle(HaloColor.textSecondary)
-                .multilineTextAlignment(.center)
+        PanelPrompt(
+            symbol: "doc.badge.plus",
+            title: String(localized: "Send a file as it is", bundle: .module),
+            detail: String(localized: "Documents, audio, video or anything else up to 50 MB.", bundle: .module)
+        ) {
             Button { choosingFile = true } label: {
-                Label(String(localized: "Choose from Files", bundle: .module), systemImage: "folder").frame(maxWidth: 260)
+                Label(String(localized: "Choose from Files", bundle: .module), systemImage: "folder")
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .buttonStyle(PanelPromptButtonStyle(prominent: true))
             .disabled(model.isSendingFile)
             .accessibilityIdentifier("file-button")
             if model.canSendImages, UIPasteboard.general.hasImages {
                 Button { pasteImage() } label: {
-                    Label(String(localized: "Paste image", bundle: .module), systemImage: "doc.on.clipboard").frame(maxWidth: 260)
+                    Label(String(localized: "Paste image", bundle: .module), systemImage: "doc.on.clipboard")
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
+                .buttonStyle(PanelPromptButtonStyle(prominent: false))
                 .accessibilityIdentifier("paste-image-button")
             }
-            Spacer(minLength: 72)
         }
-        .padding(.horizontal, HaloSpacing.l)
     }
 
     private func pasteImage() {

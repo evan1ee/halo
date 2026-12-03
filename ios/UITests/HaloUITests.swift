@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// UI smoke tests and automated accessibility audits for Halo (`docs/ROADMAP.md` M14, TD-03, AC-UX-8).
@@ -1724,7 +1725,7 @@ final class HaloUITests: XCTestCase {
         if app.buttons["panel-tab-gifs"].exists {
             app.buttons["panel-tab-gifs"].tap()
             XCTAssertTrue(app.textFields["gif-search"].waitForExistence(timeout: 3))
-            XCTAssertEqual(app.textFields["gif-search"].placeholderValue, "Search KLIPY")
+            XCTAssertEqual(app.textFields["gif-search"].label, "Search KLIPY", "KLIPY's attribution (it reads \"Search\" while idle beside its filters, D166)")
             XCTAssertTrue(app.staticTexts["TRENDING"].waitForExistence(timeout: 30), "KLIPY trending should load")
             _ = app.staticTexts["media-settle"].waitForExistence(timeout: 12)  // gives the previews time to arrive
             shot("5-gifs")
@@ -1737,9 +1738,25 @@ final class HaloUITests: XCTestCase {
         shot("6-attachments")
         // Gallery · File · Share · Express · Article · More (D100, D154, D163: Poll lives in More, not as a second tab).
         XCTAssertFalse(app.buttons["attach-tab-poll"].exists, "Poll is in More, not duplicated in the attachment bar")
+        // The pill stays where it is whatever the tab holds: File with an image on the clipboard (two buttons) once grew the
+        // panel and pushed it down.
+        let pillY = app.buttons["attach-tab-file"].frame.midY
+        UIPasteboard.general.image = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { context in
+            UIColor.systemBlue.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        }
         app.buttons["attach-tab-file"].tap()
         XCTAssertTrue(app.buttons["file-button"].waitForExistence(timeout: 3), "File tab offers Files")
+        XCTAssertEqual(app.buttons["attach-tab-file"].frame.midY, pillY, accuracy: 1, "The pill doesn't move on File")
+        if app.buttons["paste-image-button"].exists {
+            XCTAssertTrue(app.buttons["paste-image-button"].isHittable, "Paste image clears the pill")
+        }
+        XCTAssertLessThan(app.buttons["file-button"].frame.width, app.frame.width * 0.75, "Choose from Files is sized to its label")
         shot("6b-file")
+        app.buttons["attach-tab-article"].tap()
+        XCTAssertTrue(app.buttons["write-article-button"].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.buttons["attach-tab-file"].frame.midY, pillY, accuracy: 1, "The pill doesn't move on Article")
+        UIPasteboard.general.items = []
         app.buttons["attach-tab-more"].tap()
         XCTAssertTrue(app.buttons["more-poll-button"].waitForExistence(timeout: 3))
         if !app.buttons["more-poll-button"].isHittable { app.buttons["roll-dice-button"].swipeUp() }

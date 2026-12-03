@@ -26,6 +26,9 @@ Summary only; older history lives in `git log`.
   LifeShare contract test now sends a forged edit and both accounts keep the original (it failed both without the fix).
   Share tab polish (founder request): signal chips are icon-only circles, centred (names kept for VoiceOver); the LifeShare
   card and its Preview & Share capsule (natural width, no longer full width) are centred in the panel.
+  File and Article tabs share `PanelPrompt`: icon in a tinted circle, compact capsule buttons (side by side when they fit);
+  the attachment panel is sized by its frame, not its tab, so the pill no longer drops on File with an image on the clipboard
+  (`testComposerPanelsSwapWithKeyboard` checks it; its stale "Search KLIPY" placeholder check now reads the label, D166).
 - **Halo Cards (`feat/cards`, 2026-12-03, D176, M25):** founder brief: digital promise cards with an auditable lifecycle on Matrix
   only ([CARDS](docs/features/CARDS.md), [PROTOCOL](docs/cards/PROTOCOL.md), [ADR-0030](docs/adr/0030-cards.md)). A card is an IMP
   kind `give.card` (not the brief's suggested new event types: no parallel protocol); the immutable root mentions the recipient;
