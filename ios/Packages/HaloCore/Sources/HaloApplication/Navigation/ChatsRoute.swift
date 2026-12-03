@@ -15,6 +15,8 @@ public enum ChatsRoute: Hashable, Codable, Sendable {
     case globalMediaGallery
     /// LifeShare: today's signals, sharing and its settings (ADR-0029).
     case lifeShare
+    /// The Card Collection: cards given and received, from every chat (ADR-0030).
+    case cards
 }
 
 /// Pure navigation state machine for Halo's single `NavigationStack` (`docs/design/NAVIGATION.md` §2–4, D85).
@@ -81,7 +83,7 @@ public struct ChatsRouter: Sendable, Equatable {
             openRoomInfo(room)
         case .thread(let room, let rootEvent, let focus):
             openThread(room: room, rootEvent: rootEvent, focus: focus)
-        case .settings, .stickerLibrary, .activity, .globalMediaGallery, .lifeShare:
+        case .settings, .stickerLibrary, .activity, .globalMediaGallery, .lifeShare, .cards:
             guard path.last != route else { return }
             // A destination opened from the sidebar replaces a room; one opened from another destination (Settings →
             // Stickers) stacks on it.
@@ -101,7 +103,7 @@ public struct ChatsRouter: Sendable, Equatable {
             switch route {
             case .room(let id, _), .roomInfo(let id), .thread(let id, _, _):
                 return id == room
-            case .settings, .stickerLibrary, .activity, .globalMediaGallery, .lifeShare:
+            case .settings, .stickerLibrary, .activity, .globalMediaGallery, .lifeShare, .cards:
                 return false
             }
         }
@@ -114,7 +116,7 @@ public struct ChatsRouter: Sendable, Equatable {
             switch route {
             case .room(let room, _), .roomInfo(let room), .thread(let room, _, _):
                 return !joinedRoomIDs.contains(room)
-            case .settings, .stickerLibrary, .activity, .globalMediaGallery, .lifeShare:
+            case .settings, .stickerLibrary, .activity, .globalMediaGallery, .lifeShare, .cards:
                 return false
             }
         }
