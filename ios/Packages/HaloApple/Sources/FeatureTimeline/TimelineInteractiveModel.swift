@@ -12,11 +12,14 @@ public final class TimelineInteractiveModel {
     public enum ActiveSheet: Equatable, Identifiable, Sendable {
         case list(EventID)
         case ledger(EventID)
+        /// A Lucky Wheel's spin sheet (D176).
+        case wheel(EventID)
 
         public var id: String {
             switch self {
             case .list(let root): "list:\(root.rawValue)"
             case .ledger(let root): "ledger:\(root.rawValue)"
+            case .wheel(let root): "wheel:\(root.rawValue)"
             }
         }
     }
@@ -157,6 +160,33 @@ public final class TimelineInteractiveModel {
     @discardableResult
     public func void(_ entry: LedgerModule.Entry, in root: EventID) async -> Bool {
         await operate(on: root) { () async throws(HaloError) in try await self.messages.void(entry, in: root) }
+    }
+
+    // MARK: Lucky Wheel (D176)
+
+    public func createWheel(title: String, description: String?, items: [(label: String, weight: Int, lose: Bool)], maxPlays: Int?) async -> Bool {
+        await send { () async throws(HaloError) in
+            try await self.messages.createWheel(title: title, description: description, items: items, maxPlays: maxPlays)
+        }
+    }
+
+    /// Spins the wheel at `root`; the spin's `op_id`, or nil with `listError[root]` set when it couldn't be sent. A failed spin
+    /// isn't kept for Retry: tapping Spin again sends a new one, and nothing was counted.
+    public func spin(wheel root: EventID) async -> String? {
+        listError[root] = nil
+        let task = Task { @MainActor () async throws -> String in try await self.messages.spin(wheel: root) }
+        await Task.yield()
+        await refreshPending(root)
+        do {
+            let opID = try await task.value
+            await refreshPending(root)
+            return opID
+        } catch {
+            listError[root] = HaloErrorCopy.message(for: error as? HaloError ?? .internal(code: "WHEEL_SPIN"), during: .sendInteractive)
+            for failed in await messages.pendingOperations(for: root) where failed.failure != nil { await messages.discard(opID: failed.opID) }
+            await refreshPending(root)
+            return nil
+        }
     }
 
     /// Sends a failed operation again (a new `op_id`).

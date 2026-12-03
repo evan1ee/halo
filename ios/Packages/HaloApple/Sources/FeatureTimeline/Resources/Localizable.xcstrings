@@ -91,6 +91,16 @@
         }
       }
     },
+    "%@ got “%@”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ got “%2$@”"
+          }
+        }
+      }
+    },
     "%@ is typing…" : {
       "localizations" : {
         "en" : {
@@ -137,6 +147,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ was verified, and now has a different identity. Check with them another way before you send anything private."
+          }
+        }
+      }
+    },
+    "%@ won “%@”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ won “%2$@”"
           }
         }
       }
@@ -411,6 +431,16 @@
         }
       }
     },
+    "%lld prizes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld prizes"
+          }
+        }
+      }
+    },
     "%lld remaining" : {
       "localizations" : {
         "en" : {
@@ -427,6 +457,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld selected"
+          }
+        }
+      }
+    },
+    "%lld spins each" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld spins each"
+          }
+        }
+      }
+    },
+    "%lld spins per person" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld spins per person"
           }
         }
       }
@@ -489,6 +539,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 die"
+          }
+        }
+      }
+    },
+    "1 spin each" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 spin each"
+          }
+        }
+      }
+    },
+    "1 spin per person" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 spin per person"
           }
         }
       }
@@ -1139,6 +1209,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Champagne"
+          }
+        }
+      }
+    },
+    "Chances" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chances"
           }
         }
       }
@@ -1853,6 +1933,16 @@
         }
       }
     },
+    "Every item has the same chance unless you change its weight: an item with weight 2 is twice as likely as one with weight 1. Swipe an item to remove it or mark it as no prize." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every item has the same chance unless you change its weight: an item with weight 2 is twice as likely as one with weight 1. Swipe an item to remove it or mark it as no prize."
+          }
+        }
+      }
+    },
     "Everyone here can add what they paid. Halo shows who owes whom; it never moves money." : {
       "localizations" : {
         "en" : {
@@ -2373,6 +2463,16 @@
         }
       }
     },
+    "Items and chances" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Items and chances"
+          }
+        }
+      }
+    },
     "Join request sent" : {
       "localizations" : {
         "en" : {
@@ -2635,6 +2735,16 @@
         }
       }
     },
+    "Lucky Wheel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lucky Wheel"
+          }
+        }
+      }
+    },
     "Lunar New Year" : {
       "localizations" : {
         "en" : {
@@ -2651,6 +2761,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Magic"
+          }
+        }
+      }
+    },
+    "Make equal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make equal"
           }
         }
       }
@@ -2855,6 +2975,16 @@
         }
       }
     },
+    "New Lucky Wheel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Lucky Wheel"
+          }
+        }
+      }
+    },
     "New article" : {
       "localizations" : {
         "en" : {
@@ -3055,12 +3185,32 @@
         }
       }
     },
+    "No prize" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No prize"
+          }
+        }
+      }
+    },
     "No read receipts yet" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No read receipts yet"
+          }
+        }
+      }
+    },
+    "No spins left" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No spins left"
           }
         }
       }
@@ -3735,6 +3885,16 @@
         }
       }
     },
+    "Prize" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prize"
+          }
+        }
+      }
+    },
     "Question" : {
       "localizations" : {
         "en" : {
@@ -4027,6 +4187,36 @@
         }
       }
     },
+    "Result" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Result"
+          }
+        }
+      }
+    },
+    "Results" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Results"
+          }
+        }
+      }
+    },
+    "Results are drawn from the spin's message as the server records it, so nobody, you included, can pick a result, and every phone shows the same one." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Results are drawn from the spin's message as the server records it, so nobody, you included, can pick a result, and every phone shows the same one."
+          }
+        }
+      }
+    },
     "Results hidden until poll ends" : {
       "localizations" : {
         "en" : {
@@ -4117,6 +4307,16 @@
         }
       }
     },
+    "Rules or description (optional)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rules or description (optional)"
+          }
+        }
+      }
+    },
     "Saving" : {
       "localizations" : {
         "en" : {
@@ -4173,6 +4373,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search in chat"
+          }
+        }
+      }
+    },
+    "See results" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See results"
           }
         }
       }
@@ -4583,6 +4793,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sparkles"
+          }
+        }
+      }
+    },
+    "Spin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spin"
+          }
+        }
+      }
+    },
+    "Spin again" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spin again"
+          }
+        }
+      }
+    },
+    "Spin for prizes, fairly" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spin for prizes, fairly"
+          }
+        }
+      }
+    },
+    "Spinning…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spinning…"
+          }
+        }
+      }
+    },
+    "Spins" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spins"
+          }
+        }
+      }
+    },
+    "Spins left: %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spins left: %1$lld of %2$lld"
           }
         }
       }
@@ -5057,6 +5327,16 @@
         }
       }
     },
+    "This wheel isn't loaded" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This wheel isn't loaded"
+          }
+        }
+      }
+    },
     "Title" : {
       "localizations" : {
         "en" : {
@@ -5183,6 +5463,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unknown"
+          }
+        }
+      }
+    },
+    "Unlimited spins" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlimited spins"
           }
         }
       }
@@ -5407,12 +5697,42 @@
         }
       }
     },
+    "Weight" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weight"
+          }
+        }
+      }
+    },
+    "Weight of item %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weight of item %lld"
+          }
+        }
+      }
+    },
     "What for" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "What for"
+          }
+        }
+      }
+    },
+    "Wheel name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wheel name"
           }
         }
       }
@@ -5527,6 +5847,16 @@
         }
       }
     },
+    "You got “%@”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You got “%@”"
+          }
+        }
+      }
+    },
     "You left this room" : {
       "localizations" : {
         "en" : {
@@ -5557,6 +5887,26 @@
         }
       }
     },
+    "You won “%@”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You won “%@”"
+          }
+        }
+      }
+    },
+    "You won!" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You won!"
+          }
+        }
+      }
+    },
     "You're even" : {
       "localizations" : {
         "en" : {
@@ -5573,6 +5923,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You're owed %@"
+          }
+        }
+      }
+    },
+    "Your spin was sent. Its result shows as soon as the chat catches up." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your spin was sent. Its result shows as soon as the chat catches up."
           }
         }
       }

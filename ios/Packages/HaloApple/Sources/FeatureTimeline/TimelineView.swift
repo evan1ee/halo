@@ -674,6 +674,9 @@ public struct TimelineView: View {
             case .ledger(let root):
                 LedgerSheet(root: root, model: model)
                     .presentationDetents([.medium, .large])
+            case .wheel(let root):
+                WheelSheet(root: root, model: model)
+                    .presentationDetents([.large])
             }
         }
         // A model started ahead of this screen (M19-9) becomes an opened room now; for any other model this does nothing.

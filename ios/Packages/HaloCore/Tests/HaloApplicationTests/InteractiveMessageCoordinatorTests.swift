@@ -58,6 +58,38 @@ struct InteractiveMessageCoordinatorTests {
         #expect(await coordinator.pendingOperations(for: rootID).isEmpty)
     }
 
+    @Test("Lucky Wheel (D176): a root with trimmed items, then spins as silent updates; a second tap waits for the first")
+    func wheel() async throws {
+        let port = FakeTimelinePort()
+        let coordinator = try await make(port)
+        try await coordinator.createWheel(title: " Prizes ", description: "  ",
+                                          items: [("100 Coins", 1, false), ("  ", 5, false), ("Nothing", 3, true)], maxPlays: 2)
+        let root = try #require(port.sentInteractive(in: room).first)
+        #expect(root.role == .root && root.body.hasPrefix("🎡 Lucky Wheel: Prizes (2 spins each)"))
+        let object = try #require(try JSONSerialization.jsonObject(with: root.payload) as? [String: Any])
+        let envelope = try #require(InteractiveCodec.decode(type: "m.room.message",
+            content: ["msgtype": "m.text", "body": root.body, InteractiveCodec.contentKey: object]))
+        let wheel = try #require(WheelModule.decodeRoot(envelope))
+        #expect(wheel.items.map(\.label) == ["100 Coins", "Nothing"] && wheel.items.map(\.weight) == [1, 3])
+        #expect(wheel.items[1].isLose && wheel.description == nil && wheel.maxPlays == 2)
+
+        let opID = try await coordinator.spin(wheel: rootID)
+        let spin = try #require(port.sentInteractive(in: room).last)
+        #expect(spin.role == .update && spin.relatesTo == rootID && opID == "op1")
+        // Until the first spin is in the timeline, another tap is refused (no double spend from a double tap).
+        await #expect(throws: HaloError.invalidInput("WHEEL_SPINNING")) { try await coordinator.spin(wheel: rootID) }
+        let echo = InteractiveEnvelope(role: .update, kind: .wheel, version: 1, op: "wheel.spin", opID: opID, data: Data("{}".utf8), relatesTo: rootID)
+        await coordinator.reconcile(with: [InteractiveEvent(eventID: try EventID("$s1"), sender: me, timestamp: 1, envelope: echo)])
+        #expect(try await coordinator.spin(wheel: rootID) == "op2")
+
+        // A spin that failed to send doesn't block the next one.
+        await coordinator.reconcile(with: [InteractiveEvent(eventID: try EventID("$s2"), sender: me, timestamp: 2,
+            envelope: InteractiveEnvelope(role: .update, kind: .wheel, version: 1, op: "wheel.spin", opID: "op2", data: Data("{}".utf8), relatesTo: rootID))])
+        port.failNextInteractive(in: room, with: .network(retryable: true))
+        await #expect(throws: HaloError.network(retryable: true)) { try await coordinator.spin(wheel: rootID) }
+        #expect(try await coordinator.spin(wheel: rootID) == "op4")
+    }
+
     @Test("assigning someone else notifies them; taking an item yourself is silent")
     func assignment() async throws {
         let port = FakeTimelinePort()

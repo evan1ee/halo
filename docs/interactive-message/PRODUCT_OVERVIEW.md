@@ -20,7 +20,7 @@ Matrix client as plain text. Interactive Messages **replace Halo's bot cards** (
 
 | Category | v1 items | Behaviour | Mutable? |
 |---|---|---|---|
-| **Play** | Dice; Fireworks; Firecrackers | Dice: the sender's phone rolls (1–5 dice, 4–100 sides), the card animates to the result. Fireworks/firecrackers: a full-screen effect for people in the chat when it arrives | No |
+| **Play** | Dice; Fireworks; Firecrackers; Lucky Wheel (D176) | Dice: the sender's phone rolls (1–5 dice, 4–100 sides), the card animates to the result. Fireworks/firecrackers: a full-screen effect for people in the chat when it arrives. Lucky Wheel: the creator names 2–50 prizes with weights (equal by default) and a per-person spin limit; anyone spins from the card, the wheel lands on a result drawn from the spin's server-assigned event ID (no phone picks it), the same on every device | Dice: no; wheel: spins |
 | **Express** | Heart; Celebration; animated effects | A message with an optional short text that plays an effect on arrival and stays as a small card | No |
 | **Organize** | Checklist; Todo; Task assignment | A shared list: anyone in the room adds and ticks items; the creator renames, removes, assigns, closes; assignment notifies the assignee | Yes |
 | **Manage** | Spend; expense tracking; bill splitting | A shared ledger per trip/household: add an expense (who paid, how much, split equally or by amounts), see balances and "who owes whom", record settlements | Yes |

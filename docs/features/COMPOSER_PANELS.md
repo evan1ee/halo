@@ -139,7 +139,7 @@ article** when a draft exists) and opens a full-screen editor:
 ### 7b. More (D154, M23-4)
 Interactive messages ([INTERACTIVE_MESSAGES](INTERACTIVE_MESSAGES.md)), compact enough that every section fits above the tab pill at the panel's normal
 height: **Play** (1–5 dice, d4…d100 from a menu,
-**Roll**; the row wraps to a column at large text sizes), and **Create** (**List**, **Expenses**, **Poll** — the native poll form `PollComposer` with 2–20 answers, multiple choice, and hidden results). A send closes the panel; a failure keeps it open with the reason (`InteractivePanel.swift`; UI tests `testExpressTabSendsEffectsAndMoreTabRollsDice`, `testMoreTabMakesAListAndTicksIt`, `testMoreTabStartsALedgerAndAddsAnExpense`).
+**Roll**; the row wraps to a column at large text sizes; below it **Lucky Wheel**, D176, which opens `WheelComposer`), and **Create** (**List**, **Expenses**, **Poll** — the native poll form `PollComposer` with 2–20 answers, multiple choice, and hidden results). A send closes the panel; a failure keeps it open with the reason (`InteractivePanel.swift`; UI tests `testExpressTabSendsEffectsAndMoreTabRollsDice`, `testLuckyWheelCreateSpinAndLimit`, `testMoreTabMakesAListAndTicksIt`, `testMoreTabStartsALedgerAndAddsAnExpense`).
 Effects moved out of More into their own tab (founder, 2026-12-02, D159).
 ### 7d. Share (D163)
 Replaces the Location tab. A chip row — **Location · Sleep · Activity · Workout · Recap** — over the content; it opens on

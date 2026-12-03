@@ -169,6 +169,7 @@ near-simultaneous ops; every client still reaches the same result.
 |---|---|---|---|
 | `play.dice` | `sides` (4–100), `values` [Int] (1–5 dice) | — (immutable) | — |
 | `express.effect` | `effect`: an ID of the effects catalog ([EFFECTS_ENGINE](EFFECTS_ENGINE.md) §3: `heart`, `celebration`, `fireworks`, `firecrackers`, `heart_rain`, `hug`, `star_shower`, `cherry_blossom`, `balloons`, `snow`, `sparkles`; since D159 also `champagne`, `golden_rain`, `victory`, `heartbeat`, `rose_petals`, `love_bubbles`, `lol`, `boom`, `slap`, `sunshine`, `rain`, `good_night`, `fired_up`, `mind_blown`, `autumn_leaves`, `butterflies`, `fireflies`, `lightning`, `aurora`, `high_five`, `thank_you`, `you_got_this`; an unknown ID renders as the fallback text), optional `text` (≤ 200), optional `seed` (uint32, chosen by the sender; absent → derived from the event ID, D157), optional `intensity` (1 subtle, 2 normal, 3 epic; absent → normal, other numbers clamped, D158) | — | — |
+| `play.wheel` (D176) | `title` (≤ 200), `description`? (≤ 500), `items` [{`id`, `label` (≤ 80), `weight` (1–10 000), `lose`?}] 2–50, `max_plays`? (1–100; absent = unlimited) | `wheel.spin` {} | spin: any member (limited by `max_plays`, §11) |
 | `organize.list` | `title` (≤ 200), `mode` ∈ {`checklist`, `todo`}, `items` [{`id`, `text`, `assignee`?, `due`? (`YYYY-MM-DD`)}] ≤ 100 | `item.add` {item}, `item.check` {item, checked}, `item.edit` {item, text}, `item.remove` {item}, `item.assign` {item, assignee or null} (notify-update when assigning someone else), `item.due` {item, due or null}, `list.close` {}, `list.reopen` {} | add/check: any member · edit/remove: the item's creator or the list's creator · assign: the list's creator, or anyone assigning themselves · close/reopen: the list's creator |
 | `manage.ledger` | `title`, `currency` (ISO 4217) | `expense.add` {expense}, `expense.void` {expense}, `settle.add` {settlement: {id, from, to, amount_minor}}, `settle.void` {settlement} | add: any member · void: whoever added it, or the ledger's creator · settle: `from` or `to` |
 
@@ -206,3 +207,25 @@ didn't understand.
 - Spend data is financial: the composer warns before a ledger in an unencrypted room (IMQ-6). No payment, card or bank
   data is part of the protocol; Halo never moves money.
 - No content in logs (AGENTS §4.6): diagnostics count kinds and rejected ops only.
+
+## 11. Lucky Wheel draws (D176)
+A spin carries no result. Every client derives it from two event IDs:
+
+```text
+digest  = SHA-256(UTF-8("halo.wheel.v1|" + <wheel root event ID> + "|" + <spin event ID>))
+ticket  = big-endian UInt64(digest[0..<8]) mod (sum of weights)      → the first item whose cumulative weight exceeds it
+offset  = 0.15 + 0.7 × (big-endian UInt64(digest[8..<16]) >> 11) / 2^53 → where in that slice the pointer stops
+```
+
+- **Authoritative and consistent.** The spin's event ID is assigned by the spinner's homeserver when it accepts the event (room
+  versions ≥ 3: the reference hash of the event as the server built it, with `prev_events`, `depth` and `origin_server_ts`), so the
+  spinning client can't know or choose it before sending. The same events give the same result on every device; nothing is stored
+  outside the room, so reopening the room or another device shows the same outcome.
+- **Limits.** Spins are folded in §6 order; a sender's spins beyond `max_plays` win nothing (they are listed as rejected by `op_id`, so
+  the sender's wheel stops without a prize). Two devices or concurrent sends can't add plays: the order decides which counted, the same
+  on every client. Duplicates by `op_id` count once; redacted spins don't count.
+- **Limits of the guarantee.** Whoever controls the spinner's homeserver could try event IDs until one wins; a modified client could
+  redact a spin it doesn't like (its relation goes with the redaction). Halo never offers to delete a spin.
+- **Readers without the kind** see the root's fallback: `🎡 Lucky Wheel: <title> (<n> spins each | unlimited spins)`, the description,
+  and one `• <label> (<percent>%)` line per item. Spins are silent updates and show nothing there.
+

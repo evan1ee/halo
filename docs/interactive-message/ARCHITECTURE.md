@@ -74,6 +74,7 @@ The brief's names map to fewer, smaller types. "Engine" means a pure module in `
 | InteractiveMessageResolver + Registry | `InteractiveRegistry` (HaloDomain) | `kind` → module; unknown kind / newer `v` → fallback | A separate resolver would be a one-line wrapper |
 | InteractiveMessageStateReducer | `InteractiveReducer` (HaloDomain) | PROTOCOL §6: collect, drop, de-duplicate, order, fold | Shared by every mutable kind |
 | PlayEngine | `DiceModule` | Validate and roll (injected RNG), fallback text | Immutable |
+| Lucky Wheel (D176) | `WheelModule` + `HaloSHA256` (HaloDomain); `LuckyWheelView`, `LuckyWheelMotion`, `LuckyWheelFeedback` (HaloDesignSystem); `WheelCardView`, `WheelSheet`, `WheelComposer` (FeatureTimeline) | Root validation, spin fold with per-person limits, the event-ID draw (PROTOCOL §11); the wheel's drawing, easing and sound | Results come from server-assigned event IDs, not a client RNG |
 | ExpressEngine | `EffectModule` | Effect names, fallback text | Immutable |
 | TodoEngine | `ListModule` | Root decode, op fold, permissions | Checklist, todo and assignment share one list model |
 | SpendEngine | `LedgerModule` | Splits (deterministic remainder cents), balances, fewest-transfer settle-up, voids | Pure integer math |

@@ -5,7 +5,7 @@ import HaloFoundation
 import SwiftUI
 
 /// The attachment panel's "More" tab (D154, M23-4): interactive messages by category, compact enough that every section sits
-/// clear above the floating tab pill at the panel's normal height. Play rolls dice; Create opens a checklist/to-do list
+/// clear above the floating tab pill at the panel's normal height. Play rolls dice or starts a Lucky Wheel (D176); Create opens a checklist/to-do list
 /// (M23-7), shared-expenses ledger (M23-8), or poll (M23-6). Effects have their own tab, Express (D159); LifeShare and location
 /// have the Share tab (D163).
 /// Text is typed in sheets, never in the panel, which sits where the keyboard goes.
@@ -19,6 +19,7 @@ struct MoreTab: View {
     @State private var composingPoll = false
     @State private var composingList = false
     @State private var composingLedger = false
+    @State private var composingWheel = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private static let sideChoices = [4, 6, 8, 10, 12, 20, 100]
@@ -40,6 +41,38 @@ struct MoreTab: View {
                     .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
                     .background(HaloColor.bgElevated, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
                     .haloContrastBorder(cornerRadius: HaloRadius.medium)
+
+                    Button { composingWheel = true } label: {
+                        HStack(spacing: HaloSpacing.s) {
+                            Image(systemName: "chart.pie.fill")
+                                .font(HaloTypography.headline)
+                                .foregroundStyle(HaloColor.accent)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text("Lucky Wheel", bundle: .module)
+                                    .font(HaloTypography.meta.weight(.semibold))
+                                    .foregroundStyle(HaloColor.textPrimary)
+                                Text("Spin for prizes, fairly", bundle: .module)
+                                    .font(HaloTypography.caption)
+                                    .foregroundStyle(HaloColor.textSecondary)
+                            }
+                            Spacer(minLength: HaloSpacing.s)
+                            Image(systemName: "chevron.right")
+                                .font(HaloTypography.caption)
+                                .foregroundStyle(HaloColor.textSecondary)
+                                .accessibilityHidden(true)
+                        }
+                        .padding(.horizontal, HaloSpacing.s)
+                        .padding(.vertical, HaloSpacing.xs)
+                        .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+                        .background(HaloColor.bgElevated, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
+                        .haloContrastBorder(cornerRadius: HaloRadius.medium)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(InteractiveTileButtonStyle())
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(String(localized: "Lucky Wheel", bundle: .module))
+                    .accessibilityIdentifier("more-wheel-button")
                 }
 
                 section(String(localized: "Create", bundle: .module)) {
@@ -86,6 +119,10 @@ struct MoreTab: View {
         }
         .sheet(isPresented: $composingLedger) {
             LedgerComposer(model: model) { input.dismiss() }
+                .presentationDetents([.large])
+        }
+        .sheet(isPresented: $composingWheel) {
+            WheelComposer(model: model) { input.dismiss() }
                 .presentationDetents([.large])
         }
         .sheet(isPresented: $composingPoll) {

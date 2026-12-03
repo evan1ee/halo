@@ -11,6 +11,7 @@ public struct InteractiveKind: RawRepresentable, Hashable, Sendable, CustomStrin
     public static let effect = InteractiveKind(rawValue: "express.effect")
     public static let list = InteractiveKind(rawValue: "organize.list")
     public static let ledger = InteractiveKind(rawValue: "manage.ledger")
+    public static let wheel = InteractiveKind(rawValue: "play.wheel")
 }
 
 /// How an event takes part in an interactive object (PROTOCOL §3).
