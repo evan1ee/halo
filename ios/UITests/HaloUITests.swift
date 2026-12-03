@@ -1173,14 +1173,35 @@ final class HaloUITests: XCTestCase {
         let card = app.descendants(matching: .any)["life-card-sleep"]
         XCTAssertTrue(card.waitForExistence(timeout: 20), "The sleep message draws its card")
         XCTAssertFalse(message(app, "😴 Slept").exists, "The card replaces the fallback text")
-        returnToChatList(app)
+
+        // The chat's own way in (D162): composer → More → LifeShare, a sheet for this chat only.
+        app.buttons["attachment-button"].tap()
+        XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 3), "Attachment panel shows its tabs")
+        app.buttons["attach-tab-more"].tap()
+        let tile = app.buttons["more-lifeshare-button"]
+        XCTAssertTrue(app.buttons["roll-dice-button"].waitForExistence(timeout: 3), "The More tab is showing")
+        // The Share section sits below Create: on shorter panels its lazy grid exists only once scrolled into view.
+        for _ in 0..<3 where !(tile.exists && tile.isHittable) { app.buttons["roll-dice-button"].swipeUp() }
+        XCTAssertTrue(tile.waitForExistence(timeout: 3), "The composer's More tab has LifeShare")
+        tile.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["lifeshare-dashboard"].waitForExistence(timeout: 8), "LifeShare opens for the chat")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", name)).firstMatch.exists,
+                      "It names the chat it shares to")
+        app.buttons["lifeshare-done"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["lifeshare-dashboard"].waitForNonExistence(timeout: 5), "Done closes it")
+        // Back to the list once the sheet has finished leaving (a tap during its dismissal is lost).
+        let back = app.buttons["BackButton"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "The chat is showing again")
+        for _ in 0..<10 where !back.isHittable { _ = back.waitForExistence(timeout: 0.3) }
+        back.tap()
+        XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 5), "Back at the chat list")
 
         for _ in 0..<15 where !(app.buttons["more-menu"].exists && app.buttons["more-menu"].isHittable) {
             app.collectionViews.firstMatch.swipeDown()
         }
         app.buttons["more-menu"].tap()
         let entry = app.buttons["LifeShare"]  // menu items carry no identifier
-        XCTAssertTrue(entry.waitForExistence(timeout: 5), "More has LifeShare")
+        XCTAssertTrue(entry.waitForExistence(timeout: 5), "The chat list's More menu has LifeShare")
         entry.tap()
         XCTAssertTrue(app.descendants(matching: .any)["lifeshare-dashboard"].waitForExistence(timeout: 8), "LifeShare opens")
         XCTAssertTrue(app.buttons["lifeshare-locate"].waitForExistence(timeout: 5) || app.buttons["lifeshare-share-location"].exists,

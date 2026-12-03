@@ -130,6 +130,9 @@ Interactive messages ([INTERACTIVE_MESSAGES](INTERACTIVE_MESSAGES.md)), compact 
 height: **Play** (1–5 dice, d4…d100 from a menu,
 **Roll**; the row wraps to a column at large text sizes), and **Create** (**List**, **Expenses**, **Poll** — the native poll form `PollComposer` with 2–20 answers, multiple choice, and hidden results). A send closes the panel; a failure keeps it open with the reason (`InteractivePanel.swift`; UI tests `testExpressTabSendsEffectsAndMoreTabRollsDice`, `testMoreTabMakesAListAndTicksIt`, `testMoreTabStartsALedgerAndAddsAnExpense`).
 Effects moved out of More into their own tab (founder, 2026-12-02, D159).
+**Share** (D162): a **LifeShare** tile, shown when the composition root passes `TimelineView(lifeShare:)`; it opens LifeShare
+for this chat as a sheet ([LIFESHARE](LIFESHARE.md) §5) and closes the panel after a share (UI test
+`testLifeShareCardInChatAndDashboardFromMoreMenu`).
 
 ### 7c. Express (D159)
 Every celebration effect ([EFFECTS_ENGINE](../interactive-message/EFFECTS_ENGINE.md) §3) in its own tab: a search field

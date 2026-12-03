@@ -902,6 +902,7 @@ private struct TimelineScreen: View {
             roomSearch: roomSearch,
             stickerPanel: { AnyView(StickerTabView(packs: stickers, klipy: klipyStickers)) },
             gifPanel: klipyGIFs.map { gifs -> @MainActor () -> AnyView in { AnyView(KlipyPanelView(model: gifs)) } },
+            lifeShare: { [root, room] close in AnyView(LifeShareRoomSheet(root: root, room: room, close: close)) },
             onOpenThread: openThread,
             onOpenThreadMessage: openThreadMessage,
             onSaveAsSticker: { data, filename in

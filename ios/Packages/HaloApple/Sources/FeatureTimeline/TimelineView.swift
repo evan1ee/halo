@@ -14,6 +14,7 @@ public struct TimelineView: View {
     private let roomSearch: RoomSearchViewModel?
     private let stickerPanel: (@MainActor () -> AnyView)?
     private let gifPanel: (@MainActor () -> AnyView)?
+    private let lifeShare: (@MainActor (_ close: @escaping @MainActor () -> Void) -> AnyView)?
     private let onOpenThread: (@MainActor (EventID) -> Void)?
     private let onOpenThreadMessage: (@MainActor (EventID, EventID) -> Void)?
     private let onSaveAsSticker: (@MainActor (Data, String) -> Void)?
@@ -78,6 +79,8 @@ public struct TimelineView: View {
     /// - Parameter stickerPanel: the Stickers tab of the expression panel for this room, made by the composition root (a
     ///   feature never imports another feature). Without it the panel has no Stickers tab.
     /// - Parameter gifPanel: the GIFs tab (KLIPY, D98); without it the panel has no GIFs tab.
+    /// - Parameter lifeShare: LifeShare for this room (D162), opened from the attachment panel's More tab as a sheet; `close`
+    ///   dismisses it. Without it More has no LifeShare tile.
     /// - Parameter onFirstRows: the rows are visible at the newest message for the first time (`room-open` signpost).
     /// - Parameter onRowsDrawn: the list draws rows for the first time, before its landing is confirmed (`room-first-rows` signpost).
     /// - Parameter onOpenThread: opens a focused thread sheet for the chosen root event (M10 Threads).
@@ -86,6 +89,7 @@ public struct TimelineView: View {
         roomSearch: RoomSearchViewModel? = nil,
         stickerPanel: (@MainActor () -> AnyView)? = nil,
         gifPanel: (@MainActor () -> AnyView)? = nil,
+        lifeShare: (@MainActor (_ close: @escaping @MainActor () -> Void) -> AnyView)? = nil,
         onOpenThread: (@MainActor (EventID) -> Void)? = nil,
         onOpenThreadMessage: (@MainActor (EventID, EventID) -> Void)? = nil,
         onSaveAsSticker: (@MainActor (Data, String) -> Void)? = nil,
@@ -98,6 +102,7 @@ public struct TimelineView: View {
         self.roomSearch = roomSearch
         self.stickerPanel = stickerPanel
         self.gifPanel = gifPanel
+        self.lifeShare = lifeShare
         self.onOpenThread = onOpenThread
         self.onOpenThreadMessage = onOpenThreadMessage
         self.onSaveAsSticker = onSaveAsSticker
@@ -594,7 +599,8 @@ public struct TimelineView: View {
                     #if canImport(UIKit)
                     ComposerPanelArea(controller: input) { panel in
                         ComposerPanelContent(
-                            panel: panel, model: model, input: input, gifPanel: gifPanel, stickerPanel: stickerPanel, choosingFile: $choosingFile)
+                            panel: panel, model: model, input: input, gifPanel: gifPanel, stickerPanel: stickerPanel,
+                            lifeShare: lifeShare, choosingFile: $choosingFile)
                     }
                     #endif
                 }

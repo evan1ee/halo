@@ -28,13 +28,13 @@ struct LifeShareViewModelTests {
         let store = FakeLifeShareStore()
         let model: LifeShareViewModel
 
-        init(access: HealthAccess = .requested) {
+        init(access: HealthAccess = .requested, targetRoom: RoomID? = nil) {
             health = FakeHealthDataPort(access: access)
             health.set(sleep: [SleepSample(stage: .asleep, start: at(2, 23), end: at(3, 7), source: "watch")])
             health.set(workouts: [WorkoutSummary(kind: .running, start: at(3, 6), end: at(3, 7), durationSeconds: 3_000, averageHeartRate: 140)])
             let coordinator = LifeShareCoordinator(health: health, sender: sender, store: store, now: { at(3, 9) }, timeZone: { zone })
             let rooms = [LifeShareViewModelTests.open, LifeShareViewModelTests.family]
-            model = LifeShareViewModel(coordinator: coordinator, rooms: { rooms })
+            model = LifeShareViewModel(coordinator: coordinator, rooms: { rooms }, targetRoom: targetRoom)
         }
     }
 
@@ -129,6 +129,44 @@ struct LifeShareViewModelTests {
         h.model.draft?.room = Self.open
         #expect(await h.model.send())
         #expect(h.sender.locationCount == 1 && h.sender.sent.isEmpty)
+    }
+
+    @Test("Opened from a chat: only that chat, preselected; a share there counts so the sheet can close")
+    func fromAChat() async throws {
+        let h = Harness(targetRoom: Self.family.id)
+        await h.model.load()
+        #expect(h.model.target == Self.family)
+        h.model.beginShare(try #require(h.model.overview?.sleep))
+        let draft = try #require(h.model.draft)
+        #expect(draft.room == Self.family && h.model.eligibleRooms(for: draft) == [Self.family])
+        #expect(await h.model.send())
+        #expect(h.model.targetShareCount == 1 && h.sender.sent.count == 1)
+        h.model.beginShare(try #require(h.model.overview?.sleep))
+        #expect(await h.model.send())  // already shared: an info notice, the sheet stays
+        #expect(h.model.targetShareCount == 1 && h.model.notice?.kind == .info)
+    }
+
+    @Test("Opened from a chat: no location or recent list (the chat has its own), Share follows the chat's rules")
+    func chatSheetSections() async {
+        let h = Harness(targetRoom: Self.family.id)
+        await h.model.load()
+        #expect(h.model.showsLocation == false && h.model.showsRecent == false && h.model.canShare(.sleep))
+        await h.model.set(.sleep, in: Self.family.id, allowed: false)
+        #expect(h.model.canShare(.sleep) == false && h.model.canShare(.workout))
+        let anywhere = Harness()
+        await anywhere.model.load()
+        #expect(anywhere.model.showsLocation)
+    }
+
+    @Test("Opened from a chat that stopped this signal: nothing preselected, nothing offered")
+    func fromABlockedChat() async throws {
+        let h = Harness(targetRoom: Self.family.id)
+        await h.model.load()
+        await h.model.stopSharing(in: Self.family.id)
+        h.model.beginShare(try #require(h.model.overview?.sleep))
+        let draft = try #require(h.model.draft)
+        #expect(draft.room == nil && h.model.eligibleRooms(for: draft).isEmpty)
+        #expect(await h.model.send() == false && h.sender.sent.isEmpty)
     }
 
     @Test("The recap includes the typed place")

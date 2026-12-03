@@ -60,7 +60,20 @@ struct AcknowledgementsTests {
                 "Invalid plist at \(relPath)"
             )
             #expect(plist["NSPrivacyTracking"] as? Bool == false)
-            #expect((plist["NSPrivacyCollectedDataTypes"] as? [Any])?.isEmpty == true)
+            // Only the app declares collected data: Health and Fitness, shared by the person through LifeShare (D161), linked to
+            // them, for App Functionality, never for tracking. The extensions collect nothing.
+            let collected = try #require(plist["NSPrivacyCollectedDataTypes"] as? [[String: Any]])
+            if relPath.hasPrefix("ios/App/") {
+                #expect(Set(collected.compactMap { $0["NSPrivacyCollectedDataType"] as? String })
+                        == ["NSPrivacyCollectedDataTypeHealth", "NSPrivacyCollectedDataTypeFitness"])
+                for type in collected {
+                    #expect(type["NSPrivacyCollectedDataTypeLinked"] as? Bool == true)
+                    #expect(type["NSPrivacyCollectedDataTypeTracking"] as? Bool == false)
+                    #expect(type["NSPrivacyCollectedDataTypePurposes"] as? [String] == ["NSPrivacyCollectedDataTypePurposeAppFunctionality"])
+                }
+            } else {
+                #expect(collected.isEmpty)
+            }
             let apiTypes = try #require(plist["NSPrivacyAccessedAPITypes"] as? [[String: Any]])
             let categories = Set(apiTypes.compactMap { $0["NSPrivacyAccessedAPIType"] as? String })
             #expect(categories.contains("NSPrivacyAccessedAPICategoryUserDefaults"))
