@@ -64,10 +64,10 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
         let attention = AttentionCache(suiteName: suite)
         do {
             let keychain = HaloShared.keychain()
-            guard let data = try await keychain.read(.session) else {
+            let sessionKeychain = SessionKeychain(keychain: keychain)
+            guard let stored = sessionKeychain.read(nil) else {  // the active account's, through the legacy item until M26-5
                 return deliver(content, outcome: "no-session", metrics: metrics)
             }
-            let stored = try JSONDecoder().decode(StoredSession.self, from: data)
             metrics.step("keychain")
             let key = SessionKey(userID: stored.userID, deviceID: stored.deviceID)
             let runtime = try await Self.runtimeCache.value(for: key) {
@@ -82,14 +82,8 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
                     sendsMessages: false,
                     lightweightRuntime: true,
                     enablesSlidingSync: true,
-                    readStoredSession: {
-                        (try? keychain.readSync(.session)).flatMap { try? JSONDecoder().decode(StoredSession.self, from: $0) }
-                    },
-                    persistRefreshedSession: { refreshed in
-                        if let encoded = try? JSONEncoder().encode(refreshed) {
-                            try? keychain.writeSync(encoded, for: .session)
-                        }
-                    })
+                    readStoredSession: { user in sessionKeychain.read(user) },
+                    persistRefreshedSession: { refreshed in sessionKeychain.persistRefreshed(refreshed) })
                 try await session.restore(stored)
                 return CachedRuntime(session: session, database: database, records: records)
             }

@@ -65,6 +65,8 @@ final class AppRoot {
     let roomListPort: MatrixRoomListPort
     let sessionCoordinator: SessionCoordinator
     let matrixSession: MatrixSessionPort
+    /// The accounts on this device and the active one (ADR-0031), in the App Group for the extensions.
+    let accountRegistry: any AccountRegistryPort
     /// Tracks Low Power Mode, thermal state, and network reachability for sync and background scheduling (M19-7).
     private let deviceConditionsBox = DeviceConditionsBox()
     private var deviceConditions: DeviceConditions?
@@ -159,20 +161,19 @@ final class AppRoot {
         let keychain = HaloShared.keychain()
         AccountDataEraser.prepareStoreFolders(.standard())  // stores stay out of backups from the first byte
         let conditionsBox = deviceConditionsBox
+        let sessionKeychain = SessionKeychain(keychain: keychain)
         let session = MatrixSessionPort(
             baseDirectory: HaloShared.storeDirectory(),
-            readStoredSession: {
-                (try? keychain.readSync(.session)).flatMap { try? JSONDecoder().decode(StoredSession.self, from: $0) }
-            },
+            readStoredSession: { user in sessionKeychain.read(user) },
             // Written inside the SDK's refresh lock, so the notification extension that refreshes next reads this pair (AC-REL-6).
-            persistRefreshedSession: { refreshed in
-                if let encoded = try? JSONEncoder().encode(refreshed) { try? keychain.writeSync(encoded, for: .session) }
-            },
+            persistRefreshedSession: { refreshed in sessionKeychain.persistRefreshed(refreshed) },
             syncConditions: { conditionsBox.syncConditions },
             mediaRetention: { preferencesPort.load().mediaCacheRetention }
         )
         matrixSession = session
-        let sessionCoordinator = SessionCoordinator(port: session, keychain: keychain, log: log)
+        let accountRegistry = AccountRegistryStore(suiteName: suite)
+        self.accountRegistry = accountRegistry
+        let sessionCoordinator = SessionCoordinator(port: session, keychain: keychain, account: accountRegistry.load().activeID, log: log)
         self.sessionCoordinator = sessionCoordinator
 
         let profilePort = MatrixProfilePort(session: session)

@@ -27,7 +27,7 @@ public actor MatrixSessionPort: SessionPort {
     private let backPaginates: Bool
     private let lightweightRuntime: Bool
     private let enablesSlidingSync: Bool
-    private let readStoredSession: (@Sendable () -> StoredSession?)?
+    private let readStoredSession: (@Sendable (UserID) -> StoredSession?)?
     private let persistRefreshedSession: (@Sendable (StoredSession) -> Void)?
     private let syncConditions: @Sendable () -> SyncEnergyPolicy.Conditions
     private let mediaRetention: @Sendable () -> MediaCacheRetention
@@ -74,8 +74,9 @@ public actor MatrixSessionPort: SessionPort {
     ///   - lightweightRuntime: use the SDK's lightweight runtime (the extension does).
     ///   - enablesSlidingSync: configure native sliding sync on the SDK client. The app uses classic `/sync` (`.none`,
     ///     D74), while the NSE calls `NotificationClient.getNotification` which runs a short-lived sliding sync first.
-    ///   - readStoredSession: optional synchronous Keychain reader so `ClientSessionDelegate.retrieveSessionFromKeychain`
-    ///     sees the current session before the first save in this process and across app/NSE token rotations (R-11).
+    ///   - readStoredSession: optional synchronous Keychain reader of one account's session, so
+    ///     `ClientSessionDelegate.retrieveSessionFromKeychain` sees the current session before the first save in this process
+    ///     and across app/NSE token rotations (R-11). Several accounts each have their own item (ADR-0031).
     ///   - persistRefreshedSession: optional synchronous Keychain writer, called inside the SDK's refresh lock so that another
     ///     process taking the lock next reads the new pair (AC-REL-6). Every process passes one (app, NSE, share extension). With
     ///     it the port emits no `.tokensRefreshed`: the coordinator would write the same pair again, later, possibly over a newer one.
@@ -85,7 +86,7 @@ public actor MatrixSessionPort: SessionPort {
         sendsMessages: Bool = true,
         lightweightRuntime: Bool = false,
         enablesSlidingSync: Bool = false,
-        readStoredSession: (@Sendable () -> StoredSession?)? = nil,
+        readStoredSession: (@Sendable (UserID) -> StoredSession?)? = nil,
         persistRefreshedSession: (@Sendable (StoredSession) -> Void)? = nil,
         syncConditions: @escaping @Sendable () -> SyncEnergyPolicy.Conditions = { .init() },
         mediaRetention: @escaping @Sendable () -> MediaCacheRetention = { .defaultPolicy }
@@ -104,7 +105,7 @@ public actor MatrixSessionPort: SessionPort {
         lightweightRuntime: Bool = false,
         enablesSlidingSync: Bool = false,
         backPaginates: Bool = true,
-        readStoredSession: (@Sendable () -> StoredSession?)? = nil,
+        readStoredSession: (@Sendable (UserID) -> StoredSession?)? = nil,
         persistRefreshedSession: (@Sendable (StoredSession) -> Void)? = nil,
         syncConditions: @escaping @Sendable () -> SyncEnergyPolicy.Conditions = { .init() },
         mediaRetention: @escaping @Sendable () -> MediaCacheRetention = { .defaultPolicy },
@@ -555,7 +556,7 @@ public actor MatrixSessionPort: SessionPort {
     }
 
     /// Active session's store directory ID, if signed in (used to avoid deleting the active store's open SQLite files).
-    func activeStoreID() -> String? { storeID }
+    public func activeStoreID() -> String? { storeID }
 
     /// Base directory holding per-session SDK store folders.
     nonisolated var storeBaseDirectory: URL { baseDirectory }
@@ -662,7 +663,7 @@ public actor MatrixSessionPort: SessionPort {
     func sessionKeychainAccess() -> SessionKeychainAccess {
         let gate = keychainGate
         let persist = persistRefreshedSession
-        let read = readStoredSession.map { read -> @Sendable () -> StoredSession? in { gate.isOpen ? read() : nil } }
+        let read = readStoredSession.map { read -> @Sendable (UserID) -> StoredSession? in { user in gate.isOpen ? read(user) : nil } }
         return SessionKeychainAccess(read: read, refreshed: { [weak self] stored in
             gate.whileOpen {
                 // Written here, inside the SDK's cross-process refresh lock, when the composition root gave a writer: another
@@ -711,7 +712,7 @@ public actor MatrixSessionPort: SessionPort {
 
 /// The Keychain side of one session's SDK clients: reading the stored session and persisting a refreshed one.
 struct SessionKeychainAccess: Sendable {
-    let read: (@Sendable () -> StoredSession?)?
+    let read: (@Sendable (UserID) -> StoredSession?)?
     let refreshed: @Sendable (StoredSession) -> Void
 }
 
@@ -753,7 +754,7 @@ private final class AuthDelegate: ClientDelegate, Sendable {
 final class RefreshDelegate: ClientSessionDelegate, Sendable {
     private let storeID: String
     private let passphrase: String
-    private let readStoredSession: (@Sendable () -> StoredSession?)?
+    private let readStoredSession: (@Sendable (UserID) -> StoredSession?)?
     private let onRefresh: @Sendable (StoredSession) -> Void
     private let latest: Mutex<Session?>
 
@@ -761,7 +762,7 @@ final class RefreshDelegate: ClientSessionDelegate, Sendable {
         storeID: String,
         passphrase: String,
         initialSession: Session? = nil,
-        readStoredSession: (@Sendable () -> StoredSession?)? = nil,
+        readStoredSession: (@Sendable (UserID) -> StoredSession?)? = nil,
         onRefresh: @escaping @Sendable (StoredSession) -> Void
     ) {
         self.storeID = storeID
@@ -779,7 +780,7 @@ final class RefreshDelegate: ClientSessionDelegate, Sendable {
 
     func retrieveSessionFromKeychain(userId: String) throws -> Session {
         // Prefer the shared Keychain when wired so cross-process token rotations (app ↔ NSE) are visible immediately (R-11).
-        if let stored = readStoredSession?(),
+        if let user = try? UserID(userId), let stored = readStoredSession?(user),
            let session = try? MatrixSessionPort.sdkSession(from: stored),
            session.userId == userId {
             latest.withLock { $0 = session }

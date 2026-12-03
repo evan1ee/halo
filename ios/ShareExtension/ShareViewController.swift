@@ -119,20 +119,16 @@ final class ShareViewController: UIViewController {
 
     private func openTargets(inbox: FileShareInbox) async throws -> [ShareTargetPickerView.Target] {
         let keychain = HaloShared.keychain()
-        guard let data = try await keychain.read(.session) else { throw HaloError.unauthorized(soft: false) }
-        let stored = try JSONDecoder().decode(StoredSession.self, from: data)
+        let sessionKeychain = SessionKeychain(keychain: keychain)
+        guard let stored = sessionKeychain.read(nil) else { throw HaloError.unauthorized(soft: false) }  // the active account (M26-7 adds a choice)
         let session = MatrixSessionPort(
             baseDirectory: HaloShared.storeDirectory(),
             holderName: "share",
             sendsMessages: false,
             lightweightRuntime: true,
             enablesSlidingSync: false,
-            readStoredSession: {
-                (try? keychain.readSync(.session)).flatMap { try? JSONDecoder().decode(StoredSession.self, from: $0) }
-            },
-            persistRefreshedSession: { refreshed in
-                if let encoded = try? JSONEncoder().encode(refreshed) { try? keychain.writeSync(encoded, for: .session) }
-            })
+            readStoredSession: { user in sessionKeychain.read(user) },
+            persistRefreshedSession: { refreshed in sessionKeychain.persistRefreshed(refreshed) })
         try await session.restore(stored)
         let targets = try await MatrixShareTargetPort(session: session).targets()
         guard !targets.isEmpty else { throw HaloError.notFound }

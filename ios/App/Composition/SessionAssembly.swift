@@ -19,6 +19,7 @@ extension AppRoot {
                 if current != nil { await resetAccountState() }
                 current = user
                 signedInUser = user
+                let profile = await recordReadyAccount(user)
                 let fieldCipher: FieldCipher?
                 do {
                     fieldCipher = try await FieldCipher.loadOrCreate(keychain: HaloShared.keychain(), account: user)
@@ -27,7 +28,7 @@ extension AppRoot {
                     fieldCipher = nil
                 }
                 do {
-                    let directory = HaloShared.storeDirectory().appendingPathComponent("halo", isDirectory: true)
+                    let directory = Self.databaseDirectory(for: profile)
                     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
                     let dbPath = directory.appendingPathComponent("halo.sqlite").path
                     let (database, opened) = try HaloDatabase.openRecovering(path: dbPath)
@@ -75,24 +76,73 @@ extension AppRoot {
             case .signedOut:
                 guard let user = current else {
                     // Signed out while the app wasn't running, killed while signing out, or restored from a backup (its Keychain
-                    // items stayed behind): nothing of an account may stay (AC-SRCH-8, AC-AUTH-4, AC-SEC-4).
-                    await eraseAccountData(for: nil)
+                    // items stayed behind): nothing of that account may stay (AC-SRCH-8, AC-AUTH-4, AC-SEC-4). Its profile goes;
+                    // the other accounts' files stay, also when their session can't be read right now (ADR-0031).
+                    var registry = accountRegistry.load()
+                    let gone = await sessionCoordinator.account ?? registry.activeID
+                    if let gone { registry.remove(gone) }
+                    accountRegistry.save(registry)
+                    await eraseAccountData(for: gone, keeping: registry.profiles)
                     continue
                 }
                 current = nil
                 signedInUser = nil
                 await resetAccountState()
-                await eraseAccountData(for: user)
+                var registry = accountRegistry.load()
+                let removed = registry.profile(user)
+                registry.remove(user)
+                accountRegistry.save(registry)
+                if !registry.isEmpty, removed?.database != .own {
+                    await deleteSharedRows(of: user)
+                }
+                await eraseAccountData(for: user, keeping: registry.profiles)
             default:
                 continue
             }
         }
     }
 
-    /// Removes what the account left on the device: stores, staged shares, search index, shortcuts, database key.
-    func eraseAccountData(for user: UserID?) async {
+    /// Removes what the account left on the device: stores, staged shares, search index, shortcuts, database key. With other
+    /// accounts kept, only what is this account's (ADR-0031).
+    func eraseAccountData(for user: UserID?, keeping others: [AccountProfile] = []) async {
         let shortcuts = SystemChatShortcutStore(file: SystemChatShortcutStore.defaultFile())
-        await AccountDataEraser.erase(.standard(), account: user, keychain: HaloShared.keychain(), shortcuts: shortcuts)
+        // A kept account whose store isn't known yet keeps a placeholder name: no SDK store folder is called that.
+        let kept = others.map { KeptAccount(userID: $0.id, storeID: $0.storeID ?? "-") }
+        await AccountDataEraser.erase(.standard(), account: user, keeping: kept, keychain: HaloShared.keychain(), shortcuts: shortcuts)
+    }
+
+    /// Records the account that became ready in the registry (ADR-0031) and makes it the active one.
+    func recordReadyAccount(_ user: UserID) async -> AccountProfile {
+        var registry = accountRegistry.load()
+        var profile = registry.profile(user)
+            ?? AccountProfile(id: user, database: registry.databaseForNewAccount(), addedAt: Date())
+        profile.storeID = await matrixSession.activeStoreID() ?? profile.storeID
+        profile.homeserver = user.serverName
+        profile.needsSignIn = false
+        registry.upsert(profile)
+        registry.activate(user, at: Date())
+        accountRegistry.save(registry)
+        return registry.profile(user) ?? profile
+    }
+
+    /// Where the account's `halo.sqlite` lives: the shared file, or a folder of its own (ADR-0031).
+    static func databaseDirectory(for profile: AccountProfile) -> URL {
+        let halo = HaloShared.storeDirectory().appendingPathComponent("halo", isDirectory: true)
+        switch profile.database {
+        case .shared: return halo
+        case .own: return halo.appendingPathComponent(AccountHash.of(profile.id), isDirectory: true)
+        }
+    }
+
+    /// Deletes a removed account's rows from the shared `halo.sqlite`, which the remaining accounts keep using.
+    func deleteSharedRows(of user: UserID) async {
+        let path = HaloShared.storeDirectory().appendingPathComponent("halo", isDirectory: true).appendingPathComponent("halo.sqlite").path
+        guard FileManager.default.fileExists(atPath: path) else { return }
+        do {
+            try await HaloDatabase(path: path).deleteAccount(user)
+        } catch {
+            log.error("Failed to delete a removed account's rows", error: error)
+        }
     }
 
     func resetAccountState() async {

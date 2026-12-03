@@ -44,6 +44,11 @@ public actor SessionCoordinator {
 
     private let port: any SessionPort
     private let keychain: any KeychainPort
+    /// The account this coordinator restores and signs out (ADR-0031); `nil` until a sign-in on an install without one,
+    /// when only the legacy item can say who it is.
+    public private(set) var account: AccountID?
+    /// Whether this account is also written to the legacy item, for an older build after a downgrade (Q-MA-1): the active one.
+    private var mirrorsLegacy = true
     private let deviceDisplayName: String
     private let log: HaloLog?
     private var beforeSignOut: (@Sendable () async -> Void)?
@@ -64,8 +69,9 @@ public actor SessionCoordinator {
     /// sync, so it has let go of its session by the time the sign-in screen shows.
     private let signOutTimeout: Duration
 
-    public init(port: any SessionPort, keychain: any KeychainPort, deviceDisplayName: String = "Halo (iPhone)", discoveryTimeout: Duration = .seconds(20), restoreTimeout: Duration = .seconds(30), signOutTimeout: Duration = .seconds(2), log: HaloLog? = nil) {  // l10n:exempt: device name stored on the server
+    public init(port: any SessionPort, keychain: any KeychainPort, deviceDisplayName: String = "Halo (iPhone)", discoveryTimeout: Duration = .seconds(20), restoreTimeout: Duration = .seconds(30), signOutTimeout: Duration = .seconds(2), account: AccountID? = nil, log: HaloLog? = nil) {  // l10n:exempt: device name stored on the server
         self.log = log
+        self.account = account
         self.discoveryTimeout = discoveryTimeout
         self.restoreTimeout = restoreTimeout
         self.signOutTimeout = signOutTimeout
@@ -91,6 +97,13 @@ public actor SessionCoordinator {
     public func start() async {
         guard state == .launching else { return }
         await restoreStoredSession()
+    }
+
+    /// Starts at the sign-in screen without restoring anything: adding another account (ADR-0031). The legacy session item
+    /// belongs to an account already on the device, so it must not be restored here.
+    public func startNewAccount() {
+        guard state == .launching, account == nil else { return }
+        state = .signedOut(failure: nil)
     }
 
     public func retryRestore() async {
@@ -218,6 +231,13 @@ public actor SessionCoordinator {
         state = .choosingMethod(details, failure: nil)
     }
 
+    /// Makes this account the one written to the legacy session item too (the active account, Q-MA-1), or stops it.
+    public func setMirrorsLegacy(_ mirrors: Bool) async {
+        mirrorsLegacy = mirrors
+        guard mirrors, let account, let data = try? await keychain.read(.accountSession(account)) else { return }  // best-effort: the mirror only serves an older build
+        try? await keychain.write(data, for: .session)  // best-effort: the mirror only serves an older build
+    }
+
     /// Signs out on the server and removes the stored session (AUTHENTICATION FR-8). Local data is
     /// removed even if the server can't be reached; that failure is reported in `.signedOut`.
     ///
@@ -234,7 +254,7 @@ public actor SessionCoordinator {
         // Neither step stops when cancelled, so neither is cancelled: each is raced against the limit.
         if let beforeSignOut { _ = await answer(of: Task { await beforeSignOut() }, within: signOutTimeout) }
         var failure = await logoutOnServer()
-        do { try await keychain.delete(.session) } catch { failure = failure ?? error }
+        do { try await deleteStoredSession() } catch { failure = failure ?? error }
         state = .signedOut(failure: failure)
     }
 
@@ -264,11 +284,11 @@ public actor SessionCoordinator {
         } else {
             let session: StoredSession
             do {
-                guard let data = try await keychain.read(.session) else {
+                guard let found = try await readStoredSession() else {
                     state = .signedOut(failure: nil)
                     return
                 }
-                session = try decode(data)
+                session = found
             } catch {
                 state = error == .storage(.corrupted) ? .signedOut(failure: error) : .restoreFailed(error)
                 return
@@ -368,7 +388,7 @@ public actor SessionCoordinator {
 
     private func forgetSession(reason: HaloError) async {
         do {
-            try await keychain.delete(.session)
+            try await deleteStoredSession()
             state = .signedOut(failure: reason)
         } catch {
             state = .signedOut(failure: error)
@@ -383,11 +403,43 @@ public actor SessionCoordinator {
     private func persist(_ session: StoredSession) async throws(HaloError) {
         let data: Data
         do { data = try JSONEncoder().encode(session) } catch { throw .internal(code: "SESSION_ENCODE") }
-        try await keychain.write(data, for: .session)
+        for item in SessionKeychainRule.writeItems(for: session, mirrorsLegacy: mirrorsLegacy) {
+            try await keychain.write(data, for: item)
+        }
+        account = session.userID
     }
 
-    private func decode(_ data: Data) throws(HaloError) -> StoredSession {
-        do { return try JSONDecoder().decode(StoredSession.self, from: data) } catch { throw .storage(.corrupted) }
+    /// The account's session: its own item, else the legacy one if it is the same account (an install from before
+    /// ADR-0031), which is then copied to the account's own item. `.storage(.corrupted)` when an item exists but none decodes.
+    private func readStoredSession() async throws(HaloError) -> StoredSession? {
+        var corrupted = false
+        for item in SessionKeychainRule.readOrder(account: account) {
+            guard let data = try await keychain.read(item) else { continue }
+            guard let session = SessionKeychainRule.decode(data) else { corrupted = true; continue }
+            guard SessionKeychainRule.accepts(session, account: account) else { continue }
+            if item == .session {
+                // Migration M1: the legacy item stays (Q-MA-1); a failed copy is retried at the next restore.
+                try? await keychain.write(data, for: .accountSession(session.userID))  // best-effort: retried at the next launch
+            }
+            account = session.userID
+            return session
+        }
+        if corrupted { throw .storage(.corrupted) }
+        return nil
+    }
+
+    /// Deletes the account's session item, and the legacy item when it holds this account (never another one's).
+    private func deleteStoredSession() async throws(HaloError) {
+        guard let account else {
+            try await keychain.delete(.session)
+            return
+        }
+        try await keychain.delete(.accountSession(account))
+        let legacyData = try await keychain.read(.session)
+        let legacy = legacyData.flatMap(SessionKeychainRule.decode)
+        if (legacyData != nil && legacy == nil) || SessionKeychainRule.deletesLegacy(holding: legacy, account: account) {
+            try await keychain.delete(.session)
+        }
     }
 }
 

@@ -17,6 +17,13 @@ public struct UserID: MatrixIdentifier {
     }
 }
 
+extension UserID {
+    /// The server name after the first `:` (`@alice:example.org` → `example.org`).
+    public var serverName: String {
+        rawValue.firstIndex(of: ":").map { String(rawValue[rawValue.index(after: $0)...]) } ?? ""
+    }
+}
+
 /// `!opaque_id` or `!opaque_id:server.name`. The server-name part isn't required: not every room
 /// version includes one.
 public struct RoomID: MatrixIdentifier {

@@ -83,6 +83,7 @@ public struct KeychainStore: KeychainPort {
     static func accountName(_ item: KeychainItem) -> String {
         switch item {
         case .session: "session.v1"
+        case .accountSession(let account): "session.v2.\(directoryHash(account))"
         case .sdkStorePassphrase(let account): "sdk-store-passphrase.v1.\(directoryHash(account))"
         case .haloDatabaseKey(let account): "halo-db-key.v1.\(directoryHash(account))"
         }
