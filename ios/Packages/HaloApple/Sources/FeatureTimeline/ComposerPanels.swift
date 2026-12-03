@@ -71,6 +71,9 @@ struct ExpressionPanel: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            // Grids scroll on under the home indicator, behind the pill, instead of stopping above a blank strip (D175);
+            // scroll views add the inset to their content, so the last row still clears the pill.
+            .ignoresSafeArea(.container, edges: .bottom)
 
             // The pill hides while a panel's search field has the keyboard up.
             if tabs.count > 1, !input.state.panelSearching {
@@ -236,6 +239,9 @@ struct AttachmentPanel: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            // Grids scroll on under the home indicator, behind the pill, instead of stopping above a blank strip (D175);
+            // scroll views add the inset to their content, so the last row still clears the pill.
+            .ignoresSafeArea(.container, edges: .bottom)
 
             if !input.state.panelSearching {
                 PanelTabPill(

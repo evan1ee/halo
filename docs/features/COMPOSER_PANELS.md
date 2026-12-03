@@ -1,6 +1,6 @@
 # Feature: Composer and keyboard panels
 
-> Priority: P1 (post-1.0 polish, M16) · Milestone: M16 · Owner modules: `HaloDesignSystem/InputPanel`, `FeatureTimeline` (composer, emoji and attachment panels), `FeatureStickers` (sticker tab, KLIPY grids), `HaloDomain/Klipy`, `HaloDomain/Emoji/EmojiKeyboard`, `HaloApplication/Klipy`, `HaloPlatform/Klipy*` · Decisions: D97, D98, D173, D174 · Related: [STICKERS](STICKERS.md), [MESSAGING](MESSAGING.md), [MEDIA_ATTACHMENTS](MEDIA_ATTACHMENTS.md)
+> Priority: P1 (post-1.0 polish, M16) · Milestone: M16 · Owner modules: `HaloDesignSystem/InputPanel`, `FeatureTimeline` (composer, emoji and attachment panels), `FeatureStickers` (sticker tab, KLIPY grids), `HaloDomain/Klipy`, `HaloDomain/Emoji/EmojiKeyboard`, `HaloApplication/Klipy`, `HaloPlatform/Klipy*` · Decisions: D97, D98, D173, D174, D175 · Related: [STICKERS](STICKERS.md), [MESSAGING](MESSAGING.md), [MEDIA_ATTACHMENTS](MEDIA_ATTACHMENTS.md)
 
 ## 1. Purpose
 One messaging input in the spirit of Telegram's, built natively in SwiftUI and in Halo's own look (Liquid Glass controls,
@@ -33,6 +33,9 @@ the field where the accessory rows go (`RoomSearchInput`, MESSAGE_SEARCH
 FR-8). The search field reports its focus to `ComposerInputController` like the message field, so the keyboard area behaves the
 same (D97, D102); opening search over a panel lets the keyboard replace the panel. The draft, a reply or an edit stay in
 `TimelineViewModel` and come back when search closes; a voice recording in progress is cancelled when search opens.
+
+**Bottom edge (D175).** A panel reaches under the home indicator like the system keyboard: its grids scroll on to the
+screen edge behind the floating tab pill, and scroll views keep the inset as content space so the last row clears the pill.
 
 ## 3. Functional requirements: input state (D97)
 `ComposerInputState` (pure, `HaloDesignSystem/InputPanel`) is the single source of truth for what is under the composer:

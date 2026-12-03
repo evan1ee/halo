@@ -23,7 +23,7 @@ Summary only; older history lives in `git log`.
 - **Halo Effects Engine (`feat/effects-engine`, 2026-12-02, D158, M23-10):** effects rebuilt as one engine ([EFFECTS_ENGINE](docs/interactive-message/EFFECTS_ENGINE.md)): `EffectCatalog`/`EffectResolver` (HaloDomain), `EffectRegistry` + `Library/` choreographies on a seeded `EffectStage`, `EffectScript`, `EffectRenderer`, `EffectAudioEngine`, `EffectHapticsEngine` (HaloDesignSystem), `EffectPlaybackCoordinator`, `EffectPicker`, inline playback in the card (FeatureTimeline); Settings → Effects (sound, haptics). The four D157 effects give bit-identical shows (golden test); new: heart rain, hug, star shower, cherry blossom, balloons, snow, inline sparkles. Optional `intensity` in the root (normal omitted). Tap on a playing card stops it; leaving the room or the foreground cancels shows.
 
 ## 3. Key decisions
-Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D174), [docs/adr/README.md](docs/adr/README.md).
+Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D175), [docs/adr/README.md](docs/adr/README.md).
 - **D165 (2026-12-03):** composer polish: current-location button always shown; Express has All first, icon-only shelf chips and name-less tiles.
 - **D166 (2026-12-03):** Express and Emoji filters sit inside the search bar and scroll sideways; Express tiles have no background.
 - **D167 (2026-12-03):** Emoji · GIF · Sticker tabs are icons alone (drawn sticker glyph); panels clear the taller pill.
@@ -34,6 +34,7 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D174), [docs/adr/R
 - **D172 (2026-12-03):** icon tab pills are compact and centred (delete key overlays on Emoji); the empty sticker panel's button clears the tabs unscrolled.
 - **D173 (2026-12-03):** GIF and KLIPY sticker grids have icon filters (preset KLIPY search terms) inside the search bar.
 - **D174 (2026-12-03):** chat list and notifications say "GIF" / "Sticker" for KLIPY messages instead of the link; the real title isn't in the message (D98).
+- **D175 (2026-12-03):** composer panels reach under the home indicator; grids scroll behind the tab pill to the screen edge.
 - **D164 (2026-12-03):** sleep score: Halo's labelled calculation (50/30/20 over recorded figures) or Apple Health's number typed in the preview; optional `sleep.score` on the wire, no version bump.
 - **D163 (2026-12-03):** the attachment panel's Location tab becomes **Share**: Location (unchanged) + LifeShare's Sleep · Activity · Workout · Recap inline for the chat; supersedes D162's More tile.
 - **D161 (2026-12-03):** LifeShare founder answers: minimal HealthKit entitlement (no clinical records, no background delivery); privacy label + app manifest declare Health and Fitness (linked, App Functionality, no tracking); unencrypted chats allowed with the warning; custom msgtypes kept despite Element X.

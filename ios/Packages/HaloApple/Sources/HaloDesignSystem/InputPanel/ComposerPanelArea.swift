@@ -31,7 +31,11 @@ public struct ComposerPanelArea<Content: View>: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: area, alignment: .top)
-        .clipShape(UnevenRoundedRectangle(topLeadingRadius: HaloRadius.sheet, topTrailingRadius: HaloRadius.sheet, style: .continuous))
+        // Clips like the keyboard (rounded top), but reaches under the home indicator so a panel's grid shows there (D175).
+        .mask(alignment: .top) {
+            UnevenRoundedRectangle(topLeadingRadius: HaloRadius.sheet, topTrailingRadius: HaloRadius.sheet, style: .continuous)
+                .ignoresSafeArea(.container, edges: .bottom)
+        }
         .background(alignment: .top) {
             // Only under a panel: with the keyboard alone the area sits behind the (translucent) keyboard and stays clear.
             if area > 0, state.displayedPanel != nil {
