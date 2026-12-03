@@ -1117,7 +1117,7 @@ final class HaloUITests: XCTestCase {
     /// A room of the signed-in test account with `count` messages of its own ("<name> 1" … "<name> N"), created once on the
     /// dev homeserver and reused afterwards, so the keyboard checks don't depend on whatever the account's rooms hold.
     /// Skips when the homeserver settings (`HALO_UI_TEST_*`) aren't given.
-    private static func fixtureRoom(named name: String, messages count: Int) async throws {
+    private static func fixtureRoom(named name: String, messages count: Int, invitingPeer: Bool = false) async throws {
         let env = ProcessInfo.processInfo.environment
         // On a phone the test runner may have no Local Network access: `scripts/ui-fixtures.py prepare` makes these rooms from the Mac.
         if env["HALO_UI_TEST_FIXTURES"] == "prepared" { return }
@@ -1148,7 +1148,14 @@ final class HaloUITests: XCTestCase {
                 return
             }
         }
-        let created = try await call("POST", "/_matrix/client/v3/createRoom", token: token, body: ["name": name, "preset": "private_chat"])
+        var creation: [String: Any] = ["name": name, "preset": "private_chat"]
+        if invitingPeer {
+            // The dev peer (`HALO_UI_TEST_PEER_USER`: a Matrix ID, or the part before the colon) shares the room, so a card has someone to go to.
+            guard let peer = env["HALO_UI_TEST_PEER_USER"], !peer.isEmpty else { throw XCTSkip("Set HALO_UI_TEST_PEER_USER: a card needs a second person in the room.") }
+            let domain = (login["user_id"] as? String)?.split(separator: ":", maxSplits: 1).last.map(String.init) ?? ""
+            creation["invite"] = [peer.hasPrefix("@") ? peer : "@\(peer):\(domain)"]
+        }
+        let created = try await call("POST", "/_matrix/client/v3/createRoom", token: token, body: creation)
         guard let room = created["room_id"] as? String else { throw XCTSkip("The test account can't create the room.") }
         for index in 1...count {
             if count <= 5 { try await Task.sleep(for: .milliseconds(500)) }  // a burst right after the join was once missing from the app
@@ -1206,6 +1213,75 @@ final class HaloUITests: XCTestCase {
         app.buttons["lifeshare-settings"].tap()
         XCTAssertTrue(app.switches["lifeshare-automatic"].waitForExistence(timeout: 5), "Settings offer automatic sharing")
         XCTAssertEqual(app.switches["lifeshare-automatic"].value as? String, "0", "Automatic sharing is off by default")
+        returnToChatList(app)
+    }
+
+    // MARK: Cards (ADR-0030, CARDS §11)
+
+    /// More tab → Card opens the designer; a template and Send put the card in the chat with its Withdraw button, and the chat
+    /// list's More → Cards shows it under Sent (AC-CARD-1, FR-C1, FR-C2).
+    @MainActor
+    func testCardDesignerSendsCardAndCollectionShowsIt() async throws {
+        let name = "Cards fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 1, invitingPeer: true)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        // The app's account is the one the fixture invites: it joins first (a run that already did finds no invitation).
+        if chatsRoot(app).waitForExistence(timeout: 10) {
+            let invite = app.staticTexts[name]
+            if invite.waitForExistence(timeout: 30), app.buttons["Accept"].firstMatch.waitForExistence(timeout: 5) {
+                app.buttons["Accept"].firstMatch.tap()
+            }
+        }
+        try openRoom(app, named: name)
+        func shot(_ label: String) {
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = label
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+
+        app.buttons["attachment-button"].tap()
+        XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 5), "The attachment panel has a More tab")
+        app.buttons["attach-tab-more"].tap()
+        let give = app.buttons["more-card-button"]
+        XCTAssertTrue(give.waitForExistence(timeout: 5), "More has a Card tile under Give")
+        give.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["card-designer"].waitForExistence(timeout: 8), "The designer opens")
+        let template = app.buttons["card-template-breakfast_in_bed"]
+        XCTAssertTrue(template.waitForExistence(timeout: 5), "The gallery has Breakfast in bed")
+        template.tap()
+        let send = app.buttons["card-send-button"]
+        let ready = NSPredicate(format: "exists == true AND isEnabled == true")
+        await fulfillment(of: [XCTNSPredicateExpectation(predicate: ready, object: send)], timeout: 20)
+        XCTAssertTrue(send.isEnabled, "With a template and the room's other person, Send is on")
+        shot("card-designer")
+        send.tap()
+
+        let withdraw = app.buttons["card-action-cancel"]
+        XCTAssertTrue(withdraw.waitForExistence(timeout: 30), "The card is in the chat with the issuer's Withdraw button")
+        XCTAssertTrue(app.descendants(matching: .any)["card-face"].exists, "It draws as a card, not as text")
+        XCTAssertFalse(app.buttons["card-action-accept"].exists, "The issuer can't accept their own card")
+        shot("card-in-chat")
+
+        returnToChatList(app)
+        if !chatsRoot(app).waitForExistence(timeout: 3) { returnToChatList(app) }
+        for _ in 0..<15 where !(app.buttons["more-menu"].exists && app.buttons["more-menu"].isHittable) {
+            app.collectionViews.firstMatch.swipeDown()
+        }
+        app.buttons["more-menu"].tap()
+        let entry = app.buttons["Cards"]  // menu items carry no identifier
+        XCTAssertTrue(entry.waitForExistence(timeout: 5), "The chat list's More menu has Cards")
+        entry.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["card-collection"].waitForExistence(timeout: 8), "The collection opens")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Sent")).firstMatch.tap()
+        // The collection reads the search index, which the indexer fills a moment after the card arrives.
+        let card = app.buttons["collection-card"].firstMatch
+        let listed = NSPredicate(format: "exists == true")
+        await fulfillment(of: [XCTNSPredicateExpectation(predicate: listed, object: card)], timeout: 60)
+        XCTAssertTrue(card.exists, "The card is under Sent")
+        shot("card-collection")
         returnToChatList(app)
     }
 

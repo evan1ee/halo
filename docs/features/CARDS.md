@@ -72,6 +72,17 @@ Ports `InteractiveSendPort` (`MatrixInteractiveSendPort`), `CardIndexPort` (`Sea
 (`UserNotificationCardReminders`); `CardCoordinator` (HaloApplication); views in `HaloCardRendering`, screens in
 `FeatureCards`, chat rows in `FeatureTimeline`.
 
+UI as built: `HaloCardRendering` holds `CardArtwork` (ten drawn artworks, unknown IDs fall back to the category's default),
+`CardTemplate` (twelve presets whose English title and description are what is sent; the gallery shows them localised),
+`HaloCardFace` (status treatments), `HaloCardStepChip`, `CardActionPlan` + `CardActionsView` (the buttons of §3 FR-C4, built only from
+`allowedOperations`; Redeem, Mark fulfilled and Not yet ask for a note, Decline and Withdraw confirm) and `CardHistoryView`.
+`FeatureTimeline` draws the root as the face with the signed-in person's buttons (`TimelineCardModel` sends through
+`CardCoordinator.perform` and shows sending/failed with Retry until the step arrives in the timeline), draws each step as a chip
+(tap: history sheet) and offers the designer from More → Give → Card. `FeatureCards` has the designer, the collection (wallet stack,
+zoom to detail, refreshes on `MessageSearchEngine.indexWrites()` and after own steps, reschedules expiry reminders per load) and the
+detail. The app wires them in `CardsAssembly.swift`; chat list More → Cards pushes `ChatsRoute.cards`; "View in Collection" pushes it
+from a chat; "Open in chat" opens the room focused on the root. Not built: a badge count on the More menu entry.
+
 ## 9. Error scenarios
 - Send fails (offline, forbidden): the step shows its error with Retry; the queue retries network errors by itself.
 - Index unavailable (phone locked, file damaged): the collection says so and loads after unlock / refill.

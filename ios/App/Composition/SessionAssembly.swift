@@ -68,9 +68,9 @@ extension AppRoot {
                 }
                 AccountDataEraser.excludeFromBackup(.standard())
                 let lock = searchLock
-                await search.attach(user) {
-                    SearchIndexStore(directory: HaloShared.searchDirectory(for: user), cipher: fieldCipher, isReadable: { lock?.isReadable ?? true })
-                }
+                let searchIndex = SearchIndexStore(directory: HaloShared.searchDirectory(for: user), cipher: fieldCipher, isReadable: { lock?.isReadable ?? true })
+                await search.attach(user) { searchIndex }
+                attachCards(index: searchIndex)
                 await syncBotAllowlist()
             case .signedOut:
                 guard let user = current else {
@@ -104,6 +104,7 @@ extension AppRoot {
         activeRecords.current = nil
         await drafts.reset()
         detachLifeShare()
+        detachCards()
         await botActivity.reset()
         await stickers.reset()
         await klipy.reset()

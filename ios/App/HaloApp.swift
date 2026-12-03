@@ -709,6 +709,12 @@ private struct RootView: View {
                 }
                 .accessibilityIdentifier("more-lifeshare")
                 Button {
+                    router.push(.cards)
+                } label: {
+                    Label("Cards", systemImage: "wallet.pass")
+                }
+                .accessibilityIdentifier("more-cards")
+                Button {
                     Task { await openSavedMessages() }
                 } label: {
                     Label("Saved Messages", systemImage: "bookmark")
@@ -762,6 +768,7 @@ private struct RootView: View {
                 openRoomInfo: { router.openRoomInfo(room) },
                 openThread: { router.openThread(room: room, rootEvent: $0) },
                 openThreadMessage: { router.openThread(room: room, rootEvent: $0, focus: $1) },
+                openCards: { router.push(.cards) },
                 onRoomClosed: { router.removeRoom(room) }
             )
             // On iPad another chat replaces the room in place, and a screen keeps its `@State` view models while its identity
@@ -797,6 +804,8 @@ private struct RootView: View {
             }
         case .lifeShare:
             LifeShareScreen(root: root)
+        case .cards:
+            CardsScreen(root: root) { room, event in router.openRoom(room, focus: event) }
         }
     }
 }
@@ -844,7 +853,10 @@ private struct TimelineScreen: View {
     private let openRoomInfo: @MainActor () -> Void
     private let openThread: @MainActor (EventID) -> Void
     private let openThreadMessage: @MainActor (EventID, EventID) -> Void
+    private let openCards: @MainActor () -> Void
     private let onRoomClosed: @MainActor () -> Void
+    /// The Card Designer of this chat, opened from the attachment panel's More tab (ADR-0030).
+    private let cardDesigner: CardDesignerPanel?
 
     init(
         root: AppRoot,
@@ -856,8 +868,11 @@ private struct TimelineScreen: View {
         openRoomInfo: @escaping @MainActor () -> Void,
         openThread: @escaping @MainActor (EventID) -> Void,
         openThreadMessage: @escaping @MainActor (EventID, EventID) -> Void = { _, _ in },
+        openCards: @escaping @MainActor () -> Void = {},
         onRoomClosed: @escaping @MainActor () -> Void = {}
     ) {
+        self.openCards = openCards
+        cardDesigner = root.makeCardDesignerPanel(room: room)
         self.openRoom = openRoom
         self.openRoomInfo = openRoomInfo
         self.openThread = openThread
@@ -868,6 +883,7 @@ private struct TimelineScreen: View {
         _pendingRoomSearch = pendingRoomSearch
         _inspectorRoom = inspectorRoom
         let timeline = root.makeRoomTimeline(room: room, jumpTo: jumpTo)
+        root.configureCards(timeline, room: room)
         _model = State(initialValue: timeline)
         _roomSearch = State(initialValue: root.makeRoomSearch(room: room, timeline: timeline))
         _lifeSharePanel = State(initialValue: root.makeLifeSharePanel(room: room))
@@ -906,6 +922,8 @@ private struct TimelineScreen: View {
             stickerPanel: { AnyView(StickerTabView(packs: stickers, klipy: klipyStickers)) },
             gifPanel: klipyGIFs.map { gifs -> @MainActor () -> AnyView in { AnyView(KlipyPanelView(model: gifs)) } },
             lifeShare: lifeSharePanel,
+            cardDesigner: cardDesigner,
+            onOpenCardCollection: openCards,
             onOpenThread: openThread,
             onOpenThreadMessage: openThreadMessage,
             onSaveAsSticker: { data, filename in

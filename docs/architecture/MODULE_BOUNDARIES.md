@@ -20,7 +20,8 @@ manifests and by `scripts/check-boundaries.sh` (see [../development/CI_CD.md](..
 | `HaloDesignSystem` | 1 | Tokens, components, shared media viewers, the composer's keyboard/panel area | HaloFoundation | ❌ |
 | `HaloBotRendering` | 1 | Bot cards for parsed templates, generic fallback, and the message text renderers: HTML-subset → `AttributedString` (`HTMLText`, D29) and rich text (`RichTextParser`) | HaloDomain, HaloDesignSystem | ❌ |
 | `HaloLifeRendering` | 1 | LifeShare cards (sleep, activity, workout, daily recap; ADR-0029), shown in the timeline and in LifeShare's previews; no business logic | HaloDomain, HaloDesignSystem | ❌ |
-| `Feature*` (Onboarding, RoomList, Timeline incl. the composer (D127, ADR-0025), Media, RoomDetails, Profile, Search, Settings, Stickers, BotActivity, LifeShare) | 1–2 | Screens + `@Observable` view models | HaloApplication, HaloDomain, HaloDesignSystem, HaloBotRendering (Timeline, BotActivity only), HaloLifeRendering (Timeline, LifeShare only), HaloFoundation | ❌ |
+| `HaloCardRendering` | 1 | Halo Cards (ADR-0030): the card face and its drawn artworks, the step chip, the action buttons (`CardActionPlan`, `CardActionsView`) and the history list, shown in the timeline and in the Card Collection; no business logic (what a person may do comes from `CardModule`) | HaloDomain, HaloDesignSystem | ❌ |
+| `Feature*` (Onboarding, RoomList, Timeline incl. the composer (D127, ADR-0025), Media, RoomDetails, Profile, Search, Settings, Stickers, BotActivity, LifeShare, Cards) | 1–2 | Screens + `@Observable` view models | HaloApplication, HaloDomain, HaloDesignSystem, HaloBotRendering (Timeline, BotActivity only), HaloLifeRendering (Timeline, LifeShare only), HaloCardRendering (Timeline, Cards only), HaloFoundation | ❌ |
 | `HaloTestSupport` | test | Fakes of every port, the shared port contract suites, fixture loaders, scenario builders | HaloDomain, HaloFoundation (not HaloApplication: its tests use these fakes, and SwiftPM forbids package cycles) | ✅ |
 | `Halo` (app target) | root | `AppContainer`, scene setup, deep links | all | ❌ |
 | `HaloNotificationService` (NSE target) | root | NSE entry point; the notification pipeline | HaloApplication, HaloDomain, HaloMatrixAdapter, HaloPersistence, HaloPlatform, HaloFoundation | ❌ |
@@ -41,11 +42,14 @@ flowchart BT
   BR[HaloBotRendering] --> D
   LR[HaloLifeRendering] --> D
   LR --> DS
+  CR[HaloCardRendering] --> D
+  CR --> DS
   BR --> DS
   FE[Feature*] --> AP
   FE --> DS
   FE --> BR
   FE --> LR
+  FE --> CR
   APP[Halo app] --> FE & MX & PE & PL
   NSE[NSE target] --> AP & MX & PE & PL
 ```
