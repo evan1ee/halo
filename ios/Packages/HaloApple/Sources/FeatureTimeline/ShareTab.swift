@@ -19,6 +19,7 @@ struct ShareTab: View {
     let lifeShare: LifeSharePanel?
     @State private var item = Item.location
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .headline) private var chipSize: CGFloat = 46
 
     private var items: [Item] {
         lifeShare == nil ? [.location] : [.location] + LifeSignal.allCases.map(Item.life)
@@ -43,14 +44,19 @@ struct ShareTab: View {
         .accessibilityIdentifier("share-tab")
     }
 
+    /// Icons only, centred: five fit on the narrowest phone. Each keeps its name for VoiceOver and a long press.
     private var strip: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: HaloSpacing.xs) {
-                ForEach(items, id: \.self) { chip($0) }
-            }
-            .padding(.horizontal, HaloSpacing.m)
+        ViewThatFits(in: .horizontal) {
+            row.frame(maxWidth: .infinity)
+            ScrollView(.horizontal) { row }.scrollIndicators(.hidden)  // the largest text sizes
         }
-        .scrollIndicators(.hidden)
+    }
+
+    private var row: some View {
+        HStack(spacing: HaloSpacing.s) {
+            ForEach(items, id: \.self) { chip($0) }
+        }
+        .padding(.horizontal, HaloSpacing.m)
     }
 
     private func chip(_ chipItem: Item) -> some View {
@@ -58,20 +64,18 @@ struct ShareTab: View {
         return Button {
             HaloMotion.animate(HaloMotion.snappy(reduceMotion: reduceMotion)) { item = chipItem }
         } label: {
-            HStack(spacing: HaloSpacing.xxs) {
-                Image(systemName: symbol(chipItem))
-                    .foregroundStyle(selected ? HaloColor.onAccent : tint(chipItem))
-                    .accessibilityHidden(true)
-                Text(title(chipItem)).lineLimit(1)
-            }
-            .font(HaloTypography.meta.weight(.semibold))
-            .foregroundStyle(selected ? HaloColor.onAccent : HaloColor.textPrimary)
-            .padding(.horizontal, HaloSpacing.s)
-            .frame(minHeight: 34)
-            .background(selected ? HaloColor.accent : HaloColor.textSecondary.opacity(0.12), in: .capsule)
-            .contentShape(.capsule)
+            Image(systemName: symbol(chipItem))
+                .font(HaloTypography.headline)
+                .foregroundStyle(selected ? HaloColor.onAccent : tint(chipItem))
+                .frame(width: chipSize, height: chipSize)
+                .background(selected ? tint(chipItem) : tint(chipItem).opacity(0.14), in: Circle())
+                .overlay { if selected { Circle().strokeBorder(HaloColor.onAccent.opacity(0.35), lineWidth: 1.5).padding(2) } }
+                .contentShape(Circle())
+                .scaleEffect(selected ? 1.06 : 1)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(title(chipItem))
+        .help(title(chipItem))
         .accessibilityAddTraits(selected ? [.isSelected] : [])
         .accessibilityIdentifier("share-chip-\(identifier(chipItem))")
     }

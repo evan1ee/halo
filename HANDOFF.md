@@ -24,6 +24,8 @@ Summary only; older history lives in `git log`.
   findings (card-face text measured 5.8:1 and 6.2:1 over the art is exempted by identifier; emoji-only labels skip contrast). PROTOCOL §8 is now a threat table: Matrix vs Halo-only guarantees. The same edit weakness in LifeShare is fixed (founder
   request): `LifeEventExtractor` reads an edited snapshot's original payload only and `LifeShareCodec` refuses `m.replace`; the
   LifeShare contract test now sends a forged edit and both accounts keep the original (it failed both without the fix).
+  Share tab polish (founder request): signal chips are icon-only circles, centred (names kept for VoiceOver); the LifeShare
+  card and its Preview & Share capsule (natural width, no longer full width) are centred in the panel.
 - **Halo Cards (`feat/cards`, 2026-12-03, D176, M25):** founder brief: digital promise cards with an auditable lifecycle on Matrix
   only ([CARDS](docs/features/CARDS.md), [PROTOCOL](docs/cards/PROTOCOL.md), [ADR-0030](docs/adr/0030-cards.md)). A card is an IMP
   kind `give.card` (not the brief's suggested new event types: no parallel protocol); the immutable root mentions the recipient;

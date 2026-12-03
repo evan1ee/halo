@@ -1209,6 +1209,11 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(sleepChip.waitForExistence(timeout: 3), "Share offers LifeShare's signals")
         sleepChip.tap()
         XCTAssertTrue(app.descendants(matching: .any)["lifeshare-panel-sleep"].waitForExistence(timeout: 8), "Sleep shows inline")
+        XCTAssertEqual(sleepChip.label, "Sleep", "Icon-only chips keep their names for VoiceOver")
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "share-sleep"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
         XCTAssertTrue(app.buttons["share-chip-location"].isHittable, "Location is one tap back")
         app.buttons["share-chip-location"].tap()
         XCTAssertTrue(app.buttons["send-pinned-location"].waitForExistence(timeout: 5))

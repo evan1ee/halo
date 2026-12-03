@@ -21,7 +21,7 @@ public struct LifeShareSignalPanel: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: HaloSpacing.m) {
+            VStack(spacing: HaloSpacing.m) {
                 if let notice = model.notice, notice.kind != .success {
                     NoticeBanner(notice: notice) { model.notice = nil }
                         .transition(.opacity)
@@ -107,6 +107,7 @@ public struct LifeShareSignalPanel: View {
             Text("Last night's sleep, today's activity and workouts in one card.", bundle: .module)
                 .font(HaloTypography.meta)
                 .foregroundStyle(HaloColor.textSecondary)
+                .multilineTextAlignment(.center)
             TextField(String(localized: "Add a place (optional)", bundle: .module), text: $model.place)
                 .textFieldStyle(.roundedBorder)
                 .textInputAutocapitalization(.words)
@@ -118,9 +119,12 @@ public struct LifeShareSignalPanel: View {
     private func shareButton(_ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(String(localized: "Preview & Share", bundle: .module), systemImage: "square.and.arrow.up")
-                .frame(maxWidth: .infinity)
+                .font(HaloTypography.body.weight(.semibold))
+                .padding(.horizontal, HaloSpacing.xs)
         }
         .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.regular)
         .disabled(model.isSending)
         .accessibilityIdentifier("lifeshare-share-\(signal.rawValue)")
     }
