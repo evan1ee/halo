@@ -52,7 +52,8 @@ public struct AccountSwitcherActions {
 public struct AccountSwitcherView: View {
     private let actions: AccountSwitcherActions
     @Environment(\.dismiss) private var dismiss
-    @State private var rows: [AccountSwitcherRow] = []
+    /// Read on every render: the rows follow the app's account list as it changes (a removal finishing, an added account).
+    private var rows: [AccountSwitcherRow] { actions.rows() }
     @State private var removing: AccountSwitcherRow?
     @State private var busy = false
 
@@ -102,7 +103,6 @@ public struct AccountSwitcherView: View {
                 }
             }
             .overlay { if busy { ProgressView() } }
-            .task { rows = actions.rows() }
             .alert(
                 String(localized: "Remove this account?", bundle: .module),
                 isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
@@ -112,7 +112,6 @@ public struct AccountSwitcherView: View {
                     busy = true
                     Task {
                         await actions.remove(row.id)
-                        rows = actions.rows()
                         busy = false
                         if rows.isEmpty { dismiss() }
                     }

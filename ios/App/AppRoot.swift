@@ -142,7 +142,7 @@ final class AppRoot {
     weak var shell: AppShell?
     /// The chats navigation of this account, kept while another account is on screen (ADR-0031).
     var savedNavigation: ChatsRouter?
-    private var followTask: Task<Void, Never>?
+    var followTask: Task<Void, Never>?
     /// This account's bot allowlist (`one.mbm.halo.bot_allowlist`), mirrored from its account data. Settings edits
     /// `Preferences.botSenders`, which holds the list of the account on screen; the shell swaps it on a switch (ADR-0031).
     let botSendersBox = AccountBotSenders()

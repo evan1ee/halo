@@ -285,7 +285,7 @@ private struct RootView: View {
                                 }
                             }
                             .accessibilityLabel("Settings")
-                            .accessibilityAction(named: Text("Accounts")) { showingAccounts = true }
+                            .accessibilityAction(named: Text("Accounts")) { shell.refreshRegistry(); showingAccounts = true }
                             .accessibilityValue(root.recovery.needsRecovery ? "Verification needed" : "")
                             .accessibilityIdentifier("settings")
                         }
@@ -731,7 +731,7 @@ private struct RootView: View {
             }
         }
         Button("Add Account", systemImage: "plus.circle") { shell.beginAddAccount() }
-        Button("Accounts…", systemImage: "person.2") { showingAccounts = true }
+        Button("Accounts…", systemImage: "person.2") { shell.refreshRegistry(); showingAccounts = true }
     }
 
     /// Whether an account other than the one on screen has chats needing attention.

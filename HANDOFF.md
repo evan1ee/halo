@@ -18,6 +18,8 @@ Summary only; older history lives in `git log`.
   scopes with 3 warm clients; switcher on the avatar (hold) and Add Account sheet; account-keyed `AttentionCache` with a summed
   badge; NSE/share extension pick the account (`ExtensionAccount`); taps, actions, silent pushes and background refresh per account;
   parked accounts sync every 5 min; bot allowlist, profile cache and card reminders per account. As-built notes: MULTI_ACCOUNT §8a.
+  Fixed while testing: the Add Account sheet's dismissal could close the just-added account's scope (it then never handled its
+  sign-out); `cancelAddAccount` now acts only while the scope is still signing in, and removal erases locally if a session can't sign out.
 - **Cards release review (`feat/cards`, 2026-12-03, D177):** founder brief "Final Release Readiness Review", no new features.
   Collection **resync** from the server's `m.reference` relations (`CardCoordinator.resync` → `CardIndexRepairPort` =
   `SearchIndexer.repair`, the index's only writer; `MatrixMessageIndexSource.references`, v1 relations endpoint) replaces the

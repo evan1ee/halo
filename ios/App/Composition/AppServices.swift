@@ -154,6 +154,7 @@ final class AppShell {
 
     /// Opens the "Add account" sign-in in a scope of its own; the current account stays as it is.
     func beginAddAccount() {
+        refreshRegistry()
         guard adding == nil else { return }
         let root = AppRoot(services: services, account: nil, addingAccount: true)
         root.shell = self
@@ -164,7 +165,8 @@ final class AppShell {
 
     /// Closes the "Add account" sign-in; nothing of any account changes.
     func cancelAddAccount() async {
-        guard let root = adding, root !== active else { return }  // signed in already: it is the account on screen
+        // Only while it is still signing in: once its account is ready it is coming on screen (the sheet's dismissal calls this too).
+        guard let root = adding, root.isAddingAccount, root !== active else { return }
         adding = nil
         await root.close()
     }
@@ -182,13 +184,19 @@ final class AppShell {
             root = makeScope(account)
             await root.begin()
         }
-        _ = await root.sessionIsReady()
-        await root.auth.signOut()
+        let ready = await root.sessionIsReady(attempts: 80)  // a restore from disk can take longer than a background launch's wait
+        if ready { await root.auth.signOut() }
         // The scope erases the account when its session reports signed out; the switcher reads the registry after that.
         for _ in 0..<150 where registry.profile(account) != nil {
             do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
             refreshRegistry()
         }
+        guard registry.profile(account) != nil else { return }
+        // Its session couldn't be restored or the sign-out didn't reach the scope: the person asked for the account to go, so
+        // what it left on this device goes anyway (its server session ends when the server expires it, as after a lost phone).
+        services.log.error("Account removal fell back to erasing locally")
+        await root.eraseLocally(account)
+        refreshRegistry()
     }
 
     // MARK: Notifications and background work
@@ -268,9 +276,9 @@ final class AppShell {
     // MARK: The switcher
 
     /// The switcher's rows: every account with its cached name and photo and its chats needing attention.
+    /// Reads the observed `registry` without writing it, so a view that calls this in its body follows its changes.
     func switcherRows() -> [AccountSwitcherRow] {
-        refreshRegistry()
-        return registry.profiles.map { profile in
+        registry.profiles.map { profile in
             let cached = OwnProfileCache.load(user: profile.id.rawValue)
             return AccountSwitcherRow(
                 id: profile.id, displayName: cached?.name ?? profile.displayName, homeserver: profile.homeserver ?? profile.id.serverName,

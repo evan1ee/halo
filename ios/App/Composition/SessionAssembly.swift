@@ -115,6 +115,24 @@ extension AppRoot {
         }
     }
 
+    /// Removes an account whose session couldn't be signed out here (ADR-0031): the same erase as a sign-out, without the server.
+    func eraseLocally(_ user: UserID) async {
+        followTask?.cancel()
+        followTask = nil
+        await resetAccountState()
+        AttentionCache(suiteName: services.suite).removeAccount(AccountHash.of(user))
+        accountHash.value = nil
+        var registry = accountRegistry.load()
+        let removed = registry.profile(user)
+        registry.remove(user)
+        accountRegistry.save(registry)
+        if !registry.isEmpty, removed?.database != .own { await deleteSharedRows(of: user) }
+        await matrixSession.close()
+        await eraseAccountData(for: user, keeping: registry.profiles)
+        try? await services.keychain.delete(.accountSession(user))  // best-effort: the item names nothing once the store is gone
+        await shell?.scopeSignedOut(self, user: user)
+    }
+
     /// Removes what the account left on the device: stores, staged shares, search index, shortcuts, database key. With other
     /// accounts kept, only what is this account's (ADR-0031).
     func eraseAccountData(for user: UserID?, keeping others: [AccountProfile] = []) async {
@@ -209,9 +227,9 @@ extension AppRoot {
         return more
     }
 
-    /// Whether a session is there within a few seconds of a background launch.
-    func sessionIsReady() async -> Bool {
-        for _ in 0..<20 {
+    /// Whether a session is there within a few seconds of a background launch (`attempts` × 250 ms).
+    func sessionIsReady(attempts: Int = 20) async -> Bool {
+        for _ in 0..<attempts {
             if case .ready = await sessionCoordinator.state { return true }
             do { try await Task.sleep(for: .milliseconds(250)) } catch { return false }
         }
