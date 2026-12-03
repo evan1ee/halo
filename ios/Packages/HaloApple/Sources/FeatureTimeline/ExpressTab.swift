@@ -5,13 +5,13 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// The attachment panel's Express tab (D159): every effect in one place: search, a strip of shelves (Featured, Favorites,
-/// Recent, the seven categories, then collections for occasions) and a grid of effects. A tap opens the effect's live preview
+/// The attachment panel's Express tab (D159): every effect in one place: search, a strip of shelves (All, then icon chips for
+/// Featured, Favorites, Recent, the seven categories and collections for occasions, D165) and a grid of effect icons. A tap opens the effect's live preview
 /// (`EffectPicker`) to choose an intensity, add a message and send; a long press sends at once or toggles a favourite.
 /// Collections are only lists of registered effects (`EffectCatalog.collections`), never shows of their own.
 struct ExpressTab: View {
     enum Shelf: Hashable {
-        case featured, favorites, recent
+        case all, featured, favorites, recent
         case category(EffectCategory)
         case collection(String)
     }
@@ -25,7 +25,7 @@ struct ExpressTab: View {
     let model: TimelineViewModel
     let input: ComposerInputController
     @State private var search = ""
-    @State private var shelf = Shelf.featured
+    @State private var shelf = Shelf.all
     @State private var choice: Choice?
     @State private var sending = false
     @State private var sendTapCount = 0
@@ -43,18 +43,19 @@ struct ExpressTab: View {
     private var searching: Bool { !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     private var shelves: [Shelf] {
-        var shelves: [Shelf] = [.featured]
+        var shelves: [Shelf] = [.all, .featured]
         if !favorites.isEmpty { shelves.append(.favorites) }
         if !recents.isEmpty { shelves.append(.recent) }
         return shelves + EffectCategory.allCases.map(Shelf.category) + EffectCatalog.collections.map { .collection($0.id) }
     }
 
-    /// The shelf on show: the chosen one while it exists (Favorites empties when the last favourite goes), else Featured.
-    private var current: Shelf { shelves.contains(shelf) ? shelf : .featured }
+    /// The shelf on show: the chosen one while it exists (Favorites empties when the last favourite goes), else All.
+    private var current: Shelf { shelves.contains(shelf) ? shelf : .all }
 
     private var effects: [EffectID] {
         if searching { return EffectText.search(search) }
         switch current {
+        case .all: return EffectCatalog.all.map(\.id)
         case .featured: return EffectCatalog.featured
         case .favorites: return favorites
         case .recent: return recents
@@ -64,7 +65,7 @@ struct ExpressTab: View {
     }
 
     private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: HaloSpacing.s), count: dynamicTypeSize.isAccessibilitySize ? 2 : 4)
+        Array(repeating: GridItem(.flexible(), spacing: HaloSpacing.s), count: dynamicTypeSize.isAccessibilitySize ? 3 : 5)
     }
 
     var body: some View {
@@ -134,23 +135,27 @@ struct ExpressTab: View {
         return Button {
             shelf = item
         } label: {
-            HStack(spacing: HaloSpacing.xxs) {
+            // All is a word; every other shelf is its icon alone (founder, D165), named for VoiceOver and on long press.
+            Group {
                 switch item {
+                case .all:
+                    Text(title(item)).lineLimit(1)
                 case .collection(let id):
-                    Text(EffectCatalog.collections.first { $0.id == id }?.emoji ?? "✨").accessibilityHidden(true)  // l10n:exempt: emoji
+                    Text(EffectCatalog.collections.first { $0.id == id }?.emoji ?? "✨")  // l10n:exempt: emoji
                 default:
-                    Image(systemName: symbol(item)).accessibilityHidden(true)
+                    Image(systemName: symbol(item))
                 }
-                Text(title(item)).lineLimit(1)
             }
             .font(HaloTypography.meta.weight(.semibold))
             .foregroundStyle(selected ? HaloColor.onAccent : HaloColor.textPrimary)
-            .padding(.horizontal, HaloSpacing.s)
-            .frame(minHeight: 34)
+            .padding(.horizontal, item == .all ? HaloSpacing.m : HaloSpacing.s)
+            .frame(minWidth: 44, minHeight: 34)
             .background(selected ? HaloColor.accent : HaloColor.textSecondary.opacity(0.12), in: .capsule)
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)
+        .help(title(item))
+        .accessibilityLabel(title(item))
         .accessibilityAddTraits(selected ? [.isSelected] : [])
         .accessibilityIdentifier("express-shelf-\(identifier(item))")
     }
@@ -160,19 +165,12 @@ struct ExpressTab: View {
         return Button {
             choice = Choice(effect: effect)
         } label: {
-            VStack(spacing: HaloSpacing.xxs) {
-                Text(EffectText.emoji(effect))
-                    .font(.largeTitle)
-                    .accessibilityHidden(true)
-                Text(EffectText.name(effect))
-                    .font(HaloTypography.captionEmphasis)
-                    .foregroundStyle(HaloColor.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            .padding(.vertical, HaloSpacing.s)
-            .padding(.horizontal, HaloSpacing.xxs)
-            .frame(maxWidth: .infinity, minHeight: 76)
+            // The icon alone (founder, D165); the name is in the preview, the long-press menu and VoiceOver.
+            Text(EffectText.emoji(effect))
+                .font(.largeTitle)
+                .accessibilityHidden(true)
+                .padding(.vertical, HaloSpacing.s)
+                .frame(maxWidth: .infinity, minHeight: 64)
             .background(HaloColor.bgElevated, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
             .haloContrastBorder(cornerRadius: HaloRadius.medium)
             .overlay(alignment: .topTrailing) {
@@ -185,6 +183,7 @@ struct ExpressTab: View {
         .buttonStyle(ExpressTileButtonStyle())
         .disabled(sending)
         .contextMenu {
+            Text(EffectText.name(effect))
             Button(String(localized: "Send Now", bundle: .module), systemImage: "paperplane") { sendNow(effect) }
             if let preferences {
                 Button(favorite ? String(localized: "Remove from Favorites", bundle: .module) : String(localized: "Add to Favorites", bundle: .module),
@@ -201,6 +200,7 @@ struct ExpressTab: View {
 
     private func title(_ item: Shelf) -> String {
         switch item {
+        case .all: String(localized: "All", bundle: .module)
         case .featured: String(localized: "Featured", bundle: .module)
         case .favorites: String(localized: "Favorites", bundle: .module)
         case .recent: String(localized: "Recent", bundle: .module)
@@ -211,6 +211,7 @@ struct ExpressTab: View {
 
     private func symbol(_ item: Shelf) -> String {
         switch item {
+        case .all: "square.grid.2x2"
         case .featured: "sparkles"
         case .favorites: "star"
         case .recent: "clock"
@@ -221,6 +222,7 @@ struct ExpressTab: View {
 
     private func identifier(_ item: Shelf) -> String {
         switch item {
+        case .all: "all"
         case .featured: "featured"
         case .favorites: "favorites"
         case .recent: "recent"

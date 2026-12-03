@@ -484,6 +484,7 @@ struct LocationTab: View {
     @State private var current: CLLocation?
     @State private var access = CLAuthorizationStatus.notDetermined
     @State private var sending = false
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         VStack(spacing: 0) {
@@ -502,14 +503,10 @@ struct LocationTab: View {
             .padding(.horizontal, HaloSpacing.s)
             .padding(.top, HaloSpacing.s)
             VStack(spacing: HaloSpacing.s) {
-                if let current {
-                    Button { send(OutgoingLocation(latitude: current.coordinate.latitude, longitude: current.coordinate.longitude,
-                                                   accuracy: current.horizontalAccuracy, isOwnLocation: true)) } label: {
-                        Label(String(localized: "Send my current location", bundle: .module), systemImage: "location.fill").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityIdentifier("send-current-location")
-                } else if access == .denied || access == .restricted {
+                // Always offered (founder, D165): sends once a fix arrives; until then it says it's looking; with access off
+                // it opens Settings.
+                currentLocationButton
+                if access == .denied || access == .restricted {
                     Text("Location access is off for Halo. You can still send the pinned place.", bundle: .module)
                         .font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
                 }
@@ -539,6 +536,36 @@ struct LocationTab: View {
                     }
                 }
             } catch {}
+        }
+    }
+
+    @ViewBuilder private var currentLocationButton: some View {
+        if access == .denied || access == .restricted {
+            Button { if let settings = URL(string: UIApplication.openSettingsURLString) { openURL(settings) } } label: {
+                Label(String(localized: "Allow location access", bundle: .module), systemImage: "location.slash").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .accessibilityIdentifier("send-current-location")
+        } else {
+            Button {
+                if let current {
+                    send(OutgoingLocation(latitude: current.coordinate.latitude, longitude: current.coordinate.longitude,
+                                          accuracy: current.horizontalAccuracy, isOwnLocation: true))
+                }
+            } label: {
+                HStack(spacing: HaloSpacing.xs) {
+                    if current == nil {
+                        ProgressView().controlSize(.small)
+                        Text("Finding your location…", bundle: .module)
+                    } else {
+                        Label(String(localized: "Send my current location", bundle: .module), systemImage: "location.fill")
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(current == nil)
+            .accessibilityIdentifier("send-current-location")
         }
     }
 
