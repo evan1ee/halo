@@ -177,6 +177,7 @@ M23. One branch, `feat/lifeshare` (D75).
 | [x] **M24-3 Activity and workouts** (*built 2026-12-03*): statistics, ring goals, workouts, cards, manual sharing | R · M | Tests above; V-LIFE-2 📱 |
 | [x] **M24-4 Location** (*built 2026-12-03*): the existing `m.location` sharing reused from LifeShare (founder: keep it) | R · S | `LifeShareViewModelTests.location` |
 | [x] **M24-5 Daily recap** (*built 2026-12-03*): aggregation, card, preview with optional place | R · S | `recap` tests |
+| [x] **M24-8 Sleep score** (*built 2026-12-03, D164*): Halo's labelled sleep score (duration · bedtime · interruptions) or Apple Health's typed in the preview | R · S | `SleepScoreTests`, `LifeShareCoordinatorTests.sleepScore`, `LifeShareViewModelTests.appleSleepScore` |
 | [x] **M24-7 LifeShare from a chat** (*built 2026-12-03, D162 → D163*): the attachment panel's Share tab (Location · Sleep · Activity · Workout · Recap) replaces the Location tab | R · S | `LifeShareViewModelTests.fromAChat`, `fromABlockedChat`, `chatRules`; UI test `testLifeShareCardInChatAndDashboardFromMoreMenu` |
 | [ ] **M24-6 Automation and polish** (*built 2026-12-03; open: device and founder checks*): opt-in automatic sharing on foreground and background refresh, dedupe, retry, accessibility | R · M · 📱👤 | AC-LIFE-4 by tests; V-LIFE-2/3 📱 (Q-LIFE-PRIVACY, Q-LIFE-ELEMENTX and the App ID's HealthKit capability done 2026-12-03, D161) |
 

@@ -37,15 +37,21 @@ public struct SleepCardView: View {
         let bars = LifeCardFormat.stageBars(segments: sleep.segments, start: sleep.start, end: sleep.end)
         let missing = LifeCardFormat.missingSleepFigures(sleep)
         return VStack(alignment: .leading, spacing: HaloSpacing.m) {
-            VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
-                Text(LifeCardFormat.durationText(minutes: sleep.asleepMinutes, locale: locale))
-                    .font(.largeTitle.weight(.semibold))
-                    .foregroundStyle(HaloColor.textPrimary)
-                    .minimumScaleFactor(0.7)
-                    .lineLimit(1)
-                Text(range(sleep))
-                    .font(HaloTypography.meta)
-                    .foregroundStyle(HaloColor.textSecondary)
+            HStack(alignment: .top, spacing: HaloSpacing.m) {
+                VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
+                    Text(LifeCardFormat.durationText(minutes: sleep.asleepMinutes, locale: locale))
+                        .font(.largeTitle.weight(.semibold))
+                        .foregroundStyle(HaloColor.textPrimary)
+                        .minimumScaleFactor(0.7)
+                        .lineLimit(1)
+                    Text(range(sleep))
+                        .font(HaloTypography.meta)
+                        .foregroundStyle(HaloColor.textSecondary)
+                }
+                if let score = sleep.score {
+                    Spacer(minLength: 0)
+                    SleepScoreBadge(score: score)
+                }
             }
             if !bars.isEmpty {
                 SleepStageTimeline(bars: bars).equatable()
@@ -74,6 +80,16 @@ public struct SleepCardView: View {
 
     private func details(_ sleep: SleepSummary) -> some View {
         LifeDetailsBlock {
+            if let score = sleep.score, score.source == .halo,
+               let duration = score.durationPoints, let bedtime = score.bedtimePoints, let interruptions = score.interruptionPoints {
+                LifeDetailRow(label: String(localized: "Duration", bundle: .module), value: "\(duration)/\(SleepScore.durationRange.upperBound)")
+                LifeDetailRow(label: String(localized: "Bedtime", bundle: .module), value: "\(bedtime)/\(SleepScore.bedtimeRange.upperBound)")
+                LifeDetailRow(label: String(localized: "Interruptions", bundle: .module),
+                              value: "\(interruptions)/\(SleepScore.interruptionsRange.upperBound)")
+                Text("Halo's score uses the weighting Apple publishes for its Sleep Score; it isn't Apple's number.", bundle: .module)
+                    .font(HaloTypography.caption)
+                    .foregroundStyle(HaloColor.textSecondary)
+            }
             if let inBed = sleep.inBedMinutes {
                 LifeDetailRow(label: String(localized: "In bed", bundle: .module),
                               value: LifeCardFormat.durationText(minutes: inBed, locale: locale))
@@ -107,6 +123,9 @@ public struct SleepCardView: View {
             "\(title), \(LifeCardFormat.headerSubtitle(snapshot, locale: locale))",
             String(localized: "Asleep \(LifeCardFormat.durationText(minutes: sleep.asleepMinutes, locale: locale)), from \(LifeCardFormat.timeText(sleep.start, timeZone: snapshot.timeZone, locale: locale)) to \(LifeCardFormat.timeText(sleep.end, timeZone: snapshot.timeZone, locale: locale))", bundle: .module),
         ]
+        if let score = sleep.score {
+            parts.append(String(localized: "Sleep score \(score.value) out of 100, \(SleepScoreBadge.sourceText(score.source))", bundle: .module))
+        }
         if sleep.segments.isEmpty && !sleep.hasStages {
             parts.append(String(localized: "Stages not recorded", bundle: .module))
         }
@@ -148,5 +167,36 @@ struct SleepStageTimeline: View, Equatable {
         }
         .frame(height: height)
         .accessibilityHidden(true)
+    }
+}
+
+
+/// The night's score with where it came from (D164): Halo's calculation or Apple Health's number, never ambiguous.
+struct SleepScoreBadge: View {
+    let score: SleepScore
+
+    static func sourceText(_ source: SleepScore.Source) -> String {
+        switch source {
+        case .halo: String(localized: "Calculated by Halo", bundle: .module)
+        case .appleHealth: String(localized: "From Apple Health", bundle: .module)
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: HaloSpacing.xxs) {
+            Text(score.value, format: .number)
+                .font(.title.weight(.semibold).monospacedDigit())
+                .foregroundStyle(LifeSignalStyle(.sleep).accent)
+            Text("Sleep score", bundle: .module)
+                .font(HaloTypography.captionEmphasis)
+                .foregroundStyle(HaloColor.textPrimary)
+            Text(Self.sourceText(score.source))
+                .font(HaloTypography.caption)
+                .foregroundStyle(HaloColor.textSecondary)
+        }
+        .multilineTextAlignment(.trailing)
+        .fixedSize()
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("life-sleep-score")
     }
 }

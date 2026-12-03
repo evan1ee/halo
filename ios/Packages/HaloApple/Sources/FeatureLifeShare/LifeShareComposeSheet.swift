@@ -26,6 +26,9 @@ struct LifeShareComposeSheet: View {
                             Text("Chats show this as a card in Halo, and as one line of text in other Matrix apps.", bundle: .module)
                         }
                     }
+                    if draft.offersScore {
+                        scoreSection(draft)
+                    }
                     if draft.offersStagesSwitch || draft.offersHeartRateSwitch {
                         Section {
                             if draft.offersStagesSwitch {
@@ -129,6 +132,50 @@ struct LifeShareComposeSheet: View {
             if selected { Image(systemName: "checkmark").foregroundStyle(HaloColor.accent).fontWeight(.semibold) }
         }
         .contentShape(.rect)
+    }
+
+    /// Sleep score (D164): Halo's calculation by default; Apple's own number, which apps can't read, typed in to replace it.
+    @ViewBuilder private func scoreSection(_ draft: LifeShareViewModel.Draft) -> some View {
+        Section {
+            Toggle(String(localized: "Include sleep score", bundle: .module), isOn: binding(\.includesScore))
+                .accessibilityIdentifier("lifeshare-score-include")
+            if draft.includesScore {
+                LabeledContent {
+                    TextField(String(localized: "Optional", bundle: .module), value: appleScore, format: .number)
+                        .keyboardType(.numberPad)
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: 96)
+                        .accessibilityIdentifier("lifeshare-score-apple")
+                } label: {
+                    Text("Score from Apple Health", bundle: .module)
+                }
+            }
+        } header: {
+            Text("Sleep score", bundle: .module)
+        } footer: {
+            if !draft.includesScore {
+                EmptyView()
+            } else if draft.appleScore != nil {
+                Text("Shown as “From Apple Health”. Use a number from 0 to 100.", bundle: .module)
+            } else if let halo = draft.haloScore {
+                Text("""
+                    Halo's score is \(halo.value), calculated from what Health recorded: duration, bedtime and interruptions. \
+                    Apps can't read Apple's own score; type it here to share that instead.
+                    """, bundle: .module)
+            } else {
+                Text("""
+                    Halo needs recorded awake periods and at least three earlier nights to calculate a score. \
+                    You can type Apple's score from the Health app.
+                    """, bundle: .module)
+            }
+        }
+    }
+
+    private var appleScore: Binding<Int?> {
+        Binding(
+            get: { model.draft?.appleScore },
+            set: { value in model.draft?.appleScore = value.map { min(max($0, SleepScore.range.lowerBound), SleepScore.range.upperBound) } }
+        )
     }
 
     private func privacyNote(_ room: LifeShareRoom) -> some View {

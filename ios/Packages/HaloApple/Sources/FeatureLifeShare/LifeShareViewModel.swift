@@ -37,13 +37,35 @@ public final class LifeShareViewModel {
         public var includesStages: Bool
         public var includesHeartRate: Bool
         public var room: LifeShareRoom?
+        /// Sleep only (D164): whether the score goes out, and Apple's own score typed in to replace Halo's.
+        public var includesScore = true
+        public var appleScore: Int?
 
         /// Exactly what Send sends.
         public var preview: LifeSnapshot? {
             guard case .snapshot(let snapshot) = item else { return nil }
             let leaveOut = LifeSharePolicy(includesSleepStages: includesStages, includesHeartRate: includesHeartRate)
+            var payload = leaveOut.applied(to: snapshot.payload)
+            if case .sleep(let sleep) = payload { payload = .sleep(sleep.with(score: score(halo: sleep.score))) }
             return LifeSnapshot(id: snapshot.id, revision: snapshot.revision, createdAt: snapshot.createdAt, timeZoneID: snapshot.timeZoneID,
-                                day: snapshot.day, payload: leaveOut.applied(to: snapshot.payload))
+                                day: snapshot.day, payload: payload)
+        }
+
+        private func score(halo: SleepScore?) -> SleepScore? {
+            guard includesScore else { return nil }
+            return appleScore.flatMap { SleepScore(appleHealth: $0) } ?? halo
+        }
+
+        /// Sleep cards offer the score controls whether or not Halo could calculate one: Apple's number can still be typed.
+        public var offersScore: Bool {
+            if case .snapshot(let s) = item, case .sleep = s.payload { return true }
+            return false
+        }
+
+        /// Halo's own score for this night, shown beside the Apple Health field.
+        public var haloScore: SleepScore? {
+            if case .snapshot(let s) = item, case .sleep(let sleep) = s.payload { return sleep.score }
+            return nil
         }
 
         public var signal: LifeSignal? { preview?.signal }

@@ -147,15 +147,23 @@ public actor LifeShareCoordinator {
             LifeSnapshot(id: id, createdAt: moment, timeZoneID: zone.identifier, day: day, payload: policy.applied(to: payload))
         }
         let dayInterval = DateInterval(start: day.start(in: zone), end: max(day.start(in: zone), moment))
-        async let sleepSamples = attempt { () async throws(HaloError) in try await health.sleepSamples(in: SleepNormalizer.window(endingOn: day, in: zone)) }
+        // One read covers last night and the earlier nights whose bedtimes Halo's sleep score compares against (D164).
+        let tonight = SleepNormalizer.window(endingOn: day, in: zone)
+        let sleepHistory = DateInterval(
+            start: SleepNormalizer.window(endingOn: day.adding(days: -SleepScoreCalculator.historyNights), in: zone).start, end: tonight.end)
+        async let sleepSamples = attempt { () async throws(HaloError) in try await health.sleepSamples(in: sleepHistory) }
         async let activityValue = attempt { () async throws(HaloError) in try await health.activity(in: dayInterval, day: day, timeZone: zone) }
         async let workoutValues = attempt { () async throws(HaloError) in try await health.workouts(in: dayInterval) }
 
         var sleep: LifeSnapshot?
         switch await sleepSamples {
         case .success(let samples):
-            if let night = SleepNormalizer.summarize(samples, in: SleepNormalizer.window(endingOn: day, in: zone)), night.end <= moment {
-                sleep = snapshot(.day(.sleep, day), .sleep(night))
+            if let night = SleepNormalizer.summarize(samples, in: tonight), night.end <= moment {
+                let earlier = (1...SleepScoreCalculator.historyNights).compactMap { back in
+                    SleepNormalizer.summarize(samples, in: SleepNormalizer.window(endingOn: day.adding(days: -back), in: zone))?.start
+                }
+                let score = SleepScoreCalculator.score(night: night, earlierBedtimes: earlier, timeZone: zone)
+                sleep = snapshot(.day(.sleep, day), .sleep(night.with(score: score)))
             }
         case .failure: failed.insert(.sleep)
         }

@@ -22,7 +22,7 @@ E2EE, the send queue, the timeline and the design system with the rest of Halo, 
 - I opt one chat into automatic sharing of my sleep or workouts and see when the last automatic run worked or failed.
 
 ## 3. Functional requirements
-### 3.1 Sleep (FR-S1…S4)
+### 3.1 Sleep (FR-S1…S5)
 - **FR-S1** Last night = the longest sleep session (gaps ≤ 2 h) ending between 18:00 the evening before and 18:00 today, local
   time; shown once it ended (the overview hides a night still in progress).
 - **FR-S2** One source per night (the one with stages, then the most sleep) — sources are never added up; within it, overlapping
@@ -30,6 +30,11 @@ E2EE, the send queue, the timeline and the design system with the rest of Halo, 
 - **FR-S3** Totals: asleep; in bed, awake, deep, REM, core, unspecified only when recorded. Never estimated.
 - **FR-S4** Card: total, bedtime–wake in the sender's zone, stage timeline (≤ 240 segments, optional per share), breakdown,
   "Stages not recorded" when absent.
+- **FR-S5** Sleep score (D164): Halo calculates one from recorded duration, bedtime regularity (14 earlier nights) and
+  interruptions with Apple's published weighting (50/30/20), labelled **Calculated by Halo** with its parts in the details. Apps
+  can't read Apple's own Sleep Score, so the preview offers **Score from Apple Health** to type it instead (labelled **From
+  Apple Health**) and **Include sleep score** to leave it out. No score when Health lacks awake periods or earlier nights
+  (PROTOCOL §4).
 ### 3.2 Activity and workouts (FR-A…)
 - **FR-AC1** Steps, walking/running distance, active energy, exercise minutes from HealthKit statistics with `.cumulativeSum`
   (merged across iPhone and Watch by HealthKit, so nothing is double-counted); stand hours and the three ring goals from the

@@ -281,12 +281,32 @@
         }
       }
     },
+    "Halo needs recorded awake periods and at least three earlier nights to calculate a score. You can type Apple's score from the Health app." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halo needs recorded awake periods and at least three earlier nights to calculate a score. You can type Apple's score from the Health app."
+          }
+        }
+      }
+    },
     "Halo reads sleep, steps, distance, active energy, exercise, workouts and heart rate during workouts. It never writes to Health, and nothing is shared until you preview it and choose a chat." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Halo reads sleep, steps, distance, active energy, exercise, workouts and heart rate during workouts. It never writes to Health, and nothing is shared until you preview it and choose a chat."
+          }
+        }
+      }
+    },
+    "Halo's score is %lld, calculated from what Health recorded: duration, bedtime and interruptions. Apps can't read Apple's own score; type it here to share that instead." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halo's score is %lld, calculated from what Health recorded: duration, bedtime and interruptions. Apps can't read Apple's own score; type it here to share that instead."
           }
         }
       }
@@ -307,6 +327,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Include average heart rate"
+          }
+        }
+      }
+    },
+    "Include sleep score" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Include sleep score"
           }
         }
       }
@@ -501,6 +531,16 @@
         }
       }
     },
+    "Optional" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional"
+          }
+        }
+      }
+    },
     "Preview & Share" : {
       "localizations" : {
         "en" : {
@@ -527,6 +567,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reset to default"
+          }
+        }
+      }
+    },
+    "Score from Apple Health" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Score from Apple Health"
           }
         }
       }
@@ -651,12 +701,32 @@
         }
       }
     },
+    "Shown as “From Apple Health”. Use a number from 0 to 100." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shown as “From Apple Health”. Use a number from 0 to 100."
+          }
+        }
+      }
+    },
     "Sleep" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sleep"
+          }
+        }
+      }
+    },
+    "Sleep score" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep score"
           }
         }
       }

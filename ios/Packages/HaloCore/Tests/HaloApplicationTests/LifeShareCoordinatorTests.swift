@@ -77,6 +77,38 @@ struct LifeShareCoordinatorTests {
         #expect(h.health.queryCount == 9)
     }
 
+    @Test("Last night gets Halo's sleep score from one read covering the earlier nights' bedtimes (D164)")
+    func sleepScore() async throws {
+        let h = Harness()
+        var samples: [SleepSample] = []
+        for day in [27, 28, 29, 30] {  // four earlier nights in November-December, bedtime 23:00 (day 0 = 30 Nov)
+            samples.append(SleepSample(stage: .asleep, start: Self.at(day - 29, 23), end: Self.at(day - 28, 6), source: "watch"))
+        }
+        samples += [
+            SleepSample(stage: .core, start: Self.at(2, 23, 10), end: Self.at(3, 2), source: "watch"),
+            SleepSample(stage: .awake, start: Self.at(3, 2), end: Self.at(3, 2, 15), source: "watch"),
+            SleepSample(stage: .deep, start: Self.at(3, 2, 15), end: Self.at(3, 7), source: "watch"),
+        ]
+        h.health.set(sleep: samples)
+        let overview = await h.coordinator.overview()
+        guard case .sleep(let night) = try #require(overview.sleep).payload else { Issue.record("sleep"); return }
+        let score = try #require(night.score)
+        #expect(score.source == .halo && score.durationPoints == 50 && score.bedtimePoints == 30 && score.interruptionPoints == 19)
+        #expect(h.health.queryCount == 3)  // still one sleep read
+    }
+
+    @Test("Without earlier nights there is no sleep score, only the night")
+    func noSleepScoreWithoutHistory() async throws {
+        let h = Harness()
+        h.health.set(sleep: [
+            SleepSample(stage: .core, start: Self.at(2, 23), end: Self.at(3, 2), source: "watch"),
+            SleepSample(stage: .awake, start: Self.at(3, 2), end: Self.at(3, 2, 15), source: "watch"),
+            SleepSample(stage: .core, start: Self.at(3, 2, 15), end: Self.at(3, 7), source: "watch"),
+        ])
+        guard case .sleep(let night) = try #require(await h.coordinator.overview().sleep).payload else { Issue.record("sleep"); return }
+        #expect(night.score == nil)
+    }
+
     @Test("A failed query is reported as a failure, not as no data")
     func overviewFailure() async {
         let h = Harness()

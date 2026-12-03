@@ -82,6 +82,29 @@ struct LifeShareViewModelTests {
         #expect((object["workout"] as? [String: Any])?["avg_hr_bpm"] == nil)
     }
 
+    @Test("Apple's sleep score typed in the preview replaces Halo's and is what is sent; leaving it out sends none (D164)")
+    func appleSleepScore() async throws {
+        let h = Harness()
+        await h.model.load()
+        h.model.beginShare(try #require(h.model.overview?.sleep))
+        #expect(h.model.draft?.offersScore == true && h.model.draft?.haloScore == nil)  // no history in the fake: Halo has none
+        h.model.draft?.appleScore = 84
+        guard case .sleep(let typed) = try #require(h.model.draft?.preview).payload else { Issue.record("sleep"); return }
+        #expect(typed.score == SleepScore(appleHealth: 84))
+        h.model.draft?.includesScore = false
+        guard case .sleep(let left) = try #require(h.model.draft?.preview).payload else { Issue.record("sleep"); return }
+        #expect(left.score == nil)
+        h.model.draft?.includesScore = true
+        h.model.draft?.room = Self.family
+        _ = await h.model.send()
+        let sent = try #require(h.sender.sent.first)
+        let content = try #require(JSONSerialization.jsonObject(with: sent.content) as? [String: Any])
+        let object = try #require(content[LifeShareCodec.contentKey] as? [String: Any])
+        let score = try #require((object["sleep"] as? [String: Any])?["score"] as? [String: Any])
+        #expect(score["value"] as? Int == 84 && score["source"] as? String == "apple_health")
+        #expect((content["body"] as? String)?.contains("sleep score 84 (Apple Health)") == true)
+    }
+
     @Test("An offline failure keeps the sheet open with the reason")
     func offline() async throws {
         let h = Harness()
