@@ -2423,6 +2423,26 @@
         }
       }
     },
+    "LifeShare" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LifeShare"
+          }
+        }
+      }
+    },
+    "LifeShare: sleep, activity, workouts or location" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LifeShare: sleep, activity, workouts or location"
+          }
+        }
+      }
+    },
     "Lightning" : {
       "localizations" : {
         "en" : {

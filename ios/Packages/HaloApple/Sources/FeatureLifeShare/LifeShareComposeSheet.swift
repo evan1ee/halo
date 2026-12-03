@@ -52,8 +52,7 @@ struct LifeShareComposeSheet: View {
                         if let room = draft.room { privacyNote(room) }
                     }
                 }
-                .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always),
-                            prompt: Text("Search chats", bundle: .module))
+                .modifier(ChatSearch(text: $search, enabled: model.targetRoom == nil))
                 .navigationTitle(Text("Share", bundle: .module))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -131,5 +130,20 @@ struct LifeShareComposeSheet: View {
             get: { model.draft?[keyPath: keyPath] ?? true },
             set: { model.draft?[keyPath: keyPath] = $0 }
         )
+    }
+}
+
+/// Chat search, only when there is a choice: opened from a chat, the sheet offers that chat alone (D162).
+private struct ChatSearch: ViewModifier {
+    @Binding var text: String
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always),
+                               prompt: Text("Search chats", bundle: .module))
+        } else {
+            content
+        }
     }
 }

@@ -551,6 +551,16 @@
         }
       }
     },
+    "Share your day with %@. You see exactly what they'll see before you send it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share your day with %@. You see exactly what they'll see before you send it."
+          }
+        }
+      }
+    },
     "Share your day with the people you choose. You see exactly what they'll see before you send it." : {
       "localizations" : {
         "en" : {

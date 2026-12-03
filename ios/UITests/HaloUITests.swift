@@ -1173,6 +1173,20 @@ final class HaloUITests: XCTestCase {
         let card = app.descendants(matching: .any)["life-card-sleep"]
         XCTAssertTrue(card.waitForExistence(timeout: 20), "The sleep message draws its card")
         XCTAssertFalse(message(app, "😴 Slept").exists, "The card replaces the fallback text")
+
+        // The chat's own way in (D162): composer → More → LifeShare, a sheet for this chat only.
+        app.buttons["attachment-button"].tap()
+        XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 3), "Attachment panel shows its tabs")
+        app.buttons["attach-tab-more"].tap()
+        let tile = app.buttons["more-lifeshare-button"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 3), "More has LifeShare")
+        if !tile.isHittable { app.buttons["roll-dice-button"].swipeUp() }
+        tile.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["lifeshare-dashboard"].waitForExistence(timeout: 8), "LifeShare opens for the chat")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", name)).firstMatch.exists,
+                      "It names the chat it shares to")
+        app.buttons["lifeshare-done"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["lifeshare-dashboard"].waitForNonExistence(timeout: 5), "Done closes it")
         returnToChatList(app)
 
         for _ in 0..<15 where !(app.buttons["more-menu"].exists && app.buttons["more-menu"].isHittable) {

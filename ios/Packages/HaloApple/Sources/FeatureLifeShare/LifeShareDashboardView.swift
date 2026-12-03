@@ -14,7 +14,13 @@ public struct LifeShareDashboardView: View {
     @State private var showingSettings = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(model: LifeShareViewModel) { self.model = model }
+    private let onClose: (@MainActor () -> Void)?
+
+    /// - Parameter onClose: set when shown as a sheet from a chat (D162): adds Done, and closes after a share to that chat.
+    public init(model: LifeShareViewModel, onClose: (@MainActor () -> Void)? = nil) {
+        self.model = model
+        self.onClose = onClose
+    }
 
     public var body: some View {
         ScrollView {
@@ -34,6 +40,12 @@ public struct LifeShareDashboardView: View {
         .background(HaloColor.bgPrimary)
         .navigationTitle(Text("LifeShare", bundle: .module))
         .toolbar {
+            if let onClose {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(String(localized: "Done", bundle: .module)) { onClose() }
+                        .accessibilityIdentifier("lifeshare-done")
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showingSettings = true } label: {
                     Label(String(localized: "LifeShare Settings", bundle: .module), systemImage: "slider.horizontal.3")
@@ -56,6 +68,7 @@ public struct LifeShareDashboardView: View {
             }
         }
         .animation(HaloMotion.standard(reduceMotion: reduceMotion), value: model.notice)
+        .onChange(of: model.targetShareCount) { onClose?() }
         .accessibilityIdentifier("lifeshare-dashboard")
     }
 
@@ -64,9 +77,15 @@ public struct LifeShareDashboardView: View {
             Text("Today · \(Date().formatted(.dateTime.weekday(.wide).day().month(.wide)))", bundle: .module)
                 .font(HaloTypography.meta)
                 .foregroundStyle(HaloColor.textSecondary)
-            Text("Share your day with the people you choose. You see exactly what they'll see before you send it.", bundle: .module)
-                .font(HaloTypography.body)
-                .foregroundStyle(HaloColor.textPrimary)
+            if let target = model.target {
+                Text("Share your day with \(target.name). You see exactly what they'll see before you send it.", bundle: .module)
+                    .font(HaloTypography.body)
+                    .foregroundStyle(HaloColor.textPrimary)
+            } else {
+                Text("Share your day with the people you choose. You see exactly what they'll see before you send it.", bundle: .module)
+                    .font(HaloTypography.body)
+                    .foregroundStyle(HaloColor.textPrimary)
+            }
         }
     }
 

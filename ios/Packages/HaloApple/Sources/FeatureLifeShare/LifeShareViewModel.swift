@@ -85,14 +85,19 @@ public final class LifeShareViewModel {
     public var notice: Notice?
     public var place = ""
     public private(set) var settingsError: String?
+    /// Opened from a chat's composer (D162): every share goes to this chat, which the preview preselects.
+    public let targetRoom: RoomID?
+    /// Counts shares queued to `targetRoom`, so the chat's LifeShare sheet can close and show the new card.
+    public private(set) var targetShareCount = 0
 
     private let coordinator: LifeShareCoordinator
     private let loadRooms: @Sendable () async -> [LifeShareRoom]
     private let now: @Sendable () -> Date
 
     public init(coordinator: LifeShareCoordinator, rooms: @escaping @Sendable () async -> [LifeShareRoom],
-                now: @escaping @Sendable () -> Date = { Date() }) {
+                targetRoom: RoomID? = nil, now: @escaping @Sendable () -> Date = { Date() }) {
         self.coordinator = coordinator
+        self.targetRoom = targetRoom
         self.loadRooms = rooms
         self.now = now
     }
@@ -138,15 +143,27 @@ public final class LifeShareViewModel {
     public func roomName(_ id: RoomID) -> String { rooms.first { $0.id == id }?.name ?? String(localized: "A chat", bundle: .module) }
 
     /// The chats a draft may go to: joined chats where the person hasn't stopped this signal.
+    /// From a chat's composer, only that chat.
     public func eligibleRooms(for draft: Draft) -> [LifeShareRoom] {
-        guard let signal = draft.signal else { return rooms }
-        return rooms.filter { policy.manualDecision(signal, in: $0.id) == .allowed }
+        let candidates = targetRoom.map { target in rooms.filter { $0.id == target } } ?? rooms
+        guard let signal = draft.signal else { return candidates }
+        return candidates.filter { policy.manualDecision(signal, in: $0.id) == .allowed }
+    }
+
+    /// The chat this LifeShare was opened from, by name once the rooms loaded.
+    public var target: LifeShareRoom? { targetRoom.flatMap { id in rooms.first { $0.id == id } } }
+
+    /// Preselects the target chat when it can receive the draft.
+    private func preselect(_ draft: Draft) -> Draft {
+        var draft = draft
+        if targetRoom != nil { draft.room = eligibleRooms(for: draft).first }
+        return draft
     }
 
     // MARK: Sharing
 
     public func beginShare(_ snapshot: LifeSnapshot) {
-        draft = Draft(item: .snapshot(snapshot), includesStages: policy.includesSleepStages, includesHeartRate: policy.includesHeartRate)
+        draft = preselect(Draft(item: .snapshot(snapshot), includesStages: policy.includesSleepStages, includesHeartRate: policy.includesHeartRate))
     }
 
     public func beginShareRecap() async {
@@ -155,7 +172,7 @@ public final class LifeShareViewModel {
     }
 
     public func beginShare(location: OutgoingLocation) {
-        draft = Draft(item: .location(location), includesStages: true, includesHeartRate: true)
+        draft = preselect(Draft(item: .location(location), includesStages: true, includesHeartRate: true))
     }
 
     /// Sends the draft to its chat. The sheet closes on success and on "already shared"; an error keeps it open with the reason.
@@ -169,6 +186,7 @@ public final class LifeShareViewModel {
             case .location(let location):
                 try await coordinator.shareLocation(location, to: room.id)
                 notice = Notice(kind: .success, text: String(localized: "Location shared to \(room.name).", bundle: .module))
+                if room.id == targetRoom { targetShareCount += 1 }
             case .snapshot:
                 guard let snapshot = draft.preview else { return false }
                 switch try await coordinator.share(snapshot, to: room.id) {
@@ -176,6 +194,7 @@ public final class LifeShareViewModel {
                     notice = Notice(kind: .success, text: revision > 1
                         ? String(localized: "Updated \(Self.title(of: snapshot.signal)) shared to \(room.name).", bundle: .module)
                         : String(localized: "\(Self.title(of: snapshot.signal)) shared to \(room.name).", bundle: .module))
+                    if room.id == targetRoom { targetShareCount += 1 }
                 case .alreadyShared, .changedSinceAutomaticShare:
                     notice = Notice(kind: .info, text: String(localized: "\(room.name) already has this \(Self.title(of: snapshot.signal)).", bundle: .module))
                 case .notAllowed:

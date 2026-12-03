@@ -13,6 +13,7 @@ E2EE, the send queue, the timeline and the design system with the rest of Halo, 
 
 ## 2. User stories
 - As a person, I open LifeShare from the chat list (More → LifeShare) and see today's signals as the cards others would see.
+- In a chat, I tap the attachment button → More → **LifeShare** and share straight to that chat (D162).
 - I connect Apple Health once; Halo explains it only reads, and that reading isn't sharing.
 - I preview a card, leave out the sleep timeline or heart rate, pick a chat, and send.
 - People in the chat see a native card; other Matrix apps show one readable line.
@@ -82,7 +83,9 @@ message through `LifeShareSendPort.sendLocation`. No live location, no backgroun
 - **NFR-6** No health values, room IDs or bodies in logs.
 
 ## 5. User flows
-1. Chat list → More → **LifeShare** → dashboard (`LifeShareDashboardView`).
+1. Chat list → More → **LifeShare** → dashboard (`LifeShareDashboardView`). From a chat: attachment button → More → Share →
+   **LifeShare** → the same dashboard as a sheet for that chat (`LifeShareRoomSheet`, `LifeShareViewModel.targetRoom`): every
+   preview preselects it and offers no other chat; **Done** closes it, and it closes by itself after a share (D162).
 2. Not connected → **Connect Apple Health** → system sheet → signals load.
 3. A card → **Preview & Share** → `LifeShareComposeSheet`: card, include switches, chat list with search and encryption marks,
    privacy note → **Send** → banner "Sleep shared to Family." / "Family already has this Sleep." / offline reason (sheet stays).
