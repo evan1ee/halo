@@ -120,7 +120,12 @@ final class ShareViewController: UIViewController {
     private func openTargets(inbox: FileShareInbox) async throws -> [ShareTargetPickerView.Target] {
         let keychain = HaloShared.keychain()
         let sessionKeychain = SessionKeychain(keychain: keychain)
-        guard let stored = sessionKeychain.read(nil) else { throw HaloError.unauthorized(soft: false) }  // the active account (M26-7 adds a choice)
+        let registry = AccountRegistryStore(suiteName: "group.\(HaloShared.namespace())").load()
+        // With several accounts the person picks the one to send from (ADR-0031); one account goes straight to its chats.
+        let tag = await chooseAccount(registry).map { AccountHash.of($0) }
+        guard let stored = ExtensionAccount.resolve(tag: tag, registry: registry, keychain: sessionKeychain)?.session else {
+            throw HaloError.unauthorized(soft: false)
+        }
         let session = MatrixSessionPort(
             baseDirectory: HaloShared.storeDirectory(),
             holderName: "share",
@@ -134,6 +139,28 @@ final class ShareViewController: UIViewController {
         guard !targets.isEmpty else { throw HaloError.notFound }
         coordinator = ShareCoordinator(inbox: inbox, timelines: MatrixTimelinePort(session: session))
         return targets.map { ShareTargetPickerView.Target(id: $0.id, name: $0.name) }
+    }
+
+    /// Asks which account to send from when there is more than one; the active one is listed first. `nil` means the active one.
+    private func chooseAccount(_ registry: AccountRegistry) async -> AccountID? {
+        guard registry.profiles.count > 1 else { return nil }
+        let ordered = registry.profiles.sorted { first, _ in first.id == registry.activeID }
+        spinner.stopAnimating()
+        defer { spinner.startAnimating() }
+        return await withCheckedContinuation { continuation in
+            let sheet = UIAlertController(title: String(localized: "Send from"), message: nil, preferredStyle: .actionSheet)
+            for profile in ordered {
+                let name = profile.displayName.map { "\($0) (\(profile.id.rawValue))" } ?? profile.id.rawValue
+                sheet.addAction(UIAlertAction(title: name, style: .default) { _ in continuation.resume(returning: profile.id) })
+            }
+            sheet.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel) { [weak self] _ in
+                continuation.resume(returning: nil)
+                self?.extensionContext?.cancelRequest(withError: CocoaError(.userCancelled))
+            })
+            sheet.popoverPresentationController?.sourceView = view
+            sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 0, height: 0)
+            present(sheet, animated: true)
+        }
     }
 
     private func show(targets: [ShareTargetPickerView.Target], payload: SharePayload, inbox: FileShareInbox) {
