@@ -10,7 +10,7 @@ place under the composer, with no jumps while they swap.
 ## 2. User stories and user flows
 - I tap the field and type with the iOS keyboard (dictation, predictive text, other languages: all native).
 - I tap the sticker/smiley button inside the field and the keyboard turns into the emoji/sticker/GIF panel at the same height; tapping it again (now a keyboard icon) brings the keyboard back.
-- In the panel I switch Emoji · GIFs · Stickers with a floating pill; it opens on Emoji the first time, then on the last tab used.
+- In the panel I switch Emoji · GIF · Sticker with a floating pill, each an icon alone, named for VoiceOver (D167); it opens on Emoji the first time, then on the last tab used.
 - I search GIFs and KLIPY stickers, keep favourites, and find what I sent recently.
 - I long-press a GIF or sticker to preview it, send it or favourite it.
 - I tap the paperclip and pick photos from an inline picker, a file, or a pasted image.

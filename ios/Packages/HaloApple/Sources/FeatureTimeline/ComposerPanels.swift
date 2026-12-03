@@ -73,25 +73,30 @@ struct ExpressionPanel: View {
 
             // The pill hides while a panel's search field has the keyboard up.
             if tabs.count > 1, !input.state.panelSearching {
-                HStack(alignment: .center) {
+                HStack(alignment: .center, spacing: 0) {
+                    // Icons alone (founder, D167); the names are for VoiceOver and the large content viewer.
                     PanelTabPill(
                         items: tabs.map { tab in
                             switch tab {
-                            case .gifs: .init(tab: tab, title: "GIFs", identifier: "panel-tab-gifs")
-                            case .stickers: .init(tab: tab, title: String(localized: "Stickers", bundle: .module), identifier: "panel-tab-stickers")
-                            case .emoji: .init(tab: tab, title: String(localized: "Emoji", bundle: .module), identifier: "panel-tab-emoji")
+                            case .gifs: .init(tab: tab, title: "GIF", systemImage: "film", identifier: "panel-tab-gifs")
+                            case .stickers: .init(tab: tab, title: String(localized: "Sticker", bundle: .module), glyph: .sticker,
+                                                  identifier: "panel-tab-stickers")
+                            case .emoji: .init(tab: tab, title: String(localized: "Emoji", bundle: .module), systemImage: "face.smiling",
+                                               identifier: "panel-tab-emoji")
                             }
                         },
-                        selection: tab
+                        selection: tab,
+                        stacked: true,
+                        showsTitles: false
                     )
-                }
-                .frame(maxWidth: .infinity)
-                .overlay(alignment: .trailing) {
-                    if tab.wrappedValue == .emoji {
-                        ComposerCircleButton(systemImage: "delete.left", label: String(localized: "Delete", bundle: .module)) { model.deleteBackward() }
-                            .padding(.trailing, HaloSpacing.m)
-                            .accessibilityIdentifier("emoji-delete")
-                    }
+                    // Its place is kept on every tab so the pill doesn't change width when switching.
+                    let deletes = tab.wrappedValue == .emoji
+                    ComposerCircleButton(systemImage: "delete.left", label: String(localized: "Delete", bundle: .module)) { model.deleteBackward() }
+                        .padding(.trailing, HaloSpacing.m)
+                        .opacity(deletes ? 1 : 0)
+                        .disabled(!deletes)
+                        .accessibilityHidden(!deletes)
+                        .accessibilityIdentifier("emoji-delete")
                 }
                 .padding(.bottom, HaloSpacing.s)
                 .transition(.opacity)
@@ -151,7 +156,7 @@ struct EmojiPanel: View {
                         }
                     }
                     .padding(.horizontal, HaloSpacing.m)
-                    .padding(.bottom, 72)
+                    .padding(.bottom, ComposerPanelMetrics.tabPillClearance)
                 }
                 .scrollDismissesKeyboard(.immediately)
             }
@@ -507,7 +512,7 @@ struct LocationTab: View {
             .disabled(sending)
             .padding(.horizontal, HaloSpacing.l)
             .padding(.top, HaloSpacing.s)
-            .padding(.bottom, 80)
+            .padding(.bottom, ComposerPanelMetrics.tabPillClearance)
         }
         .task {
             // Asks for "while using" access the first time this tab opens, then follows the position while it is shown.

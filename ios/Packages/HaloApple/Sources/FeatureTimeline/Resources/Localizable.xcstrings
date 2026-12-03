@@ -4637,16 +4637,6 @@
         }
       }
     },
-    "Stickers" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stickers"
-          }
-        }
-      }
-    },
     "Stops the effect" : {
       "localizations" : {
         "en" : {

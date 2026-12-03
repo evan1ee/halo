@@ -11,7 +11,7 @@ public struct KlipyPanelView: View {
     /// Space kept free at the bottom for the panel's floating tab pill.
     let bottomInset: CGFloat
 
-    public init(model: KlipyPanelModel, bottomInset: CGFloat = 72) {
+    public init(model: KlipyPanelModel, bottomInset: CGFloat = ComposerPanelMetrics.tabPillClearance) {
         self.model = model
         self.bottomInset = bottomInset
     }

@@ -97,7 +97,7 @@ struct ExpressTab: View {
                 }
                 .padding(.horizontal, HaloSpacing.m)
                 .padding(.top, HaloSpacing.xxs)
-                .padding(.bottom, 88)  // clear of the floating tab pill
+                .padding(.bottom, ComposerPanelMetrics.tabPillClearance)
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.immediately)

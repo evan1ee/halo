@@ -100,7 +100,7 @@ public struct StickerPanelView: View {
                             onAction: model.canCreatePack ? { newPack = model.beginNewPack() } : nil
                         )
                     }
-                    .contentMargins(.bottom, embedded ? 72 : 0, for: .scrollContent)
+                    .contentMargins(.bottom, embedded ? ComposerPanelMetrics.tabPillClearance : 0, for: .scrollContent)
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("sticker-empty-state")
                 }
@@ -120,7 +120,7 @@ public struct StickerPanelView: View {
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
                 .scrollDismissesKeyboard(.immediately)
-                .contentMargins(.bottom, embedded ? 72 : 0, for: .scrollContent)
+                .contentMargins(.bottom, embedded ? ComposerPanelMetrics.tabPillClearance : 0, for: .scrollContent)
             }
         }
         .background(embedded ? Color.clear : HaloColor.bgPrimary)
