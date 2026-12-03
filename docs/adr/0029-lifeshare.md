@@ -54,8 +54,8 @@ signal an explicit type. The namespaced object follows D63; immutable snapshots 
 
 ## Trade-offs
 - **Element X** runs the same SDK with the default filter and drops unknown msgtypes, so its users don't see LifeShare
-  messages; Element Web and other clients show the `body`. Recorded as V-LIFE-3 / Q-LIFE-ELEMENTX (OPEN_QUESTIONS); alternative 3 is
-  the fallback.
+  messages; Element Web and other clients show the `body`. Accepted by the founder (D161, 2026-12-03); alternative 3 stays the
+  fallback should V-LIFE-3 or feedback show real harm.
 - The raw send bypasses the SDK's typed content builder, so Halo validates the content itself (`LifeShareCodec` refuses to
   send what it couldn't read back).
 - A local echo has no raw JSON: the adapter remembers what it queued (msgtype + body) so the own card shows from the first
@@ -64,6 +64,7 @@ signal an explicit type. The namespaced object follows D63; immutable snapshots 
 ## Consequences
 - New modules `HaloLifeRendering`, `FeatureLifeShare`; `check_boundaries.py` knows `HaloLifeRendering`.
 - The app gains the HealthKit capability (`com.apple.developer.healthkit`) and `NSHealthShareUsageDescription`; the App ID needs
-  HealthKit enabled in the developer portal before a device build (👤).
-- App Store privacy answers must cover health data shared user-to-user (👤, M22-4).
+  HealthKit enabled in the developer portal (done 2026-12-03, D161; no clinical records, no background delivery).
+- App Store privacy declares Health and Fitness, linked to the user, App Functionality, no tracking (D161); the app's
+  `PrivacyInfo.xcprivacy` declares both.
 - Spec: [../features/LIFESHARE.md](../features/LIFESHARE.md).

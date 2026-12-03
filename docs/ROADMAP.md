@@ -177,7 +177,7 @@ M23. One branch, `feat/lifeshare` (D75).
 | [x] **M24-3 Activity and workouts** (*built 2026-12-03*): statistics, ring goals, workouts, cards, manual sharing | R · M | Tests above; V-LIFE-2 📱 |
 | [x] **M24-4 Location** (*built 2026-12-03*): the existing `m.location` sharing reused from LifeShare (founder: keep it) | R · S | `LifeShareViewModelTests.location` |
 | [x] **M24-5 Daily recap** (*built 2026-12-03*): aggregation, card, preview with optional place | R · S | `recap` tests |
-| [ ] **M24-6 Automation and polish** (*built 2026-12-03; open: device and founder checks*): opt-in automatic sharing on foreground and background refresh, dedupe, retry, accessibility | R · M · 📱👤 | AC-LIFE-4 by tests; V-LIFE-2/3 📱; Q-LIFE-PRIVACY, Q-LIFE-ELEMENTX 👤; HealthKit capability on the App ID 👤 |
+| [ ] **M24-6 Automation and polish** (*built 2026-12-03; open: device and founder checks*): opt-in automatic sharing on foreground and background refresh, dedupe, retry, accessibility | R · M · 📱👤 | AC-LIFE-4 by tests; V-LIFE-2/3 📱 (Q-LIFE-PRIVACY, Q-LIFE-ELEMENTX and the App ID's HealthKit capability done 2026-12-03, D161) |
 
 **Exit:** AC-LIFE-1…5 green; V-LIFE-1…3 recorded; founder answers Q-LIFE-PRIVACY before a TestFlight build with LifeShare.
 

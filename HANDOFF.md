@@ -5,7 +5,7 @@ Last updated: 2026-12-03 · Branch: `feat/lifeshare` (PR open, see §1; PRs #1�
 State and next steps only; history is in `git log`, facts in `docs/`. Updated in the last commit of every push (AGENTS.md §18).
 
 ## 1. Current status
-- **Roadmap:** M0–M16 built. M17–M20 non-device/non-founder tasks merged. **M21 in progress:** left M21-2 (👤), M21-5 hand checks (👤📱), M21-8 (📱). **M23 Interactive Messages:** M23-1…M23-8, M23-10 (D158) and M23-11 Halo Express (PR #139, D159) merged; M23-9 awaits the founder's IMQ-3 decision. **M24 LifeShare** (D160, [ADR-0029](docs/adr/0029-lifeshare.md)) built on `feat/lifeshare`: M24-1…M24-5 done, M24-6 built with device/founder checks open; PR open, **not to be self-merged** (it adds the HealthKit capability, a founder item: AUTONOMOUS_LOOP §3 item 4).
+- **Roadmap:** M0–M16 built. M17–M20 non-device/non-founder tasks merged. **M21 in progress:** left M21-2 (👤), M21-5 hand checks (👤📱), M21-8 (📱). **M23 Interactive Messages:** M23-1…M23-8, M23-10 (D158) and M23-11 Halo Express (PR #139, D159) merged; M23-9 awaits the founder's IMQ-3 decision. **M24 LifeShare** (D160, [ADR-0029](docs/adr/0029-lifeshare.md)) built on `feat/lifeshare`: M24-1…M24-5 done, M24-6 built with device/founder checks open; PR open, **not to be self-merged** (it adds the HealthKit capability, a founder item: AUTONOMOUS_LOOP §3 item 4). Founder answered the LifeShare questions (D161): HealthKit on the App ID (verified), privacy declared, custom msgtypes kept; left: V-LIFE-2/3 and the founder's merge.
 - **Environment:** Xcode 27.2, Swift 6.4.2; simulator `HALO_SIM="iPhone Air"`; devices: iPhone 16 (`00008140-000222592ED0801C`), iPhone 17e (`00008150-001149800E7B401C`).
 - **CI:** Linux CI (`HaloCore`), `scenarios.yml`, `pushkin.yml`, manual `macos-build.yml` (iOS Simulator + `HaloUITests`).
 
@@ -17,6 +17,7 @@ Summary only; older history lives in `git log`.
 
 ## 3. Key decisions
 Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D160), [docs/adr/README.md](docs/adr/README.md).
+- **D161 (2026-12-03):** LifeShare founder answers: minimal HealthKit entitlement (no clinical records, no background delivery); privacy label + app manifest declare Health and Fitness (linked, App Functionality, no tracking); unencrypted chats allowed with the warning; custom msgtypes kept despite Element X.
 - **D160 (2026-12-03):** LifeShare: own system on `one.mbm.halo.life.*` msgtypes, HealthKit summaries only, immutable snapshots + revisions, manual-first with per-signal/per-chat policy and opt-in automation; location stays `m.location` (ADR-0029).
 - **D159 (2026-12-02):** Halo Express: own attachment tab (6 tabs), 33 effects in 7 categories, local collections, preview sheet, Send back only (stateful recipient games deferred); wire format unchanged.
 - **D158 (2026-12-02):** Halo Effects Engine: catalog/resolver, registry of seeded choreographies, one script for picture, sound and haptics, playback coordinator, picker, optional `intensity`; D157 shows unchanged; namespace unchanged.
@@ -31,13 +32,14 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D160), [docs/adr/R
 - Domain/Application: `HaloCore/Sources/HaloDomain/LifeShare/` (new: `LifeSnapshot`, `LifeShareCodec`, `LifeFallbackText`, `LifeNormalizers`, `LifeSharePolicy`), `Ports/LifeSharePorts.swift`, `Timeline/TimelineModels.swift` (`TimelineEvent.life`); `HaloApplication/LifeShare/LifeShareCoordinator.swift`, `Navigation/ChatsRoute.swift` (`.lifeShare`); fakes `HaloTestSupport/LifeShare/`.
 - Apple: `HaloPlatform/LifeShare/HealthKitDataSource.swift`; `HaloPersistence/LifeShareStore.swift`, `HaloDatabase.swift` (v10); `HaloMatrixAdapter/LifeShare/` (`MatrixLifeSharePort`, `LifeEventExtractor`), `Timeline/TimelineMapper.swift`; `HaloLifeRendering/` (new module: cards); `FeatureLifeShare/` (new module); `FeatureTimeline/TimelineRow.swift`, `TimelineViewModel+Mapping.swift`, `TimelineMessageRowView.swift`; `Package.swift`.
 - App: `ios/App/Composition/LifeShareAssembly.swift` (new), `AppRoot.swift`, `SessionAssembly.swift`, `HaloApp.swift` (More → LifeShare, foreground run), `Support/Halo.entitlements` (HealthKit), `Info.plist`/`Info-Debug.plist` (`NSHealthShareUsageDescription`), String Catalogs, `project.yml` + regenerated `Halo.xcodeproj`.
+- Founder answers (D161, last commit): `ios/App/Resources/PrivacyInfo.xcprivacy` (Health, Fitness), `docs/release/APP_STORE_METADATA.md` §4, `docs/release/PRIVACY_POLICY.md` §2, `docs/security/PRIVACY.md` §5, `OPEN_QUESTIONS` (Q-LIFE-PRIVACY and Q-LIFE-ELEMENTX decided), `DECISION_LOG` (D161), ADR-0029, LIFESHARE §13, ROADMAP M24-6.
 - Tests: `LifeShareTests`, `LifeShareCoordinatorTests`, `LifeShareStoreTests`, `HaloDatabaseTests` (v10), `HealthKitDataSourceTests`, `LifeCardFormatTests`, `LifeShareViewModelTests`, `LifeShareTimelineTests`, `InteropTests` (`LifeShareContractTests.swift`), `HaloUITests.testLifeShareCardInChatAndDashboardFromMoreMenu`.
-- Scripts/docs: `scripts/check_boundaries.py` (`HaloLifeRendering`); `docs/features/LIFESHARE.md`, `docs/lifeshare/PROTOCOL.md`, `docs/adr/0029-lifeshare.md` (+ index), `DECISION_LOG` (D160), `ROADMAP` (M24), `OPEN_QUESTIONS` (V-LIFE-1…3, Q-LIFE-*), `MODULE_BOUNDARIES`, `DATA_MODELS`, `TIMELINE` FR-2, `HANDOFF.md`.
+- Scripts/docs: `scripts/check_boundaries.py` (`HaloLifeRendering`); `docs/features/LIFESHARE.md`, `docs/lifeshare/PROTOCOL.md`, `docs/adr/0029-lifeshare.md` (+ index), `DECISION_LOG` (D160), `ROADMAP` (M24), `OPEN_QUESTIONS` (V-LIFE-1…3, Q-LIFE-ELEMENTX, Q-LIFE-PRIVACY, Q-LIFE-LIVE), `MODULE_BOUNDARIES`, `DATA_MODELS`, `TIMELINE` FR-2, `HANDOFF.md`.
 
 ## 5. Outstanding issues
 Non-founder limits and test-harness notes: [docs/development/OUTSTANDING_ISSUES.md](docs/development/OUTSTANDING_ISSUES.md).
 - **LifeShare checks run (2026-12-03, `feat/lifeshare`):** `scripts/prepush.sh` with `HALO_SIM="iPhone Air" HALO_UI_TESTS="testLifeShareCardInChatAndDashboardFromMoreMenu"`: every step passed (HaloCore 294+368+…, HaloApple package tests, app build, the UI test, gitleaks, swiftlint); its handoff step failed only because HANDOFF.md wasn't committed yet (this commit). `infra/test/run.sh interop lifeShareRoundTripEncrypted lifeShareRoundTripClear`: 2/2 passed (V-LIFE-1). Simulator by hand: dashboard, Health sheet (11 read types, declined → "nothing recorded"), timeline cards light/dark, "Updated" badge, newer-schema hint, malformed → body, location share to a dev room, settings. Not run: HealthKit with real data (no data on the simulator; V-LIFE-2 📱), Element X/Web (V-LIFE-3).
-- **LifeShare founder items (👤):** HealthKit capability on the App ID before a device build; Q-LIFE-PRIVACY (App Store privacy answers; `PrivacyInfo.xcprivacy` unchanged: Halo collects nothing itself); Q-LIFE-ELEMENTX (Element X drops custom msgtypes); Q-LIFE-LIVE (live location not built, by founder instruction).
+- **LifeShare founder items:** done 2026-12-03 (D161): HealthKit on the App ID — a Debug device build with `-allowProvisioningUpdates` got a new team profile (09:27) and the signed app carries `com.apple.developer.healthkit`; installed and launched on the iPhone 16 for V-LIFE-2. The founder's uncommitted Xcode edit on `main` (clinical records + background delivery) was discarded at their request; the portal may still allow both, which is harmless. Q-LIFE-PRIVACY and Q-LIFE-ELEMENTX decided. Still open: Q-LIFE-LIVE (live location not built, by founder instruction).
 - **LifeShare known limits:** automatic sharing runs only when iOS gives Halo foreground or background-refresh time (no HealthKit background delivery entitlement); forwarding a LifeShare message forwards its body text.
 - **IMQ-3 (founder decision needed):** M23-9 (cross-room index, Activity, bot-card replacement) is blocked on the IMQ-3 ADR decision before implementation starts.
 - **iPhone 16 perf gap (open):** Device measures ~2× slower than its 2026-11-29 `f0ad401` baseline even at `f0ad401` (nominal thermal state, VPN off). Cause unknown; baseline not replaced ([MOTION_AUDIT.md](docs/testing/MOTION_AUDIT.md)).
@@ -49,8 +51,8 @@ Non-founder limits and test-harness notes: [docs/development/OUTSTANDING_ISSUES.
 
 ## 6. Next steps
 Queue: [docs/ROADMAP.md](docs/ROADMAP.md) §3.
-1. **Founder review of the LifeShare PR** (M24): enable HealthKit on the App ID before a device build (👤); answer Q-LIFE-PRIVACY before a TestFlight build with LifeShare; decide Q-LIFE-ELEMENTX after V-LIFE-3.
-2. **V-LIFE-2 on the iPhone 16 (📱):** connect Health, compare the dashboard with the Health app for one day (sleep stages from the Watch, steps, workouts), share each card to a second account; turn on automatic sharing for one chat and check the next morning's sleep share.
+1. **Founder review and merge of the LifeShare PR** (M24); the founder questions are answered (D161).
+2. **V-LIFE-2 on the iPhone 16 (📱; the Debug build is installed):** connect Health, compare the dashboard with the Health app for one day (sleep stages from the Watch, steps, workouts), share each card to a second account; turn on automatic sharing for one chat and check the next morning's sleep share.
 3. **V-LIFE-3 (👤):** send each signal to an account in Element Web and Element X; record what each shows.
 4. **IMQ-3 decision (👤):** unblocks M23-9. Then the device/founder checks of §5.
 
@@ -63,7 +65,7 @@ capability (founder item). Spec: docs/features/LIFESHARE.md; wire format: docs/l
 decision: docs/adr/0029-lifeshare.md. If the PR is merged, continue on main.
 Adding a LifeShare signal: domain payload in HaloDomain/LifeShare (codec + validation + body), coordinator,
 a card in HaloLifeRendering, PROTOCOL §2/§4; never couple to Interactive Messages.
-Blocked on founder: IMQ-3 (M23-9); Q-LIFE-PRIVACY, Q-LIFE-ELEMENTX, HealthKit on the App ID (HANDOFF §5).
+Blocked on founder: IMQ-3 (M23-9); merging the LifeShare PR. LifeShare questions answered (D161).
 Device checks: V-LIFE-2 on the iPhone 16 (HANDOFF §6).
 
 Checks per iteration:

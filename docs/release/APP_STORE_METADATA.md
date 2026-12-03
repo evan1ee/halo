@@ -37,6 +37,7 @@ Check every claim against the build before submission: voting in polls (ROADMAP 
 - **Tracking:** None (`NSPrivacyTracking = false` in all `PrivacyInfo.xcprivacy` manifests).
 - **Analytics / Advertising:** Data Not Collected.
 - **Data Linked to You:** Only what the user voluntarily transmits to their chosen Matrix homeserver (User ID, messages, media, optional location/voice messages when explicitly sent).
+- **Health & Fitness (LifeShare, D161):** declare **Health** and **Fitness** as *Data Linked to You*, purpose **App Functionality**, not used for tracking. Only summaries the person chooses to share (sleep, activity, workouts, daily recap) leave the device, as chat messages to their homeserver; in unencrypted chats that server can read them. Declared in the app's `PrivacyInfo.xcprivacy`. Clinical health records are not requested.
 - **KLIPY search:** decide whether the search text, region and per-install ID count as collected (PRIVACY §5, ROADMAP M22-3).
 - **App Review Note (dormant Sentry crates, `PRIVACY.md` §2b):**
   > Halo consumes the upstream prebuilt `MatrixRustSDK` binary (`26.11.17`, D113), which links dormant `sentry` crates. Halo passes `sentry_config = nil` at startup and never initializes or transmits data to Sentry.

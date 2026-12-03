@@ -141,5 +141,6 @@ read set); `HaloLifeRenderingTests/LifeCardFormatTests`; `FeatureLifeShareTests/
 `infra/test/run.sh interop`). Device (📱, V-LIFE-2): real HealthKit data on an iPhone with a Watch.
 
 ## 13. Open questions
-Q-LIFE-ELEMENTX (Element X can't show custom msgtypes), Q-LIFE-PRIVACY (App Store privacy answers for health data), Q-LIFE-LIVE (live location) —
+Q-LIFE-LIVE (live location). Decided (D161): Q-LIFE-ELEMENTX — keep custom msgtypes; Q-LIFE-PRIVACY — declare Health and
+Fitness, linked, App Functionality, all chats allowed with the unencrypted warning —
 [../OPEN_QUESTIONS.md](../OPEN_QUESTIONS.md).
