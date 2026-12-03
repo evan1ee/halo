@@ -97,7 +97,7 @@ System (default), Light, Dark. P2: accent colour choices.
 |---|---|
 | Materials (iOS 26) | Navigation bars, toolbars, sheets and menus keep the system Liquid Glass material; never paint an opaque background behind them. Floating controls (composer, sticker preview) use system materials; Reduce Transparency falls back automatically. The "Jump to unread" pill is the exception: `textPrimary` on an opaque `bgElevated` capsule in every mode, because it floats over bubbles and must pass contrast. |
 | Titles | Large titles on the root ("Chats") and on Settings, Stickers and Activity; inline titles on deeper screens. No empty titles. |
-| Primary actions | Compose top-trailing (`square.and.pencil`), secondary destinations in a more menu (D85); destructive actions last, red, with confirmation. |
+| Primary actions | Compose top-trailing (`square.and.pencil`), secondary destinations in a more menu (D85); destructive actions last, red, with confirmation: a centred `.alert` with the red action and Cancel, like Sign out (D180), never a `confirmationDialog` popover. |
 | Room top bar | Search (`magnifyingglass`, `⌘F`) and the room avatar (Room info, `⌘I`) share one Liquid Glass capsule at the trailing edge: one pill with two 44 pt buttons, not two circles (founder, 2026-11-29). In-chat search opens in the composer's place, never as a bar under the navigation bar. |
 | Rows | Swipe actions carry an SF Symbol and a label; leading = read/unread, trailing = mute/favourite (Mail). Long-press opens a context menu with a preview. |
 | Timeline | Swipe right to reply, double-tap to react 👍, long-press for the reaction bar and actions (Messages). |

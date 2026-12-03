@@ -70,7 +70,7 @@ struct SearchIndexSettingsSection: View {
                 do { try await Task.sleep(for: .seconds(2)) } catch { return }
             }
         }
-        .confirmationDialog(String(localized: "Delete the search index?", bundle: .module), isPresented: $confirming, titleVisibility: .visible) {
+        .alert(String(localized: "Delete the search index?", bundle: .module), isPresented: $confirming) {
             Button(String(localized: "Delete and rebuild", bundle: .module), role: .destructive) {
                 rebuilding = true
                 Task {
@@ -79,6 +79,7 @@ struct SearchIndexSettingsSection: View {
                     rebuilding = false
                 }
             }
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         } message: {
             Text("Your messages stay. Halo reads them again, which can take a while.", bundle: .module)
         }

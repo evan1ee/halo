@@ -69,12 +69,12 @@ public struct CardActionsView: View {
                 }
                 .presentationDetents([.medium])
             }
-            .confirmationDialog(confirmationTitle, isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
-                                titleVisibility: .visible) {
+            .alert(confirmationTitle, isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } })) {
                 if let op = confirming {
                     Button(CardText.action(op), role: .destructive) { send(op, nil) }
                         .accessibilityIdentifier("card-confirm-\(op.rawValue)")
                 }
+                Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
             } message: {
                 Text(confirmationMessage)
             }
