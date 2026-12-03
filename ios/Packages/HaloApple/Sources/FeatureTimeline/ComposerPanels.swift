@@ -535,7 +535,7 @@ struct LocationTab: View {
             Label(String(localized: "Pinned place", bundle: .module), systemImage: "mappin").lineLimit(1).frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)
-        .controlSize(.large)
+        .controlSize(.regular)
         .disabled(center == nil)
         .accessibilityLabel(Text("Send the pinned place", bundle: .module))
         .accessibilityIdentifier("send-pinned-location")
@@ -547,7 +547,7 @@ struct LocationTab: View {
                 Label(String(localized: "Allow access", bundle: .module), systemImage: "location.slash").lineLimit(1).frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .controlSize(.regular)
             .accessibilityLabel(Text("Allow location access", bundle: .module))
             .accessibilityIdentifier("send-current-location")
         } else {
@@ -569,7 +569,7 @@ struct LocationTab: View {
                 .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .controlSize(.regular)
             .disabled(current == nil)
             .accessibilityLabel(current == nil ? Text("Finding your location…", bundle: .module) : Text("Send my current location", bundle: .module))
             .accessibilityIdentifier("send-current-location")

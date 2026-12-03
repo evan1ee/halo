@@ -29,7 +29,7 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D170), [docs/adr/R
 - **D167 (2026-12-03):** Emoji · GIF · Sticker tabs are icons alone (drawn sticker glyph); panels clear the taller pill.
 - **D168 (2026-12-03):** Express moved to the expression panel (Emoji · Express · GIF · Sticker); attachment tabs are icons alone, Share with the share icon.
 - **D169 (2026-12-03):** Express has no All chip: every effect shows while no filter is chosen; tapping the chosen filter clears it.
-- **D170 (2026-12-03):** Location has a bigger map and one row of two short buttons (My location · Pinned place).
+- **D170 (2026-12-03):** Location has a bigger map and one row of two short, regular-size buttons (My location · Pinned place).
 - **D164 (2026-12-03):** sleep score: Halo's labelled calculation (50/30/20 over recorded figures) or Apple Health's number typed in the preview; optional `sleep.score` on the wire, no version bump.
 - **D163 (2026-12-03):** the attachment panel's Location tab becomes **Share**: Location (unchanged) + LifeShare's Sleep · Activity · Workout · Recap inline for the chat; supersedes D162's More tile.
 - **D161 (2026-12-03):** LifeShare founder answers: minimal HealthKit entitlement (no clinical records, no background delivery); privacy label + app manifest declare Health and Fitness (linked, App Functionality, no tracking); unencrypted chats allowed with the warning; custom msgtypes kept despite Element X.
