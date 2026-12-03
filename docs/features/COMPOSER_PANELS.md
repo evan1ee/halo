@@ -36,6 +36,7 @@ same (D97, D102); opening search over a panel lets the keyboard replace the pane
 
 **Bottom edge (D175).** A panel reaches under the home indicator like the system keyboard: its grids scroll on to the
 screen edge behind the floating tab pill, and scroll views keep the inset as content space so the last row clears the pill.
+Only scrolling tabs do this; File, Share (Location) and Article keep the safe area, so their buttons stay above the pill.
 
 ## 3. Functional requirements: input state (D97)
 `ComposerInputState` (pure, `HaloDesignSystem/InputPanel`) is the single source of truth for what is under the composer:

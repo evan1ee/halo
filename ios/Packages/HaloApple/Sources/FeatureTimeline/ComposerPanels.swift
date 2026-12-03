@@ -231,17 +231,16 @@ struct AttachmentPanel: View {
         ZStack(alignment: .bottom) {
             Group {
                 switch tab {
-                case .gallery: GalleryTab(model: model)
+                // Only the scrolling grids reach under the home indicator (D175); fixed layouts (File, Share's location
+                // buttons, Article) keep the safe area, or the pill would cover their bottom buttons.
+                case .gallery: GalleryTab(model: model).ignoresSafeArea(.container, edges: .bottom)
                 case .file: FileTab(model: model, choosingFile: $choosingFile)
                 case .share: ShareTab(model: model, input: input, lifeShare: lifeShare)
                 case .article: ArticleTab(model: model, input: input)
-                case .more: MoreTab(model: model, input: input)
+                case .more: MoreTab(model: model, input: input).ignoresSafeArea(.container, edges: .bottom)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            // Grids scroll on under the home indicator, behind the pill, instead of stopping above a blank strip (D175);
-            // scroll views add the inset to their content, so the last row still clears the pill.
-            .ignoresSafeArea(.container, edges: .bottom)
 
             if !input.state.panelSearching {
                 PanelTabPill(

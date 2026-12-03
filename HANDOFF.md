@@ -34,7 +34,7 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D175), [docs/adr/R
 - **D172 (2026-12-03):** icon tab pills are compact and centred (delete key overlays on Emoji); the empty sticker panel's button clears the tabs unscrolled.
 - **D173 (2026-12-03):** GIF and KLIPY sticker grids have icon filters (preset KLIPY search terms) inside the search bar.
 - **D174 (2026-12-03):** chat list and notifications say "GIF" / "Sticker" for KLIPY messages instead of the link; the real title isn't in the message (D98).
-- **D175 (2026-12-03):** composer panels reach under the home indicator; grids scroll behind the tab pill to the screen edge.
+- **D175 (2026-12-03):** scrolling composer panels reach under the home indicator (grids scroll behind the tab pill); File, Share/Location and Article keep the safe area.
 - **D164 (2026-12-03):** sleep score: Halo's labelled calculation (50/30/20 over recorded figures) or Apple Health's number typed in the preview; optional `sleep.score` on the wire, no version bump.
 - **D163 (2026-12-03):** the attachment panel's Location tab becomes **Share**: Location (unchanged) + LifeShare's Sleep · Activity · Workout · Recap inline for the chat; supersedes D162's More tile.
 - **D161 (2026-12-03):** LifeShare founder answers: minimal HealthKit entitlement (no clinical records, no background delivery); privacy label + app manifest declare Health and Fitness (linked, App Functionality, no tracking); unencrypted chats allowed with the warning; custom msgtypes kept despite Element X.
