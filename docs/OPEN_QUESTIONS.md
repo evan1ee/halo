@@ -51,6 +51,8 @@
 | V-LEGAL | Export compliance and trademark checks | Lawyer / Apple guidance | before external TestFlight | external TestFlight |
 
 | V-LIFE-1 | A `one.mbm.halo.life.*` message sent through the queued raw send shows as a card from its local echo, arrives decrypted and identical at another account, and the room preview shows its body (ADR-0029) | `infra/test/run.sh interop lifeShareRoundTripEncrypted lifeShareRoundTripClear` | M24-1 | M24 exit |
+| V-CARD-1 | A card and each lifecycle step sent by two accounts (encrypted and unencrypted room) arrive decrypted at the other account with the envelope, mention and `m.reference` intact, and both reduce to the same phase (ADR-0030) | `infra/test/run.sh interop cardLifecycleEncrypted cardLifecycleClear` | M25-2 | M25 exit |
+| V-CARD-2 | Element Web and Element X show a card root and every step as a readable sentence and notify the mentioned party (👤) | by hand, two accounts | M25-3 | M25 exit |
 | V-LIFE-2 | HealthKit on a real iPhone with an Apple Watch gives the expected night (one source, stages), activity totals equal the Health app's, workouts with distance and heart rate (📱) | Connect Health on the iPhone 16, compare the dashboard with the Health app for one day, share each card to a second account | M24-2…M24-5 | M24 exit |
 | V-LIFE-3 | Which clients show LifeShare messages: Element Web/desktop show the `body`; Element X (same SDK, default filter) drops custom msgtypes | Send each signal to an account open in Element Web and Element X; record what each shows | M24 | Q-LIFE-ELEMENTX |
 
