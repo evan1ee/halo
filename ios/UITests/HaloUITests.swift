@@ -2102,9 +2102,10 @@ final class HaloUITests: XCTestCase {
         }
         // D159: effects have their own tab; a tile opens the effect's preview, where Send sends it.
         func openExpress(shelf: String) {
-            app.buttons["attachment-button"].tap()
-            XCTAssertTrue(app.buttons["attach-tab-express"].waitForExistence(timeout: 5), "The attachment panel has an Express tab")
-            app.buttons["attach-tab-express"].tap()
+            // D168: Express sits in the expression panel, beside Emoji.
+            app.buttons["sticker-button"].tap()
+            XCTAssertTrue(app.buttons["panel-tab-express"].waitForExistence(timeout: 5), "The expression panel has an Express tab")
+            app.buttons["panel-tab-express"].tap()
             tapShelf(shelf)
         }
         // D166: the shelves sit inside the search bar and scroll sideways.

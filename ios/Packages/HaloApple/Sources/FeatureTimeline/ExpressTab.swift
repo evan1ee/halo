@@ -5,7 +5,7 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// The attachment panel's Express tab (D159): every effect in one place: a search bar holding the shelves (All, then icons for
+/// The expression panel's Express tab (D159; moved from the attachment panel, D168): every effect in one place: a search bar holding the shelves (All, then icons for
 /// Featured, Favorites, Recent, the seven categories and collections for occasions, D165, D166) and a grid of effect icons. A tap opens the effect's live preview
 /// (`EffectPicker`) to choose an intensity, add a message and send; a long press sends at once or toggles a favourite.
 /// Collections are only lists of registered effects (`EffectCatalog.collections`), never shows of their own.

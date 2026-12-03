@@ -8,7 +8,7 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// The panel under the composer: the expression panel (GIFs · Stickers · Emoji) or attachments
+/// The panel under the composer: the expression panel (Emoji · Express · GIF · Sticker) or attachments
 /// (docs/features/COMPOSER_PANELS.md §4–§7). Panels never touch the composer: they insert or send through the view model.
 struct ComposerPanelContent: View {
     let panel: ComposerPanel
@@ -31,10 +31,10 @@ struct ComposerPanelContent: View {
 
 // MARK: - Expression panel
 
-/// GIFs, stickers and emoji behind one floating tab pill; the last tab is remembered, as in the system keyboard.
+/// Emoji, effects, GIFs and stickers behind one floating tab pill; the last tab is remembered, as in the system keyboard.
 struct ExpressionPanel: View {
     enum Tab: String, Hashable, Identifiable {
-        case gifs, stickers, emoji
+        case gifs, stickers, emoji, express
         var id: String { rawValue }
     }
 
@@ -45,9 +45,9 @@ struct ExpressionPanel: View {
     /// Opens on Emoji the first time, then on the last tab used (a new key, so earlier builds' choice doesn't carry over).
     @AppStorage("halo.composer.expressionTab.v2") private var stored = Tab.emoji.rawValue
 
-    /// Emoji · GIFs · Stickers (founder, 2026-11-23).
+    /// Emoji · Express · GIFs · Stickers (founder, 2026-11-23; Express moved here from the attachment panel, D168).
     private var tabs: [Tab] {
-        var tabs: [Tab] = [.emoji]
+        var tabs: [Tab] = [.emoji, .express]
         if gifPanel != nil { tabs.append(.gifs) }
         if stickerPanel != nil { tabs.append(.stickers) }
         return tabs
@@ -67,6 +67,7 @@ struct ExpressionPanel: View {
                 case .gifs: gifPanel?()
                 case .stickers: stickerPanel?()
                 case .emoji: EmojiPanel(model: model)
+                case .express: ExpressTab(model: model, input: input)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -83,6 +84,8 @@ struct ExpressionPanel: View {
                                                   identifier: "panel-tab-stickers")
                             case .emoji: .init(tab: tab, title: String(localized: "Emoji", bundle: .module), systemImage: "face.smiling",
                                                identifier: "panel-tab-emoji")
+                            case .express: .init(tab: tab, title: String(localized: "Express", bundle: .module), systemImage: "sparkles",
+                                                 identifier: "panel-tab-express")
                             }
                         },
                         selection: tab,
@@ -206,13 +209,13 @@ struct EmojiPanel: View {
 
 // MARK: - Attachment panel
 
-/// Telegram's attach sheet as a panel (COMPOSER_PANELS §7, D100, D154, D159, D163): Gallery · File · Share · Express · Article ·
-/// More behind a floating pill. Share holds location and LifeShare; effects have their own Express tab; polls live in More
-/// alongside the other interactive messages.
+/// Telegram's attach sheet as a panel (COMPOSER_PANELS §7, D100, D154, D163, D168): Gallery · File · Share · Article · More
+/// behind a floating pill of icons. Share holds location and LifeShare; effects moved to the expression panel's Express tab
+/// (D168); polls live in More alongside the other interactive messages.
 /// It always opens on Gallery.
 struct AttachmentPanel: View {
     enum Tab: String, Hashable, Identifiable {
-        case gallery, file, share, express, article, more
+        case gallery, file, share, article, more
         var id: String { rawValue }
     }
 
@@ -229,7 +232,6 @@ struct AttachmentPanel: View {
                 case .gallery: GalleryTab(model: model)
                 case .file: FileTab(model: model, choosingFile: $choosingFile)
                 case .share: ShareTab(model: model, input: input, lifeShare: lifeShare)
-                case .express: ExpressTab(model: model, input: input)
                 case .article: ArticleTab(model: model, input: input)
                 case .more: MoreTab(model: model, input: input)
                 }
@@ -241,13 +243,13 @@ struct AttachmentPanel: View {
                     items: [
                         .init(tab: .gallery, title: String(localized: "Gallery", bundle: .module), systemImage: "photo.on.rectangle", identifier: "attach-tab-gallery"),
                         .init(tab: .file, title: String(localized: "File", bundle: .module), systemImage: "doc", identifier: "attach-tab-file"),
-                        .init(tab: .share, title: String(localized: "Share", bundle: .module), systemImage: "heart.text.square", identifier: "attach-tab-share"),
-                        .init(tab: .express, title: String(localized: "Express", bundle: .module), systemImage: "sparkles", identifier: "attach-tab-express"),
+                        .init(tab: .share, title: String(localized: "Share", bundle: .module), systemImage: "square.and.arrow.up", identifier: "attach-tab-share"),
                         .init(tab: .article, title: String(localized: "Article", bundle: .module), systemImage: "doc.richtext", identifier: "attach-tab-article"),
                         .init(tab: .more, title: String(localized: "More", bundle: .module), systemImage: "square.grid.2x2", identifier: "attach-tab-more"),
                     ],
                     selection: $tab,
-                    stacked: true
+                    stacked: true,
+                    showsTitles: false  // icons alone (founder, D168)
                 )
                 .padding(.bottom, HaloSpacing.s)
                 .transition(.opacity)
