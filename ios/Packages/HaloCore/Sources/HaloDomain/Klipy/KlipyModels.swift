@@ -158,6 +158,16 @@ public enum KlipyLink {
         else { return nil }
         return url
     }
+
+    /// GIFs are sent as `.gif` files, stickers as WebP or PNG (`KlipyResponseParser.sharedOrder`), so the file says which.
+    public static func kind(of url: URL) -> KlipyKind { url.pathExtension.lowercased() == "gif" ? .gifs : .stickers }
+
+    /// One line for a KLIPY message in the chat list and notifications ("GIF", "Sticker"), instead of its link (D174);
+    /// `nil` when `text` isn't a KLIPY media link. The item's name isn't in the message, which is the bare link (D98).
+    public static func summary(of text: String) -> String? {
+        guard let url = mediaURL(in: text) else { return nil }
+        return kind(of: url) == .gifs ? coreString("GIF") : coreString("Sticker")
+    }
 }
 
 /// The user's KLIPY favourites and recently sent items, kept on this device for the signed-in account (D98). Holds item

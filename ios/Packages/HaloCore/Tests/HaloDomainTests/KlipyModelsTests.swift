@@ -50,6 +50,10 @@ struct KlipyModelsTests {
         #expect(KlipyLink.mediaURL(in: " https://static.klipy.com/ii/b/md.gif \n")?.absoluteString == "https://static.klipy.com/ii/b/md.gif")
         #expect(KlipyLink.mediaURL(in: "https://static2.klipy.com/x/y.WEBP") != nil)
         #expect(KlipyLink.mediaURL(in: "look https://static.klipy.com/ii/b/md.gif") == nil)
+        // D174: the chat list and notifications say what it is, not the link.
+        #expect(KlipyLink.summary(of: "https://static.klipy.com/ii/b/md.gif") == "GIF")
+        #expect(KlipyLink.summary(of: "https://static.klipy.com/ii/b/md.webp") == "Sticker")
+        #expect(KlipyLink.summary(of: "hello") == nil)
         #expect(KlipyLink.mediaURL(in: "http://static.klipy.com/ii/b/md.gif") == nil)
         #expect(KlipyLink.mediaURL(in: "https://api.klipy.com/a.gif") == nil)
         #expect(KlipyLink.mediaURL(in: "https://evilklipy.com/a.gif") == nil)

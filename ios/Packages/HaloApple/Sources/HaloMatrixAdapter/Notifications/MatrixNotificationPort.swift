@@ -96,7 +96,7 @@ enum NotificationMapper {
 
     static func text(of type: MessageType) -> String {
         switch type {
-        case .text(let content): content.body
+        case .text(let content): KlipyLink.summary(of: content.body) ?? content.body  // a GIF or sticker, not its link (D174)
         case .notice(let content): content.body
         case .emote(let content): "* \(content.body)"
         case .image: String(localized: "Image", bundle: .module)

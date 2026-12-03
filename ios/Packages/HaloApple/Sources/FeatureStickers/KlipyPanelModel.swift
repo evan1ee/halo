@@ -6,7 +6,7 @@ import Observation
 
 /// One KLIPY grid in the composer's panels: GIFs, or KLIPY stickers (docs/features/COMPOSER_PANELS.md §6, D98).
 ///
-/// Shows trending items until the user types, then search results (debounced), page by page in KLIPY's order. Favourites
+/// Shows trending items until the user types or picks a filter (D173), then search results (debounced), page by page in KLIPY's order. Favourites
 /// and Recent come from the account's `KlipyShelf`. Tapping sends the item's KLIPY URL as a message through the room's
 /// timeline (end-to-end encrypted like any message) and records the share with KLIPY.
 @MainActor @Observable
@@ -24,6 +24,14 @@ public final class KlipyPanelModel {
         didSet {
             guard query.trimmingCharacters(in: .whitespacesAndNewlines) != oldValue.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
             scheduleReload(debounce: true)
+        }
+    }
+    /// A filter chosen in the search bar (D173): a KLIPY search for its term while nothing is typed; typing takes over and
+    /// clearing the text brings the filter back. Nil shows trending.
+    public var filter: String? {
+        didSet {
+            guard filter != oldValue else { return }
+            scheduleReload(debounce: false)
         }
     }
 
@@ -52,7 +60,10 @@ public final class KlipyPanelModel {
         shelfObservation?.cancel()
     }
 
-    public var isSearching: Bool { !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var typed: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+    /// What KLIPY is asked for: the typed text, else the chosen filter's term, else nothing (trending).
+    public var searchText: String { typed.isEmpty ? (filter ?? "") : query }
+    public var isSearching: Bool { !searchText.isEmpty }
     public var favourites: [KlipyItem] { isSearching ? [] : shelf.favourites(kind) }
     public var recents: [KlipyItem] { isSearching ? [] : shelf.recents(kind) }
     public func isFavourite(_ item: KlipyItem) -> Bool { shelf.isFavourite(item) }
@@ -81,7 +92,7 @@ public final class KlipyPanelModel {
         defer { loadingMore = false }
         let started = generation
         do {
-            let next = try await catalog.page(kind, query: query, page: page + 1)
+            let next = try await catalog.page(kind, query: searchText, page: page + 1)
             guard started == generation else { return }
             page = next.page
             hasMore = next.hasNext && !next.items.isEmpty
@@ -107,7 +118,7 @@ public final class KlipyPanelModel {
             sendError = HaloErrorCopy.message(for: error, during: kind == .gifs ? .sendGIF : .sendSticker)
             return false
         }
-        let search = isSearching ? query : nil
+        let search = isSearching ? searchText : nil
         let catalog = catalog
         Task { await catalog.didSend(item, query: search) }
         return true
@@ -135,7 +146,7 @@ public final class KlipyPanelModel {
         reload?.cancel()
         generation += 1
         let started = generation
-        let text = query
+        let text = searchText
         let wait = debounce
         reload = Task { [weak self] in
             if shouldWait { try? await Task.sleep(for: wait) }

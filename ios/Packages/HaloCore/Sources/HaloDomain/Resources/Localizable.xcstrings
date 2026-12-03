@@ -1067,6 +1067,16 @@
         }
       }
     },
+    "GIF" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GIF"
+          }
+        }
+      }
+    },
     "Gestures" : {
       "localizations" : {
         "en" : {

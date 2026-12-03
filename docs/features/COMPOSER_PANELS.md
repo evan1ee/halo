@@ -1,6 +1,6 @@
 # Feature: Composer and keyboard panels
 
-> Priority: P1 (post-1.0 polish, M16) · Milestone: M16 · Owner modules: `HaloDesignSystem/InputPanel`, `FeatureTimeline` (composer, emoji and attachment panels), `FeatureStickers` (sticker tab, KLIPY grids), `HaloDomain/Klipy`, `HaloDomain/Emoji/EmojiKeyboard`, `HaloApplication/Klipy`, `HaloPlatform/Klipy*` · Decisions: D97, D98 · Related: [STICKERS](STICKERS.md), [MESSAGING](MESSAGING.md), [MEDIA_ATTACHMENTS](MEDIA_ATTACHMENTS.md)
+> Priority: P1 (post-1.0 polish, M16) · Milestone: M16 · Owner modules: `HaloDesignSystem/InputPanel`, `FeatureTimeline` (composer, emoji and attachment panels), `FeatureStickers` (sticker tab, KLIPY grids), `HaloDomain/Klipy`, `HaloDomain/Emoji/EmojiKeyboard`, `HaloApplication/Klipy`, `HaloPlatform/Klipy*` · Decisions: D97, D98, D173, D174 · Related: [STICKERS](STICKERS.md), [MESSAGING](MESSAGING.md), [MEDIA_ATTACHMENTS](MEDIA_ATTACHMENTS.md)
 
 ## 1. Purpose
 One messaging input in the spirit of Telegram's, built natively in SwiftUI and in Halo's own look (Liquid Glass controls,
@@ -92,6 +92,12 @@ file as an encrypted `m.image` would re-host KLIPY media, which its rules forbid
 **Rendering.** A message whose whole text is one https KLIPY media link (`KlipyLink`) plays inline without a bubble,
 at most 220 pt wide, only when KLIPY is configured and the room's media previews are on; otherwise it stays a link. Other
 clients show the link.
+In the chat list and notifications such a message reads "GIF" (a `.gif` rendition) or "Sticker" instead of its link
+(D174); the body carries no title, so the item's name isn't shown.
+
+**Filters (D173).** The GIF and KLIPY sticker grids put twelve icon filters inside the search bar, as the Emoji tab does
+(§4): love, happy, laugh, sad, hello, yes, no, thanks, party, wow, good night, animals. KLIPY offers no category list to
+Halo, so each filter runs a preset KLIPY search; typing replaces it, and tapping the chosen filter returns to trending.
 
 **Data sent to KLIPY.** The app key, the search text, the device region, `content_filter=medium`, and `customer_id`, a
 random per-install UUID (never a Matrix ID). Loading media tells KLIPY's CDN the device's IP address, like any link

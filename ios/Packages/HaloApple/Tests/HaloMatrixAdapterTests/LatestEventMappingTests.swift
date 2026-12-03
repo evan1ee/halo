@@ -45,6 +45,9 @@ struct LatestEventMappingTests {
         #expect(MatrixRoomListPort.previewText(message(.notice(content: NoticeMessageContent(body: "done", formatted: nil)))) == "done")
         #expect(MatrixRoomListPort.previewText(message(.emote(content: EmoteMessageContent(body: "waves", formatted: nil)))) == "* waves")
         #expect(MatrixRoomListPort.previewText(message(.other(msgtype: "x.custom", body: "custom body"))) == "custom body")
+        // D174: a KLIPY message shows what it is, not its link.
+        #expect(MatrixRoomListPort.previewText(message(text("https://static.klipy.com/ii/abc/37/48/cat.gif"))) == "GIF")
+        #expect(MatrixRoomListPort.previewText(message(text("https://static.klipy.com/ii/abc/37/48/cat.webp"))) == "Sticker")
         let redacted = TimelineItemContent.msgLike(content: MsgLikeContent(kind: .redacted, inReplyTo: nil, threadRoot: nil, threadSummary: nil))
         #expect(MatrixRoomListPort.previewText(redacted) == "Message deleted")
         #expect(MatrixRoomListPort.previewText(.callInvite) == nil)
