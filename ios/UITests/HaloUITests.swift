@@ -3235,3 +3235,144 @@ final class SignpostReader: XCTOSSignpostMetric {
         return found
     }
 }
+
+/// V-MA-1 (ADR-0031): the app's memory at idle with one, two and three signed-in accounts kept warm. Run the four tests
+/// in order on a device with a Release build; set `TEST_RUNNER_HALO_MEMORY_CHECK=1` and the second and third accounts
+/// (`TEST_RUNNER_HALO_UI_TEST_SECOND_*`, `TEST_RUNNER_HALO_UI_TEST_THIRD_*`). The last test removes both added accounts.
+extension HaloUITests {
+    @MainActor
+    private func memoryCheckApp() throws -> (XCUIApplication, [String: String]) {
+        let env = ProcessInfo.processInfo.environment
+        guard env["HALO_MEMORY_CHECK"] == "1" else { throw XCTSkip("Set TEST_RUNNER_HALO_MEMORY_CHECK=1 (V-MA-1, a device).") }
+        let app = XCUIApplication()
+        app.activate()
+        dismissFirstRunSheets(app)
+        guard chatsRoot(app).waitForExistence(timeout: 15) else { throw XCTSkip("App is signed out.") }
+        return (app, env)
+    }
+
+    @MainActor
+    private func memoryHoldAvatar(_ app: XCUIApplication, for item: String) {
+        let entry = app.buttons[item]
+        for _ in 0..<3 where !entry.exists {
+            if app.navigationBars["Settings"].exists { app.navigationBars.buttons.firstMatch.tap() }
+            XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 10))
+            chatsRoot(app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 1.2)
+            _ = entry.waitForExistence(timeout: 3)
+        }
+        XCTAssertTrue(entry.exists, "Holding the avatar offers \(item)")
+        entry.tap()
+    }
+
+    @MainActor
+    private func memoryAddAccount(_ app: XCUIApplication, server: String, user: String, password: String) {
+        memoryHoldAvatar(app, for: "Add Account")
+        let homeserver = app.textFields["Homeserver"]
+        XCTAssertTrue(homeserver.waitForExistence(timeout: 10))
+        homeserver.tap()
+        homeserver.typeText(server + "\n")
+        let username = app.textFields["Username"]
+        XCTAssertTrue(username.waitForExistence(timeout: 20))
+        username.tap()
+        username.typeText(user)
+        let secret = app.secureTextFields["Password"]
+        secret.tap()
+        secret.typeText(password)
+        app.buttons["Sign in"].tap()
+        for _ in 0..<60 where !(chatsRoot(app).exists && !homeserver.exists) {
+            dismissFirstRunSheets(app)
+            _ = chatsRoot(app).waitForExistence(timeout: 0.5)
+        }
+        XCTAssertFalse(homeserver.exists, "The added account comes on screen")
+    }
+
+    /// Opens every listed account once, so each is warm, and ends on the first row (the account the phone started with).
+    @MainActor
+    private func memoryWarmAll(_ app: XCUIApplication, firstID: String) {
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "account-@"))
+        memoryHoldAvatar(app, for: "Accounts…")
+        XCTAssertTrue(app.navigationBars["Accounts"].waitForExistence(timeout: 5))
+        let ids = (0..<rows.count).map { rows.element(boundBy: $0).identifier }
+        app.buttons["Done"].tap()
+        for id in ids.filter({ $0 != firstID }) + [firstID] {
+            memoryHoldAvatar(app, for: "Accounts…")
+            XCTAssertTrue(app.navigationBars["Accounts"].waitForExistence(timeout: 5))
+            let row = app.buttons[id]
+            if row.label.contains("Current account") { app.buttons["Done"].tap() } else { row.tap() }
+            XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 20))
+            Thread.sleep(forTimeInterval: 5)
+        }
+    }
+
+    @MainActor
+    private func memoryCurrentID(_ app: XCUIApplication) -> String {
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "account-@"))
+        memoryHoldAvatar(app, for: "Accounts…")
+        XCTAssertTrue(app.navigationBars["Accounts"].waitForExistence(timeout: 5))
+        let id = rows.matching(NSPredicate(format: "label CONTAINS %@", "Current account")).firstMatch.identifier
+        app.buttons["Done"].tap()
+        return id
+    }
+
+    /// Reads the app's resident memory while it sits idle on the chat list (three 20-second samples).
+    @MainActor
+    private func memoryMeasureIdle(_ app: XCUIApplication, label: String) {
+        let options = XCTMeasureOptions()
+        options.iterationCount = 3
+        print("MEMCHECK \(label)")
+        measure(metrics: [XCTMemoryMetric(application: app)], options: options) {
+            Thread.sleep(forTimeInterval: 20)
+        }
+    }
+
+    @MainActor
+    func testMemoryCheck1OneAccount() throws {
+        let (app, _) = try memoryCheckApp()
+        Thread.sleep(forTimeInterval: 10)
+        memoryMeasureIdle(app, label: "one account")
+    }
+
+    @MainActor
+    func testMemoryCheck2TwoAccounts() throws {
+        let (app, env) = try memoryCheckApp()
+        guard let server = env["HALO_UI_TEST_SECOND_HOMESERVER"], let user = env["HALO_UI_TEST_SECOND_USER"],
+              let password = env["HALO_UI_TEST_SECOND_PASSWORD"] else { throw XCTSkip("Set the second account.") }
+        let first = memoryCurrentID(app)
+        memoryAddAccount(app, server: server, user: user, password: password)
+        memoryWarmAll(app, firstID: first)
+        memoryMeasureIdle(app, label: "two accounts warm")
+    }
+
+    @MainActor
+    func testMemoryCheck3ThreeAccounts() throws {
+        let (app, env) = try memoryCheckApp()
+        guard let server = env["HALO_UI_TEST_THIRD_HOMESERVER"], let user = env["HALO_UI_TEST_THIRD_USER"],
+              let password = env["HALO_UI_TEST_THIRD_PASSWORD"] else { throw XCTSkip("Set the third account.") }
+        let first = memoryCurrentID(app)
+        memoryAddAccount(app, server: server, user: user, password: password)
+        memoryWarmAll(app, firstID: first)
+        memoryMeasureIdle(app, label: "three accounts warm")
+    }
+
+    /// Removes every account but the one on screen (the phone's own, after `memoryWarmAll`).
+    @MainActor
+    func testMemoryCheck4RemoveAdded() throws {
+        let (app, _) = try memoryCheckApp()
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "account-@"))
+        memoryHoldAvatar(app, for: "Accounts…")
+        XCTAssertTrue(app.navigationBars["Accounts"].waitForExistence(timeout: 5))
+        while rows.count > 1 {
+            let before = rows.count
+            let other = rows.matching(NSPredicate(format: "NOT (label CONTAINS %@)", "Current account")).firstMatch
+            other.swipeLeft()
+            app.buttons["Remove"].firstMatch.tap()
+            let confirm = app.alerts.buttons["Remove"]
+            XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+            confirm.tap()
+            let fewer = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count < %d", before), object: rows)
+            XCTAssertEqual(XCTWaiter.wait(for: [fewer], timeout: 60), .completed, "The removed account leaves the list")
+        }
+        app.buttons["Done"].tap()
+        XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 10))
+    }
+}

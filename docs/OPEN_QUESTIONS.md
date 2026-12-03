@@ -56,7 +56,7 @@
 | V-LIFE-2 | HealthKit on a real iPhone with an Apple Watch gives the expected night (one source, stages), activity totals equal the Health app's, workouts with distance and heart rate (📱) | Connect Health on the iPhone 16, compare the dashboard with the Health app for one day, share each card to a second account | M24-2…M24-5 | M24 exit |
 | V-LIFE-3 | Which clients show LifeShare messages: Element Web/desktop show the `body`; Element X (same SDK, default filter) drops custom msgtypes | Send each signal to an account open in Element Web and Element X; record what each shows | M24 | Q-LIFE-ELEMENTX |
 
-| V-MA-1 | Three warm idle clients (multi-account, ADR-0031) fit the memory and energy budgets | Two and three signed-in accounts on the iPhone 16, Release build: resident memory with the inactive ones idle, energy over an hour idle (Instruments) | M26-4 | M26 exit |
+| V-MA-1 | Three warm idle clients (multi-account, ADR-0031) fit the memory and energy budgets. **Memory measured 2026-12-04 (iPhone 16, Release build, idle on the chat list, `XCTMemoryMetric`, `testMemoryCheck1…4`):** one account 60.0 MB; two warm 86.5 MB (+26.5, second account with 18 rooms); three warm 88.8 MB (+2.3, third account new and empty, so a real third account costs more, likely near the second's). No crash or memory warning. Energy over an hour not measured yet | Two and three signed-in accounts on the iPhone 16, Release build: resident memory with the inactive ones idle, energy over an hour idle (Instruments) | M26-4 | M26 exit |
 
 ## Open decisions
 
