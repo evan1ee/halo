@@ -202,13 +202,13 @@ a Card Collection, redeems, and confirms once fulfilled (D176, [ADR-0030](adr/00
 
 | Task | Class · size | Done when |
 |---|---|---|
-| [ ] **M26-1 Safety fixes first**: pusher `append: true` + account hash in the payload; sign-out erases one account only; orphan rule | R · M | Two accounts on one homeserver both keep their pusher (contract test); eraser tests: B's sign-out leaves A's files and keys |
-| [ ] **M26-2 Keychain and registry**: `session.v2.<hash>`, account registry, migration from `session.v1` (kept one release, Q-MA-1) | R · M | Upgrade from a v1 install stays signed in; downgrade stays signed in |
-| [ ] **M26-3 `AccountScope` extraction** (pure refactor, one account) | R · L | All suites unchanged and green |
-| [ ] **M26-4 `AccountManager`**: several scopes, switch, warm/idle clients, per-account caches and navigation | R · L | Switching tests; V-MA-1 📱 |
-| [ ] **M26-5 Notifications and background per account**: NSE, actions, refresh, `AttentionCache` v3, summed badge | R · L | NSE contract test per account; P1–P10, S01–S22 green |
-| [ ] **M26-6 Account switcher UI**: list, add, switch, remove, per-account unread | R · M | UI test add → switch → remove; accessibility audit |
-| [ ] **M26-7 Share extension, widgets, LifeShare/Cards per account** | R · M | Two accounts on a device 📱 |
+| [x] **M26-1 Safety fixes first** (*built 2026-12-04: `pushersOfTwoAccounts` contract test, `AccountDataEraserTests.erasesOneAccount`*): pusher `append: true` + account hash in the payload; sign-out erases one account only; orphan rule | R · M | Two accounts on one homeserver both keep their pusher (contract test); eraser tests: B's sign-out leaves A's files and keys |
+| [x] **M26-2 Keychain and registry** (*built 2026-12-04: `SessionKeychainMigrationTests`, `AccountRegistryTests`; upgrade UI tests passed*): `session.v2.<hash>`, account registry, migration from `session.v1` (kept one release, Q-MA-1) | R · M | Upgrade from a v1 install stays signed in; downgrade stays signed in |
+| [x] **M26-3 `AccountScope` extraction** (*built 2026-12-04: `AppServices` process-wide, `AppRoot` one account's scope*) (pure refactor, one account) | R · L | All suites unchanged and green |
+| [ ] **M26-4 `AccountManager`** (*built 2026-12-04 on the simulator as `AppShell` + `WarmAccounts`; open: V-MA-1 📱*): several scopes, switch, warm/idle clients, per-account caches and navigation | R · L | Switching tests; V-MA-1 📱 |
+| [x] **M26-5 Notifications and background per account** (*built 2026-12-04: account-keyed `AttentionCache`, `ExtensionAccount`, `MultiAccountAttentionTests`*): NSE, actions, refresh, `AttentionCache` v3, summed badge | R · L | NSE contract test per account; P1–P10, S01–S22 green |
+| [x] **M26-6 Account switcher UI** (*built 2026-12-04: hold the avatar; `testAccountsAddSwitchRemove` with audit, D182*): list, add, switch, remove, per-account unread | R · M | UI test add → switch → remove; accessibility audit |
+| [ ] **M26-7 Share extension, widgets, LifeShare/Cards per account** (*built 2026-12-04: share account picker, combined widgets, card reminders per account; open: two accounts on a device 📱*) | R · M | Two accounts on a device 📱 |
 
 **Exit:** both accounts of a two-account install receive pushes, decrypt, switch and restore after relaunch; one-account installs unchanged.
 

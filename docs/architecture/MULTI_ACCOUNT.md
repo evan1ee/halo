@@ -238,6 +238,29 @@ Each milestone ships alone with a single account behaving exactly as today (regr
   upgrades without re-login; sign-out of the only account still erases everything (AC-AUTH-4, AC-SEC-4).
 - **UI (`HaloUITests`, targeted):** add account sheet with Cancel, switch, remove alert.
 
+## 8a. As built (2026-12-04, M26-1…7)
+- **Scopes:** `AppServices` (process-wide) and `AppShell` (@Observable, owns the scopes) in `App/Composition/AppServices.swift`; `AppRoot`
+  is one account's scope. `WarmAccounts` (HaloApplication) keeps at most 3 clients open, least recently used first out; a closed scope
+  keeps its files and restores when chosen. The root view is rebuilt per scope (`.id(shell.activeIdentity)`) and its router is saved
+  in the scope, so each account comes back to its own screen.
+- **Adding:** a scope of its own in a sheet (`isAddingAccount`): its sign-out paths touch no other account, an account already on the
+  device is refused (`ACCOUNT_ALREADY_ADDED`), and the sheet closes only once the added account is on screen.
+- **Unread counts:** `AttentionCache(suiteName:account:)` keys every value by `AccountHash`; `AttentionCache(suiteName:)` is the combined
+  view (icon, widgets, switcher rows). Foreground is per account, so a parked account's pushes are counted by the extension.
+- **Extensions:** `ExtensionAccount.resolve(tag:registry:keychain:)` (HaloPlatform) picks the account (push tag → active → legacy item)
+  and its database folder. The NSE names the account in the subtitle only for a non-active account (Q-MA-3) and puts the tag in the
+  delivered notification, so taps and actions route by it. The share extension asks which account when there are several.
+- **Background:** silent pushes refresh the tagged account; iOS app refresh refreshes every open scope; parked scopes catch up every
+  5 minutes while Halo runs (`AppShell.parkedRefresh`).
+- **Per-account features:** bot allowlist (`AccountBotSenders`), own-profile cache, LifeShare opt-ins (per account database), card
+  reminders (`card-expiry:<hash>:<root>`). Halo Coin and Badges don't exist yet (Q-MA-4).
+- **Tests:** `MultiAccountAttentionTests`, `ExtensionAccountTests`, `CardRemindersPerAccountTests`, `WarmAccountsTests`,
+  `SessionKeychainMigrationTests`, contract tests `pushersOfTwoAccounts` and `twoAccountsEncryptionAndRestore`, UI test
+  `testAccountsAddSwitchRemove` (needs `TEST_RUNNER_HALO_UI_TEST_SECOND_HOMESERVER/_USER/_PASSWORD`, an account other than the one
+  the simulator is signed in to).
+- **Known limits:** widget chat names come from the active account's shortcuts only; a cold (not warm) account is synced only by its
+  pushes and iOS app refresh; two accounts on one device not yet checked by hand (V-MA-1 📱).
+
 ## 9. Founder decisions (2026-12-04)
 - **Q-MA-1** Downgrade: keep writing the legacy `session.v1` item for the active account for one release, so an older
   build stays signed in; drop it in the release after.
