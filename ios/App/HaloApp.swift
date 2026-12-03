@@ -22,6 +22,7 @@ import UserNotifications
 /// Composition root of the app (AGENTS.md §5: wiring only; D85 single-stack navigation).
 @main
 struct HaloApp: App {
+    @State private var shell: AppShell
     @State private var root: AppRoot
     @UIApplicationDelegateAdaptor(PushDelegate.self) private var delegate
 
@@ -31,7 +32,9 @@ struct HaloApp: App {
         let coldStart = ProcessInfo.processInfo.environment["ActivePrewarm"] == "1" ? nil : HaloSignpost.begin(.coldStart)
         // Not in a view: a background launch (silent push, app refresh) connects no scene, so no view ever appears.
         MainThreadHangs.startIfAsked()
-        let root = AppRoot()
+        let shell = AppShell()
+        _shell = State(initialValue: shell)
+        let root = shell.active
         root.coldStart = coldStart
         _root = State(initialValue: root)
         PushDelegate.coordinator = root.push

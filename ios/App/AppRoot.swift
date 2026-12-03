@@ -18,22 +18,27 @@ import UIKit
 ///
 /// Builds platform and adapter implementations behind domain ports once at launch. Feature factories and
 /// lifecycle routines live in `App/Composition/{Session,Chats,Settings,Notifications,Bots}Assembly.swift`.
+///
+/// One `AppRoot` is one account's scope (ADR-0031): its SDK client, coordinators, ports and view models. What the whole
+/// process shares (preferences, App Lock, logging, the Keychain, the account registry) lives in `AppServices`, reached
+/// through the forwarding properties below so the screens keep reading `root.…`.
 @MainActor
 final class AppRoot {
-    let preferencesPort: any PreferencesPort
-    let preferences: PreferencesStore
+    let services: AppServices
+    var preferencesPort: any PreferencesPort { services.preferencesPort }
+    var preferences: PreferencesStore { services.preferences }
     /// App Lock (M20-15, D147): the lock screen, the delay, and the check through Face ID, Touch ID or the passcode.
-    let appLock: AppLockCoordinator
+    var appLock: AppLockCoordinator { services.appLock }
     let auth: AuthViewModel
     let roomList: RoomListViewModel
     /// The "Send to…" sheet for what the share extension staged (M16).
     let shareHandoff: ShareHandoffViewModel
     /// Chats offered to Siri, Shortcuts and Spotlight while the person allows it (M16, D88).
-    let chatShortcuts = ChatShortcutPublisher(port: SystemChatShortcutStore(file: SystemChatShortcutStore.defaultFile()))
+    var chatShortcuts: ChatShortcutPublisher { services.chatShortcuts }
     /// An outside request (Siri, Shortcuts, Spotlight) to open a chat; the root view consumes it.
-    let openChat = OpenChatRequest()
+    var openChat: OpenChatRequest { services.openChat }
     /// The chats the active Focus allows (M16, D90).
-    let focus = FocusFilterState()
+    var focus: FocusFilterState { services.focus }
     let sync: SyncCoordinator
     let recovery: RecoveryViewModel
     /// `nil` when no push gateway is configured (Beta/Release until one is deployed).
@@ -59,14 +64,14 @@ final class AppRoot {
     lazy var preparedTimelines = PreparedTimelines { [unowned self] room in makeTimeline(room: room) }
     private var memoryWarning: (any NSObjectProtocol)?
 
-    let attentionCache: AttentionCache
+    var attentionCache: AttentionCache { services.attentionCache }
     let activeRecords = ActiveRecordsBox()
     let timelinePort: MatrixTimelinePort
     let roomListPort: MatrixRoomListPort
     let sessionCoordinator: SessionCoordinator
     let matrixSession: MatrixSessionPort
     /// The accounts on this device and the active one (ADR-0031), in the App Group for the extensions.
-    let accountRegistry: any AccountRegistryPort
+    var accountRegistry: any AccountRegistryPort { services.accountRegistry }
     /// Tracks Low Power Mode, thermal state, and network reachability for sync and background scheduling (M19-7).
     private let deviceConditionsBox = DeviceConditionsBox()
     private var deviceConditions: DeviceConditions?
@@ -112,12 +117,11 @@ final class AppRoot {
     var signedInUser: UserID?
     /// The signed-in Matrix ID, for the avatar's initial before the display name is known.
     var signedInUserID: String? { signedInUser?.rawValue }
-    let log: HaloLog
-    let ringLog: RingLogSink
+    var log: HaloLog { services.log }
+    var ringLog: RingLogSink { services.ringLog }
     /// Apple's own crash, hang and performance reports, on this device only (D114); exported with the diagnostics.
-    let metricPayloads = MetricPayloadStore(directory: MetricPayloadStore.standardDirectory())
-    private let metricKit: MetricKitRecorder
-    let webAuth = WebAuthSessionPresenter()
+    var metricPayloads: MetricPayloadStore { services.metricPayloads }
+    var webAuth: WebAuthSessionPresenter { services.webAuth }
     var auditPort: (any AuditEventPort)?
     /// Running performance signposts (LOGGING_AND_DIAGNOSTICS §5); dropped, not ended, when the measured path didn't happen.
     var coldStart: HaloSignpost.Running?
@@ -127,39 +131,17 @@ final class AppRoot {
     var roomChosen: RoomID?
     private(set) var hasBegun = false
 
-    init() {
-        let suite = "group.\(HaloShared.namespace())"
-        let appLockFlag = AppLockSharedFlag(suiteName: suite)
-        #if DEBUG
-        ScriptedAuthenticationPort.resetIfRequested(sharedFlag: appLockFlag)  // before anything reads the preferences
-        #endif
-        let preferencesPort = UserDefaultsPreferencesStore()
-        self.preferencesPort = preferencesPort
-        let preferences = PreferencesStore(port: preferencesPort)
-        self.preferences = preferences
-        let authentication: any AuthenticationPort
-        #if DEBUG
-        authentication = ScriptedAuthenticationPort() ?? LocalAuthenticationPort()  // UI tests script the device's check
-        #else
-        authentication = LocalAuthenticationPort()
-        #endif
-        appLock = AppLockCoordinator(
-            preferences: preferences, authentication: authentication, clock: SystemAppLockClock(),
-            state: UserDefaultsAppLockStateStore(), sharedFlag: appLockFlag)
-
-        let namespace = Bundle.main.bundleIdentifier ?? "one.mbm.halo"
-        let ringLog = RingLogSink(capacity: 500, forwarding: OSLogSink(subsystem: namespace))
-        self.ringLog = ringLog
-        metricKit = MetricKitRecorder(store: metricPayloads)
-        metricKit.start()
-        let log = HaloLog(
-            category: .session, sink: ringLog,
-            minimum: Self.minimumLogLevel, salt: Self.installSalt()
-        )
-
-        // Shared with the notification extension: the Keychain access group and the App Group container.
-        let keychain = HaloShared.keychain()
-        AccountDataEraser.prepareStoreFolders(.standard())  // stores stay out of backups from the first byte
+    /// - Parameters:
+    ///   - services: what the process shares.
+    ///   - account: the account this scope restores; `nil` restores whoever the legacy session item holds (an install from
+    ///     before ADR-0031) or shows sign-in.
+    init(services: AppServices, account: AccountID?) {
+        self.services = services
+        let suite = services.suite
+        let preferencesPort = services.preferencesPort
+        let preferences = services.preferences
+        let log = services.log
+        let keychain = services.keychain
         let conditionsBox = deviceConditionsBox
         let sessionKeychain = SessionKeychain(keychain: keychain)
         let session = MatrixSessionPort(
@@ -171,9 +153,7 @@ final class AppRoot {
             mediaRetention: { preferencesPort.load().mediaCacheRetention }
         )
         matrixSession = session
-        let accountRegistry = AccountRegistryStore(suiteName: suite)
-        self.accountRegistry = accountRegistry
-        let sessionCoordinator = SessionCoordinator(port: session, keychain: keychain, account: accountRegistry.load().activeID, log: log)
+        let sessionCoordinator = SessionCoordinator(port: session, keychain: keychain, account: account, log: log)
         self.sessionCoordinator = sessionCoordinator
 
         let profilePort = MatrixProfilePort(session: session)
@@ -183,10 +163,6 @@ final class AppRoot {
         self.devicesPort = MatrixDevicesPort(session: session)
         self.passwordPort = MatrixAccountPasswordPort(session: session)
         botAllowlistPort = MatrixBotAllowlistPort(session: session)
-
-        attentionCache = AttentionCache(suiteName: suite)
-        let legacyStorageName = "notificationRecords.v1"
-        UserDefaults(suiteName: suite)?.removeObject(forKey: legacyStorageName)
 
         let recordsBox = activeRecords
         let roomListPort = MatrixRoomListPort(
@@ -273,7 +249,7 @@ final class AppRoot {
             }
         }
 
-        let webAuth = self.webAuth
+        let webAuth = services.webAuth
         auth = AuthViewModel(coordinator: sessionCoordinator, runWebAuth: { url in
             await webAuth.authenticate(url: url, callbackScheme: "one.mbm.halo")
         })
@@ -284,16 +260,9 @@ final class AppRoot {
         shareHandoff = ShareHandoffViewModel(coordinator: ShareCoordinator(
             inbox: FileShareInbox(directory: HaloShared.shareInboxDirectory()), timelines: timelinePort
         ))
-        let siriSend = SiriSendCoordinatorBox(SiriSendCoordinator(session: sessionCoordinator, timelines: timelinePort))
-        AppDependencyManager.shared.add(dependency: OpenChatRequestBox(self.openChat))
-        AppDependencyManager.shared.add(dependency: FocusFilterStateBox(self.focus))
-        AppDependencyManager.shared.add(dependency: siriSend)
+        services.siriSend.coordinator = SiriSendCoordinator(session: sessionCoordinator, timelines: timelinePort)
         roomList.botSenders = { [preferences] in Set(preferences.botSenders) }
 
-        #if DEBUG
-        Self.exportNSEMetrics(namespace: namespace)
-        #endif
-        self.log = log
         // The adapter keeps the SDK timelines of the top rooms ready; skipped under Low Power Mode or thermal stress (M19-7, M19-9).
         roomList.warm = { [timelinePort, conditionsBox] rooms in
             guard !SyncEnergyPolicy.schedule(for: conditionsBox.syncConditions).pauseAuxiliaryWork else { return }
@@ -319,7 +288,6 @@ final class AppRoot {
                 self?.media.clearCache()  // the encoded pictures; ImagePipeline's decoded ones are the system's to purge (D136)
             }
         }
-        log.info("app launched")
     }
 }
 
