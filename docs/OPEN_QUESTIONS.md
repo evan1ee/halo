@@ -50,10 +50,17 @@
 | V-INTEROP-1 | Every message kind Halo sends renders in Element Web and Element X, and the reverse. **Wire level verified 2026-11-25 (`InteropTests`; gaps GA-30, GA-31);** open: the signed checklist | Interoperability matrix (ROADMAP M17-7) | M17 | Beta 2 |
 | V-LEGAL | Export compliance and trademark checks | Lawyer / Apple guidance | before external TestFlight | external TestFlight |
 
+| V-LIFE-1 | A `one.mbm.halo.life.*` message sent through the queued raw send shows as a card from its local echo, arrives decrypted and identical at another account, and the room preview shows its body (ADR-0029) | `infra/test/run.sh interop lifeShareRoundTripEncrypted lifeShareRoundTripClear` | M24-1 | M24 exit |
+| V-LIFE-2 | HealthKit on a real iPhone with an Apple Watch gives the expected night (one source, stages), activity totals equal the Health app's, workouts with distance and heart rate (📱) | Connect Health on the iPhone 16, compare the dashboard with the Health app for one day, share each card to a second account | M24-2…M24-5 | M24 exit |
+| V-LIFE-3 | Which clients show LifeShare messages: Element Web/desktop show the `body`; Element X (same SDK, default filter) drops custom msgtypes | Send each signal to an account open in Element Web and Element X; record what each shows | M24 | Q-LIFE-ELEMENTX |
+
 ## Open decisions
 
 | ID | Question | Options | Recommendation | Decide by |
 |---|---|---|---|---|
+| Q-LIFE-ELEMENTX | ~~LifeShare messages use custom msgtypes (founder brief, ADR-0029), which Element X drops~~ **Decided (founder, 2026-12-03, D161): keep custom msgtypes**; Element X users don't see LifeShare messages. Revisit only if V-LIFE-3 or feedback shows real harm | Keep custom msgtypes; or switch roots to `m.text` + the `one.mbm.halo.life` object (readers keep accepting both) | Keep until V-LIFE-3 shows how many people it affects | Founder, before 1.x release of LifeShare |
+| Q-LIFE-PRIVACY | ~~App Store privacy answers and the privacy policy for health data people share with each other in chats~~ **Decided (founder, 2026-12-03, D161): declare Health and Fitness as linked to the user, App Functionality, no tracking; all chats allowed, with the unencrypted-chat warning** (`PrivacyInfo.xcprivacy`, APP_STORE_METADATA §4, PRIVACY_POLICY §2) | — | Declare per Apple's definitions with the legal review (M22-4) | Founder, before TestFlight with LifeShare |
+| Q-LIFE-LIVE | Live location (beacons, MSC3489) in LifeShare | Keep static `m.location` only (founder 2026-12-03); or add live sharing with background location | Static only for now | Founder |
 | Q-BUNDLE | Bundle ID prefix, App Group, account-data namespace | — | **Decided D63**: namespace root `one.mbm.halo` for app and extensions (identifiers in DEVELOPMENT_SETUP §3) | — |
 | Q-PUSH-BADGE | How to stop Synapse's count-only pushes from setting the icon badge | — | **Decided: ADR-0015 accepted with conditions, D65** — Halo pushkin; relay only as fallback | — |
 | Q-XCODEGEN | ADR-0008 rejected a project generator, but adding packages to `ios/Halo.xcodeproj` by hand is error-prone: it was regenerated twice with XcodeGen from a spec kept outside the repo | Founder: adopt XcodeGen with a committed `project.yml` (new ADR), or hand-edit the project | **Resolved 2026-11-19** by the founder: adopt XcodeGen — ADR-0017 | M0 |

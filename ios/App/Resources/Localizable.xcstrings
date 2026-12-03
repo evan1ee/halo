@@ -203,6 +203,16 @@
         }
       }
     },
+    "Halo couldn't open its local storage. Restart Halo and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halo couldn't open its local storage. Restart Halo and try again."
+          }
+        }
+      }
+    },
     "Invites" : {
       "localizations" : {
         "en" : {
@@ -239,6 +249,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Left & Pending Rooms"
+          }
+        }
+      }
+    },
+    "LifeShare" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LifeShare"
+          }
+        }
+      }
+    },
+    "LifeShare isn't available" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LifeShare isn't available"
           }
         }
       }

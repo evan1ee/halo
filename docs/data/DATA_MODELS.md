@@ -88,6 +88,19 @@ CREATE TABLE bot_action (
   started_at INTEGER NOT NULL, transaction_id TEXT,
   PRIMARY KEY (account, room_id, bot_sender, entity_type, entity_id)
 );
+-- LifeShare (migration v10-life-share, ADR-0029): the person's choices and Halo's own send intents; no health data, no content
+CREATE TABLE life_share_policy (
+  account TEXT NOT NULL PRIMARY KEY, policy_json TEXT NOT NULL,   -- LifeSharePolicy as JSON; unreadable → defaults (nothing automatic)
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE life_share_record (   -- the send ledger (PROTOCOL §6): dedupe and revisions per chat
+  account TEXT NOT NULL, room_id TEXT NOT NULL, snapshot_id TEXT NOT NULL, revision INTEGER NOT NULL,
+  fingerprint TEXT NOT NULL, sent_at INTEGER NOT NULL,
+  origin TEXT NOT NULL CHECK (origin IN ('manual','automatic')),
+  state TEXT NOT NULL CHECK (state IN ('reserved','queued')),   -- reserved before the send, removed if it throws
+  PRIMARY KEY (account, room_id, snapshot_id, revision)
+);
+CREATE INDEX life_share_record_sent ON life_share_record(account, sent_at);
 ```
 
 ## 3b. `search-index.sqlite` (D123)

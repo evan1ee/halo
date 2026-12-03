@@ -47,6 +47,7 @@ extension AppRoot {
                     await readState.attach(records: recordStore)
                     await receipts.restore(from: ReadIntentStore(database: database, account: user))
                     await drafts.attach(DraftStore(database: database, account: user, cipher: fieldCipher))
+                    attachLifeShare(database: database, account: user)
                     await klipy.attach(KlipyShelfStore(account: user))
                     await botActivity.attach(BotTaskStore(database: database, account: user, cipher: fieldCipher))
                     #if DEBUG
@@ -102,6 +103,7 @@ extension AppRoot {
         await readState.attach(records: nil)
         activeRecords.current = nil
         await drafts.reset()
+        detachLifeShare()
         await botActivity.reset()
         await stickers.reset()
         await klipy.reset()
@@ -130,6 +132,7 @@ extension AppRoot {
         HaloDatabase.resumeAll()
         await begin()
         let refreshed = await BackgroundRefresh(session: sessionCoordinator, sync: sync, rooms: roomCoordinator, readState: readState).run()
+        await runLifeShareAutomation()  // opt-in only; iOS decides when this runs (LIFESHARE FR-A5)
         // iOS suspends the app next: hold no SQLite lock in the App Group (R-25), unless a window came to the front meanwhile.
         if UIApplication.shared.applicationState == .background { HaloDatabase.suspendAll() }
         return refreshed

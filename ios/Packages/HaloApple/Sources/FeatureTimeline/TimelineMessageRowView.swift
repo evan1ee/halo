@@ -4,6 +4,7 @@ import HaloBotRendering
 import HaloDesignSystem
 import HaloDomain
 import HaloFoundation
+import HaloLifeRendering
 import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
@@ -138,6 +139,10 @@ struct RowView: View {
                             }
                             if let location = row.location {
                                 LocationCardView(location: location, isOwn: row.style == .ownMessage)
+                                    .opacity(row.status == nil ? 1 : 0.6)
+                            }
+                            if let life = row.life {
+                                LifeCardView(content: life, isOwn: row.style == .ownMessage, isSuperseded: row.lifeSuperseded)
                                     .opacity(row.status == nil ? 1 : 0.6)
                             }
                             if let object = row.interactive, row.showsInteractiveCard {

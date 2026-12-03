@@ -1908,6 +1908,16 @@ final class TimelineMirror: Sendable {
     }
 
     /// The remote events whose Halo object the adapter read (ADR-0028), oldest first.
+    /// Events carrying a LifeShare snapshot (ADR-0029), confirmed or not.
+    func lifeEvents() -> [HaloDomain.TimelineEvent] {
+        items.withLock { items in
+            items.compactMap { item in
+                if case .event(let event) = item.content, event.life != nil { return event }
+                return nil
+            }
+        }
+    }
+
     func interactiveEvents() -> [HaloDomain.TimelineEvent] {
         items.withLock { items in
             items.compactMap { item in

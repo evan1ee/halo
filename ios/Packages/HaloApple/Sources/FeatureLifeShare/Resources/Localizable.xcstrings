@@ -1,0 +1,796 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ already has this %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ already has this %2$@."
+          }
+        }
+      }
+    },
+    "%@ isn't encrypted: its server can read what you share. Sending can't be undone for the people in it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ isn't encrypted: its server can read what you share. Sending can't be undone for the people in it."
+          }
+        }
+      }
+    },
+    "%@ shared to %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ shared to %2$@."
+          }
+        }
+      }
+    },
+    "A chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A chat"
+          }
+        }
+      }
+    },
+    "Activity" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activity"
+          }
+        }
+      }
+    },
+    "Add a place (optional)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a place (optional)"
+          }
+        }
+      }
+    },
+    "Allow sharing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow sharing"
+          }
+        }
+      }
+    },
+    "Apple Health" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health"
+          }
+        }
+      }
+    },
+    "Apple Health isn't available on this device." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health isn't available on this device."
+          }
+        }
+      }
+    },
+    "Apple Health isn't available on this device. You can still share your location." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health isn't available on this device. You can still share your location."
+          }
+        }
+      }
+    },
+    "Automatic sharing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic sharing"
+          }
+        }
+      }
+    },
+    "Automatic: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic: %@"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "Chats" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chats"
+          }
+        }
+      }
+    },
+    "Chats show this as a card in Halo, and as one line of text in other Matrix apps." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chats show this as a card in Halo, and as one line of text in other Matrix apps."
+          }
+        }
+      }
+    },
+    "Choose a chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a chat"
+          }
+        }
+      }
+    },
+    "Close" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
+    "Connect Apple Health" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Apple Health"
+          }
+        }
+      }
+    },
+    "Couldn't read Apple Health. Pull to try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read Apple Health. Pull to try again."
+          }
+        }
+      }
+    },
+    "Couldn't share %@ to %@. Halo will try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't share %1$@ to %2$@. Halo will try again."
+          }
+        }
+      }
+    },
+    "Daily Recap" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily Recap"
+          }
+        }
+      }
+    },
+    "Dismiss" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "End-to-end encrypted: only the people in %@ can read it. Sending can't be undone for them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End-to-end encrypted: only the people in %@ can read it. Sending can't be undone for them."
+          }
+        }
+      }
+    },
+    "Every chat allows sharing by hand. Set up a chat to stop a signal there or share it automatically." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every chat allows sharing by hand. Set up a chat to stop a signal there or share it automatically."
+          }
+        }
+      }
+    },
+    "Halo reads sleep, steps, distance, active energy, exercise, workouts and heart rate during workouts. It never writes to Health, and nothing is shared until you preview it and choose a chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halo reads sleep, steps, distance, active energy, exercise, workouts and heart rate during workouts. It never writes to Health, and nothing is shared until you preview it and choose a chat."
+          }
+        }
+      }
+    },
+    "Include" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Include"
+          }
+        }
+      }
+    },
+    "Include average heart rate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Include average heart rate"
+          }
+        }
+      }
+    },
+    "Include sleep stage timeline" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Include sleep stage timeline"
+          }
+        }
+      }
+    },
+    "Last night's sleep, today's activity and workouts in one card." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last night's sleep, today's activity and workouts in one card."
+          }
+        }
+      }
+    },
+    "Last run %@: %lld shared" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last run %1$@: %2$lld shared"
+          }
+        }
+      }
+    },
+    "Letting Halo read Apple Health doesn't share anything. You choose what to share and with whom." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letting Halo read Apple Health doesn't share anything. You choose what to share and with whom."
+          }
+        }
+      }
+    },
+    "LifeShare" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LifeShare"
+          }
+        }
+      }
+    },
+    "LifeShare Settings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LifeShare Settings"
+          }
+        }
+      }
+    },
+    "Location" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Location"
+          }
+        }
+      }
+    },
+    "Location access is off for Halo. Turn it on in Settings to share where you are." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Location access is off for Halo. Turn it on in Settings to share where you are."
+          }
+        }
+      }
+    },
+    "Location shared to %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Location shared to %@."
+          }
+        }
+      }
+    },
+    "Map of your current location" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map of your current location"
+          }
+        }
+      }
+    },
+    "No activity recorded today yet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No activity recorded today yet."
+          }
+        }
+      }
+    },
+    "No chat can receive this. Check LifeShare settings." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No chat can receive this. Check LifeShare settings."
+          }
+        }
+      }
+    },
+    "No sleep recorded for last night yet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No sleep recorded for last night yet."
+          }
+        }
+      }
+    },
+    "No workouts finished today yet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No workouts finished today yet."
+          }
+        }
+      }
+    },
+    "Not encrypted" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not encrypted"
+          }
+        }
+      }
+    },
+    "Nothing from Apple Health yet. If you expected data, check that Halo may read it: Health app → your profile → Privacy → Apps → Halo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing from Apple Health yet. If you expected data, check that Halo may read it: Health app → your profile → Privacy → Apps → Halo."
+          }
+        }
+      }
+    },
+    "Nothing more will be shared here, by hand or automatically. Messages already sent stay in the chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing more will be shared here, by hand or automatically. Messages already sent stay in the chat."
+          }
+        }
+      }
+    },
+    "Off by default. When on, Halo shares only the signals you turn on for each chat below: sleep after you wake, workouts when they end, activity and the recap in the evening. Only what happens after you turn this on is shared, each once. iOS decides when Halo can run in the background, so shares can arrive late." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off by default. When on, Halo shares only the signals you turn on for each chat below: sleep after you wake, workouts when they end, activity and the recap in the evening. Only what happens after you turn this on is shared, each once. iOS decides when Halo can run in the background, so shares can arrive late."
+          }
+        }
+      }
+    },
+    "Preview & Share" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview & Share"
+          }
+        }
+      }
+    },
+    "Recently shared" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recently shared"
+          }
+        }
+      }
+    },
+    "Reset to default" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset to default"
+          }
+        }
+      }
+    },
+    "Search chats" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search chats"
+          }
+        }
+      }
+    },
+    "Send" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send"
+          }
+        }
+      }
+    },
+    "Set up a chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up a chat"
+          }
+        }
+      }
+    },
+    "Share" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share"
+          }
+        }
+      }
+    },
+    "Share automatically" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share automatically"
+          }
+        }
+      }
+    },
+    "Share to" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share to"
+          }
+        }
+      }
+    },
+    "Share your day with the people you choose. You see exactly what they'll see before you send it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share your day with the people you choose. You see exactly what they'll see before you send it."
+          }
+        }
+      }
+    },
+    "Shared automatically" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shared automatically"
+          }
+        }
+      }
+    },
+    "Sharing stopped" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sharing stopped"
+          }
+        }
+      }
+    },
+    "Sharing this to %@ is turned off in LifeShare settings." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sharing this to %@ is turned off in LifeShare settings."
+          }
+        }
+      }
+    },
+    "Sleep" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep"
+          }
+        }
+      }
+    },
+    "Sleep stage timeline" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep stage timeline"
+          }
+        }
+      }
+    },
+    "Stop Sharing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Sharing"
+          }
+        }
+      }
+    },
+    "Stop sharing to this chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop sharing to this chat"
+          }
+        }
+      }
+    },
+    "Stop sharing to this chat?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop sharing to this chat?"
+          }
+        }
+      }
+    },
+    "Stopped: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped: %@"
+          }
+        }
+      }
+    },
+    "Stopping affects only what you share from now on. Messages already sent stay in the chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopping affects only what you share from now on. Messages already sent stay in the chat."
+          }
+        }
+      }
+    },
+    "The setting couldn't be saved. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The setting couldn't be saved. Try again."
+          }
+        }
+      }
+    },
+    "To change what Halo may read, open the Health app → your profile → Privacy → Apps → Halo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To change what Halo may read, open the Health app → your profile → Privacy → Apps → Halo."
+          }
+        }
+      }
+    },
+    "Today · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today · %@"
+          }
+        }
+      }
+    },
+    "Totals are always included. You can still change these for one share in its preview." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Totals are always included. You can still change these for one share in its preview."
+          }
+        }
+      }
+    },
+    "Turn on Share automatically in LifeShare settings first." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on Share automatically in LifeShare settings first."
+          }
+        }
+      }
+    },
+    "Turned off in LifeShare settings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turned off in LifeShare settings"
+          }
+        }
+      }
+    },
+    "Updated %@ shared to %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updated %1$@ shared to %2$@."
+          }
+        }
+      }
+    },
+    "Use my current location" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use my current location"
+          }
+        }
+      }
+    },
+    "What they'll see" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What they'll see"
+          }
+        }
+      }
+    },
+    "Workout" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workout"
+          }
+        }
+      }
+    },
+    "Workout heart rate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workout heart rate"
+          }
+        }
+      }
+    },
+    "You" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You"
+          }
+        }
+      }
+    },
+    "Your current location, as a map in the chat. It isn't updated after you send it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your current location, as a map in the chat. It isn't updated after you send it."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

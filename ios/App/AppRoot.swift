@@ -102,6 +102,8 @@ final class AppRoot {
         },
         keepDraft: { [unowned self] text, room in await drafts.save(text, for: room) }
     )
+    /// LifeShare for the signed-in account (ADR-0029); `nil` while signed out or without a database.
+    var lifeShare: LifeShareCoordinator?
     /// The signed-in account, once the session is ready (kept out of "New chat" results).
     var signedInUser: UserID?
     /// The signed-in Matrix ID, for the avatar's initial before the display name is known.

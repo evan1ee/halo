@@ -1158,6 +1158,83 @@ final class HaloUITests: XCTestCase {
         _ = try await call("POST", "/_matrix/client/v3/logout", token: token, body: [:])
     }
 
+    // MARK: LifeShare (ADR-0029, LIFESHARE §5, §12)
+
+    /// A LifeShare message draws its card in the chat (not its text), and More → LifeShare opens the dashboard and its settings.
+    @MainActor
+    func testLifeShareCardInChatAndDashboardFromMoreMenu() async throws {
+        let name = "LifeShare fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 1)
+        try await Self.sendLifeShareSleep(toRoomNamed: name)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        let card = app.descendants(matching: .any)["life-card-sleep"]
+        XCTAssertTrue(card.waitForExistence(timeout: 20), "The sleep message draws its card")
+        XCTAssertFalse(message(app, "😴 Slept").exists, "The card replaces the fallback text")
+        returnToChatList(app)
+
+        for _ in 0..<15 where !(app.buttons["more-menu"].exists && app.buttons["more-menu"].isHittable) {
+            app.collectionViews.firstMatch.swipeDown()
+        }
+        app.buttons["more-menu"].tap()
+        let entry = app.buttons["LifeShare"]  // menu items carry no identifier
+        XCTAssertTrue(entry.waitForExistence(timeout: 5), "More has LifeShare")
+        entry.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["lifeshare-dashboard"].waitForExistence(timeout: 8), "LifeShare opens")
+        XCTAssertTrue(app.buttons["lifeshare-locate"].waitForExistence(timeout: 5) || app.buttons["lifeshare-share-location"].exists,
+                      "Location sharing is offered")
+        app.buttons["lifeshare-settings"].tap()
+        XCTAssertTrue(app.switches["lifeshare-automatic"].waitForExistence(timeout: 5), "Settings offer automatic sharing")
+        XCTAssertEqual(app.switches["lifeshare-automatic"].value as? String, "0", "Automatic sharing is off by default")
+        returnToChatList(app)
+    }
+
+    /// Posts one LifeShare sleep message (PROTOCOL §3) into the fixture room `name` from the test account.
+    private static func sendLifeShareSleep(toRoomNamed name: String) async throws {
+        let env = ProcessInfo.processInfo.environment
+        if env["HALO_UI_TEST_FIXTURES"] == "prepared" { return }
+        guard let server = env["HALO_UI_TEST_HOMESERVER"],
+              let user = env["HALO_UI_TEST_USER"], let password = env["HALO_UI_TEST_PASSWORD"] else {
+            throw XCTSkip("Set HALO_UI_TEST_HOMESERVER, HALO_UI_TEST_USER, HALO_UI_TEST_PASSWORD.")
+        }
+        let base = server.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        func call(_ method: String, _ path: String, token: String? = nil, body: [String: Any]? = nil) async throws -> [String: Any] {
+            guard let url = URL(string: base + path) else { throw XCTSkip("The homeserver address isn't a URL.") }
+            var request = URLRequest(url: url)
+            request.httpMethod = method
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+            if let body { request.httpBody = try JSONSerialization.data(withJSONObject: body) }
+            let (data, _) = try await URLSession.shared.data(for: request)
+            return (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+        }
+        let login = try await call("POST", "/_matrix/client/v3/login", body: [
+            "type": "m.login.password", "identifier": ["type": "m.id.user", "user": user], "password": password,
+            "initial_device_display_name": "Halo UI test fixtures"])
+        guard let token = login["access_token"] as? String else { throw XCTSkip("The test account can't sign in.") }
+        func encoded(_ id: String) -> String { id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? id }
+        var target: String?
+        for room in (try await call("GET", "/_matrix/client/v3/joined_rooms", token: token))["joined_rooms"] as? [String] ?? [] {
+            let state = try await call("GET", "/_matrix/client/v3/rooms/\(encoded(room))/state/m.room.name", token: token)
+            if state["name"] as? String == name { target = room }
+        }
+        guard let room = target else {
+            _ = try await call("POST", "/_matrix/client/v3/logout", token: token, body: [:])
+            throw XCTSkip("The fixture room wasn't made.")
+        }
+        let sleep: [String: Any] = ["start": "2026-12-02T15:15:00Z", "end": "2026-12-02T23:05:00Z", "asleep_min": 450,
+                                    "deep_min": 95, "rem_min": 108, "core_min": 247]
+        let content: [String: Any] = [
+            "msgtype": "one.mbm.halo.life.sleep", "body": "😴 Slept 7h 30m · 23:15–07:05", "m.mentions": [String: Any](),
+            "one.mbm.halo.life": ["v": 1, "snapshot_id": "sleep:2026-12-03", "revision": 1, "created_at": "2026-12-03T00:00:00Z",
+                                  "timezone": "Asia/Singapore", "day": "2026-12-03", "sleep": sleep],
+        ]
+        _ = try await call("PUT", "/_matrix/client/v3/rooms/\(encoded(room))/send/m.room.message/\(UUID().uuidString)", token: token, body: content)
+        _ = try await call("POST", "/_matrix/client/v3/logout", token: token, body: [:])
+    }
+
     /// Opens the chat called `name` from the chat list (waits for a freshly made room to sync in).
     @MainActor
     private func openRoom(_ app: XCUIApplication, named name: String) throws {
@@ -2440,7 +2517,6 @@ final class HaloUITests: XCTestCase {
             "type": "m.login.password", "identifier": ["type": "m.id.user", "user": user], "password": password,
             "initial_device_display_name": "Halo UI test fixtures"])
         guard let token = login["access_token"] as? String, let me = login["user_id"] as? String else { throw XCTSkip("The test account can't sign in.") }
-        defer { Task { _ = try? await call("POST", "/_matrix/client/v3/logout", token: token, body: [:]) } }
         for room in (try await call("GET", "/_matrix/client/v3/joined_rooms", token: token))["joined_rooms"] as? [String] ?? [] {
             let state = try await call("GET", "/_matrix/client/v3/rooms/\(encoded(room))/state/m.room.name", token: token)
             guard state["name"] as? String == name else { continue }
