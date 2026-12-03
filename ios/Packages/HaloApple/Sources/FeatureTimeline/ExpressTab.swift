@@ -5,8 +5,8 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// The expression panel's Express tab (D159; moved from the attachment panel, D168): every effect in one place: a search bar holding the shelves (All, then icons for
-/// Featured, Favorites, Recent, the seven categories and collections for occasions, D165, D166) and a grid of effect icons. A tap opens the effect's live preview
+/// The expression panel's Express tab (D159; moved from the attachment panel, D168): every effect in one place: a search bar holding the shelves (icons for
+/// Featured, Favorites, Recent, the seven categories and collections for occasions, D165, D166; every effect while none is chosen, D169) and a grid of effect icons. A tap opens the effect's live preview
 /// (`EffectPicker`) to choose an intensity, add a message and send; a long press sends at once or toggles a favourite.
 /// Collections are only lists of registered effects (`EffectCatalog.collections`), never shows of their own.
 struct ExpressTab: View {
@@ -42,13 +42,14 @@ struct ExpressTab: View {
     private var searching: Bool { !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     private var shelves: [Shelf] {
-        var shelves: [Shelf] = [.all, .featured]
+        var shelves: [Shelf] = [.featured]
         if !favorites.isEmpty { shelves.append(.favorites) }
         if !recents.isEmpty { shelves.append(.recent) }
         return shelves + EffectCategory.allCases.map(Shelf.category) + EffectCatalog.collections.map { .collection($0.id) }
     }
 
-    /// The shelf on show: the chosen one while it exists (Favorites empties when the last favourite goes), else All.
+    /// The shelf on show: the chosen one while it exists (Favorites empties when the last favourite goes), else every effect.
+    /// All has no chip (founder, D169): it is what shows when no shelf is chosen.
     private var current: Shelf { shelves.contains(shelf) ? shelf : .all }
 
     private var effects: [EffectID] {
@@ -113,21 +114,19 @@ struct ExpressTab: View {
 
     // MARK: Parts
 
-    /// A filter inside the search bar (D166): All as a word, every other shelf as its icon alone (D165), named for VoiceOver.
+    /// A filter inside the search bar (D166), its icon alone (D165), named for VoiceOver. Tapping the chosen one again goes
+    /// back to every effect (D169).
     @ViewBuilder private func chip(_ item: Shelf) -> some View {
         let selected = item == current
         let id = "express-shelf-\(identifier(item))"
+        let choose = { shelf = selected ? .all : item }
         switch item {
-        case .all:
-            PanelSearchFilter(title(item), selected: selected, identifier: id, action: { shelf = item }) {
-                Text(title(item)).fontWeight(.semibold).lineLimit(1)
-            }
         case .collection(let collection):
-            PanelSearchFilter(title(item), selected: selected, identifier: id, action: { shelf = item }) {
+            PanelSearchFilter(title(item), selected: selected, identifier: id, action: choose) {
                 Text(EffectCatalog.collections.first { $0.id == collection }?.emoji ?? "✨")  // l10n:exempt: emoji
             }
         default:
-            PanelSearchFilter(title(item), systemImage: symbol(item), selected: selected, identifier: id) { shelf = item }
+            PanelSearchFilter(title(item), systemImage: symbol(item), selected: selected, identifier: id, action: choose)
         }
     }
 

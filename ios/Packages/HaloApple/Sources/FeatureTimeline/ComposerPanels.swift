@@ -496,23 +496,20 @@ struct LocationTab: View {
             .clipShape(.rect(cornerRadius: HaloRadius.medium, style: .continuous))
             .padding(.horizontal, HaloSpacing.s)
             .padding(.top, HaloSpacing.s)
-            VStack(spacing: HaloSpacing.s) {
-                // Always offered (founder, D165): sends once a fix arrives; until then it says it's looking; with access off
-                // it opens Settings.
-                currentLocationButton
+            VStack(spacing: HaloSpacing.xs) {
+                // Both in one row with short titles, so the map gets the room (founder, D170); stacked only when the text is
+                // too large for one row. The current-location button is always offered (D165).
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: HaloSpacing.s) { currentLocationButton; pinnedPlaceButton }
+                    VStack(spacing: HaloSpacing.s) { currentLocationButton; pinnedPlaceButton }
+                }
                 if access == .denied || access == .restricted {
-                    Text("Location access is off for Halo. You can still send the pinned place.", bundle: .module)
+                    Text("Location access is off for Halo.", bundle: .module)
                         .font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
                 }
-                Button { if let center { send(OutgoingLocation(latitude: center.latitude, longitude: center.longitude, isOwnLocation: false)) } } label: {
-                    Label(String(localized: "Send the pinned place", bundle: .module), systemImage: "mappin").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .disabled(center == nil)
-                .accessibilityIdentifier("send-pinned-location")
             }
             .disabled(sending)
-            .padding(.horizontal, HaloSpacing.l)
+            .padding(.horizontal, HaloSpacing.m)
             .padding(.top, HaloSpacing.s)
             .padding(.bottom, ComposerPanelMetrics.tabPillClearance)
         }
@@ -533,12 +530,25 @@ struct LocationTab: View {
         }
     }
 
+    private var pinnedPlaceButton: some View {
+        Button { if let center { send(OutgoingLocation(latitude: center.latitude, longitude: center.longitude, isOwnLocation: false)) } } label: {
+            Label(String(localized: "Pinned place", bundle: .module), systemImage: "mappin").lineLimit(1).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.large)
+        .disabled(center == nil)
+        .accessibilityLabel(Text("Send the pinned place", bundle: .module))
+        .accessibilityIdentifier("send-pinned-location")
+    }
+
     @ViewBuilder private var currentLocationButton: some View {
         if access == .denied || access == .restricted {
             Button { if let settings = URL(string: UIApplication.openSettingsURLString) { openURL(settings) } } label: {
-                Label(String(localized: "Allow location access", bundle: .module), systemImage: "location.slash").frame(maxWidth: .infinity)
+                Label(String(localized: "Allow access", bundle: .module), systemImage: "location.slash").lineLimit(1).frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .accessibilityLabel(Text("Allow location access", bundle: .module))
             .accessibilityIdentifier("send-current-location")
         } else {
             Button {
@@ -550,15 +560,18 @@ struct LocationTab: View {
                 HStack(spacing: HaloSpacing.xs) {
                     if current == nil {
                         ProgressView().controlSize(.small)
-                        Text("Finding your location…", bundle: .module)
+                        Text("Locating…", bundle: .module)
                     } else {
-                        Label(String(localized: "Send my current location", bundle: .module), systemImage: "location.fill")
+                        Label(String(localized: "My location", bundle: .module), systemImage: "location.fill")
                     }
                 }
+                .lineLimit(1)
                 .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
+            .controlSize(.large)
             .disabled(current == nil)
+            .accessibilityLabel(current == nil ? Text("Finding your location…", bundle: .module) : Text("Send my current location", bundle: .module))
             .accessibilityIdentifier("send-current-location")
         }
     }

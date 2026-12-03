@@ -133,18 +133,19 @@ height: **Play** (1–5 dice, d4…d100 from a menu,
 Effects moved out of More into their own tab (founder, 2026-12-02, D159).
 ### 7d. Share (D163)
 Replaces the Location tab. A chip row — **Location · Sleep · Activity · Workout · Recap** — over the content; it opens on
-Location, which is the former Location tab (`LocationTab`: map with a pin, **Send my current location**, **Send the
-pinned place**); the current-location button is always there (D165): "Finding your location…" until a fix arrives, **Allow
-location access** (opens Settings) when access is off. The other chips show LifeShare for this chat, made by the composition root (`TimelineView(lifeShare:)`,
+Location, which is the former Location tab (`LocationTab`: map with a pin taking the room, then **My location** and
+**Pinned place** side by side, D170; VoiceOver reads "Send my current location" and "Send the pinned place"); the
+current-location button is always there (D165): "Locating…" until a fix arrives, **Allow access** (opens Settings) when
+access is off. The other chips show LifeShare for this chat, made by the composition root (`TimelineView(lifeShare:)`,
 `LifeSharePanel`); without LifeShare the tab is the location view alone (`ShareTab.swift`; UI tests
 `testLifeShareCardInChatAndDashboardFromMoreMenu`, `testComposerPanelsSwapWithKeyboard`).
 
 ### 7c. Express (D159, D168)
 In the expression panel, after Emoji (D168; it was in the attachment panel). Every celebration effect ([EFFECTS_ENGINE](../interactive-message/EFFECTS_ENGINE.md) §3) in its own tab: a search field
 (name, description, category or wire name; the tab pill hides while it has the keyboard) holding the shelves inside the bar,
-scrolling sideways, as in the system emoji keyboard (D166): **All** — the default — then **Featured**, **Favorites** and
+scrolling sideways, as in the system emoji keyboard (D166): **Featured**, **Favorites** and
 **Recent** when not empty, the seven categories and nine collections for occasions, each an icon alone named for VoiceOver
-(D165). While the field is focused or has text, it takes the whole bar. Below, a five-column grid of effect icons with no
+(D165). With none chosen the grid shows every effect; tapping the chosen filter again goes back to every effect (D169). While the field is focused or has text, it takes the whole bar. Below, a five-column grid of effect icons with no
 name and no tile behind them (D166; the name is in the preview, the long-press menu and VoiceOver).
 A tile opens the effect's preview sheet (`EffectPicker`: live silent preview, description, its category's other effects,
 intensity, optional message, favourite star, Send); a long press offers **Send Now** and the favourite toggle. A send closes

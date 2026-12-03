@@ -723,6 +723,16 @@
         }
       }
     },
+    "Allow access" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow access"
+          }
+        }
+      }
+    },
     "Allow location access" : {
       "localizations" : {
         "en" : {
@@ -2545,6 +2555,16 @@
         }
       }
     },
+    "Locating…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locating…"
+          }
+        }
+      }
+    },
     "Location" : {
       "localizations" : {
         "en" : {
@@ -2555,12 +2575,12 @@
         }
       }
     },
-    "Location access is off for Halo. You can still send the pinned place." : {
+    "Location access is off for Halo." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Location access is off for Halo. You can still send the pinned place."
+            "value" : "Location access is off for Halo."
           }
         }
       }
@@ -2801,6 +2821,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Multiple answers"
+          }
+        }
+      }
+    },
+    "My location" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My location"
           }
         }
       }
@@ -3541,6 +3571,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pinned message: %@"
+          }
+        }
+      }
+    },
+    "Pinned place" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned place"
           }
         }
       }

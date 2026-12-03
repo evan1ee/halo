@@ -2112,7 +2112,7 @@ final class HaloUITests: XCTestCase {
         func tapShelf(_ shelf: String) {
             let chip = app.buttons["express-shelf-\(shelf)"]
             XCTAssertTrue(chip.waitForExistence(timeout: 3), "Express has a \(shelf) shelf")
-            for _ in 0..<8 where !chip.isHittable { app.scrollViews.containing(.button, identifier: "express-shelf-all").firstMatch.swipeLeft() }
+            for _ in 0..<8 where !chip.isHittable { app.scrollViews.containing(.button, identifier: "express-shelf-featured").firstMatch.swipeLeft() }
             chip.tap()
         }
         func send(_ effect: String) {
