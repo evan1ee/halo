@@ -146,6 +146,18 @@ struct LifeShareViewModelTests {
         #expect(h.model.targetShareCount == 1 && h.model.notice?.kind == .info)
     }
 
+    @Test("Opened from a chat: no location or recent list (the chat has its own), Share follows the chat's rules")
+    func chatSheetSections() async {
+        let h = Harness(targetRoom: Self.family.id)
+        await h.model.load()
+        #expect(h.model.showsLocation == false && h.model.showsRecent == false && h.model.canShare(.sleep))
+        await h.model.set(.sleep, in: Self.family.id, allowed: false)
+        #expect(h.model.canShare(.sleep) == false && h.model.canShare(.workout))
+        let anywhere = Harness()
+        await anywhere.model.load()
+        #expect(anywhere.model.showsLocation)
+    }
+
     @Test("Opened from a chat that stopped this signal: nothing preselected, nothing offered")
     func fromABlockedChat() async throws {
         let h = Harness(targetRoom: Self.family.id)

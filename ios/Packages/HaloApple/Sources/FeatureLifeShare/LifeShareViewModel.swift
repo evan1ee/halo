@@ -140,6 +140,18 @@ public final class LifeShareViewModel {
 
     public func isShareable(_ signal: LifeSignal) -> Bool { policy.sharedSignals.contains(signal) }
 
+    /// Whether Preview & Share is offered: the signal is on and, opened from a chat, that chat hasn't stopped it.
+    public func canShare(_ signal: LifeSignal) -> Bool {
+        guard isShareable(signal) else { return false }
+        guard let targetRoom else { return true }
+        return policy.manualDecision(signal, in: targetRoom) == .allowed
+    }
+
+    /// Opened from a chat (D162), location comes from the attachment panel's own Location tab, and the chat itself shows
+    /// what was shared; both sections stay on the chat-list dashboard, which can share anywhere.
+    public var showsLocation: Bool { targetRoom == nil }
+    public var showsRecent: Bool { targetRoom == nil && !recent.isEmpty }
+
     public func roomName(_ id: RoomID) -> String { rooms.first { $0.id == id }?.name ?? String(localized: "A chat", bundle: .module) }
 
     /// The chats a draft may go to: joined chats where the person hasn't stopped this signal.

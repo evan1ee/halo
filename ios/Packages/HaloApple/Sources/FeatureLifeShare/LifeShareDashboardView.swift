@@ -29,8 +29,8 @@ public struct LifeShareDashboardView: View {
                 if model.access == .notRequested { ConnectHealthCard { Task { await model.connectHealth() } } }
                 if model.access == .unavailable { unavailableNote }
                 if model.access == .requested { healthSections }
-                LocationSection(model: model)
-                if !model.recent.isEmpty { recentSection }
+                if model.showsLocation { LocationSection(model: model) }
+                if model.showsRecent { recentSection }
             }
             .padding(.horizontal, HaloSpacing.l)
             .padding(.vertical, HaloSpacing.m)
@@ -91,7 +91,11 @@ public struct LifeShareDashboardView: View {
 
     private var unavailableNote: some View {
         Label {
-            Text("Apple Health isn't available on this device. You can still share your location.", bundle: .module)
+            if model.showsLocation {
+                Text("Apple Health isn't available on this device. You can still share your location.", bundle: .module)
+            } else {
+                Text("Apple Health isn't available on this device.", bundle: .module)
+            }
         } icon: {
             Image(systemName: "heart.slash")
         }
@@ -102,6 +106,8 @@ public struct LifeShareDashboardView: View {
     @ViewBuilder private var healthSections: some View {
         if model.isLoading, model.overview == nil {
             ProgressView().frame(maxWidth: .infinity, minHeight: 120)
+        } else if let overview = model.overview, overview.isEmpty, overview.failed.isEmpty {
+            emptyState
         } else if let overview = model.overview {
             signalSection(.sleep, snapshot: overview.sleep, failed: overview.failed.contains(.sleep),
                           empty: String(localized: "No sleep recorded for last night yet.", bundle: .module))
@@ -109,7 +115,6 @@ public struct LifeShareDashboardView: View {
                           empty: String(localized: "No activity recorded today yet.", bundle: .module))
             workoutsSection(overview)
             recapSection(overview)
-            if overview.isEmpty, overview.failed.isEmpty { noDataHint }
         }
     }
 
@@ -179,19 +184,48 @@ public struct LifeShareDashboardView: View {
             Label(String(localized: "Preview & Share", bundle: .module), systemImage: "square.and.arrow.up")
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.bordered)
-        .disabled(!model.isShareable(signal))
-        .accessibilityHint(model.isShareable(signal) ? "" : String(localized: "Turned off in LifeShare settings", bundle: .module))
+        .buttonStyle(.borderedProminent)
+        .disabled(!model.canShare(signal))
+        .accessibilityHint(model.canShare(signal) ? "" : String(localized: "Turned off in LifeShare settings", bundle: .module))
         .accessibilityIdentifier("lifeshare-share-\(signal.rawValue)")
     }
 
-    private var noDataHint: some View {
-        Text("""
-            Nothing from Apple Health yet. If you expected data, check that Halo may read it: Health app → your profile → \
-            Privacy → Apps → Halo.
-            """, bundle: .module)
-            .font(HaloTypography.meta)
-            .foregroundStyle(HaloColor.textSecondary)
+    /// Nothing recorded at all (or read access declined, which HealthKit doesn't reveal, FR-H3): one calm state, not three.
+    private var emptyState: some View {
+        VStack(spacing: HaloSpacing.m) {
+            HStack(spacing: HaloSpacing.m) {
+                ForEach([LifeSignal.sleep, .activity, .workout], id: \.self) { signal in
+                    Image(systemName: LifeSignalStyle(signal).iconName)
+                        .font(HaloTypography.headline)
+                        .foregroundStyle(LifeSignalStyle(signal).accent)
+                        .frame(width: 44, height: 44)
+                        .background(LifeSignalStyle(signal).accent.opacity(0.14), in: Circle())
+                }
+            }
+            .accessibilityHidden(true)
+            Text("Nothing to share yet", bundle: .module)
+                .font(HaloTypography.headline)
+                .foregroundStyle(HaloColor.textPrimary)
+            Text("Sleep, activity and workouts appear here once Apple Health has them for today.", bundle: .module)
+                .font(HaloTypography.meta)
+                .foregroundStyle(HaloColor.textSecondary)
+                .multilineTextAlignment(.center)
+            Text("Expected data? Check that Halo may read it: Health app → your profile → Privacy → Apps → Halo.", bundle: .module)
+                .font(HaloTypography.caption)
+                .foregroundStyle(HaloColor.textSecondary)
+                .multilineTextAlignment(.center)
+            Button { Task { await model.load(refresh: true) } } label: {
+                Label(String(localized: "Check again", bundle: .module), systemImage: "arrow.clockwise")
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("lifeshare-refresh")
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, HaloSpacing.xl)
+        .padding(.horizontal, HaloSpacing.l)
+        .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("lifeshare-empty")
     }
 
     private var recentSection: some View {

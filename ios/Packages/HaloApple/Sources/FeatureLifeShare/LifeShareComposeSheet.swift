@@ -36,20 +36,37 @@ struct LifeShareComposeSheet: View {
                             }
                         }
                     }
-                    Section {
-                        ForEach(filtered(model.eligibleRooms(for: draft))) { room in
-                            Button { model.draft?.room = room } label: { roomRow(room, selected: draft.room == room) }
-                                .accessibilityAddTraits(draft.room == room ? .isSelected : [])
-                                .accessibilityIdentifier("lifeshare-room-\(room.name)")
+                    if model.targetRoom != nil {
+                        // Opened from a chat (D162): no choice to make, just where it goes and who can read it.
+                        Section {
+                            if let room = draft.room {
+                                roomRow(room, selected: false)
+                                    .accessibilityIdentifier("lifeshare-room-\(room.name)")
+                            } else {
+                                Text("This chat doesn't receive this. Check LifeShare settings.", bundle: .module)
+                                    .foregroundStyle(HaloColor.textSecondary)
+                            }
+                        } header: {
+                            Text("To", bundle: .module)
+                        } footer: {
+                            if let room = draft.room { privacyNote(room) }
                         }
-                        if model.eligibleRooms(for: draft).isEmpty {
-                            Text("No chat can receive this. Check LifeShare settings.", bundle: .module)
-                                .foregroundStyle(HaloColor.textSecondary)
+                    } else {
+                        Section {
+                            ForEach(filtered(model.eligibleRooms(for: draft))) { room in
+                                Button { model.draft?.room = room } label: { roomRow(room, selected: draft.room == room) }
+                                    .accessibilityAddTraits(draft.room == room ? .isSelected : [])
+                                    .accessibilityIdentifier("lifeshare-room-\(room.name)")
+                            }
+                            if model.eligibleRooms(for: draft).isEmpty {
+                                Text("No chat can receive this. Check LifeShare settings.", bundle: .module)
+                                    .foregroundStyle(HaloColor.textSecondary)
+                            }
+                        } header: {
+                            Text("Share to", bundle: .module)
+                        } footer: {
+                            if let room = draft.room { privacyNote(room) }
                         }
-                    } header: {
-                        Text("Share to", bundle: .module)
-                    } footer: {
-                        if let room = draft.room { privacyNote(room) }
                     }
                 }
                 .modifier(ChatSearch(text: $search, enabled: model.targetRoom == nil))

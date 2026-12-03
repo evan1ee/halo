@@ -85,7 +85,10 @@ message through `LifeShareSendPort.sendLocation`. No live location, no backgroun
 ## 5. User flows
 1. Chat list → More → **LifeShare** → dashboard (`LifeShareDashboardView`). From a chat: attachment button → More → Share →
    **LifeShare** → the same dashboard as a sheet for that chat (`LifeShareRoomSheet`, `LifeShareViewModel.targetRoom`): every
-   preview preselects it and offers no other chat; **Done** closes it, and it closes by itself after a share (D162).
+   preview preselects it and offers no other chat (a plain "To" row with the encryption note, no search); **Done** closes it,
+   and it closes by itself after a share (D162). It has no Location section (the attachment panel's Location tab is one tap
+   away) and no "Recently shared" list (the chat shows them); Preview & Share is off for a signal that chat has stopped.
+   With nothing from Health, both dashboards show one "Nothing to share yet" state with **Check again**.
 2. Not connected → **Connect Apple Health** → system sheet → signals load.
 3. A card → **Preview & Share** → `LifeShareComposeSheet`: card, include switches, chat list with search and encryption marks,
    privacy note → **Send** → banner "Sleep shared to Family." / "Family already has this Sleep." / offline reason (sheet stays).

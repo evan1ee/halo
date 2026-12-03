@@ -151,6 +151,16 @@
         }
       }
     },
+    "Check again" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check again"
+          }
+        }
+      }
+    },
     "Choose a chat" : {
       "localizations" : {
         "en" : {
@@ -247,6 +257,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Every chat allows sharing by hand. Set up a chat to stop a signal there or share it automatically."
+          }
+        }
+      }
+    },
+    "Expected data? Check that Halo may read it: Health app → your profile → Privacy → Apps → Halo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expected data? Check that Halo may read it: Health app → your profile → Privacy → Apps → Halo."
           }
         }
       }
@@ -431,22 +451,22 @@
         }
       }
     },
-    "Nothing from Apple Health yet. If you expected data, check that Halo may read it: Health app → your profile → Privacy → Apps → Halo." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing from Apple Health yet. If you expected data, check that Halo may read it: Health app → your profile → Privacy → Apps → Halo."
-          }
-        }
-      }
-    },
     "Nothing more will be shared here, by hand or automatically. Messages already sent stay in the chat." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nothing more will be shared here, by hand or automatically. Messages already sent stay in the chat."
+          }
+        }
+      }
+    },
+    "Nothing to share yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to share yet"
           }
         }
       }
@@ -621,6 +641,16 @@
         }
       }
     },
+    "Sleep, activity and workouts appear here once Apple Health has them for today." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep, activity and workouts appear here once Apple Health has them for today."
+          }
+        }
+      }
+    },
     "Stop Sharing" : {
       "localizations" : {
         "en" : {
@@ -677,6 +707,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The setting couldn't be saved. Try again."
+          }
+        }
+      }
+    },
+    "This chat doesn't receive this. Check LifeShare settings." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This chat doesn't receive this. Check LifeShare settings."
+          }
+        }
+      }
+    },
+    "To" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To"
           }
         }
       }
