@@ -2105,9 +2105,13 @@ final class HaloUITests: XCTestCase {
             app.buttons["attachment-button"].tap()
             XCTAssertTrue(app.buttons["attach-tab-express"].waitForExistence(timeout: 5), "The attachment panel has an Express tab")
             app.buttons["attach-tab-express"].tap()
+            tapShelf(shelf)
+        }
+        // D166: the shelves sit inside the search bar and scroll sideways.
+        func tapShelf(_ shelf: String) {
             let chip = app.buttons["express-shelf-\(shelf)"]
             XCTAssertTrue(chip.waitForExistence(timeout: 3), "Express has a \(shelf) shelf")
-            for _ in 0..<6 where !chip.isHittable { app.scrollViews.containing(.button, identifier: "express-shelf-featured").firstMatch.swipeLeft() }
+            for _ in 0..<8 where !chip.isHittable { app.scrollViews.containing(.button, identifier: "express-shelf-all").firstMatch.swipeLeft() }
             chip.tap()
         }
         func send(_ effect: String) {
@@ -2132,7 +2136,7 @@ final class HaloUITests: XCTestCase {
 
         openExpress(shelf: "featured")
         shot("express-tab")
-        app.buttons["express-shelf-celebrate"].tap()
+        tapShelf("celebrate")
         XCTAssertTrue(app.buttons["effect-fireworks"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["effect-fireworks"].isHittable, "Effects fit above the tab pill at the panel's normal height")
         send("fireworks")

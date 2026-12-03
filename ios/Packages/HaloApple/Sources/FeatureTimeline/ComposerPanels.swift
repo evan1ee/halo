@@ -102,7 +102,7 @@ struct ExpressionPanel: View {
 
 // MARK: - Emoji panel
 
-/// The full emoji set (`EmojiKeyboard`): recently used first, a category strip to jump, and search. Tapping inserts at the
+/// The full emoji set (`EmojiKeyboard`): recently used first, and a search bar holding the category jumps (D166). Tapping inserts at the
 /// end of the draft and keeps the panel open.
 struct EmojiPanel: View {
     let model: TimelineViewModel
@@ -124,15 +124,13 @@ struct EmojiPanel: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            PanelSearchField(text: $search, placeholder: String(localized: "Search emoji", bundle: .module), identifier: "emoji-search")
+        ScrollViewReader { proxy in
+            VStack(spacing: HaloSpacing.xs) {
+                PanelSearchField(text: $search, placeholder: String(localized: "Search emoji", bundle: .module), identifier: "emoji-search") {
+                    categoryFilters(proxy)
+                }
                 .padding(.horizontal, HaloSpacing.m)
                 .padding(.top, HaloSpacing.s)
-            ScrollViewReader { proxy in
-                VStack(spacing: 0) {
-                if search.trimmingCharacters(in: .whitespaces).isEmpty {
-                    categoryStrip(proxy)
-                }
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: HaloSpacing.s) {
                         if search.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -156,33 +154,22 @@ struct EmojiPanel: View {
                     .padding(.bottom, 72)
                 }
                 .scrollDismissesKeyboard(.immediately)
-                }
             }
         }
     }
 
-    private func categoryStrip(_ proxy: ScrollViewProxy) -> some View {
-        HStack(spacing: 0) {
-            if !model.recentEmoji.isEmpty {
-                categoryButton("clock", label: String(localized: "Recently used", bundle: .module)) { proxy.scrollTo("recent", anchor: .top) }
-            }
-            ForEach(EmojiKeyboard.Section.allCases) { section in
-                categoryButton(Self.symbol(section), label: section.title) { proxy.scrollTo(section.id, anchor: .top) }
+    /// The category jumps, inside the search bar and scrolling sideways (founder, D166).
+    @ViewBuilder private func categoryFilters(_ proxy: ScrollViewProxy) -> some View {
+        if !model.recentEmoji.isEmpty {
+            PanelSearchFilter(String(localized: "Recently used", bundle: .module), systemImage: "clock", identifier: "emoji-category-recent") {
+                proxy.scrollTo("recent", anchor: .top)
             }
         }
-        .padding(.horizontal, HaloSpacing.s)
-    }
-
-    private func categoryButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(HaloTypography.body)
-                .foregroundStyle(HaloColor.textSecondary)
-                .frame(maxWidth: .infinity, minHeight: 36)
-                .contentShape(.rect)
+        ForEach(EmojiKeyboard.Section.allCases) { section in
+            PanelSearchFilter(section.title, systemImage: Self.symbol(section), identifier: "emoji-category-\(section.id)") {
+                proxy.scrollTo(section.id, anchor: .top)
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
     }
 
     private func section(_ title: String, _ emoji: [String]) -> some View {

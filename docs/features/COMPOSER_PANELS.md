@@ -63,7 +63,8 @@ stateDiagram-v2
 ## 4. Emoji panel
 The full emoji set from `EmojiKeyboard` (HaloDomain): sections by Unicode block (Smileys & People, Animals & Nature,
 Food & Drink, Activity, Travel & Places, Objects, Symbols, Flags), only scalars with default emoji presentation, each
-listed once; flags from ISO 3166 codes. Recently used first; a category strip jumps to a section; search matches curated
+listed once; flags from ISO 3166 codes. Recently used first; the category icons sit inside the search bar after a short
+"Search" and scroll sideways, as in the system emoji keyboard (D166), each jumping to its section; search matches curated
 shortcodes, then word prefixes of Unicode names. Tapping inserts and keeps the panel open; a delete key removes one
 whole emoji (flags and ZWJ families included). VoiceOver reads names.
 
@@ -140,10 +141,11 @@ location access** (opens Settings) when access is off. The other chips show Life
 
 ### 7c. Express (D159)
 Every celebration effect ([EFFECTS_ENGINE](../interactive-message/EFFECTS_ENGINE.md) §3) in its own tab: a search field
-(name, description, category or wire name; the tab pill hides while it has the keyboard), a strip of shelves (**All** — the
-default — then **Featured**, **Favorites** and **Recent** when not empty, the seven categories and nine collections for occasions,
-each an icon-only chip named for VoiceOver, D165) and a five-column grid of effect icons without names (the name is in the
-preview, the long-press menu and VoiceOver).
+(name, description, category or wire name; the tab pill hides while it has the keyboard) holding the shelves inside the bar,
+scrolling sideways, as in the system emoji keyboard (D166): **All** — the default — then **Featured**, **Favorites** and
+**Recent** when not empty, the seven categories and nine collections for occasions, each an icon alone named for VoiceOver
+(D165). While the field is focused or has text, it takes the whole bar. Below, a five-column grid of effect icons with no
+name and no tile behind them (D166; the name is in the preview, the long-press menu and VoiceOver).
 A tile opens the effect's preview sheet (`EffectPicker`: live silent preview, description, its category's other effects,
 intensity, optional message, favourite star, Send); a long press offers **Send Now** and the favourite toggle. A send closes
 the panel (`ExpressTab.swift`).

@@ -5,8 +5,8 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// The attachment panel's Express tab (D159): every effect in one place: search, a strip of shelves (All, then icon chips for
-/// Featured, Favorites, Recent, the seven categories and collections for occasions, D165) and a grid of effect icons. A tap opens the effect's live preview
+/// The attachment panel's Express tab (D159): every effect in one place: a search bar holding the shelves (All, then icons for
+/// Featured, Favorites, Recent, the seven categories and collections for occasions, D165, D166) and a grid of effect icons. A tap opens the effect's live preview
 /// (`EffectPicker`) to choose an intensity, add a message and send; a long press sends at once or toggles a favourite.
 /// Collections are only lists of registered effects (`EffectCatalog.collections`), never shows of their own.
 struct ExpressTab: View {
@@ -30,7 +30,6 @@ struct ExpressTab: View {
     @State private var sending = false
     @State private var sendTapCount = 0
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var preferences: PreferencesStore? { model.preferences }
 
@@ -70,10 +69,11 @@ struct ExpressTab: View {
 
     var body: some View {
         VStack(spacing: HaloSpacing.xs) {
-            PanelSearchField(text: $search, placeholder: String(localized: "Search effects", bundle: .module), identifier: "effect-search")
-                .padding(.horizontal, HaloSpacing.m)
-                .padding(.top, HaloSpacing.s)
-            if !searching { shelfStrip }
+            PanelSearchField(text: $search, placeholder: String(localized: "Search effects", bundle: .module), identifier: "effect-search") {
+                ForEach(shelves, id: \.self) { chip($0) }
+            }
+            .padding(.horizontal, HaloSpacing.m)
+            .padding(.top, HaloSpacing.s)
             ScrollView {
                 VStack(alignment: .leading, spacing: HaloSpacing.s) {
                     if effects.isEmpty {
@@ -113,51 +113,22 @@ struct ExpressTab: View {
 
     // MARK: Parts
 
-    private var shelfStrip: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal) {
-                HStack(spacing: HaloSpacing.xs) {
-                    ForEach(shelves, id: \.self) { item in
-                        chip(item).id(item)
-                    }
-                }
-                .padding(.horizontal, HaloSpacing.m)
-            }
-            .scrollIndicators(.hidden)
-            .onChange(of: current) { _, item in
-                HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) { proxy.scrollTo(item, anchor: .center) }
-            }
-        }
-    }
-
-    private func chip(_ item: Shelf) -> some View {
+    /// A filter inside the search bar (D166): All as a word, every other shelf as its icon alone (D165), named for VoiceOver.
+    @ViewBuilder private func chip(_ item: Shelf) -> some View {
         let selected = item == current
-        return Button {
-            shelf = item
-        } label: {
-            // All is a word; every other shelf is its icon alone (founder, D165), named for VoiceOver and on long press.
-            Group {
-                switch item {
-                case .all:
-                    Text(title(item)).lineLimit(1)
-                case .collection(let id):
-                    Text(EffectCatalog.collections.first { $0.id == id }?.emoji ?? "✨")  // l10n:exempt: emoji
-                default:
-                    Image(systemName: symbol(item))
-                }
+        let id = "express-shelf-\(identifier(item))"
+        switch item {
+        case .all:
+            PanelSearchFilter(title(item), selected: selected, identifier: id, action: { shelf = item }) {
+                Text(title(item)).fontWeight(.semibold).lineLimit(1)
             }
-            .font(HaloTypography.meta.weight(.semibold))
-            .foregroundStyle(selected ? HaloColor.onAccent : HaloColor.textPrimary)
-            .padding(.horizontal, item == .all ? HaloSpacing.m : HaloSpacing.s)
-            .frame(minWidth: 44, minHeight: 34)
-            .background(selected ? HaloColor.accent : HaloColor.textSecondary.opacity(0.12), in: .capsule)
-            .contentShape(.capsule)
+        case .collection(let collection):
+            PanelSearchFilter(title(item), selected: selected, identifier: id, action: { shelf = item }) {
+                Text(EffectCatalog.collections.first { $0.id == collection }?.emoji ?? "✨")  // l10n:exempt: emoji
+            }
+        default:
+            PanelSearchFilter(title(item), systemImage: symbol(item), selected: selected, identifier: id) { shelf = item }
         }
-        .buttonStyle(.plain)
-        .help(title(item))
-        .accessibilityLabel(title(item))
-        .accessibilityAddTraits(selected ? [.isSelected] : [])
-        .accessibilityIdentifier("express-shelf-\(identifier(item))")
     }
 
     private func tile(_ effect: EffectID) -> some View {
@@ -170,9 +141,7 @@ struct ExpressTab: View {
                 .font(.largeTitle)
                 .accessibilityHidden(true)
                 .padding(.vertical, HaloSpacing.s)
-                .frame(maxWidth: .infinity, minHeight: 64)
-            .background(HaloColor.bgElevated, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
-            .haloContrastBorder(cornerRadius: HaloRadius.medium)
+                .frame(maxWidth: .infinity, minHeight: 56)  // no tile behind it (founder, D166)
             .overlay(alignment: .topTrailing) {
                 if favorite {
                     Image(systemName: "star.fill").font(.caption2).foregroundStyle(HaloColor.warning).padding(5).accessibilityHidden(true)
