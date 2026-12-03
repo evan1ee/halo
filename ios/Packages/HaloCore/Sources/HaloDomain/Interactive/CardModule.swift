@@ -258,13 +258,13 @@ public enum CardModule {
     public static func fallback(_ op: Op, title: String, note: String?) -> String {
         // l10n:exempt: message bodies sent to other clients
         let sentence = switch op {
-        case .accept: "✅ accepted the card “\(title)”"
-        case .reject: "🚫 declined the card “\(title)”"
-        case .cancel: "↩️ withdrew the card “\(title)”"
-        case .redeem: "🎟️ would like to use the card “\(title)”"
-        case .fulfill: "🤝 fulfilled the card “\(title)” — please confirm"
-        case .confirm: "🎉 confirmed the card “\(title)” was fulfilled"
-        case .dispute: "⏳ says the card “\(title)” isn't fulfilled yet"
+        case .accept: "✅ accepted the card “\(title)”"  // l10n:exempt: message body sent to other clients
+        case .reject: "🚫 declined the card “\(title)”"  // l10n:exempt: message body sent to other clients
+        case .cancel: "↩️ withdrew the card “\(title)”"  // l10n:exempt: message body sent to other clients
+        case .redeem: "🎟️ would like to use the card “\(title)”"  // l10n:exempt: message body sent to other clients
+        case .fulfill: "🤝 fulfilled the card “\(title)” — please confirm"  // l10n:exempt: message body sent to other clients
+        case .confirm: "🎉 confirmed the card “\(title)” was fulfilled"  // l10n:exempt: message body sent to other clients
+        case .dispute: "⏳ says the card “\(title)” isn't fulfilled yet"  // l10n:exempt: message body sent to other clients
         }
         guard let note = note?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty else { return sentence }
         return sentence + ": " + note
