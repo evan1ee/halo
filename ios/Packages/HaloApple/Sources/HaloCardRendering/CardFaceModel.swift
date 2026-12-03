@@ -16,6 +16,9 @@ public struct CardFaceModel: Equatable, Sendable {
     public let status: CardModule.Status
     /// Set while the card waits for a person: its recipient, once redeemed it is the issuer.
     public let waitingFor: String?
+    /// The card's root event when the face draws a sent card (nil for the designer's preview): the shimmer of a new card plays
+    /// once per card while the app runs, not again each time the card scrolls back into view.
+    public var cardKey: String?
 
     public init(title: String, description: String?, emoji: String?, category: CardModule.Category, artwork: CardArtwork,
                 issuer: String, recipient: String, expiresAt: Date?, status: CardModule.Status, waitingFor: String? = nil) {
@@ -44,6 +47,7 @@ public struct CardFaceModel: Equatable, Sendable {
                   category: root.knownCategory, artwork: CardArtwork.resolve(root.art.template, category: root.knownCategory),
                   issuer: name(state.issuer), recipient: name(state.recipient),
                   expiresAt: root.expiresAt.map { Date(timeIntervalSince1970: Double($0) / 1000) }, status: status, waitingFor: waiting)
+        cardKey = state.rootEventID.rawValue
     }
 
     /// "Expires 12 Dec 2026" / "Expired 3 Dec 2026"; nil without an expiry, or once the card can no longer expire.

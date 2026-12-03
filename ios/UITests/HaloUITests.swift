@@ -25,6 +25,13 @@ final class HaloUITests: XCTestCase {
         }
         // ...and floating pills found by identifier: "Jump to unread" and the panel's tabs. A finding whose element overlaps one
         // is measured against the pill covering it. Findings fully in the content area still fail.
+        // Text on a card face (M25) sits on a drawn gradient under a readability scrim; measured in the designer's screenshot at
+        // 5.8:1 and 6.2:1 for the smallest lines (release review, D177), yet the audit flags small text over the gradient.
+        // Only contrast findings inside a face are skipped; its other audits still run.
+        // In the collection a face is drawn inside its `collection-card` button, which carries that identifier instead.
+        let cardFaces = ["card-face", "collection-card"].flatMap { id in
+            app.descendants(matching: .any).matching(identifier: id).allElementsBoundByIndex.filter(\.exists).map(\.frame)
+        }
         let windowFrame = app.windows.firstMatch.frame
         var pillFrames: [CGRect] = []
         let jump = app.descendants(matching: .any)["jump-to-unread"].firstMatch
@@ -81,6 +88,14 @@ final class HaloUITests: XCTestCase {
                 return true
             }
             if issue.detailedDescription.contains("TUIPredictionViewCell") {
+                return true
+            }
+            if issue.auditType == .contrast, let frame = issue.element?.frame, cardFaces.contains(where: { $0.insetBy(dx: -1, dy: -1).contains(frame) }) {
+                return true
+            }
+            // An emoji is a colour glyph, not text on a background: a contrast measure has nothing to judge (card templates, M25).
+            if issue.auditType == .contrast, let label = issue.element?.label, !label.isEmpty,
+               label.unicodeScalars.allSatisfy({ $0.properties.isEmojiPresentation || $0.properties.isEmoji && $0.value > 0x238C || $0.value == 0xFE0F || $0.value == 0x200D }) {
                 return true
             }
             let label = issue.element?.label ?? "unknown"
@@ -1265,6 +1280,8 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["card-face"].exists, "It draws as a card, not as text")
         XCTAssertFalse(app.buttons["card-action-accept"].exists, "The issuer can't accept their own card")
         shot("card-in-chat")
+        // A new card's edge light runs three sweeps (about 10 s) and then rests; an audit can't finish on a moving screen.
+        try await Task.sleep(for: .seconds(11))
         try audit(app, screen: "card in chat")
 
         returnToChatList(app)

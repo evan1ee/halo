@@ -98,8 +98,8 @@ public struct CardArtworkView: View {
                          points: [[0, 0], [0.5, 0], [1, 0], [0, 0.55], [0.55, 0.45], [1, 0.5], [0, 1], [0.5, 1], [1, 1]],
                          colors: artwork.colors)
             CardPatternCanvas(pattern: artwork.pattern, tint: artwork.usesDarkText ? .black : .white)
-                .opacity(artwork.usesDarkText ? 0.07 : 0.16)
-            LinearGradient(colors: [.white.opacity(0.30), .white.opacity(0.04), .clear], startPoint: .topLeading, endPoint: .center)
+                .opacity(artwork.usesDarkText ? 0.07 : 0.09)
+            LinearGradient(colors: [.white.opacity(0.18), .white.opacity(0.03), .clear], startPoint: .topLeading, endPoint: .center)
         }
         .accessibilityHidden(true)
     }

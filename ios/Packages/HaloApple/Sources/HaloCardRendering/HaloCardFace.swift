@@ -19,20 +19,31 @@ public struct HaloCardFace: View {
     @State private var bandHeight: CGFloat = 0
 
     public static let aspectRatio: CGFloat = 1.586
+    @State private var shimmerDone = false
     private static let corner: CGFloat = 22
 
     public init(_ model: CardFaceModel) { self.model = model }
 
     private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
     private var ink: Color { model.artwork.usesDarkText ? Color.black.opacity(0.86) : .white }
-    private var secondaryInk: Color { model.artwork.usesDarkText ? Color.black.opacity(0.62) : Color.white.opacity(0.86) }
+    private var secondaryInk: Color { model.artwork.usesDarkText ? Color.black.opacity(0.62) : Color.white.opacity(0.94) }
     private var hasTicket: Bool { model.status == .redeemed || model.status == .fulfilled }
     private var isFaded: Bool { model.status == .completed || model.status == .expired }
     private var isDimmed: Bool { model.status == .rejected || model.status == .cancelled }
 
     public var body: some View {
         content
-            .background { CardArtworkView(model.artwork).saturation(saturation).opacity(isDimmed ? 0.62 : 1) }
+            .background {
+                ZStack {
+                    CardArtworkView(model.artwork).saturation(saturation).opacity(isDimmed ? 0.62 : 1)
+                    // A readability scrim under white text: the light ends of the gradients (sunrise, gold, rose) were about 2:1
+                    // against white, under the 4.5:1 text needs (accessibility audit, release review).
+                    if !model.artwork.usesDarkText {
+                        LinearGradient(colors: [.black.opacity(0.36), .black.opacity(0.50)], startPoint: .top, endPoint: .bottom)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
             .clipShape(TicketShape(corner: Self.corner, notchRadius: hasTicket ? 11 : 0, notchFromBottom: bandHeight),
                        style: FillStyle(eoFill: true))
             .overlay { stampOrRibbon }
@@ -42,7 +53,7 @@ public struct HaloCardFace: View {
                     .strokeBorder(.white.opacity(0.28), lineWidth: 0.75)
                     .allowsHitTesting(false)
             }
-            .shadow(color: .black.opacity(0.22), radius: 10, y: 5)
+            .shadow(color: .black.opacity(0.18), radius: 5, y: 3)  // kept tight: a wider one darkened the timestamp above the next row
             .animation(HaloMotion.standard(reduceMotion: reduceMotion), value: model.status)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(model.accessibilityLabel)
@@ -135,7 +146,7 @@ public struct HaloCardFace: View {
         .font(.caption2.weight(.semibold))
         .padding(.horizontal, HaloSpacing.s)
         .padding(.vertical, HaloSpacing.xxs + 1)
-        .background(model.artwork.usesDarkText ? Color.black.opacity(0.08) : Color.black.opacity(0.24), in: .capsule)
+        .background(model.artwork.usesDarkText ? Color.black.opacity(0.08) : Color.black.opacity(0.34), in: .capsule)
     }
 
     /// Available is bright, the rest take the card's ink.
@@ -206,11 +217,14 @@ public struct HaloCardFace: View {
 
     /// A light that runs round the edge of an issued card. Driven by the clock, not by a repeating animation: a `repeatForever`
     /// transaction started on appear also animated the face's own layout (its text kept sliding from zero size), and a still
-    /// renderer caught it collapsed. Reduce Motion pauses it.
+    /// renderer caught it collapsed. It runs three sweeps when the card appears, then rests (a screen that never stops redrawing
+    /// costs battery and never settles for the accessibility audit). A sent card shimmers once while the app runs: scrolling a chat
+    /// of offered cards doesn't restart every light. Reduce Motion pauses it.
     private var shimmerBorder: some View {
-        TimelineView(AnimationTimelineSchedule(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
-            let period = 3.4
-            let angle = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period * 360
+        let resting = reduceMotion || shimmerDone || model.cardKey.map(Self.shimmered.contains) == true
+        return TimelineView(AnimationTimelineSchedule(minimumInterval: 1.0 / 30, paused: resting)) { context in
+            let period = Self.shimmerPeriod
+            let angle = resting ? 0 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period * 360
             RoundedRectangle(cornerRadius: Self.corner, style: .continuous)
                 .strokeBorder(
                     // Faint white, never clear: a fade to clear white drew a dark arc.
@@ -221,7 +235,17 @@ public struct HaloCardFace: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+        .task {
+            shimmerDone = false
+            try? await Task.sleep(for: .seconds(Self.shimmerPeriod * 3))  // best-effort: cancelled when the card leaves the screen
+            shimmerDone = true
+            if let key = model.cardKey { Self.shimmered.insert(key) }
+        }
     }
+
+    private static let shimmerPeriod = 3.4
+    /// Sent cards whose shimmer has played (or was cut short by scrolling away) in this run of the app.
+    @MainActor private static var shimmered: Set<String> = []
 }
 
 /// Credit-card proportions, except at accessibility sizes, where the text decides the height.
