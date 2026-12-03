@@ -1705,6 +1705,89 @@ struct AdapterContractTests {
         try await MatrixPushPort(session: first).unregister(deviceToken: token, appID: appID)
     }
 
+    /// AC-MA-3/AC-MA-4 (ADR-0031): two accounts signed in side by side under one base folder each get a store and crypto store of
+    /// their own; an encrypted message between them decrypts; after both clients close, each restores from its own stored session
+    /// into its own store and still reads the message, and neither restore picks up the other account.
+    @Test("Two accounts in one app: separate stores, end-to-end encryption between them, and each restores on its own",
+          .enabled(if: env["HALO_DEV_PEER_USER"] != nil && env["HALO_DEV_PEER_PASSWORD"] != nil))
+    func twoAccountsEncryptionAndRestore() async throws {
+        let server = env["HALO_DEV_SERVER"] ?? ""
+        let peerName = env["HALO_DEV_PEER_USER"] ?? ""
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("halo-two-accounts-\(UUID().uuidString)")
+        let first = port(dir), second = port(dir)
+        let details = try await first.loginDetails(server: server)
+        let firstStored = try await first.loginPassword(
+            PasswordCredentials(username: env["HALO_DEV_USER"] ?? "", password: env["HALO_DEV_PASSWORD"] ?? "", deviceDisplayName: "contract-a"), on: details)
+        let secondStored = try await second.loginPassword(
+            PasswordCredentials(username: peerName, password: env["HALO_DEV_PEER_PASSWORD"] ?? "", deviceDisplayName: "contract-b"), on: details)
+        let firstStore = try #require(await first.activeStoreID())
+        let secondStore = try #require(await second.activeStoreID())
+        #expect(firstStore != secondStore, "each account has a store (and crypto store) of its own")
+        #expect(firstStored.userID != secondStored.userID)
+        try await MatrixSyncPort(session: first).start()
+        try await MatrixSyncPort(session: second).start()
+
+        // An encrypted room from the first account, joined by the second.
+        let room = try await MatrixChatCreationPort(session: first).createRoom(name: "Two accounts fixture", invite: [secondStored.userID])
+        Cleanup.current.leave(room.rawValue, as: try await first.signedInClient())
+        Cleanup.current.leave(room.rawValue, as: try await second.signedInClient())
+        try await within(seconds: 60) {
+            while true {
+                do { try await MatrixRoomPort(session: second).acceptInvite(room); return } catch { try await Task.sleep(for: .seconds(1)) }
+            }
+        }
+        try await waitForRoom(room.rawValue, in: second)
+
+        func openTimeline(_ session: MatrixSessionPort) async throws -> any TimelineSession {
+            for _ in 0..<30 {
+                if let opened = try? await MatrixTimelinePort(session: session).open(room: room) { return opened }
+                try await Task.sleep(for: .seconds(1))
+            }
+            throw ContractViolation("the room's timeline didn't open")
+        }
+        func sees(_ marker: String, in timeline: any TimelineSession) async throws -> Bool {
+            let stream = timeline.items()
+            return try await within(seconds: 60) {
+                var items: [HaloDomain.TimelineItem] = []
+                for await diff in stream {
+                    try ListReducer.apply(diff, to: &items)
+                    let found = items.contains { item in
+                        if case .event(let event) = item.content, case .text(let text, _) = event.kind { return text.contains(marker) }
+                        return false
+                    }
+                    if found { return true }
+                }
+                return false
+            }
+        }
+
+        let marker = "two-accounts \(UUID().uuidString.prefix(6))"
+        let sender = try await openTimeline(first)
+        // The second account's device must be known before the room key is shared: send once its member list has it.
+        try await Task.sleep(for: .seconds(2))
+        try await sender.send(text: marker, mentions: [])
+        let receiver = try await openTimeline(second)
+        #expect(try await sees(marker, in: receiver), "the second account decrypts the first's message")
+        #expect(try await MatrixRoomPort(session: first).details(room).isEncrypted)
+        await sender.close()
+        await receiver.close()
+
+        // Both clients close (switching away, or Halo relaunched): each restores into its own store from its own session.
+        await first.close()
+        await second.close()
+        let firstAgain = port(dir), secondAgain = port(dir)
+        try await secondAgain.restore(secondStored)
+        try await firstAgain.restore(firstStored)
+        #expect(await firstAgain.activeStoreID() == firstStore)
+        #expect(await secondAgain.activeStoreID() == secondStore)
+        try await MatrixSyncPort(session: secondAgain).start()
+        let restored = try await openTimeline(secondAgain)
+        #expect(try await sees(marker, in: restored), "the restored second account still reads the message with its own keys")
+        await restored.close()
+        try? await MatrixRoomPort(session: secondAgain).leave(room)
+        try? await MatrixRoomPort(session: firstAgain).leave(room)
+    }
+
     @Test("OIDC/MAS discovery & authorization URL (V-AUTH-1): MatrixSessionPort discovers OIDC on Synapse + MAS and obtains an authorization URL",
           .enabled(if: env["HALO_DEV_MAS_SYNAPSE_URL"] != nil))
     func oidcDiscovery() async throws {
