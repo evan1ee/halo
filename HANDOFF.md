@@ -1,11 +1,11 @@
 # Halo — Session Handoff
 
-Last updated: 2026-12-03 · Branch: `feat/lifeshare-composer` (PR open, see §1; PRs #1–#140 merged)
+Last updated: 2026-12-03 · Branch: `feat/lifeshare-composer` (PR open, see §1; PRs #1–#141 merged)
 
 State and next steps only; history is in `git log`, facts in `docs/`. Updated in the last commit of every push (AGENTS.md §18).
 
 ## 1. Current status
-- **Roadmap:** M0–M16 built. M17–M20 non-device/non-founder tasks merged. **M21 in progress:** left M21-2 (👤), M21-5 hand checks (👤📱), M21-8 (📱). **M23 Interactive Messages:** M23-1…M23-8, M23-10 (D158) and M23-11 Halo Express (PR #139, D159) merged; M23-9 awaits the founder's IMQ-3 decision. **M24 LifeShare** (D160, [ADR-0029](docs/adr/0029-lifeshare.md)) merged (PR #140); founder answers D161. **M24-7** (D163) and **M24-8** (D164) on `feat/lifeshare-composer`, PR #141 open: the attachment panel's Share tab (Location + LifeShare) and the sleep score. Left in M24: V-LIFE-2 (📱, Debug build installed on the iPhone 16), V-LIFE-3 (👤).
+- **Roadmap:** M0–M16 built. M17–M20 non-device/non-founder tasks merged. **M21 in progress:** left M21-2 (👤), M21-5 hand checks (👤📱), M21-8 (📱). **M23 Interactive Messages:** M23-1…M23-8, M23-10 (D158) and M23-11 Halo Express (PR #139, D159) merged; M23-9 awaits the founder's IMQ-3 decision. **M24 LifeShare** (D160, [ADR-0029](docs/adr/0029-lifeshare.md)) merged (PR #140); founder answers D161. **M24-7** (D163) and **M24-8** (D164) on `feat/lifeshare-composer`, PR #142 open: the attachment panel's Share tab (Location + LifeShare) and the sleep score. Left in M24: V-LIFE-2 (📱, Debug build installed on the iPhone 16), V-LIFE-3 (👤).
 - **Environment:** Xcode 27.2, Swift 6.4.2; simulator `HALO_SIM="iPhone Air"`; devices: iPhone 16 (`00008140-000222592ED0801C`), iPhone 17e (`00008150-001149800E7B401C`).
 - **CI:** Linux CI (`HaloCore`), `scenarios.yml`, `pushkin.yml`, manual `macos-build.yml` (iOS Simulator + `HaloUITests`).
 
@@ -69,7 +69,7 @@ Queue: [docs/ROADMAP.md](docs/ROADMAP.md) §3.
 ```text
 /loop Read AGENTS.md, HANDOFF.md, docs/development/AUTONOMOUS_LOOP.md and docs/ROADMAP.md (§1–§3, §7).
 
-Branch: feat/lifeshare-composer (PR #141 open: Share tab with LifeShare M24-7/D163, sleep score M24-8/D164). If merged, continue on main.
+Branch: feat/lifeshare-composer (PR #142 open: Share tab with LifeShare M24-7/D163, sleep score M24-8/D164). If merged, continue on main.
 Spec: docs/features/LIFESHARE.md; wire format: docs/lifeshare/PROTOCOL.md; decision: docs/adr/0029-lifeshare.md.
 Adding a LifeShare signal: domain payload in HaloDomain/LifeShare (codec + validation + body), coordinator,
 a card in HaloLifeRendering, PROTOCOL §2/§4; never couple to Interactive Messages.
