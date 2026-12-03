@@ -147,7 +147,7 @@ scrolling sideways, as in the system emoji keyboard (D166): **Featured**, **Favo
 **Recent** when not empty, the seven categories and nine collections for occasions, each an icon alone named for VoiceOver
 (D165). With none chosen the grid shows every effect; tapping the chosen filter again goes back to every effect (D169). While the field is focused or has text, it takes the whole bar. Below, a five-column grid of effect icons with no
 name and no tile behind them (D166; the name is in the preview, the long-press menu and VoiceOver).
-A tile opens the effect's preview sheet (`EffectPicker`: live silent preview, description, its category's other effects,
+A tile opens the effect's preview sheet at three quarters of the screen (D171; `EffectPicker`: live silent preview, description, its category's other effects,
 intensity, optional message, favourite star, Send); a long press offers **Send Now** and the favourite toggle. A send closes
 the panel (`ExpressTab.swift`).
 

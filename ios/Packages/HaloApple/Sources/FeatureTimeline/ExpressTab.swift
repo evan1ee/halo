@@ -106,7 +106,7 @@ struct ExpressTab: View {
         .sensoryFeedback(.impact(weight: .light), trigger: sendTapCount)
         .sheet(item: $choice) { choice in
             EffectPicker(model: model, effect: choice.effect) { input.dismiss() }
-                .presentationDetents([.large])
+                .presentationDetents([.fraction(0.75)])  // three quarters of the screen (founder, D171)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("express-tab")
