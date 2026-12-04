@@ -17,6 +17,11 @@ built 2026-11-26: every kind exactly once under lost answer, 429 and drop; kill 
 
 part built 2026-11-26: rows are cached per item including midnight divider rollover, so one new message maps one row; open: the grouping, state-run and profile passes still walk every item, and none of it runs off the main actor; timings on a device 📱
 
+## M19-3
+**Incremental room list**
+
+built 2026-11-26: the adapter sends real insert/move/update diffs; open: the adapter against a server with 1,000 rooms (`ScaleMeasurements`), timings on a device 📱; the coordinator still recomputes its summaries and read inputs from the whole list on each change
+
 ## M19-5
 **Media by file, not memory**
 
@@ -253,3 +258,11 @@ five sample rooms on the founder's existing homeserver; `check.py` is the accept
 messages"). Runbook: [infra/review/README.md](../../infra/review/README.md). Verified on the local `infra/dev` Synapse only (seed
 twice, check once; both account-creation routes); not yet run against the founder's server 👤. The encrypted sample room is created
 empty (no device keys over HTTP). Screenshots and metadata are open 👤.
+
+## Re-plan 2026-11-25
+**Where the previous M17–M19 items went (D121)**
+
+room-open and thumbnails → M19-4, M19-5 · crash safety and silent errors → M18-8 · accessibility and motion → M21-3, M21-5 ·
+state coverage → M21-1 · file sizes → M21-10 · localisation → M21-6 · forward → M20-6 · in-room search and jump → M20-1, M20-11 · rendering and previews → M20-10, M20-17 ·
+voice and video → M20-2, M20-3 · multi-select → M20-16 · message details → M20-9 · Spaces, roles editor, QR → §10 · moderation → M20-12 · links → M18-9 · App Lock → M20-15 ·
+storage → M20-13 · keywords → M20-14. The 1.0/post-launch split is D122.
