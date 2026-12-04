@@ -14,6 +14,8 @@ public final class TimelineCoinModel {
     @ObservationIgnored public var changes: (@MainActor () -> AsyncStream<Void>)?
     /// Opens the wallet at a ledger's entry (`seq`); `nil` hides "View in Wallet" (the wallet is in debug builds only, D190).
     @ObservationIgnored public var openWallet: (@MainActor (EventID, Int64) -> Void)?
+    /// Sending points to someone in this chat, from the More tab (debug builds until the legal sign-off, D190); nil hides it.
+    @ObservationIgnored public var sendPanel: CardDesignerPanel?
 
     /// By the notice's event ID.
     public private(set) var statuses: [EventID: CoinTransferModule.Status] = [:]

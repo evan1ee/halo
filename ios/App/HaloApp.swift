@@ -236,6 +236,8 @@ private struct RootView: View {
                         selectedRoom: Self.isPad && horizontalSizeClass == .regular ? openRoom : nil,
                         onRoomInfo: { router.openRoomInfo($0) },
                         onMediaGallery: { router.push(.globalMediaGallery) },
+                        onCards: { router.push(.cards) },
+                        onPoints: Self.pointsEntry { router.push(.coin) },
                         onSelect: { room in
                             root.beginRoomOpen(chosen: room)
                             // The room's rows are made first, then its screen is pushed with them (M19-9).
@@ -368,6 +370,15 @@ private struct RootView: View {
     }
 
     private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    /// The chat list's Points row: debug builds only until the founder signs off the wallet's copy (D190, Q-COIN-LEGAL).
+    private static func pointsEntry(_ open: @escaping () -> Void) -> (() -> Void)? {
+        #if DEBUG
+        open
+        #else
+        nil
+        #endif
+    }
 
     /// The room on screen (the last room on the path), `nil` on the chat list or a top-level destination.
     private var openRoom: RoomID? {

@@ -13,16 +13,27 @@ public struct CoinWalletEnvironment: Sendable {
     public var encryptedRooms: @Sendable () async -> [CoinRoomChoice]
     /// A new stream per call; yields whenever the index changed.
     public var changes: @MainActor @Sendable () -> AsyncStream<Void>
+    /// The people who can be sent points in `room`: joined or invited, not banned, never the person themself.
+    public var members: @Sendable (RoomID) async -> [CoinMember]
 
     public init(displayName: @escaping @Sendable (UserID, RoomID) async -> String? = { _, _ in nil },
                 roomName: @escaping @Sendable (RoomID) async -> String? = { _ in nil },
                 encryptedRooms: @escaping @Sendable () async -> [CoinRoomChoice] = { [] },
-                changes: @escaping @MainActor @Sendable () -> AsyncStream<Void> = { AsyncStream { $0.finish() } }) {
+                changes: @escaping @MainActor @Sendable () -> AsyncStream<Void> = { AsyncStream { $0.finish() } },
+                members: @escaping @Sendable (RoomID) async -> [CoinMember] = { _ in [] }) {
         self.displayName = displayName
         self.roomName = roomName
         self.encryptedRooms = encryptedRooms
         self.changes = changes
+        self.members = members
     }
+}
+
+/// Someone points can be sent to, from a chat (`CoinSendSheet`).
+public struct CoinMember: Sendable, Hashable, Identifiable {
+    public let id: UserID
+    public let name: String
+    public init(id: UserID, name: String) { self.id = id; self.name = name }
 }
 
 public struct CoinRoomChoice: Sendable, Hashable, Identifiable {
@@ -85,6 +96,11 @@ public final class CoinWalletViewModel {
     }
 
     public func ledger(_ id: EventID) -> CoinWalletLedger? { ledgers.first { $0.id == id } }
+
+    /// The ledgers of one chat, the ones the person can send from first.
+    public func ledgers(in room: RoomID) -> [CoinWalletLedger] {
+        ledgers.filter { $0.state.room == room }.sorted { ($0.canSend ? 0 : 1, $0.state.currency.name) < ($1.canSend ? 0 : 1, $1.state.currency.name) }
+    }
 
     public func name(of user: UserID) -> String {
         if user == me?.user { return String(localized: "You", bundle: .module) }
@@ -197,7 +213,11 @@ public final class CoinWalletViewModel {
         return await run { [service] in try await service.createLedger(in: room, currency: currency, supplyCap: supplyCap) }
     }
 
-    public func encryptedRooms() async -> [CoinRoomChoice] { await environment.encryptedRooms() }
+    /// Encrypted chats that have no points yet: a chat has only one kind (D194).
+    public func encryptedRooms() async -> [CoinRoomChoice] {
+        let taken = Set(ledgers.map(\.state.room) + declared.map(\.ledger.room))
+        return await environment.encryptedRooms().filter { !taken.contains($0.id) }
+    }
 
     private func amount(_ text: String, ledger: CoinWalletLedger, atMost limit: Int64) -> Int64? {
         guard let amount = CoinAmountText.parse(text, decimals: ledger.state.currency.decimals) else {

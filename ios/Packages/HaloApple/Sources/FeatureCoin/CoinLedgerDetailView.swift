@@ -4,7 +4,8 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// One ledger opened on its own, from a transfer notice's "View in Wallet" (D190, amended): the entry `focus` is marked.
+/// From a transfer notice's "View in Wallet" (D190, amended): that entry's own page, explorer-style, which links on to the
+/// whole ledger with the entry marked; without an entry, the ledger itself.
 public struct CoinLedgerPage: View {
     let model: CoinWalletViewModel
     let id: EventID
@@ -16,7 +17,9 @@ public struct CoinLedgerPage: View {
         self.focus = focus
     }
 
-    public var body: some View { CoinLedgerDetailView(model: model, id: id, focus: focus) }
+    public var body: some View {
+        if let focus { CoinEntryView(model: model, id: id, seq: focus) } else { CoinLedgerDetailView(model: model, id: id) }
+    }
 }
 
 /// One ledger: status with what it means, balances, history, and the actions the person's role allows.
@@ -66,11 +69,11 @@ struct CoinLedgerDetailView: View {
                 if ledger.isKnown { balances(ledger, currency) }
                 Section(String(localized: "History", bundle: .module)) {
                     ForEach(ledger.state.history.reversed(), id: \.position.seq) { entry in
-                        CoinRowLayout {
-                            Text(verbatim: "#\(entry.position.seq) \(entry.op)").font(HaloTypography.body.monospaced())
-                        } trailing: {
-                            Text(Date(timeIntervalSince1970: Double(entry.timestamp) / 1000), style: .date)
-                                .font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
+                        // A destination link: a value link pushes nothing in the app's typed stack (M27-6).
+                        NavigationLink {
+                            CoinEntryView(model: model, id: id, seq: entry.position.seq, linksLedger: false)
+                        } label: {
+                            CoinHistoryRow(model: model, entry: entry, currency: currency)
                         }
                         .accessibilityElement(children: .combine)
                         .listRowBackground(entry.position.seq == focus ? HaloColor.accent.opacity(0.15) : nil)
@@ -202,6 +205,12 @@ struct CoinCreateSheet: View {
     @State private var decimals = 0
     @State private var cap = ""
     @State private var working = false
+
+    /// `room` is chosen already when the sheet is opened from a chat.
+    init(model: CoinWalletViewModel, room: RoomID? = nil) {
+        self.model = model
+        _room = State(initialValue: room)
+    }
 
     var body: some View {
         NavigationStack {

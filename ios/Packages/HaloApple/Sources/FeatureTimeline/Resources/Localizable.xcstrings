@@ -1623,6 +1623,16 @@
         }
       }
     },
+    "Design and give one" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Design and give one"
+          }
+        }
+      }
+    },
     "Details" : {
       "localizations" : {
         "en" : {
@@ -2229,16 +2239,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Give"
-          }
-        }
-      }
-    },
-    "Give a card" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Give a card"
           }
         }
       }
@@ -3715,6 +3715,16 @@
         }
       }
     },
+    "Points" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Points"
+          }
+        }
+      }
+    },
     "Points sent" : {
       "localizations" : {
         "en" : {
@@ -4413,6 +4423,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Send to"
+          }
+        }
+      }
+    },
+    "Send to someone here" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send to someone here"
           }
         }
       }

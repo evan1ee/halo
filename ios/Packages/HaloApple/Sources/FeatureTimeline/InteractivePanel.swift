@@ -14,6 +14,7 @@ struct MoreTab: View {
     let input: ComposerInputController
     let cardDesigner: CardDesignerPanel?
     @State private var designingCard = false
+    @State private var sendingPoints = false
     @State private var diceCount = 1
     @State private var sides = 6
     @State private var sending = false
@@ -69,15 +70,28 @@ struct MoreTab: View {
                     }
                 }
 
-                if cardDesigner != nil {
+                if cardDesigner != nil || model.coin.sendPanel != nil {
                     section(String(localized: "Give", bundle: .module)) {
-                        createTile(
-                            title: String(localized: "Card", bundle: .module),
-                            symbol: "giftcard",
-                            accessibilityLabel: String(localized: "Give a card", bundle: .module),
-                            identifier: "more-card-button",
-                            wide: true
-                        ) { designingCard = true }
+                        // Tiles like Chats' Media Gallery row: an accent disc, a title and what it does; side by side, so the
+                        // section stays clear of the tab pill at the panel's normal height (one column at large text sizes).
+                        LazyVGrid(columns: giveColumns, spacing: HaloSpacing.s) {
+                            if cardDesigner != nil {
+                                giveTile(
+                                    title: String(localized: "Card", bundle: .module),
+                                    detail: String(localized: "Design and give one", bundle: .module),
+                                    symbol: "giftcard",
+                                    identifier: "more-card-button"
+                                ) { designingCard = true }
+                            }
+                            if model.coin.sendPanel != nil {
+                                giveTile(
+                                    title: String(localized: "Points", bundle: .module),
+                                    detail: String(localized: "Send to someone here", bundle: .module),
+                                    symbol: "circle.hexagongrid.fill",
+                                    identifier: "more-points-button"
+                                ) { sendingPoints = true }
+                            }
+                        }
                     }
                 }
 
@@ -107,6 +121,12 @@ struct MoreTab: View {
                 cardDesigner { designingCard = false; input.dismiss() }
             }
         }
+        .sheet(isPresented: $sendingPoints) {
+            if let panel = model.coin.sendPanel {
+                panel { sendingPoints = false; input.dismiss() }
+                    .presentationDetents([.large])
+            }
+        }
         .sheet(isPresented: $composingPoll) {
             PollComposer(model: model) { input.dismiss() }
                 .presentationDetents([.large])
@@ -118,12 +138,11 @@ struct MoreTab: View {
         symbol: String,
         accessibilityLabel: String,
         identifier: String,
-        wide: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             Group {
-                if dynamicTypeSize.isAccessibilitySize || wide {
+                if dynamicTypeSize.isAccessibilitySize {
                     HStack(spacing: HaloSpacing.s) {
                         Image(systemName: symbol)
                             .font(HaloTypography.headline)
@@ -164,6 +183,45 @@ struct MoreTab: View {
         }
         .buttonStyle(InteractiveTileButtonStyle())
         .accessibilityLabel(accessibilityLabel)
+        .accessibilityIdentifier(identifier)
+    }
+
+    private var giveColumns: [GridItem] {
+        let both = cardDesigner != nil && model.coin.sendPanel != nil
+        return Array(repeating: GridItem(.flexible(), spacing: HaloSpacing.s), count: both && !dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+    }
+
+    /// One Give entry, shaped like Chats' Media Gallery row: the symbol on an accent disc, the title, and what it does.
+    private func giveTile(title: String, detail: String, symbol: String, identifier: String,
+                          action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(alignment: .center, spacing: HaloSpacing.s) {
+                Image(systemName: symbol)
+                    .font(HaloTypography.body.weight(.semibold))
+                    .foregroundStyle(HaloColor.onAccent)
+                    .frame(width: 36, height: 36)
+                    .background(HaloColor.accent, in: Circle())
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
+                    Text(title)
+                        .font(HaloTypography.bodyEmphasis)
+                        .foregroundStyle(HaloColor.textPrimary)
+                    // No line limit: at large Dynamic Type it wraps instead of clipping.
+                    Text(detail)
+                        .font(HaloTypography.caption)
+                        .foregroundStyle(HaloColor.textSecondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, HaloSpacing.s)
+            .padding(.vertical, HaloSpacing.s)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(HaloColor.bgElevated, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
+            .haloContrastBorder(cornerRadius: HaloRadius.medium)
+            .contentShape(.rect)
+        }
+        .buttonStyle(InteractiveTileButtonStyle())
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier(identifier)
     }
 

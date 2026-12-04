@@ -12,12 +12,15 @@ public struct RoomListView<SearchResults: View>: View {
     private let selectedRoom: RoomID?
     private let onRoomInfo: ((RoomID) -> Void)?
     private let onMediaGallery: (() -> Void)?
+    private let onCards: (() -> Void)?
+    private let onPoints: (() -> Void)?
     private let searchResults: SearchResults
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var previousTopIDs: [RoomID]?
 
     /// `onSelect` is called when a room is tapped; `onRoomInfo` opens the room info page from a row's context menu;
-    /// `onMediaGallery` opens the preset non-Matrix Global Media Gallery entry (D83);
+    /// `onMediaGallery` opens the preset non-Matrix Global Media Gallery entry (D83); `onCards` and `onPoints` open the Card
+    /// Collection (ADR-0030) and the Coin wallet (D190) from preset rows of the same kind (nil hides one);
     /// `searchQuery` filters rooms by name while typing and `searchResults` embeds a "Messages" section (D85).
     /// Navigation itself belongs to the composition root.
     public init(
@@ -27,6 +30,8 @@ public struct RoomListView<SearchResults: View>: View {
         selectedRoom: RoomID? = nil,
         onRoomInfo: ((RoomID) -> Void)? = nil,
         onMediaGallery: (() -> Void)? = nil,
+        onCards: (() -> Void)? = nil,
+        onPoints: (() -> Void)? = nil,
         onSelect: @escaping (RoomID) -> Void = { _ in },
         @ViewBuilder searchResults: () -> SearchResults
     ) {
@@ -36,6 +41,8 @@ public struct RoomListView<SearchResults: View>: View {
         self.selectedRoom = selectedRoom
         self.onRoomInfo = onRoomInfo
         self.onMediaGallery = onMediaGallery
+        self.onCards = onCards
+        self.onPoints = onPoints
         self.onSelect = onSelect
         self.searchResults = searchResults()
     }
@@ -57,6 +64,69 @@ public struct RoomListView<SearchResults: View>: View {
         )
     }
 
+    /// One entry above the chats that isn't a chat: a feature across every chat.
+    struct Preset: Identifiable {
+        let id: String
+        let title: String
+        let detail: String
+        let symbol: String
+        let action: () -> Void
+    }
+
+    private var presetEntries: [Preset] {
+        var entries: [Preset] = []
+        if let onMediaGallery {
+            entries.append(Preset(id: "preset-media-gallery", title: String(localized: "Media Gallery", bundle: .module),
+                                  detail: String(localized: "Photos, videos & files across rooms", bundle: .module),
+                                  symbol: "photo.on.rectangle.angled", action: onMediaGallery))
+        }
+        if let onCards {
+            entries.append(Preset(id: "preset-cards", title: String(localized: "Cards", bundle: .module),
+                                  detail: String(localized: "Cards given and received, across rooms", bundle: .module),
+                                  symbol: "giftcard", action: onCards))
+        }
+        if let onPoints {
+            entries.append(Preset(id: "preset-points", title: String(localized: "Points", bundle: .module),
+                                  detail: String(localized: "Your points and their history, across rooms", bundle: .module),
+                                  symbol: "circle.hexagongrid.fill", action: onPoints))
+        }
+        return entries
+    }
+
+    /// A preset row: the symbol on an accent disc, the title with a chevron, and what it holds.
+    private func presetRow(_ preset: Preset) -> some View {
+        Button { preset.action() } label: {
+            HStack(alignment: .top, spacing: HaloSpacing.m) {
+                Image(systemName: preset.symbol)
+                    .font(HaloTypography.headline)
+                    .foregroundStyle(HaloColor.onAccent)
+                    .frame(width: 52, height: 52)
+                    .background(HaloColor.accent, in: Circle())
+                VStack(alignment: .leading, spacing: HaloSpacing.xs) {
+                    HStack {
+                        Text(preset.title)
+                            .font(HaloTypography.bodyEmphasis)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(HaloTypography.captionEmphasis)
+                            .foregroundStyle(.tertiary)
+                    }
+                    // No line limit on either text: at large Dynamic Type they wrap instead of clipping.
+                    Text(preset.detail)
+                        .font(HaloTypography.meta)
+                        .foregroundStyle(HaloColor.textSecondary)
+                }
+                .alignmentGuide(.listRowSeparatorLeading) { dimensions in
+                    dimensions[.leading]
+                }
+            }
+            .padding(.vertical, HaloSpacing.xs)
+            .frame(minHeight: 56, alignment: .top)
+        }
+        .foregroundStyle(HaloColor.textPrimary)
+        .accessibilityIdentifier(preset.id)
+    }
+
     public var body: some View {
         Group {
             switch model.content {
@@ -73,46 +143,15 @@ public struct RoomListView<SearchResults: View>: View {
                 let visibleRows = trimmedQuery.isEmpty
                     ? rows
                     : (showsRoomMatches ? model.matchingRows(for: trimmedQuery) : [])
-                let showMediaGallery = onMediaGallery != nil
-                    && model.effectiveFilter == .all
-                    && showsRoomMatches
-                    && (trimmedQuery.isEmpty || String(localized: "Media Gallery", bundle: .module).localizedCaseInsensitiveContains(trimmedQuery))
+                // Preset rows above the chats (Media Gallery D83, Cards, Points): in All only, and while searching only if the title matches.
+                let presets = presetEntries.filter { _ in model.effectiveFilter == .all && showsRoomMatches }
+                    .filter { trimmedQuery.isEmpty || $0.title.localizedCaseInsensitiveContains(trimmedQuery) }
+                let showMediaGallery = !presets.isEmpty
                 let hasRoomSection = isLoaded && (trimmedQuery.isEmpty || !visibleRows.isEmpty || showMediaGallery)
                 List {
                     if hasRoomSection {
                         Section {
-                            if let onMediaGallery, showMediaGallery {
-                                Button { onMediaGallery() } label: {
-                                    HStack(alignment: .top, spacing: HaloSpacing.m) {
-                                        Image(systemName: "photo.on.rectangle.angled")
-                                            .font(HaloTypography.headline)
-                                            .foregroundStyle(HaloColor.onAccent)
-                                            .frame(width: 52, height: 52)
-                                            .background(HaloColor.accent, in: Circle())
-                                        VStack(alignment: .leading, spacing: HaloSpacing.xs) {
-                                            HStack {
-                                                Text("Media Gallery", bundle: .module)
-                                                    .font(HaloTypography.bodyEmphasis)
-                                                Spacer()
-                                                Image(systemName: "chevron.right")
-                                                    .font(HaloTypography.captionEmphasis)
-                                                    .foregroundStyle(.tertiary)
-                                            }
-                                            // No line limit on either text: at large Dynamic Type they wrap instead of clipping.
-                                            Text("Photos, videos & files across rooms", bundle: .module)
-                                                .font(HaloTypography.meta)
-                                                .foregroundStyle(HaloColor.textSecondary)
-                                        }
-                                        .alignmentGuide(.listRowSeparatorLeading) { dimensions in
-                                            dimensions[.leading]
-                                        }
-                                    }
-                                    .padding(.vertical, HaloSpacing.xs)
-                                    .frame(minHeight: 56, alignment: .top)
-                                }
-                                .foregroundStyle(HaloColor.textPrimary)
-                                .accessibilityIdentifier("preset-media-gallery")
-                            }
+                            ForEach(presets) { preset in presetRow(preset) }
                             ForEach(visibleRows) { row in
                                 if row.isInvite {
                                     HStack(alignment: .top, spacing: HaloSpacing.m) {

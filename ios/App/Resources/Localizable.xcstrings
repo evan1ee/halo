@@ -493,6 +493,16 @@
         }
       }
     },
+    "Points aren't ready yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Points aren't ready yet"
+          }
+        }
+      }
+    },
     "Queued for %@. It will finish sending when Halo connects." : {
       "localizations" : {
         "en" : {

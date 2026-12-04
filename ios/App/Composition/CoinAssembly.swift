@@ -35,6 +35,14 @@ extension AppRoot {
                     let task = Task { for await _ in writes { continuation.yield() } }
                     continuation.onTermination = { _ in task.cancel() }
                 }
+            },
+            members: { room in
+                let known = (try? await members.members(room, limit: 500)) ?? []  // best-effort: an empty list says no one to pick
+                return known.compactMap { member in
+                    guard !member.isMe, !member.isBanned, let id = try? UserID(member.userID) else { return nil }
+                    return CoinMember(id: id, name: member.displayName ?? Self.localPart(of: id))
+                }
+                .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
             })
         return CoinWalletViewModel(service: service, environment: environment)
     }
@@ -55,6 +63,12 @@ extension AppRoot {
         }
         #if DEBUG
         model.coin.openWallet = openWallet
+        model.coin.sendPanel = { [weak self] close in
+            guard let wallet = self?.makeCoinWallet() else {
+                return AnyView(ContentUnavailableView("Points aren't ready yet", systemImage: "circle.hexagongrid"))
+            }
+            return AnyView(CoinSendSheet(model: wallet, room: room, close: close))
+        }
         #endif
         model.coin.attach(room: room)
         model.coin.follow()
