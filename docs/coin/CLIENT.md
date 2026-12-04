@@ -110,6 +110,10 @@ other than `complete` with what it means; a ledger opens with a repair (§5), ba
 (send and give back for holders, add points for the coordinator); new points start in a joined encrypted chat. Amounts are typed
 with the currency's decimals and kept as integers (`CoinAmountText`). Refusals use `HaloErrorCopy` (`.useCoin`). Reached from
 the More menu in DEBUG builds only, with the draft copy of [LEGAL_COPY_DRAFT](LEGAL_COPY_DRAFT.md), until the founder signs it off.
+Accessibility (M27-6): `testCoinWalletPassesAccessibilityAudit` and `…AtLargestText` audit the list, New points, a ledger and
+Add points. At the accessibility text sizes rows put the value under the name (`CoinRowLayout`), fields wrap, the chat menu's
+label wraps and the actions drop their icons; a dimmed action's hint is the ledger's status. Rows open with a destination link:
+the app's stack holds its own typed routes, so a value link pushed nothing. Not checked by hand with VoiceOver.
 
 ## 8. Federation (M27-5, V-COIN-FED-1)
 `infra/test/docker-compose.fed.yml` runs `hs1:8448` and `hs2:8448`; each server name resolves to a TCP gate (`tcp_gate.py`) in front

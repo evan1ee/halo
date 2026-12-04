@@ -82,6 +82,12 @@ final class HaloUITests: XCTestCase {
                element.identifier == "toolbar-title" || element.identifier.hasPrefix("panel-tab-") {
                 return true
             }
+            // D132 (amended 2026-12-04, M27-6): a sheet's own bar buttons (Cancel, Done) are system bar items too, shown in the
+            // Large Content Viewer on a long press. Only their "partially unsupported" finding is skipped, not clipping.
+            if issue.auditType == .dynamicType, let element = issue.element, element.elementType == .button,
+               element.frame.maxY <= topBarBottom + 1 {
+                return true
+            }
             // Ignore Apple's system keyboard predictive-text cells (TextInputUI), outside Halo's view hierarchy.
             // D96 (amended 2026-11-30, founder): "Potentially inaccessible text" without an element can't be located; on the
             // iPhone 16 one came and went on a different Settings page each run, with or without a change. With an element it fails.
@@ -1255,7 +1261,7 @@ final class HaloUITests: XCTestCase {
     /// A room of the signed-in test account with `count` messages of its own ("<name> 1" … "<name> N"), created once on the
     /// dev homeserver and reused afterwards, so the keyboard checks don't depend on whatever the account's rooms hold.
     /// Skips when the homeserver settings (`HALO_UI_TEST_*`) aren't given.
-    private static func fixtureRoom(named name: String, messages count: Int, invitingPeer: Bool = false) async throws {
+    private static func fixtureRoom(named name: String, messages count: Int, invitingPeer: Bool = false, encrypted: Bool = false) async throws {
         let env = ProcessInfo.processInfo.environment
         // On a phone the test runner may have no Local Network access: `scripts/ui-fixtures.py prepare` makes these rooms from the Mac.
         if env["HALO_UI_TEST_FIXTURES"] == "prepared" { return }
@@ -1287,6 +1293,9 @@ final class HaloUITests: XCTestCase {
             }
         }
         var creation: [String: Any] = ["name": name, "preset": "private_chat"]
+        if encrypted {
+            creation["initial_state"] = [["type": "m.room.encryption", "state_key": "", "content": ["algorithm": "m.megolm.v1.aes-sha2"]]]
+        }
         if invitingPeer {
             // The dev peer (`HALO_UI_TEST_PEER_USER`: a Matrix ID, or the part before the colon) shares the room, so a card has someone to go to.
             guard let peer = env["HALO_UI_TEST_PEER_USER"], !peer.isEmpty else { throw XCTSkip("Set HALO_UI_TEST_PEER_USER: a card needs a second person in the room.") }
@@ -1430,6 +1439,99 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(card.exists, "The card is under Sent")
         shot("card-collection")
         try audit(app, screen: "card collection")
+        returnToChatList(app)
+    }
+
+    // MARK: Halo Coin wallet (M27-6, coin/CLIENT.md §7)
+
+    /// M27-6: the wallet's screens pass the accessibility audit: the list, New points, a ledger's detail and its Add points sheet.
+    /// An account without a ledger makes "UIT" once in an encrypted fixture chat, with this app as its coordinator.
+    @MainActor
+    func testCoinWalletPassesAccessibilityAudit() async throws {
+        try await auditCoinWallet(textSize: nil)
+    }
+
+    /// The same screens at the largest accessibility text size, with the Dynamic Type and clipping checks (AC-UX-9).
+    @MainActor
+    func testCoinWalletPassesAccessibilityAuditAtLargestText() async throws {
+        try await auditCoinWallet(textSize: "UICTContentSizeCategoryAccessibilityXXXL")
+    }
+
+    @MainActor
+    private func auditCoinWallet(textSize: String?) async throws {
+        let chat = "Coin fixture chat"
+        try await Self.fixtureRoom(named: chat, messages: 1, encrypted: true)
+        continueAfterFailure = true  // one run names every screen with a finding
+        let app = XCUIApplication()
+        if let textSize { app.launchArguments = ["-UIPreferredContentSizeCategoryName", textSize] }
+        app.launch()
+        dismissFirstRunSheets(app)
+        guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
+        func check(_ screen: String) throws {
+            waitUntilStill(app)
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "coin-\(screen)"
+            shot.lifetime = .keepAlways
+            add(shot)
+            try audit(app, screen: "coin \(screen)", includeTextSize: textSize != nil)
+        }
+        for _ in 0..<15 where !(app.buttons["more-menu"].exists && app.buttons["more-menu"].isHittable) {
+            app.collectionViews.firstMatch.swipeDown()
+        }
+        app.buttons["more-menu"].tap()
+        let entry = app.buttons["Points"]  // menu items carry no identifier
+        // At the accessibility text sizes the menu scrolls: Points sits below the filters and Cards. A slow drag inside the
+        // menu scrolls it (a swipe that ends past its edge closes it).
+        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        for _ in 0..<12 where !(entry.waitForExistence(timeout: 1) && entry.isHittable) {
+            middle.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)),
+                         withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        guard entry.waitForExistence(timeout: 5) else {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "coin-menu-without-points"
+            shot.lifetime = .keepAlways
+            add(shot)
+            throw XCTSkip("No Points entry: the wallet is in debug builds only (D190).")
+        }
+        entry.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["coin-wallet"].waitForExistence(timeout: 10), "The wallet opens")
+        // Any ledger the account has will do; only an account with none makes "UIT" in the fixture chat.
+        var ledger = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "coin-ledger-")).firstMatch
+        _ = ledger.waitForExistence(timeout: 5)
+        try check("wallet")
+
+        app.buttons["coin-create"].tap()
+        XCTAssertTrue(app.buttons["coin-create-confirm"].waitForExistence(timeout: 5), "New points opens")
+        try check("new-points")
+        if ledger.exists {
+            app.buttons["Cancel"].tap()
+        } else {
+            app.buttons["coin-create-room"].tap()
+            let room = app.buttons[chat].firstMatch
+            guard room.waitForExistence(timeout: 30) else { throw XCTSkip("The fixture chat isn't joined or encrypted in the app.") }
+            room.tap()
+            app.textFields["coin-create-name"].tap()
+            app.typeText("UI test stars")
+            app.textFields["coin-create-code"].tap()
+            app.typeText("UIT")
+            app.buttons["coin-create-confirm"].tap()
+            // The ledger is listed once its start event is sent and indexed.
+            ledger = app.buttons["coin-ledger-UIT"]
+            XCTAssertTrue(ledger.waitForExistence(timeout: 60), "The new ledger is listed")
+            try check("wallet-with-ledger")
+        }
+
+        ledger.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["coin-ledger-detail"].waitForExistence(timeout: 10), "The ledger opens")
+        try check("ledger")
+        let mint = app.buttons["coin-action-mint"]
+        if mint.waitForExistence(timeout: 5), mint.isEnabled {
+            mint.tap()
+            XCTAssertTrue(app.textFields["coin-amount"].waitForExistence(timeout: 5), "Add points opens")
+            try check("add-points")
+            app.buttons["Cancel"].tap()
+        }
         returnToChatList(app)
     }
 
