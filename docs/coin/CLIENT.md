@@ -82,6 +82,10 @@ Runs only on the device a ledger pins as coordinator (`state.coordinator == (me,
   The SDK's send queue delivers the event after a crash or restart.
 - An entry not seen on the chain after 10 minutes is sent again **from the outbox**, byte for byte. If both copies reach the
   server they have the same hash, and the reducer treats two children with one hash as a duplicate (`duplicate`), not a fork.
+- A transfer to a user who isn't a joined member when it is settled is rejected with `not_member` (D190); membership that
+  can't be read never rejects.
+- When its own entry reaches the chain and it is a `transfer`, the coordinator queues a notify `m.text` mentioning the
+  recipient (`CoinNotice`, D190), once, as the outbox row goes. It has no relation, so ledger reads never see it.
 - Mint, reward, update, authority transfer, takeover, resolve and checkpoint are person-written entries (`CoinService.append`)
   through the same outbox; a second one while the first is in flight is refused (`COIN_ENTRY_IN_FLIGHT`).
 - The outbox is in the derived index file: deleted with it on a schema change. The loop then decides again from the chain;

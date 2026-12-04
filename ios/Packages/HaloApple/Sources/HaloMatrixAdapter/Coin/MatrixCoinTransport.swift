@@ -38,13 +38,20 @@ public final class MatrixCoinTransport: CoinTransportPort, CoinLedgerSourcePort 
     // MARK: Sending
 
     public func send(_ event: CoinOutgoing, to room: RoomID) async throws(HaloError) {
+        try await queue(type: event.type.rawValue, content: event.contentJSON, in: room)
+    }
+
+    public func notify(_ notice: CoinNotice, in room: RoomID) async throws(HaloError) {
+        try await queue(type: "m.room.message", content: notice.contentJSON, in: room)
+    }
+
+    private func queue(type: String, content: Data, in room: RoomID) async throws(HaloError) {
         let matrixRoom = try await session.room(room)
         do {
             // Coin lives in encrypted rooms only (PROTOCOL §1.2): ask the server rather than a cached flag.
             guard try await matrixRoom.latestEncryptionState() == .encrypted else { throw HaloError.invalidInput("COIN_ROOM_NOT_ENCRYPTED") }
             let timeline = try await matrixRoom.timelineWithConfiguration(configuration: MatrixTimelinePort.liveConfiguration())
-            _ = try await timeline.sendRawQueued(eventType: event.type.rawValue,
-                                                 contentJson: String(decoding: event.contentJSON, as: UTF8.self))
+            _ = try await timeline.sendRawQueued(eventType: type, contentJson: String(decoding: content, as: UTF8.self))
         } catch let error as HaloError {
             throw error
         } catch { throw ErrorMapper.map(error) }

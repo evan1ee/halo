@@ -67,6 +67,8 @@ public protocol CoinTransportPort: Sendable {
     /// Returns once queued. Throws `.invalidInput("COIN_ROOM_NOT_ENCRYPTED")` for an unencrypted room (nothing is queued) and
     /// `.notFound` when the room isn't known or joined.
     func send(_ event: CoinOutgoing, to room: RoomID) async throws(HaloError)
+    /// Queues a notify `m.text` (D190) through the same send queue.
+    func notify(_ notice: CoinNotice, in room: RoomID) async throws(HaloError)
 }
 
 /// Everything the server and the SDK have for one ledger (CLIENT §4).

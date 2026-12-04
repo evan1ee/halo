@@ -140,6 +140,13 @@ public actor CoinService {
             }
             // On the chain now, or overtaken by another entry at its seq: either way the next decision starts from the head.
             try await outbox.removeOutbox(ledger: ledger.ledgerID, in: ledger.room)
+            let landed = state.history.contains { $0.position.seq == pending.seq && $0.position.hash == pending.hash }
+            if landed, let entry = CoinWire.entry(type: pending.outgoing.type, .object(pending.outgoing.content), ledger: ledger.ledgerID),
+               let notice = CoinNotice.after(entry.operation, currency: state.currency) {
+                do { try await transport.notify(notice, in: ledger.room) } catch {
+                    log?.info("coin: the transfer notice wasn't queued", error: error)
+                }
+            }
         }
         if state.status == .incomplete, repairedAt[ledger.ledgerID] != state.head.seq {
             repairedAt[ledger.ledgerID] = state.head.seq

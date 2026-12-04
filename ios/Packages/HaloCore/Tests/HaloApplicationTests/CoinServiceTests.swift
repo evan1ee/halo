@@ -98,6 +98,9 @@ struct CoinServiceTests {
         #expect(state.status == .complete && state.issues.isEmpty && state.pendingIntents.isEmpty)
         #expect(state.balance(of: CoinAccount(Self.bob)) == 30 && state.balance(of: CoinAccount(Self.carol)) == 70)
         #expect(state.history.contains { $0.op == "transfer" })
+        // One notice per transfer on the chain, mentioning the recipient (D190).
+        #expect(stage.transport.notices.map(\.notice.mention) == [Self.carol, Self.carol])
+        #expect(stage.transport.notices.first?.notice.body == "🪙 @bob:x.org sent @carol:y.org 30 STAR")
     }
 
     @Test("A queued entry not seen for a while is sent again with the same content; a copy that arrives twice is a duplicate")
