@@ -52,7 +52,12 @@ struct CoinLedgerDetailView: View {
             }
             .navigationTitle(currency.name)
             .refreshable { await model.open(id) }
-            .task { await model.open(id) }
+            // The list's own task ends while this page is on top (a pushed page hides it), so this page follows the index's writes
+            // itself; otherwise what the coordinator settles never shows here.
+            .task {
+                await model.open(id)
+                await model.run()
+            }
             .sheet(item: $action) { action in CoinActionSheet(model: model, id: id, action: action) }
             .accessibilityIdentifier("coin-ledger-detail")
         } else {
