@@ -221,7 +221,7 @@ struct CoinServiceTests {
                            genesis: CoinGenesisEnvelope(sender: Self.alice, isEncrypted: true, isDecrypted: false)),
         ])
         let declared = try await service.declaredLedgers()
-        #expect(declared.map(\.id) == [hidden] && declared.first?.status == .incomplete)
+        #expect(declared.map(\.id) == [hidden] && declared.first?.status == .declaredUnreadable)
         #expect(try await service.ledgers(in: Self.room).isEmpty)
         await #expect(throws: HaloError.invalidInput("COIN_LEDGER_NOT_READY")) {
             try await service.request(.transfer(to: Self.carol), amount: 1, ledger: hidden, in: Self.room)

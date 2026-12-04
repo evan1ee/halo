@@ -41,6 +41,11 @@ public struct CoinDiscoveryMarker: Sendable, Hashable {
         case senderMismatch
         /// The event it names isn't encrypted: a Coin genesis always is (PROTOCOL §1.2).
         case notEncrypted
+        /// The event it names was redacted: there is no genesis any more.
+        case genesisRedacted
+        /// The event it names can't be a genesis: it relates to another event (a genesis has no relation, PROTOCOL §3), is a
+        /// state event, or isn't the event asked for.
+        case notGenesis
     }
 
     /// Parses a marker state event. Strict: anything else in the content makes it `malformed`.
@@ -56,17 +61,22 @@ public struct CoinDiscoveryMarker: Sendable, Hashable {
     }
 }
 
-/// What the server and the SDK tell about the event a marker names, without its content: its sender, whether it is still an
-/// encrypted event, and whether this device decrypted it.
+/// What the server and the SDK tell about the event a marker names, without its content: its sender, whether it went over the
+/// wire encrypted, whether it was redacted, whether it has the shape of a genesis (the event asked for, not state, no cleartext
+/// `m.relates_to`), and whether this device decrypted it.
 public struct CoinGenesisEnvelope: Sendable, Hashable {
     public let sender: UserID
     public let isEncrypted: Bool
     public let isDecrypted: Bool
+    public let isRedacted: Bool
+    public let isGenesisShaped: Bool
 
-    public init(sender: UserID, isEncrypted: Bool, isDecrypted: Bool) {
+    public init(sender: UserID, isEncrypted: Bool, isDecrypted: Bool, isRedacted: Bool = false, isGenesisShaped: Bool = true) {
         self.sender = sender
         self.isEncrypted = isEncrypted
         self.isDecrypted = isDecrypted
+        self.isRedacted = isRedacted
+        self.isGenesisShaped = isGenesisShaped
     }
 }
 
@@ -94,7 +104,7 @@ public struct CoinDeclaredLedger: Sendable, Hashable, Identifiable {
     public var id: EventID { marker.ledgerID }
     public var room: RoomID { marker.room }
     public var issuer: UserID { marker.sender }
-    public var status: CoinLedgerStatus { .incomplete }
+    public var status: CoinLedgerStatus { .declaredUnreadable }
 }
 
 /// Turns marker reads into declared ledgers (PROTOCOL §4.7).
@@ -106,6 +116,8 @@ public enum CoinDiscovery {
         guard let genesis = read.genesis else { return .failure(.genesisMissing) }
         guard genesis.sender == marker.sender else { return .failure(.senderMismatch) }
         guard genesis.isEncrypted else { return .failure(.notEncrypted) }
+        guard !genesis.isRedacted else { return .failure(.genesisRedacted) }
+        guard genesis.isGenesisShaped else { return .failure(.notGenesis) }
         return .success(marker)
     }
 

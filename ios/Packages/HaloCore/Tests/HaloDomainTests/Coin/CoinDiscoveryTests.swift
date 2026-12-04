@@ -46,12 +46,28 @@ struct CoinDiscoveryTests {
         let clear = CoinGenesisEnvelope(sender: F.alice, isEncrypted: false, isDecrypted: true)
         #expect(throws: CoinDiscoveryMarker.Problem.notEncrypted) { try CoinDiscovery.check(read(genesis: clear)).get() }
         #expect(throws: CoinDiscoveryMarker.Problem.keyMismatch) { try CoinDiscovery.check(read(key: "", genesis: nil)).get() }
+        let redacted = CoinGenesisEnvelope(sender: F.alice, isEncrypted: true, isDecrypted: false, isRedacted: true)
+        #expect(throws: CoinDiscoveryMarker.Problem.genesisRedacted) { try CoinDiscovery.check(read(genesis: redacted)).get() }
+        // A reply, an intent or a state event: it relates to something or isn't the event asked for, so it is no genesis.
+        let related = CoinGenesisEnvelope(sender: F.alice, isEncrypted: true, isDecrypted: false, isGenesisShaped: false)
+        #expect(throws: CoinDiscoveryMarker.Problem.notGenesis) { try CoinDiscovery.check(read(genesis: related)).get() }
+    }
+
+    @Test("A replacement by someone else is never the issuer's declaration; the status says only that it was declared")
+    func replacement() {
+        // The same content, set again by another member who may set state: the sender no longer matches the genesis.
+        let replaced = read(sender: F.eve)
+        #expect(throws: CoinDiscoveryMarker.Problem.senderMismatch) { try CoinDiscovery.check(replaced).get() }
+        #expect(CoinDiscovery.declared([replaced], readable: []).isEmpty)
+        // "Deleted": Matrix keeps state, so deleting means empty content (or a redaction, which empties it too).
+        #expect(throws: CoinDiscoveryMarker.Problem.malformed) { try CoinDiscovery.check(read(Data("{}".utf8))).get() }
+        #expect(CoinLedgerStatus.declaredUnreadable > .incomplete && CoinLedgerStatus.declaredUnreadable != .complete)
     }
 
     @Test("Only a genesis this device can't decrypt is declared, and always incomplete; a readable one is shown from the genesis")
     func declared() {
         let declared = CoinDiscovery.declared([read(), read()], readable: [])
-        #expect(declared.map(\.id) == [ledger] && declared.allSatisfy { $0.status == .incomplete } && declared.first?.issuer == F.alice)
+        #expect(declared.map(\.id) == [ledger] && declared.allSatisfy { $0.status == .declaredUnreadable } && declared.first?.issuer == F.alice)
         #expect(CoinDiscovery.declared([read()], readable: [ledger]).isEmpty)
         // Decrypted, it decides by itself: a chat message the marker points at is no ledger.
         let decrypted = CoinGenesisEnvelope(sender: F.alice, isEncrypted: true, isDecrypted: true)

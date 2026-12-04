@@ -37,7 +37,7 @@ enum CoinWalletText {
         switch status {
         case .complete: String(localized: "Up to date", bundle: .module)
         case .rebuilding: String(localized: "Reading the ledger…", bundle: .module)
-        case .incomplete: String(localized: "Some entries can't be read yet", bundle: .module)
+        case .incomplete, .declaredUnreadable: String(localized: "Some entries can't be read yet", bundle: .module)
         case .degraded: String(localized: "Some entries were deleted", bundle: .module)
         case .frozen: String(localized: "Stopped: the ledger split in two", bundle: .module)
         }
@@ -48,6 +48,7 @@ enum CoinWalletText {
         case .complete, .rebuilding: nil
         case .incomplete:
             String(localized: "Entries sent while you weren't in this chat, or whose keys haven't arrived, can't be read. Balances may be out of date.", bundle: .module)
+        case .declaredUnreadable: declaredExplanation
         case .degraded:
             String(localized: "Someone deleted entries of this ledger. Nothing new is settled until the issuer resolves it.", bundle: .module)
         case .frozen:

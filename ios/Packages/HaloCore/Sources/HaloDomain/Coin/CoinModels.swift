@@ -104,6 +104,10 @@ public enum CoinLedgerStatus: String, Sendable, Comparable, CaseIterable {
     /// Set by the application while events are still being read; the reducer never returns it.
     case rebuilding
     case incomplete
+    /// A ledger only a discovery marker tells of: its genesis can't be decrypted here (PROTOCOL §4.7, D193). Set by
+    /// `CoinDeclaredLedger`, never by the reducer; no state, balance or action comes with it. Shown like `incomplete`.
+    /// (A ledger no consistent marker declares and no genesis reads is not discovered at all: there is no value for it.)
+    case declaredUnreadable
     case degraded
     case frozen
 
@@ -112,8 +116,9 @@ public enum CoinLedgerStatus: String, Sendable, Comparable, CaseIterable {
         case .complete: 0
         case .rebuilding: 1
         case .incomplete: 2
-        case .degraded: 3
-        case .frozen: 4
+        case .declaredUnreadable: 3
+        case .degraded: 4
+        case .frozen: 5
         }
     }
 

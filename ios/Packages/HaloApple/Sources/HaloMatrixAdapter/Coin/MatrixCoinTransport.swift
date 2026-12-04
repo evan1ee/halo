@@ -102,7 +102,15 @@ public final class MatrixCoinTransport: CoinTransportPort, CoinLedgerSourcePort 
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let sender = (object["sender"] as? String).flatMap({ try? UserID($0) }) else { return nil }
         let isEncrypted = object["type"] as? String == "m.room.encrypted"
-        guard isEncrypted else { return CoinGenesisEnvelope(sender: sender, isEncrypted: false, isDecrypted: true) }
+        // Bound to exactly this event: its ID and room, not state, and no cleartext relation (a genesis has none, PROTOCOL §3).
+        let content = object["content"] as? [String: Any] ?? [:]
+        let isGenesisShaped = object["event_id"] as? String == ledger.rawValue && object["room_id"] as? String == room.rawValue
+            && object["state_key"] == nil && content["m.relates_to"] == nil
+        let isRedacted = (object["unsigned"] as? [String: Any])?["redacted_because"] != nil || (isEncrypted && content["ciphertext"] == nil)
+        guard isEncrypted, isGenesisShaped, !isRedacted else {
+            return CoinGenesisEnvelope(sender: sender, isEncrypted: isEncrypted, isDecrypted: !isEncrypted, isRedacted: isRedacted,
+                                       isGenesisShaped: isGenesisShaped)
+        }
         var isDecrypted = true
         if let event = try? await matrixRoom.loadOrFetchEvent(eventId: ledger.rawValue),  // best-effort: an error counts as decrypted, so nothing is declared from it
            case .messageLike(.roomEncrypted)? = try? event.content() {

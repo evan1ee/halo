@@ -108,7 +108,7 @@ struct CoinWalletViewModelTests {
         await stage.model.load()
         let ledger = try #require(stage.model.ledgers.first)
         #expect(ledger.state.status == .incomplete && ledger.myBalance == nil && !ledger.canSend && !ledger.isKnown)
-        #expect(stage.model.declared.map(\.id) == [hidden] && stage.model.declared.first?.ledger.status == .incomplete)
+        #expect(stage.model.declared.map(\.id) == [hidden] && stage.model.declared.first?.ledger.status == .declaredUnreadable)
         #expect(await !stage.model.send("1", to: "@carol:x.org", in: Self.ledger))
         #expect(stage.transport.sent.isEmpty)
     }
