@@ -247,6 +247,8 @@ Each milestone ships alone with a single account behaving exactly as today (regr
   device is refused (`ACCOUNT_ALREADY_ADDED`), and the sheet closes only once the added account is on screen.
 - **Unread counts:** `AttentionCache(suiteName:account:)` keys every value by `AccountHash`; `AttentionCache(suiteName:)` is the combined
   view (icon, widgets, switcher rows). Foreground is per account, so a parked account's pushes are counted by the extension.
+  Only the account on screen can hold the foreground flag (`AppRoot.isOnScreen`): a switch used to leave the account just
+  left marked foreground for up to the 45 s lease, and the extension then left its pushes off the badge (found by M26-7).
 - **Extensions:** `ExtensionAccount.resolve(tag:registry:keychain:)` (HaloPlatform) picks the account (push tag → active → legacy item)
   and its database folder. The NSE names the account in the subtitle only for a non-active account (Q-MA-3) and puts the tag in the
   delivered notification, so taps and actions route by it. The share extension asks which account when there are several.
@@ -258,9 +260,13 @@ Each milestone ships alone with a single account behaving exactly as today (regr
   `SessionKeychainMigrationTests`, contract tests `pushersOfTwoAccounts` and `twoAccountsEncryptionAndRestore`, UI test
   `testAccountsAddSwitchRemove` (needs `TEST_RUNNER_HALO_UI_TEST_SECOND_HOMESERVER/_USER/_PASSWORD`, an account other than the one
   the simulator is signed in to).
+- **Device check (M26-7, iPhone 16, Release build with dev push, 2026-12-04):** `testDeviceCheckM267PushBadgeShare` passed: a push
+  for the account not on screen carries it in the subtitle, the icon badge goes 0 → 1, Reply arrives from that account, a tap
+  switches to it, and sharing from Safari shows "Send from" with both accounts. Run it with `TEST_RUNNER_HALO_DEVICE_CHECK=1`, the
+  `…_SECOND_*` variables (the server by the Mac's LAN address) and a Mac helper that sends each `M267 SEND <text>` line of the log
+  to the second account and checks each `M267 REPLIED <text>` arrived from it: the phone's test runner can't reach a LAN server.
 - **Known limits:** widget chat names come from the active account's shortcuts only; a cold (not warm) account is synced only by its
-  pushes and iOS app refresh; on the iPhone 16 the add → switch → remove UI test passed and V-MA-1 passed (D183); a push for the account not on screen, the
-  combined badge and the share picker are not yet checked by hand (📱).
+  pushes and iOS app refresh; the subtitle shows the account's Matrix ID when its profile has no display name stored.
 
 ## 9. Founder decisions (2026-12-04)
 - **Q-MA-1** Downgrade: keep writing the legacy `session.v1` item for the active account for one release, so an older
