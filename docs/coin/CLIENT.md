@@ -142,7 +142,7 @@ A notification only, never a ledger record. HCP is unchanged: intents and settle
 other than `complete` with what it means; a ledger opens with a repair (§5), balances, history and the actions the role allows
 (send and give back for holders, add points for the coordinator); new points start in a joined encrypted chat. Amounts are typed
 with the currency's decimals and kept as integers (`CoinAmountText`). Refusals use `HaloErrorCopy` (`.useCoin`). Reached from
-the More menu in DEBUG builds only, with the draft copy of [LEGAL_COPY_DRAFT](LEGAL_COPY_DRAFT.md), until the founder signs it off.
+the chat list's Points row in DEBUG builds only, with the draft copy of [LEGAL_COPY_DRAFT](LEGAL_COPY_DRAFT.md), until the founder signs it off.
 Accessibility (M27-6): `testCoinWalletPassesAccessibilityAudit` and `…AtLargestText` audit the list, New points, a ledger and
 Add points. At the accessibility text sizes rows put the value under the name (`CoinRowLayout`), fields wrap, the chat menu's
 label wraps and the actions drop their icons; a dimmed action's hint is the ledger's status. Rows open with a destination link:
