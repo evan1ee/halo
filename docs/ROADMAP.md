@@ -209,6 +209,21 @@ a Card Collection, redeems, and confirms once fulfilled (D176, [ADR-0030](adr/00
 
 **Exit:** both accounts of a two-account install receive pushes, decrypt, switch and restore after relaunch; one-account installs unchanged.
 
+### M27 — Halo Coin
+**Goal:** community points ledgers in encrypted rooms, computed by every Halo client from Matrix events alone (D185–D187,
+[ADR-0032](adr/0032-halo-coin.md), [PROTOCOL](coin/PROTOCOL.md), [audit](coin/FEASIBILITY_AUDIT.md)). One branch, `feat/halo-coin` (D75).
+
+| Task | Class · size | Done when |
+|---|---|---|
+| [x] **M27-1 Pure domain** (*built 2026-12-04*): models, `CanonicalJSON` (RFC 8785 subset), `CoinHash` (swift-crypto SHA-256), `CoinReducer` (chain, authority epochs, forks, gaps, redactions, overflow, duplicate intents), `CoinPersonalLedger` | R · M | `CoinCanonicalJSONTests`, `CoinHashTests`, `CoinReducerTests` (incl. random arrival orders); V-CRYPTO-LINUX-1 on the Linux CI |
+| [ ] **M27-2 Transport**: Coin send path over `sendRawQueued`, the four types in the `includeCustom` lists and live listeners, sending device from the decryption; recipient notice (Q-COIN-NOTIFY) | R · M | Contract tests: two accounts, encrypted room, restart, two coordinator devices racing ⇒ frozen on both; V-COIN-DEVICE-1, V-COIN-E2EE-1 |
+| [ ] **M27-3 Projection and rebuild**: `search-index.sqlite` schema 4 (`coin_event`), per-ledger status, targeted rebuild through `/relations` | R · M | Full rebuild = incremental state (golden test); V-COIN-REBUILD-1 |
+| [ ] **M27-4 Coordinator runtime**: settlement actor on the pinned device; authority transfer and takeover; bot coordinator support | R · M | Kill mid-append: no duplicate entry; failover gives a clean epoch or a detected fork |
+| [ ] **M27-5 Federation**: second Synapse in `infra/dev` | R · S | V-COIN-FED-1 |
+| [ ] **M27-6 Wallet UI and personal ledger** (Q-COIN-LEGAL first) | R · L | Every non-complete status visible; accessibility audit |
+
+**Exit:** M27-1…6 done; V-COIN-DEVICE-1, V-COIN-E2EE-1, V-COIN-FED-1, V-COIN-REBUILD-1 and V-CRYPTO-LINUX-1 recorded; Q-COIN-NOTIFY, Q-COIN-LEAVE and Q-COIN-LEGAL decided.
+
 ### M22 — Beta, compliance and launch
 **Goal:** proven by people, accepted by Apple, launched calmly. **Depends on:** see §5 entry conditions.
 
