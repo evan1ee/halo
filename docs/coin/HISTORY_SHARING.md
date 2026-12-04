@@ -118,7 +118,16 @@ Setup: history sharing off. Ann's coordinator loop sets the marker; Bob is a mem
 | Genesis undecryptable, marker present (Dave) | One declared ledger, `incomplete`, issuer Ann; no state, balance or history; `request` refused |
 | Genesis undecryptable, no marker (Dave, second room) | Nothing listed; the encrypted genesis isn't taken for a Coin event |
 | Marker present, later history incomplete (Bob after leave and rejoin) | `incomplete` (`undecryptable`, `unknownPredecessor`); not declared twice |
-| Malformed or inconsistent markers | Each refused, for its own reason: an extra `balance` key → `malformed`; state key ≠ ledger → `keyMismatch`; no such event → `genesisMissing`; Bob's message → `senderMismatch`; a cleartext message → `notEncrypted` |
+| Malformed or inconsistent markers | Each refused, for its own reason: an extra `balance` key → `malformed`; state key ≠ ledger → `keyMismatch`; no such event → `genesisMissing`; Bob's message → `senderMismatch`; a cleartext message → `notEncrypted`; Ann's reply (a relation) → `notGenesis`; a redacted event → `genesisRedacted` |
 | Marker alone | Never a `CoinLedgerState`, never `complete`, never a balance (unit tests too: `CoinDiscoveryTests`, `CoinServiceTests`, `CoinWalletViewModelTests`) |
 
 The marker as stored on the server has exactly `protocol`, `v` and `ledger`.
+
+Lifecycle (`coinMarkerLifecycle`, Ann's phone and tablet, Bob with power 50):
+
+| Case | Result |
+|---|---|
+| Two devices, one not syncing | The phone lists the declared ledger, the tablet doesn't yet; after sync both list it. Neither ever gets a ledger state; `request` throws `COIN_LEDGER_NOT_READY` |
+| Index deleted and rebuilt | The marker is still found (it lives in room state); the issuer's rebuilt service doesn't send it again |
+| Replaced by Bob | `senderMismatch`, ledger hidden on both devices; the issuer's restarted service sets it again |
+| Emptied (`{}`) | `malformed`, hidden on both devices until the issuer sets it again |

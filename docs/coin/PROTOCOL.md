@@ -137,16 +137,48 @@ therefore sets one **cleartext** state event per ledger:
   - the state key is `ledger`;
   - the server has that event in the room;
   - the event's cleartext `sender` is the marker's sender;
-  - the event went over the wire as `m.room.encrypted`.
+  - the event went over the wire as `m.room.encrypted` with a ciphertext and isn't redacted;
+  - it has the shape of a genesis: the server answers with exactly that event ID and room, it isn't a state event, and it has
+    no cleartext `m.relates_to` (a genesis has no relation, §3).
 
   Anything else (`malformed`, `wrongProtocol`, `unsupportedVersion`, `keyMismatch`, `genesisMissing`, `senderMismatch`,
-  `notEncrypted`) shows nothing.
+  `notEncrypted`, `genesisRedacted`, `notGenesis`) shows nothing.
 - **How it is used:**
   - A consistent marker whose genesis this device **can't decrypt** is listed as a ledger whose status is `incomplete`. It has
     no currency, balance or history; no zero is shown, and nothing can be requested, appended or settled on it.
   - A genesis this device **can decrypt** decides by itself: a valid genesis is read as usual (the marker adds nothing), and
     anything else is no ledger, whatever the marker says.
 - **No marker, no inference.** An encrypted event without a consistent marker is never taken for a Coin event.
+- **States** (`CoinLedgerStatus`):
+  - *not discovered*: no consistent marker and no readable genesis. There is no value; nothing is shown.
+  - `declaredUnreadable`: shown like `incomplete`. It is never produced by the reducer.
+  - `incomplete`, `complete`, `degraded` and `frozen`: from the reducer, as in §8.
+
+**Lifecycle (D193 review).** Room state can't be deleted, only replaced, and the server keeps one current event per type and
+state key.
+- **Emptied or redacted marker.** Its content is `{}`, so it is `malformed` and the ledger is hidden again (*not
+  discovered*). The issuer's device sets it again at its next start.
+- **Replaced by another member allowed to set state.** Even with the same content, the sender no longer matches the genesis
+  (`senderMismatch`), so the ledger is hidden: a replacement is never taken for the issuer's declaration.
+- **Replaced by the issuer's own account** (any device) with the same content. This is the same claim by the same account;
+  Halo can't tell it from the original and doesn't need to. Different content is `malformed` or `keyMismatch`.
+- **Conflicts.** Ledgers never share a state key. Two writers of one key end with the single value state resolution picks.
+  A member with enough power can keep hiding a ledger from newcomers (the issuer's device puts the marker back at each start),
+  but can never make it show as someone else's or as readable.
+
+**What can and can't be verified.**
+- **Power levels.** The server checks them when the marker is sent. A client sees only the room's *current* power levels
+  (the SDK has no state-at-event), so Halo doesn't claim to check that the original sender was allowed, and doesn't use power
+  levels for markers at all.
+- **What trust rests on.** The evidence is the marker event's `sender` and the genesis event's `sender`. Both are asserted by
+  the senders' homeservers, as for every Matrix event, and they must be the same account. A homeserver that forges its own
+  users' events could forge both, exactly as it could forge any Coin event's sender.
+- **What a marker can't show.** It can't prove that the event it names decrypts to a genesis. The issuer's account could
+  point a marker at one of its own encrypted messages; a newcomer would then see a "points you can't read yet" row with no
+  balance and no actions, and nothing else.
+- **Where it lives.** Markers are read from the SDK's copy of room state at each look, and Halo stores nothing about them.
+  Deleting or rebuilding the search index leaves them untouched, and two devices agree as soon as both have synced the
+  room's state.
 - **Visible to the homeserver,** which also sees the sender and time of every Coin event anyway:
   - that the room has a Halo Coin ledger;
   - which event starts it;

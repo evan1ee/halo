@@ -22,6 +22,7 @@ Summary only; older history lives in `git log`.
     stops at a coordinator entry with no known device (`unknownDevice`, `incomplete`; D192).
   - Q-COIN-HISTORY decided (D193): sharing off; a cleartext discovery marker (PROTOCOL §4.7) lists an unreadable ledger as
     `incomplete` with no balance; `request`/`append` refuse incomplete ledgers; `coinDiscoveryMarker` covers six cases.
+  - D193 review: genesis must be unredacted and genesis-shaped; `declaredUnreadable` status; `coinMarkerLifecycle` (devices, rebuild, replace, delete).
   - M27-5 federation (`infra/test/run.sh federation`, V-COIN-FED-1 passed); V-COIN-REBUILD-1 4.2 s for 5,000 on the simulator (D191).
   - Transport `MatrixCoinTransport` (queued raw send, encrypted rooms only, ledger read via `/relations` + forward timeline).
   - Sending device from the SDK's debug dump (D188); V-COIN-DEVICE-1 passed in `coinLedgerEncrypted`.
@@ -35,9 +36,8 @@ Summary only; older history lives in `git log`.
   - swift-crypto 5.2.0 in `HaloDomain` only; the boundary check allows `Crypto`, refuses CryptoKit/CryptoExtras.
   - Leave and rejoin recorded as Q-COIN-LEAVE; V-COIN-E2EE-1 now covers rejoin and the SDK's history sharing.
 - **M26-7 device check on the iPhone 16 (2026-12-04, PR #147):**
-  - `testDeviceCheckM267PushBadgeShare` passed: subtitle names the other account, badge 0 → 1, Reply from it, tap switches, share picker.
-  - Fixed: after a switch the account left stayed "foreground" for up to 45 s, so its pushes missed the badge (`AppRoot.isOnScreen`).
-  - How to run it (Mac helper for the LAN server): MULTI_ACCOUNT §8a "Device check".
+  - `testDeviceCheckM267PushBadgeShare` passed; fixed the account left staying "foreground" after a switch (`AppRoot.isOnScreen`).
+  - How to run it: MULTI_ACCOUNT §8a "Device check".
 ## 3. Key decisions
 Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D193), [docs/adr/README.md](docs/adr/README.md).
 - **D193:** Coin discovery marker: an unreadable ledger shows `incomplete`, never a balance; MSC4268 stays off.
@@ -52,14 +52,15 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D193), [docs/adr/R
 - **D183:** V-MA-1 passes; the cap of 3 warm clients stays.
 - **D182:** account switcher on the avatar; unread counts per account, summed for the icon; notifications and the share extension pick the account.
 - **D181:** several accounts: one scope per account, 3 warm clients, parked accounts sync every 5 min, named notifications only for a non-active account (ADR-0031).
-- **D176–D177:** Halo Cards on IMP `give.card`, derived `card_event` index, resync from relations (ADR-0030).
-- **D160–D164:** LifeShare on `one.mbm.halo.life.*` (ADR-0029); Share tab replaces Location; sleep score.
+- **D176–D177:** Halo Cards on IMP `give.card` (ADR-0030).
+- **D160–D164:** LifeShare (ADR-0029).
 
 ## 4. Modified files (this push)
 - Domain: `HaloDomain/Coin/CoinDiscovery.swift` (new), `CoinTransport` (`declare`, `markers`), `HaloErrorCopy+Coin`; tests `CoinDiscoveryTests` (new).
 - Application: `CoinService` (`declaredLedgers`, issuer declares, `COIN_LEDGER_INCOMPLETE`); `CoinServiceTests`; fake `FakeCoinLedgerSource`.
 - Adapter: `MatrixCoinTransport` (state marker send and read). Wallet: `FeatureCoin` ("Not known", declared rows) and its tests, string catalogs.
-- Contract: `CoinDiscoveryContractTests` (new), `CoinHistoryShareTests` helpers shared, `TestPeer.setState`/`state`, `run.sh` (h1…h12).
+- Contract: `CoinDiscoveryContractTests` (new), `CoinHistoryShareTests` helpers shared, `TestPeer.setState`/`state`, `run.sh` (h1…h15).
+- Review: `CoinModels` (`declaredUnreadable`), `TestPeer.stateEvent`/`setPower`, `coinMarkerLifecycle`.
 - Docs: PROTOCOL §1, §2, §4.7; CLIENT §4; HISTORY_SHARING §8; DECISION_LOG D193; OPEN_QUESTIONS; ROADMAP M27.
 
 ## 5. Outstanding issues
@@ -70,7 +71,8 @@ Non-founder limits and test-harness notes: [docs/development/OUTSTANDING_ISSUES.
   - Wallet: view-model tests only (no UI test drives the More menu); not audited with VoiceOver.
   - Not built: an open room's timeline doesn't admit Coin types; no repair after a catch-up sync; no unit test of `SearchMapper`'s Coin items.
   - Open: V-COIN-REBUILD-1 on the iPhone 16 (📱), V-CRYPTO-LINUX-1 (Linux CI on the PR); legal sign-off on `docs/coin/LEGAL_COPY_DRAFT.md` (👤, M27-6);
-    the issuer may lack the power to set the marker (`state_default`): then newcomers don't see the ledger (logged only).
+    the issuer may lack the power to set the marker (`state_default`): then newcomers don't see the ledger (logged only);
+    a member with state power can hide a ledger from newcomers until the issuer's next start (PROTOCOL §4.7).
 - **Several accounts:**
   - Checks run: HaloCore and HaloPlatform suites, the contract tests `twoAccountsEncryptionAndRestore` and `pushersOfTwoAccounts`, `testAccountsAddSwitchRemove` (simulator and iPhone 16), V-MA-1, the M26-7 device check, and `scripts/prepush.sh`.
   - Limits are in MULTI_ACCOUNT §8a. Device runs need the dev server given by the Mac's LAN address, not `localhost`.

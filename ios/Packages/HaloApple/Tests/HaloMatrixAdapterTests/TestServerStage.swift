@@ -185,6 +185,26 @@ struct TestPeer: Sendable {
         _ = try await Self.call("PUT", base + "/rooms/\(room.rawValue)/state/\(type)/\(escaped)", token, content)
     }
 
+    /// The current state event of `type` and `key` as the server has it (with its sender and event ID), or nil.
+    func stateEvent(_ type: String, key: String, in room: RoomID) async throws -> [String: Any]? {
+        let url = base + "/rooms/\(room.rawValue)/state"
+        guard let target = URL(string: url) else { throw ContractViolation("bad URL") }
+        var request = URLRequest(url: target)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let (data, _) = try await URLSession.shared.data(for: request)
+        let events = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] ?? []
+        return events.first { $0["type"] as? String == type && $0["state_key"] as? String == key }
+    }
+
+    /// Gives `user` power level `level` in `room` (the caller must be allowed to change power levels).
+    func setPower(_ user: String, _ level: Int, in room: RoomID) async throws {
+        var levels = try await state("m.room.power_levels", key: "", in: room) ?? [:]
+        var users = levels["users"] as? [String: Any] ?? [:]
+        users[user] = level
+        levels["users"] = users
+        try await setState("m.room.power_levels", key: "", levels, in: room)
+    }
+
     /// A state event's content, or nil when the room has none.
     func state(_ type: String, key: String, in room: RoomID) async throws -> [String: Any]? {
         let escaped = key.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? key
