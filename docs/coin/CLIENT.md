@@ -114,6 +114,10 @@ Accessibility (M27-6): `testCoinWalletPassesAccessibilityAudit` and `…AtLarges
 Add points. At the accessibility text sizes rows put the value under the name (`CoinRowLayout`), fields wrap, the chat menu's
 label wraps and the actions drop their icons; a dimmed action's hint is the ledger's status. Rows open with a destination link:
 the app's stack holds its own typed routes, so a value link pushed nothing. Not checked by hand with VoiceOver.
+End to end (`testCoinEndToEndCreateMintSendGiveBack`, dev homeserver): the app's account starts a ledger in an encrypted chat,
+adds 100 to itself, sends 30 to the other member and gives 10 back; the wallet shows 60 / 30 / 90 in circulation and
+history #1–#3, settled by the app's own loop. It found that a ledger's page didn't refresh: the list's task, which follows
+the index's writes, ends while a pushed page covers it, so the page follows them itself.
 
 ## 8. Federation (M27-5, V-COIN-FED-1)
 `infra/test/docker-compose.fed.yml` runs `hs1:8448` and `hs2:8448`; each server name resolves to a TCP gate (`tcp_gate.py`) in front

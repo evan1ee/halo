@@ -1457,6 +1457,115 @@ final class HaloUITests: XCTestCase {
         try await auditCoinWallet(textSize: "UICTContentSizeCategoryAccessibilityXXXL")
     }
 
+    /// M27 end to end on the dev homeserver: the app's account (the dev peer, invited to an encrypted fixture chat by the test
+    /// account) starts a ledger, adds 100 points to itself, sends 30 to the test account and gives 10 back. This app is the
+    /// coordinator, so every request is settled by its own loop; each balance is read from the wallet as the ledger shows it.
+    /// A new code each run, so earlier runs' ledgers don't count.
+    @MainActor
+    func testCoinEndToEndCreateMintSendGiveBack() async throws {
+        let chat = "Coin e2e chat"
+        try await Self.fixtureRoom(named: chat, messages: 1, invitingPeer: true, encrypted: true)
+        let env = ProcessInfo.processInfo.environment
+        guard let user = env["HALO_UI_TEST_USER"], let peer = env["HALO_UI_TEST_PEER_USER"], let server = env["HALO_UI_TEST_HOMESERVER"],
+              let host = URL(string: server)?.host else { throw XCTSkip("Set HALO_UI_TEST_USER, _PEER_USER and _HOMESERVER.") }
+        // Matrix IDs on the dev server (`halo.localhost`); a full ID in the settings is used as it is.
+        let domain = env["HALO_UI_TEST_SERVER_NAME"] ?? (host == "localhost" || host == "127.0.0.1" ? "halo.localhost" : host)
+        func id(_ name: String) -> String { name.hasPrefix("@") ? name : "@\(name):\(domain)" }
+        let me = id(peer), other = id(user)
+        let code = "E" + String(Int.random(in: 1000...9999))
+
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
+        // The app's account joins the fixture chat first (a run that already did finds no invitation).
+        let invite = app.staticTexts[chat]
+        if invite.waitForExistence(timeout: 30), app.buttons["Accept"].firstMatch.waitForExistence(timeout: 5) {
+            app.buttons["Accept"].firstMatch.tap()
+        }
+        func shot(_ label: String) {
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = "coin-e2e-\(label)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        // The wallet combines a row's texts into one element, so the amount is looked for inside any label.
+        func balance(_ amount: Int, timeout: TimeInterval = 60) -> Bool {
+            let text = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "\(amount) \(code)")).firstMatch
+            if text.waitForExistence(timeout: timeout) { return true }
+            shot("missing-\(amount)")
+            return false
+        }
+
+        for _ in 0..<15 where !(app.buttons["more-menu"].exists && app.buttons["more-menu"].isHittable) {
+            app.collectionViews.firstMatch.swipeDown()
+        }
+        app.buttons["more-menu"].tap()
+        guard app.buttons["Points"].waitForExistence(timeout: 5) else { throw XCTSkip("No Points entry: the wallet is in debug builds only (D190).") }
+        app.buttons["Points"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["coin-wallet"].waitForExistence(timeout: 10), "The wallet opens")
+
+        // 1. Start the ledger in the fixture chat.
+        app.buttons["coin-create"].tap()
+        app.buttons["coin-create-room"].tap()
+        let room = app.buttons[chat].firstMatch
+        XCTAssertTrue(room.waitForExistence(timeout: 30), "The encrypted fixture chat is offered")
+        room.tap()
+        app.textFields["coin-create-name"].tap()
+        app.typeText("E2E stars")
+        app.textFields["coin-create-code"].tap()
+        app.typeText(code)
+        app.buttons["coin-create-confirm"].tap()
+        let ledger = app.buttons["coin-ledger-\(code)"]
+        XCTAssertTrue(ledger.waitForExistence(timeout: 60), "The new ledger is listed")
+        XCTAssertTrue(balance(0, timeout: 10), "It starts with nothing")
+        shot("created")
+        ledger.tap()
+        XCTAssertTrue(app.buttons["coin-action-mint"].waitForExistence(timeout: 10), "The coordinator can add points")
+
+        // 2. Add 100 to this account.
+        // A balances row reads "<name>, <amount>" (one element) or shows the amount as its own text.
+        func row(_ amount: Int) -> Bool {
+            let match = NSPredicate(format: "label == %@ OR label ENDSWITH %@", "\(amount)", ", \(amount)")
+            return app.descendants(matching: .any).matching(match).firstMatch.waitForExistence(timeout: 10)
+        }
+        func act(_ action: String, amount: Int, to recipient: String?) {
+            let button = app.buttons["coin-action-\(action)"]
+            let enabled = NSPredicate(format: "isEnabled == true")
+            _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: enabled, object: button)], timeout: 30)
+            button.tap()
+            if let recipient {
+                XCTAssertTrue(app.textFields["coin-recipient"].waitForExistence(timeout: 5), "\(action): a recipient field")
+                app.textFields["coin-recipient"].tap()
+                app.typeText(recipient)
+            }
+            app.textFields["coin-amount"].tap()
+            app.typeText(String(amount))
+            app.buttons["coin-action-confirm"].tap()
+            let error = app.staticTexts["coin-action-error"]
+            if error.waitForExistence(timeout: 2) { XCTFail("\(action) refused: \(error.label)") }
+            XCTAssertTrue(app.buttons["coin-action-confirm"].waitForNonExistence(timeout: 10), "\(action): the sheet closes")
+        }
+        act("mint", amount: 100, to: me)
+        XCTAssertTrue(balance(100), "100 added to this account")
+        shot("minted")
+
+        // 3. Send 30 to the test account: a request the coordinator (this app) settles.
+        act("send", amount: 30, to: other)
+        XCTAssertTrue(balance(70), "70 left after sending 30")
+        XCTAssertTrue(row(30), "The other account holds 30 in the balances")
+        shot("sent")
+
+        // 4. Give 10 back: burnt, so the supply goes down too.
+        act("burn", amount: 10, to: nil)
+        XCTAssertTrue(balance(60), "60 left after giving 10 back")
+        XCTAssertTrue(row(90), "90 in circulation")
+        XCTAssertFalse(app.staticTexts["Some entries can't be read yet"].exists, "The ledger stays complete")
+        app.swipeUp()
+        shot("given-back")
+        returnToChatList(app)
+    }
+
     @MainActor
     private func auditCoinWallet(textSize: String?) async throws {
         let chat = "Coin fixture chat"

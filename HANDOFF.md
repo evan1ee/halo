@@ -24,6 +24,7 @@ Summary only; older history lives in `git log`.
     `incomplete` with no balance; `request`/`append` refuse incomplete ledgers; `coinDiscoveryMarker` covers six cases.
   - D193 review: genesis must be unredacted and genesis-shaped; `declaredUnreadable` status; `coinMarkerLifecycle` (devices, rebuild, replace, delete).
   - M27-6 audit: wallet audits pass at default and largest text; fixed a ledger row that never opened (value link in a typed stack).
+  - E2E `testCoinEndToEndCreateMintSendGiveBack` passes (create, mint 100, send 30, give back 10); fixed a ledger page that never refreshed.
   - M27-5 federation (`infra/test/run.sh federation`, V-COIN-FED-1 passed); V-COIN-REBUILD-1 4.2 s for 5,000 on the simulator (D191).
   - Transport `MatrixCoinTransport` (queued raw send, encrypted rooms only, ledger read via `/relations` + forward timeline).
   - Sending device from the SDK's debug dump (D188); V-COIN-DEVICE-1 passed in `coinLedgerEncrypted`.
@@ -57,8 +58,8 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D193), [docs/adr/R
 - **D160–D164:** LifeShare (ADR-0029).
 
 ## 4. Modified files (this push)
-- `FeatureCoin`: `CoinWalletView` (destination link, `CoinRowLayout`), `CoinLedgerDetailView` (wrapping fields and chat menu, action hints).
-- `HaloUITests`: `testCoinWalletPassesAccessibilityAudit*`, encrypted `fixtureRoom`, D132 bar-button rule.
+- `FeatureCoin`: `CoinWalletView` (destination link, `CoinRowLayout`), `CoinLedgerDetailView` (wrapping fields, chat menu, action hints, follows index writes).
+- `HaloUITests`: `testCoinWalletPassesAccessibilityAudit*`, `testCoinEndToEndCreateMintSendGiveBack`, encrypted `fixtureRoom`, D132 rule.
 - Docs: CLIENT §7, ROADMAP M27-6, DECISION_LOG D132 amendment.
 
 ## 5. Outstanding issues
