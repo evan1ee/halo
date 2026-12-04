@@ -1460,10 +1460,12 @@ final class HaloUITests: XCTestCase {
     /// M27 end to end on the dev homeserver: the app's account (the dev peer, invited to an encrypted fixture chat by the test
     /// account) starts a ledger, adds 100 points to itself, sends 30 to the test account and gives 10 back. This app is the
     /// coordinator, so every request is settled by its own loop; each balance is read from the wallet as the ledger shows it.
-    /// A new code each run, so earlier runs' ledgers don't count.
+    /// A new chat and code each run: a chat has only one kind of points (D194).
     @MainActor
     func testCoinEndToEndCreateMintSendGiveBack() async throws {
-        let chat = "Coin e2e chat"
+        // A new chat each run: a chat has only one kind of points (D194).
+        let code = "E" + String(Int.random(in: 1000...9999))
+        let chat = "Coin e2e \(code)"
         try await Self.fixtureRoom(named: chat, messages: 1, invitingPeer: true, encrypted: true)
         let env = ProcessInfo.processInfo.environment
         guard let user = env["HALO_UI_TEST_USER"], let peer = env["HALO_UI_TEST_PEER_USER"], let server = env["HALO_UI_TEST_HOMESERVER"],
@@ -1472,7 +1474,6 @@ final class HaloUITests: XCTestCase {
         let domain = env["HALO_UI_TEST_SERVER_NAME"] ?? (host == "localhost" || host == "127.0.0.1" ? "halo.localhost" : host)
         func id(_ name: String) -> String { name.hasPrefix("@") ? name : "@\(name):\(domain)" }
         let me = id(peer), other = id(user)
-        let code = "E" + String(Int.random(in: 1000...9999))
 
         let app = XCUIApplication()
         app.launch()
@@ -1497,12 +1498,12 @@ final class HaloUITests: XCTestCase {
             return false
         }
 
-        for _ in 0..<15 where !(app.buttons["more-menu"].exists && app.buttons["more-menu"].isHittable) {
-            app.collectionViews.firstMatch.swipeDown()
-        }
-        app.buttons["more-menu"].tap()
-        guard app.buttons["Points"].waitForExistence(timeout: 5) else { throw XCTSkip("No Points entry: the wallet is in debug builds only (D190).") }
-        app.buttons["Points"].tap()
+        // The chat list's preset rows, like Media Gallery: Cards and Points (the wallet, debug builds only, D190).
+        for _ in 0..<15 where !app.buttons["preset-points"].isHittable { app.collectionViews.firstMatch.swipeDown() }
+        guard app.buttons["preset-points"].waitForExistence(timeout: 5) else { throw XCTSkip("No Points row: the wallet is in debug builds only (D190).") }
+        XCTAssertTrue(app.buttons["preset-cards"].exists, "Cards sits beside Points above the chats")
+        shot("chat-list-presets")
+        app.buttons["preset-points"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["coin-wallet"].waitForExistence(timeout: 10), "The wallet opens")
 
         // 1. Start the ledger in the fixture chat.
@@ -1580,9 +1581,60 @@ final class HaloUITests: XCTestCase {
         let wallet = app.buttons["coin-notice-wallet"].firstMatch
         XCTAssertTrue(wallet.waitForExistence(timeout: 5), "A settled card offers View in Wallet")
         wallet.tap()
+        // An explorer-style page for the entry: amount, verified, hashes; it links on to the whole ledger with the entry marked.
+        let entryPage = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@",
+                                                                            "coin-entry-summary", "30 \(code)")).firstMatch
+        XCTAssertTrue(entryPage.waitForExistence(timeout: 15), "View in Wallet opens the transfer's own page")
+        let hash = app.staticTexts["coin-entry-hash"]
+        XCTAssertTrue(hash.waitForExistence(timeout: 5), "The page shows the entry's hash")
+        XCTAssertNotNil(hash.label.range(of: "^[0-9a-f]{64}$", options: .regularExpression), "The hash is 64 lower-case hex")
+        XCTAssertTrue(app.staticTexts["coin-entry-previous"].exists, "A transfer after the first entry shows the previous hash")
+        shot("entry-from-notice")
+        try audit(app, screen: "coin entry page")
+        let whole = app.buttons["coin-entry-open-ledger"]
+        for _ in 0..<4 where !whole.isHittable { app.swipeUp() }
+        whole.tap()
         XCTAssertTrue(app.descendants(matching: .any)["coin-history-focus"].waitForExistence(timeout: 15),
-                      "The wallet opens at the transfer's entry")
+                      "The ledger opens with the transfer's entry marked")
         shot("wallet-from-notice")
+
+        // 6. Sending from the chat: More → Give → Points, this ledger, a name from the chat, 5: a settled card for 5 follows.
+        returnToChatList(app)
+        if !chatsRoot(app).waitForExistence(timeout: 3) { returnToChatList(app) }
+        try openRoom(app, named: chat)
+        app.buttons["attachment-button"].tap()
+        XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 5), "The attachment panel has a More tab")
+        app.buttons["attach-tab-more"].tap()
+        let points = app.buttons["more-points-button"]
+        XCTAssertTrue(points.waitForExistence(timeout: 5), "More offers Points under Give")
+        shot("more-give")
+        try audit(app, screen: "more tab give")
+        points.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["coin-send-balance"].waitForExistence(timeout: 15), "The send sheet shows a ledger")
+        waitUntilStill(app)
+        try audit(app, screen: "coin send sheet")  // before a person is picked: that focuses the amount, and the keyboard covers the rest
+        let ledgerMenu = app.buttons["coin-send-ledger"]
+        if ledgerMenu.exists {  // earlier runs left other ledgers in this chat
+            ledgerMenu.tap()
+            let choice = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "(\(code))")).firstMatch
+            XCTAssertTrue(choice.waitForExistence(timeout: 5), "The menu lists this run's ledger")
+            choice.tap()
+        }
+        let person = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "coin-send-to-")).firstMatch
+        XCTAssertTrue(person.waitForExistence(timeout: 15), "The chat's other person is listed")
+        person.tap()
+        XCTAssertTrue(app.textFields["coin-amount"].waitForExistence(timeout: 5), "An amount field")
+        app.textFields["coin-amount"].tap()
+        app.typeText("5")
+        shot("send-sheet")
+        app.buttons["coin-send-confirm"].tap()
+        let refused = app.staticTexts["coin-action-error"]
+        if refused.waitForExistence(timeout: 2) { XCTFail("Send from the chat refused: \(refused.label)") }
+        XCTAssertTrue(app.buttons["coin-send-confirm"].waitForNonExistence(timeout: 10), "The sheet closes")
+        let five = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@ AND label CONTAINS %@",
+                                                                       "coin-notice-summary", "5 \(code)", "Settled")).firstMatch
+        XCTAssertTrue(five.waitForExistence(timeout: 45), "The chat shows the 5 as a settled card")
+        shot("sent-from-chat")
         returnToChatList(app)
     }
 

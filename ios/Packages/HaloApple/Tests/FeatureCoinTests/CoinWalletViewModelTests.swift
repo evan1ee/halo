@@ -51,7 +51,8 @@ struct CoinWalletViewModelTests {
 
         init(me: UserID = CoinWalletViewModelTests.alice) {
             let identity = CoinCoordinator(user: me, device: CoinWalletViewModelTests.device)
-            let service = CoinService(index: index, repair: NoRepair(), transport: transport, outbox: FakeCoinOutbox(), identity: { identity })
+            let service = CoinService(index: index, repair: NoRepair(), transport: transport, outbox: FakeCoinOutbox(), identity: { identity },
+                                      isMember: { _, _ in true })
             model = CoinWalletViewModel(service: service, environment: CoinWalletEnvironment(
                 displayName: { user, _ in user == CoinWalletViewModelTests.bob ? "Bob" : nil },
                 roomName: { _ in "Book club" }))
@@ -102,9 +103,15 @@ struct CoinWalletViewModelTests {
                                                    timestamp: 2, type: gap.type.rawValue, contentJSON: gap.contentJSON))
         try await stage.index.apply([.live([.coin(event)])])
         let hidden = try EventID("$hidden")
-        stage.transport.setMarkers([CoinMarkerRead(room: Self.room, stateKey: hidden.rawValue, sender: Self.alice,
-                                                   contentJSON: CoinDiscoveryMarker.contentJSON(ledger: hidden),
-                                                   genesis: CoinGenesisEnvelope(sender: Self.alice, isEncrypted: true, isDecrypted: false))])
+        // Declared in another chat: one this device can't read. A declared ledger in this chat would be hidden (D194: one per room).
+        let other = try RoomID("!other:x.org")
+        let envelope = CoinGenesisEnvelope(sender: Self.alice, isEncrypted: true, isDecrypted: false)
+        stage.transport.setMarkers([
+            CoinMarkerRead(room: other, stateKey: hidden.rawValue, sender: Self.alice,
+                           contentJSON: CoinDiscoveryMarker.contentJSON(ledger: hidden), genesis: envelope),
+            CoinMarkerRead(room: Self.room, stateKey: "$second", sender: Self.alice,
+                           contentJSON: CoinDiscoveryMarker.contentJSON(ledger: try EventID("$second")), genesis: envelope),
+        ])
         await stage.model.load()
         let ledger = try #require(stage.model.ledgers.first)
         #expect(ledger.state.status == .incomplete && ledger.myBalance == nil && !ledger.canSend && !ledger.isKnown)
@@ -140,8 +147,11 @@ struct CoinWalletViewModelTests {
         #expect(stage.transport.sent.last?.event.type == .settlement)
         #expect(await !stage.model.mint("1", to: Self.bob.rawValue, in: Self.ledger))  // the first is still in flight
         #expect(stage.model.actionError == HaloErrorCopy.message(for: .invalidInput("COIN_ENTRY_IN_FLIGHT"), during: .useCoin))
+        // This chat has its points already (D194): a second kind is refused before anything is sent.
+        #expect(await !stage.model.create(code: "MOON", name: "Moons", decimals: 0, cap: "", in: Self.room))
+        #expect(stage.model.actionError == HaloErrorCopy.message(for: .invalidInput("COIN_ROOM_HAS_LEDGER"), during: .useCoin))
         stage.transport.failSends(with: .invalidInput("COIN_ROOM_NOT_ENCRYPTED"))
-        #expect(await !stage.model.create(code: "pts", name: "Points", decimals: 0, cap: "", in: Self.room))
+        #expect(await !stage.model.create(code: "pts", name: "Points", decimals: 0, cap: "", in: try RoomID("!plain:x.org")))
         #expect(stage.model.actionError == HaloErrorCopy.message(for: .invalidInput("COIN_ROOM_NOT_ENCRYPTED"), during: .useCoin))
     }
 

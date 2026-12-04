@@ -37,11 +37,16 @@ struct CoinServiceTests {
         let clock = Mutex<Int64>(100_000)
         let me = Mutex<CoinCoordinator?>(CoinServiceTests.coordinator)
         let left = Mutex<Set<UserID>>([])
+        /// People whose membership can't be read now (the member list is unavailable).
+        let unknown = Mutex<Set<UserID>>([])
         let count = Mutex(0)
 
         func service() -> CoinService {
             CoinService(index: index, repair: repair, transport: transport, outbox: outbox, identity: { self.me.withLock { $0 } },
-                        isMember: { user, _ in self.left.withLock { $0.contains(user) } ? false : nil },
+                        isMember: { user, _ in
+                            if self.unknown.withLock({ $0.contains(user) }) { return nil }
+                            return !self.left.withLock { $0.contains(user) }
+                        },
                         now: { self.clock.withLock { $0 } })
         }
 
