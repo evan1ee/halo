@@ -88,6 +88,46 @@ extension InteropTests {
         #expect(readState.balances == liveState.balances)
     }
 
+    /// V-COIN-REBUILD-1: what a full ledger read (relations, then a forward timeline) costs for 5,000 entries. The events are
+    /// sent over plain HTTP, so they are cleartext Coin-typed events with the right relation: the read's cost doesn't depend on
+    /// their content. Prints `COIN rebuild …`.
+    @Test("A ledger of 5,000 related events is read back whole, and the read is timed", .timeLimit(.minutes(20)))
+    func coinRebuildCost() async throws {
+        let user = env["HALO_FAULT_USER"] ?? "", password = env["HALO_FAULT_PASSWORD"] ?? ""
+        let direct = env["HALO_FAULT_DIRECT"] ?? "", server = env["HALO_FAULT_SERVER"] ?? ""
+        let http = try await TestPeer(server: direct, user: user + "peer", password: password)
+        Cleanup.current.add { await http.logout() }
+        let room = try await http.makeEncryptedRoom()
+        let joiner = try await TestPeer(server: direct, user: user, password: password)
+        try await joiner.join(room)
+        await joiner.logout()
+        let genesis = try EventID(try await http.send(["v": 1], type: CoinEventType.config.rawValue, to: room))
+        let count = 5_000
+        let target = genesis.rawValue
+        let sendStart = ContinuousClock.now
+        for batch in stride(from: 0, to: count, by: 50) {
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                for n in batch..<min(batch + 50, count) {
+                    group.addTask {
+                        let relation: [String: Any] = ["rel_type": "m.reference", "event_id": target]
+                        _ = try await http.send(["v": 1, "seq": n + 1, "m.relates_to": relation], type: CoinEventType.settlement.rawValue, to: room)
+                    }
+                }
+                try await group.waitForAll()
+            }
+        }
+        print("COIN rebuild: sent \(count) events in \(ContinuousClock.now - sendStart)")
+
+        let reader = try await coinSession("coin-rebuild", as: user, password: password, server: server)
+        _ = try await coinRoom(reader, room)
+        let start = ContinuousClock.now
+        let read = try await MatrixCoinTransport(session: reader).read(ledger: genesis, in: room)
+        let took = ContinuousClock.now - start
+        print("COIN rebuild: read \(read.events.count) of \(count) events, missing \(read.missing.count), truncated \(read.truncated), in \(took)")
+        #expect(read.genesis?.eventID == genesis)
+        #expect(read.events.count == count && read.missing.isEmpty && !read.truncated)
+    }
+
     @Test("Coin events are refused in a clear room and nothing is queued", .timeLimit(.minutes(3)))
     func coinRefusedInClearRoom() async throws {
         let user = env["HALO_FAULT_USER"] ?? "", password = env["HALO_FAULT_PASSWORD"] ?? ""

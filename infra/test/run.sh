@@ -70,6 +70,6 @@ if (( $# )); then only=(); for name in "$@"; do only+=("-only-testing:HaloMatrix
 log="$(mktemp -t halo-faults)"
 status=0
 (cd ios/Packages/HaloApple && xcodebuild -scheme HaloApple-Package -destination "platform=iOS Simulator,name=${HALO_SIM:-iPhone 17}" test "${only[@]}") >"$log" 2>&1 || status=$?
-grep -E '^(✔|✘) (Test|Suite)|Test run with|^FAULT |^SEARCH ' "$log" || true
+grep -E '^(✔|✘) (Test|Suite)|Test run with|^FAULT |^SEARCH |^COIN ' "$log" || true
 [[ $status -eq 0 ]] || echo "faults: failed (exit $status); full log: $log" >&2
 exit "$status"
