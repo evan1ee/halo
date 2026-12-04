@@ -66,4 +66,4 @@ passthrough, `AccountManager` tests, two-account contract tests (pushers, encryp
 targeted UI test for add → switch → remove.
 
 ## 13. Open questions
-V-MA-1 (📱). Decided: Q-MA-1…4 ([OPEN_QUESTIONS](../OPEN_QUESTIONS.md)).
+V-MA-1 passed (D183). Decided: Q-MA-1…4 ([OPEN_QUESTIONS](../OPEN_QUESTIONS.md)).

@@ -95,7 +95,7 @@ flowchart TD
 | Background (any) | open | `syncOnce` per account in refresh tasks | — | — |
 
 - Switching never rebuilds a warm client (brief step 3); it moves the sync loop and subscriptions.
-  Cap: **at most 3 warm clients** (Q-MA-2; memory to confirm on a device, V-MA-1); the least
+  Cap: **at most 3 warm clients** (Q-MA-2; memory and energy confirmed on the iPhone 16, V-MA-1); the least
   recently used beyond the cap is closed (client dropped, files kept) and restored on demand.
 - Each `MatrixSessionPort` keeps its own `holderName`-style cross-process lock per store, so the NSE locking contract
   (AC-REL-6, refresh lock) is unchanged per account.
@@ -259,7 +259,8 @@ Each milestone ships alone with a single account behaving exactly as today (regr
   `testAccountsAddSwitchRemove` (needs `TEST_RUNNER_HALO_UI_TEST_SECOND_HOMESERVER/_USER/_PASSWORD`, an account other than the one
   the simulator is signed in to).
 - **Known limits:** widget chat names come from the active account's shortcuts only; a cold (not warm) account is synced only by its
-  pushes and iOS app refresh; two accounts on one device not yet checked by hand (V-MA-1 📱).
+  pushes and iOS app refresh; on the iPhone 16 the add → switch → remove UI test passed and V-MA-1 passed (D183); a push for the account not on screen, the
+  combined badge and the share picker are not yet checked by hand (📱).
 
 ## 9. Founder decisions (2026-12-04)
 - **Q-MA-1** Downgrade: keep writing the legacy `session.v1` item for the active account for one release, so an older
@@ -267,4 +268,4 @@ Each milestone ships alone with a single account behaving exactly as today (regr
 - **Q-MA-2** At most 3 warm clients; inactive accounts `syncOnce` every 5 minutes and on their own pushes.
 - **Q-MA-3** A notification names its account only when it is for a non-active account.
 - **Q-MA-4** Halo Coin and Halo Badges are future features: nothing to scope now; §2.3 rule 1 applies when they are built.
-- **V-MA-1** (still open) Memory and energy of 2–3 warm idle clients on an iPhone (📱).
+- **V-MA-1** Passed 2026-12-04 (D183): memory and energy of 2–3 warm idle clients on the iPhone 16 ([OPEN_QUESTIONS](../OPEN_QUESTIONS.md)).

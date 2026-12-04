@@ -46,4 +46,5 @@ and background refresh select an account; `AttentionCache` keys by account and t
   ID and pushkey; `append: true` keeps them.
 - [VERIFIED, `infra/sygnal/halo_pushkin.py` `build_apns_envelope`] the pusher's `default_payload` top-level keys reach the
   APNs body unchanged except `aps.badge` and count fields.
-- [ASSUMPTION, V-MA-1] three warm idle clients fit the app's memory budget on an iPhone 15-class device.
+- [VERIFIED, V-MA-1, D183] three warm idle clients fit: iPhone 16, Release, 85–110 MB idle with three accounts, CPU 0.05% → 0.07%
+  over an hour against one account.
