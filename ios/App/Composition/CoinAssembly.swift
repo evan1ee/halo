@@ -1,4 +1,6 @@
 import FeatureCoin
+import FeatureTimeline
+import HaloFoundation
 import Foundation
 import HaloApplication
 import HaloDomain
@@ -38,14 +40,42 @@ extension AppRoot {
     }
 }
 
-/// The wallet page pushed from the chat list's More menu (debug builds, D190).
+extension AppRoot {
+    /// What a chat's timeline needs for Coin transfer notices (D190, amended): this account's own ledger, read from its index, to
+    /// check each notice against, and the index's writes to check again. "View in Wallet" only where the wallet is (debug builds).
+    func configureCoin(_ model: TimelineViewModel, room: RoomID, openWallet: @escaping @MainActor (EventID, Int64) -> Void) {
+        let search = search
+        model.coin.ledger = { ledger, room in await search.coinService?.ledgerState(ledger, in: room) }
+        model.coin.changes = {
+            let writes = search.indexWrites()
+            return AsyncStream { continuation in
+                let task = Task { for await _ in writes { continuation.yield() } }
+                continuation.onTermination = { _ in task.cancel() }
+            }
+        }
+        #if DEBUG
+        model.coin.openWallet = openWallet
+        #endif
+        model.coin.attach(room: room)
+        model.coin.follow()
+    }
+}
+
+/// The wallet page pushed from the chat list's More menu (debug builds, D190), or one ledger with an entry marked (a notice's
+/// "View in Wallet").
 struct CoinScreen: View {
     @State private var model: CoinWalletViewModel?
+    private let focus: (ledger: EventID, seq: Int64)?
 
-    init(root: AppRoot) { _model = State(initialValue: root.makeCoinWallet()) }
+    init(root: AppRoot, focus: (EventID, Int64)? = nil) {
+        _model = State(initialValue: root.makeCoinWallet())
+        self.focus = focus.map { (ledger: $0.0, seq: $0.1) }
+    }
 
     var body: some View {
-        if let model {
+        if let model, let focus {
+            CoinLedgerPage(model: model, id: focus.ledger, focus: focus.seq)
+        } else if let model {
             CoinWalletView(model: model)
         } else {
             ContentUnavailableView("Points aren't available", systemImage: "circle.hexagongrid",

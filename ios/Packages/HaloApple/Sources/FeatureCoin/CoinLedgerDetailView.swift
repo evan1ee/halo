@@ -4,17 +4,44 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
+/// One ledger opened on its own, from a transfer notice's "View in Wallet" (D190, amended): the entry `focus` is marked.
+public struct CoinLedgerPage: View {
+    let model: CoinWalletViewModel
+    let id: EventID
+    let focus: Int64?
+
+    public init(model: CoinWalletViewModel, id: EventID, focus: Int64?) {
+        self.model = model
+        self.id = id
+        self.focus = focus
+    }
+
+    public var body: some View { CoinLedgerDetailView(model: model, id: id, focus: focus) }
+}
+
 /// One ledger: status with what it means, balances, history, and the actions the person's role allows.
 struct CoinLedgerDetailView: View {
     @Bindable var model: CoinWalletViewModel
     let id: EventID
+    var focus: Int64?
     @State private var action: CoinAction?
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
+        content
+            // The list's own task ends while this page is on top (a pushed page hides it), so this page follows the index's
+            // writes itself; otherwise what the coordinator settles never shows here. Opened on its own it also loads.
+            .task {
+                await model.open(id)
+                await model.run()
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if let ledger = model.ledger(id) {
             let currency = ledger.state.currency
-            List {
+            ScrollViewReader { proxy in List {
                 Section {
                     LabeledContent(String(localized: "Your balance", bundle: .module)) {
                         CoinBalanceText(balance: ledger.myBalance, currency: currency)
@@ -46,20 +73,27 @@ struct CoinLedgerDetailView: View {
                                 .font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
                         }
                         .accessibilityElement(children: .combine)
+                        .listRowBackground(entry.position.seq == focus ? HaloColor.accent.opacity(0.15) : nil)
+                        .accessibilityAddTraits(entry.position.seq == focus ? .isSelected : [])
+                        .accessibilityIdentifier(entry.position.seq == focus ? "coin-history-focus" : "coin-history-\(entry.position.seq)")
+                        .id(entry.position.seq)
                     }
                 }
                 Section { CoinLegalFooter() }
             }
+            .onChange(of: ledger.state.history.count, initial: true) {
+                // From a notice: the marked entry is brought into view once it is loaded.
+                if let focus, ledger.state.history.contains(where: { $0.position.seq == focus }) {
+                    proxy.scrollTo(focus, anchor: .center)
+                }
+            }
+            }
             .navigationTitle(currency.name)
             .refreshable { await model.open(id) }
-            // The list's own task ends while this page is on top (a pushed page hides it), so this page follows the index's writes
-            // itself; otherwise what the coordinator settles never shows here.
-            .task {
-                await model.open(id)
-                await model.run()
-            }
             .sheet(item: $action) { action in CoinActionSheet(model: model, id: id, action: action) }
             .accessibilityIdentifier("coin-ledger-detail")
+        } else if model.content == .loading {
+            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ContentUnavailableView(String(localized: "These points are gone", bundle: .module), systemImage: "circle.slash")
         }

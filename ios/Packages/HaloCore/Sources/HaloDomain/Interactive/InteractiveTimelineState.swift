@@ -10,6 +10,8 @@ public struct InteractiveTimelineState: Sendable, Equatable {
         case list(ListModule.State)
         case ledger(LedgerModule.State)
         case card(CardModule.State)
+        /// A Coin transfer notice (D190, amended): only a notification; the card checks it against the verified ledger.
+        case coinTransfer(CoinTransferModule.Notice)
         /// Render the fallback text: a kind this version doesn't know, a newer major version, or invalid data (PROTOCOL §9).
         case fallback(FallbackReason)
     }
@@ -46,7 +48,7 @@ public struct InteractiveTimelineState: Sendable, Equatable {
         let envelope = root.envelope
         let known: [InteractiveKind: Int] = [DiceModule.kind: DiceModule.version, EffectModule.kind: EffectModule.version,
                                              ListModule.kind: ListModule.version, LedgerModule.kind: LedgerModule.version,
-                                             CardModule.kind: CardModule.version]
+                                             CardModule.kind: CardModule.version, CoinTransferModule.kind: CoinTransferModule.version]
         guard let supported = known[envelope.kind] else { return .fallback(.unknownKind) }
         guard envelope.version <= supported else { return .fallback(.newerVersion) }
         switch envelope.kind {
@@ -64,6 +66,8 @@ public struct InteractiveTimelineState: Sendable, Equatable {
             return .ledger(LedgerModule.reduce(ledger, creator: root.sender, operations: operations))
         case CardModule.kind:
             return CardModule.state(of: root, in: events).map(Object.card) ?? .fallback(.invalid)
+        case CoinTransferModule.kind:
+            return CoinTransferModule.decode(envelope).map(Object.coinTransfer) ?? .fallback(.invalid)
         default:
             return .fallback(.unknownKind)
         }

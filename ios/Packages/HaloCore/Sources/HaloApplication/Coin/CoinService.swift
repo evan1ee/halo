@@ -66,6 +66,11 @@ public actor CoinService {
     /// This session's user and device; nil while signed out.
     public func me() async -> CoinCoordinator? { await identity() }
 
+    /// One ledger as this device's index has it, reduced; no server read. What a transfer notice is checked against (D190).
+    public func ledgerState(_ ledger: EventID, in room: RoomID) async -> CoinLedgerState? {
+        (try? await index.coinLedger(ledger, in: room))?.reduced()  // best-effort: a locked or missing index reads as "not known here"
+    }
+
     /// Brings the ledger in line with the server first (CLIENT §5: a ledger is repaired when opened), then reduces it. Offline,
     /// the projection's rows are used as they are.
     public func open(_ ledger: EventID, in room: RoomID) async throws(HaloError) -> CoinLedgerState? {
@@ -165,9 +170,10 @@ public actor CoinService {
             }
             // On the chain now, or overtaken by another entry at its seq: either way the next decision starts from the head.
             try await outbox.removeOutbox(ledger: ledger.ledgerID, in: ledger.room)
-            let landed = state.history.contains { $0.position.seq == pending.seq && $0.position.hash == pending.hash }
-            if landed, let entry = CoinWire.entry(type: pending.outgoing.type, .object(pending.outgoing.content), ledger: ledger.ledgerID),
-               let notice = CoinNotice.after(entry.operation, currency: state.currency) {
+            // The notice is built from the entry as the verified chain has it, never from the outbox copy or an intent (D190,
+            // amended). The outbox row is already gone, so a notice that fails or is lost never sends the entry again.
+            let landed = state.history.first { $0.position.seq == pending.seq && $0.position.hash == pending.hash }
+            if let landed, let notice = CoinNotice.after(landed, in: state) {
                 do { try await transport.notify(notice, in: ledger.room) } catch {
                     log?.info("coin: the transfer notice wasn't queued", error: error)
                 }

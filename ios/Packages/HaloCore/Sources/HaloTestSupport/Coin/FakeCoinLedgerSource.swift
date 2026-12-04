@@ -15,6 +15,7 @@ public final class FakeCoinLedgerSource: CoinLedgerSourcePort, CoinTransportPort
         var markers: [CoinMarkerRead] = []
         var declared: [(EventID, RoomID)] = []
         var declareError: HaloError?
+        var noticeError: HaloError?
     }
 
     private let state = Mutex(State())
@@ -29,6 +30,8 @@ public final class FakeCoinLedgerSource: CoinLedgerSourcePort, CoinTransportPort
     public var declared: [(ledger: EventID, room: RoomID)] { state.withLock { $0.declared.map { ($0.0, $0.1) } } }
     public func setMarkers(_ markers: [CoinMarkerRead]) { state.withLock { $0.markers = markers } }
     public func failDeclare(with error: HaloError?) { state.withLock { $0.declareError = error } }
+    /// Only transfer notices fail; entries still go.
+    public func failNotices(with error: HaloError?) { state.withLock { $0.noticeError = error } }
 
     public func read(ledger: EventID, in room: RoomID) async throws(HaloError) -> CoinLedgerRead {
         let (read, error) = state.withLock { state in
@@ -60,7 +63,7 @@ public final class FakeCoinLedgerSource: CoinLedgerSourcePort, CoinTransportPort
     }
 
     public func notify(_ notice: CoinNotice, in room: RoomID) async throws(HaloError) {
-        if let error = state.withLock({ $0.sendError }) { throw error }
+        if let error = state.withLock({ $0.sendError ?? $0.noticeError }) { throw error }
         state.withLock { $0.notices.append((notice, room)) }
     }
 }

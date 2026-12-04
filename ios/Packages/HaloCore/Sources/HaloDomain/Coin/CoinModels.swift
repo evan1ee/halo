@@ -21,6 +21,13 @@ public enum CoinEventType: String, Sendable, CaseIterable {
     case intent = "one.mbm.halo.coin.intent"
     case settlement = "one.mbm.halo.coin.settlement"
     case checkpoint = "one.mbm.halo.coin.checkpoint"
+
+    /// Coin's own events (these four and the discovery marker, PROTOCOL §3, §4.7) have no row in a chat: they are ledger
+    /// data, read by the wallet. What a person sees of a transfer is its notice (D190, amended).
+    public static func isProtocolEvent(_ type: String?) -> Bool {
+        guard let type else { return false }
+        return type.hasPrefix(CoinDiscoveryMarker.protocolID + ".")
+    }
 }
 
 /// Who holds a balance: a Matrix user, or the ledger's own reserve, `"treasury"` (PROTOCOL §4).
@@ -169,12 +176,16 @@ public struct CoinAppliedEntry: Sendable, Hashable {
     public let op: String
     public let sender: UserID
     public let timestamp: Int64
-    public init(position: CoinChainPosition, type: CoinEventType, op: String, sender: UserID, timestamp: Int64) {
+    /// The verified operation; what a transfer notice is built from and checked against (D190, amended).
+    public let operation: CoinWire.Operation?
+    public init(position: CoinChainPosition, type: CoinEventType, op: String, sender: UserID, timestamp: Int64,
+                operation: CoinWire.Operation? = nil) {
         self.position = position
         self.type = type
         self.op = op
         self.sender = sender
         self.timestamp = timestamp
+        self.operation = operation
     }
 }
 

@@ -289,7 +289,7 @@ public enum CoinReducer {
             }
             next.head = CoinChainPosition(seq: entry.seq, hash: item.hash, eventID: event.eventID)
             next.history.append(CoinAppliedEntry(position: next.head, type: item.type, op: entry.operation.name, sender: event.sender,
-                                                 timestamp: event.timestamp))
+                                                 timestamp: event.timestamp, operation: entry.operation))
             return .applied(next)
         }
 

@@ -848,6 +848,7 @@ private struct RootView: View {
                 openThread: { router.openThread(room: room, rootEvent: $0) },
                 openThreadMessage: { router.openThread(room: room, rootEvent: $0, focus: $1) },
                 openCards: { router.push(.cards) },
+                openWallet: { ledger, seq in router.push(.coinLedger(ledger, seq: seq)) },
                 onRoomClosed: { router.removeRoom(room) }
             )
             // On iPad another chat replaces the room in place, and a screen keeps its `@State` view models while its identity
@@ -887,6 +888,8 @@ private struct RootView: View {
             CardsScreen(root: root) { room, event in router.openRoom(room, focus: event) }
         case .coin:
             CoinScreen(root: root)
+        case .coinLedger(let ledger, let seq):
+            CoinScreen(root: root, focus: (ledger, seq))
         }
     }
 }
@@ -950,6 +953,7 @@ private struct TimelineScreen: View {
         openThread: @escaping @MainActor (EventID) -> Void,
         openThreadMessage: @escaping @MainActor (EventID, EventID) -> Void = { _, _ in },
         openCards: @escaping @MainActor () -> Void = {},
+        openWallet: @escaping @MainActor (EventID, Int64) -> Void = { _, _ in },
         onRoomClosed: @escaping @MainActor () -> Void = {}
     ) {
         self.openCards = openCards
@@ -965,6 +969,7 @@ private struct TimelineScreen: View {
         _inspectorRoom = inspectorRoom
         let timeline = root.makeRoomTimeline(room: room, jumpTo: jumpTo)
         root.configureCards(timeline, room: room)
+        root.configureCoin(timeline, room: room, openWallet: openWallet)
         _model = State(initialValue: timeline)
         _roomSearch = State(initialValue: root.makeRoomSearch(room: room, timeline: timeline))
         _lifeSharePanel = State(initialValue: root.makeLifeSharePanel(room: room))

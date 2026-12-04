@@ -11,6 +11,8 @@ public struct InteractiveKind: RawRepresentable, Hashable, Sendable, Codable, Cu
     public static let effect = InteractiveKind(rawValue: "express.effect")
     public static let list = InteractiveKind(rawValue: "organize.list")
     public static let ledger = InteractiveKind(rawValue: "manage.ledger")
+    /// A Halo Coin transfer notice (D190, amended): a notification about a settled transfer, never a ledger record.
+    public static let coinTransfer = InteractiveKind(rawValue: "manage.coin")
 }
 
 /// How an event takes part in an interactive object (PROTOCOL §3).
