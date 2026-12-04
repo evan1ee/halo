@@ -3,6 +3,7 @@ import HaloDomain
 import HaloFoundation
 import MatrixRustSDK
 import Synchronization
+import HaloApplication
 import Testing
 @testable import HaloMatrixAdapter
 
@@ -108,12 +109,72 @@ extension InteropTests {
         }
     }
 
-    private func coinSession(_ name: String, as account: String, password: String, server: String) async throws -> MatrixSessionPort {
+    @Test("The coordinator's CoinService settles an intent through the search lanes and the outbox", .timeLimit(.minutes(6)))
+    func coinServiceSettles() async throws {
+        let user = env["HALO_FAULT_USER"] ?? "", password = env["HALO_FAULT_PASSWORD"] ?? ""
+        let direct = env["HALO_FAULT_DIRECT"] ?? "", server = env["HALO_FAULT_SERVER"] ?? ""
+        let http = try await TestPeer(server: direct, user: user + "peer", password: password)
+        Cleanup.current.add { await http.logout() }
+        let room = try await http.makeEncryptedRoom()
+        let joiner = try await TestPeer(server: direct, user: user, password: password)
+        try await joiner.join(room)
+        await joiner.logout()
+
+        // Ann as the app wires her: search lanes with Coin into the index store, and the Coin service over it.
+        let ann = try await coinSession("coin-svc-ann", as: user, password: password, server: server, sync: false)
+        let stage = try SearchStage(ann, coin: true)
+        try await stage.start()
+        Cleanup.current.add { await stage.kill() }
+        let annTransport = MatrixCoinTransport(session: ann)
+        let me = try #require(await annTransport.identity())
+        let outbox: any CoinOutboxPort = stage.store
+        let service = CoinService(index: stage.store, repair: stage.indexer, transport: annTransport, outbox: outbox,
+                                  identity: { await annTransport.identity() })
+        let bob = try await coinSession("coin-svc-bob", as: user + "peer", password: password, server: server)
+        _ = try await coinRoom(bob, room)
+        let bobID = try UserID(try await bob.signedInClient().userId())
+
+        func waitState(_ what: String, _ done: (CoinLedgerState) -> Bool) async throws -> CoinLedgerState {
+            for _ in 0..<120 {
+                await service.settle(rooms: nil)
+                if let state = try? await service.ledgers(in: room).first, done(state) { return state }  // best-effort: polled until it holds
+                try await Task.sleep(for: .milliseconds(500))
+            }
+            Issue.record("timed out waiting for \(what)")
+            throw HaloError.internal(code: "COIN_TEST_TIMEOUT")
+        }
+
+        _ = try await coinRoom(ann, room)
+        try await service.createLedger(in: room, currency: CoinCurrency(code: "STAR", name: "Stars", decimals: 0), supplyCap: nil)
+        let created = try await waitState("the genesis in the index") { _ in true }
+        #expect(created.coordinator == me)
+        try await service.append(.mint(to: CoinAccount(bobID), amount: 50), ledger: created.ledgerID, in: room)
+        _ = try await waitState("the mint") { $0.head.seq == 1 }
+        try await MatrixCoinTransport(session: bob).send(
+            .intent(CoinWire.Intent(opID: "op-svc", action: .transfer(to: me.user), amount: 20), ledger: created.ledgerID), to: room)
+        let settled = try await waitState("the settlement") { $0.head.seq == 2 }
+        #expect(settled.status == .complete && settled.issues.isEmpty && settled.pendingIntents.isEmpty)
+        #expect(settled.balance(of: CoinAccount(bobID)) == 30 && settled.balance(of: CoinAccount(me.user)) == 20)
+        await service.settle(rooms: nil)
+        #expect(try await outbox.outbox(ledger: created.ledgerID, in: room) == nil)
+
+        // Bob rebuilds from the server and agrees.
+        let read = try await MatrixCoinTransport(session: bob).read(ledger: created.ledgerID, in: room)
+        let readGenesis = try #require(read.genesis)
+        let rebuilt = try #require(CoinReducer.reduce(genesis: readGenesis, events: read.events))
+        #expect(rebuilt.head == settled.head && rebuilt.balances == settled.balances)
+    }
+
+    private func coinSession(_ name: String, as account: String, password: String, server: String, sync: Bool = true) async throws -> MatrixSessionPort {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("halo-\(name)-\(UUID().uuidString)")
         Cleanup.current.add { try? FileManager.default.removeItem(at: folder) }  // best-effort: test cleanup
         let session = MatrixSessionPort(baseDirectory: folder)
         let details = try await session.loginDetails(server: server)
         _ = try await session.loginPassword(PasswordCredentials(username: account, password: password, deviceDisplayName: name), on: details)
+        guard sync else {
+            Cleanup.current.add { try? await session.logout() }  // best-effort: test cleanup
+            return session
+        }
         let sync = SyncFollower(MatrixSyncPort(session: session))
         try await sync.start()
         Cleanup.current.add {
