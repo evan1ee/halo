@@ -1,6 +1,6 @@
 # Halo — Session Handoff
 
-Last updated: 2026-12-04 · Branch: `feat/halo-coin` (PR open: Halo Coin M27; PRs #1–#145 merged)
+Last updated: 2026-12-04 · Branch: `feat/halo-coin` (PR #146 open: Halo Coin M27; PRs #1–#147 merged)
 
 State and next steps only; history is in `git log`, facts in `docs/`. Updated in the last commit of every push (AGENTS.md §18).
 
@@ -10,7 +10,7 @@ State and next steps only; history is in `git log`, facts in `docs/`. Updated in
   - **M23 Interactive Messages:** merged except M23-9, which waits for the founder's IMQ-3 decision.
   - **M24 LifeShare:** merged; left V-LIFE-2 (📱) and V-LIFE-3 (👤).
   - **M25 Halo Cards** (D176, D177): `feat/cards`, PR open; M25-3 open: two phones (📱) and V-CARD-2 (👤).
-  - **M26 Several accounts** (D181–D183, [ADR-0031](docs/adr/0031-multi-account.md)): merged (PR #145); M26-7 open: two accounts on a phone by hand (📱).
+  - **M26 Several accounts** (D181–D183, [ADR-0031](docs/adr/0031-multi-account.md)): merged (PR #145); M26-1…7 done, V-MA-1 passed; M26-7 device check passed on the iPhone 16 (PR #147, merged).
   - **M27 Halo Coin** (D185–D192, [ADR-0032](docs/adr/0032-halo-coin.md)): `feat/halo-coin`, PR #146 open; M27-1…5 built; M27-6 built behind a DEBUG-only entry.
 - **Environment:** Xcode 27.2, Swift 6.4.2; simulator `HALO_SIM="iPhone Air"`; devices iPhone 16 (`00008140-000222592ED0801C`), iPhone 17e (`00008150-001149800E7B401C`). Both phones have the PR's Release build (dev push settings) installed.
 - **CI:** Linux CI (`HaloCore`), `scenarios.yml`, `pushkin.yml`, manual `macos-build.yml`. Linux CI on the Coin PR is the first run of V-CRYPTO-LINUX-1.
@@ -32,9 +32,10 @@ Summary only; older history lives in `git log`.
   - Pure domain in `HaloDomain/Coin/`: `CanonicalJSON` (RFC 8785 subset), `CoinHash`, `CoinWire`, `CoinReducer`, `CoinPersonalLedger`.
   - swift-crypto 5.2.0 in `HaloDomain` only; the boundary check allows `Crypto`, refuses CryptoKit/CryptoExtras.
   - Leave and rejoin recorded as Q-COIN-LEAVE; V-COIN-E2EE-1 now covers rejoin and the SDK's history sharing.
-- **Several accounts on the iPhone 16 (2026-12-04, PR #145):**
-  - `testAccountsAddSwitchRemove` passed on the phone.
-  - V-MA-1 measured, and passed by the founder (D183): idle memory 60 MB for one account, 85–110 MB for three; one hour idle with three accounts against one: CPU 0.05% → 0.07%, Wi-Fi 6.1 → 6.9 KB/min.
+- **M26-7 device check on the iPhone 16 (2026-12-04, PR #147):**
+  - `testDeviceCheckM267PushBadgeShare` passed: subtitle names the other account, badge 0 → 1, Reply from it, tap switches, share picker.
+  - Fixed: after a switch the account left stayed "foreground" for up to 45 s, so its pushes missed the badge (`AppRoot.isOnScreen`).
+  - How to run it (Mac helper for the LAN server): MULTI_ACCOUNT §8a "Device check".
 ## 3. Key decisions
 Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D192), [docs/adr/README.md](docs/adr/README.md).
 - **D192:** MSC4268 stays a test-only switch; a coordinator entry without a known device leaves the ledger `incomplete`.
@@ -69,8 +70,7 @@ Non-founder limits and test-harness notes: [docs/development/OUTSTANDING_ISSUES.
   - Open: V-COIN-REBUILD-1 on the iPhone 16 (📱), V-CRYPTO-LINUX-1 (Linux CI on the PR); legal sign-off on `docs/coin/LEGAL_COPY_DRAFT.md` (👤, M27-6);
     Q-COIN-HISTORY (👤, recommended off); a ledger whose genesis can't be decrypted isn't shown at all (HISTORY_SHARING §7).
 - **Several accounts:**
-  - Checks run: HaloCore and HaloPlatform suites, the contract tests `twoAccountsEncryptionAndRestore` and `pushersOfTwoAccounts`, `testAccountsAddSwitchRemove` (simulator and iPhone 16), V-MA-1, and `scripts/prepush.sh`.
-  - Not run: a real push for a non-active account, the summed badge, and the share-extension picker on a phone.
+  - Checks run: HaloCore and HaloPlatform suites, the contract tests `twoAccountsEncryptionAndRestore` and `pushersOfTwoAccounts`, `testAccountsAddSwitchRemove` (simulator and iPhone 16), V-MA-1, the M26-7 device check, and `scripts/prepush.sh`.
   - Limits are in MULTI_ACCOUNT §8a. Device runs need the dev server given by the Mac's LAN address, not `localhost`.
 - **Cards:**
   - V-CARD-1 passed. Checks: `infra/test/run.sh interop` 13/13, the card UI test with three audits, `prepush.sh`.
@@ -98,12 +98,8 @@ Queue: [docs/ROADMAP.md](docs/ROADMAP.md) §3.
 1. **Halo Coin:** the wallet's accessibility audit and personal ledger view (M27-6); founder: legal sign-off, Q-COIN-HISTORY.
    The PR stays open while M27 lands on the same branch (D75); merge `main` in if it moves.
 2. **Founder review and merge of the Cards PR** (M25) if still open.
-3. **M26-7 on the iPhone 16 (📱):**
-   - a push for the account not on screen (subtitle; a tap switches; Reply sends from it);
-   - the badge sums both accounts;
-   - the share-extension account picker.
-4. **M25-3 on two phones (📱)** and **V-CARD-2 (👤)**.
-5. **V-LIFE-2 / V-LIFE-3**, then **IMQ-3** (M23-9) and the device and founder checks of §5.
+3. **M25-3 on two phones (📱)** and **V-CARD-2 (👤)**.
+4. **V-LIFE-2 / V-LIFE-3**, then **IMQ-3** (M23-9) and the device and founder checks of §5.
 
 ## 7. Next Session Prompt
 ```text

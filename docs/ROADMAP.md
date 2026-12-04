@@ -205,7 +205,7 @@ a Card Collection, redeems, and confirms once fulfilled (D176, [ADR-0030](adr/00
 | [x] **M26-4 `AccountManager`** (*built 2026-12-04 as `AppShell` + `WarmAccounts`; V-MA-1 passed on the iPhone 16, D183*): several scopes, switch, warm/idle clients, per-account caches and navigation | R · L | Switching tests; V-MA-1 📱 |
 | [x] **M26-5 Notifications and background per account** (*built 2026-12-04*): NSE, actions, refresh, `AttentionCache` v3, summed badge | R · L | NSE contract test per account; P1–P10, S01–S22 green |
 | [x] **M26-6 Account switcher UI** (*built 2026-12-04, D182; passed on the iPhone 16*): list, add, switch, remove, per-account unread | R · M | UI test add → switch → remove; accessibility audit |
-| [ ] **M26-7 Share extension, widgets, LifeShare/Cards per account** (*built 2026-12-04; open: a push for the other account, the summed badge and the share picker on a device 📱*) | R · M | Two accounts on a device 📱 |
+| [x] **M26-7 Share extension, widgets, LifeShare/Cards per account** (*done 2026-12-04: device check passed on the iPhone 16; fixed a stale foreground flag after a switch*) | R · M | Two accounts on a device 📱 |
 
 **Exit:** both accounts of a two-account install receive pushes, decrypt, switch and restore after relaunch; one-account installs unchanged.
 
