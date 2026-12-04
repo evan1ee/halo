@@ -10,9 +10,9 @@ events to it.
 | Layer | Type | Role |
 |---|---|---|
 | HaloDomain | `CoinTransportPort`, `CoinLedgerSourcePort`, `CoinIndexPort` (ports); `CoinEvent`, `CoinReducer` | Contracts and rules, no I/O |
-| HaloApplication | `CoinCoordinator` (per account) | Reads ledgers, builds outgoing events, runs the coordinator loop on the pinned device |
+| HaloApplication | `CoinService` (per account, started by `MessageSearchEngine.attach`) | Reads ledgers, builds outgoing events, runs the coordinator loop on the pinned device |
 | HaloMatrixAdapter | `MatrixCoinTransport`, `CoinEventExtractor` | Queued raw send; reading Coin events and their sending device from the SDK |
-| HaloPersistence | `SearchIndexStore` (`coin_event`, schema 4) | Derived rows, written only by `SearchIndexer` (as cards, D176) |
+| HaloPersistence | `SearchIndexStore` (`coin_event`, `coin_outbox`, schema 4) | Derived rows, written only by `SearchIndexer` (as cards, D176) |
 
 ## 2. Sending (M27-2)
 - `CoinTransportPort.send(_:to:)` queues one Coin event with `Timeline.sendRawQueued(eventType:contentJson:)` (ADR-0027) on a
@@ -65,21 +65,25 @@ Verified in the pinned SDK (`b93751e` + Halo patch):
 - A decrypted row is never replaced by an undecryptable copy of the same event; a redacted copy replaces any other.
 - `repair` writes the whole read: rows the read has are upserted; a row the server no longer relates to the genesis (its
   relation went with a redaction) becomes `redacted`, unless the read was truncated.
-- `CoinIndexPort` returns, per ledger, the genesis and every row; `CoinCoordinator` reduces them with `CoinReducer` each time.
+- `CoinIndexPort` returns, per ledger, the genesis and every row; `CoinService` reduces them with `CoinReducer` each time.
   No balance is ever stored.
-- A ledger is repaired (§4 read, then rows replaced) when it is opened, when the live lane reports an event whose predecessor
-  is unknown, and after a catch-up sync.
+- A ledger is repaired (§4 read, then rows replaced) when it is opened (`CoinService.open`) and, on the coordinator's device,
+  when it reduces as `incomplete` (once per head).
 
 ## 6. Coordinator runtime (M27-4)
 Runs only on the device a ledger pins as coordinator (`state.coordinator == (me, this device)`) and only while the app runs.
-- After every projection change of such a ledger, it reduces, takes the **oldest pending intent** (PROTOCOL §7 order) and
-  appends one settlement: `transfer`/`burn` if the balance covers it, else `reject` with the reason. `seq = head.seq + 1`,
-  `prev = head hash`, `epoch = state.epoch`.
-- **One entry in flight per ledger.** Before queueing, it records `(ledger, seq, hash)` in `coin_outbox`; it appends nothing
-  else to that ledger until the chain's head reaches that `seq`. The SDK's send queue delivers the event after a crash or
-  restart, so the entry is never queued twice.
-- If the queued send fails for good (the queue reports a permanent error) the outbox row is dropped and the intent is
-  reconsidered. If the first copy had in fact reached the server, the second has the *same content and hash*, and the reducer
-  treats two children with one hash as a duplicate (`duplicate`), not a fork.
-- Authority transfer and takeover are user actions (issuer/coordinator), sent through the same path.
+- After every index write (`MessageSearchEngine.indexWrites`), `CoinService.settle` reduces each ledger it coordinates, takes
+  the **oldest pending intent** (PROTOCOL §7 order) and appends one settlement (`CoinSettler`, pure): `reject(expired)` if the
+  intent expires within 60 s, else `transfer`/`burn` if the balance covers it, else `reject` with the reason. `seq = head.seq + 1`,
+  `prev = head hash`, `epoch = state.epoch`. Only on a `complete` ledger: an incomplete, degraded or frozen one waits for a
+  repair or the issuer.
+- **One entry in flight per ledger.** Before queueing, it records `(ledger, seq, hash, type, content)` in `coin_outbox`; it
+  decides nothing else for that ledger until the chain's head reaches that `seq` (then the row goes, whichever entry got there).
+  The SDK's send queue delivers the event after a crash or restart.
+- An entry not seen on the chain after 10 minutes is sent again **from the outbox**, byte for byte. If both copies reach the
+  server they have the same hash, and the reducer treats two children with one hash as a duplicate (`duplicate`), not a fork.
+- Mint, reward, update, authority transfer, takeover, resolve and checkpoint are person-written entries (`CoinService.append`)
+  through the same outbox; a second one while the first is in flight is refused (`COIN_ENTRY_IN_FLIGHT`).
+- The outbox is in the derived index file: deleted with it on a schema change. The loop then decides again from the chain;
+  only an intent that expired in between could be settled differently, and only if the first copy is still queued.
 - A bot coordinator (K6) runs the same loop in a bot account's Halo client; Halo ships no server-side coordinator.

@@ -39,6 +39,7 @@
 		881EF42BD2390CBD2DA343BC /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F80846AA4BBCB36C3CDA53C5 /* Localizable.xcstrings */; };
 		88DCAA04646BBAC8F331D11B /* HaloCardRendering in Frameworks */ = {isa = PBXBuildFile; productRef = 3CE1EDEADDA50EFFA403F5A6 /* HaloCardRendering */; };
 		893A111F57D5CC0E45304B56 /* HaloMatrixAdapter in Frameworks */ = {isa = PBXBuildFile; productRef = 6FFFB9200F1E6376548971EE /* HaloMatrixAdapter */; };
+		8B39511BC6615B13C65C5940 /* CoinAssembly.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23AA7AC4EBBDCB7F619AC1A6 /* CoinAssembly.swift */; };
 		9067C731764BB58FFC00D618 /* HaloPlatform in Frameworks */ = {isa = PBXBuildFile; productRef = F8E0087D6F4EFF35897B1003 /* HaloPlatform */; };
 		98EDACC453719619C92B23D6 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E813B4DC62204A281544127 /* NotificationService.swift */; };
 		9A4D7C484A5361229C157CA1 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = FAD83D3CCBB21A4CDC093420 /* Localizable.xcstrings */; };
@@ -134,6 +135,7 @@
 		083EDA135D1C20AAAFD7F996 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		0F8074686EE2413DD3A76477 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		1D5687E219844D5542501FB8 /* CardsAssembly.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardsAssembly.swift; sourceTree = "<group>"; };
+		23AA7AC4EBBDCB7F619AC1A6 /* CoinAssembly.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoinAssembly.swift; sourceTree = "<group>"; };
 		26BC78D89D8CCE4267C675AB /* HaloApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HaloApp.swift; sourceTree = "<group>"; };
 		364A4573FF5AC59B3F1FC07A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		37DF13476047C551C8A5B76A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -260,6 +262,7 @@
 				E564C282FF13C235D2277912 /* BotsAssembly.swift */,
 				1D5687E219844D5542501FB8 /* CardsAssembly.swift */,
 				8F90361C223365FE98857942 /* ChatsAssembly.swift */,
+				23AA7AC4EBBDCB7F619AC1A6 /* CoinAssembly.swift */,
 				D4F9F061D4B4E835B2DC3528 /* LifeShareAssembly.swift */,
 				C39E1DD7E1B18BA46D103E0D /* NotificationsAssembly.swift */,
 				9D1EF3061ACAB14C6E958A65 /* SearchAssembly.swift */,
@@ -638,6 +641,7 @@
 				10757F510EC7D763B9EB1108 /* BotsAssembly.swift in Sources */,
 				B5EB0FC8C309781F61EE380A /* CardsAssembly.swift in Sources */,
 				253C81C533CBE8AE3CD5E51D /* ChatsAssembly.swift in Sources */,
+				8B39511BC6615B13C65C5940 /* CoinAssembly.swift in Sources */,
 				A09F4DD09565B9218C999F86 /* FocusFilterIntent.swift in Sources */,
 				5C97DDEAA552818CE3D396AA /* HaloApp.swift in Sources */,
 				A322DC02BBB5BDABAB9340B5 /* LifeShareAssembly.swift in Sources */,

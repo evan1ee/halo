@@ -128,8 +128,23 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
     private let preferences: PreferencesStore
     private let environment: Environment
     private let log: HaloLog?
-    /// Reads Coin ledgers from the server; without it the index keeps no Coin rows from repairs (docs/coin/CLIENT.md §5).
-    private let coinSource: (any CoinLedgerSourcePort)?
+    /// What Halo Coin needs beyond the index (docs/coin/CLIENT.md §1): with it, each attached account gets a `CoinService` whose
+    /// coordinator loop runs while the account is attached.
+    public struct Coin: Sendable {
+        public var source: any CoinLedgerSourcePort
+        public var transport: any CoinTransportPort
+        public var identity: @Sendable () async -> CoinCoordinator?
+
+        public init(source: any CoinLedgerSourcePort, transport: any CoinTransportPort, identity: @escaping @Sendable () async -> CoinCoordinator?) {
+            self.source = source
+            self.transport = transport
+            self.identity = identity
+        }
+    }
+
+    private let coin: Coin?
+    /// The attached account's Coin service; nil before `attach`, without `Coin`, or when the index keeps no Coin rows.
+    public private(set) var coinService: CoinService?
     private var account: UserID?
     private var store: (any AccountSearchIndexPort)?
     private var indexer: SearchIndexer? {
@@ -143,9 +158,9 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
     public init(
         source: any MessageIndexSourcePort, rooms: RoomListCoordinator, profiles: any ProfilePort, encryption: EncryptionCoordinator,
         preferences: PreferencesStore, environment: Environment = Environment(), log: HaloLog? = nil,
-        coinSource: (any CoinLedgerSourcePort)? = nil
+        coin: Coin? = nil
     ) {
-        self.coinSource = coinSource
+        self.coin = coin
         self.source = source
         self.rooms = rooms
         self.profiles = profiles
@@ -191,7 +206,7 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
                     await roomCoordinator.refresh(in: changedRooms)
                 }
             },
-            coin: coinSource.flatMap { source in (store as? any CoinIndexPort).map { SearchIndexer.Coin(source: source, index: $0) } })
+            coin: coin.flatMap { coin in (store as? any CoinIndexPort).map { SearchIndexer.Coin(source: coin.source, index: $0) } })
         self.store = store
         self.indexer = indexer
         port.set(LocalMessageSearch(
@@ -199,7 +214,13 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
         await indexer.begin()
         await gate.open()
         let statuses = await indexer.statuses(), lists = await rooms.summaryChanges(), keys = await encryption.snapshots()
-        following = [
+        if let coin, let coinIndex = store as? any CoinIndexPort, let outbox = store as? any CoinOutboxPort {
+            let service = CoinService(index: coinIndex, repair: self, transport: coin.transport, outbox: outbox, identity: coin.identity, log: log)
+            coinService = service
+            let writes = indexWrites()
+            following.append(Task { await service.run(changes: writes) })
+        }
+        following += [
             Task {
                 if let ignored = try? await profiles.ignoredUsers() {  // best-effort: falls back to empty until next sync/ignore refresh
                     filterCache.setIgnored(Set(ignored))
@@ -289,6 +310,7 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
     public func detach(deletingIndex: Bool) async {
         for task in following { task.cancel() }
         following = []
+        coinService = nil
         await stop()
         filterCache.reset()
         indexer = nil

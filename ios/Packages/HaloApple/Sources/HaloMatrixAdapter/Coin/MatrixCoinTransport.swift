@@ -20,6 +20,13 @@ public final class MatrixCoinTransport: CoinTransportPort, CoinLedgerSourcePort 
         self.fetch = fetch
     }
 
+    /// This session's user and device: the coordinator a ledger created here pins, and the one the loop settles as (CLIENT §6).
+    public func identity() async -> CoinCoordinator? {
+        guard let client = try? await session.signedInClient(), let user = try? UserID(client.userId()),  // best-effort: nil while signed out
+              let device = try? DeviceID(client.deviceId()) else { return nil }
+        return CoinCoordinator(user: user, device: device)
+    }
+
     // MARK: Sending
 
     public func send(_ event: CoinOutgoing, to room: RoomID) async throws(HaloError) {

@@ -7,6 +7,17 @@ public struct CoinOutgoing: Sendable, Equatable {
     public let type: CoinEventType
     public let content: CoinWire.Object
 
+    /// From stored canonical JSON (the outbox); nil when it isn't a JSON object.
+    public init?(type: CoinEventType, contentJSON: Data) {
+        guard case .object(let object)? = try? CanonicalJSON.parse(contentJSON) else { return nil }
+        self.init(type: type, content: object)
+    }
+
+    init(type: CoinEventType, content: CoinWire.Object) {
+        self.type = type
+        self.content = content
+    }
+
     /// The content as queued: canonical JSON (PROTOCOL §5), so what the sender hashed is what readers parse.
     public var contentJSON: Data { CanonicalJSON.encode(.object(content)) }
 
