@@ -17,7 +17,7 @@ State and next steps only; history is in `git log`, facts in `docs/`. Updated in
 
 ## 2. Completed work (last 3 sessions)
 Summary only; older history lives in `git log`.
-- **Halo Coin, M27-2…5 and V-COIN-E2EE-1 (`feat/halo-coin`, 2026-12-04, D188–D193, [coin/CLIENT.md](docs/coin/CLIENT.md)):**
+- **Halo Coin, M27-2…5 and V-COIN-E2EE-1 (`feat/halo-coin`, 2026-12-04, D188–D194, [coin/CLIENT.md](docs/coin/CLIENT.md)):**
   - MSC4268 test-only switch and six scenarios ([coin/HISTORY_SHARING.md](docs/coin/HISTORY_SHARING.md)); the reducer now
     stops at a coordinator entry with no known device (`unknownDevice`, `incomplete`; D192).
   - Q-COIN-HISTORY decided (D193): sharing off; a cleartext discovery marker (PROTOCOL §4.7) lists an unreadable ledger as
@@ -26,10 +26,9 @@ Summary only; older history lives in `git log`.
   - M27-6 audit passes at default and largest text; E2E `testCoinEndToEndCreateMintSendGiveBack` passes.
   - D190 amended: the transfer notice is an IMP `manage.coin` card (CLIENT §6a), checked against this device's ledger,
     "View in Wallet" marks the entry; HCP events get no chat row (were "Unsupported event").
-  - M27-5 federation (`infra/test/run.sh federation`, V-COIN-FED-1 passed); V-COIN-REBUILD-1 4.2 s for 5,000 on the simulator (D191).
-  - Transport `MatrixCoinTransport` (queued raw send, encrypted rooms only, ledger read via `/relations` + forward timeline).
-  - Sending device from the SDK's debug dump (D188); V-COIN-DEVICE-1 passed in `coinLedgerEncrypted`.
-  - Projection `coin_event` and `coin_outbox` in `search-index.sqlite` schema 4; Coin listeners and history filter in the lanes.
+  - D194: one ledger per room, points only to members; send from More ▸ Give; chat-list Cards/Points rows; entry page (CLIENT §7a).
+  - M27-5 federation (V-COIN-FED-1 passed); V-COIN-REBUILD-1 4.2 s for 5,000 on the simulator (D191).
+  - Transport `MatrixCoinTransport`, device from the SDK dump (D188), projection in `search-index.sqlite` schema 4.
   - `CoinService` per account (started by `MessageSearchEngine`): settles the oldest intent on a complete ledger, one entry in flight.
   - Founder answers (D190): notify `m.text` per transfer, `not_member` reject, degraded ledgers wait, draft legal copy.
   - Wallet `FeatureCoin` (More menu → Points, DEBUG only); copy and App Review notes in `docs/coin/LEGAL_COPY_DRAFT.md`.
@@ -42,7 +41,8 @@ Summary only; older history lives in `git log`.
   - `testDeviceCheckM267PushBadgeShare` passed; fixed the account left staying "foreground" after a switch (`AppRoot.isOnScreen`).
   - How to run it: MULTI_ACCOUNT §8a "Device check".
 ## 3. Key decisions
-Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D193), [docs/adr/README.md](docs/adr/README.md).
+Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D194), [docs/adr/README.md](docs/adr/README.md).
+- **D194:** Coin: one ledger per room, points only to members; send from a chat; entry page.
 - **D193:** Coin discovery marker: an unreadable ledger shows `incomplete`, never a balance; MSC4268 stays off.
 - **D192:** MSC4268 stays a test-only switch; a coordinator entry without a known device leaves the ledger `incomplete`.
 - **D191:** Coin rebuild budget 10 s for 5,000 entries on the simulator.
@@ -50,7 +50,7 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D193), [docs/adr/R
 - **D188–D189:** Coin device from the SDK debug dump until an FFI accessor; client architecture (CLIENT.md).
 - **D187:** swift-crypto 5.2.0 (exact) in `HaloDomain` only, for SHA-256; RFC 8785 stays Halo's own code.
 - **D186:** the Coin config is an encrypted timeline event, never room state (the SDK build doesn't encrypt state).
-- **D185:** Halo Coin: new event types, one pinned coordinator per epoch, fork freezes, encrypted rooms only, integers ≤ 2^53−1, community points only (ADR-0032).
+- **D185:** Halo Coin: new event types, one coordinator per epoch, encrypted rooms only, community points only (ADR-0032).
 - **D184:** HANDOFF and ROADMAP size budgets, checked by `doc_budgets.py`; trims keep every open item (AGENTS.md §18).
 - **D183:** V-MA-1 passes; the cap of 3 warm clients stays.
 - **D182:** account switcher on the avatar; unread counts per account, summed for the icon; notifications and the share extension pick the account.
@@ -61,8 +61,9 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D193), [docs/adr/R
 ## 4. Modified files (this push)
 - `HaloDomain`: `CoinTransferModule` (`manage.coin` v1), `CoinNotice` card, `CoinEventType.isProtocolEvent`; `CoinService.ledgerState`.
 - `FeatureTimeline`: `CoinTransferCardView`, `TimelineCoinModel`, no rows for Coin events; `FeatureCoin`: `CoinLedgerPage` (focus).
-- App: `ChatsRoute.coinLedger`, `configureCoin`; tests: `CoinTransferNoticeTests`, `CoinServiceTests`, the e2e card step.
-- Docs: D190 amendment, coin/CLIENT §6a, IMP PROTOCOL §7.
+- `CoinService` room rules (D194); `CoinSendSheet`, `CoinEntryView`, history rows; `MoreTab` Give; `RoomListView` presets.
+- App: `ChatsRoute.coinLedger`, `configureCoin`; tests: `CoinRoomRulesTests`, the e2e (new chat per run, send from More, entry page).
+- Docs: D194, coin/PROTOCOL §4.8, coin/CLIENT §7a, COMPOSER_PANELS Give.
 
 ## 5. Outstanding issues
 Non-founder limits and test-harness notes: [docs/development/OUTSTANDING_ISSUES.md](docs/development/OUTSTANDING_ISSUES.md).

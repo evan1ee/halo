@@ -128,7 +128,7 @@ A notification only, never a ledger record. HCP is unchanged: intents and settle
   timeline (the sender's display name, "You"; an avatar only when the person has a picture, no monogram), amounts in the currency's decimals; the card's words are localized, the
   fallback sentence stays English (D129).
 - **View in Wallet** (only on a settled card, and only where the wallet is: debug builds until the legal sign-off) pushes
-  `ChatsRoute.coinLedger(ledger, seq:)`: the ledger's page with that history entry marked and scrolled to.
+  `ChatsRoute.coinLedger(ledger, seq:)`: that entry's explorer-style page (§7a), which links to the ledger with it marked.
 - **Duplicates** (a retried send, a copy by another member) are more notices about the same entry: no transaction, balance or
   history changes; a copy sent by anyone but the entry's writer reads "Doesn't match the ledger".
 - **Privacy:** the card repeats what the room's members can already read in the ledger (both IDs, amount, currency, position);
@@ -151,6 +151,22 @@ End to end (`testCoinEndToEndCreateMintSendGiveBack`, dev homeserver): the app's
 adds 100 to itself, sends 30 to the other member and gives 10 back; the wallet shows 60 / 30 / 90 in circulation and
 history #1–#3, settled by the app's own loop. It found that a ledger's page didn't refresh: the list's task, which follows
 the index's writes, ends while a pushed page covers it, so the page follows them itself.
+
+### 7a. Sending from a chat, and an entry's page (D190 amended, D194)
+- **More tab ▸ Give** (`MoreTab`, `COMPOSER_PANELS`): Card and Points tiles in the style of Chats' Media Gallery row (accent
+  disc, title, a line on what it does), side by side so the panel stays clear of the tab pill. Points opens `CoinSendSheet`
+  (FeatureCoin, made by the app as `TimelineCoinModel.sendPanel`, DEBUG only): this chat's ledger and the person's balance,
+  the chat's members to pick from (no typed Matrix ID), and an amount. A chat without points offers "Start points here"
+  (`CoinCreateSheet` with the chat chosen). New points list only encrypted chats without points (D194).
+- **Chat list:** a Points row like Media Gallery (`preset-points`, ROOM_LIST FR-9) opens the wallet; Cards sits beside it.
+- **Entry page** (`CoinEntryView`, explorer-style): kind, amount, "Verified on this device"; entry number and how many follow;
+  time; from and to (names and Matrix IDs); the entry hash, previous hash, event and request IDs, the writer; the ledger's
+  points, chat, coordinator and ID, each copyable; previous and next entry. History rows show kind, parties, amount and age
+  and open it. A notice's "View in Wallet" (`ChatsRoute.coinLedger`) opens this page, which links to the whole ledger with
+  the entry marked. Everything shown comes from this device's reduced chain, never from a notice.
+- **Rules (D194, PROTOCOL §4.8):** `CoinService` lists and settles each room's ledger only (`CoinIndexedLedger.roomLedgers`),
+  refuses a second genesis (`COIN_ROOM_HAS_LEDGER`) and points to a non-member (`COIN_NOT_MEMBER`), and waits when the
+  membership can't be read. Tests: `CoinRoomRulesTests`; e2e: a new chat per run, send from More, the entry page, audits.
 
 ## 8. Federation (M27-5, V-COIN-FED-1)
 `infra/test/docker-compose.fed.yml` runs `hs1:8448` and `hs2:8448`; each server name resolves to a TCP gate (`tcp_gate.py`) in front

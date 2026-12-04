@@ -187,6 +187,16 @@ state key.
   Everything else stays encrypted. That is the trade-off of D193: newcomers can see a ledger exists, in exchange for the
   server knowing the room uses Coin.
 
+### 4.8 One ledger per room; points only to members (D194)
+- **One ledger per room.** Of the valid geneses in a room, the one with the earliest `(origin_server_ts, event_id)` is the
+  room's ledger. Every client with the same geneses picks the same one. Any other genesis in that room is ignored: it is not
+  shown, and nothing is requested on, appended to or settled on it. A client refuses to send a genesis to a room where it
+  already knows a ledger, read or declared (§4.7). Two geneses sent at once both reach the room; the earlier one wins. A device
+  that hasn't read the earlier one (history it can't decrypt, D193) may treat a later one as the room's ledger until it does.
+- **Points only to members.** A transfer, mint, reward or system transfer to a user is sent only when the sender's client knows
+  the recipient is joined to the room; an unknown answer refuses too. The coordinator rejects a transfer to someone who isn't
+  joined (`not_member`). When it can't read the membership, it waits for a later pass instead of settling or refusing.
+
 ## 5. Canonical form and hashes (K3)
 - **Canonical JSON** = RFC 8785 (JCS) restricted to Halo's value set: objects, arrays, strings, `true`/`false`/`null` and
   integers in ±(2^53 − 1). Keys sorted by UTF-16 code units; strings escaped as JCS/ECMAScript `JSON.stringify` (`\"`, `\\`,
