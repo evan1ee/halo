@@ -195,7 +195,9 @@ extension AppRoot {
 
     /// Updates foreground state for sync, read-state auditing, and the shared App Group flag checked by the NSE (R-08).
     func setForeground(_ active: Bool) async {
-        attentionCache.setForeground(active)
+        // Only the account on screen is "in the foreground": a scope's late renewal after a switch would otherwise leave the
+        // parked account marked foreground for up to a lease, and the extension would leave its pushes off the badge (M26-7).
+        attentionCache.setForeground(active && isOnScreen)
         await sync.setForeground(active)
         await search.setForeground(active)
         await readState.setForeground(active)
@@ -236,10 +238,14 @@ extension AppRoot {
         return false
     }
 
+    /// This scope is the account on screen (or the only one, before the shell links it).
+    var isOnScreen: Bool { shell.map { $0.active === self } ?? true }
+
     /// Keeps the shared foreground flag alive while the app is in front (it ends by itself, so a crash can't leave it set).
     func renewForeground() async {
         while !Task.isCancelled {
             do { try await Task.sleep(for: .seconds(AttentionCache.foregroundRenewal)) } catch { return }
+            guard isOnScreen else { return attentionCache.setForeground(false) }
             attentionCache.setForeground(true)
         }
     }
