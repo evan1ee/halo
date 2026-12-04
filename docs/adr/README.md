@@ -35,3 +35,4 @@ Format: [TEMPLATE.md](TEMPLATE.md). Numbering is sequential and never reused. An
 | [0029](0029-lifeshare.md) | LifeShare: its own system on custom `one.mbm.halo.life.*` msgtypes, HealthKit summaries, immutable snapshots | Accepted (D160) |
 | [0030](0030-cards.md) | Halo Cards: a `give.card` IMP kind with notify-update steps; collection from a derived table in the search index file | Accepted (D176) |
 | [0031](0031-multi-account.md) | Several accounts: a client, stores, sync and pusher per account; sign-out erases one account | Accepted (D181); M26 in progress |
+| [0032](0032-halo-coin.md) | Halo Coin: four encrypted `one.mbm.halo.coin.*` event types, a coordinator-written SHA-256 chain, fork ⇒ frozen, swift-crypto in the domain | Accepted (D185–D187) |

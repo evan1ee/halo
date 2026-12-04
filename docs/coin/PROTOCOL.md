@@ -1,0 +1,193 @@
+# Halo Coin — Event Protocol (HCP v1)
+
+> Status: accepted (D185–D187, [ADR-0032](../adr/0032-halo-coin.md)) · Evidence: [FEASIBILITY_AUDIT](FEASIBILITY_AUDIT.md) ·
+> Code: `HaloDomain/Coin/` (Phase 1: models, canonical JSON, hashing, reducer)
+
+## 1. Rules
+1. **Matrix events are the only history.** Every Halo client computes every ledger from the room's events with the same pure
+   reducer (`CoinReducer`); nothing else is authoritative. Projections are derived and may be dropped at any time.
+2. **Encrypted rooms only (D185, K5).** All four event types are message-like events sent through the SDK's queued raw send, so
+   in an encrypted room the server sees only `m.room.encrypted` plus the cleartext `m.relates_to`. Halo never sends or reads a
+   Coin event in an unencrypted room. **No Coin event is a state event** (D186, §2).
+3. **Points, not money (D185, K9).** A Coin balance has no cash value; there is no exchange, cash-out or transfer outside Halo.
+4. **Identity and authority come from Matrix, ordering from the chain.** Who acted is the event's `sender` (and, for the
+   coordinator, the sending device from the decryption's `EventEncryptionInfo.senderDeviceId`). The order of the ledger is the
+   chain's `seq`/`prev`, never `origin_server_ts` or arrival order.
+5. **One coordinator writes the chain (D185, K7).** Matrix can't prevent two writers; the protocol makes a second writer
+   *visible*: two valid entries with the same predecessor are a **fork** and freeze the ledger until the issuer resolves it.
+6. **Integers only (K4).** Amounts, supplies and balances are integers in `1 … 2^53 − 1` (amounts) or `0 … 2^53 − 1` (sums).
+   A JSON number with a fraction or an exponent makes the event invalid.
+
+## 2. Why the config is an encrypted timeline event, not state (D186)
+| | State event (`m.room` state, key `""`) | Message-like timeline event (chosen) |
+|---|---|---|
+| E2EE in Halo's build | **No.** State is encrypted only with the SDK feature `experimental-encrypted-state-events` (MSC4362) *and* a room created with encrypted state; Halo's FFI is built with features `sentry` only (`ios/SDKVERSION.md`) **[VERIFIED SDK `b93751e` `crates/matrix-sdk/src/room/mod.rs` `send_state_event_raw`, `room/futures.rs` `should_encrypt`]** | **Yes.** `Timeline.sendRawQueued` encrypts in encrypted rooms (V-SDKPATCH-2, `InteropTests.queuedRawSend`) |
+| Readable through the SDK | Not on classic sync: `Room.stateEvents` is empty for custom types (`MatrixStickerPorts.swift:49`); a direct GET would be needed | Yes, decrypted, like interactive updates (IMV-1) |
+| History of versions | Last writer wins per state key; earlier versions only by walking the timeline | Every version is a chain entry (`config` with `seq`) |
+| Who may change it | Room power levels (server-enforced) | The chain's authority rules (client-enforced, §6) |
+
+A state-event config would show the currency, cap and coordinator to every homeserver in the room, so the claim "Coin events
+are end-to-end encrypted" would be false. Halo therefore sends the config as an encrypted timeline event. What stays visible to
+homeservers in an encrypted room, for every Coin event: the sender, the time, the room, the size, the fact that an event is a
+`m.reference` to the ledger's genesis event, and the number of such events.
+
+## 3. Event types and relations
+
+| Type | Role | Relation | Sender |
+|---|---|---|---|
+| `one.mbm.halo.coin.config` | **Genesis** (`seq` 0): creates the ledger and currency | none | the issuer |
+| `one.mbm.halo.coin.config` | Chain entry (`seq` ≥ 1): update, authority transfer, takeover, fork resolution | `m.reference` → genesis | coordinator or issuer (§6) |
+| `one.mbm.halo.coin.intent` | A holder asks for a transfer or burn | `m.reference` → genesis | any member |
+| `one.mbm.halo.coin.settlement` | Chain entry: mint, reward, transfer, burn, system transfer, reject | `m.reference` → genesis | coordinator |
+| `one.mbm.halo.coin.checkpoint` | Chain entry: the coordinator's statement of supply and balances | `m.reference` → genesis | coordinator |
+
+**Ledger ID = currency ID = the genesis event ID.** Both are immutable (an event ID can't change). The relation keeps every
+event findable through `/relations/{genesis}/m.reference` even in encrypted rooms. Halo never edits Coin events; an `m.replace`
+of a Coin event is ignored and only the original content counts (as IMP §8, D177).
+
+## 4. Content
+
+Every Coin content has `"v": 1`. Unknown fields are ignored for reading but are part of the hash (§5). Content larger than
+32,768 bytes is invalid. Accounts are Matrix user IDs, or the reserved account `"treasury"` (the ledger's own reserve).
+
+### 4.1 Genesis (`one.mbm.halo.coin.config`, no relation)
+```json
+{
+  "v": 1, "seq": 0, "epoch": 0, "op": "genesis",
+  "currency": { "code": "STAR", "name": "Book club stars", "decimals": 0 },
+  "supply_cap": 1000000,
+  "coordinator": { "user": "@alice:example.org", "device": "ABCDEFGHIJ" }
+}
+```
+| Field | Rule |
+|---|---|
+| `currency.code` | 1–12 of `A-Z 0-9`; display only (two ledgers may share a code; identity is the genesis event ID) |
+| `currency.name` | 1–64 characters |
+| `currency.decimals` | 0–6; display only (amounts are always integers) |
+| `supply_cap` | optional; 1 … 2^53 − 1; absent = no cap below 2^53 − 1 |
+| `coordinator` | the first coordinator: a user ID and a device ID (D185, K6: the issuer's device or a bot account's device) |
+
+The issuer is the genesis event's `sender`.
+
+### 4.2 Chain entries (all have these fields)
+| Field | Rule |
+|---|---|
+| `seq` | integer ≥ 1; exactly the predecessor's `seq` + 1 |
+| `prev` | 64 lowercase hex characters: the predecessor's entry hash (§5) |
+| `epoch` | the authority epoch the entry is written in (§6) |
+| `op` | operation, per type below |
+
+### 4.3 `one.mbm.halo.coin.settlement`
+| `op` | Extra fields | Effect |
+|---|---|---|
+| `mint` | `to` (user or `"treasury"`), `amount` | supply += amount; `to` += amount |
+| `reward` | `to` (user), `amount`, optional `reason` (≤ 200) | as `mint`, labelled a reward |
+| `system_transfer` | `to` (user), `amount`, optional `reason` | `treasury` −= amount; `to` += amount |
+| `transfer` | `intent` (event ID), `from`, `to`, `amount` | `from` −= amount; `to` += amount |
+| `burn` | `intent`, `from`, `amount` | `from` −= amount; supply −= amount |
+| `reject` | `intent`, `reason` (`insufficient_balance`, `expired`, `invalid`, `declined`, `cap_exceeded`) | none; the intent is consumed |
+
+`transfer` and `burn` copy the intent's terms; the reducer checks that they match the intent (§7).
+
+### 4.4 `one.mbm.halo.coin.intent`
+```json
+{ "v": 1, "op_id": "0b6f6c1e-8a51-4a5e-9f3a-2f3c6d1c9e47", "action": "transfer",
+  "to": "@bob:example.org", "amount": 25, "memo": "for the snacks", "expires_at": 1798761600000,
+  "m.relates_to": { "rel_type": "m.reference", "event_id": "$genesis" } }
+```
+`action` ∈ {`transfer`, `burn`}; `to` only for transfers (a user ID other than the sender); `memo` ≤ 200; `expires_at` optional
+(milliseconds). `op_id` (1–64 characters) de-duplicates retries from several devices of the same sender. **There are no account
+nonces (K8):** an intent is identified by its event ID and can be consumed at most once.
+
+### 4.5 `one.mbm.halo.coin.config` chain entries
+| `op` | Sender | Extra fields | Effect |
+|---|---|---|---|
+| `update` | coordinator | optional `name`, optional `supply_cap` (≥ current supply) | display name / cap change; `code` and `decimals` never change |
+| `authority` | coordinator | `coordinator` {user, device}; `epoch` = current + 1 | hands the chain to a new coordinator |
+| `takeover` | issuer | `coordinator` {user, device}; `epoch` = current + 1; optional `abandon` | the issuer replaces an unreachable coordinator |
+| `resolve` | issuer | `abandon`: [entry hashes]; `epoch` = current | ends a fork (§8) |
+
+### 4.6 `one.mbm.halo.coin.checkpoint`
+```json
+{ "v": 1, "seq": 812, "prev": "…", "epoch": 2, "op": "checkpoint",
+  "supply": 54000, "balances": { "@alice:example.org": 1200, "treasury": 50000, "…": 2800 } }
+```
+Must equal the computed supply and the non-zero balances after its predecessor; ≤ 500 accounts. In v1 a checkpoint is checked,
+never used as a starting point (K8: no Merkle trees; a trusted start for late joiners is future work, V-COIN-E2EE-1).
+
+## 5. Canonical form and hashes (K3)
+- **Canonical JSON** = RFC 8785 (JCS) restricted to Halo's value set: objects, arrays, strings, `true`/`false`/`null` and
+  integers in ±(2^53 − 1). Keys sorted by UTF-16 code units; strings escaped as JCS/ECMAScript `JSON.stringify` (`\"`, `\\`,
+  `\b \f \n \r \t`, other controls `\u00xx` lowercase, everything else literal UTF-8); integers in plain decimal. Duplicate keys,
+  fractions, exponents and out-of-range integers are rejected when parsing. Implemented in Halo (`CanonicalJSON`), not taken from
+  a library.
+- **Entry hash** = lowercase hex SHA-256 (swift-crypto `Crypto.SHA256`, D187) of the canonical form of
+  `{"content": <content without "m.relates_to">, "ledger": <genesis event ID>, "room": <room ID>, "sender": <sender>, "type": <event type>}`.
+  The genesis hash omits `"ledger"` (its own event ID isn't known when it is written). Event IDs, timestamps and devices are not
+  hashed.
+
+## 6. Authority
+- **Epoch 0** coordinator = genesis `coordinator`. An `authority` or `takeover` entry starts the next epoch with its coordinator.
+- A `settlement`, `checkpoint`, `update` or `authority` entry is valid only if `sender` = the epoch's coordinator user **and** the
+  sending device = the epoch's coordinator device **and** `epoch` = the current epoch. An entry with no known device is never a
+  coordinator entry (this is what makes Coin encrypted-room only).
+- A `takeover` or `resolve` entry is valid only if `sender` = the issuer (any device).
+- Room power levels are **not** consulted when reading (D185, K7; the SDK has no state-at-event, audit §D6). The composer only
+  lets admins create a ledger; the server itself can't check custom types in encrypted rooms.
+
+## 7. Reduction (`CoinReducer`)
+Input: the genesis and every event that relates to it (decoded, redacted or undecryptable), in any order. Output: the ledger
+state, a status and the ignored events with reasons. Steps:
+1. **Decode** each event; malformed content, wrong `v`, wrong relation or an `m.replace` → ignored.
+2. **Filter by author before anything else:** chain entries and undecryptable events count only when their sender is the issuer
+   or a coordinator user the verified chain names; others are ignored (they can't fork, gap or freeze a ledger).
+3. **Hash** every decodable chain entry; build the tree by `prev`.
+4. **Walk** from genesis. At each entry, its children are the entries whose `prev` is its hash, `seq` is one more and that are
+   **valid** in the state reached so far (§6 authority plus the op's rules). Invalid children are ignored.
+5. **Apply** a settlement with checked arithmetic: balances never negative, never above 2^53 − 1; supply never above the cap.
+   `transfer`/`burn`: the intent must exist, belong to this ledger, have `action`, `sender = from`, `to` and `amount` equal to the
+   entry's, not be expired at the settlement's `origin_server_ts`, and its event ID and `(sender, op_id)` must not have been
+   consumed before in the chain. Otherwise the entry is invalid (the coordinator should have sent `reject`).
+6. **Ends:** one valid child → continue; none → this is the head; two or more → fork (§8).
+7. **Pending intents** = valid intents not consumed on the verified chain, ordered by `(origin_server_ts, event_id)` (display
+   only).
+
+## 8. Status, forks, gaps, redactions
+
+| Status | When | Balances shown |
+|---|---|---|
+| `complete` | Genesis to head verified; no fork, gap, redaction or unreadable chain event | at the head |
+| `rebuilding` | Set by the application while events are still being read (never by the reducer) | last known |
+| `incomplete` | A chain entry or intent the chain needs is missing or undecryptable (gap: an orphan entry from a known author, or a settlement whose intent isn't available) | at the last verified entry |
+| `degraded` | A chain entry or its intent was redacted, a checkpoint disagrees, or the coordinator built on an invalid entry | at the last verified entry |
+| `frozen` | Two valid entries share a predecessor and no valid `resolve`/`takeover` abandons all but one | at the fork point |
+
+Priority when several apply: frozen > degraded > incomplete > complete. **Never report `complete` for a history the device
+hasn't fully read and verified.** "Complete" means: contiguous from genesis to the newest head this device holds; Matrix can't
+prove that no newer entry exists (audit §F.8).
+
+**Fork resolution:** the issuer sends a `resolve` (or `takeover`) entry *on the branch to keep* whose `abandon` lists the first
+entry hash of every other branch at that fork. Exactly one branch may abandon all the others; otherwise the ledger stays frozen.
+
+**Redactions:** a redacted chain entry keeps its sender and relation but loses its content, so it can't be hashed: the walk stops
+before it (`degraded`). If the server strips the relation on redaction (room versions differ), the entry no longer relates to the genesis and shows as a gap (`incomplete`) instead; either way the ledger stops at the last verified entry. A redacted intent: its settlement still applies if `from` is the intent's sender (known after redaction),
+with `degraded` (the terms can no longer be checked). A redacted genesis removes the ledger.
+
+**Membership (open, Q-COIN-LEAVE):** membership is not part of the ledger. Leaving, a kick or a ban sends no Coin event, so the
+account's balance stays and every reader still sees it; the person can't spend it because the homeserver refuses their intents.
+Their own client drops its projection on leave. On rejoin it rebuilds from the genesis: entries sent while they were away have
+no Megolm keys on their devices, so the walk stops there and their ledger is `incomplete` (V-COIN-E2EE-1), while the coordinator,
+which has the full chain, settles their new intents normally. v1 doesn't yet say whether settlements to non-members are
+rejected, whether the issuer can reclaim a balance, or how a rejoiner gets the missing keys.
+
+## 9. Personal ledger
+For one account, the personal ledger lists every ledger in which the person holds a balance or has a pending intent: ledger ID,
+room, currency, balance, status. It is a projection over the room ledgers (`CoinPersonalLedger`); currencies never mix.
+
+## 10. Limits and what Matrix does not guarantee
+- A homeserver accepts any event from a joined member; every rule above is applied by every Halo client when reading.
+- Timestamps come from the sender's homeserver: they decide only intent expiry and display order.
+- Withholding the newest entries is undetectable; late joiners without old Megolm keys see `incomplete` (V-COIN-E2EE-1).
+- Coin events are invisible in other Matrix clients and create no unread count or push; a transfer doesn't notify its recipient
+  in v1 (Q-COIN-NOTIFY).
+- Cross-homeserver ledgers follow from Matrix federation but are not yet tested (V-COIN-FED-1).
