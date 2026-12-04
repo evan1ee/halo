@@ -17,4 +17,6 @@ Versioned JSON (`version` field). Readers accept `version ≤ current`, upgrade 
 Owned by the SDK; migrated by the SDK on open. SDK bumps that change stores are noted in the bump checklist ([../development/BUILD_AND_RELEASE.md](../development/BUILD_AND_RELEASE.md) §3). Downgrades aren't supported — TestFlight builds never go back to an older SDK.
 
 ## 4. Keychain items
-Item names carry a version suffix (`session.v1`); a new format adds `v2` and migrates on first read.
+Item names carry a version suffix (`session.v1`); a new format adds `v2` and migrates on first read. `session.v2.<account hash>`
+(ADR-0031) is one item per account: `SessionCoordinator` copies `session.v1` into it on the first restore and leaves
+`session.v1`, which keeps the active account for one release (Q-MA-1, `SessionKeychainRule`).

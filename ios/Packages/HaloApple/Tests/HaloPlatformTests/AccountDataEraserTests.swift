@@ -78,4 +78,60 @@ struct AccountDataEraserTests {
         #expect(try fresh.shareInbox.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true)
         #expect(!FileManager.default.fileExists(atPath: fresh.search.path))
     }
+
+    @Test("removing account B while A stays leaves A's store, database folder, search index, database key and the shared database (AC-MA-1)")
+    func erasesOneAccount() async throws {
+        let (locations, root) = try make()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fm = FileManager.default
+        let alice = try UserID("@alice:example.org"), bob = try UserID("@bob:example.org")
+        let (a, b) = (AccountHash.of(alice), AccountHash.of(bob))
+        func put(_ url: URL) throws {
+            try fm.createDirectory(at: url, withIntermediateDirectories: true)
+            try Data("x".utf8).write(to: url.appendingPathComponent("file"))
+        }
+        let halo = locations.stores.appendingPathComponent("halo")
+        for url in [locations.stores.appendingPathComponent("store-a"), locations.stores.appendingPathComponent("store-b"),
+                    locations.stores.appendingPathComponent("store-orphan"), halo.appendingPathComponent(a), halo.appendingPathComponent(b),
+                    locations.search.appendingPathComponent(a), locations.search.appendingPathComponent(b), locations.shareInbox] {
+            try put(url)
+        }
+        try Data("db".utf8).write(to: halo.appendingPathComponent("halo.sqlite"))
+        try Data("[]".utf8).write(to: locations.chatShortcuts)
+        let keychain = InMemoryKeychain()
+        try await keychain.write(Data(repeating: 1, count: 32), for: .haloDatabaseKey(alice))
+        try await keychain.write(Data(repeating: 2, count: 32), for: .haloDatabaseKey(bob))
+
+        await AccountDataEraser.erase(locations, account: bob, keeping: [KeptAccount(userID: alice, storeID: "store-a")], keychain: keychain)
+
+        func exists(_ url: URL) -> Bool { fm.fileExists(atPath: url.path) }
+        #expect(exists(locations.stores.appendingPathComponent("store-a")))
+        #expect(exists(halo.appendingPathComponent(a)))
+        #expect(exists(halo.appendingPathComponent("halo.sqlite")))
+        #expect(exists(locations.search.appendingPathComponent(a)))
+        #expect(exists(locations.shareInbox))
+        #expect(try await keychain.read(.haloDatabaseKey(alice)) != nil)
+        #expect(!exists(locations.stores.appendingPathComponent("store-b")))
+        #expect(!exists(locations.stores.appendingPathComponent("store-orphan")))
+        #expect(!exists(halo.appendingPathComponent(b)))
+        #expect(!exists(locations.search.appendingPathComponent(b)))
+        #expect(!exists(locations.chatShortcuts))
+        #expect(try await keychain.read(.haloDatabaseKey(bob)) == nil)
+    }
+
+    @Test("an orphan clean-up with a kept account whose session can't be read right now still keeps that account (A7)")
+    func orphanCleanupKeepsUnreadableAccount() async throws {
+        let (locations, root) = try make()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let alice = try UserID("@alice:example.org")
+        let store = locations.stores.appendingPathComponent("store-a")
+        let index = locations.search.appendingPathComponent(AccountHash.of(alice))
+        for url in [store, index] { try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true) }
+        let keychain = InMemoryKeychain()
+        try await keychain.write(Data(repeating: 1, count: 32), for: .haloDatabaseKey(alice))
+        await AccountDataEraser.erase(locations, account: nil, keeping: [KeptAccount(userID: alice, storeID: "store-a")], keychain: keychain)
+        #expect(FileManager.default.fileExists(atPath: store.path))
+        #expect(FileManager.default.fileExists(atPath: index.path))
+        #expect(try await keychain.read(.haloDatabaseKey(alice)) != nil)
+    }
 }

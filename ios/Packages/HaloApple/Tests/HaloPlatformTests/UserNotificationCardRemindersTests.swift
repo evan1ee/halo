@@ -52,3 +52,23 @@ struct UserNotificationCardRemindersTests {
         #expect(dueTrigger.nextTriggerDate().map { $0 > now && $0 <= now.addingTimeInterval(3) } == true, "a reminder just due fires in a moment")
     }
 }
+
+@Suite("UserNotificationCardReminders with several accounts (ADR-0031)")
+struct CardRemindersPerAccountTests {
+    @Test("each account schedules under its own identifiers and replaces only its own and those from before several accounts")
+    func scoped() throws {
+        #expect(UserNotificationCardReminders.scheduledIdentifier("card-expiry:$root", account: "aaaa") == "card-expiry:aaaa:$root")
+        #expect(UserNotificationCardReminders.scheduledIdentifier("card-expiry:$root", account: nil) == "card-expiry:$root")
+        #expect(UserNotificationCardReminders.owns("card-expiry:aaaa:$x", account: "aaaa"))
+        #expect(UserNotificationCardReminders.owns("card-expiry:$legacy", account: "aaaa"))
+        #expect(!UserNotificationCardReminders.owns("card-expiry:bbbb:$x", account: "aaaa"))
+        #expect(!UserNotificationCardReminders.owns("other:$x", account: "aaaa"))
+        let reminder = CardReminderRequest(
+            identifier: "card-expiry:$root", room: try RoomID("!r:x.org"), title: "T", fireAt: Date().addingTimeInterval(3600),
+            expiresAt: Date().addingTimeInterval(7200))
+        let request = UserNotificationCardReminders.request(for: reminder, at: Date(), account: "aaaa")
+        #expect(request.identifier == "card-expiry:aaaa:$root")
+        #expect(request.content.userInfo["event_id"] as? String == "$root")
+        #expect(request.content.userInfo["halo_account"] as? String == "aaaa")
+    }
+}

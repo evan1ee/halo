@@ -640,6 +640,128 @@ final class HaloUITests: XCTestCase {
         XCTAssertLessThan(rowsShown, 15, "A signed-in launch reaches the chat list without waiting on the network")
     }
 
+    /// ADR-0031 (M26-6): a second account is added from the avatar, the person switches back and forth without signing in
+    /// again, and removing the second account leaves the first signed in. Needs a second throwaway account
+    /// (`TEST_RUNNER_HALO_UI_TEST_SECOND_HOMESERVER`, `…_USER`, `…_PASSWORD`); the switcher passes the accessibility audit.
+    @MainActor
+    func testAccountsAddSwitchRemove() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let server = env["HALO_UI_TEST_SECOND_HOMESERVER"], let user = env["HALO_UI_TEST_SECOND_USER"],
+              let password = env["HALO_UI_TEST_SECOND_PASSWORD"] else {
+            throw XCTSkip("Set TEST_RUNNER_HALO_UI_TEST_SECOND_HOMESERVER, _USER and _PASSWORD to add a second account.")
+        }
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
+        let accountRows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "account-@"))
+
+        // Holding the avatar opens its menu; a press while the screen still settles can be taken as a tap, so it is retried.
+        func holdAvatar(for item: String) {
+            let entry = app.buttons[item]
+            for _ in 0..<3 where !entry.exists {
+                if app.navigationBars["Settings"].exists { app.navigationBars.buttons.firstMatch.tap() }
+                XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 10))
+                chatsRoot(app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 1.2)
+                _ = entry.waitForExistence(timeout: 3)
+            }
+            XCTAssertTrue(entry.exists, "Holding the avatar offers \(item)")
+            entry.tap()
+        }
+
+        func openAccounts() {
+            holdAvatar(for: "Accounts…")
+            XCTAssertTrue(app.navigationBars["Accounts"].waitForExistence(timeout: 5))
+        }
+
+        let current = accountRows.matching(NSPredicate(format: "label CONTAINS %@", "Current account")).firstMatch
+
+        // Clean up the second account a failed earlier run left behind (switching away from it first when it is on screen).
+        let localpart = user.hasPrefix("@") ? String(user.dropFirst().prefix { $0 != ":" }) : user
+        let second = accountRows.matching(NSPredicate(format: "identifier BEGINSWITH %@", "account-@\(localpart):")).firstMatch
+        openAccounts()
+        if second.exists, accountRows.count > 1 {
+            if second.label.contains("Current account") {
+                accountRows.matching(NSPredicate(format: "NOT (label CONTAINS %@)", "Current account")).firstMatch.tap()
+                XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 15))
+                openAccounts()
+            }
+            removeOtherAccount(app, rows: accountRows)
+            openAccounts()
+        } else if second.exists {
+            throw XCTSkip("The phone is signed in to the second account itself; sign in to another one first.")
+        }
+        let first = current.identifier
+        XCTAssertFalse(first.isEmpty, "The account on screen is marked current")
+        app.buttons["Done"].tap()
+
+        // Add: the sign-in opens over the current account, which stays as it is.
+        holdAvatar(for: "Add Account")
+        let homeserver = app.textFields["Homeserver"]
+        XCTAssertTrue(homeserver.waitForExistence(timeout: 10), "Add Account shows sign-in")
+        XCTAssertTrue(app.buttons["add-account-cancel"].exists, "Adding an account can be cancelled")
+        homeserver.tap()
+        homeserver.typeText(server + "\n")
+        let username = app.textFields["Username"]
+        XCTAssertTrue(username.waitForExistence(timeout: 20), "The server offers password sign-in")
+        username.tap()
+        username.typeText(user)
+        let secret = app.secureTextFields["Password"]
+        secret.tap()
+        secret.typeText(password)
+        app.buttons["Sign in"].tap()
+        for _ in 0..<60 where !(chatsRoot(app).exists && !homeserver.exists) {
+            dismissFirstRunSheets(app)
+            _ = chatsRoot(app).waitForExistence(timeout: 0.5)
+        }
+        XCTAssertFalse(homeserver.exists, "The added account comes on screen")
+
+        // Two accounts; the new one is current. Switching back needs no sign-in.
+        openAccounts()
+        XCTAssertEqual(accountRows.count, 2, "Both accounts are listed")
+        XCTAssertNotEqual(current.identifier, first, "The added account is the current one")
+        // The rows are combined elements, which `waitUntilStill` doesn't see: wait until the sheet has stopped sliding in.
+        var lastFrame = CGRect.null
+        for _ in 0..<40 {
+            let frame = accountRows.firstMatch.frame
+            if frame == lastFrame { break }
+            lastFrame = frame
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        try audit(app, screen: "accounts")
+        let other = accountRows.matching(NSPredicate(format: "NOT (label CONTAINS %@)", "Current account")).firstMatch
+        XCTAssertTrue(other.exists)
+        other.tap()
+        XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 15), "Switching shows the other account's chats")
+        XCTAssertFalse(app.textFields["Homeserver"].exists, "Switching never asks to sign in again")
+
+        // Remove the second account: the first stays signed in and on screen.
+        openAccounts()
+        XCTAssertEqual(current.identifier, first, "Switching back made the first account current")
+        removeOtherAccount(app, rows: accountRows)
+        XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 10), "The remaining account stays signed in")
+        openAccounts()
+        XCTAssertEqual(accountRows.count, 1, "Only the first account is left")
+        XCTAssertEqual(accountRows.firstMatch.identifier, first, "The account left is the first one")
+        app.buttons["Done"].tap()
+    }
+
+    /// Removes the account that isn't current from the open switcher and waits for it to go.
+    @MainActor
+    private func removeOtherAccount(_ app: XCUIApplication, rows: XCUIElementQuery) {
+        let other = rows.matching(NSPredicate(format: "NOT (label CONTAINS %@)", "Current account")).firstMatch
+        guard other.exists else { return }
+        other.swipeLeft()
+        app.buttons["Remove"].firstMatch.tap()
+        let confirm = app.alerts.buttons["Remove"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Removing asks first")
+        confirm.tap()
+        let gone = NSPredicate(format: "count == 1")
+        let expectation = XCTNSPredicateExpectation(predicate: gone, object: rows)
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 60), .completed, "The removed account leaves the list")
+        if app.buttons["Done"].exists { app.buttons["Done"].tap() }
+    }
+
     /// Founder report (2026-11-30): a launch flashed "Offline — waiting to reconnect" until sync connected. A signed-in
     /// launch never shows the sync indicator while the connection is coming up (ConnectionStateMachine, ROOM_LIST FR-7).
     @MainActor
@@ -3111,5 +3233,167 @@ final class SignpostReader: XCTOSSignpostMetric {
             Self.durations[name, default: []].append(measurement.value.value)
         }
         return found
+    }
+}
+
+/// V-MA-1 (ADR-0031): the app's memory at idle with one, two and three signed-in accounts kept warm. Run the four tests
+/// in order on a device with a Release build; set `TEST_RUNNER_HALO_MEMORY_CHECK=1` and the second and third accounts
+/// (`TEST_RUNNER_HALO_UI_TEST_SECOND_*`, `TEST_RUNNER_HALO_UI_TEST_THIRD_*`). The last test removes both added accounts.
+extension HaloUITests {
+    @MainActor
+    private func memoryCheckApp() throws -> (XCUIApplication, [String: String]) {
+        let env = ProcessInfo.processInfo.environment
+        guard env["HALO_MEMORY_CHECK"] == "1" else { throw XCTSkip("Set TEST_RUNNER_HALO_MEMORY_CHECK=1 (V-MA-1, a device).") }
+        let app = XCUIApplication()
+        app.activate()
+        dismissFirstRunSheets(app)
+        guard chatsRoot(app).waitForExistence(timeout: 15) else { throw XCTSkip("App is signed out.") }
+        return (app, env)
+    }
+
+    @MainActor
+    private func memoryHoldAvatar(_ app: XCUIApplication, for item: String) {
+        let entry = app.buttons[item]
+        for _ in 0..<3 where !entry.exists {
+            if app.navigationBars["Settings"].exists { app.navigationBars.buttons.firstMatch.tap() }
+            XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 10))
+            chatsRoot(app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 1.2)
+            _ = entry.waitForExistence(timeout: 3)
+        }
+        XCTAssertTrue(entry.exists, "Holding the avatar offers \(item)")
+        entry.tap()
+    }
+
+    @MainActor
+    private func memoryAddAccount(_ app: XCUIApplication, server: String, user: String, password: String) {
+        memoryHoldAvatar(app, for: "Add Account")
+        let homeserver = app.textFields["Homeserver"]
+        XCTAssertTrue(homeserver.waitForExistence(timeout: 10))
+        homeserver.tap()
+        homeserver.typeText(server + "\n")
+        let username = app.textFields["Username"]
+        XCTAssertTrue(username.waitForExistence(timeout: 20))
+        username.tap()
+        username.typeText(user)
+        let secret = app.secureTextFields["Password"]
+        secret.tap()
+        secret.typeText(password)
+        app.buttons["Sign in"].tap()
+        for _ in 0..<60 where !(chatsRoot(app).exists && !homeserver.exists) {
+            dismissFirstRunSheets(app)
+            _ = chatsRoot(app).waitForExistence(timeout: 0.5)
+        }
+        XCTAssertFalse(homeserver.exists, "The added account comes on screen")
+    }
+
+    /// Opens every listed account once, so each is warm, and ends on the first row (the account the phone started with).
+    @MainActor
+    private func memoryWarmAll(_ app: XCUIApplication, firstID: String) {
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "account-@"))
+        memoryHoldAvatar(app, for: "Accounts…")
+        XCTAssertTrue(app.navigationBars["Accounts"].waitForExistence(timeout: 5))
+        let ids = (0..<rows.count).map { rows.element(boundBy: $0).identifier }
+        app.buttons["Done"].tap()
+        for id in ids.filter({ $0 != firstID }) + [firstID] {
+            memoryHoldAvatar(app, for: "Accounts…")
+            XCTAssertTrue(app.navigationBars["Accounts"].waitForExistence(timeout: 5))
+            let row = app.buttons[id]
+            if row.label.contains("Current account") { app.buttons["Done"].tap() } else { row.tap() }
+            XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 20))
+            Thread.sleep(forTimeInterval: 5)
+        }
+    }
+
+    @MainActor
+    private func memoryCurrentID(_ app: XCUIApplication) -> String {
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "account-@"))
+        memoryHoldAvatar(app, for: "Accounts…")
+        XCTAssertTrue(app.navigationBars["Accounts"].waitForExistence(timeout: 5))
+        let id = rows.matching(NSPredicate(format: "label CONTAINS %@", "Current account")).firstMatch.identifier
+        app.buttons["Done"].tap()
+        return id
+    }
+
+    /// Reads the app's resident memory while it sits idle on the chat list (three 20-second samples).
+    @MainActor
+    private func memoryMeasureIdle(_ app: XCUIApplication, label: String) {
+        let options = XCTMeasureOptions()
+        options.iterationCount = 3
+        print("MEMCHECK \(label)")
+        measure(metrics: [XCTMemoryMetric(application: app)], options: options) {
+            Thread.sleep(forTimeInterval: 20)
+        }
+    }
+
+    @MainActor
+    func testMemoryCheck1OneAccount() throws {
+        let (app, _) = try memoryCheckApp()
+        Thread.sleep(forTimeInterval: 10)
+        memoryMeasureIdle(app, label: "one account")
+    }
+
+    @MainActor
+    func testMemoryCheck2TwoAccounts() throws {
+        let (app, env) = try memoryCheckApp()
+        guard let server = env["HALO_UI_TEST_SECOND_HOMESERVER"], let user = env["HALO_UI_TEST_SECOND_USER"],
+              let password = env["HALO_UI_TEST_SECOND_PASSWORD"] else { throw XCTSkip("Set the second account.") }
+        let first = memoryCurrentID(app)
+        memoryAddAccount(app, server: server, user: user, password: password)
+        memoryWarmAll(app, firstID: first)
+        memoryMeasureIdle(app, label: "two accounts warm")
+    }
+
+    @MainActor
+    func testMemoryCheck3ThreeAccounts() throws {
+        let (app, env) = try memoryCheckApp()
+        guard let server = env["HALO_UI_TEST_THIRD_HOMESERVER"], let user = env["HALO_UI_TEST_THIRD_USER"],
+              let password = env["HALO_UI_TEST_THIRD_PASSWORD"] else { throw XCTSkip("Set the third account.") }
+        let first = memoryCurrentID(app)
+        memoryAddAccount(app, server: server, user: user, password: password)
+        memoryWarmAll(app, firstID: first)
+        memoryMeasureIdle(app, label: "three accounts warm")
+    }
+
+    /// Keeps the app on screen, untouched, for `TEST_RUNNER_HALO_MEMORY_CHECK_HOLD_MINUTES` while Instruments (Power
+    /// Profiler) records it: the V-MA-1 energy reading. Logs once a minute whether the app is still in front.
+    @MainActor
+    func testMemoryCheck5HoldIdle() throws {
+        let (app, env) = try memoryCheckApp()
+        guard let minutes = env["HALO_MEMORY_CHECK_HOLD_MINUTES"].flatMap(Int.init), minutes > 0 else {
+            throw XCTSkip("Set TEST_RUNNER_HALO_MEMORY_CHECK_HOLD_MINUTES.")
+        }
+        memoryWarmAll(app, firstID: memoryCurrentID(app))
+        Thread.sleep(forTimeInterval: 30)
+        print("MEMCHECK hold started \(minutes) min")
+        var background = 0
+        for minute in 1...minutes {
+            Thread.sleep(forTimeInterval: 60)
+            if app.state != .runningForeground { background += 1 }
+            print("MEMCHECK hold minute \(minute) state \(app.state.rawValue)")
+        }
+        print("MEMCHECK hold done, minutes not in front: \(background)")
+        XCTAssertEqual(background, 0, "The app stayed on screen for the whole reading")
+    }
+
+    /// Removes every account but the one on screen (the phone's own, after `memoryWarmAll`).
+    @MainActor
+    func testMemoryCheck4RemoveAdded() throws {
+        let (app, _) = try memoryCheckApp()
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "account-@"))
+        memoryHoldAvatar(app, for: "Accounts…")
+        XCTAssertTrue(app.navigationBars["Accounts"].waitForExistence(timeout: 5))
+        while rows.count > 1 {
+            let before = rows.count
+            let other = rows.matching(NSPredicate(format: "NOT (label CONTAINS %@)", "Current account")).firstMatch
+            other.swipeLeft()
+            app.buttons["Remove"].firstMatch.tap()
+            let confirm = app.alerts.buttons["Remove"]
+            XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+            confirm.tap()
+            let fewer = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count < %d", before), object: rows)
+            XCTAssertEqual(XCTWaiter.wait(for: [fewer], timeout: 60), .completed, "The removed account leaves the list")
+        }
+        app.buttons["Done"].tap()
+        XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 10))
     }
 }

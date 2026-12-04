@@ -70,6 +70,15 @@ class HaloPushkinTests(unittest.TestCase):
         self.assertNotIn("missed_calls", envelope.payload)
         self.assertNotIn("counts", envelope.payload)
 
+    def test_account_tag_from_the_default_payload_reaches_the_device(self) -> None:
+        # ADR-0031: the pusher's default payload names its account; the extension routes the push by it.
+        envelope = build_apns_envelope(
+            {"event_id": "$ev1", "room_id": "!r:halo.localhost"},
+            default_payload={"aps": {"mutable-content": 1}, "halo_account": "a1b2c3d4e5f60718"},
+        )
+        self.assertEqual(envelope.payload["halo_account"], "a1b2c3d4e5f60718")
+        self.assertEqual(envelope.payload["event_id"], "$ev1")
+
     def test_default_payload_is_not_mutated(self) -> None:
         default_payload = {"aps": {"mutable-content": 1, "badge": 3}, "unread_count": 3}
         _ = build_apns_envelope(

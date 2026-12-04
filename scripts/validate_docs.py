@@ -237,6 +237,15 @@ def check_handoff() -> None:
         fail(problem)
 
 
+def check_roadmap_budget() -> None:
+    """docs/ROADMAP.md stays short enough to read whole (AGENTS.md §18, doc_budgets.py)."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    sys.dont_write_bytecode = True
+    import doc_budgets
+    for problem in doc_budgets.roadmap((DOCS / "ROADMAP.md").read_text()):
+        fail(problem)
+
+
 def main() -> int:
     check_required()
     check_feature_specs()
@@ -248,6 +257,7 @@ def main() -> int:
     check_decision_labels()
     check_agents_sections()
     check_handoff()
+    check_roadmap_budget()
     if failures:
         print(f"validate-docs: {len(failures)} problem(s)")
         for msg in failures:

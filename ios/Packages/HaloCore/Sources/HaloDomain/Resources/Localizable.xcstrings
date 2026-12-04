@@ -2127,6 +2127,16 @@
         }
       }
     },
+    "This account is already on this iPhone. Choose it in the account list." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This account is already on this iPhone. Choose it in the account list."
+          }
+        }
+      }
+    },
     "This action isn't supported on your homeserver." : {
       "localizations" : {
         "en" : {

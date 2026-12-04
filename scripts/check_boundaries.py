@@ -229,7 +229,8 @@ def check_adapter_public_api() -> None:
 # types a root may declare are its object graph, the OS entry points it must subclass, and `…Box` holders that hand a reference
 # across isolation. Anything else (a coordinator, an engine, a store) belongs in HaloApplication or a feature.
 COMPOSITION_ROOTS = ("App", "NotificationService", "ShareExtension", "WidgetExtension")
-ROOT_TYPES_ALLOWED = {"AppRoot", "PushDelegate", "BackgroundTaskLease", "NotificationService", "ShareViewController"}
+# AppServices (process-wide) and AppShell (the accounts' scopes) are the object graph with AppRoot since ADR-0031.
+ROOT_TYPES_ALLOWED = {"AppRoot", "AppServices", "AppShell", "PushDelegate", "BackgroundTaskLease", "NotificationService", "ShareViewController"}
 ROOT_TYPE_RE = re.compile(r"^\s*(?:@\w+\s+)*(?:(?:public|private|fileprivate|internal|final)\s+)*(?:class|actor)\s+([A-Z]\w*)", re.M)
 
 

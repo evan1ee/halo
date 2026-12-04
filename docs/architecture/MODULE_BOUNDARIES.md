@@ -83,7 +83,7 @@ Renaming an existing module needs a reason beyond style.
 | ❌ Upstream FFI types in a port signature or a domain model | Same as the first rule |
 | ❌ `HaloPersistence` stores Matrix events, receipts or room state as truth | Single source of truth (DATA_FLOW §1) |
 | ❌ Badge or attention computed outside `BadgeCalculator` / `ReadStatePolicy` | D9 |
-| ❌ A composition root (`ios/App`, `NotificationService`, `ShareExtension`, `WidgetExtension`) declares a `class`/`actor` other than its object graph (`AppRoot`), an OS entry point it must subclass, or a `…Box` holder | Roots are wiring; behaviour belongs where it is unit-tested (AGENTS §5, audit F-02; `check_boundaries.py`) |
+| ❌ A composition root (`ios/App`, `NotificationService`, `ShareExtension`, `WidgetExtension`) declares a `class`/`actor` other than its object graph (`AppRoot`, and since ADR-0031 `AppServices` and `AppShell`, which hold the process's services and the accounts' scopes; account choice rules live in HaloApplication `WarmAccounts`), an OS entry point it must subclass, or a `…Box` holder | Roots are wiring; behaviour belongs where it is unit-tested (AGENTS §5, audit F-02; `check_boundaries.py`) |
 
 ## 3. The Rust/Swift boundary
 

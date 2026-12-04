@@ -60,7 +60,7 @@ extension AppRoot {
                     continuation.onTermination = { _ in task.cancel() }
                 }
             },
-            reminders: UserNotificationCardReminders())
+            reminders: UserNotificationCardReminders(account: { [accountHash] in accountHash.value }))
         return CardCollectionViewModel(coordinator: cards, me: me, environment: environment)
     }
 

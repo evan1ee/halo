@@ -65,7 +65,9 @@ extension AppRoot {
         content.title = title
         content.body = body
         content.threadIdentifier = room.rawValue
-        content.userInfo = ["room_id": room.rawValue]
+        var info: [String: String] = ["room_id": room.rawValue]
+        info[PushPayloadKey.account] = accountHash.value  // a tap opens this account (ADR-0031)
+        content.userInfo = info
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))  // best-effort: a failed local notice about a failed reply is dropped; the reply failure is already reported
     }
 

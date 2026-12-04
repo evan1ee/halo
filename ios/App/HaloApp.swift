@@ -22,7 +22,7 @@ import UserNotifications
 /// Composition root of the app (AGENTS.md §5: wiring only; D85 single-stack navigation).
 @main
 struct HaloApp: App {
-    @State private var root: AppRoot
+    @State private var shell: AppShell
     @UIApplicationDelegateAdaptor(PushDelegate.self) private var delegate
 
     init() {
@@ -31,23 +31,26 @@ struct HaloApp: App {
         let coldStart = ProcessInfo.processInfo.environment["ActivePrewarm"] == "1" ? nil : HaloSignpost.begin(.coldStart)
         // Not in a view: a background launch (silent push, app refresh) connects no scene, so no view ever appears.
         MainThreadHangs.startIfAsked()
-        let root = AppRoot()
-        root.coldStart = coldStart
-        _root = State(initialValue: root)
-        PushDelegate.coordinator = root.push
-        SearchProcessingTask.register { await root.processSearchInBackground() }
-        PushDelegate.onBackgroundPush = { await root.refreshInBackground() ? .newData : .noData }
-        PushDelegate.onNotificationAction = { action in await root.perform(action) }
+        let shell = AppShell()
+        _shell = State(initialValue: shell)
+        shell.active.coldStart = coldStart
+        PushDelegate.onDeviceToken = { token in await shell.deviceTokenReceived(token) }
+        SearchProcessingTask.register { await shell.active.processSearchInBackground() }
+        PushDelegate.onBackgroundPush = { tag in await shell.refreshForPush(tag: tag) ? .newData : .noData }
+        PushDelegate.onNotificationAction = { action, tag in await shell.perform(action, tag: tag) }
+        PushDelegate.onNotificationOpen = { room, event, tag in await shell.openNotification(room: room, event: event, tag: tag) }
     }
 
     var body: some Scene {
         WindowGroup {
-            RootView(root: root)
+            RootView(root: shell.active, shell: shell)
+                .id(shell.activeIdentity)  // another account: its own screens, with its own navigation (ADR-0031)
         }
         .commands { HaloCommands() }
-        .backgroundTask(.appRefresh(BackgroundRefreshScheduler.identifier())) { [root] in
+        .backgroundTask(.appRefresh(BackgroundRefreshScheduler.identifier())) { [shell] in
+            let root = await shell.active
             BackgroundRefreshScheduler.schedule(interval: root.backgroundRefreshInterval)
-            _ = await root.refreshInBackground()
+            await shell.refreshAllInBackground()
         }
     }
 }
@@ -107,9 +110,10 @@ private struct HaloCommands: Commands {
 
 private struct RootView: View {
     let root: AppRoot
+    let shell: AppShell
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @State private var router = ChatsRouter(replacesDetail: UIDevice.current.userInterfaceIdiom == .pad)
+    @State private var router: ChatsRouter
     @State private var compactColumn: NavigationSplitViewColumn = .sidebar
     @State private var searchPresented = false
     @State private var pendingRoomSearch: RoomID?
@@ -124,14 +128,19 @@ private struct RootView: View {
     @State private var showingWhatsNew = false
     @State private var ownName = ""
     @State private var ownAvatar: Data?
+    /// The account switcher (ADR-0031), opened by holding the avatar.
+    @State private var showingAccounts = false
     @State private var privacyCover = false
     /// App Lock's cover in a window of its own, so an open sheet can't stay readable above it (M20-15, D147).
     @State private var lockWindow = AppLockWindowPresenter()
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @AppStorage("halo.onboarding.notificationPrimingShown") private var notificationPrimingShown = false
 
-    init(root: AppRoot) {
+    init(root: AppRoot, shell: AppShell) {
         self.root = root
+        self.shell = shell
+        // The account's own navigation when it was on screen before (ADR-0031).
+        _router = State(initialValue: root.savedNavigation ?? ChatsRouter(replacesDetail: UIDevice.current.userInterfaceIdiom == .pad))
         _searchModel = State(initialValue: root.makeMessageSearch())
     }
 
@@ -252,7 +261,8 @@ private struct RootView: View {
                     }
                     .toolbar {
                         ToolbarItem(placement: .topBarLeading) {
-                            Button { router.push(.settings) } label: {
+                            // A tap opens Settings; holding lists the accounts (ADR-0031, FR-1).
+                            Menu { accountsMenu } label: {
                                 AvatarCircle(
                                     name: ownName.isEmpty ? (root.signedInUserID ?? "?") : ownName,
                                     imageData: ownAvatar,
@@ -262,10 +272,20 @@ private struct RootView: View {
                                 )
                                 .frame(width: 44, height: 44)
                                 .contentShape(.circle)
+                            } primaryAction: {
+                                router.push(.settings)
                             }
+                            .menuStyle(.button)
                             .buttonStyle(.plain)
                             .glassEffect(.regular.interactive(), in: .circle)
+                            .overlay(alignment: .topTrailing) {
+                                // Another account has chats waiting (FR-6): a dot, not a number, so the active count stays the one shown.
+                                if otherAccountsNeedAttention {
+                                    Circle().fill(HaloColor.accent).frame(width: 10, height: 10).accessibilityHidden(true)
+                                }
+                            }
                             .accessibilityLabel("Settings")
+                            .accessibilityAction(named: Text("Accounts")) { shell.refreshRegistry(); showingAccounts = true }
                             .accessibilityValue(root.recovery.needsRecovery ? "Verification needed" : "")
                             .accessibilityIdentifier("settings")
                         }
@@ -417,6 +437,7 @@ private struct RootView: View {
             PushDelegate.onNotificationTap = { room, event in
                 router.openRoom(room, focus: event)
             }
+            if let pending = shell.takePendingOpen() { router.openRoom(pending.room, focus: pending.event) }
             root.shareHandoff.onSent = { room in router.openRoom(room) }
             await root.begin()
         }
@@ -461,8 +482,7 @@ private struct RootView: View {
                     ownAvatar = cached.avatar
                 }
             case .server, .credentials:
-                root.coldStart = nil
-                OwnProfileCache.clear()
+                root.coldStart = nil  // the account's cached profile goes with its folder when it is erased (ADR-0031)
                 ownName = ""
                 ownAvatar = nil
             default:
@@ -518,6 +538,7 @@ private struct RootView: View {
             return .handled
         })
         .task { root.matrixLinks.open = { room, event in router.openRoom(room, focus: event) } }
+        .onChange(of: router) { _, new in root.savedNavigation = new }  // kept while another account is on screen (ADR-0031)
         // Room links open the full room lifecycle preview sheet (public, knock, invite-only, banned, left; M20-8).
         .onChange(of: root.matrixLinks.prompt) { _, prompt in
             if case .join(let address, let event) = prompt {
@@ -591,6 +612,29 @@ private struct RootView: View {
             set: { if !$0 { root.shareHandoff.sheetClosed() } }
         )) {
             ShareTargetPickerView(model: root.shareHandoff, targets: shareTargets)
+        }
+        .sheet(isPresented: $showingAccounts) {
+            AccountSwitcherView(actions: AccountSwitcherActions(
+                rows: { shell.switcherRows() },
+                select: { await shell.switchTo($0) },
+                add: { shell.beginAddAccount() },
+                remove: { await shell.remove($0) }))
+        }
+        .sheet(isPresented: Binding(
+            get: { shell.adding.map { $0 !== shell.active } ?? false },
+            set: { if !$0 { Task { await shell.cancelAddAccount() } } }
+        )) {
+            if let adding = shell.adding, adding !== shell.active {
+                NavigationStack {
+                    SignInView(model: adding.auth)
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Cancel") { Task { await shell.cancelAddAccount() } }
+                                    .accessibilityIdentifier("add-account-cancel")
+                            }
+                        }
+                }
+            }
         }
         .sheet(isPresented: $showingWhatsNew) {
             let currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
@@ -676,6 +720,28 @@ private struct RootView: View {
         await model.openSavedMessages()
     }
 
+    /// Holding the avatar: the other accounts to switch to, adding one, and the full list (ADR-0031, FR-1).
+    @ViewBuilder
+    private var accountsMenu: some View {
+        ForEach(shell.registry.profiles.filter { $0.id != shell.registry.activeID }, id: \.id) { profile in
+            Button {
+                Task { await shell.switchTo(profile.id) }
+            } label: {
+                Label(OwnProfileCache.load(user: profile.id.rawValue)?.name ?? profile.displayName ?? profile.id.rawValue, systemImage: "person.crop.circle")
+            }
+        }
+        Button("Add Account", systemImage: "plus.circle") { shell.beginAddAccount() }
+        Button("Accounts…", systemImage: "person.2") { shell.refreshRegistry(); showingAccounts = true }
+    }
+
+    /// Whether an account other than the one on screen has chats needing attention.
+    private var otherAccountsNeedAttention: Bool {
+        shell.registry.profiles.contains { profile in
+            profile.id != shell.registry.activeID
+                && root.attentionCache.attentionCount(account: AccountHash.of(profile.id)) > 0
+        }
+    }
+
     private var moreMenu: some View {
         Menu {
             Section("Filter") {
@@ -730,7 +796,7 @@ private struct RootView: View {
                     Label("Left & Pending Rooms", systemImage: "tray")
                 }
                 .accessibilityIdentifier("more-inactive-rooms")
-                if !root.preferences.botSenders.isEmpty {
+                if !root.botSenders.isEmpty {
                     Button {
                         router.push(.activity)
                     } label: {
@@ -1034,30 +1100,30 @@ private struct RoomDetailsScreen: View {
     }
 }
 
-/// The signed-in user's last known name and photo, so the avatar button is drawn on the first frame after launch.
-/// Stored in the app's shared store directory (same protection as the session store) and removed on sign-out.
-private struct OwnProfileCache: Codable {
+/// An account's last known name and photo, so the avatar button and the account switcher draw on the first frame.
+/// One file per account in its own folder (`halo/<hash>/`, ADR-0031), which removing the account deletes.
+struct OwnProfileCache: Codable {
     var user: String?
     var name: String?
     var avatar: Data?
 
-    private static var url: URL {
-        HaloShared.storeDirectory().appendingPathComponent("halo", isDirectory: true).appendingPathComponent("own-profile.json")
+    private static func url(user: String) -> URL? {
+        guard let account = try? UserID(user) else { return nil }
+        return HaloShared.storeDirectory().appendingPathComponent("halo", isDirectory: true)
+            .appendingPathComponent(AccountHash.of(account), isDirectory: true).appendingPathComponent("own-profile.json")
     }
 
     static func load(user: String?) -> OwnProfileCache? {
-        guard let user, let data = try? Data(contentsOf: url),
+        guard let user, let url = url(user: user), let data = try? Data(contentsOf: url),
               let cached = try? JSONDecoder().decode(OwnProfileCache.self, from: data), cached.user == user else { return nil }
         return cached
     }
 
     static func save(_ cache: OwnProfileCache) {
-        guard cache.user != nil, let data = try? JSONEncoder().encode(cache) else { return }
+        guard let user = cache.user, let url = url(user: user), let data = try? JSONEncoder().encode(cache) else { return }
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
-
-    static func clear() { try? FileManager.default.removeItem(at: url) }
 }
 
 /// Focused thread timeline pushed on the single `NavigationStack` (M10 Threads, D85).
@@ -1080,10 +1146,14 @@ private struct ThreadScreen: View {
 
 /// Receives the APNs device token and handles notification taps (PUSH_NOTIFICATIONS §2, NOTIFICATIONS §5).
 final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
-    @MainActor static var coordinator: PushCoordinator?
+    /// Hands the APNs token to every account's pusher (ADR-0031).
+    @MainActor static var onDeviceToken: (@MainActor (Data) async -> Void)?
+    /// Opens a room in the account on screen (set by the root view).
     @MainActor static var onNotificationTap: (@MainActor (RoomID, EventID?) -> Void)?
-    @MainActor static var onBackgroundPush: (@MainActor () async -> UIBackgroundFetchResult)?
-    @MainActor static var onNotificationAction: (@MainActor (NotificationAction) async -> Void)?
+    /// Opens a tapped notification's room in its account (`halo_account`, ADR-0031), switching to it first when needed.
+    @MainActor static var onNotificationOpen: (@MainActor (RoomID, EventID?, String?) async -> Void)?
+    @MainActor static var onBackgroundPush: (@MainActor (String?) async -> UIBackgroundFetchResult)?
+    @MainActor static var onNotificationAction: (@MainActor (NotificationAction, String?) async -> Void)?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
@@ -1097,7 +1167,7 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
     }
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
-        Task { @MainActor in await Self.coordinator?.deviceTokenReceived(deviceToken) }
+        Task { @MainActor in await Self.onDeviceToken?(deviceToken) }
     }
 
     func application(
@@ -1105,8 +1175,9 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
         didReceiveRemoteNotification userInfo: [AnyHashable: Any],
         fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
     ) {
+        let tag = userInfo[PushPayloadKey.account] as? String
         Task { @MainActor in
-            let result = await Self.onBackgroundPush?() ?? .noData
+            let result = await Self.onBackgroundPush?(tag) ?? .noData
             completionHandler(result)
         }
     }
@@ -1122,6 +1193,7 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
         let eventRaw = userInfo["event_id"] as? String
         guard let roomRaw, let room = try? RoomID(roomRaw) else { return completionHandler() }
         let event = eventRaw.flatMap { try? EventID($0) }
+        let tag = userInfo[PushPayloadKey.account] as? String
         switch response.actionIdentifier {
         case NotificationActions.reply, NotificationActions.markRead:
             // iOS runs Halo in the background for these; the handler must finish before `completionHandler`, or the work is cut off.
@@ -1131,12 +1203,12 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
                 notification: response.notification.request.identifier, date: response.notification.date)
             nonisolated(unsafe) let completionHandler = completionHandler
             Task { @MainActor in
-                await Self.onNotificationAction?(action)
+                await Self.onNotificationAction?(action, tag)
                 completionHandler()
             }
         default:
             Task { @MainActor in
-                Self.onNotificationTap?(room, event)
+                await Self.onNotificationOpen?(room, event, tag)
             }
             completionHandler()
         }

@@ -234,24 +234,24 @@ struct RefreshDelegateTests {
         let writes = Mutex(0)
         let port = MatrixSessionPort(
             baseDirectory: FileManager.default.temporaryDirectory,
-            readStoredSession: { stored },
+            readStoredSession: { _ in stored },
             persistRefreshedSession: { _ in writes.withLock { $0 += 1 } },
             initialisePlatform: { _ throws(HaloError) in })
         let access = await port.sessionKeychainAccess()
         access.refreshed(stored)
         #expect(writes.withLock { $0 } == 1)
-        #expect(access.read?() != nil)
+        #expect(access.read?(stored.userID) != nil)
 
         try await port.logout()
         access.refreshed(stored)
         #expect(writes.withLock { $0 } == 1)
-        #expect(access.read?() == nil)
+        #expect(access.read?(stored.userID) == nil)
 
         // The next session's clients have access again.
         let next = await port.sessionKeychainAccess()
         next.refreshed(stored)
         #expect(writes.withLock { $0 } == 2)
-        #expect(next.read?() != nil)
+        #expect(next.read?(stored.userID) != nil)
     }
 
     @Test("a port with a Keychain writer persists a refresh itself and tells nobody to write it again; one without tells the coordinator (AC-REL-6)")
@@ -263,7 +263,7 @@ struct RefreshDelegateTests {
             if writes { writer = { _ in written.withLock { $0 += 1 } } }
             let port = MatrixSessionPort(
                 baseDirectory: FileManager.default.temporaryDirectory,
-                readStoredSession: { stored },
+                readStoredSession: { _ in stored },
                 persistRefreshedSession: writer,
                 initialisePlatform: { _ throws(HaloError) in })
             let updates = port.sessionUpdates()
@@ -291,7 +291,7 @@ struct RefreshDelegateTests {
             storeID: "store-1",
             passphrase: "pass",
             initialSession: initial,
-            readStoredSession: { persisted.withLock { $0 } },
+            readStoredSession: { _ in persisted.withLock { $0 } },
             onRefresh: { stored in persisted.withLock { $0 = stored } })
 
         // Before the first save in this process, retrieveSessionFromKeychain returns the restored session.
@@ -315,7 +315,7 @@ struct RefreshDelegateTests {
             storeID: "store-1",
             passphrase: "pass",
             initialSession: initial,
-            readStoredSession: { persisted.withLock { $0 } },
+            readStoredSession: { _ in persisted.withLock { $0 } },
             onRefresh: { _ in })
         let crossProcess = try otherProcess.retrieveSessionFromKeychain(userId: "@alice:x")
         #expect(crossProcess.accessToken == "tok-2")

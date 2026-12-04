@@ -3,6 +3,7 @@ import Foundation
 import HaloApplication
 import HaloDomain
 import HaloFoundation
+import Synchronization
 
 /// "Send a message to <chat> in Halo" (M16, builds on D88).
 /// Uses the same opt-in `ChatEntity` list as `OpenChatIntent`; asks for confirmation before sending so Siri never sends
@@ -30,8 +31,11 @@ struct SendMessageIntent: AppIntent {
             throw SiriSendError.message(String(localized: "That chat is no longer available."))
         }
         try await requestConfirmation(actionName: .send, dialog: IntentDialog("Send \"\(trimmed)\" to \(chat.name)?"))
+        guard let coordinator = sender.coordinator else {
+            throw SiriSendError.message(HaloErrorCopy.message(for: .unauthorized(soft: false)))
+        }
         do {
-            let outcome = try await sender.value.send(text: trimmed, to: room)
+            let outcome = try await coordinator.send(text: trimmed, to: room)
             switch outcome {
             case .confirmed:
                 return .result(dialog: "Sent to \(chat.name).")
@@ -44,10 +48,14 @@ struct SendMessageIntent: AppIntent {
     }
 }
 
-/// Wraps `SiriSendCoordinator` for `AppDependencyManager`.
+/// Wraps `SiriSendCoordinator` for `AppDependencyManager`, registered once per process: it sends from the active account,
+/// so the app sets the coordinator again when the account changes (ADR-0031).
 final class SiriSendCoordinatorBox: Sendable {
-    let value: SiriSendCoordinator
-    init(_ value: SiriSendCoordinator) { self.value = value }
+    private let value = Mutex<SiriSendCoordinator?>(nil)
+    var coordinator: SiriSendCoordinator? {
+        get { value.withLock { $0 } }
+        set { value.withLock { $0 = newValue } }
+    }
 }
 
 private enum SiriSendError: Error, CustomLocalizedStringResourceConvertible {
