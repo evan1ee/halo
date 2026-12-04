@@ -12,6 +12,10 @@ extension HaloErrorCopy {
             coreString("These points aren't fully loaded yet. Try again in a moment.")
         case .invalidInput("COIN_LEDGER_INCOMPLETE"):
             coreString("Some of these points' history can't be read yet, so nothing can be sent until it can.")
+        case .invalidInput("COIN_ROOM_HAS_LEDGER"):
+            coreString("This chat already has its points. A chat can have only one kind.")
+        case .invalidInput("COIN_NOT_MEMBER"):
+            coreString("Points can only go to someone in this chat.")
         default:
             message(for: error)
         }

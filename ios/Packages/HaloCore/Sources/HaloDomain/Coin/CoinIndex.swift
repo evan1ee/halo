@@ -90,6 +90,19 @@ public struct CoinIndexedLedger: Sendable, Equatable {
 
     /// The ledger's state; nil when the genesis is invalid.
     public func reduced() -> CoinLedgerState? { CoinReducer.reduce(genesis: genesis, events: events) }
+
+    /// One ledger per room (PROTOCOL §4.8, D194): of the valid geneses a room has, the one with the earliest
+    /// `(origin_server_ts, event ID)` is the room's ledger; every client that has the same geneses picks the same one.
+    /// The others are ignored: never shown, requested on, appended to or settled.
+    public static func roomLedgers(_ ledgers: [CoinIndexedLedger]) -> [CoinIndexedLedger] {
+        var first: [RoomID: (ledger: CoinIndexedLedger, key: (Int64, String))] = [:]
+        for ledger in ledgers where ledger.reduced() != nil {
+            let key = (ledger.genesis.timestamp, ledger.ledgerID.rawValue)
+            if let current = first[ledger.room], !(key < current.key) { continue }
+            first[ledger.room] = (ledger, key)
+        }
+        return ledgers.filter { first[$0.room]?.ledger.ledgerID == $0.ledgerID }
+    }
 }
 
 /// The Coin projection in the account's search index file (CLIENT §5). Implemented by `SearchIndexStore`; faked in

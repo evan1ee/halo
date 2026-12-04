@@ -1447,6 +1447,16 @@
         }
       }
     },
+    "Points can only go to someone in this chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Points can only go to someone in this chat."
+          }
+        }
+      }
+    },
     "Points work only in encrypted chats." : {
       "localizations" : {
         "en" : {
@@ -2193,6 +2203,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This audio file is too large to play here."
+          }
+        }
+      }
+    },
+    "This chat already has its points. A chat can have only one kind." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This chat already has its points. A chat can have only one kind."
           }
         }
       }
