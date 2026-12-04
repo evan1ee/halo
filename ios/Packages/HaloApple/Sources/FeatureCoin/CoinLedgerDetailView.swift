@@ -9,6 +9,7 @@ struct CoinLedgerDetailView: View {
     @Bindable var model: CoinWalletViewModel
     let id: EventID
     @State private var action: CoinAction?
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         if let ledger = model.ledger(id) {
@@ -28,19 +29,23 @@ struct CoinLedgerDetailView: View {
                     }
                 }
                 Section {
-                    actionButton(.send, String(localized: "Send", bundle: .module), "arrow.up.right", enabled: ledger.canSend)
-                    actionButton(.burn, String(localized: "Give back", bundle: .module), "flame", enabled: ledger.canSend)
-                    if ledger.isCoordinator { actionButton(.mint, String(localized: "Add points", bundle: .module), "plus.circle", enabled: ledger.isKnown) }
+                    let why = CoinWalletText.status(ledger.state.status)
+                    actionButton(.send, String(localized: "Send", bundle: .module), "arrow.up.right", enabled: ledger.canSend, why: why)
+                    actionButton(.burn, String(localized: "Give back", bundle: .module), "flame", enabled: ledger.canSend, why: why)
+                    if ledger.isCoordinator {
+                        actionButton(.mint, String(localized: "Add points", bundle: .module), "plus.circle", enabled: ledger.isKnown, why: why)
+                    }
                 }
                 if ledger.isKnown { balances(ledger, currency) }
                 Section(String(localized: "History", bundle: .module)) {
                     ForEach(ledger.state.history.reversed(), id: \.position.seq) { entry in
-                        HStack {
+                        CoinRowLayout {
                             Text(verbatim: "#\(entry.position.seq) \(entry.op)").font(HaloTypography.body.monospaced())
-                            Spacer()
+                        } trailing: {
                             Text(Date(timeIntervalSince1970: Double(entry.timestamp) / 1000), style: .date)
                                 .font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
                         }
+                        .accessibilityElement(children: .combine)
                     }
                 }
                 Section { CoinLegalFooter() }
@@ -69,9 +74,14 @@ struct CoinLedgerDetailView: View {
         }
     }
 
-    private func actionButton(_ kind: CoinAction, _ title: String, _ image: String, enabled: Bool) -> some View {
-        Button { action = kind } label: { Label(title, systemImage: image) }
+    /// A dimmed action says why it is off: the ledger's status (VoiceOver reads it as the hint).
+    private func actionButton(_ kind: CoinAction, _ title: String, _ image: String, enabled: Bool, why: String) -> some View {
+        // The icons are decoration: at the accessibility text sizes the title gets the row's whole width.
+        Button { action = kind } label: {
+            if textSize.isAccessibilitySize { Text(title) } else { Label(title, systemImage: image) }
+        }
             .disabled(!enabled)
+            .accessibilityHint(enabled ? "" : why)
             .accessibilityIdentifier("coin-action-\(kind.rawValue)")
     }
 }
@@ -95,11 +105,12 @@ struct CoinActionSheet: View {
         NavigationStack {
             Form {
                 if action != .burn {
-                    TextField(String(localized: "Matrix ID, like @name:server.org", bundle: .module), text: $recipient)
+                    // Vertical: a long ID or placeholder wraps at the accessibility text sizes instead of being cut.
+                    TextField(String(localized: "Matrix ID, like @name:server.org", bundle: .module), text: $recipient, axis: .vertical)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                         .accessibilityIdentifier("coin-recipient")
                 }
-                TextField(String(localized: "Amount", bundle: .module), text: $amount)
+                TextField(String(localized: "Amount", bundle: .module), text: $amount, axis: .vertical)
                     .keyboardType(.decimalPad)
                     .accessibilityIdentifier("coin-amount")
                 if let error = model.actionError {
@@ -156,18 +167,29 @@ struct CoinCreateSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Picker(String(localized: "Chat", bundle: .module), selection: $room) {
-                    Text("Choose a chat", bundle: .module).tag(RoomID?.none)
-                    ForEach(rooms) { Text($0.name).tag(RoomID?.some($0.id)) }
+                // A menu with its own label, which wraps (a menu picker's label is cut at the accessibility text sizes).
+                Section(String(localized: "Chat", bundle: .module)) {
+                    Menu {
+                        Picker(String(localized: "Chat", bundle: .module), selection: $room) {
+                            ForEach(rooms) { Text($0.name).tag(RoomID?.some($0.id)) }
+                        }
+                    } label: {
+                        HStack {
+                            Text(rooms.first { $0.id == room }?.name ?? String(localized: "Choose a chat", bundle: .module))
+                                .multilineTextAlignment(.leading)
+                            Spacer(minLength: HaloSpacing.s)
+                            Image(systemName: "chevron.up.chevron.down").accessibilityHidden(true)
+                        }
+                    }
+                    .accessibilityIdentifier("coin-create-room")
                 }
-                .accessibilityIdentifier("coin-create-room")
-                TextField(String(localized: "Name, like Book club stars", bundle: .module), text: $name)
+                TextField(String(localized: "Name, like Book club stars", bundle: .module), text: $name, axis: .vertical)
                     .accessibilityIdentifier("coin-create-name")
-                TextField(String(localized: "Code, like STAR", bundle: .module), text: $code)
+                TextField(String(localized: "Code, like STAR", bundle: .module), text: $code, axis: .vertical)
                     .textInputAutocapitalization(.characters).autocorrectionDisabled()
                     .accessibilityIdentifier("coin-create-code")
                 Stepper(value: $decimals, in: 0...6) { Text("Decimals: \(decimals)", bundle: .module) }
-                TextField(String(localized: "Most there can ever be (optional)", bundle: .module), text: $cap)
+                TextField(String(localized: "Most there can ever be (optional)", bundle: .module), text: $cap, axis: .vertical)
                     .keyboardType(.decimalPad)
                 if let error = model.actionError { Text(error).foregroundStyle(HaloColor.danger) }
                 Section {

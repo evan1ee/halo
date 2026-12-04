@@ -24,7 +24,8 @@ public struct CoinWalletView: View {
                 Text("No points yet. Start some in an encrypted chat.", bundle: .module).foregroundStyle(HaloColor.textSecondary)
             case .loaded:
                 ForEach(model.ledgers) { ledger in
-                    NavigationLink(value: ledger.id) { CoinLedgerRow(ledger: ledger) }
+                    // A destination link: the app's stack holds its own typed routes, so a value link (EventID) pushed nothing.
+                    NavigationLink { CoinLedgerDetailView(model: model, id: ledger.id) } label: { CoinLedgerRow(ledger: ledger) }
                         .accessibilityIdentifier("coin-ledger-\(ledger.state.currency.code)")
                 }
                 ForEach(model.declared) { declared in
@@ -35,7 +36,6 @@ public struct CoinWalletView: View {
         }
         .navigationTitle(String(localized: "Points", bundle: .module))
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(for: EventID.self) { id in CoinLedgerDetailView(model: model, id: id) }
         .toolbar {
             Button { creating = true } label: {
                 Label(String(localized: "New points", bundle: .module), systemImage: "plus")
@@ -48,17 +48,35 @@ public struct CoinWalletView: View {
     }
 }
 
+/// A name beside its value; at the accessibility text sizes the value goes under the name, so neither is cut.
+struct CoinRowLayout<Leading: View, Trailing: View>: View {
+    @Environment(\.dynamicTypeSize) private var size
+    @ViewBuilder let leading: Leading
+    @ViewBuilder let trailing: Trailing
+
+    var body: some View {
+        let layout = size.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: HaloSpacing.xs))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+        layout {
+            leading
+            if !size.isAccessibilitySize { Spacer(minLength: HaloSpacing.s) }
+            trailing
+        }
+    }
+}
+
 struct CoinLedgerRow: View {
     let ledger: CoinWalletLedger
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        CoinRowLayout {
             VStack(alignment: .leading, spacing: HaloSpacing.xs) {
                 Text(ledger.state.currency.name).font(HaloTypography.body.weight(.semibold))
                 if let room = ledger.roomName { Text(room).font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary) }
                 if ledger.state.status != .complete { CoinStatusLabel(status: ledger.state.status) }
             }
-            Spacer()
+        } trailing: {
             CoinBalanceText(balance: ledger.myBalance, currency: ledger.state.currency)
         }
         .accessibilityElement(children: .combine)
@@ -84,14 +102,14 @@ struct CoinDeclaredRow: View {
     let declared: CoinWalletDeclared
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        CoinRowLayout {
             VStack(alignment: .leading, spacing: HaloSpacing.xs) {
                 Text("Points you can't read yet", bundle: .module).font(HaloTypography.body.weight(.semibold))
                 if let room = declared.roomName { Text(room).font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary) }
                 CoinStatusLabel(status: declared.ledger.status)
                 Text(CoinWalletText.declaredExplanation).font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
             }
-            Spacer()
+        } trailing: {
             Text("Not known", bundle: .module).font(HaloTypography.body).foregroundStyle(HaloColor.textSecondary)
         }
         .accessibilityElement(children: .combine)
