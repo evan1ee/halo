@@ -69,6 +69,12 @@ public protocol CoinTransportPort: Sendable {
     func send(_ event: CoinOutgoing, to room: RoomID) async throws(HaloError)
     /// Queues a notify `m.text` (D190) through the same send queue.
     func notify(_ notice: CoinNotice, in room: RoomID) async throws(HaloError)
+    /// Sets the ledger's discovery marker in its room's state (PROTOCOL §4.7). Throws `.forbidden` when the sender's power
+    /// level doesn't allow it.
+    func declare(ledger: EventID, in room: RoomID) async throws(HaloError)
+    /// The discovery markers in the state of `rooms` (every joined room when nil), each with the envelope of the event it names.
+    /// Read from the device's copy of room state; the envelope is asked of the SDK only for a marker whose ledger isn't in `known`.
+    func markers(in rooms: Set<RoomID>?, known: Set<EventID>) async throws(HaloError) -> [CoinMarkerRead]
 }
 
 /// Everything the server and the SDK have for one ledger (CLIENT §4).

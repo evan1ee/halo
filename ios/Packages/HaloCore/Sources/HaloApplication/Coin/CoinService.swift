@@ -22,6 +22,8 @@ public actor CoinService {
     private var again = false
     /// Ledgers repaired at a head, so an incomplete ledger is read from the server once per change, not on every write.
     private var repairedAt: [EventID: Int64] = [:]
+    /// Ledgers this device, as issuer, has seen declared (or declared itself) since it started (PROTOCOL §4.7).
+    private var declared: Set<EventID> = []
 
     /// - Parameters:
     ///   - identity: this session's user and device; nil while signed out.
@@ -54,6 +56,13 @@ public actor CoinService {
         try await index.coinLedgers(in: nil)
     }
 
+    /// Ledgers a trustworthy discovery marker declares in `rooms` (all joined rooms when nil) whose genesis this device can't
+    /// decrypt (PROTOCOL §4.7, D193). Each is `incomplete` and has no balance: nothing may be sent or settled on it.
+    public func declaredLedgers(in rooms: Set<RoomID>? = nil) async throws(HaloError) -> [CoinDeclaredLedger] {
+        let readable = Set(try await index.coinLedgers(in: rooms).filter { $0.reduced() != nil }.map(\.ledgerID))
+        return CoinDiscovery.declared(try await transport.markers(in: rooms, known: readable), readable: readable)
+    }
+
     /// This session's user and device; nil while signed out.
     public func me() async -> CoinCoordinator? { await identity() }
 
@@ -78,6 +87,9 @@ public actor CoinService {
     @discardableResult
     public func request(_ action: CoinWire.Action, amount: Int64, memo: String? = nil, expiresAt: Int64? = nil, ledger: EventID,
                         in room: RoomID) async throws(HaloError) -> String {
+        // A balance is only known on a complete ledger (D193: never from missing history).
+        guard let state = try await index.coinLedger(ledger, in: room)?.reduced() else { throw .invalidInput("COIN_LEDGER_NOT_READY") }  // l10n:exempt: error code
+        guard state.status == .complete else { throw .invalidInput("COIN_LEDGER_INCOMPLETE") }  // l10n:exempt: error code
         let opID = UUID().uuidString.lowercased()
         let intent = CoinWire.Intent(opID: opID, action: action, amount: amount, memo: memo, expiresAt: expiresAt)
         try await transport.send(.intent(intent, ledger: ledger), to: room)
@@ -86,12 +98,15 @@ public actor CoinService {
 
     /// A chain entry written by a person (mint, reward, update, authority, takeover, resolve, checkpoint), through the same
     /// one-in-flight outbox as the settlement loop. Throws `.invalidInput("COIN_ENTRY_IN_FLIGHT")` while an entry of this device is still on its way, and
-    /// `.invalidInput("COIN_LEDGER_NOT_READY")` while the ledger can't be reduced.
+    /// `.invalidInput("COIN_LEDGER_NOT_READY")` while the ledger can't be reduced, `.invalidInput("COIN_LEDGER_INCOMPLETE")` while it
+    /// is incomplete (an entry on a head that may not be the real one could fork). `takeover` and `resolve` go on a degraded or
+    /// frozen ledger: they are how the issuer repairs it.
     public func append(_ operation: CoinWire.Operation, ledger: EventID, in room: RoomID) async throws(HaloError) {
         guard let me = await identity() else { throw .forbidden }
         guard let indexed = try await index.coinLedger(ledger, in: room), let state = indexed.reduced() else {
             throw .invalidInput("COIN_LEDGER_NOT_READY")  // l10n:exempt: error code
         }
+        guard state.status != .incomplete else { throw .invalidInput("COIN_LEDGER_INCOMPLETE") }  // l10n:exempt: error code
         if let pending = try await outbox.outbox(ledger: ledger, in: room), pending.seq > state.head.seq { throw .invalidInput("COIN_ENTRY_IN_FLIGHT") }  // l10n:exempt: error code
         try await write(CoinSettler.entry(state, operation), state: state, sender: me.user)
     }
@@ -128,7 +143,9 @@ public actor CoinService {
         let ledgers: [CoinIndexedLedger]
         do { ledgers = try await index.coinLedgers(in: rooms) } catch { return }  // locked: the next write brings another pass
         for ledger in ledgers {
-            guard let state = ledger.reduced(), state.coordinator == me else { continue }
+            guard let state = ledger.reduced() else { continue }
+            if state.issuer == me.user { await declareIfNeeded(state) }
+            guard state.coordinator == me else { continue }
             do { try await step(ledger, state, me: me) } catch {
                 log?.warning("coin: settling a ledger failed", error: error)
             }
@@ -170,6 +187,25 @@ public actor CoinService {
         guard let entry = CoinSettler.next(state: state, events: ledger.events, me: me, now: now(),
                                            isMember: { user in user == recipient?.user ? recipient?.member : nil }) else { return }
         try await write(entry, state: state, sender: me.user)
+    }
+
+    /// The issuer's device sets the ledger's discovery marker once if the room has none from the issuer (PROTOCOL §4.7). A refusal
+    /// (the issuer may not set state) is logged: the ledger works without one, newcomers who can't decrypt it just don't see it.
+    private func declareIfNeeded(_ state: CoinLedgerState) async {
+        guard !declared.contains(state.ledgerID) else { return }
+        do {
+            let reads = try await transport.markers(in: [state.room], known: [state.ledgerID])
+            let present = reads.contains { read in
+                guard case .success(let marker) = CoinDiscoveryMarker.parse(room: read.room, stateKey: read.stateKey, sender: read.sender,
+                                                                           contentJSON: read.contentJSON) else { return false }
+                return marker.ledgerID == state.ledgerID && marker.sender == state.issuer
+            }
+            if !present { try await transport.declare(ledger: state.ledgerID, in: state.room) }
+            declared.insert(state.ledgerID)
+        } catch {
+            if error == .forbidden { declared.insert(state.ledgerID) }  // not allowed: not asked again until the next start
+            log?.info("coin: the ledger's discovery marker wasn't set", error: error)
+        }
     }
 
     /// Records the entry, then queues it: after a crash the outbox still has it, so nothing else is decided for the ledger.

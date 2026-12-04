@@ -1587,6 +1587,16 @@
         }
       }
     },
+    "Some of these points' history can't be read yet, so nothing can be sent until it can." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some of these points' history can't be read yet, so nothing can be sent until it can."
+          }
+        }
+      }
+    },
     "Starting search index…" : {
       "localizations" : {
         "en" : {

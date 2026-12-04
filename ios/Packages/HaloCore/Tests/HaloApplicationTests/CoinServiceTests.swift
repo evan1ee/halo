@@ -188,4 +188,60 @@ struct CoinServiceTests {
         let genesis = try #require(stage.transport.sent.first).event
         #expect(genesis.type == .config)
     }
+
+    @Test("The issuer's device declares the ledger once; a refusal isn't asked again (D193)")
+    func declares() async throws {
+        let stage = Stage(), service = stage.service()
+        try await stage.funded(service)
+        await service.settle(rooms: nil)
+        await service.settle(rooms: nil)
+        #expect(stage.transport.declared.map(\.ledger) == [Self.ledger])
+        let refused = Stage(), other = refused.service()
+        refused.transport.failDeclare(with: .forbidden)
+        try await refused.funded(other)
+        await other.settle(rooms: nil)
+        refused.transport.failDeclare(with: nil)
+        await other.settle(rooms: nil)
+        #expect(refused.transport.declared.isEmpty)
+        // Already declared by the issuer: nothing is sent.
+        let present = Stage(), third = present.service()
+        present.transport.setMarkers([CoinMarkerRead(room: Self.room, stateKey: Self.ledger.rawValue, sender: Self.alice,
+                                                     contentJSON: CoinDiscoveryMarker.contentJSON(ledger: Self.ledger), genesis: nil)])
+        try await present.funded(third)
+        await third.settle(rooms: nil)
+        #expect(present.transport.declared.isEmpty)
+    }
+
+    @Test("A declared ledger whose genesis can't be read is listed incomplete, with no balance; nothing can be requested on it")
+    func declaredLedger() async throws {
+        let stage = Stage(), service = stage.service()
+        let hidden = try EventID("$hidden")
+        stage.transport.setMarkers([
+            CoinMarkerRead(room: Self.room, stateKey: hidden.rawValue, sender: Self.alice, contentJSON: CoinDiscoveryMarker.contentJSON(ledger: hidden),
+                           genesis: CoinGenesisEnvelope(sender: Self.alice, isEncrypted: true, isDecrypted: false)),
+        ])
+        let declared = try await service.declaredLedgers()
+        #expect(declared.map(\.id) == [hidden] && declared.first?.status == .incomplete)
+        #expect(try await service.ledgers(in: Self.room).isEmpty)
+        await #expect(throws: HaloError.invalidInput("COIN_LEDGER_NOT_READY")) {
+            try await service.request(.transfer(to: Self.carol), amount: 1, ledger: hidden, in: Self.room)
+        }
+    }
+
+    @Test("Nothing is requested or appended on an incomplete ledger")
+    func incomplete() async throws {
+        let stage = Stage(), service = stage.service()
+        try await stage.funded(service)
+        // An entry whose predecessor this device never saw: a gap, so the ledger is incomplete.
+        let gap = CoinOutgoing.entry(CoinWire.Entry(seq: 3, prev: "unknown", epoch: 0, operation: .mint(to: CoinAccount(Self.bob), amount: 1)),
+                                     ledger: Self.ledger)
+        try await stage.echo(gap)
+        #expect(try await stage.state(service).status == .incomplete)
+        await #expect(throws: HaloError.invalidInput("COIN_LEDGER_INCOMPLETE")) {
+            try await service.request(.burn, amount: 1, ledger: Self.ledger, in: Self.room)
+        }
+        await #expect(throws: HaloError.invalidInput("COIN_LEDGER_INCOMPLETE")) {
+            try await service.append(.mint(to: CoinAccount(Self.bob), amount: 1), ledger: Self.ledger, in: Self.room)
+        }
+    }
 }

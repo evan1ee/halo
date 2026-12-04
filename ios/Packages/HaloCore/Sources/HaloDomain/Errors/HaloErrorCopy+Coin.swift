@@ -10,6 +10,8 @@ extension HaloErrorCopy {
             coreString("The last change is still on its way. Try again in a moment.")
         case .invalidInput("COIN_LEDGER_NOT_READY"):
             coreString("These points aren't fully loaded yet. Try again in a moment.")
+        case .invalidInput("COIN_LEDGER_INCOMPLETE"):
+            coreString("Some of these points' history can't be read yet, so nothing can be sent until it can.")
         default:
             message(for: error)
         }

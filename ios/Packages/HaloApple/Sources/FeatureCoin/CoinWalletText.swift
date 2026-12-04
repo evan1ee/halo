@@ -56,6 +56,11 @@ enum CoinWalletText {
     }
 
     /// Draft for legal review (D190, Q-COIN-LEGAL): shown under every wallet screen until the founder signs it off.
+    /// A ledger declared in the room whose start this device can't decrypt (D193).
+    static var declaredExplanation: String {
+        String(localized: "This device can't read how these points started, so no balance is shown and nothing can be sent.", bundle: .module)
+    }
+
     static var noCashValue: String {
         String(localized: "Points have no cash value. They can't be bought, sold or exchanged for money, and Halo doesn't hold them for anyone.", bundle: .module)
     }

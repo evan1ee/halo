@@ -12,6 +12,9 @@ public final class FakeCoinLedgerSource: CoinLedgerSourcePort, CoinTransportPort
         var sent: [(CoinOutgoing, RoomID)] = []
         var sendError: HaloError?
         var notices: [(CoinNotice, RoomID)] = []
+        var markers: [CoinMarkerRead] = []
+        var declared: [(EventID, RoomID)] = []
+        var declareError: HaloError?
     }
 
     private let state = Mutex(State())
@@ -23,6 +26,9 @@ public final class FakeCoinLedgerSource: CoinLedgerSourcePort, CoinTransportPort
     public var readCalls: [EventID] { state.withLock { $0.readCalls } }
     public var notices: [(notice: CoinNotice, room: RoomID)] { state.withLock { $0.notices.map { ($0.0, $0.1) } } }
     public var sent: [(event: CoinOutgoing, room: RoomID)] { state.withLock { $0.sent.map { ($0.0, $0.1) } } }
+    public var declared: [(ledger: EventID, room: RoomID)] { state.withLock { $0.declared.map { ($0.0, $0.1) } } }
+    public func setMarkers(_ markers: [CoinMarkerRead]) { state.withLock { $0.markers = markers } }
+    public func failDeclare(with error: HaloError?) { state.withLock { $0.declareError = error } }
 
     public func read(ledger: EventID, in room: RoomID) async throws(HaloError) -> CoinLedgerRead {
         let (read, error) = state.withLock { state in
@@ -40,6 +46,17 @@ public final class FakeCoinLedgerSource: CoinLedgerSourcePort, CoinTransportPort
             return nil
         }
         if let error { throw error }
+    }
+
+    /// Records the declaration; `setMarkers` decides what `markers` answers.
+    public func declare(ledger: EventID, in room: RoomID) async throws(HaloError) {
+        if let error = state.withLock({ $0.declareError }) { throw error }
+        state.withLock { $0.declared.append((ledger, room)) }
+    }
+
+    public func markers(in rooms: Set<RoomID>?, known: Set<EventID>) async throws(HaloError) -> [CoinMarkerRead] {
+        if let error = state.withLock({ $0.error }) { throw error }
+        return state.withLock { $0.markers }.filter { rooms?.contains($0.room) ?? true }
     }
 
     public func notify(_ notice: CoinNotice, in room: RoomID) async throws(HaloError) {

@@ -91,6 +91,28 @@ struct CoinWalletViewModelTests {
         #expect(owner.model.ledgers.first?.isCoordinator == true && owner.model.name(of: Self.bob) == "Bob")
     }
 
+    @Test("An incomplete ledger shows no balance and can't send; a declared one is listed with none (D193)")
+    func incomplete() async throws {
+        let stage = Stage(me: Self.bob)
+        try await stage.seed()
+        // An entry whose predecessor nobody here has: the ledger is incomplete.
+        let gap = CoinOutgoing.entry(CoinWire.Entry(seq: 3, prev: "unknown", epoch: 0, operation: .mint(to: CoinAccount(Self.bob), amount: 1)),
+                                     ledger: Self.ledger)
+        let event = try #require(CoinEvent.decoded(eventID: try EventID("$gap"), room: Self.room, sender: Self.alice, senderDevice: Self.device,
+                                                   timestamp: 2, type: gap.type.rawValue, contentJSON: gap.contentJSON))
+        try await stage.index.apply([.live([.coin(event)])])
+        let hidden = try EventID("$hidden")
+        stage.transport.setMarkers([CoinMarkerRead(room: Self.room, stateKey: hidden.rawValue, sender: Self.alice,
+                                                   contentJSON: CoinDiscoveryMarker.contentJSON(ledger: hidden),
+                                                   genesis: CoinGenesisEnvelope(sender: Self.alice, isEncrypted: true, isDecrypted: false))])
+        await stage.model.load()
+        let ledger = try #require(stage.model.ledgers.first)
+        #expect(ledger.state.status == .incomplete && ledger.myBalance == nil && !ledger.canSend && !ledger.isKnown)
+        #expect(stage.model.declared.map(\.id) == [hidden] && stage.model.declared.first?.ledger.status == .incomplete)
+        #expect(await !stage.model.send("1", to: "@carol:x.org", in: Self.ledger))
+        #expect(stage.transport.sent.isEmpty)
+    }
+
     @Test("Send checks the recipient and the amount before queueing an intent")
     func send() async throws {
         let stage = Stage(me: Self.bob)

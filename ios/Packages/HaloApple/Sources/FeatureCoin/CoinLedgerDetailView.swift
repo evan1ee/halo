@@ -16,8 +16,7 @@ struct CoinLedgerDetailView: View {
             List {
                 Section {
                     LabeledContent(String(localized: "Your balance", bundle: .module)) {
-                        Text(verbatim: "\(CoinAmountText.format(ledger.myBalance, decimals: currency.decimals)) \(currency.code)")
-                            .monospacedDigit()
+                        CoinBalanceText(balance: ledger.myBalance, currency: currency)
                     }
                     CoinStatusLabel(status: ledger.state.status)
                     if let explanation = CoinWalletText.explanation(ledger.state.status) {
@@ -29,20 +28,11 @@ struct CoinLedgerDetailView: View {
                     }
                 }
                 Section {
-                    actionButton(.send, String(localized: "Send", bundle: .module), "arrow.up.right", enabled: ledger.myBalance > 0)
-                    actionButton(.burn, String(localized: "Give back", bundle: .module), "flame", enabled: ledger.myBalance > 0)
-                    if ledger.isCoordinator { actionButton(.mint, String(localized: "Add points", bundle: .module), "plus.circle", enabled: true) }
+                    actionButton(.send, String(localized: "Send", bundle: .module), "arrow.up.right", enabled: ledger.canSend)
+                    actionButton(.burn, String(localized: "Give back", bundle: .module), "flame", enabled: ledger.canSend)
+                    if ledger.isCoordinator { actionButton(.mint, String(localized: "Add points", bundle: .module), "plus.circle", enabled: ledger.isKnown) }
                 }
-                Section(String(localized: "Balances", bundle: .module)) {
-                    ForEach(ledger.state.balances.sorted { $0.key < $1.key }, id: \.key) { account, balance in
-                        LabeledContent(account.user.map { model.name(of: $0) } ?? String(localized: "Not handed out", bundle: .module)) {
-                            Text(verbatim: CoinAmountText.format(balance, decimals: currency.decimals)).monospacedDigit()
-                        }
-                    }
-                    LabeledContent(String(localized: "In circulation", bundle: .module)) {
-                        Text(verbatim: CoinAmountText.format(ledger.state.supply, decimals: currency.decimals)).monospacedDigit()
-                    }
-                }
+                if ledger.isKnown { balances(ledger, currency) }
                 Section(String(localized: "History", bundle: .module)) {
                     ForEach(ledger.state.history.reversed(), id: \.position.seq) { entry in
                         HStack {
@@ -62,6 +52,20 @@ struct CoinLedgerDetailView: View {
             .accessibilityIdentifier("coin-ledger-detail")
         } else {
             ContentUnavailableView(String(localized: "These points are gone", bundle: .module), systemImage: "circle.slash")
+        }
+    }
+
+    /// Every balance and the supply; only on a ledger that isn't incomplete (D193).
+    private func balances(_ ledger: CoinWalletLedger, _ currency: CoinCurrency) -> some View {
+        Section(String(localized: "Balances", bundle: .module)) {
+            ForEach(ledger.state.balances.sorted { $0.key < $1.key }, id: \.key) { account, balance in
+                LabeledContent(account.user.map { model.name(of: $0) } ?? String(localized: "Not handed out", bundle: .module)) {
+                    Text(verbatim: CoinAmountText.format(balance, decimals: currency.decimals)).monospacedDigit()
+                }
+            }
+            LabeledContent(String(localized: "In circulation", bundle: .module)) {
+                Text(verbatim: CoinAmountText.format(ledger.state.supply, decimals: currency.decimals)).monospacedDigit()
+            }
         }
     }
 

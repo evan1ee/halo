@@ -37,9 +37,23 @@ public struct CoinWalletLedger: Sendable, Equatable, Identifiable {
     public let roomName: String?
     public let me: UserID?
     public var id: EventID { state.ledgerID }
-    public var myBalance: Int64 { me.map { state.balance(of: CoinAccount($0)) } ?? 0 }
+    /// Nil while the ledger is incomplete: a balance from part of the history is never shown (D193).
+    public var myBalance: Int64? {
+        guard isKnown else { return nil }
+        return me.map { state.balance(of: CoinAccount($0)) } ?? 0
+    }
+    /// Balances are known and actions allowed only when the ledger isn't incomplete; sending needs it complete.
+    public var isKnown: Bool { state.status != .incomplete }
+    public var canSend: Bool { state.status == .complete && (myBalance ?? 0) > 0 }
     public var isCoordinator: Bool { me == state.coordinator.user }
     public var isIssuer: Bool { me == state.issuer }
+}
+
+/// A ledger a discovery marker declares whose start this device can't read (D193): shown incomplete, with no balance or action.
+public struct CoinWalletDeclared: Sendable, Equatable, Identifiable {
+    public let ledger: CoinDeclaredLedger
+    public let roomName: String?
+    public var id: EventID { ledger.id }
 }
 
 /// Halo Coin's wallet (M27-6, behind a debug-only entry until the founder signs off the copy, D190): every ledger the person
@@ -55,6 +69,7 @@ public final class CoinWalletViewModel {
     }
 
     public private(set) var ledgers: [CoinWalletLedger] = []
+    public private(set) var declared: [CoinWalletDeclared] = []
     public private(set) var content = Content.loading
     public private(set) var me: CoinCoordinator?
     public private(set) var names: [UserID: String] = [:]
@@ -87,6 +102,12 @@ public final class CoinWalletViewModel {
                 loaded.append(CoinWalletLedger(state: state, roomName: await environment.roomName(indexed.room), me: me?.user))
             }
             ledgers = loaded
+            var found: [CoinWalletDeclared] = []
+            // best-effort: without the room state the wallet shows what it reads from the index
+            for ledger in (try? await service.declaredLedgers()) ?? [] {
+                found.append(CoinWalletDeclared(ledger: ledger, roomName: await environment.roomName(ledger.room)))
+            }
+            declared = found
             content = .loaded
             for ledger in loaded {
                 for user in ledger.state.balances.keys.compactMap(\.user) where names[user] == nil && user != me?.user {
@@ -124,13 +145,13 @@ public final class CoinWalletViewModel {
             actionError = String(localized: "Enter someone's Matrix ID, like @name:server.org.", bundle: .module)
             return false
         }
-        guard let amount = amount(amountText, ledger: ledger, atMost: ledger.myBalance) else { return false }
+        guard let amount = amount(amountText, ledger: ledger, atMost: ledger.myBalance ?? 0) else { return false }
         return await run { [service] in try await service.request(.transfer(to: to), amount: amount, ledger: id, in: ledger.state.room) }
     }
 
     @discardableResult
     public func burn(_ amountText: String, in id: EventID) async -> Bool {
-        guard let ledger = ledger(id), let amount = amount(amountText, ledger: ledger, atMost: ledger.myBalance) else { return false }
+        guard let ledger = ledger(id), let amount = amount(amountText, ledger: ledger, atMost: ledger.myBalance ?? 0) else { return false }
         return await run { [service] in try await service.request(.burn, amount: amount, ledger: id, in: ledger.state.room) }
     }
 

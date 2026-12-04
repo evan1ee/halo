@@ -20,12 +20,15 @@ public struct CoinWalletView: View {
                 Text("Unlock your device to see your points.", bundle: .module).foregroundStyle(HaloColor.textSecondary)
             case .failed(let message):
                 Text(message).foregroundStyle(HaloColor.textSecondary)
-            case .loaded where model.ledgers.isEmpty:
+            case .loaded where model.ledgers.isEmpty && model.declared.isEmpty:
                 Text("No points yet. Start some in an encrypted chat.", bundle: .module).foregroundStyle(HaloColor.textSecondary)
             case .loaded:
                 ForEach(model.ledgers) { ledger in
                     NavigationLink(value: ledger.id) { CoinLedgerRow(ledger: ledger) }
                         .accessibilityIdentifier("coin-ledger-\(ledger.state.currency.code)")
+                }
+                ForEach(model.declared) { declared in
+                    CoinDeclaredRow(declared: declared).accessibilityIdentifier("coin-declared")
                 }
             }
             Section { CoinLegalFooter() }
@@ -56,8 +59,40 @@ struct CoinLedgerRow: View {
                 if ledger.state.status != .complete { CoinStatusLabel(status: ledger.state.status) }
             }
             Spacer()
-            Text(verbatim: "\(CoinAmountText.format(ledger.myBalance, decimals: ledger.state.currency.decimals)) \(ledger.state.currency.code)")
-                .font(HaloTypography.body.monospacedDigit())
+            CoinBalanceText(balance: ledger.myBalance, currency: ledger.state.currency)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A balance with its code, or "Not known" while the ledger is incomplete (D193).
+struct CoinBalanceText: View {
+    let balance: Int64?
+    let currency: CoinCurrency
+
+    var body: some View {
+        if let balance {
+            Text(verbatim: "\(CoinAmountText.format(balance, decimals: currency.decimals)) \(currency.code)").font(HaloTypography.body.monospacedDigit())
+        } else {
+            Text("Not known", bundle: .module).font(HaloTypography.body).foregroundStyle(HaloColor.textSecondary)
+        }
+    }
+}
+
+/// A declared ledger this device can't read: no name, currency or balance is known, only that it exists.
+struct CoinDeclaredRow: View {
+    let declared: CoinWalletDeclared
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: HaloSpacing.xs) {
+                Text("Points you can't read yet", bundle: .module).font(HaloTypography.body.weight(.semibold))
+                if let room = declared.roomName { Text(room).font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary) }
+                CoinStatusLabel(status: declared.ledger.status)
+                Text(CoinWalletText.declaredExplanation).font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
+            }
+            Spacer()
+            Text("Not known", bundle: .module).font(HaloTypography.body).foregroundStyle(HaloColor.textSecondary)
         }
         .accessibilityElement(children: .combine)
     }

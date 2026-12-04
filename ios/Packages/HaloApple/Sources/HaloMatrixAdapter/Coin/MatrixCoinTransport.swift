@@ -57,6 +57,60 @@ public final class MatrixCoinTransport: CoinTransportPort, CoinLedgerSourcePort 
         } catch { throw ErrorMapper.map(error) }
     }
 
+    // MARK: Discovery marker (PROTOCOL §4.7, D193)
+
+    /// A cleartext state event, so members who can't decrypt the genesis still see that a ledger exists. Its content is only the
+    /// protocol, the version and the ledger ID: the server learns that the room has a Coin ledger and which event starts it.
+    public func declare(ledger: EventID, in room: RoomID) async throws(HaloError) {
+        let matrixRoom = try await session.room(room)
+        do {
+            _ = try await matrixRoom.sendStateEventRaw(eventType: CoinDiscoveryMarker.eventType, stateKey: ledger.rawValue,
+                                                       content: String(decoding: CoinDiscoveryMarker.contentJSON(ledger: ledger), as: UTF8.self))
+        } catch { throw ErrorMapper.map(error) }
+    }
+
+    public func markers(in rooms: Set<RoomID>?, known: Set<EventID>) async throws(HaloError) -> [CoinMarkerRead] {
+        let client = try await session.signedInClient()
+        let targets = client.rooms().filter { room in
+            guard room.membership() == .joined, let id = try? RoomID(room.id()) else { return false }  // best-effort: an unparsable ID isn't a room Halo shows
+            return rooms?.contains(id) ?? true
+        }
+        var reads: [CoinMarkerRead] = []
+        for matrixRoom in targets {
+            guard let room = try? RoomID(matrixRoom.id()) else { continue }  // best-effort: as above
+            // The device's copy of room state: classic /sync keeps every state event, custom types included.
+            let events: [RoomStateEvent]
+            do { events = try await matrixRoom.stateEvents(eventType: stateEventTypeFromString(s: CoinDiscoveryMarker.eventType)) } catch {
+                throw ErrorMapper.map(error)
+            }
+            for event in events {
+                guard let sender = try? UserID(event.sender) else { continue }  // best-effort: a state event without a valid sender is no marker
+                let ledger = try? EventID(event.stateKey)
+                let genesis = ledger.flatMap { known.contains($0) } == true ? nil : await envelope(ledger, in: matrixRoom, room: room, client: client)
+                reads.append(CoinMarkerRead(room: room, stateKey: event.stateKey, sender: sender, contentJSON: Data(event.contentJson.utf8), genesis: genesis))
+            }
+        }
+        return reads
+    }
+
+    /// The named event's sender and whether it went over the wire encrypted (asked of the server), and whether this device
+    /// decrypts it (asked of the SDK). Nil when the server has no such event in the room.
+    private func envelope(_ ledger: EventID?, in matrixRoom: Room, room: RoomID, client: Client) async -> CoinGenesisEnvelope? {
+        guard let ledger else { return nil }
+        let path = "rooms/\(ClientServerGET.escape(room.rawValue))/event/\(ClientServerGET.escape(ledger.rawValue))"
+        guard let data = try? await ClientServerGET(fetch: fetch).get(client, path),  // best-effort: unknown is no envelope, so no ledger is shown
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let sender = (object["sender"] as? String).flatMap({ try? UserID($0) }) else { return nil }
+        let isEncrypted = object["type"] as? String == "m.room.encrypted"
+        guard isEncrypted else { return CoinGenesisEnvelope(sender: sender, isEncrypted: false, isDecrypted: true) }
+        var isDecrypted = true
+        if let event = try? await matrixRoom.loadOrFetchEvent(eventId: ledger.rawValue),  // best-effort: an error counts as decrypted, so nothing is declared from it
+           case .messageLike(.roomEncrypted)? = try? event.content() {
+            isDecrypted = false
+        }
+        return CoinGenesisEnvelope(sender: sender, isEncrypted: true, isDecrypted: isDecrypted)
+    }
+
     // MARK: Reading a ledger
 
     public func read(ledger: EventID, in room: RoomID) async throws(HaloError) -> CoinLedgerRead {

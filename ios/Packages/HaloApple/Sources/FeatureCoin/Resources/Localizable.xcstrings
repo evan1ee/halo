@@ -261,6 +261,16 @@
         }
       }
     },
+    "Not known" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not known"
+          }
+        }
+      }
+    },
     "Points" : {
       "localizations" : {
         "en" : {
@@ -277,6 +287,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Points have no cash value. They can't be bought, sold or exchanged for money, and Halo doesn't hold them for anyone."
+          }
+        }
+      }
+    },
+    "Points you can't read yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Points you can't read yet"
           }
         }
       }
@@ -357,6 +377,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "These points are gone"
+          }
+        }
+      }
+    },
+    "This device can't read how these points started, so no balance is shown and nothing can be sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device can't read how these points started, so no balance is shown and nothing can be sent."
           }
         }
       }
