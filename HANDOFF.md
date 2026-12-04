@@ -11,12 +11,18 @@ State and next steps only; history is in `git log`, facts in `docs/`. Updated in
   - **M24 LifeShare:** merged; left V-LIFE-2 (📱) and V-LIFE-3 (👤).
   - **M25 Halo Cards** (D176, D177): `feat/cards`, PR open; M25-3 open: two phones (📱) and V-CARD-2 (👤).
   - **M26 Several accounts** (D181–D183, [ADR-0031](docs/adr/0031-multi-account.md)): merged (PR #145); M26-7 open: two accounts on a phone by hand (📱).
-  - **M27 Halo Coin** (D185–D187, [ADR-0032](docs/adr/0032-halo-coin.md)): `feat/halo-coin`, PR open; M27-1 (pure domain) built; M27-2…6 open.
+  - **M27 Halo Coin** (D185–D190, [ADR-0032](docs/adr/0032-halo-coin.md)): `feat/halo-coin`, PR open; M27-1…4 built; M27-5 and M27-6 open.
 - **Environment:** Xcode 27.2, Swift 6.4.2; simulator `HALO_SIM="iPhone Air"`; devices iPhone 16 (`00008140-000222592ED0801C`), iPhone 17e (`00008150-001149800E7B401C`). Both phones have the PR's Release build (dev push settings) installed.
 - **CI:** Linux CI (`HaloCore`), `scenarios.yml`, `pushkin.yml`, manual `macos-build.yml`. Linux CI on the Coin PR is the first run of V-CRYPTO-LINUX-1.
 
 ## 2. Completed work (last 3 sessions)
 Summary only; older history lives in `git log`.
+- **Halo Coin, M27-2…4 (`feat/halo-coin`, 2026-12-04, D188–D190, [coin/CLIENT.md](docs/coin/CLIENT.md)):**
+  - Transport `MatrixCoinTransport` (queued raw send, encrypted rooms only, ledger read via `/relations` + forward timeline).
+  - Sending device from the SDK's debug dump (D188); V-COIN-DEVICE-1 passed in `coinLedgerEncrypted`.
+  - Projection `coin_event` and `coin_outbox` in `search-index.sqlite` schema 4; Coin listeners and history filter in the lanes.
+  - `CoinService` per account (started by `MessageSearchEngine`): settles the oldest intent on a complete ledger, one entry in flight.
+  - Founder answers (D190): notify `m.text` per transfer, `not_member` reject, degraded ledgers wait, draft legal copy.
 - **Halo Coin, Phase 1 (`feat/halo-coin`, 2026-12-04, D185–D187, M27-1):** founder brief "HCP v1.0" plus answers K1–K9.
   - Feasibility audit, ADR-0032 and the normative [coin/PROTOCOL.md](docs/coin/PROTOCOL.md) (four encrypted event types, coordinator hash chain).
   - Pure domain in `HaloDomain/Coin/`: `CanonicalJSON` (RFC 8785 subset), `CoinHash`, `CoinWire`, `CoinReducer`, `CoinPersonalLedger`.
@@ -41,7 +47,9 @@ Summary only; older history lives in `git log`.
   - Fixed: dismissing the Add Account sheet could close the account just added.
   - `check_boundaries.py` now allows `AppServices` and `AppShell` beside `AppRoot`.
 ## 3. Key decisions
-Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D187), [docs/adr/README.md](docs/adr/README.md).
+Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D190), [docs/adr/README.md](docs/adr/README.md).
+- **D190:** Coin founder answers: transfer notice, `not_member`, `incomplete` after rejoin, legal copy drafted behind a debug flag.
+- **D188–D189:** Coin device from the SDK debug dump until an FFI accessor; client architecture (CLIENT.md).
 - **D187:** swift-crypto 5.2.0 (exact) in `HaloDomain` only, for SHA-256; RFC 8785 stays Halo's own code.
 - **D186:** the Coin config is an encrypted timeline event, never room state (the SDK build doesn't encrypt state).
 - **D185:** Halo Coin: new event types, one pinned coordinator per epoch, fork freezes, encrypted rooms only, integers ≤ 2^53−1, community points only (ADR-0032).
@@ -57,19 +65,21 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D187), [docs/adr/R
 - **D146–D151:** App Review seeder, App Lock, opt-in link previews, low-priority chats and mark all read, notification keywords, multi-select.
 
 ## 4. Modified files (this push)
-- Coin domain (new): `ios/Packages/HaloCore/Sources/HaloDomain/Coin/` (6 files), `Tests/HaloDomainTests/Coin/` (3 suites).
-- Dependency (D187): HaloCore `Package.swift`, `Package.resolved` (new); swift-crypto and swift-asn1 pins copied into the HaloApple and app `Package.resolved`.
-- Checks: `scripts/check_boundaries.py`, `scripts/test_check_boundaries.py`.
-- Docs (new): ADR-0032, `docs/coin/PROTOCOL.md`, `docs/coin/FEASIBILITY_AUDIT.md`.
-- Docs (edited): DECISION_LOG D185–D187, ROADMAP M27, SOURCES (F-LIC-9, F-SDK-STATE-1), DEPENDENCY_INVENTORY, MODULE_BOUNDARIES, adr/README, AGENTS §3/§5.
-  - OPEN_QUESTIONS: V-COIN-DEVICE-1, V-COIN-E2EE-1, V-COIN-FED-1, V-COIN-REBUILD-1, V-CRYPTO-LINUX-1; Q-COIN-NOTIFY, Q-COIN-LEAVE, Q-COIN-LEGAL.
+- Coin domain: `HaloDomain/Coin/` `CoinTransport`, `CoinIndex`, `CoinOutbox`, `CoinSettler`, `CoinNotice`; `CoinReducer` (duplicates); `SearchModels`, `SearchPort`.
+- Application: `HaloApplication/Coin/CoinService.swift` (new), `SearchIndexer` (Coin lane and repair), `MessageSearchEngine` (`Coin`).
+- Adapter: `HaloMatrixAdapter/Coin/` (new), `Search/MatrixMessageIndexSource`, `Search/SearchMapper`. Persistence: `SearchIndexStore` (schema 4).
+- App: `App/AppRoot.swift`, `App/Composition/CoinAssembly.swift` (new). Test support: `HaloTestSupport/Coin/` (new), `FakeSearchIndex`.
+- Tests: `CoinSettlerTests`, `CoinProjectionTests`, `CoinTransportTests`, `CoinServiceTests`, `SearchIndexerCoinTests`, `SearchIndexCoinTests`,
+  `CoinEventExtractorTests`, `CoinContractTests` (3 interop tests).
+- Docs: `docs/coin/CLIENT.md` (new), PROTOCOL (duplicates, `not_member`), DATA_MODELS §3b, MIGRATIONS, DECISION_LOG D188–D190, OPEN_QUESTIONS, ROADMAP M27.
 
 ## 5. Outstanding issues
 Non-founder limits and test-harness notes: [docs/development/OUTSTANDING_ISSUES.md](docs/development/OUTSTANDING_ISSUES.md).
 - **Halo Coin:**
-  - Checks run: HaloCore `swift test -warnings-as-errors` (35 Coin tests in 3 suites), boundaries and their tests, localisation, docs, swiftlint on the Coin files, `scripts/prepush.sh` (result in the push).
-  - Not run: Linux CI (V-CRYPTO-LINUX-1); Xcode hasn't refreshed `originHash` in the hand-edited app and HaloApple `Package.resolved` (`perf.py` disables auto-resolution).
-  - Blocks M27-2: V-COIN-DEVICE-1 (sending device on timeline and history items). Open: V-COIN-E2EE-1, V-COIN-FED-1, V-COIN-REBUILD-1; Q-COIN-NOTIFY, Q-COIN-LEAVE, Q-COIN-LEGAL (👤).
+  - Checks run: HaloCore `swift test` (59 Coin tests in 9 suites), HaloApple Coin store and extractor tests, the app build,
+    `infra/test/run.sh interop coinServiceSettles coinLedgerEncrypted coinRefusedInClearRoom` 3/3, `scripts/prepush.sh` (result in the push).
+  - Not built: an open room's timeline doesn't admit Coin types; no repair after a catch-up sync; no unit test of `SearchMapper`'s Coin items.
+  - Open: V-COIN-E2EE-1, V-COIN-FED-1 (M27-5), V-COIN-REBUILD-1, V-CRYPTO-LINUX-1 (Linux CI on the PR); legal sign-off on the draft copy (👤, M27-6).
 - **Several accounts:**
   - Checks run: HaloCore and HaloPlatform suites, the contract tests `twoAccountsEncryptionAndRestore` and `pushersOfTwoAccounts`, `testAccountsAddSwitchRemove` (simulator and iPhone 16), V-MA-1, and `scripts/prepush.sh`.
   - Not run: a real push for a non-active account, the summed badge, and the share-extension picker on a phone.
@@ -97,8 +107,8 @@ Non-founder limits and test-harness notes: [docs/development/OUTSTANDING_ISSUES.
 
 ## 6. Next steps
 Queue: [docs/ROADMAP.md](docs/ROADMAP.md) §3.
-1. **Halo Coin:** settle V-COIN-DEVICE-1 on a device, then M27-2 transport (ROADMAP M27); founder answers Q-COIN-NOTIFY, Q-COIN-LEAVE.
-   The PR stays open while M27-2…6 land on the same branch (D75); merge `main` in if it moves.
+1. **Halo Coin:** M27-6 wallet behind a debug-only flag with draft copy (D190), then M27-5 federation (V-COIN-FED-1).
+   The PR stays open while M27 lands on the same branch (D75); merge `main` in if it moves.
 2. **Founder review and merge of the Cards PR** (M25) if still open.
 3. **M26-7 on the iPhone 16 (📱):**
    - a push for the account not on screen (subtitle; a tap switches; Reply sends from it);
@@ -111,9 +121,9 @@ Queue: [docs/ROADMAP.md](docs/ROADMAP.md) §3.
 ```text
 /loop Read AGENTS.md, HANDOFF.md, docs/development/AUTONOMOUS_LOOP.md and docs/ROADMAP.md (§1–§3, §7).
 
-Branch: feat/halo-coin (PR open: M27 Halo Coin, D185–D187). Wire: docs/coin/PROTOCOL.md; decision: ADR-0032.
+Branch: feat/halo-coin (PR open: M27 Halo Coin, D185–D190). Wire: docs/coin/PROTOCOL.md; client: docs/coin/CLIENT.md.
 Coin rules live only in HaloDomain/Coin (CoinReducer is the single source; the projection and UI derive from it).
-Next: V-COIN-DEVICE-1, then M27-2 transport (HANDOFF §6). Several accounts (M26) is merged.
+Next: M27-6 wallet behind a debug flag (D190), then M27-5 (HANDOFF §6). Several accounts (M26) is merged.
 Accounts: AppShell (App/Composition/AppServices.swift) owns one AppRoot per account; extensions use ExtensionAccount;
 unread counts are per account in AttentionCache (summed for the icon). Spec: docs/architecture/MULTI_ACCOUNT.md §8a.
 Cards: docs/features/CARDS.md, docs/cards/PROTOCOL.md, ADR-0030; rules in HaloDomain CardModule, sends via

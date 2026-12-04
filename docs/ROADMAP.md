@@ -216,11 +216,11 @@ a Card Collection, redeems, and confirms once fulfilled (D176, [ADR-0030](adr/00
 | Task | Class · size | Done when |
 |---|---|---|
 | [x] **M27-1 Pure domain** (*built 2026-12-04*): models, `CanonicalJSON` (RFC 8785 subset), `CoinHash` (swift-crypto SHA-256), `CoinReducer` (chain, authority epochs, forks, gaps, redactions, overflow, duplicate intents), `CoinPersonalLedger` | R · M | `CoinCanonicalJSONTests`, `CoinHashTests`, `CoinReducerTests` (incl. random arrival orders); V-CRYPTO-LINUX-1 on the Linux CI |
-| [ ] **M27-2 Transport**: Coin send path over `sendRawQueued`, the four types in the `includeCustom` lists and live listeners, sending device from the decryption; recipient notice (Q-COIN-NOTIFY) | R · M | Contract tests: two accounts, encrypted room, restart, two coordinator devices racing ⇒ frozen on both; V-COIN-DEVICE-1, V-COIN-E2EE-1 |
-| [ ] **M27-3 Projection and rebuild**: `search-index.sqlite` schema 4 (`coin_event`), per-ledger status, targeted rebuild through `/relations` | R · M | Full rebuild = incremental state (golden test); V-COIN-REBUILD-1 |
-| [ ] **M27-4 Coordinator runtime**: settlement actor on the pinned device; authority transfer and takeover; bot coordinator support | R · M | Kill mid-append: no duplicate entry; failover gives a clean epoch or a detected fork |
+| [x] **M27-2 Transport** (*built 2026-12-04*, D188, D189; notice D190): Coin send path over `sendRawQueued`, the four types in the `includeCustom` lists and live listeners, sending device from the decryption; recipient notice (Q-COIN-NOTIFY) | R · M | Contract tests: two accounts, encrypted room, restart, two coordinator devices racing ⇒ frozen on both; V-COIN-DEVICE-1, V-COIN-E2EE-1 |
+| [x] **M27-3 Projection and rebuild** (*built 2026-12-04*; V-COIN-REBUILD-1 open): `search-index.sqlite` schema 4 (`coin_event`), per-ledger status, targeted rebuild through `/relations` | R · M | Full rebuild = incremental state (golden test); V-COIN-REBUILD-1 |
+| [x] **M27-4 Coordinator runtime** (*built 2026-12-04*: `CoinService`, `CoinSettler`, `coin_outbox`; a bot coordinator is the same client): settlement actor on the pinned device; authority transfer and takeover; bot coordinator support | R · M | Kill mid-append: no duplicate entry; failover gives a clean epoch or a detected fork |
 | [ ] **M27-5 Federation**: second Synapse in `infra/dev` | R · S | V-COIN-FED-1 |
-| [ ] **M27-6 Wallet UI and personal ledger** (Q-COIN-LEGAL first) | R · L | Every non-complete status visible; accessibility audit |
+| [ ] **M27-6 Wallet UI and personal ledger** (D190: draft copy for legal review, debug-only flag until sign-off) | R · L | Every non-complete status visible; accessibility audit |
 
 **Exit:** M27-1…6 done; V-COIN-DEVICE-1, V-COIN-E2EE-1, V-COIN-FED-1, V-COIN-REBUILD-1 and V-CRYPTO-LINUX-1 recorded; Q-COIN-NOTIFY, Q-COIN-LEAVE and Q-COIN-LEGAL decided.
 
