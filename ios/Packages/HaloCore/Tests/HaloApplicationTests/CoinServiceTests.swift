@@ -101,6 +101,56 @@ struct CoinServiceTests {
         // One notice per transfer on the chain, mentioning the recipient (D190).
         #expect(stage.transport.notices.map(\.notice.mention) == [Self.carol, Self.carol])
         #expect(stage.transport.notices.first?.notice.body == "🪙 @bob:x.org sent @carol:y.org 30 STAR")
+        #expect(stage.transport.notices.map(\.notice.card.amount) == [30, 40])
+    }
+
+    @Test("The notice goes only once the settlement is on the verified chain, built from it; once, whatever later passes do (D190)")
+    func noticeAfterSettlement() async throws {
+        let stage = Stage(), service = stage.service()
+        try await stage.funded(service)
+        try await stage.echo(transferIntent(30), from: Self.bob, device: Self.bobDevice)
+        #expect(stage.transport.notices.isEmpty)  // an intent alone never brings a notice
+        await service.settle(rooms: nil)
+        let settlement = try #require(stage.transport.sent.last).event
+        #expect(stage.transport.notices.isEmpty)  // sent, not yet on the chain
+        await service.settle(rooms: nil)
+        #expect(stage.transport.notices.isEmpty)
+        try await stage.echo(settlement)
+        await service.settle(rooms: nil)
+        let state = try await stage.state(service)
+        let entry = try #require(state.history.last)
+        #expect(stage.transport.notices.count == 1)
+        let notice = try #require(stage.transport.notices.first).notice
+        #expect(notice.card == CoinTransferModule.Notice(ledger: Self.ledger, seq: entry.position.seq, hash: entry.position.hash,
+                                                          from: Self.bob, to: Self.carol, amount: 30, code: "STAR", decimals: 0))
+        #expect(CoinTransferModule.verify(notice.card, sender: entry.sender, ledger: state) == .settled)
+        await service.settle(rooms: nil)
+        await service.settle(rooms: nil)
+        #expect(stage.transport.notices.count == 1)
+    }
+
+    @Test("A notice that can't be sent is dropped: the settlement stands, nothing is sent again, and the next transfer still goes")
+    func noticeFailure() async throws {
+        let stage = Stage(), service = stage.service()
+        try await stage.funded(service)
+        stage.transport.failNotices(with: .network(retryable: true))
+        try await stage.echo(transferIntent(30), from: Self.bob, device: Self.bobDevice)
+        await service.settle(rooms: nil)
+        try await stage.echo(try #require(stage.transport.sent.last).event)
+        let sentBefore = stage.transport.sent.count
+        await service.settle(rooms: nil)
+        #expect(stage.transport.notices.isEmpty && stage.outbox.entries.isEmpty)
+        #expect(stage.transport.sent.count == sentBefore)  // no entry is sent again for a lost notice
+        var state = try await stage.state(service)
+        #expect(state.balance(of: CoinAccount(Self.carol)) == 30 && state.status == .complete)
+        stage.transport.failNotices(with: nil)
+        try await stage.echo(transferIntent(40), from: Self.bob, device: Self.bobDevice, id: "$later")
+        await service.settle(rooms: nil)
+        try await stage.echo(try #require(stage.transport.sent.last).event)
+        await service.settle(rooms: nil)
+        state = try await stage.state(service)
+        #expect(state.balance(of: CoinAccount(Self.carol)) == 70)
+        #expect(stage.transport.notices.map(\.notice.card.amount) == [40])  // the lost one isn't made up later
     }
 
     @Test("A queued entry not seen for a while is sent again with the same content; a copy that arrives twice is a duplicate")

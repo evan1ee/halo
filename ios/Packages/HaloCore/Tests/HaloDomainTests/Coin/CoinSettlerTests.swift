@@ -114,18 +114,3 @@ struct CoinSettlerTests {
         #expect(CoinSettler.entry(state, .mint(to: .treasury, amount: 1)).seq == state.head.seq + 1)
     }
 }
-
-@Suite("CoinNotice (D190)")
-struct CoinNoticeTests {
-    @Test("Only transfers get a notice; amounts show the currency's decimals; the content mentions the recipient")
-    func notice() throws {
-        let cents = CoinCurrency(code: "EUR", name: "Euro points", decimals: 2)
-        let notice = try #require(CoinNotice.after(.transfer(intent: CoinFixture.id("i"), from: CoinFixture.bob, to: CoinFixture.carol, amount: 5), currency: cents))
-        #expect(notice.body == "🪙 @bob:x.org sent @carol:y.org 0.05 EUR")
-        #expect(CoinNotice.format(1234, decimals: 2) == "12.34" && CoinNotice.format(7, decimals: 0) == "7")
-        #expect(CoinNotice.after(.burn(intent: CoinFixture.id("i"), from: CoinFixture.bob, amount: 1), currency: cents) == nil)
-        let content = try CanonicalJSON.parse(notice.contentJSON)
-        #expect(content.object?["m.mentions"] == .object(["user_ids": .array([.string("@carol:y.org")])]))
-        #expect(content.object?["msgtype"] == .string("m.text"))
-    }
-}

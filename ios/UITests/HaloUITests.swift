@@ -1563,6 +1563,26 @@ final class HaloUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Some entries can't be read yet"].exists, "The ledger stays complete")
         app.swipeUp()
         shot("given-back")
+
+        // 5. The chat shows the transfer as a card (D190, amended), settled once this device's ledger has it; "View in Wallet"
+        // opens the ledger with that entry marked.
+        returnToChatList(app)
+        if !chatsRoot(app).waitForExistence(timeout: 3) { returnToChatList(app) }
+        try openRoom(app, named: chat)
+        let card = app.descendants(matching: .any).matching(identifier: "coin-notice")
+            .containing(NSPredicate(format: "label CONTAINS %@", "30 \(code)")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 30), "The transfer shows as a card in the chat")
+        let settled = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@ AND label CONTAINS %@",
+                                                                          "coin-notice-summary", "30 \(code)", "Settled")).firstMatch
+        XCTAssertTrue(settled.waitForExistence(timeout: 30), "The card is settled once the ledger has the entry")
+        shot("notice")
+        try audit(app, screen: "coin notice")
+        let wallet = app.buttons["coin-notice-wallet"].firstMatch
+        XCTAssertTrue(wallet.waitForExistence(timeout: 5), "A settled card offers View in Wallet")
+        wallet.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["coin-history-focus"].waitForExistence(timeout: 15),
+                      "The wallet opens at the transfer's entry")
+        shot("wallet-from-notice")
         returnToChatList(app)
     }
 
