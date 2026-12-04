@@ -24,6 +24,8 @@ public enum CoinWire {
         case insufficientBalance = "insufficient_balance"
         case expired, invalid, declined
         case capExceeded = "cap_exceeded"
+        /// The recipient wasn't a joined member when the coordinator settled (D190); readers can't re-check it.
+        case notMember = "not_member"
     }
 
     /// The operation of a chain entry (PROTOCOL §4.3, §4.5, §4.6).

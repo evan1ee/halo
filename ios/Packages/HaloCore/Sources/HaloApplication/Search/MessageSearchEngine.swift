@@ -134,11 +134,14 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
         public var source: any CoinLedgerSourcePort
         public var transport: any CoinTransportPort
         public var identity: @Sendable () async -> CoinCoordinator?
+        public var isMember: @Sendable (UserID, RoomID) async -> Bool?
 
-        public init(source: any CoinLedgerSourcePort, transport: any CoinTransportPort, identity: @escaping @Sendable () async -> CoinCoordinator?) {
+        public init(source: any CoinLedgerSourcePort, transport: any CoinTransportPort, identity: @escaping @Sendable () async -> CoinCoordinator?,
+                    isMember: @escaping @Sendable (UserID, RoomID) async -> Bool? = { _, _ in nil }) {
             self.source = source
             self.transport = transport
             self.identity = identity
+            self.isMember = isMember
         }
     }
 
@@ -215,7 +218,7 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
         await gate.open()
         let statuses = await indexer.statuses(), lists = await rooms.summaryChanges(), keys = await encryption.snapshots()
         if let coin, let coinIndex = store as? any CoinIndexPort, let outbox = store as? any CoinOutboxPort {
-            let service = CoinService(index: coinIndex, repair: self, transport: coin.transport, outbox: outbox, identity: coin.identity, log: log)
+            let service = CoinService(index: coinIndex, repair: self, transport: coin.transport, outbox: outbox, identity: coin.identity, isMember: coin.isMember, log: log)
             coinService = service
             let writes = indexWrites()
             following.append(Task { await service.run(changes: writes) })

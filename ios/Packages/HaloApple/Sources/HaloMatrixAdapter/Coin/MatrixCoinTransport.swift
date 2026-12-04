@@ -27,6 +27,14 @@ public final class MatrixCoinTransport: CoinTransportPort, CoinLedgerSourcePort 
         return CoinCoordinator(user: user, device: device)
     }
 
+    /// Whether `user` is a joined member of `room` now (D190: transfers to non-members are rejected); nil when it can't be told.
+    public func isJoinedMember(_ user: UserID, in room: RoomID) async -> Bool? {
+        guard let matrixRoom = try? await session.room(room), let member = try? await matrixRoom.member(userId: user.rawValue) else {  // best-effort: unknown is never a rejection
+            return nil
+        }
+        return member.membership == .join
+    }
+
     // MARK: Sending
 
     public func send(_ event: CoinOutgoing, to room: RoomID) async throws(HaloError) {

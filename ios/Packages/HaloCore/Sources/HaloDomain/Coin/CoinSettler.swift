@@ -13,12 +13,14 @@ public enum CoinSettler {
     /// - Parameters:
     ///   - events: the ledger's events, as reduced into `state`; the intent's content is read from them.
     ///   - now: milliseconds since 1970.
-    public static func next(state: CoinLedgerState, events: [CoinEvent], me: CoinCoordinator, now: Int64) -> CoinWire.Entry? {
+    ///   - isMember: whether a user is a joined member of the ledger's room now; nil when unknown (then not rejected for it).
+    public static func next(state: CoinLedgerState, events: [CoinEvent], me: CoinCoordinator, now: Int64,
+                            isMember: (UserID) -> Bool? = { _ in nil }) -> CoinWire.Entry? {
         guard state.coordinator == me, state.status == .complete, let intentID = state.pendingIntents.first,
               let event = events.first(where: { $0.eventID == intentID }), case .content(let value) = event.payload,
               let intent = CoinWire.intent(value, sender: event.sender, ledger: state.ledgerID)
         else { return nil }
-        return entry(state, decide(intentID, intent, sender: event.sender, state: state, now: now))
+        return entry(state, decide(intentID, intent, sender: event.sender, state: state, now: now, isMember: isMember))
     }
 
     /// An entry on top of the head; authority changes start the next epoch (PROTOCOL §6).
@@ -31,8 +33,11 @@ public enum CoinSettler {
         return CoinWire.Entry(seq: state.head.seq + 1, prev: state.head.hash, epoch: epoch, operation: operation)
     }
 
-    static func decide(_ id: EventID, _ intent: CoinWire.Intent, sender: UserID, state: CoinLedgerState, now: Int64) -> CoinWire.Operation {
+    static func decide(_ id: EventID, _ intent: CoinWire.Intent, sender: UserID, state: CoinLedgerState, now: Int64,
+                       isMember: (UserID) -> Bool?) -> CoinWire.Operation {
         if let expiresAt = intent.expiresAt, now + expiryMargin > expiresAt { return .reject(intent: id, reason: .expired) }
+        // Coins sent to someone who left would be stranded (Q-COIN-LEAVE, D190).
+        if case .transfer(let to) = intent.action, isMember(to) == false { return .reject(intent: id, reason: .notMember) }
         guard state.balance(of: CoinAccount(sender)) >= intent.amount else { return .reject(intent: id, reason: .insufficientBalance) }
         switch intent.action {
         case .transfer(let to):

@@ -36,10 +36,12 @@ struct CoinServiceTests {
         let repair = Repair()
         let clock = Mutex<Int64>(100_000)
         let me = Mutex<CoinCoordinator?>(CoinServiceTests.coordinator)
+        let left = Mutex<Set<UserID>>([])
         let count = Mutex(0)
 
         func service() -> CoinService {
             CoinService(index: index, repair: repair, transport: transport, outbox: outbox, identity: { self.me.withLock { $0 } },
+                        isMember: { user, _ in self.left.withLock { $0.contains(user) } ? false : nil },
                         now: { self.clock.withLock { $0 } })
         }
 
@@ -116,6 +118,20 @@ struct CoinServiceTests {
         let state = try await stage.state(service)
         #expect(state.balance(of: CoinAccount(Self.carol)) == 30)
         #expect(state.issues.map(\.reason) == [.duplicate])
+    }
+
+    @Test("A transfer to someone who left is rejected as not_member and moves nothing")
+    func notMember() async throws {
+        let stage = Stage(), service = stage.service()
+        try await stage.funded(service)
+        stage.left.withLock { $0 = [Self.carol] }
+        try await stage.echo(transferIntent(30), from: Self.bob, device: Self.bobDevice)
+        await service.settle(rooms: nil)
+        let reject = try #require(stage.transport.sent.last).event
+        #expect(reject.type == .settlement && reject.content["reason"] == .string("not_member"))
+        try await stage.echo(reject)
+        let state = try await stage.state(service)
+        #expect(state.balance(of: CoinAccount(Self.bob)) == 100 && state.pendingIntents.isEmpty && state.issues.isEmpty)
     }
 
     @Test("Another user or device never settles; a locked outbox sends nothing")

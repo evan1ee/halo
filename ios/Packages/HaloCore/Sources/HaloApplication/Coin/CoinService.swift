@@ -14,6 +14,7 @@ public actor CoinService {
     private let transport: any CoinTransportPort
     private let outbox: any CoinOutboxPort
     private let identity: @Sendable () async -> CoinCoordinator?
+    private let isMember: @Sendable (UserID, RoomID) async -> Bool?
     private let now: @Sendable () -> Int64
     private let log: HaloLog?
 
@@ -28,6 +29,7 @@ public actor CoinService {
     public init(
         index: any CoinIndexPort, repair: any CoinIndexRepairPort, transport: any CoinTransportPort, outbox: any CoinOutboxPort,
         identity: @escaping @Sendable () async -> CoinCoordinator?,
+        isMember: @escaping @Sendable (UserID, RoomID) async -> Bool? = { _, _ in nil },
         now: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }, log: HaloLog? = nil
     ) {
         self.index = index
@@ -35,6 +37,7 @@ public actor CoinService {
         self.transport = transport
         self.outbox = outbox
         self.identity = identity
+        self.isMember = isMember
         self.now = now
         self.log = log
     }
@@ -143,7 +146,14 @@ public actor CoinService {
             try await repair.repairCoin(ledger: ledger.ledgerID, in: ledger.room)  // the write it causes brings the next pass
             return
         }
-        guard let entry = CoinSettler.next(state: state, events: ledger.events, me: me, now: now()) else { return }
+        // The settler is pure: the one membership it may need (the oldest intent's recipient) is asked first.
+        var recipient: (user: UserID, member: Bool?)?
+        if let id = state.pendingIntents.first, let event = ledger.events.first(where: { $0.eventID == id }), case .content(let value) = event.payload,
+           case .transfer(let to)? = CoinWire.intent(value, sender: event.sender, ledger: state.ledgerID)?.action {
+            recipient = (to, await isMember(to, ledger.room))
+        }
+        guard let entry = CoinSettler.next(state: state, events: ledger.events, me: me, now: now(),
+                                           isMember: { user in user == recipient?.user ? recipient?.member : nil }) else { return }
         try await write(entry, state: state, sender: me.user)
     }
 

@@ -85,7 +85,7 @@ The issuer is the genesis event's `sender`.
 | `system_transfer` | `to` (user), `amount`, optional `reason` | `treasury` −= amount; `to` += amount |
 | `transfer` | `intent` (event ID), `from`, `to`, `amount` | `from` −= amount; `to` += amount |
 | `burn` | `intent`, `from`, `amount` | `from` −= amount; supply −= amount |
-| `reject` | `intent`, `reason` (`insufficient_balance`, `expired`, `invalid`, `declined`, `cap_exceeded`) | none; the intent is consumed |
+| `reject` | `intent`, `reason` (`insufficient_balance`, `expired`, `invalid`, `declined`, `cap_exceeded`, `not_member`: the recipient wasn't a joined member at settle time, D190) | none; the intent is consumed |
 
 `transfer` and `burn` copy the intent's terms; the reducer checks that they match the intent (§7).
 

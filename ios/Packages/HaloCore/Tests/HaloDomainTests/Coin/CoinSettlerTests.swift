@@ -72,6 +72,22 @@ struct CoinSettlerTests {
         #expect(try settle(&open, later).0.operation == .transfer(intent: F.id("i2"), from: F.bob, to: F.carol, amount: 1))
     }
 
+    @Test("A transfer to someone who isn't a joined member is rejected; unknown membership doesn't reject")
+    func nonMember() throws {
+        var chain = funded()
+        let intents = [F.intent("i1", from: F.bob, .transfer(to: F.carol), amount: 5)]
+        let before = try state(chain, intents)
+        let entry = try #require(CoinSettler.next(state: before, events: chain.events + intents, me: F.coordinator, now: now,
+                                                  isMember: { $0 != F.carol }))
+        #expect(entry.operation == .reject(intent: F.id("i1"), reason: .notMember))
+        chain.append(entry.operation, id: "s")
+        let after = try state(chain, intents)
+        #expect(after.issues.isEmpty && after.pendingIntents.isEmpty && after.balance(of: CoinAccount(F.bob)) == 100)
+        let burn = [F.intent("b", from: F.bob, .burn, amount: 1)]
+        #expect(CoinSettler.next(state: try state(funded(), burn), events: funded().events + burn, me: F.coordinator, now: now,
+                                 isMember: { _ in false })?.operation == .burn(intent: F.id("b"), from: F.bob, amount: 1))
+    }
+
     @Test("Only the epoch's coordinator device writes, and only on a complete ledger")
     func whoWrites() throws {
         let chain = funded()
