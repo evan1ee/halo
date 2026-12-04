@@ -56,12 +56,12 @@ struct CoinRoomRulesTests {
         try await stage.funded(service)
         stage.me.withLock { $0 = CoinCoordinator(user: Fixture.bob, device: Fixture.bobDevice) }
         let before = stage.transport.sent.count
-        stage.left.withLock { $0.insert(Fixture.carol) }
+        stage.left.withLock { _ = $0.insert(Fixture.carol) }
         await #expect(throws: HaloError.invalidInput("COIN_NOT_MEMBER")) {
             try await service.request(.transfer(to: Fixture.carol), amount: 5, ledger: Fixture.ledger, in: Fixture.room)
         }
         stage.left.withLock { $0.removeAll() }
-        stage.unknown.withLock { $0.insert(Fixture.carol) }
+        stage.unknown.withLock { _ = $0.insert(Fixture.carol) }
         await #expect(throws: HaloError.invalidInput("COIN_NOT_MEMBER")) {
             try await service.request(.transfer(to: Fixture.carol), amount: 5, ledger: Fixture.ledger, in: Fixture.room)
         }
@@ -70,7 +70,7 @@ struct CoinRoomRulesTests {
         try await service.request(.transfer(to: Fixture.carol), amount: 5, ledger: Fixture.ledger, in: Fixture.room)
         #expect(stage.transport.sent.count == before + 1)
         // Giving back has no recipient: no membership needed.
-        stage.left.withLock { $0.insert(Fixture.carol) }
+        stage.left.withLock { _ = $0.insert(Fixture.carol) }
         try await service.request(.burn, amount: 1, ledger: Fixture.ledger, in: Fixture.room)
     }
 
@@ -78,7 +78,7 @@ struct CoinRoomRulesTests {
     func mintOnlyToMembers() async throws {
         let stage = Fixture.Stage(), service = stage.service()
         try await stage.funded(service)
-        stage.left.withLock { $0.insert(Fixture.carol) }
+        stage.left.withLock { _ = $0.insert(Fixture.carol) }
         await #expect(throws: HaloError.invalidInput("COIN_NOT_MEMBER")) {
             try await service.append(.mint(to: CoinAccount(Fixture.carol), amount: 5), ledger: Fixture.ledger, in: Fixture.room)
         }
@@ -91,12 +91,12 @@ struct CoinRoomRulesTests {
         try await stage.funded(service)
         try await stage.echo(.intent(CoinWire.Intent(opID: "op-1", action: .transfer(to: Fixture.carol), amount: 5), ledger: Fixture.ledger),
                              from: Fixture.bob, device: Fixture.bobDevice)
-        stage.unknown.withLock { $0.insert(Fixture.carol) }
+        stage.unknown.withLock { _ = $0.insert(Fixture.carol) }
         let before = stage.transport.sent.count
         await service.settle(rooms: nil)
         #expect(stage.transport.sent.count == before)
         stage.unknown.withLock { $0.removeAll() }
-        stage.left.withLock { $0.insert(Fixture.carol) }
+        stage.left.withLock { _ = $0.insert(Fixture.carol) }
         await service.settle(rooms: nil)
         let settlement = try #require(stage.transport.sent.last).event
         try await stage.echo(settlement)
