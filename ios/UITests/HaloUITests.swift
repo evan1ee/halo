@@ -140,10 +140,18 @@ final class HaloUITests: XCTestCase {
     /// the loop needs no sleep; it gives up after `maxReads` and lets the audit report what it sees.
     @MainActor
     private func waitUntilStill(_ app: XCUIApplication, maxReads: Int = 60) {
+        // One snapshot per read: querying elements by index fails the test when one disappears between the count and the read.
         func signature() -> [CGRect] {
-            let cells = app.cells.allElementsBoundByIndex.prefix(4).map(\.frame)
-            let labels = app.staticTexts.allElementsBoundByIndex.prefix(12).map(\.frame)
-            return Array(cells) + Array(labels)
+            guard let root = try? app.snapshot() else { return [] }  // best-effort: an unreadable tree counts as a change
+            var cells: [CGRect] = [], labels: [CGRect] = []
+            var queue: [any XCUIElementSnapshot] = [root]
+            while !queue.isEmpty {
+                let node = queue.removeFirst()
+                if node.elementType == .cell, cells.count < 4 { cells.append(node.frame) }
+                if node.elementType == .staticText, labels.count < 12 { labels.append(node.frame) }
+                queue.append(contentsOf: node.children)
+            }
+            return cells + labels
         }
         var previous = signature()
         var equalReads = 0
@@ -1679,7 +1687,7 @@ final class HaloUITests: XCTestCase {
         let mint = app.buttons["coin-action-mint"]
         if mint.waitForExistence(timeout: 5), mint.isEnabled {
             mint.tap()
-            XCTAssertTrue(app.textFields["coin-amount"].waitForExistence(timeout: 5), "Add points opens")
+            XCTAssertTrue(app.textFields["coin-amount"].waitForExistence(timeout: 15), "Add points opens")  // the page may be repairing from the server
             try check("add-points")
             app.buttons["Cancel"].tap()
         }
