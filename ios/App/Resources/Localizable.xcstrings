@@ -133,16 +133,6 @@
         }
       }
     },
-    "Cards" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cards"
-          }
-        }
-      }
-    },
     "Cards aren't available" : {
       "localizations" : {
         "en" : {
@@ -303,16 +293,6 @@
         }
       }
     },
-    "LifeShare" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LifeShare"
-          }
-        }
-      }
-    },
     "LifeShare isn't available" : {
       "localizations" : {
         "en" : {
@@ -469,16 +449,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "People"
-          }
-        }
-      }
-    },
-    "Points" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Points"
           }
         }
       }

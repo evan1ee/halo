@@ -236,6 +236,7 @@ private struct RootView: View {
                         selectedRoom: Self.isPad && horizontalSizeClass == .regular ? openRoom : nil,
                         onRoomInfo: { router.openRoomInfo($0) },
                         onMediaGallery: { router.push(.globalMediaGallery) },
+                        onLifeShare: { router.push(.lifeShare) },
                         onCards: { router.push(.cards) },
                         onPoints: Self.pointsEntry { router.push(.coin) },
                         onSelect: { room in
@@ -783,27 +784,7 @@ private struct RootView: View {
                     Label("New chat", systemImage: "square.and.pencil")
                 }
                 .accessibilityIdentifier("compose-chat")
-                Button {
-                    router.push(.lifeShare)
-                } label: {
-                    Label("LifeShare", systemImage: "heart.text.square")
-                }
-                .accessibilityIdentifier("more-lifeshare")
-                Button {
-                    router.push(.cards)
-                } label: {
-                    Label("Cards", systemImage: "wallet.pass")
-                }
-                .accessibilityIdentifier("more-cards")
-                #if DEBUG
-                // Debug builds only until the founder signs off the wallet's copy (D190, Q-COIN-LEGAL).
-                Button {
-                    router.push(.coin)
-                } label: {
-                    Label("Points", systemImage: "circle.hexagongrid")
-                }
-                .accessibilityIdentifier("more-coin")
-                #endif
+                // LifeShare, Cards and Points are rows above the chats, like Media Gallery (ROOM_LIST FR-9).
                 Button {
                     Task { await openSavedMessages() }
                 } label: {

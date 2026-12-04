@@ -12,6 +12,7 @@ public struct RoomListView<SearchResults: View>: View {
     private let selectedRoom: RoomID?
     private let onRoomInfo: ((RoomID) -> Void)?
     private let onMediaGallery: (() -> Void)?
+    private let onLifeShare: (() -> Void)?
     private let onCards: (() -> Void)?
     private let onPoints: (() -> Void)?
     private let searchResults: SearchResults
@@ -19,8 +20,9 @@ public struct RoomListView<SearchResults: View>: View {
     @State private var previousTopIDs: [RoomID]?
 
     /// `onSelect` is called when a room is tapped; `onRoomInfo` opens the room info page from a row's context menu;
-    /// `onMediaGallery` opens the preset non-Matrix Global Media Gallery entry (D83); `onCards` and `onPoints` open the Card
-    /// Collection (ADR-0030) and the Coin wallet (D190) from preset rows of the same kind (nil hides one);
+    /// `onMediaGallery` opens the preset non-Matrix Global Media Gallery entry (D83); `onLifeShare`, `onCards` and `onPoints`
+    /// open LifeShare (ADR-0029), the Card Collection (ADR-0030) and the Coin wallet (D190) from preset rows of the same kind
+    /// (nil hides one);
     /// `searchQuery` filters rooms by name while typing and `searchResults` embeds a "Messages" section (D85).
     /// Navigation itself belongs to the composition root.
     public init(
@@ -30,6 +32,7 @@ public struct RoomListView<SearchResults: View>: View {
         selectedRoom: RoomID? = nil,
         onRoomInfo: ((RoomID) -> Void)? = nil,
         onMediaGallery: (() -> Void)? = nil,
+        onLifeShare: (() -> Void)? = nil,
         onCards: (() -> Void)? = nil,
         onPoints: (() -> Void)? = nil,
         onSelect: @escaping (RoomID) -> Void = { _ in },
@@ -41,6 +44,7 @@ public struct RoomListView<SearchResults: View>: View {
         self.selectedRoom = selectedRoom
         self.onRoomInfo = onRoomInfo
         self.onMediaGallery = onMediaGallery
+        self.onLifeShare = onLifeShare
         self.onCards = onCards
         self.onPoints = onPoints
         self.onSelect = onSelect
@@ -79,6 +83,11 @@ public struct RoomListView<SearchResults: View>: View {
             entries.append(Preset(id: "preset-media-gallery", title: String(localized: "Media Gallery", bundle: .module),
                                   detail: String(localized: "Photos, videos & files across rooms", bundle: .module),
                                   symbol: "photo.on.rectangle.angled", action: onMediaGallery))
+        }
+        if let onLifeShare {
+            entries.append(Preset(id: "preset-lifeshare", title: String(localized: "LifeShare", bundle: .module),
+                                  detail: String(localized: "Today's signals and who you share them with", bundle: .module),
+                                  symbol: "heart.text.square", action: onLifeShare))
         }
         if let onCards {
             entries.append(Preset(id: "preset-cards", title: String(localized: "Cards", bundle: .module),

@@ -333,6 +333,16 @@
         }
       }
     },
+    "LifeShare" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LifeShare"
+          }
+        }
+      }
+    },
     "Low priority" : {
       "localizations" : {
         "en" : {
@@ -749,6 +759,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The room list couldn't be loaded."
+          }
+        }
+      }
+    },
+    "Today's signals and who you share them with" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's signals and who you share them with"
           }
         }
       }

@@ -1352,13 +1352,7 @@ final class HaloUITests: XCTestCase {
         returnToChatList(app)
         if !chatsRoot(app).waitForExistence(timeout: 3) { returnToChatList(app) }
 
-        for _ in 0..<15 where !(app.buttons["more-menu"].exists && app.buttons["more-menu"].isHittable) {
-            app.collectionViews.firstMatch.swipeDown()
-        }
-        app.buttons["more-menu"].tap()
-        let entry = app.buttons["LifeShare"]  // menu items carry no identifier
-        XCTAssertTrue(entry.waitForExistence(timeout: 5), "The chat list's More menu has LifeShare")
-        entry.tap()
+        XCTAssertTrue(openPreset(app, "preset-lifeshare"), "The chat list has a LifeShare row")
         XCTAssertTrue(app.descendants(matching: .any)["lifeshare-dashboard"].waitForExistence(timeout: 8), "LifeShare opens")
         XCTAssertTrue(app.buttons["lifeshare-locate"].waitForExistence(timeout: 5) || app.buttons["lifeshare-share-location"].exists,
                       "Location sharing is offered")
@@ -1423,13 +1417,7 @@ final class HaloUITests: XCTestCase {
 
         returnToChatList(app)
         if !chatsRoot(app).waitForExistence(timeout: 3) { returnToChatList(app) }
-        for _ in 0..<15 where !(app.buttons["more-menu"].exists && app.buttons["more-menu"].isHittable) {
-            app.collectionViews.firstMatch.swipeDown()
-        }
-        app.buttons["more-menu"].tap()
-        let entry = app.buttons["Cards"]  // menu items carry no identifier
-        XCTAssertTrue(entry.waitForExistence(timeout: 5), "The chat list's More menu has Cards")
-        entry.tap()
+        XCTAssertTrue(openPreset(app, "preset-cards"), "The chat list has a Cards row")
         XCTAssertTrue(app.descendants(matching: .any)["card-collection"].waitForExistence(timeout: 8), "The collection opens")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Sent")).firstMatch.tap()
         // The collection reads the search index, which the indexer fills a moment after the card arrives.
@@ -1498,12 +1486,11 @@ final class HaloUITests: XCTestCase {
             return false
         }
 
-        // The chat list's preset rows, like Media Gallery: Cards and Points (the wallet, debug builds only, D190).
+        // The chat list's preset rows, like Media Gallery: LifeShare, Cards and Points (the wallet, debug builds only, D190).
         for _ in 0..<15 where !app.buttons["preset-points"].isHittable { app.collectionViews.firstMatch.swipeDown() }
-        guard app.buttons["preset-points"].waitForExistence(timeout: 5) else { throw XCTSkip("No Points row: the wallet is in debug builds only (D190).") }
-        XCTAssertTrue(app.buttons["preset-cards"].exists, "Cards sits beside Points above the chats")
+        XCTAssertTrue(app.buttons["preset-lifeshare"].exists && app.buttons["preset-cards"].exists, "LifeShare and Cards sit above the chats")
         shot("chat-list-presets")
-        app.buttons["preset-points"].tap()
+        guard openPreset(app, "preset-points") else { throw XCTSkip("No Points row: the wallet is in debug builds only (D190).") }
         XCTAssertTrue(app.descendants(matching: .any)["coin-wallet"].waitForExistence(timeout: 10), "The wallet opens")
 
         // 1. Start the ledger in the fixture chat.
@@ -1656,26 +1643,9 @@ final class HaloUITests: XCTestCase {
             add(shot)
             try audit(app, screen: "coin \(screen)", includeTextSize: textSize != nil)
         }
-        for _ in 0..<15 where !(app.buttons["more-menu"].exists && app.buttons["more-menu"].isHittable) {
-            app.collectionViews.firstMatch.swipeDown()
+        guard openPreset(app, "preset-points") else {
+            throw XCTSkip("No Points row: the wallet is in debug builds only (D190).")
         }
-        app.buttons["more-menu"].tap()
-        let entry = app.buttons["Points"]  // menu items carry no identifier
-        // At the accessibility text sizes the menu scrolls: Points sits below the filters and Cards. A slow drag inside the
-        // menu scrolls it (a swipe that ends past its edge closes it).
-        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
-        for _ in 0..<12 where !(entry.waitForExistence(timeout: 1) && entry.isHittable) {
-            middle.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)),
-                         withVelocity: .slow, thenHoldForDuration: 0.2)
-        }
-        guard entry.waitForExistence(timeout: 5) else {
-            let shot = XCTAttachment(screenshot: app.screenshot())
-            shot.name = "coin-menu-without-points"
-            shot.lifetime = .keepAlways
-            add(shot)
-            throw XCTSkip("No Points entry: the wallet is in debug builds only (D190).")
-        }
-        entry.tap()
         XCTAssertTrue(app.descendants(matching: .any)["coin-wallet"].waitForExistence(timeout: 10), "The wallet opens")
         // Any ledger the account has will do; only an account with none makes "UIT" in the fixture chat.
         var ledger = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "coin-ledger-")).firstMatch
@@ -1771,6 +1741,17 @@ final class HaloUITests: XCTestCase {
         row.tap()
         XCTAssertTrue(app.buttons["sticker-button"].waitForExistence(timeout: 8), "\(name): the room opens with its composer")
         _ = app.staticTexts["settle"].waitForExistence(timeout: 1.5)
+    }
+
+    /// Taps a chat-list row above the chats (Media Gallery, LifeShare, Cards, Points; ROOM_LIST FR-9) after scrolling the list
+    /// to its top; false when the row isn't there.
+    @MainActor
+    private func openPreset(_ app: XCUIApplication, _ id: String) -> Bool {
+        let row = app.buttons[id]
+        for _ in 0..<15 where !(row.exists && row.isHittable) { app.collectionViews.firstMatch.swipeDown() }
+        guard row.waitForExistence(timeout: 5) else { return false }
+        row.tap()
+        return true
     }
 
     /// The drawn message whose text contains `text`.
