@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0709582376634BA0D1452E33 /* HaloCardRendering in Frameworks */ = {isa = PBXBuildFile; productRef = 3CE1EDEADDA50EFFA403F5A6 /* HaloCardRendering */; };
 		0AD3119E9FF90E8BDCE05574 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 083EDA135D1C20AAAFD7F996 /* InfoPlist.xcstrings */; };
 		0C1CAE82816D985693B4C8BF /* FeatureMedia in Frameworks */ = {isa = PBXBuildFile; productRef = 84318732D188D72FB105A06B /* FeatureMedia */; };
 		10757F510EC7D763B9EB1108 /* BotsAssembly.swift in Sources */ = {isa = PBXBuildFile; fileRef = E564C282FF13C235D2277912 /* BotsAssembly.swift */; };
@@ -37,7 +38,7 @@
 		83E00A7D41257DC48962814A /* HaloApplication in Frameworks */ = {isa = PBXBuildFile; productRef = 043F0A8364EBBFB616A15D66 /* HaloApplication */; };
 		841C80FBBAC957C8292082FE /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 37DF13476047C551C8A5B76A /* PrivacyInfo.xcprivacy */; };
 		881EF42BD2390CBD2DA343BC /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F80846AA4BBCB36C3CDA53C5 /* Localizable.xcstrings */; };
-		88DCAA04646BBAC8F331D11B /* HaloCardRendering in Frameworks */ = {isa = PBXBuildFile; productRef = 3CE1EDEADDA50EFFA403F5A6 /* HaloCardRendering */; };
+		88DCAA04646BBAC8F331D11B /* FeatureCoin in Frameworks */ = {isa = PBXBuildFile; productRef = 3214D77F87FE686327B7DD26 /* FeatureCoin */; };
 		893A111F57D5CC0E45304B56 /* HaloMatrixAdapter in Frameworks */ = {isa = PBXBuildFile; productRef = 6FFFB9200F1E6376548971EE /* HaloMatrixAdapter */; };
 		8B39511BC6615B13C65C5940 /* CoinAssembly.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23AA7AC4EBBDCB7F619AC1A6 /* CoinAssembly.swift */; };
 		9067C731764BB58FFC00D618 /* HaloPlatform in Frameworks */ = {isa = PBXBuildFile; productRef = F8E0087D6F4EFF35897B1003 /* HaloPlatform */; };
@@ -211,7 +212,8 @@
 				FAC5C5599739807117D94E61 /* FeatureLifeShare in Frameworks */,
 				AF69F48F64DE211913085640 /* HaloLifeRendering in Frameworks */,
 				837A4D6A9756E0142CA1D846 /* FeatureCards in Frameworks */,
-				88DCAA04646BBAC8F331D11B /* HaloCardRendering in Frameworks */,
+				88DCAA04646BBAC8F331D11B /* FeatureCoin in Frameworks */,
+				0709582376634BA0D1452E33 /* HaloCardRendering in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -542,6 +544,7 @@
 				707B69BCFA90B6293D82EE23 /* FeatureLifeShare */,
 				D9CC2CA74D20DA660AEF0D60 /* HaloLifeRendering */,
 				89CD98D00BE2687625CB9FAC /* FeatureCards */,
+				3214D77F87FE686327B7DD26 /* FeatureCoin */,
 				3CE1EDEADDA50EFFA403F5A6 /* HaloCardRendering */,
 			);
 			productName = Halo;
@@ -1243,6 +1246,10 @@
 		24F7B764C55A036CCCC4A0A8 /* HaloPlatform */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = HaloPlatform;
+		};
+		3214D77F87FE686327B7DD26 /* FeatureCoin */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = FeatureCoin;
 		};
 		33A05919588C0772CFFAD019 /* HaloDomain */ = {
 			isa = XCSwiftPackageProductDependency;

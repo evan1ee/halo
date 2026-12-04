@@ -28,24 +28,10 @@ Summary only; older history lives in `git log`.
   - Pure domain in `HaloDomain/Coin/`: `CanonicalJSON` (RFC 8785 subset), `CoinHash`, `CoinWire`, `CoinReducer`, `CoinPersonalLedger`.
   - swift-crypto 5.2.0 in `HaloDomain` only; the boundary check allows `Crypto`, refuses CryptoKit/CryptoExtras.
   - Leave and rejoin recorded as Q-COIN-LEAVE; V-COIN-E2EE-1 now covers rejoin and the SDK's history sharing.
-  - The branch was renumbered from D183–D185 when PR #145 took those IDs.
 - **Several accounts on the iPhone 16 (2026-12-04, PR #145):**
   - `testAccountsAddSwitchRemove` passed on the phone.
   - V-MA-1 measured, and passed by the founder (D183): idle memory 60 MB for one account, 85–110 MB for three; one hour idle with three accounts against one: CPU 0.05% → 0.07%, Wi-Fi 6.1 → 6.9 KB/min.
   - Reusable checks: `testMemoryCheck1…5` (OPEN_QUESTIONS V-MA-1).
-- **Several accounts (`feat/multi-account`, 2026-12-04, D181/D182, M26):** design in [architecture/MULTI_ACCOUNT.md](docs/architecture/MULTI_ACCOUNT.md) (as built: §8a).
-  - Built:
-    - per-account pushers and one-account erase;
-    - Keychain `session.v2.<hash>`, with the legacy item mirrored for one release;
-    - an account registry in the App Group;
-    - `AppServices`/`AppShell`/`AppRoot` scopes with 3 warm clients;
-    - a switcher on the avatar (hold) and an Add Account sheet;
-    - an account-keyed `AttentionCache` with a summed badge;
-    - the NSE and share extension pick the account (`ExtensionAccount`);
-    - notification taps and actions, and background refresh, run per account;
-    - parked accounts sync every 5 min.
-  - Fixed: dismissing the Add Account sheet could close the account just added.
-  - `check_boundaries.py` now allows `AppServices` and `AppShell` beside `AppRoot`.
 ## 3. Key decisions
 Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D190), [docs/adr/README.md](docs/adr/README.md).
 - **D190:** Coin founder answers: transfer notice, `not_member`, `incomplete` after rejoin, legal copy drafted behind a debug flag.
@@ -57,7 +43,6 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D190), [docs/adr/R
 - **D183:** V-MA-1 passes; the cap of 3 warm clients stays.
 - **D182:** account switcher on the avatar; unread counts per account, summed for the icon; notifications and the share extension pick the account.
 - **D181:** several accounts: one scope per account, 3 warm clients, parked accounts sync every 5 min, named notifications only for a non-active account (ADR-0031).
-- **D178–D180:** own Gallery grid; App Lock asks by itself; Sign-out-style destructive alerts.
 - **D176–D177:** Halo Cards on IMP `give.card`, derived `card_event` index, resync from relations (ADR-0030).
 - **D160–D164:** LifeShare on `one.mbm.halo.life.*` (ADR-0029); Share tab replaces Location; sleep score.
 - **D165–D175:** composer and Express panel polish.

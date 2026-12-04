@@ -784,6 +784,15 @@ private struct RootView: View {
                     Label("Cards", systemImage: "wallet.pass")
                 }
                 .accessibilityIdentifier("more-cards")
+                #if DEBUG
+                // Debug builds only until the founder signs off the wallet's copy (D190, Q-COIN-LEGAL).
+                Button {
+                    router.push(.coin)
+                } label: {
+                    Label("Points", systemImage: "circle.hexagongrid")
+                }
+                .accessibilityIdentifier("more-coin")
+                #endif
                 Button {
                     Task { await openSavedMessages() }
                 } label: {
@@ -876,6 +885,8 @@ private struct RootView: View {
             LifeShareScreen(root: root)
         case .cards:
             CardsScreen(root: root) { room, event in router.openRoom(room, focus: event) }
+        case .coin:
+            CoinScreen(root: root)
         }
     }
 }

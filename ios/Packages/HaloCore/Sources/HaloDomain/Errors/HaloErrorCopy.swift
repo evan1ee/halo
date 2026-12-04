@@ -64,6 +64,7 @@ public enum HaloErrorCopy {
              .endPoll, .sendLocation, .sendSticker, .sendGIF, .forward, .sendInteractive:
             sending(error, activity)
         case .appLock: appLock(error)
+        case .useCoin: coin(error)
         case .createPack, .renamePack, .addStickers, .deleteSticker, .deletePack: stickerPack(error, activity)
         }
     }

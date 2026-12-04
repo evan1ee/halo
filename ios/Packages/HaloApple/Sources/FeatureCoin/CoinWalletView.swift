@@ -1,0 +1,82 @@
+#if canImport(SwiftUI)
+import HaloDesignSystem
+import HaloDomain
+import HaloFoundation
+import SwiftUI
+
+/// Halo Coin's wallet (M27-6): every ledger with the person's balance and its status; a ledger opens its detail.
+public struct CoinWalletView: View {
+    @Bindable var model: CoinWalletViewModel
+    @State private var creating = false
+
+    public init(model: CoinWalletViewModel) { self.model = model }
+
+    public var body: some View {
+        List {
+            switch model.content {
+            case .loading:
+                ProgressView().frame(maxWidth: .infinity)
+            case .locked:
+                Text("Unlock your device to see your points.", bundle: .module).foregroundStyle(HaloColor.textSecondary)
+            case .failed(let message):
+                Text(message).foregroundStyle(HaloColor.textSecondary)
+            case .loaded where model.ledgers.isEmpty:
+                Text("No points yet. Start some in an encrypted chat.", bundle: .module).foregroundStyle(HaloColor.textSecondary)
+            case .loaded:
+                ForEach(model.ledgers) { ledger in
+                    NavigationLink(value: ledger.id) { CoinLedgerRow(ledger: ledger) }
+                        .accessibilityIdentifier("coin-ledger-\(ledger.state.currency.code)")
+                }
+            }
+            Section { CoinLegalFooter() }
+        }
+        .navigationTitle(String(localized: "Points", bundle: .module))
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(for: EventID.self) { id in CoinLedgerDetailView(model: model, id: id) }
+        .toolbar {
+            Button { creating = true } label: {
+                Label(String(localized: "New points", bundle: .module), systemImage: "plus")
+            }
+            .accessibilityIdentifier("coin-create")
+        }
+        .sheet(isPresented: $creating) { CoinCreateSheet(model: model) }
+        .task { await model.run() }
+        .accessibilityIdentifier("coin-wallet")
+    }
+}
+
+struct CoinLedgerRow: View {
+    let ledger: CoinWalletLedger
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: HaloSpacing.xs) {
+                Text(ledger.state.currency.name).font(HaloTypography.body.weight(.semibold))
+                if let room = ledger.roomName { Text(room).font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary) }
+                if ledger.state.status != .complete { CoinStatusLabel(status: ledger.state.status) }
+            }
+            Spacer()
+            Text(verbatim: "\(CoinAmountText.format(ledger.myBalance, decimals: ledger.state.currency.decimals)) \(ledger.state.currency.code)")
+                .font(HaloTypography.body.monospacedDigit())
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct CoinStatusLabel: View {
+    let status: CoinLedgerStatus
+
+    var body: some View {
+        Label(CoinWalletText.status(status), systemImage: status == .complete ? "checkmark.circle" : "exclamationmark.triangle")
+            .font(HaloTypography.meta)
+            .foregroundStyle(status == .complete ? HaloColor.textSecondary : HaloColor.warning)
+    }
+}
+
+struct CoinLegalFooter: View {
+    var body: some View {
+        Text(CoinWalletText.noCashValue).font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
+            .accessibilityIdentifier("coin-legal")
+    }
+}
+#endif

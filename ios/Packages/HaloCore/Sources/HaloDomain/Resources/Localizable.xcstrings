@@ -1447,6 +1447,16 @@
         }
       }
     },
+    "Points work only in encrypted chats." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Points work only in encrypted chats."
+          }
+        }
+      }
+    },
     "Reminder #%@ (%@): %@" : {
       "localizations" : {
         "en" : {
@@ -1927,6 +1937,16 @@
         }
       }
     },
+    "The last change is still on its way. Try again in a moment." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last change is still on its way. Try again in a moment."
+          }
+        }
+      }
+    },
     "The location couldn't be sent." : {
       "localizations" : {
         "en" : {
@@ -2123,6 +2143,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The video couldn't be sent."
+          }
+        }
+      }
+    },
+    "These points aren't fully loaded yet. Try again in a moment." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These points aren't fully loaded yet. Try again in a moment."
           }
         }
       }

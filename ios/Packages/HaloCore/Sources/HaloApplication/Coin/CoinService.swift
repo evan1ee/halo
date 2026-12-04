@@ -49,6 +49,14 @@ public actor CoinService {
         try await index.coinLedgers(in: [room]).compactMap { $0.reduced() }
     }
 
+    /// Every ledger the projection has, in every room, reduced (the wallet).
+    public func allLedgers() async throws(HaloError) -> [CoinIndexedLedger] {
+        try await index.coinLedgers(in: nil)
+    }
+
+    /// This session's user and device; nil while signed out.
+    public func me() async -> CoinCoordinator? { await identity() }
+
     /// Brings the ledger in line with the server first (CLIENT §5: a ledger is repaired when opened), then reduces it. Offline,
     /// the projection's rows are used as they are.
     public func open(_ ledger: EventID, in room: RoomID) async throws(HaloError) -> CoinLedgerState? {
