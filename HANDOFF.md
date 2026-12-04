@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-04 · Branch: `feat/halo-coin` (PR #146 open: Halo Coin M27; PRs #1–#147 merged)
 
-State and next steps only; history is in `git log`, facts in `docs/`. Updated in the last commit of every push (AGENTS.md §18).
+State and next steps only; history in `git log`, facts in `docs/`. Updated in the last commit of every push (AGENTS.md §18).
 
 ## 1. Current status
 - **Roadmap** ([ROADMAP](docs/ROADMAP.md) §3): M0–M16 built; M17–M20 done except device/founder items.
@@ -12,7 +12,7 @@ State and next steps only; history is in `git log`, facts in `docs/`. Updated in
   - **M25 Halo Cards** (D176, D177): `feat/cards`, PR open; M25-3 open: two phones (📱) and V-CARD-2 (👤).
   - **M26 Several accounts** (D181–D183, [ADR-0031](docs/adr/0031-multi-account.md)): merged (PR #145); M26-1…7 done, V-MA-1 passed; M26-7 device check passed on the iPhone 16 (PR #147, merged).
   - **M27 Halo Coin** (D185–D193, [ADR-0032](docs/adr/0032-halo-coin.md)): `feat/halo-coin`, PR #146 open; M27-1…5 built; M27-6 behind a DEBUG-only entry, audit passed.
-- **Environment:** Xcode 27.2, Swift 6.4.2; simulator `HALO_SIM="iPhone Air"`; devices iPhone 16 (`00008140-000222592ED0801C`), iPhone 17e (`00008150-001149800E7B401C`). Both phones have the PR's Release build (dev push settings) installed.
+- **Environment:** Xcode 27.2, Swift 6.4.2; simulator `HALO_SIM="iPhone Air"`; devices iPhone 16 (`00008140-000222592ED0801C`), iPhone 17e (`00008150-001149800E7B401C`). 16: PR's Release build; 17e: this branch's Debug build (Coin UI), install pending.
 - **CI:** Linux CI (`HaloCore`), `scenarios.yml`, `pushkin.yml`, manual `macos-build.yml`. Linux CI on the Coin PR is the first run of V-CRYPTO-LINUX-1.
 
 ## 2. Completed work (last 3 sessions)
@@ -69,7 +69,7 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D194), [docs/adr/R
 Non-founder limits and test-harness notes: [docs/development/OUTSTANDING_ISSUES.md](docs/development/OUTSTANDING_ISSUES.md).
 - **Halo Coin:**
   - Checks run: HaloCore `swift test` (59 Coin tests in 9 suites), HaloApple Coin store and extractor tests, the app build,
-    `infra/test/run.sh interop` Coin tests incl. the history scenarios 5/5, `run.sh federation`, `scripts/prepush.sh` (result in the push).
+    `infra/test/run.sh interop` Coin tests incl. the history scenarios 5/5, `run.sh federation`, `scripts/prepush.sh` (in the push).
   - Wallet and notice card: audits pass (`testCoinWalletPassesAccessibilityAudit*`, e2e); no VoiceOver pass by hand.
   - Not built: no repair after a catch-up sync; no unit test of `SearchMapper`'s Coin items; a notice lost in a crash isn't re-sent.
   - Open: V-COIN-REBUILD-1 on the iPhone 16 (📱), V-CRYPTO-LINUX-1 (Linux CI on the PR); legal sign-off on `docs/coin/LEGAL_COPY_DRAFT.md` (👤, M27-6);
