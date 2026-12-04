@@ -31,7 +31,7 @@ Verified in the pinned SDK (`b93751e` + Halo patch):
 - **Timelines (history lane, ledger reads):** `EventTimelineItem` has no device accessor. The item's
   `lazyProvider.debugInfo().model` is the SDK's `{:#?}` dump of the item, which contains `encryption_info: Some(EncryptionInfo {
   … sender_device: Some("DEVICE") …})`. `CoinEventExtractor.senderDevice(inDebugModel:)` reads exactly that field.
-  This is a debug format, not an API: the contract test `coinDeviceFromHistory` fails if it changes, and the proper fix is a
+  This is a debug format, not an API: the contract test `coinLedgerEncrypted` fails if it changes, and the proper fix is a
   `senderDeviceId()` accessor in Halo's FFI patch at the next SDK bump (Q-COIN-FFI-DEVICE, founder: it changes the SDK build).
 - The device is "as claimed by the sender" (`EncryptionInfo` docs); Matrix authenticates it only when the sender's device is
   verified. The protocol uses it to keep *one device* writing (fork avoidance), not as a security boundary against the
@@ -42,7 +42,8 @@ Verified in the pinned SDK (`b93751e` + Halo patch):
 ## 4. Finding and reading ledgers (M27-2, D189)
 - **Discovery** of genesis events (a genesis has no relation, and in an encrypted room the server can't filter by type):
   - live lane: a `one.mbm.halo.coin.config` listener per followed room (about 7 KB each, the same budget as polls: the 200 most
-    recent rooms), next to the existing message, encrypted and redaction listeners;
+    recent rooms), next to the existing message, encrypted and redaction listeners. A room with a ledger (seen live or in the
+    index) also gets listeners for the other three types, so its intents and settlements arrive live;
   - history lane: the history timeline's filter becomes `includeCustom` with the four Coin types, so backfill finds old
     ledgers too;
   - an open room's timeline (`MatrixTimelinePort`) admits the Coin types in its `includeCustom` list.
@@ -61,6 +62,9 @@ Verified in the pinned SDK (`b93751e` + Halo patch):
   content/redacted/undecryptable, content JSON). Bumping the schema refills the whole index once (ADR-0032).
 - Written only by `SearchIndexer` from both lanes and from `repair` (ledger read of §4), like `card_event`. A redaction or a
   recheck that finds the event gone turns the row into `redacted`; leaving the room deletes its rows.
+- A decrypted row is never replaced by an undecryptable copy of the same event; a redacted copy replaces any other.
+- `repair` writes the whole read: rows the read has are upserted; a row the server no longer relates to the genesis (its
+  relation went with a redaction) becomes `redacted`, unless the read was truncated.
 - `CoinIndexPort` returns, per ledger, the genesis and every row; `CoinCoordinator` reduces them with `CoinReducer` each time.
   No balance is ever stored.
 - A ledger is repaired (§4 read, then rows replaced) when it is opened, when the live lane reports an event whose predecessor
