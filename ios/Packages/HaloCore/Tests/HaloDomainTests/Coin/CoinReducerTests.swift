@@ -197,18 +197,36 @@ struct CoinReducerTests {
         chain.append(.mint(to: CoinAccount(F.bob), amount: 10), id: "ok")
         var wrongDevice = chain
         wrongDevice.append(.mint(to: CoinAccount(F.bob), amount: 1), id: "pad", device: F.aliceOtherDevice)
-        var noDevice = chain
-        noDevice.append(.mint(to: CoinAccount(F.bob), amount: 1), id: "nodev", device: nil)
         var stranger = chain
         stranger.append(.mint(to: CoinAccount(F.eve), amount: 1), id: "eve", by: F.eve, device: F.eveDevice)
         stranger.append(.mint(to: CoinAccount(F.eve), amount: 1), id: "eve2", by: F.eve, device: F.eveDevice)
-        let events = chain.events + [wrongDevice.events.last, noDevice.events.last].compactMap { $0 } + stranger.events.suffix(2)
+        let events = chain.events + [wrongDevice.events.last].compactMap { $0 } + stranger.events.suffix(2)
         let state = try reduce(events)
         #expect(state.balance(of: bob) == 10 && state.head.eventID == F.id("ok"))
-        #expect(reasons(state, "pad") == [.unauthorized] && reasons(state, "nodev") == [.unauthorized])
+        #expect(reasons(state, "pad") == [.unauthorized])
         #expect(reasons(state, "eve") == [.unauthorized] && reasons(state, "eve2").isEmpty)
         // The coordinator's other device and the stranger are not counted as a fork or a gap.
         #expect(state.status == .complete)
+    }
+
+    @Test("A coordinator entry whose device is unknown stops the walk: incomplete, never complete without it (D192)")
+    func unknownDevice() throws {
+        var chain = CoinChain()
+        chain.append(.mint(to: CoinAccount(F.bob), amount: 10), id: "ok")
+        chain.append(.mint(to: CoinAccount(F.bob), amount: 1), id: "nodev", device: nil)
+        chain.append(.mint(to: CoinAccount(F.bob), amount: 2), id: "after")
+        let state = try reduce(chain.events)
+        #expect(state.status == .incomplete && state.head.eventID == F.id("ok") && state.balance(of: bob) == 10)
+        #expect(reasons(state, "nodev") == [.unknownDevice] && reasons(state, "after").isEmpty)
+        // Alone at the end, it still isn't skipped: the ledger isn't complete without it.
+        var tail = CoinChain()
+        tail.append(.mint(to: CoinAccount(F.bob), amount: 10), id: "ok")
+        tail.append(.mint(to: CoinAccount(F.bob), amount: 1), id: "nodev", device: nil)
+        #expect(try reduce(tail.events).status == .incomplete)
+        // The issuer's own entries are valid from any device, so an unknown one doesn't block them.
+        var take = CoinChain()
+        take.append(.takeover(CoinCoordinator(user: F.bob, device: F.bobDevice), abandon: []), id: "take", device: nil)
+        #expect(try reduce(take.events).status == .complete)
     }
 
     @Test("An entry in the wrong epoch or with the wrong sequence number doesn't apply")

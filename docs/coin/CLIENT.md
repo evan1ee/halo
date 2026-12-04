@@ -36,8 +36,8 @@ Verified in the pinned SDK (`b93751e` + Halo patch):
 - The device is "as claimed by the sender" (`EncryptionInfo` docs); Matrix authenticates it only when the sender's device is
   verified. The protocol uses it to keep *one device* writing (fork avoidance), not as a security boundary against the
   coordinator's own account.
-- No device (unencrypted event, missing field): the event is read with `senderDevice = nil`, and the reducer refuses a
-  coordinator entry without a device (`unauthorized`).
+- No device (unencrypted event, missing field): the event is read with `senderDevice = nil`, and the reducer doesn't apply a
+  coordinator entry without a device and stops there: the ledger is `incomplete` (`unknownDevice`, D192).
 
 ## 4. Finding and reading ledgers (M27-2, D189)
 - **Discovery** of genesis events (a genesis has no relation, and in an encrypted room the server can't filter by type):

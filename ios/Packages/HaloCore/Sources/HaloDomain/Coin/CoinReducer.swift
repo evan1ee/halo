@@ -259,6 +259,11 @@ public enum CoinReducer {
         func apply(_ item: ChainItem, to walk: Walk, issues: inout Set<CoinIssue>) -> Outcome {
             let event = item.event, entry = item.entry
             var next = walk
+            // The coordinator's entry with no known device may be the real one: it can't be checked, so it isn't skipped as
+            // forged either (D192). A known other device, or another user, is `unauthorized` below.
+            if event.senderDevice == nil, event.sender == walk.coordinator.user, entry.operation.needsCoordinator {
+                return .blocked(.unknownDevice)
+            }
             switch entry.operation {
             case .takeover(let coordinator, let abandon):
                 guard event.sender == genesis.sender else { return .invalid(.unauthorized) }

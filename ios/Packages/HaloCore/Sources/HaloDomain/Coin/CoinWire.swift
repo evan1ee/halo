@@ -58,6 +58,14 @@ public enum CoinWire {
             }
         }
 
+        /// Only the epoch's coordinator device may write it (PROTOCOL §6); `takeover` and `resolve` are the issuer's, from any device.
+        public var needsCoordinator: Bool {
+            switch self {
+            case .takeover, .resolve: false
+            default: true
+            }
+        }
+
         /// The event type that carries this operation.
         public var eventType: CoinEventType {
             switch self {

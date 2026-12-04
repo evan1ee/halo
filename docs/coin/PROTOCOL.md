@@ -131,6 +131,9 @@ never used as a starting point (K8: no Merkle trees; a trusted start for late jo
 - A `settlement`, `checkpoint`, `update` or `authority` entry is valid only if `sender` = the epoch's coordinator user **and** the
   sending device = the epoch's coordinator device **and** `epoch` = the current epoch. An entry with no known device is never a
   coordinator entry (this is what makes Coin encrypted-room only).
+- An entry from the coordinator *user* whose device the reader can't tell (decrypted with a key shared on invite or forwarded,
+  read without encryption info) is not applied **and** not skipped: the walk stops before it and the ledger is `incomplete`
+  (`unknownDevice`, D192). A known other device, or another user, is `unauthorized` and skipped as before.
 - A `takeover` or `resolve` entry is valid only if `sender` = the issuer (any device).
 - Room power levels are **not** consulted when reading (D185, K7; the SDK has no state-at-event, audit §D6). The composer only
   lets admins create a ledger; the server itself can't check custom types in encrypted rooms.

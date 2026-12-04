@@ -130,6 +130,10 @@ public enum CoinIssueReason: String, Sendable, Hashable, Comparable {
     case insufficientBalance, overflow, capExceeded
     case intentMissing, intentMismatch, intentConsumed, intentExpired, intentRedacted
     case redacted, undecryptable, checkpointMismatch, fork, abandoned, duplicate
+    /// An entry from the coordinator user whose sending device this device can't tell (decrypted with a key shared on invite
+    /// or forwarded, or read without encryption info): it can't be checked, so the walk stops there and the ledger is
+    /// `incomplete`, never `complete` without it (V-COIN-E2EE-1, D192).
+    case unknownDevice
 
     public static func < (lhs: CoinIssueReason, rhs: CoinIssueReason) -> Bool { lhs.rawValue < rhs.rawValue }
 }
