@@ -141,9 +141,20 @@ CREATE TABLE card_event (
 CREATE INDEX card_event_root ON card_event(room, root_id);
 CREATE INDEX card_event_recipient ON card_event(recipient, ts DESC, event_id DESC) WHERE role = 'root';
 CREATE INDEX card_event_issuer ON card_event(issuer, ts DESC, event_id DESC) WHERE role = 'root';
+-- Schema 4 (ADR-0032, docs/coin/CLIENT.md §5): Coin events from both lanes and ledger repairs. A redaction or recheck "gone" keeps the row as
+-- `redacted` (a gap the reducer must see); a redacted genesis is deleted; a left room deletes its rows. Never a balance.
+CREATE TABLE coin_event (
+  room INTEGER NOT NULL, event_id TEXT NOT NULL,
+  ledger_id TEXT NOT NULL, relates_to TEXT,                        -- ledger: the m.reference target, or event_id for a genesis (relates_to NULL)
+  type TEXT, sender TEXT NOT NULL, device TEXT,                    -- type NULL while undecryptable; device from EncryptionInfo (D188)
+  ts INTEGER NOT NULL, state TEXT NOT NULL, content TEXT,          -- state: content | redacted | undecryptable; content: canonical JSON
+  PRIMARY KEY (room, event_id)
+);
+CREATE INDEX coin_event_ledger ON coin_event(room, ledger_id);
 ```
 One file per account. Nothing here decides what is read, unread or shown in a timeline (AGENTS §4.1). `card_event` is a derived view for the Card
 Collection ([../features/CARDS.md](../features/CARDS.md) §4): it is reduced with `CardModule` on every load, never trusted as state (`CardIndexPort`).
+`coin_event` is the same for Coin ledgers: reduced with `CoinReducer` on every read (`CoinIndexPort`).
 
 ## 4. Account data owned by Halo (synced via the homeserver)
 

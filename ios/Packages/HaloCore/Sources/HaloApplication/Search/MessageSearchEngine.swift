@@ -8,7 +8,7 @@ import Synchronization
 /// out of the app target so it is unit-tested). Platform facts — the device's state, the phone's lock, the background task —
 /// come in through `Environment` and the `phoneWillLock` / `phoneUnlocked` / `conditionsChanged` calls.
 @MainActor
-public final class MessageSearchEngine: CardIndexRepairPort {
+public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort {
     /// What the device allows right now (Low Power Mode, heat, network); read each time the indexer asks.
     public struct DeviceState: Sendable, Equatable {
         public var lowPower: Bool
@@ -128,6 +128,8 @@ public final class MessageSearchEngine: CardIndexRepairPort {
     private let preferences: PreferencesStore
     private let environment: Environment
     private let log: HaloLog?
+    /// Reads Coin ledgers from the server; without it the index keeps no Coin rows from repairs (docs/coin/CLIENT.md §5).
+    private let coinSource: (any CoinLedgerSourcePort)?
     private var account: UserID?
     private var store: (any AccountSearchIndexPort)?
     private var indexer: SearchIndexer? {
@@ -140,8 +142,10 @@ public final class MessageSearchEngine: CardIndexRepairPort {
 
     public init(
         source: any MessageIndexSourcePort, rooms: RoomListCoordinator, profiles: any ProfilePort, encryption: EncryptionCoordinator,
-        preferences: PreferencesStore, environment: Environment = Environment(), log: HaloLog? = nil
+        preferences: PreferencesStore, environment: Environment = Environment(), log: HaloLog? = nil,
+        coinSource: (any CoinLedgerSourcePort)? = nil
     ) {
+        self.coinSource = coinSource
         self.source = source
         self.rooms = rooms
         self.profiles = profiles
@@ -186,7 +190,8 @@ public final class MessageSearchEngine: CardIndexRepairPort {
                 for roomCoordinator in roomCoordinators.active() {
                     await roomCoordinator.refresh(in: changedRooms)
                 }
-            })
+            },
+            coin: coinSource.flatMap { source in (store as? any CoinIndexPort).map { SearchIndexer.Coin(source: source, index: $0) } })
         self.store = store
         self.indexer = indexer
         port.set(LocalMessageSearch(
@@ -234,6 +239,14 @@ public final class MessageSearchEngine: CardIndexRepairPort {
         guard let indexer = indexerBox.current else { throw .storage(.unavailable) }
         return try await indexer.repair(cards)
     }
+
+    public nonisolated func repairCoin(ledger: EventID, in room: RoomID) async throws(HaloError) {
+        guard let indexer = indexerBox.current else { throw .storage(.unavailable) }
+        try await indexer.repairCoin(ledger: ledger, in: room)
+    }
+
+    /// The open account's Coin projection, or nil before `attach` (CLIENT §5).
+    public var coinIndex: (any CoinIndexPort)? { store as? any CoinIndexPort }
 
     /// The rooms whose index changed, each time the indexer commits (new messages, edits, deletions, history slices). A new stream
     /// per call; it keeps only the newest unread value and ends when the consumer stops listening.

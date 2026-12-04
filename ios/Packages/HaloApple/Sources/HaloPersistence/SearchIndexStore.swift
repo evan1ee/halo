@@ -8,9 +8,9 @@ import Synchronization
 /// `LocalSearchIndexPort` over `search-index.sqlite` (DATA_MODELS §3b, D123, D124): one file per account in the app's private folder, with
 /// `complete` protection and no backup. It is derived data: a damaged file or one of another version is deleted and filled again.
 /// While the phone is locked the file can't be opened; writes then go, encrypted, to the holding file and move over at the next opening.
-public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort {
+public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, CoinIndexPort {
     /// Any other version is deleted (MIGRATIONS §1b).
-    static let schemaVersion = 3
+    static let schemaVersion = 4
 
     private struct State {
         var pool: DatabasePool?
@@ -158,6 +158,13 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort {
             CREATE INDEX card_event_root ON card_event(room, root_id);
             CREATE INDEX card_event_recipient ON card_event(recipient, ts DESC, event_id DESC) WHERE role = 'root';
             CREATE INDEX card_event_issuer ON card_event(issuer, ts DESC, event_id DESC) WHERE role = 'root';
+            -- Coin events (docs/coin/CLIENT.md §5): the rows a ledger is reduced from, never a balance. `ledger_id` is the relation, or the
+            -- event itself for a genesis; `state` is content, redacted or undecryptable; `content` the canonical JSON text.
+            CREATE TABLE coin_event (
+              room INTEGER NOT NULL, event_id TEXT NOT NULL, ledger_id TEXT NOT NULL, relates_to TEXT, type TEXT, sender TEXT NOT NULL, device TEXT,
+              ts INTEGER NOT NULL, state TEXT NOT NULL, content TEXT,
+              PRIMARY KEY (room, event_id));
+            CREATE INDEX coin_event_ledger ON coin_event(room, ledger_id);
             """)
         // The tokeniser of HaloDomain has already folded the text; marks stay part of their word. Own triggers instead of GRDB's: taking a
         // row out of the full-text index costs 3 ms (secure-delete), so it only happens when the words change.
@@ -263,7 +270,7 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort {
                 guard let id = try Self.roomRow(room, create: false, db) else { return false }
                 try db.execute(sql: "DELETE FROM event WHERE id IN (SELECT id FROM event WHERE room = ? LIMIT 100)", arguments: [id])
                 if db.changesCount > 0 { return true }
-                for table in ["coverage", "gap", "pending", "card_event"] { try db.execute(sql: "DELETE FROM \(table) WHERE room = ?", arguments: [id]) }
+                for table in ["coverage", "gap", "pending", "card_event", "coin_event"] { try db.execute(sql: "DELETE FROM \(table) WHERE room = ?", arguments: [id]) }
                 try db.execute(sql: "DELETE FROM room WHERE id = ?", arguments: [id])
                 return false
             }
@@ -294,6 +301,8 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort {
                 sql: "INSERT INTO coverage (room, state, updated_at) VALUES (?, ?, ?) ON CONFLICT (room) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at",
                 arguments: [id, RoomSearchState.blocked.rawValue, stamp])
         case .removeRooms: break  // `remove`
+        case .coinLedger(let room, let ledger, let read):
+            try replaceCoin(ledger: ledger, room: try roomRow(room, db), with: read, db)
         }
     }
 
@@ -314,6 +323,8 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort {
             try db.execute(sql: "DELETE FROM event WHERE room = ? AND event_id = ?", arguments: [id, event.rawValue])
             try db.execute(sql: "DELETE FROM card_event WHERE room = ? AND event_id = ?", arguments: [id, event.rawValue])
             try db.execute(sql: "DELETE FROM pending WHERE room = ? AND event_id = ?", arguments: [id, event.rawValue])
+            try redactCoin(event, room: id, db)
+        case .coin(let event): try putCoin(event, room: try roomRow(event.room, db), db)
         }
     }
 
@@ -327,6 +338,7 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort {
         }
         for entry in slice.entries { try upsert(entry, stamp: stamp, db) }
         for event in slice.undecryptable { try pend(event, room: room, stamp: stamp, db) }
+        for event in slice.coin { try putCoin(event, room: room, db) }
         for event in slice.other {
             try db.execute(sql: "DELETE FROM event WHERE room = ? AND event_id = ?", arguments: [room, event.rawValue])
             try db.execute(sql: "DELETE FROM card_event WHERE room = ? AND event_id = ?", arguments: [room, event.rawValue])
@@ -394,6 +406,43 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort {
                 room, entry.event.rawValue, rootID, envelope.role.rawValue, entry.sender.rawValue, milliseconds(entry.timestamp), envelope.kind.rawValue,
                 envelope.version, envelope.op, envelope.opID, envelope.data, issuer, recipient,
             ])
+    }
+
+    // MARK: Coin writes (CLIENT §5): the rules of `CoinProjection`, against the same cases in `SearchIndexCoinTests`.
+
+    private static func coinRank(_ state: String) -> Int { state == "redacted" ? 2 : (state == "content" ? 1 : 0) }
+
+    /// A decrypted row is never replaced by an undecryptable copy; a redacted copy replaces any other. Rows without a ledger aren't kept.
+    private static func putCoin(_ event: CoinEvent, room: Int64, _ db: Database) throws {
+        guard let ledger = event.ledgerID else { return }
+        if let old = try String.fetchOne(db, sql: "SELECT state FROM coin_event WHERE room = ? AND event_id = ?", arguments: [room, event.eventID.rawValue]),
+           coinRank(event.storedState) < coinRank(old) { return }
+        try db.cachedStatement(sql: """
+            INSERT OR REPLACE INTO coin_event (room, event_id, ledger_id, relates_to, type, sender, device, ts, state, content)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """).execute(arguments: [
+                room, event.eventID.rawValue, ledger.rawValue, event.relatesTo?.rawValue, event.type, event.sender.rawValue, event.senderDevice?.rawValue,
+                event.timestamp, event.storedState, event.storedContent,
+            ])
+    }
+
+    /// The row keeps sender, type and relation and loses its content; a redacted genesis is deleted, which removes the ledger.
+    private static func redactCoin(_ event: EventID, room: Int64, _ db: Database) throws {
+        try db.execute(sql: "DELETE FROM coin_event WHERE room = ? AND event_id = ? AND relates_to IS NULL", arguments: [room, event.rawValue])
+        try db.execute(sql: "UPDATE coin_event SET state = 'redacted', content = NULL WHERE room = ? AND event_id = ?", arguments: [room, event.rawValue])
+    }
+
+    /// A ledger read from the server: rows it no longer relates (and doesn't list as missing) are redacted, unless it was truncated.
+    private static func replaceCoin(ledger: EventID, room: Int64, with read: CoinLedgerRead, _ db: Database) throws {
+        if let genesis = read.genesis { try putCoin(genesis, room: room, db) }
+        for event in read.events where event.relatesTo == ledger { try putCoin(event, room: room, db) }
+        guard !read.truncated else { return }
+        let listed = Set(read.events.map(\.eventID.rawValue)).union(read.missing.map(\.rawValue))
+        let rows = try String.fetchAll(db, sql: "SELECT event_id FROM coin_event WHERE room = ? AND relates_to = ? AND state <> 'redacted'",
+                                       arguments: [room, ledger.rawValue])
+        for id in rows where !listed.contains(id) {
+            try db.execute(sql: "UPDATE coin_event SET state = 'redacted', content = NULL WHERE room = ? AND event_id = ?", arguments: [room, id])
+        }
     }
 
     /// Remembers a message without a key; seen again without one, the next attempt comes later.
@@ -468,6 +517,7 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort {
                     case .gone:
                         try db.execute(sql: "DELETE FROM event WHERE room = ? AND event_id = ?", arguments: [room, recheck.event.rawValue])
                         try db.execute(sql: "DELETE FROM card_event WHERE room = ? AND event_id = ?", arguments: [room, recheck.event.rawValue])
+                        try Self.redactCoin(recheck.event, room: room, db)
                     }
                 }
             }
@@ -697,5 +747,46 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort {
         return roots.map {
             IndexedCardEvents(room: $0.room, root: $0.event, operations: steps[$0.room.rawValue + "\u{0}" + $0.root.rawValue] ?? [])
         }
+    }
+
+    // MARK: Coin (CoinIndexPort)
+
+    public func coinLedgers(in rooms: Set<RoomID>?) async throws(HaloError) -> [CoinIndexedLedger] {
+        if let rooms, rooms.isEmpty { return [] }
+        var sql = Self.coinColumns
+        var values: [String] = []
+        if let rooms {
+            sql += " WHERE r.room_id IN (\(Array(repeating: "?", count: rooms.count).joined(separator: ", ")))"  // l10n:exempt: SQL
+            values = rooms.map(\.rawValue)
+        }
+        return try await coinProjection(sql: sql, arguments: StatementArguments(values)).ledgers(in: rooms)
+    }
+
+    public func coinLedger(_ ledger: EventID, in room: RoomID) async throws(HaloError) -> CoinIndexedLedger? {
+        let sql = "\(Self.coinColumns) WHERE r.room_id = ? AND c.ledger_id = ?"  // l10n:exempt: SQL
+        return try await coinProjection(sql: sql, arguments: [room.rawValue, ledger.rawValue]).ledgers(in: [room]).first { $0.ledgerID == ledger }
+    }
+
+    private static let coinColumns = """
+        SELECT r.room_id, c.event_id, c.relates_to, c.type, c.sender, c.device, c.ts, c.state, c.content
+        FROM coin_event c JOIN room r ON r.id = c.room
+        """
+
+    /// The rows read into the projection value, which groups and orders them as the fake does.
+    private func coinProjection(sql: String, arguments: StatementArguments) async throws(HaloError) -> CoinProjection {
+        let pool = try await database()
+        do {
+            return try await pool.read { db in
+                var projection = CoinProjection()
+                for row in try Row.fetchAll(db, sql: sql, arguments: arguments) {
+                    guard let room = try? RoomID(row["room_id"]), let id = try? EventID(row["event_id"]), let sender = try? UserID(row["sender"]) else { continue }
+                    let relatesTo = (row["relates_to"] as String?).flatMap { try? EventID($0) }
+                    let device = (row["device"] as String?).flatMap { try? DeviceID($0) }
+                    projection.apply(CoinEvent(eventID: id, room: room, sender: sender, senderDevice: device, timestamp: row["ts"], type: row["type"],
+                                               relatesTo: relatesTo, payload: CoinEvent.payload(state: row["state"], content: row["content"])))
+                }
+                return projection
+            }
+        } catch { throw map(error) }
     }
 }

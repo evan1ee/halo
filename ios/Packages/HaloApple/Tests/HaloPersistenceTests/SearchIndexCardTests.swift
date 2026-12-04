@@ -199,6 +199,6 @@ struct SearchIndexCardTests {
         #expect(try await store.statistics().messages == 0)
         try await store.apply(live(try root("$c")))
         #expect(try await card(store, "$c") != nil)
-        #expect(SearchIndexStore.schemaVersion == 3)
+        #expect(SearchIndexStore.schemaVersion == 4)  // schema 4 added coin_event (M27-3)
     }
 }

@@ -59,7 +59,7 @@ public protocol CoinTransportPort: Sendable {
 }
 
 /// Everything the server and the SDK have for one ledger (CLIENT §4).
-public struct CoinLedgerRead: Sendable, Equatable {
+public struct CoinLedgerRead: Sendable, Equatable, Codable {
     /// The genesis, if it could be read.
     public var genesis: CoinEvent?
     /// Every other event related to the genesis that could be read, decrypted or not.

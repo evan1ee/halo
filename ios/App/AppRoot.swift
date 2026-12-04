@@ -252,7 +252,8 @@ final class AppRoot {
         recovery = RecoveryViewModel(coordinator: encryption)
         let search = MessageSearchEngine(
             source: MatrixMessageIndexSource(session: session), rooms: roomCoordinator, profiles: profilePort, encryption: encryption,
-            preferences: preferences, environment: MessageSearchEngine.environment(conditions: conditionsBox, log: log), log: log)
+            preferences: preferences, environment: MessageSearchEngine.environment(conditions: conditionsBox, log: log), log: log,
+            coinSource: MatrixCoinTransport(session: session))
         self.search = search
         // The index file is unreadable while the phone is locked (D124): it closes before and opens again after.
         searchLock = ProtectedData(
