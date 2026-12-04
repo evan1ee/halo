@@ -59,14 +59,16 @@ fi
 
 password="$(openssl rand -hex 12)"
 user="fault$(openssl rand -hex 3)"
-for name in "$user" "${user}peer" "${user}third"; do
+# h1…h9: fresh accounts whose first device signs itself (the history-sharing scenarios need verified devices).
+for name in "$user" "${user}peer" "${user}third" "${user}"h{1..9}; do
   printf %s "$password" | docker exec -i halo-test-synapse-1 register_new_matrix_user -c /data/homeserver.yaml -u "$name" --password-file /dev/stdin --no-admin http://localhost:8008 >/dev/null
 done
 export TEST_RUNNER_HALO_FAULT_SERVER="$HALO_TEST_PROXY" TEST_RUNNER_HALO_FAULT_DIRECT="$HALO_TEST_SERVER" TEST_RUNNER_HALO_FAULT_CONTROL="$HALO_TEST_CONTROL"
 export TEST_RUNNER_HALO_FAULT_USER="$user" TEST_RUNNER_HALO_FAULT_PASSWORD="$password"
 suite=FaultTests; [[ "$command" == interop ]] && suite=InteropTests; [[ "$command" == search ]] && suite=SearchContractTests; [[ "$command" == identity ]] && suite=IdentityContractTests; [[ "$command" == store ]] && suite=StoreRecoveryContractTests; [[ "$command" == devices ]] && suite=DevicesContractTests
 only=("-only-testing:HaloMatrixAdapterTests/$suite")
-if (( $# )); then only=(); for name in "$@"; do only+=("-only-testing:HaloMatrixAdapterTests/$suite/${name%()}()"); done; fi
+# A parameterised test is named with its labels, like `coinLateJoiner(sharesHistory:)`.
+if (( $# )); then only=(); for name in "$@"; do [[ "$name" == *"("* ]] || name="$name()"; only+=("-only-testing:HaloMatrixAdapterTests/$suite/$name"); done; fi
 log="$(mktemp -t halo-faults)"
 status=0
 (cd ios/Packages/HaloApple && xcodebuild -scheme HaloApple-Package -destination "platform=iOS Simulator,name=${HALO_SIM:-iPhone 17}" test "${only[@]}") >"$log" 2>&1 || status=$?

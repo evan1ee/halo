@@ -207,10 +207,13 @@ extension InteropTests {
 }
 
 // Shared with the federation suite.
-func coinSession(_ name: String, as account: String, password: String, server: String, sync: Bool = true) async throws -> MatrixSessionPort {
+func coinSession(_ name: String, as account: String, password: String, server: String, sync: Bool = true,
+                 sharesHistory: Bool = false) async throws -> MatrixSessionPort {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent("halo-\(name)-\(UUID().uuidString)")
     Cleanup.current.add { try? FileManager.default.removeItem(at: folder) }  // best-effort: test cleanup
-    let session = MatrixSessionPort(baseDirectory: folder)
+    let session = sharesHistory
+        ? MatrixSessionPort(baseDirectory: folder, sharesHistoryOnInvite: true, initialisePlatform: MatrixBootstrap.initialise(lightweightRuntime:))
+        : MatrixSessionPort(baseDirectory: folder)
     let details = try await session.loginDetails(server: server)
     _ = try await session.loginPassword(PasswordCredentials(username: account, password: password, deviceDisplayName: name), on: details)
     guard sync else {

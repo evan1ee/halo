@@ -25,6 +25,9 @@ public actor MatrixSessionPort: SessionPort {
     private let sendsMessages: Bool
     /// Measurements switch automatic back-pagination off to see its cost; the app always has it.
     private let backPaginates: Bool
+    /// MSC4268 history sharing on invite (experimental in the SDK). Off in the app; contract tests turn it on to measure
+    /// V-COIN-E2EE-1 before the founder decides (D192). Only the internal initialiser takes it; the public one never sets it.
+    let sharesHistoryOnInvite: Bool
     private let lightweightRuntime: Bool
     private let enablesSlidingSync: Bool
     private let readStoredSession: (@Sendable (UserID) -> StoredSession?)?
@@ -105,6 +108,7 @@ public actor MatrixSessionPort: SessionPort {
         lightweightRuntime: Bool = false,
         enablesSlidingSync: Bool = false,
         backPaginates: Bool = true,
+        sharesHistoryOnInvite: Bool = false,
         readStoredSession: (@Sendable (UserID) -> StoredSession?)? = nil,
         persistRefreshedSession: (@Sendable (StoredSession) -> Void)? = nil,
         syncConditions: @escaping @Sendable () -> SyncEnergyPolicy.Conditions = { .init() },
@@ -115,6 +119,7 @@ public actor MatrixSessionPort: SessionPort {
         self.holderName = holderName
         self.sendsMessages = sendsMessages
         self.backPaginates = sendsMessages && backPaginates
+        self.sharesHistoryOnInvite = sharesHistoryOnInvite
         self.lightweightRuntime = lightweightRuntime
         self.enablesSlidingSync = enablesSlidingSync
         self.readStoredSession = readStoredSession
@@ -665,6 +670,7 @@ public actor MatrixSessionPort: SessionPort {
         // The SDK's own search index (until M19-11); Halo searches its own (D123).
         try? FileManager.default.removeItem(at: baseDirectory.appendingPathComponent(storeID, isDirectory: true).appendingPathComponent("search-index"))
         if backPaginates { builder = builder.enableAutomaticBackPagination(enableAutomaticBackPagination: true) }
+        if sharesHistoryOnInvite { builder = builder.enableShareHistoryOnInvite(enableShareHistoryOnInvite: true) }
         return try await builder.build()
     }
 

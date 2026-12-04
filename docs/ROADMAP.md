@@ -222,7 +222,7 @@ a Card Collection, redeems, and confirms once fulfilled (D176, [ADR-0030](adr/00
 | [x] **M27-5 Federation** (*built 2026-12-04*): two federating Synapses in `infra/test/docker-compose.fed.yml` behind TCP gates (`infra/test/run.sh federation`) | R · S | V-COIN-FED-1 |
 | [ ] **M27-6 Wallet UI and personal ledger** (*built behind a DEBUG-only entry 2026-12-04*, `FeatureCoin`; open: legal sign-off of [the draft copy](coin/LEGAL_COPY_DRAFT.md) (👤), accessibility audit, the personal ledger view) | R · L | Every non-complete status visible; accessibility audit |
 
-**Exit:** M27-1…6 done; V-COIN-DEVICE-1, V-COIN-E2EE-1, V-COIN-FED-1, V-COIN-REBUILD-1 and V-CRYPTO-LINUX-1 recorded; Q-COIN-NOTIFY, Q-COIN-LEAVE and Q-COIN-LEGAL decided.
+**Exit:** M27-1…6 done; V-COIN-DEVICE-1, V-COIN-E2EE-1, V-COIN-FED-1, V-COIN-REBUILD-1 and V-CRYPTO-LINUX-1 recorded; Q-COIN-NOTIFY, Q-COIN-LEAVE and Q-COIN-LEGAL decided. Recorded so far: V-COIN-DEVICE-1, V-COIN-FED-1, V-COIN-E2EE-1 (D192, [HISTORY_SHARING](coin/HISTORY_SHARING.md); Q-COIN-HISTORY open), V-COIN-REBUILD-1 on the simulator.
 
 ### M22 — Beta, compliance and launch
 **Goal:** proven by people, accepted by Apple, launched calmly. **Depends on:** see §5 entry conditions.

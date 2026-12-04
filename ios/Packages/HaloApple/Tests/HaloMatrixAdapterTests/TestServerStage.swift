@@ -167,6 +167,19 @@ struct TestPeer: Sendable {
         return try RoomID(try await Self.call("POST", base + "/createRoom", token, body)["room_id"] as? String ?? "")
     }
 
+    /// An encrypted public room where any member may invite (the history-sharing scenarios: a member who isn't the creator
+    /// invites, and someone who left can come back without an invite).
+    func makeOpenEncryptedRoom() async throws -> RoomID {
+        let body: [String: Any] = [
+            "preset": "public_chat",
+            "power_level_content_override": ["invite": 0],
+            "initial_state": [
+                ["type": "m.room.encryption", "state_key": "", "content": ["algorithm": "m.megolm.v1.aes-sha2"]],
+            ],
+        ]
+        return try RoomID(try await Self.call("POST", base + "/createRoom", token, body)["room_id"] as? String ?? "")
+    }
+
     func makeKnockRoom(name: String) async throws -> RoomID {
         let body: [String: Any] = [
             "name": name,
