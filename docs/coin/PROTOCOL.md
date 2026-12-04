@@ -8,7 +8,8 @@
    reducer (`CoinReducer`); nothing else is authoritative. Projections are derived and may be dropped at any time.
 2. **Encrypted rooms only (D185, K5).** All four event types are message-like events sent through the SDK's queued raw send, so
    in an encrypted room the server sees only `m.room.encrypted` plus the cleartext `m.relates_to`. Halo never sends or reads a
-   Coin event in an unencrypted room. **No Coin event is a state event** (D186, §2).
+   Coin event in an unencrypted room. **No Coin event is a state event** (D186, §2). The one state event is the discovery
+   marker (§4.7, D193): it says only that a ledger exists and carries no Coin data.
 3. **Points, not money (D185, K9).** A Coin balance has no cash value; there is no exchange, cash-out or transfer outside Halo.
 4. **Identity and authority come from Matrix, ordering from the chain.** Who acted is the event's `sender` (and, for the
    coordinator, the sending device from the decryption's `EventEncryptionInfo.senderDeviceId`). The order of the ledger is the
@@ -22,7 +23,7 @@
 | | State event (`m.room` state, key `""`) | Message-like timeline event (chosen) |
 |---|---|---|
 | E2EE in Halo's build | **No.** State is encrypted only with the SDK feature `experimental-encrypted-state-events` (MSC4362) *and* a room created with encrypted state; Halo's FFI is built with features `sentry` only (`ios/SDKVERSION.md`) **[VERIFIED SDK `b93751e` `crates/matrix-sdk/src/room/mod.rs` `send_state_event_raw`, `room/futures.rs` `should_encrypt`]** | **Yes.** `Timeline.sendRawQueued` encrypts in encrypted rooms (V-SDKPATCH-2, `InteropTests.queuedRawSend`) |
-| Readable through the SDK | Not on classic sync: `Room.stateEvents` is empty for custom types (`MatrixStickerPorts.swift:49`); a direct GET would be needed | Yes, decrypted, like interactive updates (IMV-1) |
+| Readable through the SDK | Yes on classic sync with Halo's patched `Room.stateEvents(stateEventTypeFromString:)` **[VERIFIED `coinDiscoveryMarker`, 2026-12-04]**; the older note in `MatrixStickerPorts.swift` predates it | Yes, decrypted, like interactive updates (IMV-1) |
 | History of versions | Last writer wins per state key; earlier versions only by walking the timeline | Every version is a chain entry (`config` with `seq`) |
 | Who may change it | Room power levels (server-enforced) | The chain's authority rules (client-enforced, §6) |
 
@@ -114,6 +115,45 @@ nonces (K8):** an intent is identified by its event ID and can be consumed at mo
 ```
 Must equal the computed supply and the non-zero balances after its predecessor; ≤ 500 accounts. In v1 a checkpoint is checked,
 never used as a starting point (K8: no Merkle trees; a trusted start for late joiners is future work, V-COIN-E2EE-1).
+
+### 4.7 Discovery marker (state `one.mbm.halo.coin.ledger`, D193)
+A member who can't decrypt the genesis (they joined later, history isn't shared, V-COIN-E2EE-1) would otherwise not see the
+ledger at all: an undecryptable event's type is hidden, so it can't be told apart from a chat message. The issuer's device
+therefore sets one **cleartext** state event per ledger:
+
+```json
+// type one.mbm.halo.coin.ledger, state_key = the ledger ID
+{ "protocol": "one.mbm.halo.coin", "v": 1, "ledger": "$genesis" }
+```
+- **Content: exactly these three keys.** `ledger` is the ledger ID, which is also the creation reference (the genesis event
+  ID, §3). There are no balances, amounts, transactions, currency, cap, coordinator or member data. A marker with any other key
+  is `malformed`.
+- **Sender:** the issuer's device, through the coordinator loop, once per ledger. The room's power levels decide whether it
+  may (`state_default`). Without a marker the ledger still works; only newcomers who can't decrypt it don't see it.
+- **What it proves: only that the issuer declared a ledger.** It doesn't prove the ledger is valid, complete or has any
+  balance. It is not a coordinator signature or a cryptographic proof, and the reducer never reads it.
+- **Trusted only when consistent.** All of these must hold:
+  - the content is well formed and the version is 1;
+  - the state key is `ledger`;
+  - the server has that event in the room;
+  - the event's cleartext `sender` is the marker's sender;
+  - the event went over the wire as `m.room.encrypted`.
+
+  Anything else (`malformed`, `wrongProtocol`, `unsupportedVersion`, `keyMismatch`, `genesisMissing`, `senderMismatch`,
+  `notEncrypted`) shows nothing.
+- **How it is used:**
+  - A consistent marker whose genesis this device **can't decrypt** is listed as a ledger whose status is `incomplete`. It has
+    no currency, balance or history; no zero is shown, and nothing can be requested, appended or settled on it.
+  - A genesis this device **can decrypt** decides by itself: a valid genesis is read as usual (the marker adds nothing), and
+    anything else is no ledger, whatever the marker says.
+- **No marker, no inference.** An encrypted event without a consistent marker is never taken for a Coin event.
+- **Visible to the homeserver,** which also sees the sender and time of every Coin event anyway:
+  - that the room has a Halo Coin ledger;
+  - which event starts it;
+  - who declared it.
+
+  Everything else stays encrypted. That is the trade-off of D193: newcomers can see a ledger exists, in exchange for the
+  server knowing the room uses Coin.
 
 ## 5. Canonical form and hashes (K3)
 - **Canonical JSON** = RFC 8785 (JCS) restricted to Halo's value set: objects, arrays, strings, `true`/`false`/`null` and

@@ -180,6 +180,17 @@ struct TestPeer: Sendable {
         return try RoomID(try await Self.call("POST", base + "/createRoom", token, body)["room_id"] as? String ?? "")
     }
 
+    func setState(_ type: String, key: String, _ content: [String: Any], in room: RoomID) async throws {
+        let escaped = key.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? key
+        _ = try await Self.call("PUT", base + "/rooms/\(room.rawValue)/state/\(type)/\(escaped)", token, content)
+    }
+
+    /// A state event's content, or nil when the room has none.
+    func state(_ type: String, key: String, in room: RoomID) async throws -> [String: Any]? {
+        let escaped = key.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? key
+        return try? await Self.call("GET", base + "/rooms/\(room.rawValue)/state/\(type)/\(escaped)", token, nil)  // best-effort: 404 is none
+    }
+
     func makeKnockRoom(name: String) async throws -> RoomID {
         let body: [String: Any] = [
             "name": name,

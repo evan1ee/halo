@@ -1,6 +1,6 @@
 # Coin and history sharing on invite (MSC4268): test report
 
-V-COIN-E2EE-1 · 2026-12-04 · D192 · tests: `CoinHistoryShareTests.swift` · founder decision open: Q-COIN-HISTORY
+V-COIN-E2EE-1 · 2026-12-04 · D192, D193 · tests: `CoinHistoryShareTests.swift`, `CoinDiscoveryContractTests.swift` · Q-COIN-HISTORY decided (D193)
 
 **Question:** a member arrives after a ledger started. Can they read it if Halo turns on the SDK's experimental "share room
 history on invite" (MSC4268)? And does Coin stay safe when they can read only part of it?
@@ -103,5 +103,22 @@ All decrypted payloads were the same as Ann's. No view was `complete` while it h
 **For Coin newcomers in the meantime**, the targeted fix is still a coordinator-signed checkpoint as a trusted starting
 point (PROTOCOL §4, future work). Key backup also helps a member's own new devices.
 
-**Product gap to decide separately.** When a newcomer can't read the genesis, the ledger doesn't appear at all, rather
+**Decided (D193): sharing stays off; a discovery marker closes the gap below** (PROTOCOL §4.7, `coinDiscoveryMarker`).
+
+**Product gap (closed by D193).** When a newcomer can't read the genesis, the ledger doesn't appear at all, rather
 than appearing as `incomplete`. An undecryptable event's type is hidden, so Halo can't tell it is a ledger.
+
+## 8. Discovery marker results (D193, `coinDiscoveryMarker`)
+
+Setup: history sharing off. Ann's coordinator loop sets the marker; Bob is a member from the start; Dave joins later.
+
+| Case | Result |
+|---|---|
+| Genesis decryptable (Bob) | Read from the genesis, `complete`; the marker adds no second entry |
+| Genesis undecryptable, marker present (Dave) | One declared ledger, `incomplete`, issuer Ann; no state, balance or history; `request` refused |
+| Genesis undecryptable, no marker (Dave, second room) | Nothing listed; the encrypted genesis isn't taken for a Coin event |
+| Marker present, later history incomplete (Bob after leave and rejoin) | `incomplete` (`undecryptable`, `unknownPredecessor`); not declared twice |
+| Malformed or inconsistent markers | Each refused, for its own reason: an extra `balance` key → `malformed`; state key ≠ ledger → `keyMismatch`; no such event → `genesisMissing`; Bob's message → `senderMismatch`; a cleartext message → `notEncrypted` |
+| Marker alone | Never a `CoinLedgerState`, never `complete`, never a balance (unit tests too: `CoinDiscoveryTests`, `CoinServiceTests`, `CoinWalletViewModelTests`) |
+
+The marker as stored on the server has exactly `protocol`, `v` and `ledger`.

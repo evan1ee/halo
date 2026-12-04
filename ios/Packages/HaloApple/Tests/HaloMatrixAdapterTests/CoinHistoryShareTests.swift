@@ -147,7 +147,7 @@ extension InteropTests {
 }
 
 /// A member in a history-sharing scenario: the session and its search lanes with Coin, as the app wires them.
-private struct CoinMember {
+struct CoinMember {
     let session: MatrixSessionPort
     let stage: SearchStage
     let id: UserID
@@ -165,7 +165,9 @@ private struct CoinMember {
         id = try UserID(try client.userId())
         // The device signs itself a moment after the first login; until then nobody shares a bundle with it (the SDK
         // sends to cross-signed devices only) and it can't send with the switch on.
-        try await SearchStage.wait(30, "\(account)'s device to be verified") { client.encryption().verificationState() == .verified }
+        if sharesHistory {
+            try await SearchStage.wait(30, "\(account)'s device to be verified") { client.encryption().verificationState() == .verified }
+        }
     }
 
     /// A new encrypted public room this member creates, so they may invite and others may come back without an invite. Made over
@@ -216,7 +218,7 @@ private struct CoinMember {
 }
 
 /// The coordinator: creates a ledger in a room and mints to itself through `CoinService`, one entry at a time.
-private struct CoinIssuer {
+struct CoinIssuer {
     let member: CoinMember
     let room: RoomID
     let service: CoinService
@@ -237,6 +239,9 @@ private struct CoinIssuer {
         }
         ledger = try #require(found)
     }
+
+    /// One coordinator pass: the issuer's device sets the ledger's discovery marker (D193) and settles what is pending.
+    func settle() async { await service.settle(rooms: [room]) }
 
     /// Appends a mint and returns its event once the coordinator's index has it.
     @discardableResult
@@ -259,7 +264,7 @@ private struct CoinIssuer {
 }
 
 /// One device's view of a ledger.
-private struct CoinView {
+struct CoinView {
     let read: CoinLedgerRead
     let indexed: CoinIndexedLedger?
 

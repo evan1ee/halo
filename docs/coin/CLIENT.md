@@ -57,6 +57,18 @@ Verified in the pinned SDK (`b93751e` + Halo patch):
   The read is bounded (`maximumEvents` 10,000, `maximumPages` 100); a ledger beyond it is `incomplete` with the reason
   recorded. Its cost is V-COIN-REBUILD-1.
 
+### Declared ledgers (D193, PROTOCOL §4.7)
+- **Reading markers.** `MatrixCoinTransport.markers(in:known:)` reads the markers from the device's copy of room state
+  (`Room.stateEvents`). For each ledger the index can't read, it checks the named event: its sender and wire type come from
+  `GET /rooms/{room}/event/{id}`, and whether this device decrypts it comes from the SDK (`loadOrFetchEvent`; still
+  `roomEncrypted` means not decrypted).
+- **Listing.** `CoinService.declaredLedgers()` lists the consistent ones (`CoinDiscovery.declared`), and the wallet shows them
+  as "Points you can't read yet", `incomplete`, with no balance or action.
+- **Writing.** The issuer's device sets the marker in its coordinator pass (`declare`), once per ledger. A `forbidden` answer
+  isn't retried until the next start.
+- **No partial balances.** `CoinService.request` needs a `complete` ledger, and `append` refuses an `incomplete` one
+  (`COIN_LEDGER_INCOMPLETE`). The wallet shows "Not known" instead of a balance computed from part of the history.
+
 ## 5. Projection (M27-3)
 - `search-index.sqlite` schema 4 adds `coin_event` (room, event ID, ledger ID, type, sender, sender device, timestamp, state
   content/redacted/undecryptable, content JSON). Bumping the schema refills the whole index once (ADR-0032).

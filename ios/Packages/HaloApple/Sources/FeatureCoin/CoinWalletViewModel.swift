@@ -103,8 +103,7 @@ public final class CoinWalletViewModel {
             }
             ledgers = loaded
             var found: [CoinWalletDeclared] = []
-            // best-effort: without the room state the wallet shows what it reads from the index
-            for ledger in (try? await service.declaredLedgers()) ?? [] {
+            for ledger in (try? await service.declaredLedgers()) ?? [] {  // best-effort: without room state the index's ledgers still show
                 found.append(CoinWalletDeclared(ledger: ledger, roomName: await environment.roomName(ledger.room)))
             }
             declared = found
