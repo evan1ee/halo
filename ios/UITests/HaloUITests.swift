@@ -3354,6 +3354,27 @@ extension HaloUITests {
         memoryMeasureIdle(app, label: "three accounts warm")
     }
 
+    /// Keeps the app on screen, untouched, for `TEST_RUNNER_HALO_MEMORY_CHECK_HOLD_MINUTES` while Instruments (Power
+    /// Profiler) records it: the V-MA-1 energy reading. Logs once a minute whether the app is still in front.
+    @MainActor
+    func testMemoryCheck5HoldIdle() throws {
+        let (app, env) = try memoryCheckApp()
+        guard let minutes = env["HALO_MEMORY_CHECK_HOLD_MINUTES"].flatMap(Int.init), minutes > 0 else {
+            throw XCTSkip("Set TEST_RUNNER_HALO_MEMORY_CHECK_HOLD_MINUTES.")
+        }
+        memoryWarmAll(app, firstID: memoryCurrentID(app))
+        Thread.sleep(forTimeInterval: 30)
+        print("MEMCHECK hold started \(minutes) min")
+        var background = 0
+        for minute in 1...minutes {
+            Thread.sleep(forTimeInterval: 60)
+            if app.state != .runningForeground { background += 1 }
+            print("MEMCHECK hold minute \(minute) state \(app.state.rawValue)")
+        }
+        print("MEMCHECK hold done, minutes not in front: \(background)")
+        XCTAssertEqual(background, 0, "The app stayed on screen for the whole reading")
+    }
+
     /// Removes every account but the one on screen (the phone's own, after `memoryWarmAll`).
     @MainActor
     func testMemoryCheck4RemoveAdded() throws {
