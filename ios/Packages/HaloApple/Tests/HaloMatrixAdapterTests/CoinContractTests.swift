@@ -164,34 +164,35 @@ extension InteropTests {
         let rebuilt = try #require(CoinReducer.reduce(genesis: readGenesis, events: read.events))
         #expect(rebuilt.head == settled.head && rebuilt.balances == settled.balances)
     }
+}
 
-    private func coinSession(_ name: String, as account: String, password: String, server: String, sync: Bool = true) async throws -> MatrixSessionPort {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("halo-\(name)-\(UUID().uuidString)")
-        Cleanup.current.add { try? FileManager.default.removeItem(at: folder) }  // best-effort: test cleanup
-        let session = MatrixSessionPort(baseDirectory: folder)
-        let details = try await session.loginDetails(server: server)
-        _ = try await session.loginPassword(PasswordCredentials(username: account, password: password, deviceDisplayName: name), on: details)
-        guard sync else {
-            Cleanup.current.add { try? await session.logout() }  // best-effort: test cleanup
-            return session
-        }
-        let sync = SyncFollower(MatrixSyncPort(session: session))
-        try await sync.start()
-        Cleanup.current.add {
-            await sync.stop()
-            try? await session.logout()  // best-effort: test cleanup
-        }
+// Shared with the federation suite.
+func coinSession(_ name: String, as account: String, password: String, server: String, sync: Bool = true) async throws -> MatrixSessionPort {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("halo-\(name)-\(UUID().uuidString)")
+    Cleanup.current.add { try? FileManager.default.removeItem(at: folder) }  // best-effort: test cleanup
+    let session = MatrixSessionPort(baseDirectory: folder)
+    let details = try await session.loginDetails(server: server)
+    _ = try await session.loginPassword(PasswordCredentials(username: account, password: password, deviceDisplayName: name), on: details)
+    guard sync else {
+        Cleanup.current.add { try? await session.logout() }  // best-effort: test cleanup
         return session
     }
-
-    /// The room once the session has synced it.
-    private func coinRoom(_ session: MatrixSessionPort, _ room: RoomID) async throws -> Room {
-        for _ in 0..<60 {
-            if let found = try? await session.room(room) { return found }  // best-effort: retried until the room has synced
-            try await Task.sleep(for: .milliseconds(500))
-        }
-        throw HaloError.notFound
+    let sync = SyncFollower(MatrixSyncPort(session: session))
+    try await sync.start()
+    Cleanup.current.add {
+        await sync.stop()
+        try? await session.logout()  // best-effort: test cleanup
     }
+    return session
+}
+
+/// The room once the session has synced it.
+func coinRoom(_ session: MatrixSessionPort, _ room: RoomID) async throws -> Room {
+    for _ in 0..<60 {
+        if let found = try? await session.room(room) { return found }  // best-effort: retried until the room has synced
+        try await Task.sleep(for: .milliseconds(500))
+    }
+    throw HaloError.notFound
 }
 
 private final class CoinListener: RoomMessageLikeEventsListener {

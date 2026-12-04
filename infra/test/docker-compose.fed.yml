@@ -1,0 +1,97 @@
+# Two throwaway homeservers that federate (V-COIN-FED-1, ROADMAP M27-5). `hs1:8448` and `hs2:8448` are the server names; each
+# name resolves to that server's TCP gate (`tcp_gate.py`), so federation in both directions passes a gate a test can close.
+# Nothing is kept. Use `infra/test/run.sh federation`. Never expose it to a network.
+name: halo-fed
+
+x-synapse: &synapse
+  image: matrixdotorg/synapse:${SYNAPSE_VERSION:-v1.165.0}
+  command: ["run", "--config-path", "/data/homeserver.yaml", "--config-path", "/config/homeserver.dev.yaml",
+            "--config-path", "/config/homeserver.fed.yaml", "--config-path", "/config/database.yaml"]
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "http://localhost:8008/health"]
+    interval: 1s
+    timeout: 3s
+    retries: 90
+
+x-postgres: &postgres
+  image: postgres:17-alpine
+  environment:
+    POSTGRES_USER: synapse
+    POSTGRES_DB: synapse
+    POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C"
+    POSTGRES_HOST_AUTH_METHOD: trust  # reachable only on the compose network
+  command: ["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off"]
+  tmpfs: [/var/lib/postgresql/data]
+  healthcheck:
+    test: ["CMD", "pg_isready", "-U", "synapse"]
+    interval: 1s
+    timeout: 3s
+    retries: 60
+
+x-proxy: &proxy
+  image: matrixdotorg/synapse:${SYNAPSE_VERSION:-v1.165.0}  # only for its Python
+  volumes:
+    - ./tcp_gate.py:/tcp_gate.py:ro
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8119/state"]
+    interval: 1s
+    timeout: 3s
+    retries: 30
+
+services:
+  postgres1: *postgres
+  postgres2: *postgres
+
+  init1:
+    image: matrixdotorg/synapse:${SYNAPSE_VERSION:-v1.165.0}
+    environment: {SYNAPSE_SERVER_NAME: "hs1:8448", SYNAPSE_REPORT_STATS: "no"}
+    # The federation listener's certificate: self-signed, test only (certificates aren't checked, homeserver.fed.yaml).
+    entrypoint: ["/bin/sh", "-c", "[ -f /data/fed.crt ] || openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=hs1 -keyout /data/fed.key -out /data/fed.crt 2>/dev/null && chown 991:991 /data/fed.key /data/fed.crt; [ -f /data/homeserver.yaml ] || exec /start.py generate"]
+    volumes: [data1:/data]
+  init2:
+    image: matrixdotorg/synapse:${SYNAPSE_VERSION:-v1.165.0}
+    environment: {SYNAPSE_SERVER_NAME: "hs2:8448", SYNAPSE_REPORT_STATS: "no"}
+    # The federation listener's certificate: self-signed, test only (certificates aren't checked, homeserver.fed.yaml).
+    entrypoint: ["/bin/sh", "-c", "[ -f /data/fed.crt ] || openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=hs2 -keyout /data/fed.key -out /data/fed.crt 2>/dev/null && chown 991:991 /data/fed.key /data/fed.crt; [ -f /data/homeserver.yaml ] || exec /start.py generate"]
+    volumes: [data2:/data]
+
+  synapse1:
+    <<: *synapse
+    depends_on:
+      init1: {condition: service_completed_successfully}
+      postgres1: {condition: service_healthy}
+    volumes:
+      - data1:/data
+      - ../dev/synapse/homeserver.dev.yaml:/config/homeserver.dev.yaml:ro
+      - ./federation/homeserver.fed.yaml:/config/homeserver.fed.yaml:ro
+      - ./federation/database1.yaml:/config/database.yaml:ro
+    ports: ["127.0.0.1:${HALO_FED_PORT1:-8228}:8008"]
+  synapse2:
+    <<: *synapse
+    depends_on:
+      init2: {condition: service_completed_successfully}
+      postgres2: {condition: service_healthy}
+    volumes:
+      - data2:/data
+      - ../dev/synapse/homeserver.dev.yaml:/config/homeserver.dev.yaml:ro
+      - ./federation/homeserver.fed.yaml:/config/homeserver.fed.yaml:ro
+      - ./federation/database2.yaml:/config/database.yaml:ro
+    ports: ["127.0.0.1:${HALO_FED_PORT2:-8229}:8008"]
+
+  # Federation to hs1 goes to this gate (network alias `hs1`), which passes it on to synapse1's federation listener.
+  proxy1:
+    <<: *proxy
+    depends_on: {synapse1: {condition: service_healthy}}
+    entrypoint: ["python3", "-u", "/tcp_gate.py", "--bind", "0.0.0.0", "--listen", "8448", "--control", "8119", "--upstream", "synapse1:8448"]
+    networks: {default: {aliases: [hs1]}}
+    ports: ["127.0.0.1:${HALO_FED_CONTROL1:-8238}:8119"]
+  proxy2:
+    <<: *proxy
+    depends_on: {synapse2: {condition: service_healthy}}
+    entrypoint: ["python3", "-u", "/tcp_gate.py", "--bind", "0.0.0.0", "--listen", "8448", "--control", "8119", "--upstream", "synapse2:8448"]
+    networks: {default: {aliases: [hs2]}}
+    ports: ["127.0.0.1:${HALO_FED_CONTROL2:-8239}:8119"]
+
+volumes:
+  data1:
+  data2:

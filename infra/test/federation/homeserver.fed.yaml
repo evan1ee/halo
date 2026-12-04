@@ -1,0 +1,27 @@
+# Federation overrides for the two throwaway homeservers of infra/test/docker-compose.fed.yml (V-COIN-FED-1). Test only: federation
+# uses a self-signed certificate nobody checks, through a TCP gate per server so a test can cut it. Never expose this to a network.
+listeners:
+  - port: 8008
+    type: http
+    tls: false
+    bind_addresses: ["0.0.0.0"]
+    x_forwarded: true
+    resources:
+      - names: [client]
+        compress: false
+  - port: 8448
+    type: http
+    tls: true
+    bind_addresses: ["0.0.0.0"]
+    resources:
+      - names: [federation]
+        compress: false
+
+tls_certificate_path: /data/fed.crt
+tls_private_key_path: /data/fed.key
+federation_verify_certificates: false
+# A peer that was down is retried at once once it is back, so the outage test doesn't wait for Synapse's backoff.
+federation:
+  destination_min_retry_interval: 1s
+  destination_retry_multiplier: 1
+  destination_max_retry_interval: 2s

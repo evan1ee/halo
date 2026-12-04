@@ -98,3 +98,8 @@ other than `complete` with what it means; a ledger opens with a repair (§5), ba
 (send and give back for holders, add points for the coordinator); new points start in a joined encrypted chat. Amounts are typed
 with the currency's decimals and kept as integers (`CoinAmountText`). Refusals use `HaloErrorCopy` (`.useCoin`). Reached from
 the More menu in DEBUG builds only, with the draft copy of [LEGAL_COPY_DRAFT](LEGAL_COPY_DRAFT.md), until the founder signs it off.
+
+## 8. Federation (M27-5, V-COIN-FED-1)
+`infra/test/docker-compose.fed.yml` runs `hs1:8448` and `hs2:8448`; each server name resolves to a TCP gate (`tcp_gate.py`) in front
+of that server's TLS federation listener (a self-signed certificate nobody checks; test only), so a test can cut federation both
+ways (`POST /down`) and restore it. `FederationContractTests.coinFederated` (run with `infra/test/run.sh federation`) passes.
