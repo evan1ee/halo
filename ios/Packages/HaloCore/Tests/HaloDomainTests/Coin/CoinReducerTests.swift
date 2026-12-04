@@ -256,6 +256,23 @@ struct CoinReducerTests {
         #expect(reasons(state, "left") == [.fork] && reasons(state, "right") == [.fork])
     }
 
+    @Test("The same entry delivered twice is a duplicate, not a fork; the chain goes on from it")
+    func duplicateEntry() throws {
+        var chain = CoinChain()
+        chain.append(.mint(to: CoinAccount(F.bob), amount: 10), id: "m")
+        let original = try #require(chain.events.last)
+        let copy = CoinEvent(eventID: F.id("m-copy"), room: original.room, sender: original.sender, senderDevice: original.senderDevice,
+                             timestamp: original.timestamp + 5, type: original.type, relatesTo: original.relatesTo, payload: original.payload)
+        chain.append(.mint(to: CoinAccount(F.bob), amount: 1), id: "next")
+        for events in [chain.events + [copy], [copy] + chain.events] {
+            let state = try reduce(events)
+            #expect(state.status == .complete && state.forkPoint == nil)
+            #expect(state.balance(of: bob) == 11 && state.head.eventID == F.id("next"))
+            #expect(reasons(state, "m-copy") == [.duplicate])
+            #expect(reasons(state, "m").isEmpty)
+        }
+    }
+
     @Test("The issuer resolves a fork on the branch to keep")
     func forkResolved() throws {
         var chain = CoinChain()

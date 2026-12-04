@@ -1,0 +1,81 @@
+# Halo Coin — Client architecture (M27-2…M27-4)
+
+> Status: accepted (D188, D189; [ADR-0032](../adr/0032-halo-coin.md)) · Wire: [PROTOCOL](PROTOCOL.md) · Roadmap: M27
+
+How a Halo client sends Coin events, finds and reads ledgers, keeps a projection and, on the coordinator's device, writes the
+chain. The reducer (`CoinReducer`, PROTOCOL §7) stays the only place that decides balances and status; everything here moves
+events to it.
+
+## 1. Layers
+| Layer | Type | Role |
+|---|---|---|
+| HaloDomain | `CoinTransportPort`, `CoinLedgerSourcePort`, `CoinIndexPort` (ports); `CoinEvent`, `CoinReducer` | Contracts and rules, no I/O |
+| HaloApplication | `CoinCoordinator` (per account) | Reads ledgers, builds outgoing events, runs the coordinator loop on the pinned device |
+| HaloMatrixAdapter | `MatrixCoinTransport`, `CoinEventExtractor` | Queued raw send; reading Coin events and their sending device from the SDK |
+| HaloPersistence | `SearchIndexStore` (`coin_event`, schema 4) | Derived rows, written only by `SearchIndexer` (as cards, D176) |
+
+## 2. Sending (M27-2)
+- `CoinTransportPort.send(_:to:)` queues one Coin event with `Timeline.sendRawQueued(eventType:contentJson:)` (ADR-0027) on a
+  live timeline of the room, exactly as interactive updates (`MatrixInteractiveSendPort`). The queue survives a restart and
+  being offline.
+- Content is `CoinWire.content(of:)` plus `m.relates_to: {rel_type: m.reference, event_id: <genesis>}` for everything but a
+  genesis. Built only in HaloDomain (`CoinOutgoing`), so the open timeline and the coordinator can't diverge.
+- **Refused in an unencrypted room** (PROTOCOL §1.2): the adapter checks the room's encryption state first and throws
+  `.invalidInput("COIN_ROOM_NOT_ENCRYPTED")`; nothing is queued.
+
+## 3. Reading the sending device (D188, V-COIN-DEVICE-1)
+The coordinator's entries are valid only from the pinned device (PROTOCOL §6), so every Coin event needs the device that sent it.
+Verified in the pinned SDK (`b93751e` + Halo patch):
+- **Live lane:** `Room.subscribeToMessageLikeEvents` delivers `RoomMessageLikeEvent.encryptionInfo.senderDeviceId`
+  (`bindings/matrix-sdk-ffi/src/room/message_like_events.rs`). Used as is.
+- **Timelines (history lane, ledger reads):** `EventTimelineItem` has no device accessor. The item's
+  `lazyProvider.debugInfo().model` is the SDK's `{:#?}` dump of the item, which contains `encryption_info: Some(EncryptionInfo {
+  … sender_device: Some("DEVICE") …})`. `CoinEventExtractor.senderDevice(inDebugModel:)` reads exactly that field.
+  This is a debug format, not an API: the contract test `coinDeviceFromHistory` fails if it changes, and the proper fix is a
+  `senderDeviceId()` accessor in Halo's FFI patch at the next SDK bump (Q-COIN-FFI-DEVICE, founder: it changes the SDK build).
+- The device is "as claimed by the sender" (`EncryptionInfo` docs); Matrix authenticates it only when the sender's device is
+  verified. The protocol uses it to keep *one device* writing (fork avoidance), not as a security boundary against the
+  coordinator's own account.
+- No device (unencrypted event, missing field): the event is read with `senderDevice = nil`, and the reducer refuses a
+  coordinator entry without a device (`unauthorized`).
+
+## 4. Finding and reading ledgers (M27-2, D189)
+- **Discovery** of genesis events (a genesis has no relation, and in an encrypted room the server can't filter by type):
+  - live lane: a `one.mbm.halo.coin.config` listener per followed room (about 7 KB each, the same budget as polls: the 200 most
+    recent rooms), next to the existing message, encrypted and redaction listeners;
+  - history lane: the history timeline's filter becomes `includeCustom` with the four Coin types, so backfill finds old
+    ledgers too;
+  - an open room's timeline (`MatrixTimelinePort`) admits the Coin types in its `includeCustom` list.
+- **Reading one ledger** (`CoinLedgerSourcePort.read(ledger:in:)`):
+  1. `/v1/rooms/{room}/relations/{genesis}/m.reference` (paged, `dir=f`) lists every event ID that relates to the genesis,
+     whatever sync left out; the server keeps `m.relates_to` in the clear in encrypted rooms (as card resync, D177).
+  2. An event-focused timeline at the genesis with the Coin `includeCustom` filter paginates **forwards** until every listed ID
+     was seen or the end is reached; each item becomes a `CoinEvent` (content from `lazyProvider.latestJson()`, or `.redacted`,
+     or `.undecryptable`; device per §3).
+  3. Listed IDs never seen become "missing": the reducer sees a gap and the ledger is `incomplete` (PROTOCOL §8).
+  The read is bounded (`maximumEvents` 10,000, `maximumPages` 100); a ledger beyond it is `incomplete` with the reason
+  recorded. Its cost is V-COIN-REBUILD-1.
+
+## 5. Projection (M27-3)
+- `search-index.sqlite` schema 4 adds `coin_event` (room, event ID, ledger ID, type, sender, sender device, timestamp, state
+  content/redacted/undecryptable, content JSON). Bumping the schema refills the whole index once (ADR-0032).
+- Written only by `SearchIndexer` from both lanes and from `repair` (ledger read of §4), like `card_event`. A redaction or a
+  recheck that finds the event gone turns the row into `redacted`; leaving the room deletes its rows.
+- `CoinIndexPort` returns, per ledger, the genesis and every row; `CoinCoordinator` reduces them with `CoinReducer` each time.
+  No balance is ever stored.
+- A ledger is repaired (§4 read, then rows replaced) when it is opened, when the live lane reports an event whose predecessor
+  is unknown, and after a catch-up sync.
+
+## 6. Coordinator runtime (M27-4)
+Runs only on the device a ledger pins as coordinator (`state.coordinator == (me, this device)`) and only while the app runs.
+- After every projection change of such a ledger, it reduces, takes the **oldest pending intent** (PROTOCOL §7 order) and
+  appends one settlement: `transfer`/`burn` if the balance covers it, else `reject` with the reason. `seq = head.seq + 1`,
+  `prev = head hash`, `epoch = state.epoch`.
+- **One entry in flight per ledger.** Before queueing, it records `(ledger, seq, hash)` in `coin_outbox`; it appends nothing
+  else to that ledger until the chain's head reaches that `seq`. The SDK's send queue delivers the event after a crash or
+  restart, so the entry is never queued twice.
+- If the queued send fails for good (the queue reports a permanent error) the outbox row is dropped and the intent is
+  reconsidered. If the first copy had in fact reached the server, the second has the *same content and hash*, and the reducer
+  treats two children with one hash as a duplicate (`duplicate`), not a fork.
+- Authority transfer and takeover are user actions (issuer/coordinator), sent through the same path.
+- A bot coordinator (K6) runs the same loop in a bot account's Halo client; Halo ships no server-side coordinator.

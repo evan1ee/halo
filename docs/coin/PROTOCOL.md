@@ -166,6 +166,9 @@ Priority when several apply: frozen > degraded > incomplete > complete. **Never 
 hasn't fully read and verified.** "Complete" means: contiguous from genesis to the newest head this device holds; Matrix can't
 prove that no newer entry exists (audit §F.8).
 
+**Duplicates:** two entries with the same hash on the same predecessor are one entry delivered twice (the same sender sent the
+same content, for example after a re-queued send): the one with the lower event ID counts, the other is a `duplicate` and is not a fork.
+
 **Fork resolution:** the issuer sends a `resolve` (or `takeover`) entry *on the branch to keep* whose `abandon` lists the first
 entry hash of every other branch at that fork. Exactly one branch may abandon all the others; otherwise the ledger stays frozen.
 

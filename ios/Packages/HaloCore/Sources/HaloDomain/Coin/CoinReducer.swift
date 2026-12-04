@@ -102,7 +102,12 @@ public enum CoinReducer {
                 guard event.room == genesis.room else { issues.insert(CoinIssue(eventID: event.eventID, reason: .wrongRoom)); continue }
                 classify(event)
             }
-            for key in children.keys { children[key]?.sort { $0.hash < $1.hash } }
+            for key in children.keys {
+                children[key]?.sort { lhs, rhs in
+                    if lhs.hash != rhs.hash { return lhs.hash < rhs.hash }
+                    return Array(lhs.event.eventID.rawValue.utf8).lexicographicallyPrecedes(Array(rhs.event.eventID.rawValue.utf8))
+                }
+            }
         }
 
         /// One copy per event ID: a redacted copy wins (the event is redacted now), then a decrypted one.
@@ -187,7 +192,13 @@ public enum CoinReducer {
                     }
                     switch apply(child, to: current, issues: &issues) {
                     case .applied(let next):
-                        valid.append((child, next))
+                        // The same valid entry delivered twice (a re-queued append) has the same hash: the first by event ID counts,
+                        // the copy is a duplicate, not a second branch (PROTOCOL §8, CLIENT §6).
+                        if valid.contains(where: { $0.item.hash == child.hash }) {
+                            issues.insert(CoinIssue(eventID: child.event.eventID, reason: .duplicate))
+                        } else {
+                            valid.append((child, next))
+                        }
                     case .invalid(let reason):
                         if current.authors.contains(child.event.sender) { invalid.insert(child.hash) }
                         issues.insert(CoinIssue(eventID: child.event.eventID, reason: reason))
