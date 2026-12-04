@@ -91,3 +91,10 @@ Runs only on the device a ledger pins as coordinator (`state.coordinator == (me,
 - The outbox is in the derived index file: deleted with it on a schema change. The loop then decides again from the chain;
   only an intent that expired in between could be settled differently, and only if the first copy is still queued.
 - A bot coordinator (K6) runs the same loop in a bot account's Halo client; Halo ships no server-side coordinator.
+
+## 7. Wallet (M27-6, D190)
+`FeatureCoin` (`CoinWalletViewModel`, `CoinWalletView`): every ledger the projection has, the person's balance and every status
+other than `complete` with what it means; a ledger opens with a repair (§5), balances, history and the actions the role allows
+(send and give back for holders, add points for the coordinator); new points start in a joined encrypted chat. Amounts are typed
+with the currency's decimals and kept as integers (`CoinAmountText`). Refusals use `HaloErrorCopy` (`.useCoin`). Reached from
+the More menu in DEBUG builds only, with the draft copy of [LEGAL_COPY_DRAFT](LEGAL_COPY_DRAFT.md), until the founder signs it off.
