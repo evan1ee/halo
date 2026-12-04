@@ -173,6 +173,9 @@ near-simultaneous ops; every client still reaches the same result.
 | `manage.ledger` | `title`, `currency` (ISO 4217) | `expense.add` {expense}, `expense.void` {expense}, `settle.add` {settlement: {id, from, to, amount_minor}}, `settle.void` {settlement} | add: any member · void: whoever added it, or the ledger's creator · settle: `from` or `to` |
 
 `give.card` (Halo Cards, D176) is specified in [cards/PROTOCOL](../cards/PROTOCOL.md): its steps are notify-updates only.
+`manage.coin` (D190, amended) is a Halo Coin transfer notice: an immutable root with a mention, sent by a Coin coordinator after a
+settlement; data and verification in [coin/CLIENT](../coin/CLIENT.md) §6a. It is a notification only: a reader checks it against
+its own Coin ledger, and Coin (HCP) never reads it.
 
 Polls are **not** a Halo kind: they stay native MSC3381 via the SDK's `createPoll`/`sendPollResponse`/`endPoll`. Item and
 expense IDs are 6 random base-32 characters, unique within their object; a duplicate ID in an `item.add` is ignored.

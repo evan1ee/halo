@@ -22,9 +22,10 @@ Summary only; older history lives in `git log`.
     stops at a coordinator entry with no known device (`unknownDevice`, `incomplete`; D192).
   - Q-COIN-HISTORY decided (D193): sharing off; a cleartext discovery marker (PROTOCOL §4.7) lists an unreadable ledger as
     `incomplete` with no balance; `request`/`append` refuse incomplete ledgers; `coinDiscoveryMarker` covers six cases.
-  - D193 review: genesis must be unredacted and genesis-shaped; `declaredUnreadable` status; `coinMarkerLifecycle` (devices, rebuild, replace, delete).
-  - M27-6 audit: wallet audits pass at default and largest text; fixed a ledger row that never opened (value link in a typed stack).
-  - E2E `testCoinEndToEndCreateMintSendGiveBack` passes (create, mint 100, send 30, give back 10); fixed a ledger page that never refreshed.
+  - D193 review: genesis unredacted and genesis-shaped; `declaredUnreadable`; `coinMarkerLifecycle`.
+  - M27-6 audit passes at default and largest text; E2E `testCoinEndToEndCreateMintSendGiveBack` passes.
+  - D190 amended: the transfer notice is an IMP `manage.coin` card (CLIENT §6a), checked against this device's ledger,
+    "View in Wallet" marks the entry; HCP events get no chat row (were "Unsupported event").
   - M27-5 federation (`infra/test/run.sh federation`, V-COIN-FED-1 passed); V-COIN-REBUILD-1 4.2 s for 5,000 on the simulator (D191).
   - Transport `MatrixCoinTransport` (queued raw send, encrypted rooms only, ledger read via `/relations` + forward timeline).
   - Sending device from the SDK's debug dump (D188); V-COIN-DEVICE-1 passed in `coinLedgerEncrypted`.
@@ -45,7 +46,7 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D193), [docs/adr/R
 - **D193:** Coin discovery marker: an unreadable ledger shows `incomplete`, never a balance; MSC4268 stays off.
 - **D192:** MSC4268 stays a test-only switch; a coordinator entry without a known device leaves the ledger `incomplete`.
 - **D191:** Coin rebuild budget 10 s for 5,000 entries on the simulator.
-- **D190:** Coin founder answers: transfer notice, `not_member`, `incomplete` after rejoin, legal copy drafted behind a debug flag.
+- **D190:** Coin founder answers: transfer notice (amended: IMP `manage.coin` card, HCP unchanged), `not_member`, `incomplete` after rejoin, legal copy behind a debug flag.
 - **D188–D189:** Coin device from the SDK debug dump until an FFI accessor; client architecture (CLIENT.md).
 - **D187:** swift-crypto 5.2.0 (exact) in `HaloDomain` only, for SHA-256; RFC 8785 stays Halo's own code.
 - **D186:** the Coin config is an encrypted timeline event, never room state (the SDK build doesn't encrypt state).
@@ -58,17 +59,18 @@ Full list: [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D1–D193), [docs/adr/R
 - **D160–D164:** LifeShare (ADR-0029).
 
 ## 4. Modified files (this push)
-- `FeatureCoin`: `CoinWalletView` (destination link, `CoinRowLayout`), `CoinLedgerDetailView` (wrapping fields, chat menu, action hints, follows index writes).
-- `HaloUITests`: `testCoinWalletPassesAccessibilityAudit*`, `testCoinEndToEndCreateMintSendGiveBack`, encrypted `fixtureRoom`, D132 rule.
-- Docs: CLIENT §7, ROADMAP M27-6, DECISION_LOG D132 amendment.
+- `HaloDomain`: `CoinTransferModule` (`manage.coin` v1), `CoinNotice` card, `CoinEventType.isProtocolEvent`; `CoinService.ledgerState`.
+- `FeatureTimeline`: `CoinTransferCardView`, `TimelineCoinModel`, no rows for Coin events; `FeatureCoin`: `CoinLedgerPage` (focus).
+- App: `ChatsRoute.coinLedger`, `configureCoin`; tests: `CoinTransferNoticeTests`, `CoinServiceTests`, the e2e card step.
+- Docs: D190 amendment, coin/CLIENT §6a, IMP PROTOCOL §7.
 
 ## 5. Outstanding issues
 Non-founder limits and test-harness notes: [docs/development/OUTSTANDING_ISSUES.md](docs/development/OUTSTANDING_ISSUES.md).
 - **Halo Coin:**
   - Checks run: HaloCore `swift test` (59 Coin tests in 9 suites), HaloApple Coin store and extractor tests, the app build,
     `infra/test/run.sh interop` Coin tests incl. the history scenarios 5/5, `run.sh federation`, `scripts/prepush.sh` (result in the push).
-  - Wallet: audits pass at default and largest text (`testCoinWalletPassesAccessibilityAudit*`); a ledger row now opens; no VoiceOver pass by hand.
-  - Not built: an open room's timeline doesn't admit Coin types; no repair after a catch-up sync; no unit test of `SearchMapper`'s Coin items.
+  - Wallet and notice card: audits pass (`testCoinWalletPassesAccessibilityAudit*`, e2e); no VoiceOver pass by hand.
+  - Not built: no repair after a catch-up sync; no unit test of `SearchMapper`'s Coin items; a notice lost in a crash isn't re-sent.
   - Open: V-COIN-REBUILD-1 on the iPhone 16 (📱), V-CRYPTO-LINUX-1 (Linux CI on the PR); legal sign-off on `docs/coin/LEGAL_COPY_DRAFT.md` (👤, M27-6);
     the issuer may lack the power to set the marker (`state_default`): then newcomers don't see the ledger (logged only);
     a member with state power can hide a ledger from newcomers until the issuer's next start (PROTOCOL §4.7).

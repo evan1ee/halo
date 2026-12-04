@@ -104,6 +104,39 @@ Runs only on the device a ledger pins as coordinator (`state.coordinator == (me,
   only an intent that expired in between could be settled differently, and only if the first copy is still queued.
 - A bot coordinator (K6) runs the same loop in a bot account's Halo client; Halo ships no server-side coordinator.
 
+### 6a. Transfer notice card (D190, amended)
+A notification only, never a ledger record. HCP is unchanged: intents and settlements stay HCP events, and HCP never reads a notice.
+
+- **Sent by the coordinator**, once, when the outbox row of its own `transfer` settlement goes because the entry is on the verified
+  chain (§6). `CoinNotice.after(entry, in: state)` builds it from that applied entry (`CoinAppliedEntry.operation`), never from
+  the outbox copy or an intent. Queued with `notify` after the row is removed: a failure is logged and dropped, the settlement
+  stands and nothing is sent again; a lost notice is not made up later.
+- **Shape** (smallest change to the D190 message): the same `m.room.message` / `m.text` with the English sentence as `body`, the
+  recipient in `m.mentions.user_ids` and no relation, plus the IMP object (IMP root, PROTOCOL §3):
+  ```json
+  "one.mbm.halo.interactive": { "kind": "manage.coin", "v": 1,
+    "data": { "ledger": "$genesis", "seq": 2, "hash": "<entry hash, 64 lower-case hex>", "from": "@bob:x.org",
+              "to": "@carol:y.org", "amount": 30, "code": "STAR", "decimals": 0 } }
+  ```
+  Valid only with real Matrix IDs, `from ≠ to`, `seq ≥ 1`, `amount` 1…2^53−1, a 64-hex hash, the code and decimals rules of
+  PROTOCOL §5; anything else, a newer `v` or a relation shows the sentence (IMP §9).
+- **Read by every Halo** (`CoinTransferModule.verify`) against its own reduced ledger (`CoinService.ledgerState`, no server
+  read), again after every index write (`TimelineCoinModel`): **Settled** only when the entry at `seq` has the same hash, was
+  written by the notice's sender, and is a `transfer` with the same `from`, `to` and `amount` in the same currency;
+  **Checking the ledger…** while the ledger isn't here or hasn't reached `seq`; **Can't be checked on this device** on an
+  incomplete or declared-only ledger (D193); **Doesn't match the ledger** otherwise. Names and avatars come from the room's
+  timeline (the sender's display name, "You"; an avatar only when the person has a picture, no monogram), amounts in the currency's decimals; the card's words are localized, the
+  fallback sentence stays English (D129).
+- **View in Wallet** (only on a settled card, and only where the wallet is: debug builds until the legal sign-off) pushes
+  `ChatsRoute.coinLedger(ledger, seq:)`: the ledger's page with that history entry marked and scrolled to.
+- **Duplicates** (a retried send, a copy by another member) are more notices about the same entry: no transaction, balance or
+  history changes; a copy sent by anyone but the entry's writer reads "Doesn't match the ledger".
+- **Privacy:** the card repeats what the room's members can already read in the ledger (both IDs, amount, currency, position);
+  it is encrypted like every Coin room event (Coin rooms are encrypted, PROTOCOL §1).
+- **No rows for HCP events.** The open timeline admits the Coin types (§4) for the wallet, but config, intent, settlement,
+  checkpoint and the discovery marker (`CoinEventType.isProtocolEvent`, any `one.mbm.halo.coin.*` type) get no row; before this
+  they showed as "Unsupported event". The notice is the chat's only trace of a transfer.
+
 ## 7. Wallet (M27-6, D190)
 `FeatureCoin` (`CoinWalletViewModel`, `CoinWalletView`): every ledger the projection has, the person's balance and every status
 other than `complete` with what it means; a ledger opens with a repair (§5), balances, history and the actions the role allows
