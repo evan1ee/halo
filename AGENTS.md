@@ -34,7 +34,7 @@ Composition roots: Halo app target, HaloNotificationService (NSE) target
 
 ## 3. Technology stack
 Swift 6 (strict concurrency), SwiftUI, Observation; upstream `MatrixRustSDK` (matrix-rust-components-swift, pinned exact version + checksum);
-GRDB (exact version); Apple frameworks only otherwise. Infrastructure: Synapse (classic sync, D73/D74), MAS (from M5, D64), Sygnal with Halo's pushkin (template in `infra/dev/sygnal/`, Python, server-side only, ADR-0015). Rust: none of our own except the bindings-only patch to `matrix-sdk-ffi` (D152, ADR-0027; the SDK built from source at the pinned commit), and `core/halo-ffi` with UniFFI only if gate G-FFI fails.
+GRDB (exact version); swift-crypto (exact version, `HaloDomain` only, D187); Apple frameworks only otherwise. Infrastructure: Synapse (classic sync, D73/D74), MAS (from M5, D64), Sygnal with Halo's pushkin (template in `infra/dev/sygnal/`, Python, server-side only, ADR-0015). Rust: none of our own except the bindings-only patch to `matrix-sdk-ffi` (D152, ADR-0027; the SDK built from source at the pinned commit), and `core/halo-ffi` with UniFFI only if gate G-FFI fails.
 
 ## 4. Non-negotiable principles
 1. **Single source of truth.** Matrix state (events, receipts, room state, counts) lives on the server and in the SDK's replica. Halo stores only *derived, rebuildable* data and explicit *intents* (pending receipts) — never a second copy of Matrix sync state. **Never introduce a second source of truth for Matrix synchronization state.**
@@ -51,7 +51,7 @@ GRDB (exact version); Apple frameworks only otherwise. Infrastructure: Synapse (
 | Path | Contents | Rules |
 |---|---|---|
 | `docs/` | Requirements, architecture, ADRs | Keep consistent; run `scripts/validate-docs.sh` |
-| `ios/Packages/HaloCore/Sources/HaloDomain/` | Models, ports, pure policies | Pure Swift; imports only HaloFoundation; must build on Linux |
+| `ios/Packages/HaloCore/Sources/HaloDomain/` | Models, ports, pure policies | Pure Swift; imports only HaloFoundation and `Crypto` (swift-crypto, D187); must build on Linux |
 | `ios/Packages/HaloCore/Sources/HaloApplication/` | Coordinators, use cases, routes | No SwiftUI/UIKit; Linux-buildable |
 | `ios/Packages/HaloApple/Sources/HaloMatrixAdapter/` | Port implementations over MatrixRustSDK | Only place for upstream types; mapping tests required |
 | `ios/Packages/HaloApple/Sources/HaloPersistence/` | GRDB DB, migrations, repositories | Append-only migrations; monotonic upserts |

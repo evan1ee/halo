@@ -12,7 +12,7 @@ manifests and by `scripts/check-boundaries.sh` (see [../development/CI_CD.md](..
 | Module | Layer | Responsibility | May depend on | Builds on Linux |
 |---|---|---|---|---|
 | `HaloFoundation` | base (cross-cutting) | `HaloError`, Matrix identifiers (`UserID`, `RoomID`, `EventID`, `DeviceID`), seeded RNG for deterministic jitter and property tests; later the logging facade, redaction and clocks | — | ✅ |
-| `HaloDomain` | 3 | Value models, **ports** (protocols), pure policies: `ReadStatePolicy`, `BadgeCalculator`, `ImagePackParser`, `BotTemplateParser` registry | HaloFoundation | ✅ |
+| `HaloDomain` | 3 | Value models, **ports** (protocols), pure policies: `ReadStatePolicy`, `BadgeCalculator`, `ImagePackParser`, `BotTemplateParser` registry, the Halo Coin reducer and its canonical JSON and hashes (ADR-0032) | HaloFoundation, **Crypto** (swift-crypto, SHA-256 only; D187) | ✅ |
 | `HaloApplication` | 2 | Use cases and coordinators (session, sync, read state, outbox, notifications, stickers, bot index) | HaloDomain, HaloFoundation | ✅ (no UIKit/UserNotifications) |
 | `HaloMatrixAdapter` | 4 | Implements Matrix ports using `MatrixRustSDK`; maps upstream types ⇄ domain values | HaloDomain, HaloFoundation, **MatrixRustSDK** | ❌ |
 | `HaloPersistence` | 5 | GRDB database, migrations, repositories implementing persistence ports | HaloDomain, HaloFoundation, GRDB | ❌ (in `HaloApple` per ADR-0022; uses CryptoKit; tests use in-memory DB) |

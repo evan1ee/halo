@@ -89,5 +89,33 @@ class CheckBoundariesNamingTests(unittest.TestCase):
             self.assertIn("target FeatureTimeline declares HaloMatrixAdapter", res.stdout)
 
 
+    def _core_tree(self, root: Path, module: str, imports: str) -> None:
+        src = root / "ios" / "Packages" / "HaloCore" / "Sources" / module
+        src.mkdir(parents=True)
+        (src / "File.swift").write_text(imports + "\nstruct Probe {}\n")
+
+    def test_domain_may_import_swift_crypto(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._core_tree(root, "HaloDomain", "import Crypto\nimport HaloFoundation")
+            res = self._run(root)
+            self.assertNotIn("imports Crypto", res.stdout)
+
+    def test_domain_may_not_import_cryptokit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._core_tree(root, "HaloDomain", "import CryptoKit")
+            res = self._run(root)
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("imports CryptoKit", res.stdout)
+
+    def test_application_may_not_import_crypto(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._core_tree(root, "HaloApplication", "import Crypto")
+            res = self._run(root)
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("imports Crypto", res.stdout)
+
 if __name__ == "__main__":
     unittest.main()
