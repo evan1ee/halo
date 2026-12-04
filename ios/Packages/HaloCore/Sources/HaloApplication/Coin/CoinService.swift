@@ -98,8 +98,7 @@ public actor CoinService {
         if try await !index.coinLedgers(in: [room]).filter({ $0.reduced() != nil }).isEmpty {
             throw .invalidInput("COIN_ROOM_HAS_LEDGER")  // l10n:exempt: error code
         }
-        // best-effort: without room state the index's answer stands; the earliest genesis still wins (D194)
-        if let declared = try? await transport.markers(in: [room], known: []), !CoinDiscovery.declared(declared, readable: []).isEmpty {
+        if let declared = try? await transport.markers(in: [room], known: []), !CoinDiscovery.declared(declared, readable: []).isEmpty {  // best-effort: without room state the index's answer stands; the earliest genesis still wins (D194)
             throw .invalidInput("COIN_ROOM_HAS_LEDGER")  // l10n:exempt: error code
         }
         try await transport.send(.genesis(CoinWire.Genesis(currency: currency, supplyCap: supplyCap, coordinator: me)), to: room)
