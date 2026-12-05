@@ -1362,7 +1362,7 @@ final class HaloUITests: XCTestCase {
 
         XCTAssertTrue(openPreset(app, "preset-lifeshare"), "The chat list has a LifeShare row")
         XCTAssertTrue(app.descendants(matching: .any)["lifeshare-dashboard"].waitForExistence(timeout: 8), "LifeShare opens")
-        assertGlassHeader(app, "LifeShare")
+        assertGlassHeader(app, "Daylog")
         XCTAssertTrue(app.buttons["lifeshare-locate"].waitForExistence(timeout: 5) || app.buttons["lifeshare-share-location"].exists,
                       "Location sharing is offered")
         app.buttons["lifeshare-settings"].tap()

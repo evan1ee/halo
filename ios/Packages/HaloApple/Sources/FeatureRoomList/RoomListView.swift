@@ -85,7 +85,7 @@ public struct RoomListView<SearchResults: View>: View {
                                   symbol: "photo.on.rectangle.angled", action: onMediaGallery))
         }
         if let onLifeShare {
-            entries.append(Preset(id: "preset-lifeshare", title: String(localized: "LifeShare", bundle: .module),
+            entries.append(Preset(id: "preset-lifeshare", title: String(localized: "Daylog", bundle: .module),
                                   detail: String(localized: "Today's signals and who you share them with", bundle: .module),
                                   symbol: "heart.text.square", action: onLifeShare))
         }

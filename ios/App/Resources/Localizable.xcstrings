@@ -293,12 +293,12 @@
         }
       }
     },
-    "LifeShare isn't available" : {
+    "Daylog isn't available" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LifeShare isn't available"
+            "value" : "Daylog isn't available"
           }
         }
       }

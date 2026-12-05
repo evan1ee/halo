@@ -333,12 +333,12 @@
         }
       }
     },
-    "LifeShare" : {
+    "Daylog" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LifeShare"
+            "value" : "Daylog"
           }
         }
       }

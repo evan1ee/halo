@@ -59,7 +59,7 @@ struct LifeShareScreen: View {
         if let model {
             LifeShareDashboardView(model: model)
         } else {
-            ContentUnavailableView("LifeShare isn't available", systemImage: "heart.text.square",
+            ContentUnavailableView("Daylog isn't available", systemImage: "heart.text.square",
                                    description: Text("Halo couldn't open its local storage. Restart Halo and try again."))
         }
     }

@@ -224,7 +224,7 @@ public final class LifeShareViewModel {
                 case .alreadyShared, .changedSinceAutomaticShare:
                     notice = Notice(kind: .info, text: String(localized: "\(room.name) already has this \(Self.title(of: snapshot.signal)).", bundle: .module))
                 case .notAllowed:
-                    notice = Notice(kind: .failure, text: String(localized: "Sharing this to \(room.name) is turned off in LifeShare settings.", bundle: .module))
+                    notice = Notice(kind: .failure, text: String(localized: "Sharing this to \(room.name) is turned off in Daylog settings.", bundle: .module))
                 }
             }
             self.draft = nil

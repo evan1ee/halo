@@ -32,11 +32,11 @@ public struct LifeShareDashboardView: View {
             .frame(maxWidth: .infinity)
         }
         .background(HaloColor.bgPrimary)
-        .haloGlassHeader(Text("LifeShare", bundle: .module))
+        .haloGlassHeader(Text("Daylog", bundle: .module))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showingSettings = true } label: {
-                    Label(String(localized: "LifeShare Settings", bundle: .module), systemImage: "slider.horizontal.3")
+                    Label(String(localized: "Daylog Settings", bundle: .module), systemImage: "slider.horizontal.3")
                 }
                 .accessibilityIdentifier("lifeshare-settings")
             }
@@ -174,7 +174,7 @@ public struct LifeShareDashboardView: View {
         .buttonBorderShape(.capsule)
         .controlSize(.large)
         .disabled(!model.canShare(signal))
-        .accessibilityHint(model.canShare(signal) ? "" : String(localized: "Turned off in LifeShare settings", bundle: .module))
+        .accessibilityHint(model.canShare(signal) ? "" : String(localized: "Turned off in Daylog settings", bundle: .module))
         .accessibilityIdentifier("lifeshare-share-\(signal.rawValue)")
     }
 
