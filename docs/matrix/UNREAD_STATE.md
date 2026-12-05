@@ -3,7 +3,7 @@
 Owner modules: `HaloDomain/ReadState` (pure policy), `HaloApplication/ReadStateCoordinator`,
 `HaloPersistence` (intents, notification records, audit). Decisions: D5, D6, D9, D11, D17, D47, ADR-0007.
 Related: [READ_RECEIPTS.md](READ_RECEIPTS.md), [PUSH_NOTIFICATIONS.md](PUSH_NOTIFICATIONS.md),
-tests: [../testing/UNREAD_REGRESSION_TESTS.md](../testing/UNREAD_REGRESSION_TESTS.md).
+tests: ../testing/UNREAD_REGRESSION_TESTS.md.
 
 ## 1. Purpose
 Make every unread indicator (room list, timeline, notifications, app badge) correct, consistent and
@@ -207,7 +207,7 @@ Implemented in `HaloApplication/ReadState/ReadStateCoordinator.swift` (single ev
 6. Audit: compare each state with raw inputs (`ReadStateAuditor`) and record disagreements with hashed room IDs and counts only.
 
 ## 8. Persistence
-In `halo.sqlite` (schema in [../data/DATA_MODELS.md](../data/DATA_MODELS.md) §3; multi-process rules in [../data/PERSISTENCE.md](../data/PERSISTENCE.md) §4):
+In `halo.sqlite` (schema in ../data/DATA_MODELS.md §3; multi-process rules in ../data/PERSISTENCE.md §4):
 - `read_intent` (migrations v1, v8): at most one row per room, ordered monotonically by `timeline_order` + `event_ts` (D80, ADR-0020).
 - `notification_record` (migration v7, R-13): account-scoped, PK `(account, event_id)` (de-duplication AC-U7), atomic `INSERT OR IGNORE` / `DELETE`, 7-day retention on `delivered_at`, Darwin notification `one.mbm.halo.db.changed`.
 - `audit_event` (migration v2): read-state auditor findings (counts and reason codes only).
@@ -229,11 +229,11 @@ In `halo.sqlite` (schema in [../data/DATA_MODELS.md](../data/DATA_MODELS.md) §3
 | Default mode for group rooms is mentions/keywords (NOTIFICATIONS FR-8) | **Trade-off.** Most encrypted group rooms therefore run on E2x — SDK counts only, no server cross-check, approximate confidence for mentions. This is the weakest path of the policy and the one most rooms use; the auditor reports `SERVER_BLIND` for it, and G-UNREAD must be judged with this default in place (S07, S21, S22) |
 
 ## 10. Acceptance criteria
-AC-U1 … AC-U8 in [../REQUIREMENTS.md](../REQUIREMENTS.md). Gate **G-UNREAD** (M3): all scenario tests in
-[../testing/UNREAD_REGRESSION_TESTS.md](../testing/UNREAD_REGRESSION_TESTS.md) green against a real Synapse.
+AC-U1 … AC-U8 in ../REQUIREMENTS.md. Gate **G-UNREAD** (M3): all scenario tests in
+../testing/UNREAD_REGRESSION_TESTS.md green against a real Synapse.
 
 ## 11. Test requirements (summary)
 - Unit: one test per rule row, per mode, per reason code.
-- Property: P1–P10 ([../testing/UNREAD_REGRESSION_TESTS.md](../testing/UNREAD_REGRESSION_TESTS.md) §2).
+- Property: P1–P10 (../testing/UNREAD_REGRESSION_TESTS.md §2).
 - Integration: scenarios S01–S22 against Synapse.
 - Regression: every bug → a recorded input trace as a fixture.

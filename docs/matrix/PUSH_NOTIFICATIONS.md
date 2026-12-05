@@ -1,6 +1,6 @@
 # Push Notifications
 
-Decisions: D10, D11, D65, ADR-0010, ADR-0015. **Pushes are synchronisation hints, never truth (D65):** a push only makes the NSE fetch an event through the SDK, or wakes the app to reconcile from sync; the badge comes only from `BadgeCalculator`. Feature behaviour: [../features/NOTIFICATIONS.md](../features/NOTIFICATIONS.md).
+Decisions: D10, D11, D65, ADR-0010, ADR-0015. **Pushes are synchronisation hints, never truth (D65):** a push only makes the NSE fetch an event through the SDK, or wakes the app to reconcile from sync; the badge comes only from `BadgeCalculator`. Feature behaviour: ../features/NOTIFICATIONS.md.
 
 ## 1. Infrastructure
 

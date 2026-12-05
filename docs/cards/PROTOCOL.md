@@ -1,7 +1,7 @@
 # Halo Cards — Event Protocol (`give.card` v1)
 
-> Status: accepted (D176, [ADR-0030](../adr/0030-cards.md)) · Base protocol: [IMP v1](../interactive-message/PROTOCOL.md) ·
-> Feature: [CARDS](../features/CARDS.md)
+> Status: accepted (D176, ADR-0030) · Base protocol: [IMP v1](../interactive-message/PROTOCOL.md) ·
+> Feature: CARDS
 
 ## 1. Rules
 1. A card is an **IMP object of kind `give.card`**: everything in IMP §1–§4, §6, §9, §10 applies; this document adds only

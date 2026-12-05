@@ -35,7 +35,7 @@ of copyleft sources (ADR-0013). That's risk reduction, not a guarantee.
 Don't assume an SDK's licence covers its dependencies: the inventory checks **every** transitive crate (F-LIC-2).
 
 ## 4. Process
-1. **Gate:** every dependency change runs the licence check (`cargo deny` when building the SDK from source or for `core/`; for the prebuilt package, the inventory script diff against the matching SDK rev; for Swift packages, the reviewed list in [DEPENDENCY_INVENTORY.md](DEPENDENCY_INVENTORY.md)).
+1. **Gate:** every dependency change runs the licence check (`cargo deny` when building the SDK from source or for `core/`; for the prebuilt package, the inventory script diff against the matching SDK rev; for Swift packages, the reviewed list in DEPENDENCY_INVENTORY.md).
 2. **Allowlist** (Rust): MIT, Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, Unicode-3.0, MPL-2.0, CC0-1.0, 0BSD, Unlicense, BSL-1.0, BlueOak-1.0.0, MIT-0, OpenSSL. Anything else → manual review recorded in the inventory.
 3. **Notices:** a script generates `THIRD_PARTY_NOTICES` (full licence texts + copyright lines + Apache NOTICE contents) from the inventory; the app shows it under Settings → About → Acknowledgements (D39).
 4. **Per release:** regenerate the inventory for the exact shipped SDK version; diff; record in the release notes.
@@ -53,4 +53,4 @@ Don't assume an SDK's licence covers its dependencies: the inventory checks **ev
 - [ ] ⚖️ Legal review of this whole strategy before public release, including the founder's earlier exposure to Element X source (ADR-0013 §Context).
 
 ## 6. Risks
-See [../RISK_REGISTER.md](../RISK_REGISTER.md) L1–L7.
+See ../RISK_REGISTER.md L1–L7.

@@ -1,6 +1,6 @@
 # Halo Coin — Event Protocol (HCP v1)
 
-> Status: accepted (D185–D187, [ADR-0032](../adr/0032-halo-coin.md)) · Evidence: [FEASIBILITY_AUDIT](FEASIBILITY_AUDIT.md) ·
+> Status: accepted (D185–D187, ADR-0032) · Evidence: FEASIBILITY_AUDIT ·
 > Code: `HaloDomain/Coin/` (Phase 1: models, canonical JSON, hashing, reducer)
 
 ## 1. Rules

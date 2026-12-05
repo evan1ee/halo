@@ -1,7 +1,7 @@
 # Interactive Messages — Event Protocol (IMP v1)
 
-> Status: proposal for review (2026-12-01; revised after D152 / [ADR-0027](../adr/0027-patched-sdk-ffi-build.md)) · Evidence:
-> [SDK_CAPABILITY_AUDIT](SDK_CAPABILITY_AUDIT.md) · Architecture: [ARCHITECTURE](ARCHITECTURE.md)
+> Status: proposal for review (2026-12-01; revised after D152 / ADR-0027) · Evidence:
+> SDK_CAPABILITY_AUDIT · Architecture: ARCHITECTURE
 
 ## 1. Design rules
 1. **Roots are spec messages** (AGENTS §4.5): every object starts as an `m.room.message` / `m.text` that every Matrix client
@@ -26,7 +26,7 @@ namespace root `one.mbm.halo` (D63, D54, AGENTS §4.5), a domain the founder con
 | **Update** | `type: one.mbm.halo.interactive.update`, `m.relates_to: {rel_type: m.reference, event_id: <root>}` | One operation (tick an item, add an expense) | no | no | none in unencrypted rooms; encrypted rooms wake the NSE, which suppresses it (V-PUSH-3) | not shown |
 | **Notify-update** | `m.room.message`, `msgtype: m.text`, `m.mentions.user_ids`, `m.reference` to the root | An operation that must reach a person (assigning a task) | yes | yes | highlights the mentioned user | the `body` sentence |
 
-Counting and preview facts: [audit](SDK_CAPABILITY_AUDIT.md) rows 22–24. Why `m.reference`: the spec relation for "about
+Counting and preview facts: audit rows 22–24. Why `m.reference`: the spec relation for "about
 that event"; it keeps the root ID in the cleartext wrapper of encrypted rooms (usable by `/relations`); no client hides or
 aggregates it. A reply would quote the root, `m.replace` only works for the original sender, `m.annotation` is for reactions.
 
@@ -168,14 +168,14 @@ near-simultaneous ops; every client still reaches the same result.
 | Kind | Root `data` | Ops (`op` → `data`) | Who may |
 |---|---|---|---|
 | `play.dice` | `sides` (4–100), `values` [Int] (1–5 dice) | — (immutable) | — |
-| `express.effect` | `effect`: an ID of the effects catalog ([EFFECTS_ENGINE](EFFECTS_ENGINE.md) §3: `heart`, `celebration`, `fireworks`, `firecrackers`, `heart_rain`, `hug`, `star_shower`, `cherry_blossom`, `balloons`, `snow`, `sparkles`; since D159 also `champagne`, `golden_rain`, `victory`, `heartbeat`, `rose_petals`, `love_bubbles`, `lol`, `boom`, `slap`, `sunshine`, `rain`, `good_night`, `fired_up`, `mind_blown`, `autumn_leaves`, `butterflies`, `fireflies`, `lightning`, `aurora`, `high_five`, `thank_you`, `you_got_this`; an unknown ID renders as the fallback text), optional `text` (≤ 200), optional `seed` (uint32, chosen by the sender; absent → derived from the event ID, D157), optional `intensity` (1 subtle, 2 normal, 3 epic; absent → normal, other numbers clamped, D158) | — | — |
+| `express.effect` | `effect`: an ID of the effects catalog (EFFECTS_ENGINE §3: `heart`, `celebration`, `fireworks`, `firecrackers`, `heart_rain`, `hug`, `star_shower`, `cherry_blossom`, `balloons`, `snow`, `sparkles`; since D159 also `champagne`, `golden_rain`, `victory`, `heartbeat`, `rose_petals`, `love_bubbles`, `lol`, `boom`, `slap`, `sunshine`, `rain`, `good_night`, `fired_up`, `mind_blown`, `autumn_leaves`, `butterflies`, `fireflies`, `lightning`, `aurora`, `high_five`, `thank_you`, `you_got_this`; an unknown ID renders as the fallback text), optional `text` (≤ 200), optional `seed` (uint32, chosen by the sender; absent → derived from the event ID, D157), optional `intensity` (1 subtle, 2 normal, 3 epic; absent → normal, other numbers clamped, D158) | — | — |
 | `play.wheel` (D197) | `title` (≤ 200), `description`? (≤ 500), `items` [{`id`, `label` (≤ 80), `weight` (1–10 000), `lose`?}] 2–50, `max_plays`? (1–100; absent = unlimited) | `wheel.spin` {} | spin: any member (limited by `max_plays`, §11) |
 | `organize.list` | `title` (≤ 200), `mode` ∈ {`checklist`, `todo`}, `items` [{`id`, `text`, `assignee`?, `due`? (`YYYY-MM-DD`)}] ≤ 100 | `item.add` {item}, `item.check` {item, checked}, `item.edit` {item, text}, `item.remove` {item}, `item.assign` {item, assignee or null} (notify-update when assigning someone else), `item.due` {item, due or null}, `list.close` {}, `list.reopen` {} | add/check: any member · edit/remove: the item's creator or the list's creator · assign: the list's creator, or anyone assigning themselves · close/reopen: the list's creator |
 | `manage.ledger` | `title`, `currency` (ISO 4217) | `expense.add` {expense}, `expense.void` {expense}, `settle.add` {settlement: {id, from, to, amount_minor}}, `settle.void` {settlement} | add: any member · void: whoever added it, or the ledger's creator · settle: `from` or `to` |
 
 `give.card` (Halo Cards, D176) is specified in [cards/PROTOCOL](../cards/PROTOCOL.md): its steps are notify-updates only.
 `manage.coin` (D190, amended) is a Halo Coin transfer notice: an immutable root with a mention, sent by a Coin coordinator after a
-settlement; data and verification in [coin/CLIENT](../coin/CLIENT.md) §6a. It is a notification only: a reader checks it against
+settlement; data and verification in coin/CLIENT §6a. It is a notification only: a reader checks it against
 its own Coin ledger, and Coin (HCP) never reads it.
 
 Polls are **not** a Halo kind: they stay native MSC3381 via the SDK's `createPoll`/`sendPollResponse`/`endPoll`. Item and
@@ -202,7 +202,7 @@ suggests a new ledger. Oversized or invalid roots render as their fallback text.
 
 Consequence: **other clients see a root's text as first sent**, not its live state (a ticked "Milk" still reads as open).
 Acceptable for v1; an owner snapshot (the creator's client editing the root's fallback text) is a possible later addition
-([ARCHITECTURE](ARCHITECTURE.md) §9). Additive changes keep `v`; meaning changes bump it. Readers never write back data they
+(ARCHITECTURE §9). Additive changes keep `v`; meaning changes bump it. Readers never write back data they
 didn't understand.
 
 ## 10. Security and privacy

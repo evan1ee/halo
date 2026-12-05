@@ -1,7 +1,7 @@
 # LifeShare — Event Protocol (v1)
 
-> Status: accepted with [ADR-0029](../adr/0029-lifeshare.md) (D160, 2026-12-03) · Code: `HaloDomain/LifeShare/LifeShareCodec.swift`
-> · Spec: [../features/LIFESHARE.md](../features/LIFESHARE.md)
+> Status: accepted with ADR-0029 (D160, 2026-12-03) · Code: `HaloDomain/LifeShare/LifeShareCodec.swift`
+> · Spec: ../features/LIFESHARE.md
 
 ## 1. Rules
 1. Every LifeShare message is an ordinary `m.room.message`: Matrix fields keep their meaning; who shared it is the event's
