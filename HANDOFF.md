@@ -26,7 +26,7 @@ Summary only; older history lives in `git log`.
   - M27-6 audit passes at default and largest text; E2E `testCoinEndToEndCreateMintSendGiveBack` passes.
   - D190 amended: the transfer notice is an IMP `manage.coin` card (CLIENT §6a), checked against this device's ledger,
     "View in Wallet" marks the entry; HCP events get no chat row.
-  - D194: one ledger per room, points only to members; send from More ▸ Give; Daylog (D195)/Cards/Points rows, one-d6 dice (D196) (off the ⋯ menu), pages: gallery header, centred cards; entry page (CLIENT §7a).
+  - D194: one ledger per room, points only to members; send from More ▸ Give; Daylog (D195)/Cards/Points rows, one-d6 dice, App Lock (D196) (off the ⋯ menu), pages: gallery header, centred cards; entry page (CLIENT §7a).
   - M27-5 federation (V-COIN-FED-1 passed); V-COIN-REBUILD-1 4.2 s for 5,000 on the simulator (D191).
   - Transport `MatrixCoinTransport`, device from the SDK dump (D188), projection in `search-index.sqlite` schema 4.
   - `CoinService` per account (started by `MessageSearchEngine`): settles the oldest intent on a complete ledger, one entry in flight.
