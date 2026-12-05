@@ -29,3 +29,31 @@ public enum HaloToolbarTitle {
     /// Apple's minimum touch-target and bar-item height.
     public static let minimumHeight: CGFloat = 44
 }
+
+public extension View {
+    /// The Media Gallery header (D83): no bar background or scroll-edge blur, and the title in `haloToolbarTitle()`'s glass
+    /// capsule in the principal slot. The screen's own toolbar items still go in its `.toolbar`.
+    func haloGlassHeader(_ title: Text) -> some View {
+        modifier(HaloGlassHeaderModifier(title: title))
+    }
+}
+
+private struct HaloGlassHeaderModifier: ViewModifier {
+    let title: Text
+
+    func body(content: Content) -> some View {
+        content
+            .scrollEdgeEffectHidden(true, for: .top)
+            .navigationTitle("")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    title.haloToolbarTitle()
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
+    }
+}

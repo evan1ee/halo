@@ -34,13 +34,14 @@ public struct CoinWalletView: View {
             }
             Section { CoinLegalFooter() }
         }
-        .navigationTitle(String(localized: "Points", bundle: .module))
-        .navigationBarTitleDisplayMode(.inline)
+        .haloGlassHeader(Text("Points", bundle: .module))
         .toolbar {
-            Button { creating = true } label: {
-                Label(String(localized: "New points", bundle: .module), systemImage: "plus")
+            ToolbarItem(placement: .primaryAction) {
+                Button { creating = true } label: {
+                    Label(String(localized: "New points", bundle: .module), systemImage: "plus")
+                }
+                .accessibilityIdentifier("coin-create")
             }
-            .accessibilityIdentifier("coin-create")
         }
         .sheet(isPresented: $creating) { CoinCreateSheet(model: model) }
         .task { await model.run() }

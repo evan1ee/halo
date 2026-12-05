@@ -1362,6 +1362,7 @@ final class HaloUITests: XCTestCase {
 
         XCTAssertTrue(openPreset(app, "preset-lifeshare"), "The chat list has a LifeShare row")
         XCTAssertTrue(app.descendants(matching: .any)["lifeshare-dashboard"].waitForExistence(timeout: 8), "LifeShare opens")
+        assertGlassHeader(app, "LifeShare")
         XCTAssertTrue(app.buttons["lifeshare-locate"].waitForExistence(timeout: 5) || app.buttons["lifeshare-share-location"].exists,
                       "Location sharing is offered")
         app.buttons["lifeshare-settings"].tap()
@@ -1427,6 +1428,7 @@ final class HaloUITests: XCTestCase {
         if !chatsRoot(app).waitForExistence(timeout: 3) { returnToChatList(app) }
         XCTAssertTrue(openPreset(app, "preset-cards"), "The chat list has a Cards row")
         XCTAssertTrue(app.descendants(matching: .any)["card-collection"].waitForExistence(timeout: 8), "The collection opens")
+        assertGlassHeader(app, "Cards")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Sent")).firstMatch.tap()
         // The collection reads the search index, which the indexer fills a moment after the card arrives.
         let card = app.buttons["collection-card"].firstMatch
@@ -1655,6 +1657,7 @@ final class HaloUITests: XCTestCase {
             throw XCTSkip("No Points row: the wallet is in debug builds only (D190).")
         }
         XCTAssertTrue(app.descendants(matching: .any)["coin-wallet"].waitForExistence(timeout: 10), "The wallet opens")
+        assertGlassHeader(app, "Points")
         // Any ledger the account has will do; only an account with none makes "UIT" in the fixture chat.
         var ledger = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "coin-ledger-")).firstMatch
         _ = ledger.waitForExistence(timeout: 5)
@@ -1749,6 +1752,14 @@ final class HaloUITests: XCTestCase {
         row.tap()
         XCTAssertTrue(app.buttons["sticker-button"].waitForExistence(timeout: 8), "\(name): the room opens with its composer")
         _ = app.staticTexts["settle"].waitForExistence(timeout: 1.5)
+    }
+
+    /// A preset page titles itself like Media Gallery: the glass capsule in the bar's principal slot (`haloGlassHeader`).
+    @MainActor
+    private func assertGlassHeader(_ app: XCUIApplication, _ title: String, file: StaticString = #filePath, line: UInt = #line) {
+        let capsule = app.descendants(matching: .any).matching(identifier: "toolbar-title").firstMatch
+        XCTAssertTrue(capsule.waitForExistence(timeout: 5), "\(title) has the glass title", file: file, line: line)
+        XCTAssertEqual(capsule.label, title, file: file, line: line)
     }
 
     /// Taps a chat-list row above the chats (Media Gallery, LifeShare, Cards, Points; ROOM_LIST FR-9) after scrolling the list

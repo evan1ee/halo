@@ -32,7 +32,7 @@ public struct LifeShareDashboardView: View {
             .frame(maxWidth: .infinity)
         }
         .background(HaloColor.bgPrimary)
-        .navigationTitle(Text("LifeShare", bundle: .module))
+        .haloGlassHeader(Text("LifeShare", bundle: .module))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showingSettings = true } label: {

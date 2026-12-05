@@ -29,8 +29,7 @@ public struct CardCollectionView: View {
             content
         }
         .background(HaloColor.bgPrimary)
-        .navigationTitle(String(localized: "Cards", bundle: .module))
-        .navigationBarTitleDisplayMode(.inline)
+        .haloGlassHeader(Text("Cards", bundle: .module))
         .navigationDestination(item: $opened) { root in
             if let card = model.card(root) {
                 CardDetailView(model: CardDetailViewModel(card: card, coordinator: model.coordinator, me: model.me,
