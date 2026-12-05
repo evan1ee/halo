@@ -1,6 +1,6 @@
 # Halo — Session Handoff
 
-Last updated: 2026-12-04 · Branch: `feat/halo-coin` (PR #146 open: Halo Coin M27; PRs #1–#147 merged)
+Last updated: 2026-12-05 · Branch: `feat/halo-coin` (PR #146 open: Halo Coin M27; PRs #1–#147 merged)
 
 State and next steps only; history in `git log`, facts in `docs/`. Updated in the last commit of every push (AGENTS.md §18).
 
@@ -12,7 +12,7 @@ State and next steps only; history in `git log`, facts in `docs/`. Updated in th
   - **M25 Halo Cards** (D176, D177): `feat/cards`, PR open; M25-3 open: two phones (📱) and V-CARD-2 (👤).
   - **M26 Several accounts** (D181–D183, [ADR-0031](docs/adr/0031-multi-account.md)): merged (PR #145); M26-1…7 done, V-MA-1 passed; M26-7 device check passed on the iPhone 16 (PR #147, merged).
   - **M27 Halo Coin** (D185–D193, [ADR-0032](docs/adr/0032-halo-coin.md)): `feat/halo-coin`, PR #146 open; M27-1…5 built; M27-6 behind a DEBUG-only entry, audit passed.
-- **Environment:** Xcode 27.2, Swift 6.4.2; simulator `HALO_SIM="iPhone Air"`; devices iPhone 16 (`00008140-000222592ED0801C`), iPhone 17e (`00008150-001149800E7B401C`). 16: PR's Release build; 17e: this branch's Debug build (Coin UI), install pending.
+- **Environment:** Xcode 27.2, Swift 6.4.2; simulator `HALO_SIM="iPhone Air"`; devices iPhone 16 (`00008140-000222592ED0801C`), iPhone 17e (`00008150-001149800E7B401C`). 16: PR's Release build; 17e: this branch's Debug build (Coin UI).
 - **CI:** Linux CI (`HaloCore`), `scenarios.yml`, `pushkin.yml`, manual `macos-build.yml`. Linux CI on the Coin PR is the first run of V-CRYPTO-LINUX-1.
 
 ## 2. Completed work (last 3 sessions)
@@ -25,8 +25,8 @@ Summary only; older history lives in `git log`.
   - D193 review: genesis unredacted and genesis-shaped; `declaredUnreadable`; `coinMarkerLifecycle`.
   - M27-6 audit passes at default and largest text; E2E `testCoinEndToEndCreateMintSendGiveBack` passes.
   - D190 amended: the transfer notice is an IMP `manage.coin` card (CLIENT §6a), checked against this device's ledger,
-    "View in Wallet" marks the entry; HCP events get no chat row (were "Unsupported event").
-  - D194: one ledger per room, points only to members; send from More ▸ Give; chat-list LifeShare/Cards/Points rows (off the ⋯ menu); entry page (CLIENT §7a).
+    "View in Wallet" marks the entry; HCP events get no chat row.
+  - D194: one ledger per room, points only to members; send from More ▸ Give; chat-list LifeShare/Cards/Points rows (off the ⋯ menu), pages use the gallery header; entry page (CLIENT §7a).
   - M27-5 federation (V-COIN-FED-1 passed); V-COIN-REBUILD-1 4.2 s for 5,000 on the simulator (D191).
   - Transport `MatrixCoinTransport`, device from the SDK dump (D188), projection in `search-index.sqlite` schema 4.
   - `CoinService` per account (started by `MessageSearchEngine`): settles the oldest intent on a complete ledger, one entry in flight.
