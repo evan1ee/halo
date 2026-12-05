@@ -99,14 +99,21 @@ struct WheelCardView: View {
             Button {
                 if let root { model.interactive.activeSheet = .wheel(root) }
             } label: {
-                Label(noneLeft ? String(localized: "See results", bundle: .module) : String(localized: "Spin", bundle: .module),
-                      systemImage: noneLeft ? "list.bullet" : "arrow.trianglehead.clockwise")
-                    .font(HaloTypography.meta.weight(.semibold))
-                    .frame(maxWidth: .infinity)
+                // An explicit icon and title, centred together: a Label here kept a hidden icon's room and pushed the
+                // title off centre.
+                HStack(spacing: HaloSpacing.xs) {
+                    Image(systemName: noneLeft ? "list.bullet" : "arrow.trianglehead.clockwise")
+                        .accessibilityHidden(true)
+                    Text(noneLeft ? String(localized: "See results", bundle: .module) : String(localized: "Spin", bundle: .module))
+                }
+                .font(HaloTypography.bodyEmphasis)
+                .padding(.horizontal, HaloSpacing.xs)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.glassProminent)
             .buttonBorderShape(.capsule)
-            .controlSize(.small)
+            .controlSize(.large)
+            // Hugs its title like Daylog's share buttons, centred under the wheel.
+            .frame(maxWidth: .infinity)
             .disabled(root == nil)
             .accessibilityIdentifier("wheel-open")
         }
