@@ -319,16 +319,6 @@
         }
       }
     },
-    "%lld dice" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld dice"
-          }
-        }
-      }
-    },
     "%lld messages" : {
       "localizations" : {
         "en" : {
@@ -479,16 +469,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "+%lld"
-          }
-        }
-      }
-    },
-    "1 die" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 die"
           }
         }
       }
@@ -3335,6 +3315,16 @@
         }
       }
     },
+    "One d6, everyone here sees it" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One d6, everyone here sees it"
+          }
+        }
+      }
+    },
     "One heart beating for them, lub-dub" : {
       "localizations" : {
         "en" : {
@@ -4167,12 +4157,12 @@
         }
       }
     },
-    "Roll" : {
+    "Roll a die" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Roll"
+            "value" : "Roll a die"
           }
         }
       }
@@ -4663,16 +4653,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shrink panel"
-          }
-        }
-      }
-    },
-    "Sides" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sides"
           }
         }
       }

@@ -2689,6 +2689,9 @@ final class HaloUITests: XCTestCase {
 
         openMore()
         shot("more-tab")
+        // One d6 only (founder 2026-12-05): no die count or sides to pick.
+        XCTAssertFalse(app.descendants(matching: .any)["dice-count"].exists || app.descendants(matching: .any)["dice-sides"].exists,
+                       "Play has only the Roll tile")
         app.buttons["roll-dice-button"].tap()
         XCTAssertTrue(app.buttons["roll-dice-button"].waitForNonExistence(timeout: 8), "The panel closes after a roll")
         await waitForNewest("dice-card", "The roll shows as a dice card")
