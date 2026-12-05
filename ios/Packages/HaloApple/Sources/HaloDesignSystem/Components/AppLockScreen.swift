@@ -36,6 +36,9 @@ public struct AppLockScreen: View {
         self.onClose = onClose
     }
 
+    /// Whether Unlock is drawn: not while the device is checking (Face ID's own panel is on screen then).
+    public static func showsUnlockButton(isAuthenticating: Bool) -> Bool { !isAuthenticating }
+
     public var body: some View {
         VStack(spacing: HaloSpacing.l) {
             Image(systemName: "lock.fill")
@@ -61,6 +64,10 @@ public struct AppLockScreen: View {
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .disabled(isAuthenticating)
+            // While the system's Face ID panel is up the button would show as a grey pill behind it: it is hidden, keeping its
+            // place so nothing moves when a failed check brings it back.
+            .opacity(Self.showsUnlockButton(isAuthenticating: isAuthenticating) ? 1 : 0)
+            .accessibilityHidden(!Self.showsUnlockButton(isAuthenticating: isAuthenticating))
             .accessibilityIdentifier("app-lock-unlock")
             if let onClose {
                 Button(action: onClose) { Text("Close", bundle: .module) }
