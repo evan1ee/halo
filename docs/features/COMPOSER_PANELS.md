@@ -138,7 +138,7 @@ article** when a draft exists) and opens a full-screen editor:
 
 ### 7b. More (D154, M23-4)
 Interactive messages ([INTERACTIVE_MESSAGES](INTERACTIVE_MESSAGES.md)), compact enough that every section fits above the tab pill at the panel's normal
-height: **Play** (two tiles side by side like Give's: **Roll a die**, one d6 in one tap, D196; **Lucky Wheel**, D197, which opens
+height: **Play** (two title-only tiles side by side: **Roll a die**, one d6 in one tap, D196; **Lucky Wheel**, D197, which opens
 `WheelComposer`), and **Create** (**List**, **Expenses**, **Poll** — the native poll form `PollComposer` with 2–20 answers, multiple choice, and hidden results). A send closes the panel; a failure keeps it open with the reason (`InteractivePanel.swift`; UI tests `testExpressTabSendsEffectsAndMoreTabRollsDice`, `testMoreTabMakesAListAndTicksIt`, `testMoreTabStartsALedgerAndAddsAnExpense`).
 Below Create, a **Give** section holds **Card** and **Points** tiles side by side, each like Chats' Media Gallery row (accent disc, title, what it does). Points (`more-points-button`, DEBUG only until the Coin legal sign-off) opens the send sheet of FeatureCoin (coin/CLIENT §7a). The **Card** tile (`more-card-button`, ADR-0030) opens the Card Designer of FeatureCards as a sheet over the chat (`CardDesignerPanel`, made by the app: a feature never imports another feature); after a card is queued both sheet and panel close (UI test `testCardDesignerSendsCardAndCollectionShowsIt`). Without a signed-in account the section is hidden.
 Effects moved out of More into their own tab (founder, 2026-12-02, D159).

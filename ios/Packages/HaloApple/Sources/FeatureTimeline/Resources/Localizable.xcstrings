@@ -3465,16 +3465,6 @@
         }
       }
     },
-    "One d6 for the chat" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "One d6 for the chat"
-          }
-        }
-      }
-    },
     "One heart beating for them, lub-dub" : {
       "localizations" : {
         "en" : {
@@ -4933,16 +4923,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spin again"
-          }
-        }
-      }
-    },
-    "Spin for prizes" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spin for prizes"
           }
         }
       }

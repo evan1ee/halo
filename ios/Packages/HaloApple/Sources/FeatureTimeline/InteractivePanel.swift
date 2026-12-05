@@ -36,7 +36,6 @@ struct MoreTab: View {
                     LazyVGrid(columns: playColumns, spacing: HaloSpacing.s) {
                         giveTile(
                             title: String(localized: "Roll a die", bundle: .module),
-                            detail: String(localized: "One d6 for the chat", bundle: .module),
                             symbol: "die.face.5.fill",
                             identifier: "roll-dice-button"
                         ) {
@@ -46,7 +45,6 @@ struct MoreTab: View {
                         .disabled(sending)
                         giveTile(
                             title: String(localized: "Lucky Wheel", bundle: .module),
-                            detail: String(localized: "Spin for prizes", bundle: .module),
                             symbol: "chart.pie.fill",
                             identifier: "more-wheel-button"
                         ) { composingWheel = true }
@@ -209,7 +207,8 @@ struct MoreTab: View {
     }
 
     /// One Give entry, shaped like Chats' Media Gallery row: the symbol on an accent disc, the title, and what it does.
-    private func giveTile(title: String, detail: String, symbol: String, identifier: String,
+    /// Play's tiles pass no `detail`: the title says it all (founder 2026-12-05).
+    private func giveTile(title: String, detail: String? = nil, symbol: String, identifier: String,
                           action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(alignment: .center, spacing: HaloSpacing.s) {
@@ -223,10 +222,12 @@ struct MoreTab: View {
                     Text(title)
                         .font(HaloTypography.bodyEmphasis)
                         .foregroundStyle(HaloColor.textPrimary)
-                    // No line limit: at large Dynamic Type it wraps instead of clipping.
-                    Text(detail)
-                        .font(HaloTypography.caption)
-                        .foregroundStyle(HaloColor.textSecondary)
+                    if let detail {
+                        // No line limit: at large Dynamic Type it wraps instead of clipping.
+                        Text(detail)
+                            .font(HaloTypography.caption)
+                            .foregroundStyle(HaloColor.textSecondary)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
