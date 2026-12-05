@@ -120,6 +120,7 @@ public enum SystemPhotoBrowsing {
         func photoLibraryDidChange(_ changeInstance: PHChange) { onChange() }
     }
 
+    /// `@unchecked Sendable` justification: `done` is only read and written under `lock`.
     private final class ResumeOnce: @unchecked Sendable {
         private let lock = NSLock()
         private var done = false

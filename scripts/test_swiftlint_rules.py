@@ -42,9 +42,11 @@ class SensitiveLoggingRules(unittest.TestCase):
     def test_bad_fixture_trips_every_rule_on_the_right_lines(self):
         hits = sorted((v["line"], v["rule_id"]) for v in lint("Bad.swift"))
         self.assertEqual(hits, [
-            (4, "no_print"), (5, "no_print"), (6, "no_print"),
-            (7, "logger_interpolation_needs_privacy"), (8, "logger_interpolation_needs_privacy"),
-            (9, "logger_interpolation_needs_privacy"), (10, "logger_interpolation_needs_privacy"),
+            (2, "no_combine"),
+            (5, "no_print"), (6, "no_print"), (7, "no_print"),
+            (8, "logger_interpolation_needs_privacy"), (9, "logger_interpolation_needs_privacy"),
+            (10, "logger_interpolation_needs_privacy"), (11, "logger_interpolation_needs_privacy"),
+            (12, "no_dispatch_semaphore"),
         ])
 
     def test_good_fixture_is_clean(self):

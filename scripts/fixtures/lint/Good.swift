@@ -1,4 +1,5 @@
 import os
+import Combine  // combine-bridge: bridging Apple API in fixture
 
 func good(logger: Logger, id: String) {
     logger.info("constant")

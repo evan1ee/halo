@@ -12,6 +12,7 @@ Usage: scripts/check-boundaries.sh [repository root]. Exit code 0 = clean, 1 = v
 """
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -252,6 +253,202 @@ def check_composition_roots() -> None:
                 violations.append(
                     f"{path.relative_to(ROOT)}: composition root declares class/actor {name}; move behaviour into "
                     "HaloApplication or a feature (AGENTS.md §5, audit F-02)")
+            if folder == "App" and re.search(r"\bReadStatePolicy\b", code):
+                violations.append(
+                    f"{path.relative_to(ROOT)}: ios/App calls ReadStatePolicy directly — consume ReadStateCoordinator instead"
+                )
+
+
+UNTYPED_THROWS_RE = re.compile(r"\)\s*(?:async\s+)?throws(?!\s*\(\s*HaloError\s*\))\b")
+NSE_FORBIDDEN_RE = re.compile(
+    r"\b(SyncService|SyncPort|ReadMarkerPort|sendReceipt|markRoomRead|setFullyRead|setMarkedUnread|markAllRead)\b"
+)
+BADGE_API_RE = re.compile(r"\b(setBadgeCount\s*\(|applicationIconBadgeNumber\b)")
+PUSH_COUNT_RE = re.compile(r'"unread_count"|\baps\.badge\b')
+COMBINE_IMPORT_RE = re.compile(r"^\s*import\s+Combine\b")
+SEMAPHORE_RE = re.compile(r"\bDispatchSemaphore\b")
+EMPTY_FATAL_RE = re.compile(r'\bfatalError\s*\(\s*(?:""\s*)?\)')
+UNSAFE_CONCURRENCY_RE = re.compile(r"@unchecked\s+Sendable\b|nonisolated\(unsafe\)")
+WEAK_KEYCHAIN_RE = re.compile(
+    r"\b(kSecAttrAccessibleAlways(?:ThisDeviceOnly)?|kSecAttrAccessibleAfterFirstUnlock(?!ThisDeviceOnly)|"
+    r"kSecAttrAccessibleWhenUnlocked(?!ThisDeviceOnly))\b"
+)
+SYNC_KEYCHAIN_TRUE_RE = re.compile(r"kSecAttrSynchronizable[^=\n:]*[:=]\s*(?:true|kCFBooleanTrue)\b")
+VM_DECL_RE = re.compile(
+    r"(?:^|\n)((?:[^\S\n]*@\w+(?:\([^)]*\))?[^\S\n]*\n?)*"
+    r"[^\S\n]*(?:(?:public|package|internal|private|fileprivate|final)\s+)*class\s+(\w+ViewModel)\b[^\n{]*)"
+)
+EXT_PKG_RE = re.compile(r'\.package\(\s*url:\s*"([^"]+)"\s*,\s*([^)]+)\)')
+
+
+_COMMENT_OR_STRING_RE = re.compile(
+    r'"""(?:.|\n)*?"""|"(?:\\.|[^"\\\n])*"|/\*.*?\*/|//[^\n]*',
+    re.S,
+)
+
+
+def _strip_comments_keep_strings(source: str) -> str:
+    def repl(m: re.Match[str]) -> str:
+        s = m.group(0)
+        return s if s.startswith('"') else ""
+    return _COMMENT_OR_STRING_RE.sub(repl, source)
+
+
+def _prod_swift_files() -> list[Path]:
+    ios_dir = ROOT / "ios"
+    if not ios_dir.exists():
+        return []
+    out: list[Path] = []
+    for path in sorted(ios_dir.rglob("*.swift")):
+        parts = path.relative_to(ROOT).parts
+        if any(p in ("Tests", "UITests", ".build", "DerivedData", ".swiftpm") for p in parts):
+            continue
+        if path.name == "Package.swift":
+            continue
+        out.append(path)
+    return out
+
+
+def check_ports_typed_throws() -> None:
+    """Every throwing declaration in HaloDomain/Ports must use typed throws(HaloError)."""
+    ports_dir = PACKAGES / "HaloCore" / "Sources" / "HaloDomain" / "Ports"
+    if not ports_dir.exists():
+        return
+    for path in sorted(ports_dir.rglob("*.swift")):
+        code = strip_comments_and_strings(path.read_text())
+        if UNTYPED_THROWS_RE.search(code):
+            violations.append(
+                f"{path.relative_to(ROOT)}: port method uses untyped throws — use `throws(HaloError)`"
+            )
+
+
+def check_nse_rules() -> None:
+    """NSE must never start SyncService or send read receipts."""
+    nse_dir = ROOT / "ios" / "NotificationService"
+    if not nse_dir.exists():
+        return
+    for path in sorted(nse_dir.rglob("*.swift")):
+        code = strip_comments_and_strings(path.read_text())
+        for m in NSE_FORBIDDEN_RE.finditer(code):
+            violations.append(
+                f"{path.relative_to(ROOT)}: NSE references forbidden symbol `{m.group(1)}` (no SyncService or receipts in NSE)"
+            )
+
+
+def check_viewmodel_rules() -> None:
+    """Feature *ViewModel.swift: no SwiftUI/UIKit imports; class must be @MainActor @Observable final."""
+    apple_src = APPLE_PKG / "Sources"
+    if not apple_src.exists():
+        return
+    for path in sorted(apple_src.glob("Feature*/*ViewModel.swift")):
+        raw = path.read_text()
+        code = strip_comments_and_strings(raw)
+        imports = set(IMPORT_RE.findall(code))
+        for ui in sorted(imports & {"SwiftUI", "UIKit"}):
+            violations.append(
+                f"{path.relative_to(ROOT)}: ViewModel imports {ui} — keep UI frameworks in Views"
+            )
+        for m in VM_DECL_RE.finditer(code):
+            decl, name = m.group(1), m.group(2)
+            missing = []
+            if "@MainActor" not in decl:
+                missing.append("@MainActor")
+            if "@Observable" not in decl:
+                missing.append("@Observable")
+            if not re.search(r"\bfinal\s+class\b", decl):
+                missing.append("final")
+            if missing:
+                violations.append(
+                    f"{path.relative_to(ROOT)}: {name} missing {', '.join(missing)}"
+                )
+
+
+def check_production_invariants() -> None:
+    """Enforce single badge writer, no push payload counts, concurrency safety, and Keychain security."""
+    allowed_badge_rel = Path("ios/Packages/HaloApple/Sources/HaloPlatform/SystemBadge.swift")
+    for path in _prod_swift_files():
+        rel = path.relative_to(ROOT)
+        raw = path.read_text(errors="replace")
+        lines = raw.splitlines()
+        code_no_strings = strip_comments_and_strings(raw)
+        code_with_strings = _strip_comments_keep_strings(raw)
+
+        if rel != allowed_badge_rel and BADGE_API_RE.search(code_no_strings):
+            violations.append(
+                f"{rel}: sets OS badge outside HaloPlatform/SystemBadge.swift — route badge through BadgeCalculator/BadgePort"
+            )
+        if PUSH_COUNT_RE.search(code_with_strings):
+            violations.append(
+                f"{rel}: reads push payload unread/badge count — pushes are hints, never counts"
+            )
+        if SEMAPHORE_RE.search(code_no_strings):
+            violations.append(f"{rel}: DispatchSemaphore is forbidden in production Swift")
+        if EMPTY_FATAL_RE.search(code_with_strings):
+            violations.append(f"{rel}: fatalError() without message is forbidden in production Swift")
+        if WEAK_KEYCHAIN_RE.search(code_no_strings):
+            violations.append(
+                f"{rel}: weak Keychain accessibility attribute — use kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly"
+            )
+        if SYNC_KEYCHAIN_TRUE_RE.search(code_no_strings):
+            violations.append(
+                f"{rel}: kSecAttrSynchronizable must be false (no iCloud Keychain sync)"
+            )
+
+        for idx, line in enumerate(lines):
+            stripped = line.strip()
+            if stripped.startswith("//") or stripped.startswith("*"):
+                continue
+            if COMBINE_IMPORT_RE.match(line) and "combine-bridge:" not in line:
+                violations.append(
+                    f"{rel}:{idx + 1}: `import Combine` forbidden without `// combine-bridge: <reason>`"
+                )
+            if UNSAFE_CONCURRENCY_RE.search(line):
+                code_part = line.split("//", 1)[0]
+                if UNSAFE_CONCURRENCY_RE.search(code_part):
+                    window = lines[max(0, idx - 3) : idx + 1]
+                    if not any("//" in w for w in window):
+                        violations.append(
+                            f"{rel}:{idx + 1}: `@unchecked Sendable` / `nonisolated(unsafe)` requires an adjacent justification comment"
+                        )
+
+
+def check_dependency_pins() -> None:
+    """Every external SwiftPM dependency must pin an exact version and appear in scripts/allowed-deps.json."""
+    allow_file = ROOT / "scripts" / "allowed-deps.json"
+    allowed: dict | None = json.loads(allow_file.read_text()) if allow_file.exists() else None
+    allowed_pkgs = (allowed or {}).get("swift_packages", {})
+    allowed_lics = set((allowed or {}).get("allowed_licenses", []))
+    forbidden_lics = set((allowed or {}).get("forbidden_licenses", []))
+
+    for manifest in sorted(PACKAGES.glob("*/Package.swift")):
+        if ".build" in manifest.parts:
+            continue
+        rel = manifest.relative_to(ROOT)
+        text = _strip_comments_keep_strings(manifest.read_text())
+        for url, spec in EXT_PKG_RE.findall(text):
+            exact_m = re.search(r'exact:\s*"([^"]+)"', spec)
+            if not exact_m:
+                violations.append(
+                    f"{rel}: dependency `{url}` must pin an `exact:` version (got `{spec.strip()}`)"
+                )
+                continue
+            if allowed is not None:
+                entry = allowed_pkgs.get(url)
+                if entry is None:
+                    violations.append(
+                        f"{rel}: dependency `{url}` is not approved in scripts/allowed-deps.json"
+                    )
+                else:
+                    ver = exact_m.group(1)
+                    if entry.get("exact") != ver:
+                        violations.append(
+                            f"{rel}: dependency `{url}` version `{ver}` differs from scripts/allowed-deps.json (`{entry.get('exact')}`)"
+                        )
+                    lic = entry.get("license", "")
+                    if lic in forbidden_lics or (allowed_lics and lic not in allowed_lics):
+                        violations.append(
+                            f"{rel}: dependency `{url}` has disallowed license `{lic}` in scripts/allowed-deps.json"
+                        )
 
 
 def main() -> int:
@@ -264,6 +461,11 @@ def main() -> int:
         check_file(path)
     check_module_naming()
     check_manifests()
+    check_dependency_pins()
+    check_ports_typed_throws()
+    check_nse_rules()
+    check_viewmodel_rules()
+    check_production_invariants()
     check_adapter_public_api()
     check_composition_roots()
     if violations:
