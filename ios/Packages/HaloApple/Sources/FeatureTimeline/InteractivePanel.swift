@@ -33,7 +33,7 @@ struct MoreTab: View {
             VStack(alignment: .leading, spacing: HaloSpacing.s) {
                 section(String(localized: "Play", bundle: .module)) {
                     // Tiles like Give's, side by side: one tap rolls one d6 (D196); the wheel opens its composer (D197).
-                    LazyVGrid(columns: giveColumns, spacing: HaloSpacing.s) {
+                    LazyVGrid(columns: playColumns, spacing: HaloSpacing.s) {
                         giveTile(
                             title: String(localized: "Roll a die", bundle: .module),
                             detail: String(localized: "One d6 for the chat", bundle: .module),
@@ -196,6 +196,11 @@ struct MoreTab: View {
         .buttonStyle(InteractiveTileButtonStyle())
         .accessibilityLabel(accessibilityLabel)
         .accessibilityIdentifier(identifier)
+    }
+
+    /// Play always has both tiles, so two columns unless the text is at an accessibility size.
+    private var playColumns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: HaloSpacing.s), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2)
     }
 
     private var giveColumns: [GridItem] {
