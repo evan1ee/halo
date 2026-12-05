@@ -171,6 +171,30 @@ struct MessageSearchEngineTests {
     }
 }
 
+extension MessageSearchEngineTests {
+    @Test("indexWrites tells every listener which rooms the indexer wrote, and stops when the listener goes", .timeLimit(.minutes(1)))
+    func indexWrites() async throws {
+        let room = try RoomID("!cards:x.org")
+        let source = FakeMessageIndexSource()
+        source.setJoined([room])
+        let search = MessageSearchEngine(
+            source: source, rooms: RoomListCoordinator(port: FakeRoomListPort()), profiles: FakeProfilePort(),
+            encryption: EncryptionCoordinator(port: FakeEncryptionPort(recoveryKey: nil), session: SessionCoordinator(port: FakeSessionPort(), keychain: InMemoryKeychain())),
+            preferences: PreferencesStore(port: FakePreferencesPort()))
+        await search.attach(alice) { FakeSearchIndex() }
+        let first = search.indexWrites(), second = search.indexWrites()
+        source.yield(SearchLiveBatch(events: [
+            .message(SearchIndexEntry(
+                room: room, event: try EventID("$a1"), sender: alice, senderName: "Alice", threadRoot: nil,
+                timestamp: Date(timeIntervalSince1970: 100), content: SearchableContent(kind: .message, body: "hello"))),
+        ], touched: [room]))
+        var one = first.makeAsyncIterator(), two = second.makeAsyncIterator()
+        #expect(await one.next() == [room])
+        #expect(await two.next() == [room])
+        await search.detach(deletingIndex: false)
+    }
+}
+
 private extension MessageSearchEngine {
     /// Settings shows nothing for an account that isn't attached.
     var settingsStatusIsHidden: Bool { !isAttached }

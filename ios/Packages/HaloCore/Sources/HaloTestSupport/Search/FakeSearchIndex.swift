@@ -24,6 +24,8 @@ public final class FakeMessageIndexSource: MessageIndexSourcePort {
         var recheckHangs = false
         var joined: Set<RoomID>?
         var readsHang = false
+        var referenceCalls: [EventID] = []
+        var coinFollowed: Set<RoomID> = []
     }
 
     private let state = Mutex(State())
@@ -73,6 +75,9 @@ public final class FakeMessageIndexSource: MessageIndexSourcePort {
     public func setJoined(_ rooms: Set<RoomID>?) { state.withLock { $0.joined = rooms } }
 
     public func follow(_ rooms: [RoomID]) async { state.withLock { $0.followed = rooms } }
+    public func followCoin(_ rooms: Set<RoomID>) async { state.withLock { $0.coinFollowed.formUnion(rooms) } }
+    /// Rooms given to `followCoin` so far.
+    public var coinFollowed: Set<RoomID> { state.withLock { $0.coinFollowed } }
 
     private func events(_ room: RoomID) throws(HaloError) -> [Event] {
         let (error, events) = state.withLock { ($0.errors[room], $0.rooms[room] ?? []) }
@@ -85,6 +90,19 @@ public final class FakeMessageIndexSource: MessageIndexSourcePort {
     public func recentMessages(in room: RoomID, limit: Int) async throws(HaloError) -> [SearchRecentMessage] {
         try events(room).suffix(limit).reversed().map { SearchRecentMessage(event: $0.entry.event, isThreaded: $0.entry.threadRoot != nil) }
     }
+
+    /// Every event of `room` whose interactive envelope relates to `event` (a card's steps), oldest first.
+    public func references(to event: EventID, in room: RoomID) async throws(HaloError) -> [EventID] {
+        state.withLock { $0.referenceCalls.append(event) }
+        return try events(room).filter { $0.entry.interactive?.relatesTo == event }.map(\.entry.event)
+    }
+
+    /// Removes an event from the server, like a redaction does for relations.
+    public func remove(_ event: EventID, from room: RoomID) {
+        state.withLock { $0.rooms[room]?.removeAll { $0.entry.event == event } }
+    }
+
+    public var referenceCalls: [EventID] { state.withLock { $0.referenceCalls } }
 
     public func history(in room: RoomID, from event: EventID, pages: Int) async throws(HaloError) -> SearchHistorySlice {
         let hangs = state.withLock { state in
@@ -124,7 +142,7 @@ public final class FakeMessageIndexSource: MessageIndexSourcePort {
 }
 
 /// `LocalSearchIndexPort` in memory, with the same rules as the store, without full-text search: a query matches by tokens.
-public final class FakeSearchIndex: AccountSearchIndexPort {
+public final class FakeSearchIndex: AccountSearchIndexPort, CoinIndexPort {
     private struct State {
         var entries: [EventID: (entry: SearchIndexEntry, checkedAt: Date, row: Int64)] = [:]
         var undecryptable: [EventID: RoomID] = [:]
@@ -139,10 +157,14 @@ public final class FakeSearchIndex: AccountSearchIndexPort {
         var resumes = 0
         var suspensions: [[RoomID]] = []
         var destroyed = false
+        var coin = CoinProjection()
     }
 
     private let state = Mutex(State())
     public init() {}
+
+    /// The Coin rows, as `CoinIndexPort` serves them.
+    public var coinProjection: CoinProjection { state.withLock { $0.coin } }
 
     public func fail(with error: HaloError?) { state.withLock { $0.error = error } }
     public func setCheckedAt(_ date: Date) { state.withLock { $0.checkedAt = date } }
@@ -189,13 +211,17 @@ public final class FakeSearchIndex: AccountSearchIndexPort {
                     guard let old = state.entries[target]?.entry else { continue }
                     put(SearchIndexEntry(room: old.room, event: old.event, sender: old.sender, senderName: old.senderName, threadRoot: old.threadRoot, timestamp: old.timestamp, content: content), &state)
                 case .undecryptable(let room, let event): state.undecryptable[event] = room
-                case .removed(_, let event): state.entries[event] = nil
+                case .removed(let room, let event):
+                    state.entries[event] = nil
+                    state.coin.redact(event, in: room)
+                case .coin(let event): state.coin.apply(event)
                 }
             }
         case .slice(let slice, let target):
             let known = slice.entries.first.map { state.entries[$0.event] != nil } ?? true
             for entry in slice.entries { put(entry, &state) }
             for event in slice.undecryptable { state.undecryptable[event] = target.room }
+            for event in slice.coin { state.coin.apply(event) }
             switch target {
             case .history(let room):
                 state.coverage[room] = RoomSearchCoverage(room: room, state: slice.reachedStart ? .complete : .partial, anchor: slice.oldest, oldest: slice.oldestTime)
@@ -213,7 +239,9 @@ public final class FakeSearchIndex: AccountSearchIndexPort {
                 state.coverage[room] = nil
                 state.checks.remove(room)
                 state.gaps[room] = nil
+                state.coin.remove(room: room)
             }
+        case .coinLedger(let room, let ledger, let read): state.coin.replace(ledger: ledger, in: room, with: read)
         }
     }
 
@@ -295,5 +323,17 @@ public final class FakeSearchIndex: AccountSearchIndexPort {
             state.checks = []
             state.undecryptable = [:]
         }
+    }
+}
+
+extension FakeSearchIndex {
+    public func coinLedgers(in rooms: Set<RoomID>?) async throws(HaloError) -> [CoinIndexedLedger] {
+        try checkError()
+        return state.withLock { $0.coin.ledgers(in: rooms) }
+    }
+
+    public func coinLedger(_ ledger: EventID, in room: RoomID) async throws(HaloError) -> CoinIndexedLedger? {
+        try checkError()
+        return state.withLock { $0.coin.ledgers(in: [room]).first { $0.ledgerID == ledger } }
     }
 }

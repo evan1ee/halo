@@ -7,7 +7,7 @@ import Testing
 
 @Suite("PushCoordinator")
 struct PushCoordinatorTests {
-    private func make(_ push: FakePushPort) async throws -> (PushCoordinator, SessionCoordinator, FakeSessionPort) {
+    private func make(_ push: FakePushPort, accountTag: (@Sendable (UserID) -> String)? = nil) async throws -> (PushCoordinator, SessionCoordinator, FakeSessionPort) {
         let sessionPort = FakeSessionPort()
         let url = try #require(URL(string: "https://example.org"))
         sessionPort.addServer("example.org", ServerDetails(homeserverURL: url, supportsPassword: true, supportsOIDC: false, supportsNativeSlidingSync: true))
@@ -15,7 +15,7 @@ struct PushCoordinatorTests {
         let session = SessionCoordinator(port: sessionPort, keychain: InMemoryKeychain())
         await session.start()
         let gateway = try #require(URL(string: "http://sygnal:5000/_matrix/push/v1/notify"))
-        let coordinator = PushCoordinator(port: push, session: session, appID: "one.mbm.halo.dev", gatewayURL: gateway)
+        let coordinator = PushCoordinator(port: push, session: session, appID: "one.mbm.halo.dev", gatewayURL: gateway, accountTag: accountTag)
         await coordinator.begin()
         return (coordinator, session, sessionPort)
     }
@@ -70,5 +70,15 @@ struct PushCoordinatorTests {
         #expect(await eventually { push.registrations.count == 1 })
         await session.logout()
         #expect(push.unregistrations == [token])
+    }
+
+    @Test("the registration carries the ready account's tag, not its user ID (ADR-0031)")
+    func accountTag() async throws {
+        let push = FakePushPort()
+        let (coordinator, session, _) = try await make(push, accountTag: { _ in "a1b2c3d4e5f60718" })
+        await coordinator.deviceTokenReceived(Data([7]))
+        await signIn(session)
+        #expect(await eventually { push.registrations.count == 1 })
+        #expect(push.registrations.first?.accountTag == "a1b2c3d4e5f60718")
     }
 }

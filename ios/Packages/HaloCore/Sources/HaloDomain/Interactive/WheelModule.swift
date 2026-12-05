@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// `play.wheel`: a Lucky Wheel (D176, docs/interactive-message/PROTOCOL.md §7, §11). The root holds the wheel; each spin is a
+/// `play.wheel`: a Lucky Wheel (D197, docs/interactive-message/PROTOCOL.md §7, §11). The root holds the wheel; each spin is a
 /// silent `wheel.spin` update. Pure; the same events give the same state on every client.
 ///
 /// **Who decides the result.** No client does. A spin's result is drawn from

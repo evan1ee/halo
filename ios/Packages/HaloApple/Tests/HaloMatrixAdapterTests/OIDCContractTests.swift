@@ -194,7 +194,7 @@ struct OIDCContractTests {
     /// The app's port, wired as `AppRoot` wires it: it reads the shared Keychain and writes what the SDK refreshes straight to it.
     private func port(directory: URL, keychain: InMemoryKeychain) -> MatrixSessionPort {
         MatrixSessionPort(
-            baseDirectory: directory, readStoredSession: { Self.read(keychain) },
+            baseDirectory: directory, readStoredSession: { _ in Self.read(keychain) },
             persistRefreshedSession: { refreshed in
                 if let encoded = try? JSONEncoder().encode(refreshed) { keychain.store(encoded, for: .session) }
             })
@@ -206,7 +206,7 @@ struct OIDCContractTests {
     private func notificationExtensionPort(directory: URL, keychain: InMemoryKeychain) -> MatrixSessionPort {
         MatrixSessionPort(
             baseDirectory: directory, holderName: "nse", sendsMessages: false, lightweightRuntime: true, enablesSlidingSync: true,
-            readStoredSession: { Self.read(keychain) },
+            readStoredSession: { _ in Self.read(keychain) },
             persistRefreshedSession: { refreshed in
                 if let encoded = try? JSONEncoder().encode(refreshed) { keychain.store(encoded, for: .session) }
             })

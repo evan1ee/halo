@@ -3,7 +3,8 @@
 
 Modes:
   check_handoff.py structure            HANDOFF.md exists, has every required section, a "Last updated"
-                                        date, a Next Session Prompt in a ```text block, and stays short.
+                                        date, a Next Session Prompt in a ```text block, and stays within
+                                        the size budgets of doc_budgets.py.
   check_handoff.py commit <sha>         <sha> (the tip of a push or pull request) modifies HANDOFF.md.
   check_handoff.py pre-push <remote>    Git pre-push hook: reads the refs being pushed from stdin and
                                         requires the tip commit of every pushed branch to modify HANDOFF.md.
@@ -17,6 +18,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import doc_budgets  # noqa: E402  (size budgets, AGENTS.md §18)
+
 ROOT = Path(__file__).resolve().parent.parent
 HANDOFF = "HANDOFF.md"
 REQUIRED_SECTIONS = [
@@ -28,8 +32,6 @@ REQUIRED_SECTIONS = [
     "6. Next steps",
     "7. Next Session Prompt",
 ]
-MAX_LINES = 250          # the handoff must stay cheaper to read than re-deriving the context
-MAX_PROMPT_LINES = 60
 ZERO = "0" * 40
 
 
@@ -50,14 +52,9 @@ def structure() -> list[str]:
     if not re.search(r"^Last updated: \d{4}-\d{2}-\d{2}\b", text, flags=re.M):
         problems.append(f"{HANDOFF}: missing 'Last updated: YYYY-MM-DD' line")
     prompt = text.split("## 7. Next Session Prompt", 1)[-1]
-    block = re.search(r"```text\n(.*?)\n```", prompt, flags=re.S)
-    if not block:
+    if not re.search(r"```text\n(.*?)\n```", prompt, flags=re.S):
         problems.append(f"{HANDOFF}: the Next Session Prompt must be a ```text block in section 7")
-    elif len(block.group(1).splitlines()) > MAX_PROMPT_LINES:
-        problems.append(f"{HANDOFF}: Next Session Prompt has more than {MAX_PROMPT_LINES} lines — link to sections instead")
-    if len(text.splitlines()) > MAX_LINES:
-        problems.append(f"{HANDOFF}: longer than {MAX_LINES} lines — move history to git log and link to docs")
-    return problems
+    return problems + doc_budgets.handoff(text, HANDOFF)
 
 
 def files_changed_by(sha: str) -> set[str]:

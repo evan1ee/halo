@@ -31,6 +31,10 @@ struct InteractiveCardView: View {
             if let id = row.eventID { LedgerCardView(root: id, state: state, model: model).opacity(row.status == nil ? 1 : 0.6) }
         case .wheel(let state):
             WheelCardView(root: row.eventID, state: state, model: model).opacity(row.status == nil ? 1 : 0.6)
+        case .card(let state):
+            CardTimelineView(state: state, model: model).opacity(row.status == nil ? 1 : 0.6)
+        case .coinTransfer(let notice):
+            CoinTransferCardView(row: row, notice: notice, model: model).opacity(row.status == nil ? 1 : 0.6)
         case .fallback:
             EmptyView()  // the text shows
         }

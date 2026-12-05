@@ -8,7 +8,7 @@ import Synchronization
 /// out of the app target so it is unit-tested). Platform facts — the device's state, the phone's lock, the background task —
 /// come in through `Environment` and the `phoneWillLock` / `phoneUnlocked` / `conditionsChanged` calls.
 @MainActor
-public final class MessageSearchEngine {
+public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort {
     /// What the device allows right now (Low Power Mode, heat, network); read each time the indexer asks.
     public struct DeviceState: Sendable, Equatable {
         public var lowPower: Bool
@@ -89,6 +89,25 @@ public final class MessageSearchEngine {
         }
     }
 
+    /// Everyone who wants to know when the index was written (the Card Collection, ADR-0030): a fan-out of the indexer's
+    /// `onWrite`, safe to call from any thread.
+    private final class WriteListeners: Sendable {
+        private let continuations = Mutex<[UUID: AsyncStream<Set<RoomID>>.Continuation]>([:])
+
+        func stream() -> AsyncStream<Set<RoomID>> {
+            let id = UUID()
+            let (stream, continuation) = AsyncStream<Set<RoomID>>.makeStream(bufferingPolicy: .bufferingNewest(1))
+            continuation.onTermination = { [weak self] _ in self?.continuations.withLock { $0[id] = nil } }
+            continuations.withLock { $0[id] = continuation }
+            return stream
+        }
+
+        func yield(_ rooms: Set<RoomID>) {
+            let all = continuations.withLock { Array($0.values) }
+            for continuation in all { continuation.yield(rooms) }
+        }
+    }
+
     public let coordinator: SearchCoordinator
     /// Holds the first sync back until search listens.
     public let gate = SearchStartGate()
@@ -101,6 +120,7 @@ public final class MessageSearchEngine {
     private let filterCache = FilterCache()
     private let indexerBox = IndexerBox()
     private let roomCoordinators = RoomCoordinatorsBox()
+    private let writeListeners = WriteListeners()
     private let source: any MessageIndexSourcePort
     private let rooms: RoomListCoordinator
     private let profiles: any ProfilePort
@@ -108,6 +128,26 @@ public final class MessageSearchEngine {
     private let preferences: PreferencesStore
     private let environment: Environment
     private let log: HaloLog?
+    /// What Halo Coin needs beyond the index (docs/coin/CLIENT.md §1): with it, each attached account gets a `CoinService` whose
+    /// coordinator loop runs while the account is attached.
+    public struct Coin: Sendable {
+        public var source: any CoinLedgerSourcePort
+        public var transport: any CoinTransportPort
+        public var identity: @Sendable () async -> CoinCoordinator?
+        public var isMember: @Sendable (UserID, RoomID) async -> Bool?
+
+        public init(source: any CoinLedgerSourcePort, transport: any CoinTransportPort, identity: @escaping @Sendable () async -> CoinCoordinator?,
+                    isMember: @escaping @Sendable (UserID, RoomID) async -> Bool? = { _, _ in nil }) {
+            self.source = source
+            self.transport = transport
+            self.identity = identity
+            self.isMember = isMember
+        }
+    }
+
+    private let coin: Coin?
+    /// The attached account's Coin service; nil before `attach`, without `Coin`, or when the index keeps no Coin rows.
+    public private(set) var coinService: CoinService?
     private var account: UserID?
     private var store: (any AccountSearchIndexPort)?
     private var indexer: SearchIndexer? {
@@ -120,8 +160,10 @@ public final class MessageSearchEngine {
 
     public init(
         source: any MessageIndexSourcePort, rooms: RoomListCoordinator, profiles: any ProfilePort, encryption: EncryptionCoordinator,
-        preferences: PreferencesStore, environment: Environment = Environment(), log: HaloLog? = nil
+        preferences: PreferencesStore, environment: Environment = Environment(), log: HaloLog? = nil,
+        coin: Coin? = nil
     ) {
+        self.coin = coin
         self.source = source
         self.rooms = rooms
         self.profiles = profiles
@@ -156,16 +198,18 @@ public final class MessageSearchEngine {
             if !loaded.isEmpty { return loaded }
             return Array(filterCache.joined)
         }
-        let coordinator = self.coordinator, roomCoordinators = self.roomCoordinators
+        let coordinator = self.coordinator, roomCoordinators = self.roomCoordinators, writeListeners = self.writeListeners
         let indexer = SearchIndexer(
             index: store, source: source, rooms: joined,
             conditions: { [weak self] in await self?.conditions() ?? SearchIndexPolicy.Conditions(mayRun: false) }, log: log,
             onWrite: { changedRooms in
+                writeListeners.yield(changedRooms)
                 await coordinator.refresh(in: changedRooms)
                 for roomCoordinator in roomCoordinators.active() {
                     await roomCoordinator.refresh(in: changedRooms)
                 }
-            })
+            },
+            coin: coin.flatMap { coin in (store as? any CoinIndexPort).map { SearchIndexer.Coin(source: coin.source, index: $0) } })
         self.store = store
         self.indexer = indexer
         port.set(LocalMessageSearch(
@@ -173,7 +217,13 @@ public final class MessageSearchEngine {
         await indexer.begin()
         await gate.open()
         let statuses = await indexer.statuses(), lists = await rooms.summaryChanges(), keys = await encryption.snapshots()
-        following = [
+        if let coin, let coinIndex = store as? any CoinIndexPort, let outbox = store as? any CoinOutboxPort {
+            let service = CoinService(index: coinIndex, repair: self, transport: coin.transport, outbox: outbox, identity: coin.identity, isMember: coin.isMember, log: log)
+            coinService = service
+            let writes = indexWrites()
+            following.append(Task { await service.run(changes: writes) })
+        }
+        following += [
             Task {
                 if let ignored = try? await profiles.ignoredUsers() {  // best-effort: falls back to empty until next sync/ignore refresh
                     filterCache.setIgnored(Set(ignored))
@@ -206,6 +256,25 @@ public final class MessageSearchEngine {
             },
         ]
     }
+
+    /// Repairs the card rows of the signed-in account's index from the server (ADR-0030); `.storage(.unavailable)` while no index is
+    /// attached.
+    public nonisolated func repair(_ cards: [CardResyncRequest]) async throws(HaloError) -> Set<RoomID> {
+        guard let indexer = indexerBox.current else { throw .storage(.unavailable) }
+        return try await indexer.repair(cards)
+    }
+
+    public nonisolated func repairCoin(ledger: EventID, in room: RoomID) async throws(HaloError) {
+        guard let indexer = indexerBox.current else { throw .storage(.unavailable) }
+        try await indexer.repairCoin(ledger: ledger, in: room)
+    }
+
+    /// The open account's Coin projection, or nil before `attach` (CLIENT §5).
+    public var coinIndex: (any CoinIndexPort)? { store as? any CoinIndexPort }
+
+    /// The rooms whose index changed, each time the indexer commits (new messages, edits, deletions, history slices). A new stream
+    /// per call; it keeps only the newest unread value and ends when the consumer stops listening.
+    public func indexWrites() -> AsyncStream<Set<RoomID>> { writeListeners.stream() }
 
     /// Refreshes the cached ignored-user set after an ignore/unignore action and updates any open search results immediately.
     public func refreshIgnoredUsers() async {
@@ -244,6 +313,7 @@ public final class MessageSearchEngine {
     public func detach(deletingIndex: Bool) async {
         for task in following { task.cancel() }
         following = []
+        coinService = nil
         await stop()
         filterCache.reset()
         indexer = nil

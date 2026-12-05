@@ -12,14 +12,17 @@ public final class TimelineInteractiveModel {
     public enum ActiveSheet: Equatable, Identifiable, Sendable {
         case list(EventID)
         case ledger(EventID)
-        /// A Lucky Wheel's spin sheet (D176).
+        /// A Lucky Wheel's spin sheet (D197).
         case wheel(EventID)
+        /// A card's history: the card and every step.
+        case cardHistory(EventID)
 
         public var id: String {
             switch self {
             case .list(let root): "list:\(root.rawValue)"
             case .ledger(let root): "ledger:\(root.rawValue)"
             case .wheel(let root): "wheel:\(root.rawValue)"
+            case .cardHistory(let root): "card-history:\(root.rawValue)"
             }
         }
     }
@@ -162,7 +165,7 @@ public final class TimelineInteractiveModel {
         await operate(on: root) { () async throws(HaloError) in try await self.messages.void(entry, in: root) }
     }
 
-    // MARK: Lucky Wheel (D176)
+    // MARK: Lucky Wheel (D197)
 
     public func createWheel(title: String, description: String?, items: [(label: String, weight: Int, lose: Bool)], maxPlays: Int?) async -> Bool {
         await send { () async throws(HaloError) in

@@ -15,6 +15,7 @@ let package = Package(
         .library(name: "HaloDesignSystem", targets: ["HaloDesignSystem"]),
         .library(name: "HaloBotRendering", targets: ["HaloBotRendering"]),
         .library(name: "HaloLifeRendering", targets: ["HaloLifeRendering"]),
+        .library(name: "HaloCardRendering", targets: ["HaloCardRendering"]),
         .library(name: "FeatureOnboarding", targets: ["FeatureOnboarding"]),
         .library(name: "FeatureRoomList", targets: ["FeatureRoomList"]),
         .library(name: "FeatureTimeline", targets: ["FeatureTimeline"]),
@@ -26,6 +27,8 @@ let package = Package(
         .library(name: "FeatureBotActivity", targets: ["FeatureBotActivity"]),
         .library(name: "FeatureSettings", targets: ["FeatureSettings"]),
         .library(name: "FeatureLifeShare", targets: ["FeatureLifeShare"]),
+        .library(name: "FeatureCards", targets: ["FeatureCards"]),
+        .library(name: "FeatureCoin", targets: ["FeatureCoin"]),
     ],
     dependencies: [
         .package(path: "../HaloCore"),
@@ -46,8 +49,10 @@ let package = Package(
             name: "HaloPersistenceTests",
             dependencies: [
                 "HaloPersistence",
+                .product(name: "HaloApplication", package: "HaloCore"),
                 .product(name: "HaloDomain", package: "HaloCore"),
                 .product(name: "HaloFoundation", package: "HaloCore"),
+                .product(name: "HaloTestSupport", package: "HaloCore"),
             ]
         ),
 
@@ -124,6 +129,27 @@ let package = Package(
         ),
         .testTarget(name: "HaloLifeRenderingTests", dependencies: ["HaloLifeRendering", .product(name: "HaloDomain", package: "HaloCore")]),
 
+        // Halo Cards (ADR-0030): the card face, artworks, step chip and action buttons, shown in the timeline and in the
+        // Card Collection; no business logic.
+        .target(
+            name: "HaloCardRendering",
+            dependencies: [
+                "HaloDesignSystem",
+                .product(name: "HaloDomain", package: "HaloCore"),
+                .product(name: "HaloFoundation", package: "HaloCore"),
+            ],
+            resources: [.process("Resources")]
+        ),
+        .testTarget(
+            name: "HaloCardRenderingTests",
+            dependencies: [
+                "HaloCardRendering",
+                .product(name: "HaloDomain", package: "HaloCore"),
+                .product(name: "HaloFoundation", package: "HaloCore"),
+                .product(name: "HaloTestSupport", package: "HaloCore"),
+            ]
+        ),
+
         // Features
         .target(
             name: "FeatureOnboarding",
@@ -166,6 +192,7 @@ let package = Package(
             dependencies: [
                 "HaloBotRendering",
                 "HaloLifeRendering",
+                "HaloCardRendering",
                 "HaloDesignSystem",
                 .product(name: "HaloApplication", package: "HaloCore"),
                 .product(name: "HaloDomain", package: "HaloCore"),
@@ -322,6 +349,42 @@ let package = Package(
             name: "FeatureLifeShareTests",
             dependencies: [
                 "FeatureLifeShare",
+                .product(name: "HaloTestSupport", package: "HaloCore"),
+            ]
+        ),
+
+        .target(
+            name: "FeatureCards",
+            dependencies: [
+                "HaloDesignSystem",
+                "HaloCardRendering",
+                .product(name: "HaloApplication", package: "HaloCore"),
+                .product(name: "HaloDomain", package: "HaloCore"),
+                .product(name: "HaloFoundation", package: "HaloCore"),
+            ],
+            resources: [.process("Resources")]
+        ),
+        .testTarget(
+            name: "FeatureCardsTests",
+            dependencies: [
+                "FeatureCards",
+                .product(name: "HaloTestSupport", package: "HaloCore"),
+            ]
+        ),
+        .target(
+            name: "FeatureCoin",
+            dependencies: [
+                "HaloDesignSystem",
+                .product(name: "HaloApplication", package: "HaloCore"),
+                .product(name: "HaloDomain", package: "HaloCore"),
+                .product(name: "HaloFoundation", package: "HaloCore"),
+            ],
+            resources: [.process("Resources")]
+        ),
+        .testTarget(
+            name: "FeatureCoinTests",
+            dependencies: [
+                "FeatureCoin",
                 .product(name: "HaloTestSupport", package: "HaloCore"),
             ]
         ),

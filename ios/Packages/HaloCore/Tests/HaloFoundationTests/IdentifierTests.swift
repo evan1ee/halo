@@ -88,4 +88,10 @@ struct SeededRandomTests {
         #expect(first != (0..<100).map { _ in c.next() })
         #expect(a.seed == 42)
     }
+
+    @Test("a user ID's server name is what follows the first colon, port included")
+    func serverName() throws {
+        #expect(try UserID("@alice:example.org").serverName == "example.org")
+        #expect(try UserID("@bob:localhost:8448").serverName == "localhost:8448")
+    }
 }

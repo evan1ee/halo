@@ -85,6 +85,22 @@ public struct HaloDatabase: Sendable {
         } catch { throw .storage(.corrupted) }
     }
 
+    /// Every table that holds one account's rows (each has `account` as its first key column, DATA_MODELS).
+    static let accountTables = [
+        "read_intent", "draft", "audit_event", "bot_task", "notification_record", "bot_action", "life_share_policy", "life_share_record",
+    ]
+
+    /// Deletes one account's rows and leaves the other accounts' rows (removing one of several accounts, ADR-0031).
+    public func deleteAccount(_ account: AccountID) async throws(HaloError) {
+        do {
+            try await pool.write { db in
+                for table in Self.accountTables where try db.tableExists(table) {
+                    try db.execute(sql: "DELETE FROM \(table) WHERE account = ?", arguments: [account.rawValue])
+                }
+            }
+        } catch { throw Self.failure(of: error) }
+    }
+
     /// The SQLite library GRDB runs on, e.g. `3.51.0`. Used by diagnostics and the V-SQL-1 check.
     public func sqliteVersion() throws(HaloError) -> String {
         do {

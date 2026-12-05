@@ -49,7 +49,8 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
         }
         // UserNotifications types aren't Sendable; the request is only read by `run`, which delivers exactly once.
         nonisolated(unsafe) let request = request
-        Task { await self.run(room: room, event: event, request: request) }
+        let tag = info[PushPayloadKey.account] as? String  // the account the pusher was registered for (ADR-0031)
+        Task { await self.run(room: room, event: event, tag: tag, request: request) }
     }
 
     /// iOS is about to kill the extension: deliver the generic content (no message text, no badge) now.
@@ -57,21 +58,28 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
         if let original { deliver(genericWithoutBadge(original), outcome: "timeout", metrics: NSEMetrics()) }
     }
 
-    private func run(room: RoomID, event: EventID, request: UNNotificationRequest) async {
+    private func run(room: RoomID, event: EventID, tag: String?, request: UNNotificationRequest) async {
         var metrics = NSEMetrics()
         let content = genericWithoutBadge(request.content)
         let suite = "group.\(HaloShared.namespace())"
-        let attention = AttentionCache(suiteName: suite)
         do {
             let keychain = HaloShared.keychain()
-            guard let data = try await keychain.read(.session) else {
+            let sessionKeychain = SessionKeychain(keychain: keychain)
+            let registry = AccountRegistryStore(suiteName: suite).load()
+            guard let account = ExtensionAccount.resolve(tag: tag, registry: registry, keychain: sessionKeychain) else {
                 return deliver(content, outcome: "no-session", metrics: metrics)
             }
-            let stored = try JSONDecoder().decode(StoredSession.self, from: data)
+            let stored = account.session
+            // Each account's counts and foreground flag are its own; the icon adds up every account's (ADR-0031).
+            let attention = AttentionCache(suiteName: suite, account: AccountHash.of(stored.userID))
+            if registry.profiles.count > 1, registry.activeID != stored.userID {
+                // Q-MA-3: only a notification for an account not shown in the app names it.
+                content.subtitle = account.profile?.displayName ?? stored.userID.rawValue
+            }
             metrics.step("keychain")
             let key = SessionKey(userID: stored.userID, deviceID: stored.deviceID)
             let runtime = try await Self.runtimeCache.value(for: key) {
-                let directory = HaloShared.storeDirectory().appendingPathComponent("halo", isDirectory: true)
+                let directory = ExtensionAccount.databaseDirectory(for: account.profile)
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
                 let database = try HaloDatabase(path: directory.appendingPathComponent("halo.sqlite").path)
                 let signal = DarwinSignal()
@@ -82,14 +90,8 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
                     sendsMessages: false,
                     lightweightRuntime: true,
                     enablesSlidingSync: true,
-                    readStoredSession: {
-                        (try? keychain.readSync(.session)).flatMap { try? JSONDecoder().decode(StoredSession.self, from: $0) }
-                    },
-                    persistRefreshedSession: { refreshed in
-                        if let encoded = try? JSONEncoder().encode(refreshed) {
-                            try? keychain.writeSync(encoded, for: .session)
-                        }
-                    })
+                    readStoredSession: { user in sessionKeychain.read(user) },
+                    persistRefreshedSession: { refreshed in sessionKeychain.persistRefreshed(refreshed) })
                 try await session.restore(stored)
                 return CachedRuntime(session: session, database: database, records: records)
             }
@@ -108,7 +110,9 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
                 content.body = body
                 content.threadIdentifier = threadID
                 content.categoryIdentifier = NotificationActions.messageCategory  // Reply and Mark as read (M18-7)
-                content.badge = badge.map(NSNumber.init(value:))
+                content.userInfo[PushPayloadKey.account] = AccountHash.of(stored.userID)  // a tap opens this account
+                // This account's count was just stored; the icon shows every account's.
+                content.badge = badge.map { _ in NSNumber(value: AttentionCache(suiteName: suite).combinedTotal()) }
                 if attentionCounts != nil { WidgetCenter.shared.reloadAllTimelines() }
                 deliver(content, outcome: outcome, metrics: metrics)
             case .suppressed(let outcome):

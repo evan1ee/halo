@@ -89,7 +89,7 @@ struct LifeShareSettingsView: View {
                 Section { Text(error).foregroundStyle(HaloColor.warning) }
             }
         }
-        .navigationTitle(Text("LifeShare Settings", bundle: .module))
+        .navigationTitle(Text("Daylog Settings", bundle: .module))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
@@ -160,7 +160,7 @@ struct RoomRuleView: View {
             }
             if !model.policy.automaticSharing {
                 Section {
-                    Text("Turn on Share automatically in LifeShare settings first.", bundle: .module)
+                    Text("Turn on Share automatically in Daylog settings first.", bundle: .module)
                         .font(HaloTypography.meta)
                         .foregroundStyle(HaloColor.textSecondary)
                 }
@@ -179,8 +179,9 @@ struct RoomRuleView: View {
         }
         .navigationTitle(model.roomName(room))
         .navigationBarTitleDisplayMode(.inline)
-        .confirmationDialog(String(localized: "Stop sharing to this chat?", bundle: .module), isPresented: $confirmingStop, titleVisibility: .visible) {
+        .alert(String(localized: "Stop sharing to this chat?", bundle: .module), isPresented: $confirmingStop) {
             Button(String(localized: "Stop Sharing", bundle: .module), role: .destructive) { Task { await model.stopSharing(in: room) } }
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         } message: {
             Text("Nothing more will be shared here, by hand or automatically. Messages already sent stay in the chat.", bundle: .module)
         }

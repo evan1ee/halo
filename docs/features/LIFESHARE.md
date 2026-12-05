@@ -12,7 +12,7 @@ as native cards in a chat, with full control over what goes where. LifeShare is 
 E2EE, the send queue, the timeline and the design system with the rest of Halo, and nothing with Interactive Messages.
 
 ## 2. User stories
-- As a person, I open LifeShare from the chat list (More → LifeShare) and see today's signals as the cards others would see.
+- As a person, I open LifeShare from the chat list (the LifeShare row above the chats, like Media Gallery) and see today's signals as the cards others would see.
 - In a chat, I tap the attachment button → **Share** and share my location, sleep, activity, a workout or a recap to that
   chat (D163).
 - I connect Apple Health once; Halo explains it only reads, and that reading isn't sharing.
@@ -89,7 +89,7 @@ message through `LifeShareSendPort.sendLocation`. No live location, no backgroun
 - **NFR-6** No health values, room IDs or bodies in logs.
 
 ## 5. User flows
-1. Chat list → More → **LifeShare** → dashboard (`LifeShareDashboardView`), to share to any chat. From a chat: attachment
+1. Chat list → **LifeShare** row (ROOM_LIST FR-9) → dashboard (`LifeShareDashboardView`), to share to any chat. From a chat: attachment
    button → **Share** tab (D163) → chips **Location · Sleep · Activity · Workout · Recap**. Location is Halo's location view,
    unchanged; each signal shows inline for this chat (`LifeShareSignalPanel`, `LifeShareViewModel.targetRoom`): its card and
    Preview & Share → the preview sheet with a plain "To" row for this chat; the panel closes after a share. A signal turned
@@ -132,7 +132,7 @@ with "couldn't be saved". No database → "LifeShare isn't available".
 Daylight-saving nights (windows are wall-clock 18:00–18:00); travel (times in the sender's zone, "Their time" hint);
 two Watch + phone sources; naps; a night still in progress; workouts across midnight (belong to the day they ended); goals of 0
 (no progress ring); a recap with only workouts; the same snapshot from two senders (revisions per sender); an own message
-confirmed before its synced copy (pending card kept); edits by other clients (original snapshot shown).
+confirmed before its synced copy (pending card kept); edits (original snapshot shown, even when the edit carries another snapshot: D177).
 
 ## 11. Acceptance criteria
 - **AC-LIFE-1** A shared sleep snapshot arrives at another account in an encrypted room and renders the same snapshot

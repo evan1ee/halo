@@ -2,9 +2,9 @@ import Foundation
 import Testing
 @testable import HaloDesignSystem
 
-/// Lucky Wheel motion (D176): the wheel lands exactly on the drawn spot, its speed doesn't jump when it starts landing, and the
+/// Lucky Wheel motion (D197): the wheel lands exactly on the drawn spot, its speed doesn't jump when it starts landing, and the
 /// slices are sized by weight.
-@Suite("Lucky Wheel motion (D176)")
+@Suite("Lucky Wheel motion (D197)")
 struct LuckyWheelMotionTests {
     static let segments = [
         LuckyWheelSegment(id: "a", label: "100 Coins", weight: 10),

@@ -127,6 +127,42 @@ struct AppLockCoordinatorTests {
         #expect(!rig.coordinator.isLocked)
     }
 
+    @Test("arriving locked asks once by itself; a dismissed check doesn't ask again until Halo was in the background")
+    func asksOnArrival() async {
+        let rig = make(enabled: true, delay: .immediately, answers: [.cancelled, nil])
+        rig.coordinator.sceneDidBecomeActive()
+        await rig.coordinator.unlockOnArrival()
+        #expect(rig.coordinator.isLocked)
+        #expect(rig.authentication.prompts.count == 1)
+        rig.coordinator.sceneDidBecomeActive()  // the prompt's own inactive/active round trip
+        await rig.coordinator.unlockOnArrival()
+        #expect(rig.authentication.prompts.count == 1)
+
+        rig.coordinator.sceneDidEnterBackground()
+        rig.coordinator.sceneDidBecomeActive()
+        await rig.coordinator.unlockOnArrival()
+        #expect(!rig.coordinator.isLocked)
+        #expect(rig.authentication.prompts.count == 2)
+
+        let open = make(enabled: false)
+        await open.coordinator.unlockOnArrival()
+        #expect(open.authentication.prompts.isEmpty)
+    }
+
+    @Test("Unlock is offered only after the check on arrival ended without opening Halo, never before or during it")
+    func offersUnlockOnlyAfterTheArrivalCheck() async {
+        let rig = make(enabled: true, delay: .immediately, answers: [.cancelled, nil])
+        rig.coordinator.sceneDidBecomeActive()
+        #expect(rig.coordinator.isLocked && !rig.coordinator.offersUnlock, "arriving: the device is about to check")
+        await rig.coordinator.unlockOnArrival()
+        #expect(rig.coordinator.offersUnlock, "a dismissed check leaves the button")
+        rig.coordinator.sceneDidEnterBackground()
+        #expect(!rig.coordinator.offersUnlock, "leaving: the app switcher's picture has no button")
+        rig.coordinator.sceneDidBecomeActive()
+        await rig.coordinator.unlockOnArrival()
+        #expect(!rig.coordinator.isLocked && !rig.coordinator.offersUnlock)
+    }
+
     @Test("unlock does nothing while it isn't locked")
     func unlockWhenOpen() async {
         let rig = make(enabled: false)

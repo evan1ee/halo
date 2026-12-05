@@ -5,15 +5,17 @@ import HaloFoundation
 import SwiftUI
 
 /// The attachment panel's "More" tab (D154, M23-4): interactive messages by category, compact enough that every section sits
-/// clear above the floating tab pill at the panel's normal height. Play rolls dice or starts a Lucky Wheel (D176); Create opens a checklist/to-do list
+/// clear above the floating tab pill at the panel's normal height. Play rolls one six-sided die (founder 2026-12-05: no count
+/// or sides to pick) or starts a Lucky Wheel (D197); Create opens a checklist/to-do list
 /// (M23-7), shared-expenses ledger (M23-8), or poll (M23-6). Effects have their own tab, Express (D159); LifeShare and location
 /// have the Share tab (D163).
 /// Text is typed in sheets, never in the panel, which sits where the keyboard goes.
 struct MoreTab: View {
     let model: TimelineViewModel
     let input: ComposerInputController
-    @State private var diceCount = 1
-    @State private var sides = 6
+    let cardDesigner: CardDesignerPanel?
+    @State private var designingCard = false
+    @State private var sendingPoints = false
     @State private var sending = false
     @State private var sendTapCount = 0
     @State private var composingPoll = false
@@ -21,8 +23,6 @@ struct MoreTab: View {
     @State private var composingLedger = false
     @State private var composingWheel = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    private static let sideChoices = [4, 6, 8, 10, 12, 20, 100]
 
     private var createColumns: [GridItem] {
         Array(repeating: GridItem(.flexible(), spacing: HaloSpacing.s), count: dynamicTypeSize.isAccessibilitySize ? 1 : 3)
@@ -32,47 +32,25 @@ struct MoreTab: View {
         ScrollView {
             VStack(alignment: .leading, spacing: HaloSpacing.s) {
                 section(String(localized: "Play", bundle: .module)) {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: HaloSpacing.s) { diceControls }
-                        VStack(alignment: .leading, spacing: HaloSpacing.s) { diceControls }
-                    }
-                    .padding(.horizontal, HaloSpacing.s)
-                    .padding(.vertical, HaloSpacing.xs)
-                    .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
-                    .background(HaloColor.bgElevated, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
-                    .haloContrastBorder(cornerRadius: HaloRadius.medium)
-
-                    Button { composingWheel = true } label: {
-                        HStack(spacing: HaloSpacing.s) {
-                            Image(systemName: "chart.pie.fill")
-                                .font(HaloTypography.headline)
-                                .foregroundStyle(HaloColor.accent)
-                                .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text("Lucky Wheel", bundle: .module)
-                                    .font(HaloTypography.meta.weight(.semibold))
-                                    .foregroundStyle(HaloColor.textPrimary)
-                                Text("Spin for prizes, fairly", bundle: .module)
-                                    .font(HaloTypography.caption)
-                                    .foregroundStyle(HaloColor.textSecondary)
-                            }
-                            Spacer(minLength: HaloSpacing.s)
-                            Image(systemName: "chevron.right")
-                                .font(HaloTypography.caption)
-                                .foregroundStyle(HaloColor.textSecondary)
-                                .accessibilityHidden(true)
+                    // Tiles like Give's, side by side: one tap rolls one d6 (D196); the wheel opens its composer (D197).
+                    LazyVGrid(columns: giveColumns, spacing: HaloSpacing.s) {
+                        giveTile(
+                            title: String(localized: "Roll a die", bundle: .module),
+                            detail: String(localized: "One d6 for the chat", bundle: .module),
+                            symbol: "die.face.5.fill",
+                            identifier: "roll-dice-button"
+                        ) {
+                            sendTapCount += 1
+                            send { await model.interactive.rollDice(count: 1, sides: 6) }
                         }
-                        .padding(.horizontal, HaloSpacing.s)
-                        .padding(.vertical, HaloSpacing.xs)
-                        .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
-                        .background(HaloColor.bgElevated, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
-                        .haloContrastBorder(cornerRadius: HaloRadius.medium)
-                        .contentShape(.rect)
+                        .disabled(sending)
+                        giveTile(
+                            title: String(localized: "Lucky Wheel", bundle: .module),
+                            detail: String(localized: "Spin for prizes", bundle: .module),
+                            symbol: "chart.pie.fill",
+                            identifier: "more-wheel-button"
+                        ) { composingWheel = true }
                     }
-                    .buttonStyle(InteractiveTileButtonStyle())
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel(String(localized: "Lucky Wheel", bundle: .module))
-                    .accessibilityIdentifier("more-wheel-button")
                 }
 
                 section(String(localized: "Create", bundle: .module)) {
@@ -100,6 +78,31 @@ struct MoreTab: View {
                     }
                 }
 
+                if cardDesigner != nil || model.coin.sendPanel != nil {
+                    section(String(localized: "Give", bundle: .module)) {
+                        // Tiles like Chats' Media Gallery row: an accent disc, a title and what it does; side by side, so the
+                        // section stays clear of the tab pill at the panel's normal height (one column at large text sizes).
+                        LazyVGrid(columns: giveColumns, spacing: HaloSpacing.s) {
+                            if cardDesigner != nil {
+                                giveTile(
+                                    title: String(localized: "Card", bundle: .module),
+                                    detail: String(localized: "Design and give one", bundle: .module),
+                                    symbol: "giftcard",
+                                    identifier: "more-card-button"
+                                ) { designingCard = true }
+                            }
+                            if model.coin.sendPanel != nil {
+                                giveTile(
+                                    title: String(localized: "Points", bundle: .module),
+                                    detail: String(localized: "Send to someone here", bundle: .module),
+                                    symbol: "circle.hexagongrid.fill",
+                                    identifier: "more-points-button"
+                                ) { sendingPoints = true }
+                            }
+                        }
+                    }
+                }
+
                 if let error = model.interactive.sendError {
                     Text(error)
                         .font(HaloTypography.meta)
@@ -124,6 +127,17 @@ struct MoreTab: View {
         .sheet(isPresented: $composingWheel) {
             WheelComposer(model: model) { input.dismiss() }
                 .presentationDetents([.large])
+        }
+        .sheet(isPresented: $designingCard) {
+            if let cardDesigner {
+                cardDesigner { designingCard = false; input.dismiss() }
+            }
+        }
+        .sheet(isPresented: $sendingPoints) {
+            if let panel = model.coin.sendPanel {
+                panel { sendingPoints = false; input.dismiss() }
+                    .presentationDetents([.large])
+            }
         }
         .sheet(isPresented: $composingPoll) {
             PollComposer(model: model) { input.dismiss() }
@@ -184,36 +198,43 @@ struct MoreTab: View {
         .accessibilityIdentifier(identifier)
     }
 
-    /// How many dice, how many sides, and Roll: one row, or a column at large text sizes.
-    @ViewBuilder private var diceControls: some View {
-        Stepper(value: $diceCount, in: DiceModule.countRange) {
-            Text(diceCount == 1 ? String(localized: "1 die", bundle: .module) : String(localized: "\(diceCount) dice", bundle: .module))
-                .font(HaloTypography.meta.weight(.medium))
-                .foregroundStyle(HaloColor.textPrimary)
-                .fixedSize()
+    private var giveColumns: [GridItem] {
+        let both = cardDesigner != nil && model.coin.sendPanel != nil
+        return Array(repeating: GridItem(.flexible(), spacing: HaloSpacing.s), count: both && !dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+    }
+
+    /// One Give entry, shaped like Chats' Media Gallery row: the symbol on an accent disc, the title, and what it does.
+    private func giveTile(title: String, detail: String, symbol: String, identifier: String,
+                          action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(alignment: .center, spacing: HaloSpacing.s) {
+                Image(systemName: symbol)
+                    .font(HaloTypography.body.weight(.semibold))
+                    .foregroundStyle(HaloColor.onAccent)
+                    .frame(width: 36, height: 36)
+                    .background(HaloColor.accent, in: Circle())
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
+                    Text(title)
+                        .font(HaloTypography.bodyEmphasis)
+                        .foregroundStyle(HaloColor.textPrimary)
+                    // No line limit: at large Dynamic Type it wraps instead of clipping.
+                    Text(detail)
+                        .font(HaloTypography.caption)
+                        .foregroundStyle(HaloColor.textSecondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, HaloSpacing.s)
+            .padding(.vertical, HaloSpacing.s)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(HaloColor.bgElevated, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
+            .haloContrastBorder(cornerRadius: HaloRadius.medium)
+            .contentShape(.rect)
         }
-        .fixedSize()
-        .accessibilityIdentifier("dice-count")
-        Picker(String(localized: "Sides", bundle: .module), selection: $sides) {
-            ForEach(Self.sideChoices, id: \.self) { Text("d\($0)", bundle: .module).tag($0) }
-        }
-        .pickerStyle(.menu)
-        .tint(HaloColor.accent)
-        .fixedSize()
-        .accessibilityIdentifier("dice-sides")
-        Button {
-            sendTapCount += 1
-            send { await model.interactive.rollDice(count: diceCount, sides: sides) }
-        } label: {
-            Label(String(localized: "Roll", bundle: .module), systemImage: "dice")
-                .font(HaloTypography.meta.weight(.semibold))
-                .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .controlSize(.small)
-        .disabled(sending)
-        .accessibilityIdentifier("roll-dice-button")
+        .buttonStyle(InteractiveTileButtonStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(identifier)
     }
 
     private func section(_ title: String, @ViewBuilder trailing: () -> some View = { EmptyView() },

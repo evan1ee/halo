@@ -1,0 +1,4 @@
+# hs1's own database (the shared dev override points at `postgres`).
+database:
+  name: psycopg2
+  args: {user: synapse, database: synapse, host: postgres1, cp_min: 2, cp_max: 10}

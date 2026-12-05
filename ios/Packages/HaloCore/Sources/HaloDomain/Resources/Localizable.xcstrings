@@ -327,6 +327,16 @@
         }
       }
     },
+    "A card needs a title (80 characters at most) and a description of 500 at most." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A card needs a title (80 characters at most) and a description of 500 at most."
+          }
+        }
+      }
+    },
     "A key backup from another session already exists on your account. A new recovery key replaces it: messages that are only in the old backup can't be restored afterwards." : {
       "localizations" : {
         "en" : {
@@ -663,6 +673,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check what you entered and try again."
+          }
+        }
+      }
+    },
+    "Choose someone else to give the card to." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose someone else to give the card to."
           }
         }
       }
@@ -1417,6 +1437,36 @@
         }
       }
     },
+    "Pick an expiry date in the future." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick an expiry date in the future."
+          }
+        }
+      }
+    },
+    "Points can only go to someone in this chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Points can only go to someone in this chat."
+          }
+        }
+      }
+    },
+    "Points work only in encrypted chats." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Points work only in encrypted chats."
+          }
+        }
+      }
+    },
     "Reminder #%@ (%@): %@" : {
       "localizations" : {
         "en" : {
@@ -1547,6 +1597,16 @@
         }
       }
     },
+    "Some of these points' history can't be read yet, so nothing can be sent until it can." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some of these points' history can't be read yet, so nothing can be sent until it can."
+          }
+        }
+      }
+    },
     "Starting search index…" : {
       "localizations" : {
         "en" : {
@@ -1673,6 +1733,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "That is too large to send. The limit is 50 MB."
+          }
+        }
+      }
+    },
+    "That isn't possible for this card any more." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That isn't possible for this card any more."
           }
         }
       }
@@ -1887,6 +1957,16 @@
         }
       }
     },
+    "The last change is still on its way. Try again in a moment." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last change is still on its way. Try again in a moment."
+          }
+        }
+      }
+    },
     "The location couldn't be sent." : {
       "localizations" : {
         "en" : {
@@ -1933,6 +2013,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The messages couldn't be loaded."
+          }
+        }
+      }
+    },
+    "The note is too long (200 characters at most)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The note is too long (200 characters at most)."
           }
         }
       }
@@ -2077,6 +2167,26 @@
         }
       }
     },
+    "These points aren't fully loaded yet. Try again in a moment." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These points aren't fully loaded yet. Try again in a moment."
+          }
+        }
+      }
+    },
+    "This account is already on this iPhone. Choose it in the account list." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This account is already on this iPhone. Choose it in the account list."
+          }
+        }
+      }
+    },
     "This action isn't supported on your homeserver." : {
       "localizations" : {
         "en" : {
@@ -2093,6 +2203,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This audio file is too large to play here."
+          }
+        }
+      }
+    },
+    "This chat already has its points. A chat can have only one kind." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This chat already has its points. A chat can have only one kind."
           }
         }
       }
@@ -2253,6 +2373,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voice message"
+          }
+        }
+      }
+    },
+    "Wait until the last step has been sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait until the last step has been sent."
           }
         }
       }

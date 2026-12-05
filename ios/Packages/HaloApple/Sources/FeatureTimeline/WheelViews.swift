@@ -5,7 +5,7 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-// Lucky Wheel (D176, docs/interactive-message/PROTOCOL.md §7, §11): the card in the chat, the spin sheet and the composer.
+// Lucky Wheel (D197, docs/interactive-message/PROTOCOL.md §7, §11): the card in the chat, the spin sheet and the composer.
 // The result of a spin is never chosen here: it is drawn from the spin's server-assigned event ID (`WheelModule.draw`), so the
 // wheel spins while the spin is on its way and lands once the spin is in the timeline.
 

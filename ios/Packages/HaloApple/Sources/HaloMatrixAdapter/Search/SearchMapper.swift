@@ -10,6 +10,8 @@ enum SearchMapper {
         case message(SearchIndexEntry)
         case undecryptable(EventID, Date, threadRoot: EventID?)
         case other(EventID, Date, threadRoot: EventID?)
+        /// A Coin event (CLIENT §4): decrypted or redacted; an undecryptable one stays `undecryptable` and is read by the ledger repair.
+        case coin(CoinEvent, Date)
         /// A date divider or marker.
         case none
 
@@ -17,6 +19,7 @@ enum SearchMapper {
             switch self {
             case .message(let entry): (entry.event, entry.timestamp, entry.threadRoot)
             case .undecryptable(let id, let time, let root), .other(let id, let time, let root): (id, time, root)
+            case .coin(let event, let time): (event.eventID, time, nil)
             case .none: nil
             }
         }
@@ -49,12 +52,19 @@ enum SearchMapper {
         case .message(let message): found = self.content(of: message.msgType)
         case .poll(let question, _, _, let answers, _, _, _): found = SearchContent.poll(question: question, options: answers.map(\.text))
         case .unableToDecrypt: return .undecryptable(id, time, threadRoot: root)
+        case .other, .redacted:
+            if let coin = CoinEventExtractor.event(of: event, room: room), coin.payload != .undecryptable { return .coin(coin, time) }
+            found = nil
         default: found = nil
         }
         guard let found, let sender = try? UserID(event.sender) else { return .other(id, time, threadRoot: root) }
         var name: String?
         if case .ready(let displayName, _, _, _, _) = event.senderProfile { name = displayName }
-        return .message(SearchIndexEntry(room: room, event: id, sender: sender, senderName: name, threadRoot: root, timestamp: time, content: found))
+        // Interactive objects of an indexed kind (cards) travel with the entry; the timestamp stays the real `origin_server_ts`.
+        var interactive: InteractiveEnvelope?
+        if case .message = content.kind { interactive = InteractiveIndexPolicy.indexed(InteractiveEventExtractor.envelope(of: event)) }
+        return .message(SearchIndexEntry(
+            room: room, event: id, sender: sender, senderName: name, threadRoot: root, timestamp: time, content: found, interactive: interactive))
     }
 
     /// `nil` for a type without words (a location, an unknown type).

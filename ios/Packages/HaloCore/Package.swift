@@ -13,11 +13,19 @@ let package = Package(
         .library(name: "HaloApplication", targets: ["HaloApplication"]),
         .library(name: "HaloTestSupport", targets: ["HaloTestSupport"]),
     ],
+    dependencies: [
+        // SHA-256 for Halo Coin hashes in the Linux-buildable domain (D187, ADR-0032; DEPENDENCY_INVENTORY). Exact pin (AGENTS §11).
+        .package(url: "https://github.com/apple/swift-crypto.git", exact: "5.2.0"),
+    ],
     targets: [
         .target(name: "HaloFoundation"),
         .testTarget(name: "HaloFoundationTests", dependencies: ["HaloFoundation"]),
 
-        .target(name: "HaloDomain", dependencies: ["HaloFoundation"], resources: [.process("Resources")]),
+        .target(
+            name: "HaloDomain",
+            dependencies: ["HaloFoundation", .product(name: "Crypto", package: "swift-crypto")],
+            resources: [.process("Resources")]
+        ),
         .testTarget(name: "HaloDomainTests", dependencies: ["HaloDomain", "HaloFoundation"]),
 
         .target(name: "HaloTestSupport", dependencies: ["HaloDomain", "HaloFoundation"]),

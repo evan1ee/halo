@@ -57,15 +57,15 @@ enum LifeEventExtractor {
         case .eventId(let id):
             let key = isEdited ? id + "#edited" : id
             if let cached = cache.withLock({ $0.entries[key] }) { return cached }
-            guard let json = event.lazyProvider.latestJson() else {
+            // Edited: only the original payload counts (snapshots are immutable, PROTOCOL §6). The latest JSON of an edited event
+            // is the edit itself, whose top-level content its sender wrote freely: read as the snapshot, an edit could change the
+            // numbers after the message was shared. Rare, so the costlier debug read is fine.
+            let provider = event.lazyProvider
+            guard let json = isEdited ? provider.debugInfo().originalJson : provider.latestJson() else {
                 // An own message the server confirmed before its synced copy arrived: keep showing what was sent.
                 return cache.withLock { $0.pending[pendingKey(msgtype: msgtype, body: body)] }
             }
-            var value = map(LifeShareCodec.decode(event: Data(json.utf8)))
-            // Edited by another client: the card keeps the original snapshot (snapshots are immutable, PROTOCOL §6).
-            if value == nil, isEdited, let original = event.lazyProvider.debugInfo().originalJson {
-                value = map(LifeShareCodec.decode(event: Data(original.utf8)))
-            }
+            let value = map(LifeShareCodec.decode(event: Data(json.utf8)))
             cache.withLock { $0.insert(value, for: key) }
             return value
         }

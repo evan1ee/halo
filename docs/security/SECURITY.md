@@ -20,7 +20,8 @@
 ## 3. Key and session storage
 | Secret | Where | Accessibility | Shared with NSE |
 |---|---|---|---|
-| Session (tokens, device id) | Keychain `session.v1` | `afterFirstUnlockThisDeviceOnly` | Yes (access group) |
+| Session (tokens, device id), per account | Keychain `session.v2.<account hash>` (ADR-0031); legacy `session.v1` read to migrate and still written for the active account for one release (Q-MA-1) | `afterFirstUnlockThisDeviceOnly` | Yes (access group) |
+| Account registry (ids, store folder names, display names; no secrets) | App Group defaults `accountRegistry.v1` | App Group | Yes |
 | SDK store passphrase | Keychain `sdk-store-passphrase.v1` (32 random bytes) | same | Yes |
 | Halo field-encryption key | Keychain `halo-db-key.v1` | same | Yes |
 | Recovery key | **Never stored** by Halo; shown once on setup for the user to save; "Copy key" uses a local-only pasteboard item that expires after 2 minutes (`SensitivePasteboard`, M18-12) | — | — |

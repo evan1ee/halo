@@ -83,15 +83,13 @@ public struct KeychainStore: KeychainPort {
     static func accountName(_ item: KeychainItem) -> String {
         switch item {
         case .session: "session.v1"
+        case .accountSession(let account): "session.v2.\(directoryHash(account))"
         case .sdkStorePassphrase(let account): "sdk-store-passphrase.v1.\(directoryHash(account))"
         case .haloDatabaseKey(let account): "halo-db-key.v1.\(directoryHash(account))"
         }
     }
 
-    /// The first 16 hex digits of SHA-256 of the user ID (PERSISTENCE §1): stable, not reversible by sight.
-    static func directoryHash(_ account: AccountID) -> String {
-        SHA256.hash(data: Data(account.rawValue.utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
-    }
+    static func directoryHash(_ account: AccountID) -> String { AccountHash.of(account) }
 
     /// Before the first unlock after a reboot the Keychain is unreadable: that is a retryable
     /// `.unavailable`, not a missing item (ERROR_HANDLING).
@@ -101,5 +99,13 @@ public struct KeychainStore: KeychainPort {
         case errSecDecode, errSecDataNotAvailable: .storage(.corrupted)
         default: .internal(code: "KEYCHAIN_\(status)")
         }
+    }
+}
+
+/// An account's stable name on disk, in Keychain item names and in push payloads: the first 16 hex digits of SHA-256 of
+/// the user ID (PERSISTENCE §1, ADR-0031). Stable, not reversible by sight; never the raw user ID.
+public enum AccountHash {
+    public static func of(_ account: AccountID) -> String {
+        SHA256.hash(data: Data(account.rawValue.utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
     }
 }

@@ -3,8 +3,8 @@ import HaloDomain
 import HaloFoundation
 import Testing
 
-/// Lucky Wheel (D176): wire format, the authoritative draw, play limits and that every client derives the same results.
-@Suite("Lucky Wheel (D176)")
+/// Lucky Wheel (D197): wire format, the authoritative draw, play limits and that every client derives the same results.
+@Suite("Lucky Wheel (D197)")
 struct WheelModuleTests {
     static let ann = try! UserID("@ann:example.org")  // swiftlint:disable:this force_try
     static let bob = try! UserID("@bob:example.org")  // swiftlint:disable:this force_try

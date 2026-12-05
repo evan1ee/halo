@@ -114,10 +114,15 @@ public protocol MessageIndexSourcePort: Sendable {
     func joinedRooms() async -> Set<RoomID>?
     /// Listens to every joined room known on this device, before the room list is there.
     func followKnownRooms() async
+    /// Rooms that hold a Coin ledger: they also get listeners for intents, settlements and checkpoints (docs/coin/CLIENT.md §4).
+    func followCoin(_ rooms: Set<RoomID>) async
     /// The room's newest event, from the server; `nil` when the room has none this user may see.
     func newestEvent(in room: RoomID) async throws(HaloError) -> EventID?
     /// The messages among the room's newest `limit` events, newest first; deleted ones, edits and answers to polls left out.
     func recentMessages(in room: RoomID, limit: Int) async throws(HaloError) -> [SearchRecentMessage]
+    /// The IDs of the events related to `event` with `m.reference` (a card's steps, ADR-0030), as the server has them now:
+    /// redacted ones are left out. At most a few hundred.
+    func references(to event: EventID, in room: RoomID) async throws(HaloError) -> [EventID]
     /// `event` and up to `pages` pages of what came before it, decrypted as far as keys allow.
     func history(in room: RoomID, from event: EventID, pages: Int) async throws(HaloError) -> SearchHistorySlice
     /// The message as the SDK or the server has it now.

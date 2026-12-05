@@ -91,5 +91,27 @@ extension InteropTests {
             if preview?.contains("Slept") != true { try await Task.sleep(for: .seconds(1)) }
         }
         #expect(preview?.contains("Slept 7h 30m") == true, "the preview is the body: \(String(describing: preview))")
+
+        // The sender edits the message with another snapshot at the edit's top level (Matrix lets a sender edit their own message;
+        // a modified client could): both cards keep the original snapshot (snapshots are immutable, PROTOCOL §6).
+        if !encrypted {
+            let original = try #require(confirmed.eventID)
+            let forged = SleepSummary(start: start, end: end, asleepMinutes: 455, awakeMinutes: 15, deepMinutes: 200, remMinutes: 108,
+                                      coreMinutes: 147, segments: sleep.segments)
+            let forgedSnapshot = LifeSnapshot(id: .day(.sleep, day), createdAt: end, timeZoneID: "Asia/Singapore", day: day, payload: .sleep(forged))
+            var edit = try #require(JSONSerialization.jsonObject(with: try LifeShareCodec.encodeContent(forgedSnapshot)) as? [String: Any])
+            edit["m.new_content"] = edit
+            edit["body"] = "* " + (edit["body"] as? String ?? "")
+            edit["m.relates_to"] = ["rel_type": "m.replace", "event_id": original.rawValue]
+            try await http.send(edit, to: room)
+            for mirror in [writerMirror, readerMirror] {
+                let edited = try await mirror.wait(seconds: 90, "the edit arrives") { mirror in
+                    mirror.lifeEvents().first { $0.eventID == original }.flatMap { event -> HaloDomain.TimelineEvent? in
+                        if case .text(_, isEdited: true) = event.kind { return event } else { return nil }
+                    }
+                }
+                #expect(edited.life == .snapshot(snapshot), "the edit doesn't change the snapshot")
+            }
+        }
     }
 }

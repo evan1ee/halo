@@ -100,6 +100,9 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     /// messages. Set per snapshot, after the row cache, because it depends on other items. Until the cards ship (M23-4…)
     /// the view shows the fallback `text`.
     public var interactive: InteractiveTimelineState.Object?
+    /// This message is one lifecycle step of a Halo Card (a notify-update, ADR-0030): the view draws the compact step chip instead of
+    /// its text, which stays the body other apps show. `nil` for every other message. Set per snapshot, like `interactive`.
+    public var cardStep: CardStep?
     /// The LifeShare snapshot of a `one.mbm.halo.life.*` message (ADR-0029); the view draws its card instead of `text`, which
     /// stays the body other apps show (and the accessibility fallback). Independent of `interactive`.
     public var life: LifeTimelineContent?
@@ -228,14 +231,29 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
         }
     }
 
+    /// One step of a card as the chat shows it.
+    public struct CardStep: Equatable, Sendable {
+        public let op: CardModule.Op
+        /// The card's root event.
+        public let root: EventID
+        /// Who took the step.
+        public let actor: UserID?
+        /// The card's title, once its root is loaded.
+        public let cardTitle: String?
+        public let note: String?
+        /// False when the card is known and its rules didn't apply this step (a forged, duplicate or late step).
+        public var isApplied = true
+    }
+
     /// Whether the row shows its `text` in a bubble. A sticker never does, nor does a file tile, audio bubble, video poster, poll card or location card, and neither does an image whose
     /// body is just its file name ("photo.jpg", which clients put in `body` when there is no caption); a real caption is shown.
-    public var showsText: Bool { !isSticker && file == nil && audio == nil && video == nil && location == nil && poll == nil && !showsInteractiveCard && !showsLifeCard && !(image != nil && Self.looksLikeFilename(text)) }
+    public var showsText: Bool { !isSticker && file == nil && audio == nil && video == nil && location == nil && poll == nil && !showsInteractiveCard && cardStep == nil && !showsLifeCard && !(image != nil && Self.looksLikeFilename(text)) }
 
-    /// Dice, effects (M23-4), lists (M23-7), ledgers (M23-8) and Lucky Wheels (D176) draw a card instead of their fallback text; other kinds show the text.
+    /// Dice, effects (M23-4), lists (M23-7), ledgers (M23-8), cards (M25), Coin transfer notices (D190) and Lucky Wheels (D197)
+    /// draw a card instead of their fallback text; other kinds show the text.
     public var showsInteractiveCard: Bool {
         switch interactive {
-        case .dice, .effect, .list, .ledger, .wheel: true
+        case .dice, .effect, .list, .ledger, .card, .coinTransfer, .wheel: true
         default: false
         }
     }

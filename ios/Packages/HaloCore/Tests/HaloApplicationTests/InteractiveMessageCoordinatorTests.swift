@@ -58,7 +58,7 @@ struct InteractiveMessageCoordinatorTests {
         #expect(await coordinator.pendingOperations(for: rootID).isEmpty)
     }
 
-    @Test("Lucky Wheel (D176): a root with trimmed items, then spins as silent updates; a second tap waits for the first")
+    @Test("Lucky Wheel (D197): a root with trimmed items, then spins as silent updates; a second tap waits for the first")
     func wheel() async throws {
         let port = FakeTimelinePort()
         let coordinator = try await make(port)

@@ -5,7 +5,7 @@ import HaloFoundation
 /// Fills Halo's search index (MESSAGE_SEARCH FR-9, FR-10; ADR-0024): the live lane writes what each sync brings, the history lane reads
 /// every room back to its start while nothing speaks against it. One writer; the index and the rooms decide what comes next, so killing
 /// the app at any point repeats at most one slice.
-public actor SearchIndexer {
+public actor SearchIndexer: CardIndexRepairPort, CoinIndexRepairPort {
     public typealias Sleep = @Sendable (Duration) async throws -> Void
 
     /// Wait before history starts after a launch: sync and the first screen come first.
@@ -28,6 +28,7 @@ public actor SearchIndexer {
     private let sleep: Sleep
     private let clock: @Sendable () -> ContinuousClock.Instant
     private let log: HaloLog?
+    private let coin: Coin?
     private var broadcaster = SnapshotBroadcaster<SearchIndexStatus>()
     private var liveTask: Task<Void, Never>?
     private var historyTask: Task<Void, Never>?
@@ -42,6 +43,17 @@ public actor SearchIndexer {
     private var statusAt: ContinuousClock.Instant?
     private var hasWritten = false
 
+    /// Where Coin ledgers come from and where their rows are (docs/coin/CLIENT.md §4, §5); without it Coin events are still
+    /// written by the lanes but never repaired.
+    public struct Coin: Sendable {
+        public let source: any CoinLedgerSourcePort
+        public let index: any CoinIndexPort
+        public init(source: any CoinLedgerSourcePort, index: any CoinIndexPort) {
+            self.source = source
+            self.index = index
+        }
+    }
+
     /// - Parameters:
     ///   - rooms: the joined rooms, most recent first.
     ///   - conditions: what speaks for or against reading history now.
@@ -49,7 +61,7 @@ public actor SearchIndexer {
     public init(
         index: any LocalSearchIndexPort, source: any MessageIndexSourcePort, rooms: @escaping @Sendable () async -> [RoomID],
         conditions: @escaping @Sendable () async -> SearchIndexPolicy.Conditions, log: HaloLog? = nil,
-        onWrite: (@Sendable (Set<RoomID>) async -> Void)? = nil,
+        onWrite: (@Sendable (Set<RoomID>) async -> Void)? = nil, coin: Coin? = nil,
         sleep: @escaping Sleep = { try await Task.sleep(for: $0) }, clock: @escaping @Sendable () -> ContinuousClock.Instant = { .now }
     ) {
         self.index = index
@@ -57,6 +69,7 @@ public actor SearchIndexer {
         self.rooms = rooms
         self.conditions = conditions
         self.onWrite = onWrite
+        self.coin = coin
         self.log = log
         self.sleep = sleep
         self.clock = clock
@@ -85,6 +98,7 @@ public actor SearchIndexer {
             guard let self else { return }
             let joined = await self.rooms()
             if !joined.isEmpty { await self.source.follow(joined) }
+            await self.followCoinRooms()
             await self.waitInitialSettle()
             guard !Task.isCancelled else { return }
             await self.runHistory()
@@ -191,6 +205,11 @@ public actor SearchIndexer {
             do {
                 try await index.apply(operations)
                 let changedRooms = Set(events.map(\.room)).union(batch.left)
+                let newLedgerRooms = Set(events.compactMap { event -> RoomID? in
+                    guard case .coin(let coin) = event, coin.relatesTo == nil else { return nil }
+                    return coin.room
+                })
+                if !newLedgerRooms.isEmpty { await source.followCoin(newLedgerRooms) }
                 if !changedRooms.isEmpty, let onWrite {
                     Task { await onWrite(changedRooms) }
                 }
@@ -373,6 +392,89 @@ public actor SearchIndexer {
         await endBatch()
         log?.info("search: reading history failed", error: error)
         return .failed
+    }
+
+    // MARK: Card resync (ADR-0030)
+
+    /// Brings the card rows of `cards` in line with the server (`CardIndexRepairPort`): reads each step the server relates to a root
+    /// and the index lacks (a sync gap made only of steps, a write that failed), and removes indexed steps the server no longer relates
+    /// once a recheck says they are gone (redacted). Waits for a history slice being read, then holds the lane: one reader at a time.
+    public func repair(_ cards: [CardResyncRequest]) async throws(HaloError) -> Set<RoomID> {
+        while isWorking {
+            guard !Task.isCancelled else { throw .cancelled }
+            try? await sleep(.milliseconds(50))  // best-effort: only paces the wait for the slice being read
+        }
+        isWorking = true
+        var changed: Set<RoomID> = []
+        do throws(HaloError) {
+            for card in cards {
+                if Task.isCancelled { throw .cancelled }
+                if try await repair(card) { changed.insert(card.room) }
+            }
+        } catch {
+            await finishRepair(changed)
+            throw error
+        }
+        await finishRepair(changed)
+        return changed
+    }
+
+    private func repair(_ card: CardResyncRequest) async throws(HaloError) -> Bool {
+        let related = Set(try await source.references(to: card.root, in: card.room))
+        var operations: [SearchIndexOperation] = []
+        for event in related.subtracting(card.indexedSteps).sorted(by: { $0.rawValue < $1.rawValue }) {
+            do {
+                let slice = try await read(card.room, from: event, pages: 0)
+                // Like a key retry: the step's row is written, the room's position doesn't move; without a key it waits for one.
+                operations.append(.slice(slice, .retry(card.room, around: event)))
+            } catch .notFound, .forbidden {
+                continue  // not readable for this user: nothing to index
+            }
+        }
+        for event in card.indexedSteps.subtracting(related).sorted(by: { $0.rawValue < $1.rawValue }) {
+            if try await source.recheck(event, in: card.room) == .gone { operations.append(.live([.removed(card.room, event)])) }
+        }
+        guard !operations.isEmpty else { return false }
+        hasWritten = true
+        try await index.apply(operations)
+        return true
+    }
+
+    // MARK: Coin
+
+    /// Rooms whose ledgers the index already has get the Coin listeners (CLIENT §4).
+    private func followCoinRooms() async {
+        guard let coin, let ledgers = try? await coin.index.coinLedgers(in: nil) else { return }  // best-effort: a read; the live lane adds rooms as ledgers appear
+        let rooms = Set(ledgers.map(\.room))
+        if !rooms.isEmpty { await source.followCoin(rooms) }
+    }
+
+    /// Replaces one ledger's rows with what the server and the SDK have now (`CoinIndexRepairPort`, CLIENT §5). Waits for a history
+    /// slice being read, then holds the lane: one reader at a time.
+    public func repairCoin(ledger: EventID, in room: RoomID) async throws(HaloError) {
+        guard let coin else { return }
+        while isWorking {
+            guard !Task.isCancelled else { throw .cancelled }
+            try? await sleep(.milliseconds(50))  // best-effort: only paces the wait for the slice being read
+        }
+        isWorking = true
+        do throws(HaloError) {
+            let read = try await coin.source.read(ledger: ledger, in: room)
+            hasWritten = true
+            try await index.apply([.coinLedger(room, ledger: ledger, read)])
+            await source.followCoin([room])
+        } catch {
+            await finishRepair([])
+            throw error
+        }
+        await finishRepair([room])
+    }
+
+    private func finishRepair(_ changed: Set<RoomID>) async {
+        await endBatch()
+        isWorking = false
+        if !changed.isEmpty, let onWrite { Task { await onWrite(changed) } }
+        nudge()
     }
 
     // MARK: Status

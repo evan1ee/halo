@@ -6,8 +6,8 @@ public enum AppLockCover: Equatable, Sendable {
     case none
     /// Halo is leaving the screen with App Lock on: the content is hidden in the app switcher's picture, with no icon (D105).
     case privacy
-    /// The lock screen. `message` is one sentence about the last failed check, if any.
-    case locked(message: String?, isAuthenticating: Bool)
+    /// The lock screen. `message` is one sentence about the last failed check, if any; `showsUnlock` whether its button shows.
+    case locked(message: String?, showsUnlock: Bool)
 }
 
 /// The lock screen: it names nothing of the app's content (no chat names, no avatars), only that Halo is locked and the one
@@ -15,23 +15,25 @@ public enum AppLockCover: Equatable, Sendable {
 public struct AppLockScreen: View {
     private let title: String
     private let message: String?
-    private let isAuthenticating: Bool
+    private let showsUnlock: Bool
     private let onUnlock: () -> Void
     private let onClose: (() -> Void)?
 
     /// - Parameters:
     ///   - title: what is locked, e.g. "Halo is locked".
+    ///   - showsUnlock: false while the device checks by itself (Face ID's panel is up) and in the app switcher; the button
+    ///     keeps its place, so nothing moves when it appears.
     ///   - onClose: the Share extension has no way back into the app, so it offers a Close button too.
     public init(
         title: String? = nil,
         message: String? = nil,
-        isAuthenticating: Bool = false,
+        showsUnlock: Bool = true,
         onUnlock: @escaping () -> Void,
         onClose: (() -> Void)? = nil
     ) {
         self.title = title ?? String(localized: "Halo is locked", bundle: .module)
         self.message = message
-        self.isAuthenticating = isAuthenticating
+        self.showsUnlock = showsUnlock
         self.onUnlock = onUnlock
         self.onClose = onClose
     }
@@ -60,7 +62,9 @@ public struct AppLockScreen: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
-            .disabled(isAuthenticating)
+            .disabled(!showsUnlock)
+            .opacity(showsUnlock ? 1 : 0)
+            .accessibilityHidden(!showsUnlock)
             .accessibilityIdentifier("app-lock-unlock")
             if let onClose {
                 Button(action: onClose) { Text("Close", bundle: .module) }
@@ -116,8 +120,8 @@ private struct AppLockWindowContent: View {
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-        case .locked(let message, let isAuthenticating):
-            AppLockScreen(message: message, isAuthenticating: isAuthenticating, onUnlock: state.onUnlock)
+        case .locked(let message, let showsUnlock):
+            AppLockScreen(message: message, showsUnlock: showsUnlock, onUnlock: state.onUnlock)
         }
     }
 }

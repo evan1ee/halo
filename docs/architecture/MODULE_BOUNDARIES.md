@@ -12,7 +12,7 @@ manifests and by `scripts/check-boundaries.sh` (see [../development/CI_CD.md](..
 | Module | Layer | Responsibility | May depend on | Builds on Linux |
 |---|---|---|---|---|
 | `HaloFoundation` | base (cross-cutting) | `HaloError`, Matrix identifiers (`UserID`, `RoomID`, `EventID`, `DeviceID`), seeded RNG for deterministic jitter and property tests; later the logging facade, redaction and clocks | — | ✅ |
-| `HaloDomain` | 3 | Value models, **ports** (protocols), pure policies: `ReadStatePolicy`, `BadgeCalculator`, `ImagePackParser`, `BotTemplateParser` registry | HaloFoundation | ✅ |
+| `HaloDomain` | 3 | Value models, **ports** (protocols), pure policies: `ReadStatePolicy`, `BadgeCalculator`, `ImagePackParser`, `BotTemplateParser` registry, the Halo Coin reducer and its canonical JSON and hashes (ADR-0032) | HaloFoundation, **Crypto** (swift-crypto, SHA-256 only; D187) | ✅ |
 | `HaloApplication` | 2 | Use cases and coordinators (session, sync, read state, outbox, notifications, stickers, bot index) | HaloDomain, HaloFoundation | ✅ (no UIKit/UserNotifications) |
 | `HaloMatrixAdapter` | 4 | Implements Matrix ports using `MatrixRustSDK`; maps upstream types ⇄ domain values | HaloDomain, HaloFoundation, **MatrixRustSDK** | ❌ |
 | `HaloPersistence` | 5 | GRDB database, migrations, repositories implementing persistence ports | HaloDomain, HaloFoundation, GRDB | ❌ (in `HaloApple` per ADR-0022; uses CryptoKit; tests use in-memory DB) |
@@ -20,7 +20,8 @@ manifests and by `scripts/check-boundaries.sh` (see [../development/CI_CD.md](..
 | `HaloDesignSystem` | 1 | Tokens, components, shared media viewers, the composer's keyboard/panel area | HaloFoundation | ❌ |
 | `HaloBotRendering` | 1 | Bot cards for parsed templates, generic fallback, and the message text renderers: HTML-subset → `AttributedString` (`HTMLText`, D29) and rich text (`RichTextParser`) | HaloDomain, HaloDesignSystem | ❌ |
 | `HaloLifeRendering` | 1 | LifeShare cards (sleep, activity, workout, daily recap; ADR-0029), shown in the timeline and in LifeShare's previews; no business logic | HaloDomain, HaloDesignSystem | ❌ |
-| `Feature*` (Onboarding, RoomList, Timeline incl. the composer (D127, ADR-0025), Media, RoomDetails, Profile, Search, Settings, Stickers, BotActivity, LifeShare) | 1–2 | Screens + `@Observable` view models | HaloApplication, HaloDomain, HaloDesignSystem, HaloBotRendering (Timeline, BotActivity only), HaloLifeRendering (Timeline, LifeShare only), HaloFoundation | ❌ |
+| `HaloCardRendering` | 1 | Halo Cards (ADR-0030): the card face and its drawn artworks, the step chip, the action buttons (`CardActionPlan`, `CardActionsView`) and the history list, shown in the timeline and in the Card Collection; no business logic (what a person may do comes from `CardModule`) | HaloDomain, HaloDesignSystem | ❌ |
+| `Feature*` (Onboarding, RoomList, Timeline incl. the composer (D127, ADR-0025), Media, RoomDetails, Profile, Search, Settings, Stickers, BotActivity, LifeShare, Cards) | 1–2 | Screens + `@Observable` view models | HaloApplication, HaloDomain, HaloDesignSystem, HaloBotRendering (Timeline, BotActivity only), HaloLifeRendering (Timeline, LifeShare only), HaloCardRendering (Timeline, Cards only), HaloFoundation | ❌ |
 | `HaloTestSupport` | test | Fakes of every port, the shared port contract suites, fixture loaders, scenario builders | HaloDomain, HaloFoundation (not HaloApplication: its tests use these fakes, and SwiftPM forbids package cycles) | ✅ |
 | `Halo` (app target) | root | `AppContainer`, scene setup, deep links | all | ❌ |
 | `HaloNotificationService` (NSE target) | root | NSE entry point; the notification pipeline | HaloApplication, HaloDomain, HaloMatrixAdapter, HaloPersistence, HaloPlatform, HaloFoundation | ❌ |
@@ -41,11 +42,14 @@ flowchart BT
   BR[HaloBotRendering] --> D
   LR[HaloLifeRendering] --> D
   LR --> DS
+  CR[HaloCardRendering] --> D
+  CR --> DS
   BR --> DS
   FE[Feature*] --> AP
   FE --> DS
   FE --> BR
   FE --> LR
+  FE --> CR
   APP[Halo app] --> FE & MX & PE & PL
   NSE[NSE target] --> AP & MX & PE & PL
 ```
@@ -79,7 +83,7 @@ Renaming an existing module needs a reason beyond style.
 | ❌ Upstream FFI types in a port signature or a domain model | Same as the first rule |
 | ❌ `HaloPersistence` stores Matrix events, receipts or room state as truth | Single source of truth (DATA_FLOW §1) |
 | ❌ Badge or attention computed outside `BadgeCalculator` / `ReadStatePolicy` | D9 |
-| ❌ A composition root (`ios/App`, `NotificationService`, `ShareExtension`, `WidgetExtension`) declares a `class`/`actor` other than its object graph (`AppRoot`), an OS entry point it must subclass, or a `…Box` holder | Roots are wiring; behaviour belongs where it is unit-tested (AGENTS §5, audit F-02; `check_boundaries.py`) |
+| ❌ A composition root (`ios/App`, `NotificationService`, `ShareExtension`, `WidgetExtension`) declares a `class`/`actor` other than its object graph (`AppRoot`, and since ADR-0031 `AppServices` and `AppShell`, which hold the process's services and the accounts' scopes; account choice rules live in HaloApplication `WarmAccounts`), an OS entry point it must subclass, or a `…Box` holder | Roots are wiring; behaviour belongs where it is unit-tested (AGENTS §5, audit F-02; `check_boundaries.py`) |
 
 ## 3. The Rust/Swift boundary
 

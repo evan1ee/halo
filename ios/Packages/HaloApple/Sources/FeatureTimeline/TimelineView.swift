@@ -15,6 +15,8 @@ public struct TimelineView: View {
     private let stickerPanel: (@MainActor () -> AnyView)?
     private let gifPanel: (@MainActor () -> AnyView)?
     private let lifeShare: LifeSharePanel?
+    private let cardDesigner: CardDesignerPanel?
+    private let onOpenCardCollection: (@MainActor () -> Void)?
     private let onOpenThread: (@MainActor (EventID) -> Void)?
     private let onOpenThreadMessage: (@MainActor (EventID, EventID) -> Void)?
     private let onSaveAsSticker: (@MainActor (Data, String) -> Void)?
@@ -81,6 +83,9 @@ public struct TimelineView: View {
     /// - Parameter gifPanel: the GIFs tab (KLIPY, D98); without it the panel has no GIFs tab.
     /// - Parameter lifeShare: LifeShare for this room, one signal at a time, in the attachment panel's Share tab (D163); `close`
     ///   closes the panel after a share. Without it the Share tab offers location only.
+    /// - Parameter cardDesigner: the Card Designer for this room, opened from the attachment panel's More tab (ADR-0030); `close`
+    ///   closes the sheet and the panel after a card was queued. Without it the More tab has no Give section.
+    /// - Parameter onOpenCardCollection: opens the Card Collection from a card's "View in Collection".
     /// - Parameter onFirstRows: the rows are visible at the newest message for the first time (`room-open` signpost).
     /// - Parameter onRowsDrawn: the list draws rows for the first time, before its landing is confirmed (`room-first-rows` signpost).
     /// - Parameter onOpenThread: opens a focused thread sheet for the chosen root event (M10 Threads).
@@ -90,6 +95,8 @@ public struct TimelineView: View {
         stickerPanel: (@MainActor () -> AnyView)? = nil,
         gifPanel: (@MainActor () -> AnyView)? = nil,
         lifeShare: LifeSharePanel? = nil,
+        cardDesigner: CardDesignerPanel? = nil,
+        onOpenCardCollection: (@MainActor () -> Void)? = nil,
         onOpenThread: (@MainActor (EventID) -> Void)? = nil,
         onOpenThreadMessage: (@MainActor (EventID, EventID) -> Void)? = nil,
         onSaveAsSticker: (@MainActor (Data, String) -> Void)? = nil,
@@ -103,6 +110,8 @@ public struct TimelineView: View {
         self.stickerPanel = stickerPanel
         self.gifPanel = gifPanel
         self.lifeShare = lifeShare
+        self.cardDesigner = cardDesigner
+        self.onOpenCardCollection = onOpenCardCollection
         self.onOpenThread = onOpenThread
         self.onOpenThreadMessage = onOpenThreadMessage
         self.onSaveAsSticker = onSaveAsSticker
@@ -600,7 +609,7 @@ public struct TimelineView: View {
                     ComposerPanelArea(controller: input) { panel in
                         ComposerPanelContent(
                             panel: panel, model: model, input: input, gifPanel: gifPanel, stickerPanel: stickerPanel,
-                            lifeShare: lifeShare, choosingFile: $choosingFile)
+                            lifeShare: lifeShare, cardDesigner: cardDesigner, choosingFile: $choosingFile)
                     }
                     #endif
                 }
@@ -677,10 +686,16 @@ public struct TimelineView: View {
             case .wheel(let root):
                 WheelSheet(root: root, model: model)
                     .presentationDetents([.large])
+            case .cardHistory(let root):
+                CardHistorySheet(root: root, model: model)
+                    .presentationDetents([.medium, .large])
             }
         }
         // A model started ahead of this screen (M19-9) becomes an opened room now; for any other model this does nothing.
-        .onAppear { model.present() }
+        .onAppear {
+            model.present()
+            model.cards.openCollection = onOpenCardCollection
+        }
         .task { await model.start() }
         .task { await model.refreshLifecycle() }
         .onChange(of: model.lifecycleClosedRoom) { _, closed in

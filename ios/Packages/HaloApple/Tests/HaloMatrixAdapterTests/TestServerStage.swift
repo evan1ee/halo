@@ -167,6 +167,50 @@ struct TestPeer: Sendable {
         return try RoomID(try await Self.call("POST", base + "/createRoom", token, body)["room_id"] as? String ?? "")
     }
 
+    /// An encrypted public room where any member may invite (the history-sharing scenarios: a member who isn't the creator
+    /// invites, and someone who left can come back without an invite).
+    func makeOpenEncryptedRoom() async throws -> RoomID {
+        let body: [String: Any] = [
+            "preset": "public_chat",
+            "power_level_content_override": ["invite": 0],
+            "initial_state": [
+                ["type": "m.room.encryption", "state_key": "", "content": ["algorithm": "m.megolm.v1.aes-sha2"]],
+            ],
+        ]
+        return try RoomID(try await Self.call("POST", base + "/createRoom", token, body)["room_id"] as? String ?? "")
+    }
+
+    func setState(_ type: String, key: String, _ content: [String: Any], in room: RoomID) async throws {
+        let escaped = key.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? key
+        _ = try await Self.call("PUT", base + "/rooms/\(room.rawValue)/state/\(type)/\(escaped)", token, content)
+    }
+
+    /// The current state event of `type` and `key` as the server has it (with its sender and event ID), or nil.
+    func stateEvent(_ type: String, key: String, in room: RoomID) async throws -> [String: Any]? {
+        let url = base + "/rooms/\(room.rawValue)/state"
+        guard let target = URL(string: url) else { throw ContractViolation("bad URL") }
+        var request = URLRequest(url: target)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let (data, _) = try await URLSession.shared.data(for: request)
+        let events = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] ?? []
+        return events.first { $0["type"] as? String == type && $0["state_key"] as? String == key }
+    }
+
+    /// Gives `user` power level `level` in `room` (the caller must be allowed to change power levels).
+    func setPower(_ user: String, _ level: Int, in room: RoomID) async throws {
+        var levels = try await state("m.room.power_levels", key: "", in: room) ?? [:]
+        var users = levels["users"] as? [String: Any] ?? [:]
+        users[user] = level
+        levels["users"] = users
+        try await setState("m.room.power_levels", key: "", levels, in: room)
+    }
+
+    /// A state event's content, or nil when the room has none.
+    func state(_ type: String, key: String, in room: RoomID) async throws -> [String: Any]? {
+        let escaped = key.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? key
+        return try? await Self.call("GET", base + "/rooms/\(room.rawValue)/state/\(type)/\(escaped)", token, nil)  // best-effort: 404 is none
+    }
+
     func makeKnockRoom(name: String) async throws -> RoomID {
         let body: [String: Any] = [
             "name": name,
@@ -203,6 +247,12 @@ struct TestPeer: Sendable {
     }
 
     func join(_ room: RoomID) async throws { _ = try await Self.call("POST", base + "/rooms/\(room.rawValue)/join", token, [:]) }
+
+    /// Joins through `server` (a room on another homeserver: federation).
+    func join(_ room: RoomID, via server: String) async throws {
+        let escaped = room.rawValue.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? room.rawValue
+        _ = try await Self.call("POST", base + "/join/\(escaped)?server_name=\(server)", token, [:])
+    }
 
     @discardableResult
     func send(_ text: String, to room: RoomID) async throws -> String {

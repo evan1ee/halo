@@ -752,6 +752,22 @@ struct TimelineViewModelTests {
         #expect(TimelineViewModel.firstUnreadItemID([try item("tick", at: 10, interactive: update)], readThrough: .distantPast) == nil)
     }
 
+    @Test("Coin's ledger events have no row; the transfer notice is what the chat shows (D190, amended)")
+    func coinProtocolEventsAreHidden() throws {
+        let model = try model()
+        func item(_ id: String, type: String?) throws -> TimelineItem {
+            TimelineItem(id: TimelineItemID(id), content: .event(TimelineEvent(
+                eventID: try EventID("$" + id), sender: try UserID("@a:x.org"), senderName: nil, timestamp: Date(timeIntervalSince1970: 0),
+                isOwn: false, kind: type == "m.room.message" ? .text(id, isEdited: false) : .unsupported, eventType: type)))
+        }
+        let rows = model.buildRows([
+            try item("intent", type: CoinEventType.intent.rawValue), try item("settlement", type: CoinEventType.settlement.rawValue),
+            try item("marker", type: CoinDiscoveryMarker.eventType), try item("notice", type: "m.room.message"),
+            try item("custom", type: "one.mbm.halo.coins.other"), try item("unknown", type: nil),
+        ])
+        #expect(rows.map(\.id) == ["notice", "custom", "unknown"])
+    }
+
     @Test("a root's row carries its object with the loaded updates applied; unknown kinds and newer versions fall back (FR-IM-6/7)")
     func interactiveRootsCarryTheirState() throws {
         let model = try model()

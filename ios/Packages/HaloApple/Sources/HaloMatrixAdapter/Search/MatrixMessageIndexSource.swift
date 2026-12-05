@@ -15,19 +15,24 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
     private static let unsettled: Duration = .milliseconds(750)
 
     private struct Raw: Sendable {
-        enum Kind: Sendable { case message, poll, encrypted, redaction }
+        enum Kind: Sendable { case message, poll, encrypted, redaction, coin }
         let room: RoomID
         let kind: Kind
         let event: EventID
         let sender: String
         let timestamp: UInt64
         let json: String
+        /// Read in the listener, which has the decryption's device (CLIENT §3).
+        var coin: CoinEvent?
     }
 
     private struct State {
         weak var client: Client?
         var handles: [RoomID: [TaskHandle]] = [:]
         var polls: Set<RoomID> = []
+        /// Rooms with a Coin genesis listener (the poll rooms and every Coin room), and rooms with the other three (CLIENT §4).
+        var coinConfig: Set<RoomID> = []
+        var coinRooms: Set<RoomID> = []
         var buffer: [Raw] = []
         var touched: Set<RoomID> = []
         var left: Set<RoomID> = []
@@ -86,12 +91,16 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
                 gone = Array(state.handles.values.joined())
                 state.handles = [:]
                 state.polls = []
+                state.coinConfig = []
+                state.coinRooms = []
                 state.names = [:]
                 state.client = client
             }
             for room in leftRooms where state.handles[room] != nil {
                 gone += state.handles.removeValue(forKey: room) ?? []
                 state.polls.remove(room)
+                state.coinConfig.remove(room)
+                state.coinRooms.remove(room)
             }
             return (rooms.filter { state.handles[$0] == nil }, polls.subtracting(state.polls), gone)
         }
@@ -105,12 +114,39 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
                 handles.append(listen(room, id, .roomEncrypted, .encrypted))
                 handles.append(listen(room, id, .roomRedaction, .redaction))
             }
+            let needsConfig = needsPolls && !state.withLock { $0.coinConfig.contains(id) }
             if needsPolls { handles.append(listen(room, id, .unstablePollStart, .poll)) }
+            if needsConfig { handles.append(listenCoin(room, id, .config)) }
             state.withLock { state in
                 state.handles[id, default: []] += handles
                 if needsPolls { state.polls.insert(id) }
+                if needsConfig { state.coinConfig.insert(id) }
             }
         }
+    }
+
+    /// Rooms with a ledger also get the intent, settlement and coordinator listeners, so a ledger's events arrive live (CLIENT §4).
+    public func followCoin(_ rooms: Set<RoomID>) async {
+        guard let client = try? await session.signedInClient() else { return }  // best-effort: the indexer asks again at its next start
+        for id in rooms.sorted(by: { $0.rawValue < $1.rawValue }) {
+            let (followed, hasConfig, hasRest) = state.withLock { ($0.client === client && $0.handles[id] != nil, $0.coinConfig.contains(id), $0.coinRooms.contains(id)) }
+            guard followed, !(hasConfig && hasRest), let room = try? client.getRoom(roomId: id.rawValue) else { continue }
+            var handles: [TaskHandle] = []
+            if !hasConfig { handles.append(listenCoin(room, id, .config)) }
+            if !hasRest { handles += CoinEventType.allCases.filter { $0 != .config }.map { listenCoin(room, id, $0) } }
+            state.withLock { state in
+                state.handles[id, default: []] += handles
+                state.coinConfig.insert(id)
+                state.coinRooms.insert(id)
+            }
+        }
+    }
+
+    private func listenCoin(_ room: Room, _ id: RoomID, _ type: CoinEventType) -> TaskHandle {
+        room.subscribeToMessageLikeEvents(eventType: messageLikeEventTypeFromString(s: type.rawValue), listener: EventListener { [weak self] event in
+            guard let coin = CoinEventExtractor.event(live: event, room: id) else { return }
+            self?.received(Raw(room: id, kind: .coin, event: coin.eventID, sender: event.sender, timestamp: event.timestamp, json: "", coin: coin))
+        })
     }
 
     public func joinedRooms() async -> Set<RoomID>? {
@@ -182,6 +218,7 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
     private func map(_ event: Raw) async -> SearchLiveEvent? {
         switch event.kind {
         case .encrypted: return .undecryptable(event.room, event.event)
+        case .coin: return event.coin.map { .coin($0) }
         case .redaction:
             // Older room versions keep the deleted event's ID outside the content, where only the typed event has it.
             guard let room = try? await session.room(event.room), let full = try? await room.loadOrFetchEvent(eventId: event.event.rawValue),  // best-effort: a read; the caller falls back to a default and nothing changes
@@ -194,9 +231,13 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
             if let target = parsed.replaces { return .edit(event.room, target: target, sender: sender, content) }
             return .message(SearchIndexEntry(
                 room: event.room, event: event.event, sender: sender, senderName: await name(of: event.sender, in: event.room), threadRoot: parsed.threadRoot,
-                timestamp: TimelineMapper.date(event.timestamp), content: content))
+                timestamp: TimelineMapper.date(event.timestamp), content: content,
+                interactive: event.kind == .message ? Self.interactive(in: event.json) : nil))
         }
     }
+
+    /// The Halo object of a live `m.room.message`'s decrypted content when its kind is indexed (cards), else nil (ADR-0030).
+    static func interactive(in contentJSON: String) -> InteractiveEnvelope? { InteractiveIndexPolicy.envelope(ofMessageContent: contentJSON) }
 
     /// Resolves a validated `MediaRef` for an attachment's thumbnail (or image source) from a live event's JSON.
     static func thumbnailRef(in json: String) -> MediaRef? {
@@ -257,6 +298,30 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
         }
     }
 
+    /// Server-side relations (`/v1/rooms/…/relations/…/m.reference`): the server keeps `m.relates_to` in the clear even for encrypted
+    /// events, so this lists a card's steps in any room, including ones sync never delivered; redactions remove the relation.
+    public func references(to event: EventID, in room: RoomID) async throws(HaloError) -> [EventID] {
+        let client = try await session.signedInClient()
+        let path = "rooms/\(ClientServerGET.escape(room.rawValue))/relations/\(ClientServerGET.escape(event.rawValue))/m.reference"
+        var result: [EventID] = [], from: String?
+        do {
+            for _ in 0..<Self.referencePages {
+                var query = [URLQueryItem(name: "limit", value: "100"), URLQueryItem(name: "dir", value: "f")]
+                if let from { query.append(URLQueryItem(name: "from", value: from)) }
+                guard let data = try await ClientServerGET(fetch: fetch).get(client, path, query: query, version: "v1") else { throw HaloError.notFound }
+                guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any], let chunk = object["chunk"] as? [[String: Any]]
+                else { throw HaloError.internal(code: "RELATIONS_MALFORMED") }
+                result += chunk.compactMap { ($0["event_id"] as? String).flatMap { try? EventID($0) } }
+                guard let next = object["next_batch"] as? String else { break }
+                from = next
+            }
+            return result
+        } catch is ClientServerGET.Forbidden { throw .forbidden } catch { throw ErrorMapper.map(error) }
+    }
+
+    /// A card has a handful of steps; a root with more than this many references is read in part.
+    static let referencePages = 5
+
     private static func relation(of event: [String: Any]) -> String {
         ((event["content"] as? [String: Any])?["m.relates_to"] as? [String: Any])?["rel_type"] as? String ?? ""
     }
@@ -288,7 +353,7 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
     private func read(_ room: Room, _ id: RoomID, from event: EventID, pages: Int, waitsForKeys: Bool) async throws -> SearchHistorySlice {
         let timeline = try await room.timelineWithConfiguration(configuration: TimelineConfiguration(
             focus: .event(eventId: event.rawValue, numContextEvents: 0, threadMode: .automatic(hideThreadedEvents: false)),
-            filter: .all, internalIdPrefix: "search", dateDividerMode: .monthly, trackReadReceipts: .disabled, reportUtds: false))
+            filter: CoinEventExtractor.filter(), internalIdPrefix: "search", dateDividerMode: .monthly, trackReadReceipts: .disabled, reportUtds: false))
         let mirror = HistoryMirror(room: id)
         let handle = await timeline.addListener(listener: mirror)
         defer { handle.cancel() }
@@ -417,6 +482,7 @@ final class HistoryMirror: TimelineListener, Sendable {
             case .message(let entry): slice.entries.append(entry)
             case .undecryptable(let id, _, _): slice.undecryptable.append(id)
             case .other(let id, _, _): slice.other.append(id)
+            case .coin(let event, _): slice.coin.append(event)
             case .none: break
             }
         }

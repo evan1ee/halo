@@ -169,9 +169,14 @@ near-simultaneous ops; every client still reaches the same result.
 |---|---|---|---|
 | `play.dice` | `sides` (4–100), `values` [Int] (1–5 dice) | — (immutable) | — |
 | `express.effect` | `effect`: an ID of the effects catalog ([EFFECTS_ENGINE](EFFECTS_ENGINE.md) §3: `heart`, `celebration`, `fireworks`, `firecrackers`, `heart_rain`, `hug`, `star_shower`, `cherry_blossom`, `balloons`, `snow`, `sparkles`; since D159 also `champagne`, `golden_rain`, `victory`, `heartbeat`, `rose_petals`, `love_bubbles`, `lol`, `boom`, `slap`, `sunshine`, `rain`, `good_night`, `fired_up`, `mind_blown`, `autumn_leaves`, `butterflies`, `fireflies`, `lightning`, `aurora`, `high_five`, `thank_you`, `you_got_this`; an unknown ID renders as the fallback text), optional `text` (≤ 200), optional `seed` (uint32, chosen by the sender; absent → derived from the event ID, D157), optional `intensity` (1 subtle, 2 normal, 3 epic; absent → normal, other numbers clamped, D158) | — | — |
-| `play.wheel` (D176) | `title` (≤ 200), `description`? (≤ 500), `items` [{`id`, `label` (≤ 80), `weight` (1–10 000), `lose`?}] 2–50, `max_plays`? (1–100; absent = unlimited) | `wheel.spin` {} | spin: any member (limited by `max_plays`, §11) |
+| `play.wheel` (D197) | `title` (≤ 200), `description`? (≤ 500), `items` [{`id`, `label` (≤ 80), `weight` (1–10 000), `lose`?}] 2–50, `max_plays`? (1–100; absent = unlimited) | `wheel.spin` {} | spin: any member (limited by `max_plays`, §11) |
 | `organize.list` | `title` (≤ 200), `mode` ∈ {`checklist`, `todo`}, `items` [{`id`, `text`, `assignee`?, `due`? (`YYYY-MM-DD`)}] ≤ 100 | `item.add` {item}, `item.check` {item, checked}, `item.edit` {item, text}, `item.remove` {item}, `item.assign` {item, assignee or null} (notify-update when assigning someone else), `item.due` {item, due or null}, `list.close` {}, `list.reopen` {} | add/check: any member · edit/remove: the item's creator or the list's creator · assign: the list's creator, or anyone assigning themselves · close/reopen: the list's creator |
 | `manage.ledger` | `title`, `currency` (ISO 4217) | `expense.add` {expense}, `expense.void` {expense}, `settle.add` {settlement: {id, from, to, amount_minor}}, `settle.void` {settlement} | add: any member · void: whoever added it, or the ledger's creator · settle: `from` or `to` |
+
+`give.card` (Halo Cards, D176) is specified in [cards/PROTOCOL](../cards/PROTOCOL.md): its steps are notify-updates only.
+`manage.coin` (D190, amended) is a Halo Coin transfer notice: an immutable root with a mention, sent by a Coin coordinator after a
+settlement; data and verification in [coin/CLIENT](../coin/CLIENT.md) §6a. It is a notification only: a reader checks it against
+its own Coin ledger, and Coin (HCP) never reads it.
 
 Polls are **not** a Halo kind: they stay native MSC3381 via the SDK's `createPoll`/`sendPollResponse`/`endPoll`. Item and
 expense IDs are 6 random base-32 characters, unique within their object; a duplicate ID in an `item.add` is ignored.
@@ -181,7 +186,8 @@ suggests a new ledger. Oversized or invalid roots render as their fallback text.
 
 ## 8. Edits, redactions and replies
 - Halo **never edits** interactive events. Delete = redaction (existing `delete(event:)`, `redactionPermissions()`).
-- If another client edits a root, the card keeps the **original** payload (`debugInfo().originalJson`).
+- If another client edits an interactive event (root or update), Halo reads only its **original** payload
+  (`debugInfo().originalJson`); the edit's content is never read as the object, so an edit can't change a card after the fact (D177).
 - Redacted root → the object disappears; its updates have nothing to apply to.
 - Replies to roots are normal replies quoting the fallback body.
 - Threads: v1 offers interactive messages in the main timeline only (an update can't carry both a reference and a thread relation).
@@ -208,7 +214,7 @@ didn't understand.
   data is part of the protocol; Halo never moves money.
 - No content in logs (AGENTS §4.6): diagnostics count kinds and rejected ops only.
 
-## 11. Lucky Wheel draws (D176)
+## 11. Lucky Wheel draws (D197)
 A spin carries no result. Every client derives it from two event IDs:
 
 ```text

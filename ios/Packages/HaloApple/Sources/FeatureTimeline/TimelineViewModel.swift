@@ -20,6 +20,10 @@ public final class TimelineViewModel {
     public let botState = TimelineBotTaskModel()
     /// Dice, effects and the other interactive messages of this room (ADR-0028, M23-4).
     public let interactive: TimelineInteractiveModel
+    /// Halo Cards in this room: steps sent from a card in the chat, and the history sheet (ADR-0030, M25).
+    public let cards = TimelineCardModel()
+    /// Halo Coin transfer notices and what the account's ledger says about them (D190, amended).
+    public let coin = TimelineCoinModel()
     public let composer = TimelineComposerModel()
     public let mediaState: TimelineMediaModel
     /// Selecting several messages to copy, forward or delete together (MESSAGING FR-11, M20-16).

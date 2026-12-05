@@ -63,7 +63,7 @@ public actor InteractiveMessageCoordinator {
         try await session().sendInteractive(try ListModule.outgoingRoot(root))
     }
 
-    // MARK: Lucky Wheel (D176)
+    // MARK: Lucky Wheel (D197)
 
     /// Sends a new wheel; items get their IDs here. `maxPlays` nil is unlimited.
     public func createWheel(title: String, description: String?, items: [(label: String, weight: Int, lose: Bool)], maxPlays: Int?) async throws(HaloError) {

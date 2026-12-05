@@ -34,7 +34,7 @@ Composition roots: Halo app target, HaloNotificationService (NSE) target
 
 ## 3. Technology stack
 Swift 6 (strict concurrency), SwiftUI, Observation; upstream `MatrixRustSDK` (matrix-rust-components-swift, pinned exact version + checksum);
-GRDB (exact version); Apple frameworks only otherwise. Infrastructure: Synapse (classic sync, D73/D74), MAS (from M5, D64), Sygnal with Halo's pushkin (template in `infra/dev/sygnal/`, Python, server-side only, ADR-0015). Rust: none of our own except the bindings-only patch to `matrix-sdk-ffi` (D152, ADR-0027; the SDK built from source at the pinned commit), and `core/halo-ffi` with UniFFI only if gate G-FFI fails.
+GRDB (exact version); swift-crypto (exact version, `HaloDomain` only, D187); Apple frameworks only otherwise. Infrastructure: Synapse (classic sync, D73/D74), MAS (from M5, D64), Sygnal with Halo's pushkin (template in `infra/dev/sygnal/`, Python, server-side only, ADR-0015). Rust: none of our own except the bindings-only patch to `matrix-sdk-ffi` (D152, ADR-0027; the SDK built from source at the pinned commit), and `core/halo-ffi` with UniFFI only if gate G-FFI fails.
 
 ## 4. Non-negotiable principles
 1. **Single source of truth.** Matrix state (events, receipts, room state, counts) lives on the server and in the SDK's replica. Halo stores only *derived, rebuildable* data and explicit *intents* (pending receipts) — never a second copy of Matrix sync state. **Never introduce a second source of truth for Matrix synchronization state.**
@@ -51,7 +51,7 @@ GRDB (exact version); Apple frameworks only otherwise. Infrastructure: Synapse (
 | Path | Contents | Rules |
 |---|---|---|
 | `docs/` | Requirements, architecture, ADRs | Keep consistent; run `scripts/validate-docs.sh` |
-| `ios/Packages/HaloCore/Sources/HaloDomain/` | Models, ports, pure policies | Pure Swift; imports only HaloFoundation; must build on Linux |
+| `ios/Packages/HaloCore/Sources/HaloDomain/` | Models, ports, pure policies | Pure Swift; imports only HaloFoundation and `Crypto` (swift-crypto, D187); must build on Linux |
 | `ios/Packages/HaloCore/Sources/HaloApplication/` | Coordinators, use cases, routes | No SwiftUI/UIKit; Linux-buildable |
 | `ios/Packages/HaloApple/Sources/HaloMatrixAdapter/` | Port implementations over MatrixRustSDK | Only place for upstream types; mapping tests required |
 | `ios/Packages/HaloApple/Sources/HaloPersistence/` | GRDB DB, migrations, repositories | Append-only migrations; monotonic upserts |
@@ -145,17 +145,34 @@ repeating research or analysis, and spends as few tokens as possible on context.
    request, CI state), 2 completed work (newest first; keep about the last three sessions, older history lives in `git log`), 3 key
    decisions (IDs plus one line each, linking [docs/DECISION_LOG.md](docs/DECISION_LOG.md)), 4 modified files in this push (grouped by
    area), 5 outstanding issues (failing or unrun checks, open questions that block, known bugs), 6 next steps (ordered, concrete).
-2. **Write section 7, the Next Session Prompt:** a concise, ready-to-paste fenced code block tagged `text` (≤ 60 lines) that lets a new session
+2. **Write section 7, the Next Session Prompt:** a concise, ready-to-paste fenced code block tagged `text` (≤ 30 lines) that lets a new session
    start working at once. Point to HANDOFF sections and specific documents instead of repeating them; state the exact next task, what
    needs which machine, and the checks to run.
 3. **Bring specifications, documentation and roadmap statuses up to date** for everything the push changes (ROADMAP status, OPEN_QUESTIONS,
    SOURCES, DECISION_LOG, the owning spec). The handoff summarises and links; it never becomes a second copy of a fact (§15).
 4. **Commit the handoff with the related changes:** the last commit of the push includes the updated `HANDOFF.md`.
 
-**Rules for the handoff itself:** facts only — report checks as actually run (§0 step 5) and say what wasn't run; ≤ 250 lines; no secrets,
+**Rules for the handoff itself:** facts only — report checks as actually run (§0 step 5) and say what wasn't run; no secrets,
 tokens or private data beyond what the docs already contain.
 
-**Enforcement:** `scripts/check_handoff.py` checks the structure (also run by `scripts/validate-docs.sh`); the pre-push hook
+**Keeping HANDOFF and ROADMAP small (founder, 2026-12-04).** Every session reads both whole, so they hold state, what is open and
+links — never the build story. Budgets, checked by `scripts/doc_budgets.py` (through `validate-docs.sh` and `check_handoff.py`):
+- **HANDOFF.md:** ≤ 150 lines and ≤ 12 KB; no line over 250 characters outside the prompt (use nested bullets, one fact each);
+  §2 keeps the last 3 sessions, a few bullets each; §3 one line per recent decision, older ones grouped by range (D152–D159: …);
+  §5 one short item per open issue, linking the doc that holds the detail; Next Session Prompt ≤ 30 lines.
+- **ROADMAP.md:** ≤ 48 KB; a task row ≤ 560 characters; its italic status note ≤ 200 characters and only *status + what is open*
+  (built date, decision ID, the open 📱/👤 items). How it was built and measured goes to
+  [ROADMAP_NOTES](docs/development/ROADMAP_NOTES.md) under the task's ID, linked from the row as `notes: [archive]`
+  (`ROADMAP_NOTES.md#m19-3`). Remove a §2 gap row once its task is merged; collapse a finished milestone with nothing open into one line of §11.
+- **Trim without losing anything.** Cut only what is done *and* recorded elsewhere (git log, a spec, DECISION_LOG, OPEN_QUESTIONS,
+  ROADMAP_NOTES). Every open task, blocker, unrun check, founder or device item, and a known limit written nowhere else stays.
+  Before committing a trim, compare the IDs (M…, V-…, Q-…, D…, IM…) in the old and new file: each missing one must be done
+  or recorded elsewhere.
+- **Agent-friendly:** IDs and links over prose; exact commands, test names and paths; one fact in one place (§15); the newest state
+  first; nothing an agent must re-derive.
+
+**Enforcement:** `scripts/check_handoff.py` checks the structure and budgets (also run by `scripts/validate-docs.sh`, which
+checks the roadmap budget too; tests `scripts/test_doc_budgets.py`); the pre-push hook
 (`scripts/hooks/pre-push`, installed by `scripts/install-hooks.sh`) rejects a push whose tip commit doesn't update `HANDOFF.md`; the
 `handoff.yml` workflow applies the same check to every pull-request push.
 

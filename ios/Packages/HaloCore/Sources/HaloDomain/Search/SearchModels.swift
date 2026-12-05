@@ -176,10 +176,16 @@ public struct SearchIndexEntry: Sendable, Equatable, Codable {
     public let sender: UserID
     public let senderName: String?
     public let threadRoot: EventID?
+    /// `origin_server_ts`. For an entry with an `interactive` envelope this is the event's real time: the store keeps it unclamped,
+    /// because card reduction orders by it and every device must agree (ADR-0030).
     public let timestamp: Date
     public let content: SearchableContent
+    /// The Halo interactive object of the event, when its kind is indexed (`InteractiveIndexPolicy`); the card index is built from it.
+    public let interactive: InteractiveEnvelope?
 
-    public init(room: RoomID, event: EventID, sender: UserID, senderName: String?, threadRoot: EventID?, timestamp: Date, content: SearchableContent) {
+    public init(room: RoomID, event: EventID, sender: UserID, senderName: String?, threadRoot: EventID?, timestamp: Date, content: SearchableContent,
+                interactive: InteractiveEnvelope? = nil) {
+        self.interactive = interactive
         self.room = room
         self.event = event
         self.sender = sender
@@ -284,14 +290,31 @@ public struct SearchHistorySlice: Sendable, Equatable, Codable {
     public var oldest: EventID?
     public var oldestTime: Date?
     public var reachedStart: Bool
+    /// Coin events among the slice's events (docs/coin/CLIENT.md §4), for the `coin_event` projection.
+    public var coin: [CoinEvent]
 
-    public init(entries: [SearchIndexEntry] = [], undecryptable: [EventID] = [], other: [EventID] = [], oldest: EventID? = nil, oldestTime: Date? = nil, reachedStart: Bool = false) {
+    public init(entries: [SearchIndexEntry] = [], undecryptable: [EventID] = [], other: [EventID] = [], oldest: EventID? = nil, oldestTime: Date? = nil,
+                reachedStart: Bool = false, coin: [CoinEvent] = []) {
         self.entries = entries
         self.undecryptable = undecryptable
         self.other = other
         self.oldest = oldest
         self.oldestTime = oldestTime
         self.reachedStart = reachedStart
+        self.coin = coin
+    }
+
+    private enum CodingKeys: String, CodingKey { case entries, undecryptable, other, oldest, oldestTime, reachedStart, coin }
+
+    /// Held operations written before Coin existed have no `coin`.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(entries: try container.decode([SearchIndexEntry].self, forKey: .entries),
+                  undecryptable: try container.decode([EventID].self, forKey: .undecryptable),
+                  other: try container.decode([EventID].self, forKey: .other), oldest: try container.decodeIfPresent(EventID.self, forKey: .oldest),
+                  oldestTime: try container.decodeIfPresent(Date.self, forKey: .oldestTime),
+                  reachedStart: try container.decode(Bool.self, forKey: .reachedStart),
+                  coin: try container.decodeIfPresent([CoinEvent].self, forKey: .coin) ?? [])
     }
 
     public var eventCount: Int { entries.count + undecryptable.count + other.count }
@@ -303,11 +326,14 @@ public enum SearchLiveEvent: Sendable, Equatable, Codable {
     case edit(RoomID, target: EventID, sender: UserID, SearchableContent)
     case undecryptable(RoomID, EventID)
     case removed(RoomID, EventID)
+    /// A Coin event (docs/coin/CLIENT.md §4): kept in `coin_event`, never searched.
+    case coin(CoinEvent)
 
     public var room: RoomID {
         switch self {
         case .message(let entry): entry.room
         case .edit(let room, _, _, _), .undecryptable(let room, _), .removed(let room, _): room
+        case .coin(let event): event.room
         }
     }
 }
@@ -340,6 +366,8 @@ public enum SearchIndexOperation: Sendable, Equatable, Codable {
     case checked(RoomID, gapFrom: EventID?)
     case blocked(RoomID)
     case removeRooms([RoomID])
+    /// A ledger read from the server (CLIENT §5 `repair`): its rows become the read's.
+    case coinLedger(RoomID, ledger: EventID, CoinLedgerRead)
 
     public enum SliceTarget: Sendable, Equatable, Codable {
         case history(RoomID)

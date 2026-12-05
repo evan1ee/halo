@@ -1,7 +1,7 @@
 #if canImport(SwiftUI)
 import SwiftUI
 
-/// One slice of a Lucky Wheel (D176).
+/// One slice of a Lucky Wheel (D197).
 public struct LuckyWheelSegment: Sendable, Equatable, Identifiable {
     public let id: String
     public let label: String
@@ -178,7 +178,7 @@ private struct Pointer: Shape {
     }
 }
 
-/// The wheel's sound and buzz for one landing (D176), on the Effects Engine's synthesiser and haptics: a click for each slice
+/// The wheel's sound and buzz for one landing (D197), on the Effects Engine's synthesiser and haptics: a click for each slice
 /// edge that passes the pointer, then a fanfare for a prize or a soft boing for a miss. Follows the effect sound and haptics
 /// settings and the Ring/Silent switch like every effect.
 @MainActor

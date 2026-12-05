@@ -62,7 +62,7 @@ public struct BotActivityView: View {
             section(String(localized: "Completed this week", bundle: .module), sections.completed)
             Section {
                 Button(String(localized: "Rebuild list", bundle: .module), role: .destructive) { confirmingRebuild = true }
-                    .confirmationDialog(String(localized: "Rebuild the list?", bundle: .module), isPresented: $confirmingRebuild, titleVisibility: .visible) {
+                    .alert(String(localized: "Rebuild the list?", bundle: .module), isPresented: $confirmingRebuild) {
                         Button(String(localized: "Rebuild", bundle: .module), role: .destructive) { Task { await model.rebuild() } }
                         Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
                     } message: {

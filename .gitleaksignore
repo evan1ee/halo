@@ -8,3 +8,6 @@ d4de6f55b0fbb93ff549360cec026cffb7c2257a:docs/ROADMAP.md:generic-api-key:91
 # False positive: a UserDefaults key *name* ("appForeground.v1") in a test matched generic-api-key because it followed
 # `forKey:`. The line is rewritten; the fingerprint stays because history scans still see the old commit.
 04bce9dca3d8d5756f8ccf6ce407125ba771962d:ios/Packages/HaloApple/Tests/HaloPlatformTests/AttentionCacheTests.swift:generic-api-key:68
+
+# False positive: the same "notificationRecords.v1" UserDefaults key name, moved to AppServices.swift (ADR-0031, M26-3).
+30e517c1bf60f27d35c6753d617c84032def9df1:ios/App/Composition/AppServices.swift:generic-api-key:70

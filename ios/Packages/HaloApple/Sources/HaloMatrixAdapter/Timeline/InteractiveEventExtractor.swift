@@ -63,12 +63,14 @@ enum InteractiveEventExtractor {
 
     private static func read(_ event: EventTimelineItem, isEdited: Bool) -> Reading {
         let provider = event.lazyProvider
-        guard let json = provider.latestJson() else { return .noJSONYet }
-        if json.contains(InteractiveCodec.contentKey), let envelope = InteractiveCodec.decode(event: Data(json.utf8)) {
-            return .read(envelope)
+        // Edited: only the original payload counts (PROTOCOL §8, "Halo never edits"). The latest JSON of an edited event is the edit
+        // itself, whose top-level content its sender wrote freely: read as the object, an edit could change a card's recipient, title
+        // or expiry after the other party acted on it. Rare, so the costlier debug read is fine.
+        if isEdited {
+            guard let original = provider.debugInfo().originalJson else { return .noJSONYet }
+            return .read(original.contains(InteractiveCodec.contentKey) ? InteractiveCodec.decode(event: Data(original.utf8)) : nil)
         }
-        // Edited by another client: the card keeps the original payload (PROTOCOL §8). Rare, so the costlier debug read is fine.
-        guard isEdited, let original = provider.debugInfo().originalJson, original.contains(InteractiveCodec.contentKey) else { return .read(nil) }
-        return .read(InteractiveCodec.decode(event: Data(original.utf8)))
+        guard let json = provider.latestJson() else { return .noJSONYet }
+        return .read(json.contains(InteractiveCodec.contentKey) ? InteractiveCodec.decode(event: Data(json.utf8)) : nil)
     }
 }
