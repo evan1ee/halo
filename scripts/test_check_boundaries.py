@@ -191,6 +191,7 @@ class CheckBoundariesNamingTests(unittest.TestCase):
                 "struct Box: @unchecked Sendable {}\n"
                 "let a = kSecAttrAccessibleAlways\n"
                 "let q: [String: Any] = [kSecAttrSynchronizable as String: true]\n"
+                "do { try work() } catch {}\n"
             )
             res = self._run(root)
             self.assertEqual(res.returncode, 1, res.stdout)
@@ -199,6 +200,7 @@ class CheckBoundariesNamingTests(unittest.TestCase):
             self.assertIn("@unchecked Sendable", res.stdout)
             self.assertIn("weak Keychain accessibility", res.stdout)
             self.assertIn("kSecAttrSynchronizable must be false", res.stdout)
+            self.assertIn("empty `catch {}`", res.stdout)
 
     def test_dependency_pinning_and_allowlist(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

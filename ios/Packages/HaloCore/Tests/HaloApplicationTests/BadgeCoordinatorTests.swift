@@ -711,4 +711,42 @@ struct BadgeCoordinatorTests {
         #expect(await eventually { sleepCount.withLock { $0 } >= 1 })
         await badge.setForeground(false)
     }
+
+    @Test("reset() followed by begin() resumes evaluating rooms and updating badges (lifecycle restart invariant)")
+    func resetThenBeginResumesEvaluating() async throws {
+        let (rooms, coordinator, _, port, badge) = await make()
+        let a = try RoomID("!a:x.org")
+        let b = try RoomID("!b:x.org")
+        try rooms.emit(.reset([try summary("!a:x.org", notify: 2)]))
+        #expect(await eventually { port.badge == 2 })
+
+        await badge.reset()
+        await coordinator.stop()
+        #expect(await badge.roomStates.isEmpty)
+        #expect(await badge.attentionCounts.isEmpty)
+
+        await badge.begin()
+        await coordinator.start()
+        try rooms.emit(.reset([try summary("!b:x.org", notify: 3)]))
+        #expect(await eventually { port.badge == 3 })
+        #expect(await badge.roomStates[a] == nil)
+        #expect(await badge.roomStates[b]?.badgeCount == 3)
+    }
+
+    @Test("forget(_:) excludes the room from badge/attentionCounts and clears its notification records")
+    func forgetClearsRoomStateAndBadge() async throws {
+        let (rooms, _, records, port, badge) = await make()
+        let a = try RoomID("!a:x.org")
+        let b = try RoomID("!b:x.org")
+        records.add(try record("!a:x.org", "$ev1"))
+        try rooms.emit(.reset([try summary("!a:x.org", notify: 2), try summary("!b:x.org", notify: 4)]))
+        // 2 server notifications + 1 E4 unconfirmed push in !a plus 4 in !b = 7.
+        #expect(await eventually { port.badge == 7 })
+
+        await badge.forget(a)
+        #expect(await eventually { port.badge == 4 })
+        #expect(await badge.attentionCounts[a] == nil)
+        #expect(await badge.attentionCounts[b] == 4)
+        #expect(records.all().filter { $0.roomID == a }.isEmpty)
+    }
 }

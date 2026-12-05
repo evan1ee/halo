@@ -243,6 +243,18 @@ def check_roadmap_budget() -> None:
         fail(problem)
 
 
+def check_agents_budget() -> None:
+    """Root AGENTS.md stays within its byte budget (doc_budgets.py)."""
+    agents_path = ROOT / "AGENTS.md"
+    if not agents_path.exists():
+        return
+    sys.path.insert(0, str(ROOT / "scripts"))
+    sys.dont_write_bytecode = True
+    import doc_budgets
+    for problem in doc_budgets.agents(agents_path.read_text()):
+        fail(problem)
+
+
 def main() -> int:
     check_required()
     check_feature_specs()
@@ -255,6 +267,7 @@ def main() -> int:
     check_agents_sections()
     check_handoff()
     check_roadmap_budget()
+    check_agents_budget()
     if failures:
         print(f"validate-docs: {len(failures)} problem(s)")
         for msg in failures:

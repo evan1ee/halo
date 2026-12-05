@@ -18,6 +18,7 @@ HANDOFF_MAX_SESSIONS = 3          # top-level bullets in "## 2. Completed work"
 ROADMAP_MAX_BYTES = 48_000
 ROADMAP_MAX_ROW_CHARS = 560       # one task row of a §3 table
 ROADMAP_MAX_NOTE_CHARS = 200      # the italic status note of a task row: status and what is open, nothing else
+AGENTS_MAX_BYTES = 3_000          # root AGENTS.md stays concise (irreducible domain invariants only; rest lives in lints/tests)
 
 TASK_ROW = re.compile(r"^\| \[[x ]\] \*\*(M\d+-\d+)")
 ITALIC = re.compile(r"(?<![*\w])\*(?!\*)([^*]+?)\*(?![*\w])")
@@ -68,3 +69,10 @@ def roadmap(text: str, name: str = "docs/ROADMAP.md") -> list[str]:
             problems.append(f"{name}: {task} status note has {longest} characters, over {ROADMAP_MAX_NOTE_CHARS}: "
                             f"keep status and what is open, move the rest to ROADMAP_NOTES.md#{task.lower()}")
     return problems
+
+
+def agents(text: str, name: str = "AGENTS.md") -> list[str]:
+    size = len(text.encode())
+    if size > AGENTS_MAX_BYTES:
+        return [f"{name}: {size:,} bytes, over {AGENTS_MAX_BYTES:,}: enforce rules in scripts/check_boundaries.py or .swiftlint.yml instead of prose"]
+    return []

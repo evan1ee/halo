@@ -341,7 +341,7 @@ struct LocationSection: View {
                         return
                     }
                 }
-            } catch {}
+            } catch { /* best-effort: location stream ends on cancellation or denial */ }
         }
     }
 }

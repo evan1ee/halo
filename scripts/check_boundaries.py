@@ -268,6 +268,7 @@ PUSH_COUNT_RE = re.compile(r'"unread_count"|\baps\.badge\b')
 COMBINE_IMPORT_RE = re.compile(r"^\s*import\s+Combine\b")
 SEMAPHORE_RE = re.compile(r"\bDispatchSemaphore\b")
 EMPTY_FATAL_RE = re.compile(r'\bfatalError\s*\(\s*(?:""\s*)?\)')
+EMPTY_CATCH_RE = re.compile(r"\bcatch\b[^{]*\{\s*\}")
 UNSAFE_CONCURRENCY_RE = re.compile(r"@unchecked\s+Sendable\b|nonisolated\(unsafe\)")
 WEAK_KEYCHAIN_RE = re.compile(
     r"\b(kSecAttrAccessibleAlways(?:ThisDeviceOnly)?|kSecAttrAccessibleAfterFirstUnlock(?!ThisDeviceOnly)|"
@@ -385,6 +386,10 @@ def check_production_invariants() -> None:
             violations.append(f"{rel}: DispatchSemaphore is forbidden in production Swift")
         if EMPTY_FATAL_RE.search(code_with_strings):
             violations.append(f"{rel}: fatalError() without message is forbidden in production Swift")
+        if EMPTY_CATCH_RE.search(raw):
+            violations.append(
+                f"{rel}: empty `catch {{}}` silently swallows errors — log, propagate, or explain with `/* best-effort: <reason> */`"
+            )
         if WEAK_KEYCHAIN_RE.search(code_no_strings):
             violations.append(
                 f"{rel}: weak Keychain accessibility attribute — use kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly"

@@ -378,6 +378,10 @@ public enum ReadStatePolicy {
             }
         }
 
+        if highlight > 0 {
+            hasUnread = true
+        }
+
         let attention: Bool
         let badgeCount: Int
         switch counts.mode {
