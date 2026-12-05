@@ -19,7 +19,8 @@ Manage your own profile; see and act on other people's.
 Avatar upload ≤ 1 MB after resizing to 512 px.
 
 ## 5–6. Flows and states
-Profile sheet; avatar change: pick → crop → upload → confirm.
+- Profile sheet (`UserProfileView`, founder 2026-12-05): floating `88 pt` `AvatarCircle` hero, display name, tap-to-copy `@user:server` capsule (always shown beneath the name per §10), floating Liquid Glass quick-action strip (`Message`, `Copy ID`, `Share`), `Homeserver` row, and `Ignore` / `Unignore` safety row with `FeatureIconBadge`.
+- Avatar change: pick → crop → upload → confirm.
 
 ## 7. Data models
 `UserProfile { userId, displayName, avatar }`.

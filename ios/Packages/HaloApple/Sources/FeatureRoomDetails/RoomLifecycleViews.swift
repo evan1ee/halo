@@ -372,7 +372,7 @@ struct RoomPreviewCardContent: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.haloPrimary)
         .accessibilityIdentifier(id)
     }
 
@@ -383,7 +383,7 @@ struct RoomPreviewCardContent: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.haloSecondary)
         .accessibilityIdentifier(id)
     }
 
@@ -588,7 +588,7 @@ struct InactiveRoomRow: View {
             } label: {
                 buttonLabel(String(localized: "Go to new room", bundle: .module), fullWidth: fullWidth)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.haloPrimary(.compact))
         }
         switch room.membership {
         case .knocked:
@@ -605,7 +605,7 @@ struct InactiveRoomRow: View {
                 } label: {
                     buttonLabel(String(localized: "Rejoin", bundle: .module), fullWidth: fullWidth)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.haloSecondary(.small))
             }
             Button(role: .destructive) {
                 onForget()

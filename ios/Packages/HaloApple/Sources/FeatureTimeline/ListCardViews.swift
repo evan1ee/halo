@@ -12,24 +12,39 @@ struct ListCardView: View {
     let root: EventID
     let state: ListModule.State
     let model: TimelineViewModel
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.haloColorSchemeContrastOverride) private var overrideContrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private static let shownItems = 6
     private var allDone: Bool { !state.items.isEmpty && state.checkedCount == state.items.count }
 
+    private var listAccentColor: Color {
+        let tone: FeatureIconTone = .teal
+        let highContrast = HaloAccessibility.colorSchemeContrast(environment: systemContrast, override: overrideContrast) == .increased
+        return tone.foregroundColor(dark: colorScheme == .dark, highContrast: highContrast)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: HaloSpacing.s) {
-            HStack(alignment: .firstTextBaseline, spacing: HaloSpacing.xs) {
-                Image(systemName: state.mode == .checklist ? "checklist" : "list.bullet.rectangle")
-                    .font(HaloTypography.meta)
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(HaloColor.accent)
-                    .accessibilityHidden(true)
-                Text(state.title)
-                    .font(HaloTypography.headline)
-                    .foregroundStyle(HaloColor.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .center, spacing: HaloSpacing.s) {
+                FeatureIconBadge(
+                    systemName: state.mode == .checklist ? "checklist" : "list.bullet.rectangle",
+                    tone: .teal,
+                    size: 30
+                )
+                VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
+                    Text(state.title)
+                        .font(HaloTypography.headline)
+                        .foregroundStyle(HaloColor.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(ListText.progress(state))
+                        .font(HaloTypography.caption)
+                        .foregroundStyle(allDone ? HaloColor.success : HaloColor.textSecondary)
+                        .accessibilityIdentifier("list-progress")
+                }
                 Spacer(minLength: HaloSpacing.xs)
                 if state.isClosed {
                     Text("Closed", bundle: .module)
@@ -41,16 +56,10 @@ struct ListCardView: View {
                 }
             }
 
-            VStack(alignment: .leading, spacing: HaloSpacing.xs) {
-                Text(ListText.progress(state))
-                    .font(HaloTypography.caption)
-                    .foregroundStyle(allDone ? HaloColor.success : HaloColor.textSecondary)
-                    .accessibilityIdentifier("list-progress")
-                if !state.items.isEmpty {
-                    ProgressView(value: Double(state.checkedCount), total: Double(state.items.count))
-                        .tint(allDone ? HaloColor.success : HaloColor.accent)
-                        .accessibilityHidden(true)
-                }
+            if !state.items.isEmpty {
+                ProgressView(value: Double(state.checkedCount), total: Double(state.items.count))
+                    .tint(allDone ? HaloColor.success : listAccentColor)
+                    .accessibilityHidden(true)
             }
 
             VStack(spacing: HaloSpacing.xs) {
@@ -71,14 +80,12 @@ struct ListCardView: View {
                 Button { model.interactive.activeSheet = .list(root) } label: {
                     HStack(spacing: HaloSpacing.xxs) {
                         Text("Open list", bundle: .module)
-                            .font(HaloTypography.captionEmphasis)
                         Image(systemName: "chevron.right")
-                            .font(.caption2.weight(.semibold))
+                            .font(HaloTypography.captionEmphasis)
                             .accessibilityHidden(true)
                     }
-                    .foregroundStyle(HaloColor.accent)
                 }
-                .buttonStyle(ScrollFriendlyTapButtonStyle())
+                .buttonStyle(.haloSecondary(.small))
                 .accessibilityIdentifier("list-open")
             }
         }
@@ -97,6 +104,20 @@ struct ListItemRow: View {
     let model: TimelineViewModel
     let compact: Bool
     @State private var toggleCount = 0
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.haloColorSchemeContrastOverride) private var overrideContrast
+
+    private var listAccentForeground: Color {
+        let tone: FeatureIconTone = .teal
+        let highContrast = HaloAccessibility.colorSchemeContrast(environment: systemContrast, override: overrideContrast) == .increased
+        return tone.foregroundColor(dark: colorScheme == .dark, highContrast: highContrast)
+    }
+
+    private var listAccentBackground: Color {
+        let tone: FeatureIconTone = .teal
+        return tone.backgroundColor(dark: colorScheme == .dark)
+    }
 
     private var interactive: TimelineInteractiveModel { model.interactive }
     /// The tick the reader asked for and that isn't in the timeline yet, if any.
@@ -170,7 +191,7 @@ struct ListItemRow: View {
                 } else {
                     Image(systemName: shownChecked ? "checkmark.circle.fill" : "circle")
                         .font(HaloTypography.body)
-                        .foregroundStyle(shownChecked ? HaloColor.accent : HaloColor.textSecondary)
+                        .foregroundStyle(shownChecked ? listAccentForeground : HaloColor.textSecondary)
                 }
             }
             .frame(width: 22, height: 22)
@@ -185,10 +206,10 @@ struct ListItemRow: View {
                 if let assignee = item.assignee {
                     Text(isMine ? String(localized: "You", bundle: .module) : ListText.name(assignee, in: model))
                         .font(HaloTypography.caption.weight(isMine ? .semibold : .regular))
-                        .foregroundStyle(isMine ? HaloColor.onAccent : HaloColor.textSecondary)
+                        .foregroundStyle(isMine ? listAccentForeground : HaloColor.textSecondary)
                         .padding(.horizontal, isMine ? HaloSpacing.s : 0)
                         .padding(.vertical, isMine ? 1 : 0)
-                        .background(isMine ? HaloColor.accent : .clear, in: .capsule)
+                        .background(isMine ? listAccentBackground : .clear, in: .capsule)
                         .accessibilityLabel(isMine ? String(localized: "Assigned to you", bundle: .module)
                                                    : String(localized: "Assigned to \(ListText.name(assignee, in: model))", bundle: .module))
                         .accessibilityIdentifier(isMine ? "list-assigned-to-me" : "list-assignee")

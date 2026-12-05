@@ -142,7 +142,7 @@ struct RoomLifecycleBanner: View {
             Text("Go to new room", bundle: .module)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.haloPrimary(.compact))
         .accessibilityIdentifier("lifecycle-open-successor")
     }
 

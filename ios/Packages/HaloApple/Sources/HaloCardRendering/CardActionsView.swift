@@ -96,22 +96,16 @@ public struct CardActionsView: View {
                 if let viewInCollection {
                     Button(action: viewInCollection) {
                         Label(String(localized: "View in Collection", bundle: .module), systemImage: "rectangle.stack")
-                            .font(HaloTypography.meta.weight(.semibold))
                     }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.small)
+                    .buttonStyle(.haloSecondary(.small))
                     .accessibilityIdentifier("card-view-in-collection")
                 }
             case .history:
                 if let history {
                     Button(action: history) {
                         Label(String(localized: "History", bundle: .module), systemImage: "clock.arrow.circlepath")
-                            .font(HaloTypography.meta.weight(.semibold))
                     }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.small)
+                    .buttonStyle(.haloSecondary(.small))
                     .accessibilityIdentifier("card-history")
                 }
             }
@@ -132,8 +126,8 @@ public struct CardActionsView: View {
         .disabled(isSending)
         .accessibilityIdentifier("card-action-\(op.rawValue)")
         switch prominence {
-        case .primary: label.buttonStyle(.borderedProminent)
-        case .secondary: label.buttonStyle(.bordered)
+        case .primary: label.buttonStyle(.haloPrimary(.small))
+        case .secondary: label.buttonStyle(.haloSecondary(.small))
         case .destructive: label.buttonStyle(.bordered).tint(HaloColor.danger)
         }
     }

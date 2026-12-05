@@ -47,7 +47,8 @@ public struct ProfileSettingsView: View {
                         HStack {
                             Text(user)
                             Spacer()
-                            Button(String(localized: "Unignore", bundle: .module)) { Task { await model.unignore(user) } }.buttonStyle(.bordered)
+                            Button(String(localized: "Unignore", bundle: .module)) { Task { await model.unignore(user) } }
+                                .buttonStyle(.haloSecondary(.small))
                         }
                     }
                 }

@@ -12,8 +12,6 @@ public final class TimelineInteractiveModel {
     public enum ActiveSheet: Equatable, Identifiable, Sendable {
         case list(EventID)
         case ledger(EventID)
-        /// A Lucky Wheel's spin sheet (D197).
-        case wheel(EventID)
         /// A card's history: the card and every step.
         case cardHistory(EventID)
 
@@ -21,7 +19,6 @@ public final class TimelineInteractiveModel {
             switch self {
             case .list(let root): "list:\(root.rawValue)"
             case .ledger(let root): "ledger:\(root.rawValue)"
-            case .wheel(let root): "wheel:\(root.rawValue)"
             case .cardHistory(let root): "card-history:\(root.rawValue)"
             }
         }

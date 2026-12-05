@@ -15,6 +15,7 @@ public struct RoomDetailsView: View {
     @State private var draftTopic = ""
     @State private var inviteText = ""
     @State private var picked: PhotosPickerItem?
+    @State private var showingPhotoPicker = false
     @State private var pendingModeration: PendingModeration?
     @State private var moderationReason = ""
 
@@ -96,97 +97,98 @@ public struct RoomDetailsView: View {
 
     private func listBody(_ details: RoomDetails, _ members: [RoomMemberInfo]) -> some View {
         List {
+            // Floating Hero Header (no white card enclosure)
             Section {
-                VStack(spacing: 8) {
+                RoomDetailsHeroHeader(
+                    title: details.name ?? String(localized: "Unnamed room", bundle: .module),
+                    topic: details.topic,
+                    isEncrypted: details.isEncrypted,
+                    memberCountText: model.memberCountText,
+                    canEditDetails: details.canEditDetails,
+                    hasAvatar: model.hasAvatar,
+                    showingPhotoPicker: $showingPhotoPicker,
+                    onRemovePhoto: { Task { await model.removePhoto() } }
+                ) {
                     if let local = model.localAvatar {
-                        AvatarCircle(name: details.name ?? "?", imageData: local, size: 80)
+                        AvatarCircle(name: details.name ?? "?", imageData: local, size: 88)
                     } else {
-                        AvatarLoader(name: details.name ?? "?", ref: details.avatar, size: 80) { await model.avatarData($0) }
-                    }
-                    Text(details.name ?? String(localized: "Unnamed room", bundle: .module)).font(.title3.bold()).multilineTextAlignment(.center)
-                    if let topic = details.topic, !topic.isEmpty {
-                        Text(topic).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        AvatarLoader(name: details.name ?? "?", ref: details.avatar, size: 88) { await model.avatarData($0) }
                     }
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 4)
-                Label(details.isEncrypted ? String(localized: "Encrypted", bundle: .module) : String(localized: "Not encrypted", bundle: .module), systemImage: details.isEncrypted ? "lock.fill" : "lock.open")
-                Label(model.memberCountText, systemImage: "person.2")
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 0, leading: HaloSpacing.l, bottom: 0, trailing: HaloSpacing.l))
+                .listRowSeparator(.hidden)
+
+                RoomDetailsQuickActionStrip(
+                    notificationMode: details.notificationMode,
+                    canInvite: details.canInvite,
+                    canEditDetails: details.canEditDetails,
+                    onSearch: onSearchInRoom,
+                    onSelectNotificationMode: { mode in Task { await model.setNotificationMode(mode) } },
+                    onInvite: { inviteText = ""; inviting = true },
+                    onEdit: { draftName = details.name ?? ""; draftTopic = details.topic ?? ""; editing = true }
+                )
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: HaloSpacing.xs, leading: HaloSpacing.l, bottom: HaloSpacing.xs, trailing: HaloSpacing.l))
+                .listRowSeparator(.hidden)
             }
+
             if let successor = details.successor {
-                Section(String(localized: "Upgraded room", bundle: .module)) {
-                    Text(successor.reason ?? String(localized: "This room has been replaced by a newer version.", bundle: .module))
-                        .font(HaloTypography.meta)
-                        .foregroundStyle(HaloColor.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let onOpenSuccessor {
-                        Button {
-                            onOpenSuccessor(successor.roomID)
-                        } label: {
-                            Label(String(localized: "Go to new room", bundle: .module), systemImage: "arrow.up.circle.fill")
-                        }
-                        .accessibilityIdentifier("roomDetailsOpenSuccessor")
-                    }
-                }
-            }
-            if details.canEditDetails || details.canInvite {
                 Section {
-                    if details.canEditDetails {
-                        let photoLabel = model.hasAvatar ? String(localized: "Change photo", bundle: .module) : String(localized: "Choose photo", bundle: .module)
-                        Button { draftName = details.name ?? ""; draftTopic = details.topic ?? ""; editing = true } label: {
-                            Label(String(localized: "Edit name and topic", bundle: .module), systemImage: "pencil")
-                        }
-                        .accessibilityIdentifier("editRoom")
-                        PhotosPicker(selection: $picked, matching: .images) {
-                            Label(photoLabel, systemImage: "photo")
-                        }
-                        .accessibilityIdentifier("changeRoomPhoto")
-                        if model.hasAvatar {
-                            Button(role: .destructive) { Task { await model.removePhoto() } } label: {
-                                Label(String(localized: "Remove photo", bundle: .module), systemImage: "trash")
-                            }
-                            .accessibilityIdentifier("removeRoomPhoto")
-                        }
-                    }
-                    if details.canInvite {
-                        Button { inviteText = ""; inviting = true } label: {
-                            Label(String(localized: "Invite someone", bundle: .module), systemImage: "person.badge.plus")
-                        }
-                        .accessibilityIdentifier("inviteToRoom")
-                    }
+                    RoomUpgradedBanner(
+                        reason: successor.reason,
+                        onOpenSuccessor: onOpenSuccessor.map { action in { action(successor.roomID) } }
+                    )
                 }
             }
-            Section(String(localized: "Notifications", bundle: .module)) {
-                Picker(String(localized: "Notify me for", bundle: .module), selection: Binding(get: { details.notificationMode }, set: { mode in Task { await model.setNotificationMode(mode) } })) {
-                    Text("All messages", bundle: .module).tag(RoomNotificationChoice.allMessages)
-                    Text("Mentions and keywords", bundle: .module).tag(RoomNotificationChoice.mentionsAndKeywords)
-                    Text("Mute", bundle: .module).tag(RoomNotificationChoice.mute)
-                }
-                .accessibilityIdentifier("roomNotificationMode")
-            }
-            Section(String(localized: "Media & Files", bundle: .module)) {
-                if let onSearchInRoom {
-                    Button(action: onSearchInRoom) {
-                        Label(String(localized: "Search in chat", bundle: .module), systemImage: "magnifyingglass")
-                    }
-                    .accessibilityIdentifier("roomDetailsSearch")
-                }
+
+            // Group 1: Media, Notifications & Encrypted Export
+            Section {
                 NavigationLink {
                     RoomMediaGalleryView(model: model)
                 } label: {
-                    Label(String(localized: "Photos, videos & files", bundle: .module), systemImage: "photo.on.rectangle.angled")
+                    RoomDetailsRow(
+                        systemImage: "photo.on.rectangle.angled",
+                        tone: .blue,
+                        title: String(localized: "Photos, videos & files", bundle: .module)
+                    )
                 }
                 .accessibilityIdentifier("roomMediaGallery")
+
+                Picker(
+                    selection: Binding(
+                        get: { details.notificationMode },
+                        set: { mode in Task { await model.setNotificationMode(mode) } }
+                    )
+                ) {
+                    Text("All messages", bundle: .module).tag(RoomNotificationChoice.allMessages)
+                    Text("Mentions and keywords", bundle: .module).tag(RoomNotificationChoice.mentionsAndKeywords)
+                    Text("Mute", bundle: .module).tag(RoomNotificationChoice.mute)
+                } label: {
+                    RoomDetailsRow(
+                        systemImage: details.notificationMode == .mute ? "bell.slash.fill" : "bell.badge.fill",
+                        tone: .rose,
+                        title: String(localized: "Notifications", bundle: .module)
+                    )
+                }
+                .accessibilityIdentifier("roomNotificationMode")
+
                 if model.canExportEncryptedRoom {
                     NavigationLink {
                         RoomEncryptedExportView(model: model)
                     } label: {
-                        Label(String(localized: "Export encrypted history", bundle: .module), systemImage: "lock.doc")
+                        RoomDetailsRow(
+                            systemImage: "lock.doc.fill",
+                            tone: .indigo,
+                            title: String(localized: "Export encrypted history", bundle: .module)
+                        )
                     }
                     .accessibilityIdentifier("roomEncryptedExport")
                 }
             }
-            Section(String(localized: "Members", bundle: .module)) {
+
+            // Group 2: Members
+            Section(model.memberCountText) {
                 ForEach(members) { member in
                     memberRow(member)
                 }
@@ -195,6 +197,7 @@ public struct RoomDetailsView: View {
                         .accessibilityIdentifier("roomMoreMembers")
                 }
             }
+
             if !model.bannedMembers.isEmpty {
                 Section(String(localized: "Banned", bundle: .module)) {
                     ForEach(model.bannedMembers) { banned in
@@ -202,6 +205,7 @@ public struct RoomDetailsView: View {
                     }
                 }
             }
+
             if let error = model.actionError {
                 Section {
                     HStack(spacing: HaloSpacing.s) {
@@ -216,15 +220,18 @@ public struct RoomDetailsView: View {
                     }
                 }
             }
+
             Section {
                 if model.reportContext != nil {
                     Button(String(localized: "Report room…", bundle: .module), role: .destructive) { reporting = model.makeReport() }
                         .accessibilityIdentifier("reportRoom")
                         .accessibilityLabel(String(localized: "Report room", bundle: .module))
                 }
-                Button(String(localized: "Leave room", bundle: .module), role: .destructive) { model.confirmsLeave = true }.accessibilityIdentifier("leaveRoom")
+                Button(String(localized: "Leave room", bundle: .module), role: .destructive) { model.confirmsLeave = true }
+                    .accessibilityIdentifier("leaveRoom")
             }
         }
+        .photosPicker(isPresented: $showingPhotoPicker, selection: $picked, matching: .images)
         .sheet(item: $reporting) { report in RoomReportSheet(model: report) }
         .sheet(item: $shownMember) { member in
             if let view = profileSheet?(member, { shownMember = nil }) { view }
@@ -430,7 +437,7 @@ private struct MemberIdentityRow: View {
 
     var body: some View {
         HStack(spacing: HaloSpacing.s) {
-            AvatarLoader(name: member.title, ref: member.avatar, size: 32, load: loadAvatar)
+            AvatarLoader(name: member.title, ref: member.avatar, size: 34, load: loadAvatar)
             if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
                     Text(member.title)
@@ -441,7 +448,7 @@ private struct MemberIdentityRow: View {
                             Text("Invited", bundle: .module).font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary)
                         }
                         if let roleLabel {
-                            roleBadge(roleLabel)
+                            RoomMemberRoleBadge(label: roleLabel, powerLevel: member.powerLevel)
                         }
                     }
                 }
@@ -455,20 +462,11 @@ private struct MemberIdentityRow: View {
                 }
                 Spacer(minLength: HaloSpacing.xs)
                 if let roleLabel {
-                    roleBadge(roleLabel)
+                    RoomMemberRoleBadge(label: roleLabel, powerLevel: member.powerLevel)
                 }
             }
         }
         .contentShape(.rect)
-    }
-
-    private func roleBadge(_ label: String) -> some View {
-        Text(label)
-            .font(HaloTypography.caption.weight(.medium))
-            .foregroundStyle(HaloColor.textSecondary)
-            .padding(.horizontal, HaloSpacing.xs)
-            .padding(.vertical, 2)
-            .background(HaloColor.bgSecondary, in: .capsule)
     }
 }
 
@@ -522,9 +520,7 @@ private struct BannedMemberRow: View {
                 .accessibilityLabel(String(localized: "Unbanning", bundle: .module))
         } else if canUnban {
             Button(String(localized: "Unban", bundle: .module), action: onUnban)
-                .font(HaloTypography.meta.weight(.medium))
-                .foregroundStyle(HaloColor.accent)
-                .frame(minHeight: 44)
+                .buttonStyle(.haloSecondary(.small))
                 .disabled(isDisabled)
                 .accessibilityLabel(String(localized: "Unban \(member.title)", bundle: .module))
                 .accessibilityIdentifier("unban-\(member.userID)")

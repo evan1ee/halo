@@ -178,6 +178,18 @@ struct InteractiveMessageTests {
         #expect(throws: HaloError.invalidInput("EFFECT")) { try EffectModule.outgoing(EffectID("laser_show"), text: nil) }
     }
 
+    @Test("effects engine: optional message trims cleanly and promotes inline effects to full-screen; blank stays original")
+    func effectOptionalMessage() throws {
+        let event = try EventID("$msg")
+        let blank = EffectModule.Root(effect: .sparkles, text: "   ", seed: 4)
+        let resolvedBlank = try #require(EffectResolver.resolve(blank, eventID: event))
+        #expect(resolvedBlank.message == nil && resolvedBlank.presentation == .inline)
+
+        let withText = EffectModule.Root(effect: .sparkles, text: "  新年快乐  ", seed: 4)
+        let resolvedText = try #require(EffectResolver.resolve(withText, eventID: event))
+        #expect(resolvedText.message == "新年快乐" && resolvedText.presentation == .fullScreen)
+    }
+
     @Test("Express: every category has effects; featured and collections name only known effects, once each (D159)")
     func expressCatalog() {
         for category in EffectCategory.allCases { #expect(!EffectCatalog.effects(in: category).isEmpty, "\(category) has effects") }

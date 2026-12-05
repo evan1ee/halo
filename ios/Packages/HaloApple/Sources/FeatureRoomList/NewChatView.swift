@@ -50,7 +50,7 @@ public struct NewChatView: View {
                             .foregroundStyle(.primary)
                             Spacer()
                             Button(model.invited.contains { $0.id == user.id } ? String(localized: "Added", bundle: .module) : String(localized: "Add to room", bundle: .module)) { model.toggleInvite(user) }
-                                .font(.caption).buttonStyle(.bordered)
+                                .buttonStyle(.haloSecondary(.small))
                         }
                     }
                 }

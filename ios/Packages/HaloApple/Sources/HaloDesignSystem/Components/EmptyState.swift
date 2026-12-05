@@ -32,7 +32,7 @@ public struct EmptyState: View {
         } actions: {
             if let actionTitle, let onAction {
                 Button(actionTitle, action: onAction)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.haloPrimary)
             }
         }
     }

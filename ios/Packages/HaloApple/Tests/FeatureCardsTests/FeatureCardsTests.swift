@@ -94,6 +94,26 @@ struct FeatureCardsTests {
         #expect(calendar.startOfDay(for: clock) == model.expiryRange.lowerBound)
     }
 
+    @Test("designer: expiry presets turn expiry on, set the target day, and report active preset")
+    func designerExpiryPresets() throws {
+        let model = designer()
+        #expect(model.activeExpiryPreset == nil)
+        model.apply(expiryPreset: .oneWeek)
+        #expect(model.hasExpiry && model.activeExpiryPreset == .oneWeek)
+        let weekDay = calendar.dateComponents([.year, .month, .day], from: model.expiryDay)
+        #expect(weekDay.year == 1970 && weekDay.month == 1 && weekDay.day == 8)
+        model.apply(expiryPreset: .oneMonth)
+        #expect(model.activeExpiryPreset == .oneMonth)
+        let monthDay = calendar.dateComponents([.year, .month, .day], from: model.expiryDay)
+        #expect(monthDay.year == 1970 && monthDay.month == 2 && monthDay.day == 1)
+        model.apply(expiryPreset: .threeMonths)
+        #expect(model.activeExpiryPreset == .threeMonths)
+        model.title = "  Coffee  "
+        #expect(model.titleCharacterCount == 6)
+        model.cardDescription = "  Anytime  "
+        #expect(model.descriptionCharacterCount == 7)
+    }
+
     @Test("designer: Send queues the root in the chat, mentioning the recipient, with the English template values")
     func designerSend() async throws {
         let sender = FakeInteractiveSendPort()

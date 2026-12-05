@@ -15,10 +15,12 @@ it, and the recipient confirms. Matrix events are the only record; the collectio
 - As Bob I confirm it was kept (or say "not yet"); used cards move to Used, and the whole history stays readable.
 
 ## 3. Functional requirements
-- **FR-C1 Create:** Chat → attachment panel → More → **Card** opens the designer: template gallery, title (≤ 80), description
-  (≤ 500), category (Experience · Gift · Service · Time · Privilege · Challenge · Mystery · Friendship), artwork (drawn
-  templates + optional emoji), recipient (the other member in a DM; a member picker in a group), optional expiry date. A live
-  preview shows the finished card; Send queues the root. Unencrypted chats show the usual notice.
+- **FR-C1 Create:** Chat → attachment panel → More → **Card** opens the designer: a pinned live preview stage over an
+  artwork-tinted studio backdrop (scrolls inline at accessibility text sizes), a miniature-card template gallery, grouped
+  promise fields with character counters (title ≤ 80, description ≤ 500), Look controls (category picker with semantic
+  `FeatureIconBadge`, named artwork swatches, emoji picker with quick remove), and a Details card for recipient (direct-chat
+  avatar row or group member picker) and optional expiry (with `1 week` / `1 month` / `3 months` presets and date picker).
+  Send queues the root. Unencrypted chats show an amber notice banner.
 - **FR-C2 Collection:** chat list More → **Cards**. Received / Sent switch; tabs **All · Available · Pending · Used · Expired**
   (`CardCollectionTab`); a badge counts cards waiting for the person (accept/decline, confirm, fulfil). Cards from every room,
   newest activity first, loaded a page at a time. A card opens its detail: the big card, its actions (sent into the card's room

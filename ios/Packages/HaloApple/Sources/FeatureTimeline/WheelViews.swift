@@ -40,104 +40,19 @@ enum WheelText {
     }
 }
 
-/// The wheel in its bubble: title, a small wheel resting on the latest result, how many spins the reader has left, the latest
-/// result, and Spin, which opens the spin sheet.
+/// The wheel in its bubble: collapsed shows the Sleep-card-style header (orange wheel badge, title, subtitle, top-right
+/// chevron) with a compact resting wheel and latest status; tapping the chevron (or collapsed card) expands inline to show the
+/// large labeled wheel, tactile glass Spin button, result banner, chances and everyone's results — no modal sheet.
 struct WheelCardView: View {
     let root: EventID?
     let state: WheelModule.State
     let model: TimelineViewModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    private var me: UserID? { model.interactive.ownUserID }
-    private var latest: WheelModule.Spin? { state.spins.last }
-    private var noneLeft: Bool { me.flatMap { state.remaining(for: $0) } == 0 }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: HaloSpacing.s) {
-            HStack(alignment: .firstTextBaseline, spacing: HaloSpacing.xs) {
-                Image(systemName: "chart.pie.fill")
-                    .font(HaloTypography.meta)
-                    .foregroundStyle(HaloColor.accent)
-                    .accessibilityHidden(true)
-                Text(state.title)
-                    .font(HaloTypography.headline)
-                    .foregroundStyle(HaloColor.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            if let description = state.description {
-                Text(description)
-                    .font(HaloTypography.caption)
-                    .foregroundStyle(HaloColor.textSecondary)
-                    .lineLimit(3)
-            }
-            HStack(spacing: HaloSpacing.m) {
-                LuckyWheelView(segments: WheelText.segments(state), angle: restingAngle, showsLabels: false)
-                    .frame(width: 96, height: 96)
-                VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
-                    Text(String(localized: "\(state.items.count) prizes", bundle: .module))
-                        .font(HaloTypography.meta.weight(.medium))
-                        .foregroundStyle(HaloColor.textPrimary)
-                    Text(WheelText.plays(state.maxPlays))
-                        .font(HaloTypography.caption)
-                        .foregroundStyle(HaloColor.textSecondary)
-                    if let left = WheelText.remaining(state, me: me) {
-                        Text(left)
-                            .font(HaloTypography.captionEmphasis)
-                            .foregroundStyle(noneLeft ? HaloColor.textSecondary : HaloColor.accent)
-                            .accessibilityIdentifier("wheel-remaining")
-                    }
-                }
-            }
-            if let latest {
-                Text(WheelText.result(latest, in: state, model: model))
-                    .font(HaloTypography.caption)
-                    .foregroundStyle(HaloColor.textSecondary)
-                    .lineLimit(2)
-                    .accessibilityIdentifier("wheel-latest")
-            }
-            Button {
-                if let root { model.interactive.activeSheet = .wheel(root) }
-            } label: {
-                // An explicit icon and title, centred together: a Label here kept a hidden icon's room and pushed the
-                // title off centre.
-                HStack(spacing: HaloSpacing.xs) {
-                    Image(systemName: noneLeft ? "list.bullet" : "arrow.trianglehead.clockwise")
-                        .accessibilityHidden(true)
-                    Text(noneLeft ? String(localized: "See results", bundle: .module) : String(localized: "Spin", bundle: .module))
-                }
-                .font(HaloTypography.bodyEmphasis)
-                .padding(.horizontal, HaloSpacing.xs)
-            }
-            .buttonStyle(.glassProminent)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
-            // Hugs its title like Daylog's share buttons, centred under the wheel.
-            .frame(maxWidth: .infinity)
-            .disabled(root == nil)
-            .accessibilityIdentifier("wheel-open")
-        }
-        .frame(minWidth: 230, maxWidth: dynamicTypeSize.isAccessibilitySize ? 320 : 280, alignment: .leading)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("wheel-card")
-    }
-
-    private var restingAngle: Double {
-        guard let latest, let index = state.items.firstIndex(where: { $0.id == latest.itemID }) else { return 0 }
-        var motion = LuckyWheelMotion()
-        motion.rest(on: LuckyWheelGeometry.pointerAngle(index: index, offset: latest.offset, in: WheelText.segments(state)))
-        return motion.angle(at: .now)
-    }
-}
-
-/// The spin sheet: the big wheel, Spin, the result, the chances and everyone's results. Ready → Spinning (the spin is on its way:
-/// the wheel turns at a steady speed) → landing (eases onto the drawn slice, clicking past each edge) → Won / result; No spins
-/// left once the reader's plays are used.
-struct WheelSheet: View {
-    let root: EventID
-    let model: TimelineViewModel
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @State private var isExpanded = false
     @State private var motion = LuckyWheelMotion()
     /// The reader's spin being waited for or landing.
     @State private var spinning: String?
@@ -148,99 +63,45 @@ struct WheelSheet: View {
     @State private var tapCount = 0
     @State private var prepared = false
 
-    private var state: WheelModule.State? {
-        guard case .live(let rows, _, _, _) = model.content,
-              case .wheel(let state) = rows.last(where: { $0.eventID == root })?.interactive else { return nil }
-        return state
+    private var me: UserID? { model.interactive.ownUserID }
+    private var latest: WheelModule.Spin? { state.spins.last }
+    private var left: Int? { me.flatMap { state.remaining(for: $0) } }
+    private var noneLeft: Bool { left == 0 }
+    private var busy: Bool { spinning != nil }
+
+    private var wheelToneColor: Color {
+        FeatureIconTone.orange.foregroundColor(
+            dark: colorScheme == .dark,
+            highContrast: colorSchemeContrast == .increased
+        )
     }
 
-    private var me: UserID? { model.interactive.ownUserID }
+    private var subtitle: String {
+        String(localized: "\(state.items.count) prizes", bundle: .module) + " · " + WheelText.plays(state.maxPlays)
+    }
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if let state {
-                    content(state)
-                } else {
-                    ContentUnavailableView(String(localized: "This wheel isn't loaded", bundle: .module), systemImage: "chart.pie")
-                }
+        VStack(alignment: .leading, spacing: HaloSpacing.s) {
+            header
+            if isExpanded {
+                expandedBody
+                    .transition(HaloMotion.fade)
+            } else {
+                collapsedBody
             }
-            .navigationTitle(state?.title ?? String(localized: "Lucky Wheel", bundle: .module))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button(String(localized: "Done", bundle: .module)) { dismiss() } }
-            }
+        }
+        .frame(minWidth: 240, maxWidth: dynamicTypeSize.isAccessibilitySize ? 320 : 300, alignment: .leading)
+        .contentShape(.rect)
+        .onTapGesture {
+            if !isExpanded { toggleExpanded() }
         }
         .sensoryFeedback(.impact(weight: .medium), trigger: tapCount)
-        .onDisappear { feedback.stop() }
-    }
-
-    private func content(_ state: WheelModule.State) -> some View {
-        let left = me.flatMap { state.remaining(for: $0) }
-        let busy = spinning != nil
-        return ScrollView {
-            VStack(spacing: HaloSpacing.l) {
-                if let description = state.description {
-                    Text(description)
-                        .font(HaloTypography.body)
-                        .foregroundStyle(HaloColor.textSecondary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                }
-
-                SwiftUI.TimelineView(AnimationTimelineSchedule(paused: !motion.isMoving)) { context in
-                    LuckyWheelView(segments: WheelText.segments(state), angle: motion.angle(at: context.date),
-                                   highlighted: busy ? nil : shown?.itemID)
-                }
-                .frame(maxWidth: 340)
-                .padding(.horizontal, HaloSpacing.l)
-                .accessibilityIdentifier("wheel-big")
-
-                resultBanner(state)
-
-                Button {
-                    tapCount += 1
-                    start()
-                } label: {
-                    Text(buttonTitle(left: left, busy: busy))
-                        .font(HaloTypography.bodyEmphasis)
-                        .frame(maxWidth: .infinity, minHeight: 32)
-                }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
-                .disabled(busy || left == 0 || me == nil)
-                .padding(.horizontal, HaloSpacing.xl)
-                .accessibilityIdentifier("wheel-spin")
-
-                if left == 0 {
-                    EmptyView()  // the button says it
-                } else if let text = WheelText.remaining(state, me: me) {
-                    Text(text)
-                        .font(HaloTypography.meta)
-                        .foregroundStyle(HaloColor.textSecondary)
-                        .accessibilityIdentifier("wheel-sheet-remaining")
-                } else {
-                    Text(WheelText.plays(state.maxPlays)).font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
-                }
-                if let error = model.interactive.listError[root] {
-                    Text(error).font(HaloTypography.meta).foregroundStyle(HaloColor.danger).accessibilityIdentifier("wheel-error")
-                }
-                if stalled {
-                    Text("Your spin was sent. Its result shows as soon as the chat catches up.", bundle: .module)
-                        .font(HaloTypography.meta)
-                        .foregroundStyle(HaloColor.textSecondary)
-                        .multilineTextAlignment(.center)
-                }
-
-                chances(state)
-                history(state)
-            }
-            .padding(.vertical, HaloSpacing.l)
-            .padding(.horizontal, HaloSpacing.l)
+        .onChange(of: isExpanded) { _, expanded in
+            if expanded { prepare(state) }
         }
-        .onAppear { prepare(state) }
-        .onChange(of: state) { _, new in resolve(in: new) }
+        .onChange(of: state) { _, new in
+            resolve(in: new)
+        }
         .task(id: spinning) {
             // A spin that was sent but hasn't come back (sync is behind): stop the wheel and say so; it lands when it arrives.
             guard spinning != nil else { return }
@@ -249,11 +110,167 @@ struct WheelSheet: View {
             motion.stop(at: .now)
             stalled = true
         }
+        .onDisappear { feedback.stop() }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("wheel-card")
     }
 
-    private func buttonTitle(left: Int?, busy: Bool) -> String {
+    private var header: some View {
+        HStack(alignment: .top, spacing: HaloSpacing.s) {
+            FeatureIconBadge(.luckyWheel, tone: .orange, size: 36)
+            VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
+                Text(state.title)
+                    .font(HaloTypography.headline)
+                    .foregroundStyle(HaloColor.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(subtitle)
+                    .font(HaloTypography.caption)
+                    .foregroundStyle(HaloColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: HaloSpacing.xs)
+            Button {
+                toggleExpanded()
+            } label: {
+                Image(systemName: "chevron.down")
+                    .font(HaloTypography.captionEmphasis)
+                    .foregroundStyle(HaloColor.textSecondary)
+                    .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                    .frame(width: 32, height: 32)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .disabled(busy)
+            .accessibilityLabel(isExpanded ? String(localized: "Show less", bundle: .module) : String(localized: "Show more", bundle: .module))
+            .accessibilityIdentifier("wheel-open")
+        }
+        .contentShape(.rect)
+        .onTapGesture { toggleExpanded() }
+    }
+
+    private var collapsedBody: some View {
+        VStack(alignment: .leading, spacing: HaloSpacing.s) {
+            if let description = state.description {
+                Text(description)
+                    .font(HaloTypography.caption)
+                    .foregroundStyle(HaloColor.textSecondary)
+                    .lineLimit(2)
+            }
+            HStack(spacing: HaloSpacing.m) {
+                LuckyWheelView(segments: WheelText.segments(state), angle: restingAngle, showsLabels: false)
+                    .frame(width: 80, height: 80)
+                VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
+                    if let text = WheelText.remaining(state, me: me) {
+                        Text(text)
+                            .font(HaloTypography.captionEmphasis)
+                            .foregroundStyle(noneLeft ? HaloColor.textSecondary : wheelToneColor)
+                            .accessibilityIdentifier("wheel-remaining")
+                    } else {
+                        Text(WheelText.plays(state.maxPlays))
+                            .font(HaloTypography.captionEmphasis)
+                            .foregroundStyle(wheelToneColor)
+                            .accessibilityIdentifier("wheel-remaining")
+                    }
+                    if let latest {
+                        Text(WheelText.result(latest, in: state, model: model))
+                            .font(HaloTypography.meta)
+                            .foregroundStyle(HaloColor.textPrimary)
+                            .lineLimit(2)
+                            .accessibilityIdentifier("wheel-latest")
+                    }
+                }
+            }
+        }
+    }
+
+    private var expandedBody: some View {
+        VStack(spacing: HaloSpacing.m) {
+            if let description = state.description {
+                Text(description)
+                    .font(HaloTypography.caption)
+                    .foregroundStyle(HaloColor.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            SwiftUI.TimelineView(AnimationTimelineSchedule(paused: !motion.isMoving)) { context in
+                LuckyWheelView(
+                    segments: WheelText.segments(state),
+                    angle: motion.angle(at: context.date),
+                    highlighted: busy ? nil : shown?.itemID
+                )
+            }
+            .frame(maxWidth: 236)
+            .padding(.top, HaloSpacing.xs)
+            .accessibilityIdentifier("wheel-big")
+
+            resultBanner(state)
+
+            if noneLeft {
+                Text("No spins left", bundle: .module)
+                    .font(HaloTypography.meta)
+                    .foregroundStyle(HaloColor.textSecondary)
+                    .accessibilityIdentifier("wheel-remaining")
+            } else {
+                VStack(spacing: HaloSpacing.xs) {
+                    Button {
+                        tapCount += 1
+                        start()
+                    } label: {
+                        HStack(spacing: HaloSpacing.xs) {
+                            Image(systemName: "arrow.trianglehead.clockwise")
+                                .accessibilityHidden(true)
+                            Text(buttonTitle)
+                        }
+                        .frame(minWidth: 132)
+                    }
+                    .buttonStyle(.haloPrimary)
+                    .disabled(busy || me == nil || root == nil)
+                    .accessibilityIdentifier("wheel-spin")
+
+                    if let text = WheelText.remaining(state, me: me) {
+                        Text(text)
+                            .font(HaloTypography.caption)
+                            .foregroundStyle(HaloColor.textSecondary)
+                            .accessibilityIdentifier("wheel-remaining")
+                    } else {
+                        Text(WheelText.plays(state.maxPlays))
+                            .font(HaloTypography.caption)
+                            .foregroundStyle(HaloColor.textSecondary)
+                            .accessibilityIdentifier("wheel-remaining")
+                    }
+                }
+            }
+
+            if let root, let error = model.interactive.listError[root] {
+                Text(error)
+                    .font(HaloTypography.meta)
+                    .foregroundStyle(HaloColor.danger)
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("wheel-error")
+            }
+            if stalled {
+                Text("Your spin was sent. Its result shows as soon as the chat catches up.", bundle: .module)
+                    .font(HaloTypography.caption)
+                    .foregroundStyle(HaloColor.textSecondary)
+                    .multilineTextAlignment(.center)
+            }
+
+            Divider()
+            chances(state)
+            history(state)
+        }
+    }
+
+    private func toggleExpanded() {
+        guard !busy else { return }
+        HaloMotion.animate(HaloMotion.standard(reduceMotion: reduceMotion)) {
+            isExpanded.toggle()
+        }
+    }
+
+    private var buttonTitle: String {
         if busy { return String(localized: "Spinning…", bundle: .module) }
-        if left == 0 { return String(localized: "No spins left", bundle: .module) }
         return shown == nil ? String(localized: "Spin", bundle: .module) : String(localized: "Spin again", bundle: .module)
     }
 
@@ -265,15 +282,15 @@ struct WheelSheet: View {
                     .foregroundStyle(item.isLose ? HaloColor.textSecondary : HaloColor.success)
                     .textCase(.uppercase)
                 Text(item.label)
-                    .font(HaloTypography.title)
+                    .font(HaloTypography.headline)
                     .foregroundStyle(HaloColor.textPrimary)
                     .multilineTextAlignment(.center)
             }
             .padding(.vertical, HaloSpacing.s)
-            .padding(.horizontal, HaloSpacing.l)
+            .padding(.horizontal, HaloSpacing.m)
             .frame(maxWidth: .infinity)
-            .background(HaloColor.bgElevated, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
-            .transition(.scale(scale: 0.85).combined(with: .opacity))
+            .background(HaloColor.bubbleQuote, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
+            .transition(HaloMotion.fade)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("wheel-result")
         }
@@ -290,12 +307,12 @@ struct WheelSheet: View {
                 HStack(spacing: HaloSpacing.s) {
                     Circle()
                         .fill(LuckyWheelView.color(for: index, of: WheelText.segments(state)))
-                        .frame(width: 12, height: 12)
+                        .frame(width: 10, height: 10)
                         .accessibilityHidden(true)
-                    Text(item.label).font(HaloTypography.body).foregroundStyle(HaloColor.textPrimary)
+                    Text(item.label).font(HaloTypography.meta).foregroundStyle(HaloColor.textPrimary)
                     Spacer(minLength: HaloSpacing.s)
                     Text(WheelText.percent(item, in: state.items))
-                        .font(HaloTypography.meta.monospacedDigit())
+                        .font(HaloTypography.caption.monospacedDigit())
                         .foregroundStyle(HaloColor.textSecondary)
                 }
                 .accessibilityElement(children: .combine)
@@ -305,9 +322,10 @@ struct WheelSheet: View {
     }
 
     @ViewBuilder private func history(_ state: WheelModule.State) -> some View {
-        // Spins still landing on this screen aren't listed yet, so the list doesn't give the result away.
+        // Spins still landing on this card aren't listed yet, so the list doesn't give the result away.
         let listed = state.spins.filter { $0.opID != spinning }
         if !listed.isEmpty {
+            Divider()
             VStack(alignment: .leading, spacing: HaloSpacing.xs) {
                 Text("Results", bundle: .module)
                     .font(HaloTypography.captionEmphasis)
@@ -334,7 +352,14 @@ struct WheelSheet: View {
 
     // MARK: Spinning
 
-    /// Rests on the reader's latest result; picks up a spin of theirs that is still on its way (the sheet was closed meanwhile).
+    private var restingAngle: Double {
+        guard let latest, let index = state.items.firstIndex(where: { $0.id == latest.itemID }) else { return 0 }
+        var resting = LuckyWheelMotion()
+        resting.rest(on: LuckyWheelGeometry.pointerAngle(index: index, offset: latest.offset, in: WheelText.segments(state)))
+        return resting.angle(at: .now)
+    }
+
+    /// Rests on the reader's latest result; picks up a spin of theirs that is still on its way.
     private func prepare(_ state: WheelModule.State) {
         guard !prepared else { return }
         prepared = true
@@ -344,14 +369,14 @@ struct WheelSheet: View {
         } else if let last = state.spins.last {
             rest(on: last, in: state)
         }
-        if let waiting = model.interactive.pending[root]?.last(where: { $0.op == WheelModule.Op.spin.rawValue && $0.failure == nil }) {
+        if let root, let waiting = model.interactive.pending[root]?.last(where: { $0.op == WheelModule.Op.spin.rawValue && $0.failure == nil }) {
             spinning = waiting.opID
             motion.spin(at: .now)
         }
     }
 
     private func start() {
-        guard spinning == nil else { return }
+        guard let root, spinning == nil else { return }
         stalled = false
         shown = nil
         feedback.stop()
@@ -360,7 +385,7 @@ struct WheelSheet: View {
         Task {
             if let opID = await model.interactive.spin(wheel: root) {
                 spinning = opID
-                if let state { resolve(in: state) }  // it may already be in the timeline
+                resolve(in: state)  // it may already be in the timeline
             } else {
                 motion.stop(at: .now)
                 spinning = nil

@@ -34,7 +34,13 @@ One place for account, notifications, privacy, appearance, storage, diagnostics 
 Every setting persisted immediately; server-backed settings show their sync state.
 
 ## 5–6. Flows and states
-Standard navigation list; toggles apply immediately (with rollback on server failure).
+Hub-and-subpage inset-grouped navigation list (founder 2026-12-05):
+- **Root hub:** Profile Hero card (`AvatarCircle` 56 pt, display name, `@handle`, and `Verified device` / `Device unverified` pill), conditional `Verify this device` callout banner directly beneath it when verification is needed, then three grouped sections with `28×28` `FeatureIconBadge` rows and live trailing summaries:
+  1. **Account & style:** Sessions (device count), Sticker library, Appearance & Effects (current theme).
+  2. **Messaging & safety:** Notifications (permission status), Privacy (`Private` / `Standard`), Security & App Lock (App Lock state + warning dot when unverified), Chats, Media & Bots (photo preview mode).
+  3. **Data & about:** Storage & Search (total bytes on device), Diagnostics (`0 unexplained` or attention badge), About & Feedback (app version), followed by a standalone destructive **Sign out** section.
+- **Focused sub-pages:** Profile, Sessions, Appearance & Effects (segmented theme picker, Effects, Focus), Notifications (Permission, Rooms & mentions, Keywords), Privacy (Privacy toggles + Link previews), Security & App Lock (Verify banner, App Lock, Encryption & backup, Access / Change password), Chats, Media & Bots, Storage & Search (segmented storage usage bar + breakdown + retention + Message search), Diagnostics, and About & Feedback.
+- Toggles apply immediately (with rollback on server failure).
 
 ## 7. Data models
 `PreferencesSnapshot` through `PreferencesPort` (`UserDefaultsPreferencesStore`, `halo.*` keys), read and written only via the shared `PreferencesStore` (audit F-05: `FeatureSettings` has no store of its own); server-backed: push rules, account data.

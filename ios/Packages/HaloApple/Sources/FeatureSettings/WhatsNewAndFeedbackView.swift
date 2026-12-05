@@ -54,8 +54,7 @@ public struct WhatsNewView: View {
                     Text("Continue", bundle: .module)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .buttonStyle(.haloPrimary)
                 .padding(.horizontal, HaloSpacing.xl)
                 .padding(.vertical, HaloSpacing.m)
                 .haloBarBackground()

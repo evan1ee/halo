@@ -137,19 +137,10 @@ article** when a draft exists) and opens a full-screen editor:
   room; a failed send keeps it and says why. Nothing is stored on disk.
 
 ### 7b. More (D154, M23-4)
-Interactive messages ([INTERACTIVE_MESSAGES](INTERACTIVE_MESSAGES.md)), compact enough that every section fits above the tab pill at the panel's normal
-height: **Play** (two title-only tiles side by side: **Roll a die**, one d6 in one tap, D196; **Lucky Wheel**, D197, which opens
-`WheelComposer`), and **Create** (**List**, **Expenses**, **Poll** — the native poll form `PollComposer` with 2–20 answers, multiple choice, and hidden results). A send closes the panel; a failure keeps it open with the reason (`InteractivePanel.swift`; UI tests `testExpressTabSendsEffectsAndMoreTabRollsDice`, `testMoreTabMakesAListAndTicksIt`, `testMoreTabStartsALedgerAndAddsAnExpense`).
-Below Create, a **Give** section holds **Card** and **Points** tiles side by side, each like Chats' Media Gallery row (accent disc, title, what it does). Points (`more-points-button`, DEBUG only until the Coin legal sign-off) opens the send sheet of FeatureCoin (coin/CLIENT §7a). The **Card** tile (`more-card-button`, ADR-0030) opens the Card Designer of FeatureCards as a sheet over the chat (`CardDesignerPanel`, made by the app: a feature never imports another feature); after a card is queued both sheet and panel close (UI test `testCardDesignerSendsCardAndCollectionShowsIt`). Without a signed-in account the section is hidden.
+Interactive messages ([INTERACTIVE_MESSAGES](INTERACTIVE_MESSAGES.md)) in an open app-drawer grid of `52×52` soft-tinted `FeatureIconBadge` squircles (4 columns with 7 items, 3 columns with 6, single-column rows at accessibility text sizes) sitting cleanly above the floating tab pill: **Roll a die** (one d6 in one tap, D196), **Lucky Wheel** (D197, opens `WheelComposer`), **Card** (`more-card-button`, ADR-0030, opens the Card Designer of FeatureCards via `CardDesignerPanel`), **Points** (`more-points-button`, DEBUG only until Coin legal sign-off, opens FeatureCoin's send sheet, coin/CLIENT §7a), **List** (M23-7), **Expenses** (M23-8), and **Poll** (M23-6, `PollComposer` with 2–20 answers, multiple choice, and hidden results). A send closes the panel; a failure keeps it open with the reason (`InteractivePanel.swift`; UI tests `testExpressTabSendsEffectsAndMoreTabRollsDice`, `testMoreTabMakesAListAndTicksIt`, `testMoreTabStartsALedgerAndAddsAnExpense`, `testCardDesignerSendsCardAndCollectionShowsIt`).
 Effects moved out of More into their own tab (founder, 2026-12-02, D159).
 ### 7d. Share (D163)
-Replaces the Location tab. A chip row — **Location · Sleep · Activity · Workout · Recap** — over the content; it opens on
-Location, which is the former Location tab (`LocationTab`: map with a pin taking the room, then **My location** and
-**Pinned place** side by side, D170; VoiceOver reads "Send my current location" and "Send the pinned place"); the
-current-location button is always there (D165): "Locating…" until a fix arrives, **Allow access** (opens Settings) when
-access is off. The other chips show LifeShare for this chat, made by the composition root (`TimelineView(lifeShare:)`,
-`LifeSharePanel`); without LifeShare the tab is the location view alone (`ShareTab.swift`; UI tests
-`testLifeShareCardInChatAndDashboardFromMoreMenu`, `testComposerPanelsSwapWithKeyboard`).
+Replaces the Location tab. A floating Liquid Glass left vertical icon rail of `36×36` semantic-tinted squircles — **Location · Sleep · Activity · Workout · Recap** — sits over the content stage (falling back to a horizontal scrollable strip at accessibility text sizes); it opens on Location (`LocationTab`: a full-bleed map behind the floating rail, tab pill, and compact side-by-side **My location** / **Pinned place** Liquid Glass capsules, D170; VoiceOver reads "Send my current location" and "Send the pinned place"); the current-location button is always offered (D165): "Locating…" until a fix arrives, **Allow access** (opens Settings) when access is off. The other rail items show LifeShare for this chat, made by the composition root (`TimelineView(lifeShare:)`, `LifeSharePanel`); without LifeShare the tab is the location view alone (`ShareTab.swift`; UI tests `testLifeShareCardInChatAndDashboardFromMoreMenu`, `testComposerPanelsSwapWithKeyboard`).
 
 ### 7c. Express (D159, D168)
 In the expression panel, after Emoji (D168; it was in the attachment panel). Every celebration effect ([EFFECTS_ENGINE](../interactive-message/EFFECTS_ENGINE.md) §3) in its own tab: a search field
@@ -158,8 +149,8 @@ scrolling sideways, as in the system emoji keyboard (D166): **Featured**, **Favo
 **Recent** when not empty, the seven categories and nine collections for occasions, each an icon alone named for VoiceOver
 (D165). With none chosen the grid shows every effect; tapping the chosen filter again goes back to every effect (D169). While the field is focused or has text, it takes the whole bar. Below, a five-column grid of effect icons with no
 name and no tile behind them (D166; the name is in the preview, the long-press menu and VoiceOver).
-A tile opens the effect's preview sheet at three quarters of the screen (D171; `EffectPicker`: live silent preview, description, its category's other effects,
-intensity, optional message, favourite star, Send); a long press offers **Send Now** and the favourite toggle. A send closes
+A tile opens the effect's preview sheet at three quarters of the screen (D171; `EffectPicker`: pinned live silent preview showing element-formed text in advance, description, its category's other effects,
+intensity, optional message ≤ 30 characters, favourite star, Send; 63 effects); a long press offers **Send Now** and the favourite toggle. A send closes
 the panel (`ExpressTab.swift`).
 
 ## 8. Data models and API boundaries

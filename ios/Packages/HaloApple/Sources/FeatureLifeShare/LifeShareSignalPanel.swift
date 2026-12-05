@@ -28,9 +28,10 @@ public struct LifeShareSignalPanel: View {
                 }
                 content
             }
-            .padding(.horizontal, HaloSpacing.l)
+            .padding(.leading, HaloSpacing.xs)
+            .padding(.trailing, HaloSpacing.m)
             .padding(.top, HaloSpacing.s)
-            .padding(.bottom, 88)  // clear of the floating tab pill
+            .padding(.bottom, ComposerPanelMetrics.tabPillClearance)
             .frame(maxWidth: 640)
             .frame(maxWidth: .infinity)
         }
@@ -119,24 +120,25 @@ public struct LifeShareSignalPanel: View {
     private func shareButton(_ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(String(localized: "Preview & Share", bundle: .module), systemImage: "square.and.arrow.up")
-                .font(HaloTypography.body.weight(.semibold))
                 .padding(.horizontal, HaloSpacing.xs)
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .controlSize(.regular)
+        .buttonStyle(.haloPrimary)
         .disabled(model.isSending)
         .accessibilityIdentifier("lifeshare-share-\(signal.rawValue)")
     }
 
+    private var signalTone: FeatureIconTone {
+        switch signal {
+        case .sleep: .indigo
+        case .activity: .rose
+        case .workout: .green
+        case .recap: .violet
+        }
+    }
+
     private func emptyState(_ text: String) -> some View {
         VStack(spacing: HaloSpacing.s) {
-            Image(systemName: LifeSignalStyle(signal).iconName)
-                .font(HaloTypography.headline)
-                .foregroundStyle(LifeSignalStyle(signal).accent)
-                .frame(width: 44, height: 44)
-                .background(LifeSignalStyle(signal).accent.opacity(0.14), in: Circle())
-                .accessibilityHidden(true)
+            FeatureIconBadge(systemName: LifeSignalStyle(signal).iconName, tone: signalTone, size: 44)
             Text(text)
                 .font(HaloTypography.body)
                 .foregroundStyle(HaloColor.textPrimary)
@@ -148,8 +150,9 @@ public struct LifeShareSignalPanel: View {
             refreshButton
         }
         .frame(maxWidth: .infinity)
-        .padding(HaloSpacing.l)
-        .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+        .padding(HaloSpacing.m)
+        .background(HaloColor.bgElevated, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+        .haloContrastBorder(cornerRadius: HaloRadius.bubble)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lifeshare-empty")
     }
@@ -158,8 +161,7 @@ public struct LifeShareSignalPanel: View {
         Button { Task { await model.load(refresh: true) } } label: {
             Label(String(localized: "Check again", bundle: .module), systemImage: "arrow.clockwise")
         }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
+        .buttonStyle(.haloSecondary(.small))
         .accessibilityIdentifier("lifeshare-refresh")
     }
 

@@ -173,6 +173,16 @@
         }
       }
     },
+    "Daylog" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daylog"
+          }
+        }
+      }
+    },
     "Decline" : {
       "localizations" : {
         "en" : {
@@ -329,16 +339,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Later"
-          }
-        }
-      }
-    },
-    "Daylog" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Daylog"
           }
         }
       }

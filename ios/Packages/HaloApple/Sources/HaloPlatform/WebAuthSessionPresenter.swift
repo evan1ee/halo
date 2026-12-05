@@ -8,9 +8,9 @@ import UIKit
 /// Presents an OIDC / OAuth 2.0 authorization URL in `ASWebAuthenticationSession` and returns the redirect callback URL
 /// (or `nil` if the user cancels) (AUTHENTICATION FR-3).
 @MainActor
-public final class WebAuthSessionPresenter: NSObject, ASWebAuthenticationPresentationContextProviding {
+public final class WebAuthSessionPresenter: NSObject {
     private var activeSession: ASWebAuthenticationSession?
-    private var activeAnchor: ASPresentationAnchor?
+    private var activeProvider: AnchorProvider?
 
     public override init() { super.init() }
 
@@ -18,36 +18,31 @@ public final class WebAuthSessionPresenter: NSObject, ASWebAuthenticationPresent
         // The sheet needs a window to sit on; with no window scene (nothing on screen) there is nothing to sign in from.
         guard let anchor = Self.currentAnchor() else { return nil }
         return await withCheckedContinuation { continuation in
+            let provider = AnchorProvider(fallbackAnchor: anchor)
             let session = ASWebAuthenticationSession(
                 url: url,
                 callbackURLScheme: callbackScheme
             ) { [weak self] callbackURL, _ in
                 Task { @MainActor in
                     self?.activeSession = nil
-                    self?.activeAnchor = nil
+                    self?.activeProvider = nil
                     continuation.resume(returning: callbackURL)
                 }
             }
-            session.presentationContextProvider = self
+            session.presentationContextProvider = provider
             session.prefersEphemeralWebBrowserSession = false
             activeSession = session
-            activeAnchor = anchor
+            activeProvider = provider
             if !session.start() {
                 activeSession = nil
-                activeAnchor = nil
+                activeProvider = nil
                 continuation.resume(returning: nil)
             }
         }
     }
 
-    public func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-        // `authenticate` only starts a session after it found an anchor, so this is set whenever the system asks. If the scene is
-        // gone anyway, an empty window is better than ending the app (AC-REL-4): the sign-in then fails and says so.
-        activeAnchor ?? Self.currentAnchor() ?? ASPresentationAnchor()
-    }
-
-    /// The key window of a connected scene, else a new window on the first scene (`UIWindow(frame:)` is deprecated in iOS 26).
-    private static func currentAnchor() -> ASPresentationAnchor? {
+    /// The key window of a connected scene, else a new window on the first scene (`UIWindow.init()` is deprecated in iOS 26).
+    fileprivate static func currentAnchor() -> ASPresentationAnchor? {
         #if canImport(UIKit)
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         if let window = scenes.lazy.compactMap(\.keyWindow).first { return window }
@@ -55,6 +50,21 @@ public final class WebAuthSessionPresenter: NSObject, ASWebAuthenticationPresent
         #else
         return ASPresentationAnchor()
         #endif
+    }
+}
+
+/// Holds the non-optional anchor captured when `authenticate` starts so `presentationAnchor(for:)` never falls back to the
+/// deprecated `UIWindow.init()`.
+@MainActor
+private final class AnchorProvider: NSObject, ASWebAuthenticationPresentationContextProviding {
+    private let fallbackAnchor: ASPresentationAnchor
+
+    init(fallbackAnchor: ASPresentationAnchor) {
+        self.fallbackAnchor = fallbackAnchor
+    }
+
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        WebAuthSessionPresenter.currentAnchor() ?? fallbackAnchor
     }
 }
 #endif

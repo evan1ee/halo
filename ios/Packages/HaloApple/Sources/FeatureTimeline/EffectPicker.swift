@@ -7,19 +7,24 @@ import SwiftUI
 
 /// The effect preview (Halo Effects Engine D158, Express D159): opened from an Express tile, it plays the effect silently and
 /// in a loop at the chosen intensity, says what it is, offers its neighbours in the same category to switch to, an optional
-/// message (≤ 200 characters, M23-5), a favourite star, and Send. Text is typed here, in a sheet, never in the attachment
-/// panel, which sits where the keyboard goes.
+/// short message (≤ 30 characters so element-formed letters stay legible; wire decoding keeps 200 for compatibility), a
+/// favourite star, and Send. Text is typed here, in a sheet, never in the attachment panel, which sits where the keyboard goes.
 struct EffectPicker: View {
+    /// UI cap for element-formed text in the composer (`EFFECTS_ENGINE §5`).
+    static let maximumMessageLength = 30
     let model: TimelineViewModel
     let onSent: () -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var selection: EffectID
     @State private var intensity = EffectIntensity.normal
     @State private var text = ""
     @State private var sending = false
     /// Bumped each time the preview ends, so it loops with a new seed.
     @State private var previewRun = 0
+    /// Debounced text handed to `EffectPlayer` so typing doesn't restart the particle show on every keystroke.
+    @State private var previewMessage: String?
     @FocusState private var editing: Bool
 
     init(model: TimelineViewModel, effect: EffectID, onSent: @escaping () -> Void) {
@@ -29,7 +34,7 @@ struct EffectPicker: View {
     }
 
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var isValid: Bool { trimmed.count <= EffectModule.maximumTextLength }
+    private var isValid: Bool { trimmed.count <= Self.maximumMessageLength }
     private var preferences: PreferencesStore? { model.preferences }
 
     /// The chosen effect's category, to browse without going back to the panel.
@@ -38,35 +43,58 @@ struct EffectPicker: View {
         return EffectCatalog.effects(in: category).map(\.id)
     }
 
+    private var activePreviewID: String {
+        "\(selection.rawValue)-\(intensity.rawValue)-\(previewMessage ?? "")-\(previewRun)"
+    }
+
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: HaloSpacing.l) {
+            VStack(spacing: 0) {
+                if !dynamicTypeSize.isAccessibilitySize {
                     preview
-                    Text(EffectText.summary(selection))
-                        .font(HaloTypography.body)
-                        .foregroundStyle(HaloColor.textSecondary)
-                        .accessibilityIdentifier("effect-summary")
-                    Picker(String(localized: "Intensity", bundle: .module), selection: $intensity) {
-                        ForEach(EffectIntensity.allCases, id: \.self) { level in
-                            Text(EffectText.intensity(level)).tag(level)
+                        .padding(.horizontal, HaloSpacing.l)
+                        .padding(.top, HaloSpacing.xs)
+                        .padding(.bottom, HaloSpacing.s)
+                        .onTapGesture { editing = false }
+                }
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: HaloSpacing.l) {
+                        if dynamicTypeSize.isAccessibilitySize { preview }
+                        Text(EffectText.summary(selection))
+                            .font(HaloTypography.body)
+                            .foregroundStyle(HaloColor.textSecondary)
+                            .accessibilityIdentifier("effect-summary")
+                        Picker(String(localized: "Intensity", bundle: .module), selection: $intensity) {
+                            ForEach(EffectIntensity.allCases, id: \.self) { level in
+                                Text(EffectText.intensity(level)).tag(level)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .accessibilityIdentifier("effect-intensity")
+                        message
+                        if related.count > 1 { relatedStrip }
+                        if let error = model.interactive.sendError {
+                            Text(error).foregroundStyle(HaloColor.danger).accessibilityIdentifier("interactive-error")
                         }
                     }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("effect-intensity")
-                    message
-                    if related.count > 1 { relatedStrip }
-                    if let error = model.interactive.sendError {
-                        Text(error).foregroundStyle(HaloColor.danger).accessibilityIdentifier("interactive-error")
-                    }
+                    .padding(.horizontal, HaloSpacing.l)
+                    .padding(.vertical, HaloSpacing.m)
                 }
-                .padding(.horizontal, HaloSpacing.l)
-                .padding(.vertical, HaloSpacing.m)
+                .scrollDismissesKeyboard(.interactively)
             }
-            .scrollDismissesKeyboard(.interactively)
             .accessibilityIdentifier("effect-picker")
             .navigationTitle(EffectText.name(selection))
             .navigationBarTitleDisplayMode(.inline)
+            .task(id: trimmed) {
+                if trimmed.isEmpty {
+                    previewMessage = nil
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(250))
+                guard !Task.isCancelled else { return }
+                previewMessage = String(trimmed.prefix(Self.maximumMessageLength))
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(String(localized: "Cancel", bundle: .module)) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -86,15 +114,28 @@ struct EffectPicker: View {
             LinearGradient(colors: [Color(red: 0.05, green: 0.06, blue: 0.16), Color(red: 0.12, green: 0.1, blue: 0.24)],
                            startPoint: .top, endPoint: .bottom)
             if reduceMotion {
-                Text(EffectText.emoji(selection))
-                    .font(.largeTitle)
-                    .scaleEffect(1.8)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .accessibilityHidden(true)
+                VStack(spacing: HaloSpacing.s) {
+                    Text(EffectText.emoji(selection))
+                        .font(.largeTitle)
+                        .scaleEffect(1.6)
+                        .accessibilityHidden(true)
+                    if let previewMessage, !previewMessage.isEmpty {
+                        Text(previewMessage)
+                            .font(HaloTypography.headline)
+                            .foregroundStyle(HaloColor.mediaOverlayForeground)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, HaloSpacing.m)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
+                let runID = activePreviewID
                 EffectPlayer(effect: selection.rawValue, seed: UInt64(previewRun) &* 0x9E37_79B9 &+ 1, intensity: intensity.player,
-                             sound: false, haptics: false) { previewRun += 1 }
-                    .id("\(selection.rawValue)-\(intensity.rawValue)-\(previewRun)")
+                             message: previewMessage, sound: false, haptics: false) {
+                    // Ignore cancellations triggered when switching effects, intensity, or typing new message text.
+                    if activePreviewID == runID { previewRun += 1 }
+                }
+                .id(runID)
             }
             HStack {
                 Text("\(EffectText.emoji(selection)) \(EffectText.name(selection))")
@@ -119,8 +160,9 @@ struct EffectPicker: View {
             .padding(.horizontal, HaloSpacing.m)
             .padding(.vertical, HaloSpacing.xs)
         }
-        .frame(height: 260)
+        .frame(height: editing ? 196 : 250)
         .clipShape(RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+        .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: editing)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("effect-preview")
     }
@@ -134,7 +176,7 @@ struct EffectPicker: View {
                 .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
                 .accessibilityIdentifier("effect-text")
             if !trimmed.isEmpty {
-                Text("\(trimmed.count) of \(EffectModule.maximumTextLength)", bundle: .module)
+                Text("\(trimmed.count) of \(Self.maximumMessageLength)", bundle: .module)
                     .font(HaloTypography.meta)
                     .foregroundStyle(isValid ? HaloColor.textSecondary : HaloColor.danger)
                     .accessibilityIdentifier("effect-text-count")

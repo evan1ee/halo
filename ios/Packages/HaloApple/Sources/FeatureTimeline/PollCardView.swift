@@ -15,7 +15,21 @@ struct PollCardView: View {
     let isOwn: Bool
 
     @State private var confirmingEnd = false
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.haloColorSchemeContrastOverride) private var overrideContrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var pollAccentForeground: Color {
+        let tone: FeatureIconTone = .blue
+        let highContrast = HaloAccessibility.colorSchemeContrast(environment: systemContrast, override: overrideContrast) == .increased
+        return tone.foregroundColor(dark: colorScheme == .dark, highContrast: highContrast)
+    }
+
+    private var pollAccentBackground: Color {
+        let tone: FeatureIconTone = .blue
+        return tone.backgroundColor(dark: colorScheme == .dark)
+    }
 
     private var pendingSelection: [String]? {
         row.eventID.flatMap { model.pendingPollVotes[$0] }
@@ -53,12 +67,8 @@ struct PollCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: HaloSpacing.s) {
-            HStack(alignment: .top, spacing: HaloSpacing.xs) {
-                Image(systemName: "chart.bar.xaxis")
-                    .font(HaloTypography.meta)
-                    .foregroundStyle(HaloColor.accent)
-                    .padding(.top, 2)
-                    .accessibilityHidden(true)
+            HStack(alignment: .center, spacing: HaloSpacing.s) {
+                FeatureIconBadge(systemName: "chart.bar.xaxis", tone: .blue, size: 30)
                 Text(poll.question)
                     .font(HaloTypography.headline)
                     .foregroundStyle(HaloColor.textPrimary)
@@ -131,7 +141,7 @@ struct PollCardView: View {
                     if poll.showsResults, fraction > 0 {
                         GeometryReader { geometry in
                             RoundedRectangle(cornerRadius: HaloRadius.small, style: .continuous)
-                                .fill(HaloColor.accent.opacity(visuallySelected || isWinner ? 0.24 : 0.12))
+                                .fill(visuallySelected || isWinner ? pollAccentBackground : pollAccentBackground.opacity(0.65))
                                 .frame(width: max(6, geometry.size.width * fraction))
                         }
                     }
@@ -141,10 +151,10 @@ struct PollCardView: View {
             .overlay {
                 if isPendingTarget {
                     RoundedRectangle(cornerRadius: HaloRadius.small, style: .continuous)
-                        .strokeBorder(HaloColor.accent, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                        .strokeBorder(pollAccentForeground, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                 } else if visuallySelected || isWinner {
                     RoundedRectangle(cornerRadius: HaloRadius.small, style: .continuous)
-                        .strokeBorder(HaloColor.accent.opacity(isWinner ? 0.7 : 0.45), lineWidth: 1)
+                        .strokeBorder(pollAccentForeground.opacity(isWinner ? 0.55 : 0.35), lineWidth: 1)
                 }
             }
             .contentShape(.rect)
@@ -183,7 +193,7 @@ struct PollCardView: View {
                 if poll.showsResults {
                     Text(resultText)
                         .font(HaloTypography.captionEmphasis.monospacedDigit())
-                        .foregroundStyle(isWinner || visuallySelected ? HaloColor.accent : HaloColor.textSecondary)
+                        .foregroundStyle(isWinner || visuallySelected ? pollAccentForeground : HaloColor.textSecondary)
                 }
             }
         } else {
@@ -193,7 +203,7 @@ struct PollCardView: View {
                 if poll.showsResults {
                     Text(resultText)
                         .font(HaloTypography.captionEmphasis.monospacedDigit())
-                        .foregroundStyle(isWinner || visuallySelected ? HaloColor.accent : HaloColor.textSecondary)
+                        .foregroundStyle(isWinner || visuallySelected ? pollAccentForeground : HaloColor.textSecondary)
                         .fixedSize()
                 }
             }
@@ -210,7 +220,7 @@ struct PollCardView: View {
             Image(systemName: isWinner ? "checkmark.seal.fill" : (visuallySelected ? "checkmark.circle.fill" : "circle"))
                 .font(HaloTypography.body)
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .foregroundStyle(isWinner || visuallySelected ? HaloColor.accent : HaloColor.textSecondary.opacity(0.6))
+                .foregroundStyle(isWinner || visuallySelected ? pollAccentForeground : HaloColor.textSecondary.opacity(0.6))
                 .frame(width: 20, height: 20)
         } else {
             let symbol: String = if isMultiSelect {
@@ -221,7 +231,7 @@ struct PollCardView: View {
             Image(systemName: symbol)
                 .font(HaloTypography.body)
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .foregroundStyle(visuallySelected ? HaloColor.accent : HaloColor.textSecondary)
+                .foregroundStyle(visuallySelected ? pollAccentForeground : HaloColor.textSecondary)
                 .frame(width: 20, height: 20)
         }
     }
@@ -235,7 +245,7 @@ struct PollCardView: View {
             }
             Text(footerSummary)
                 .font(HaloTypography.caption)
-                .foregroundStyle(isPendingVote || isEnding ? HaloColor.accent : HaloColor.textSecondary)
+                .foregroundStyle(isPendingVote || isEnding ? pollAccentForeground : HaloColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityIdentifier("poll-status")

@@ -37,6 +37,7 @@ PLURALS: dict[str, tuple[str, str]] = {
     "%lld characters": ("%lld character", "%lld characters"),
     "%lld characters, too long": ("%lld character, too long", "%lld characters, too long"),
     "%lld chats": ("%lld chat", "%lld chats"),
+    "%lld devices": ("%lld device", "%lld devices"),
     "%lld hours": ("%lld hour", "%lld hours"),
     "%lld ignored events": ("%lld ignored event", "%lld ignored events"),
     "%lld members": ("%lld member", "%lld members"),

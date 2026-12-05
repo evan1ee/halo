@@ -683,9 +683,6 @@ public struct TimelineView: View {
             case .ledger(let root):
                 LedgerSheet(root: root, model: model)
                     .presentationDetents([.medium, .large])
-            case .wheel(let root):
-                WheelSheet(root: root, model: model)
-                    .presentationDetents([.large])
             case .cardHistory(let root):
                 CardHistorySheet(root: root, model: model)
                     .presentationDetents([.medium, .large])

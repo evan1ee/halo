@@ -15,6 +15,13 @@ public enum MediaPreviewChoice: String, CaseIterable, Sendable, Identifiable {
         case .never: String(localized: "Never", bundle: .module)
         }
     }
+    var shortTitle: String {
+        switch self {
+        case .always: String(localized: "Always", bundle: .module)
+        case .privateRoomsOnly: String(localized: "Private only", bundle: .module)
+        case .never: String(localized: "Never", bundle: .module)
+        }
+    }
 }
 
 /// Settings v1 (docs/features/SETTINGS.md): account, privacy, about and the acknowledgements. The other sections arrive with their features.
@@ -39,6 +46,8 @@ public struct SettingsConfiguration {
     public let saveBotSenders: (@Sendable (_ old: [String], _ new: [String]) async -> [String]?)?
     public let loadMediaPreviews: (@Sendable () async -> MediaPreviewChoice)?
     public let saveMediaPreviews: (@Sendable (MediaPreviewChoice) async -> Bool)?
+    public let initialProfile: SettingsProfileSummary?
+    public let loadProfileSummary: (@Sendable () async -> SettingsProfileSummary)?
     public let makeProfileView: (@MainActor () -> AnyView)?
     public let stickerPacks: StickerPackSettingsActions?
     public let onOpenStickers: (@MainActor () -> Void)?
@@ -71,6 +80,8 @@ public struct SettingsConfiguration {
         saveBotSenders: (@Sendable (_ old: [String], _ new: [String]) async -> [String]?)? = nil,
         loadMediaPreviews: (@Sendable () async -> MediaPreviewChoice)? = nil,
         saveMediaPreviews: (@Sendable (MediaPreviewChoice) async -> Bool)? = nil,
+        initialProfile: SettingsProfileSummary? = nil,
+        loadProfileSummary: (@Sendable () async -> SettingsProfileSummary)? = nil,
         makeProfileView: (@MainActor () -> AnyView)? = nil,
         stickerPacks: StickerPackSettingsActions? = nil,
         onOpenStickers: (@MainActor () -> Void)? = nil,
@@ -101,6 +112,8 @@ public struct SettingsConfiguration {
         self.saveBotSenders = saveBotSenders
         self.loadMediaPreviews = loadMediaPreviews
         self.saveMediaPreviews = saveMediaPreviews
+        self.initialProfile = initialProfile
+        self.loadProfileSummary = loadProfileSummary
         self.makeProfileView = makeProfileView
         self.stickerPacks = stickerPacks
         self.onOpenStickers = onOpenStickers
@@ -128,7 +141,7 @@ public struct SettingsConfiguration {
 
 /// At accessibility text sizes a row's icon and title side by side leave the title a narrow column that breaks words
 /// ("Ses-sions"); the icon moves above the title instead, as in Apple's own Settings (M21-5, AX5 audit).
-private struct AccessibilityStackedLabels: ViewModifier {
+struct AccessibilityStackedLabels: ViewModifier {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     func body(content: Content) -> some View {
@@ -186,7 +199,10 @@ public struct SettingsView: View {
     @State private var appearance: AppAppearance
     @State private var mediaPreviews: MediaPreviewChoice = .always
     @State private var mediaPreviewsLoaded = false
-    @State private var mediaPreviewsFailed = false
+    @State private var profileSummary: SettingsProfileSummary
+    @State private var sessionCount: Int?
+    @State private var totalStorageBytes: Int64?
+    @State private var hasLoadedOnce = false
     @State private var confirmingSignOut = false
     @State private var showingFeedback = false
     @State private var showingWhatsNew = false
@@ -202,6 +218,7 @@ public struct SettingsView: View {
 
     public init(config: SettingsConfiguration) {
         self.config = config
+        _profileSummary = State(initialValue: config.initialProfile ?? SettingsProfileSummary())
         _privateReceipts = State(initialValue: config.preferences.privateReceipts)
         _sendTypingNotices = State(initialValue: config.preferences.sendTypingNotices)
         _privacyBlur = State(initialValue: config.preferences.privacyBlur)
@@ -214,263 +231,289 @@ public struct SettingsView: View {
         _effectHaptics = State(initialValue: config.preferences.effectHaptics)
     }
 
+    private var needsDeviceVerification: Bool {
+        verifyDevice?.isNeeded() ?? false
+    }
+
+    private var verificationPillState: SettingsVerificationPillState? {
+        guard verifyDevice != nil || security != nil else { return nil }
+        return needsDeviceVerification ? .unverified : .verified
+    }
+
+    private var hasNotificationsSection: Bool {
+        notificationStatus != nil || notificationDefaults != nil || config.notificationKeywords != nil
+    }
+
+    private var hasSecuritySection: Bool {
+        security != nil || appLock != nil || (changePassword != nil && canChangePassword)
+    }
+
+    private var hasStorageSection: Bool {
+        config.storage != nil || config.searchIndex != nil
+    }
+
+    private var sessionCountSummary: String? {
+        guard let sessionCount, sessionCount > 0 else { return nil }
+        return String(localized: "\(sessionCount) devices", bundle: .module)
+    }
+
+    private var storageSummary: String? {
+        guard let totalStorageBytes else { return nil }
+        return StorageSettingsViewModel.formatBytes(totalStorageBytes)
+    }
+
+    private var securitySummary: String? {
+        guard let appLock else { return nil }
+        return appLock.isEnabled
+            ? String(localized: "App Lock on", bundle: .module)
+            : nil
+    }
+
+    private var diagnosticsSummary: String? {
+        guard let count = unexplainedCount, count == 0 else { return nil }
+        return String(localized: "0 unexplained", bundle: .module)
+    }
+
+    private var diagnosticsAttentionBadge: String? {
+        guard let count = unexplainedCount, count > 0 else { return nil }
+        return String(localized: "\(count) unexplained", bundle: .module)
+    }
+
     public var body: some View {
         List {
             if let makeProfileView {
-                Section(String(localized: "Account", bundle: .module)) {
-                    NavigationLink { makeProfileView() } label: { Label(String(localized: "Profile", bundle: .module), systemImage: "person.crop.circle") }
-                        .accessibilityIdentifier("profile")
-                    if let devices {
-                        NavigationLink { DevicesSettingsView(actions: devices) } label: { Label(String(localized: "Sessions", bundle: .module), systemImage: "iphone.and.arrow.forward") }
-                            .accessibilityIdentifier("sessions")
+                Section {
+                    NavigationLink {
+                        makeProfileView()
+                    } label: {
+                        SettingsProfileHeroCard(
+                            summary: profileSummary,
+                            verification: verificationPillState
+                        )
                     }
-                    if let changePassword, canChangePassword {
-                        NavigationLink { ChangePasswordView(actions: changePassword) } label: { Label(String(localized: "Change password", bundle: .module), systemImage: "key") }
-                            .accessibilityIdentifier("change-password")
-                    }
+                    .accessibilityIdentifier("profile")
                 }
             }
-            if let onOpenStickers = config.onOpenStickers {
-                Section(String(localized: "Stickers", bundle: .module)) {
+
+            if needsDeviceVerification {
+                Section {
+                    SettingsVerifyDeviceBanner { verifying = true }
+                }
+            }
+
+            Section {
+                if let devices {
+                    NavigationLink {
+                        DevicesSettingsView(actions: devices)
+                    } label: {
+                        SettingsHubRow(
+                            systemImage: "laptopcomputer.and.iphone",
+                            tone: .blue,
+                            title: String(localized: "Sessions", bundle: .module),
+                            value: sessionCountSummary
+                        )
+                    }
+                    .accessibilityIdentifier("sessions")
+                }
+
+                if let onOpenStickers = config.onOpenStickers {
                     Button(action: onOpenStickers) {
-                        Label(String(localized: "Sticker library", bundle: .module), systemImage: "sparkles.rectangle.stack")
+                        SettingsHubRow(
+                            systemImage: "sparkles.rectangle.stack.fill",
+                            tone: .violet,
+                            title: String(localized: "Sticker library", bundle: .module),
+                            showsDisclosureChevron: true
+                        )
                     }
+                    .buttonStyle(.plain)
                     .accessibilityIdentifier("settings-sticker-library")
+                } else if let stickerPacks {
+                    NavigationLink {
+                        StickerPackSettingsView(actions: stickerPacks)
+                    } label: {
+                        SettingsHubRow(
+                            systemImage: "face.smiling",
+                            tone: .violet,
+                            title: String(localized: "Sticker packs", bundle: .module)
+                        )
+                    }
                 }
+
+                NavigationLink {
+                    AppearanceAndEffectsSettingsView(
+                        preferences: preferences,
+                        appearance: $appearance,
+                        effectSound: $effectSound,
+                        effectHaptics: $effectHaptics,
+                        followFocusFilter: $followFocusFilter
+                    )
+                } label: {
+                    SettingsHubRow(
+                        systemImage: "paintpalette.fill",
+                        tone: .orange,
+                        title: String(localized: "Appearance & Effects", bundle: .module),
+                        value: appearance.title
+                    )
+                }
+                .accessibilityIdentifier("settings-appearance")
             }
+
             Section {
-                Toggle(String(localized: "Private read receipts", bundle: .module), isOn: $privateReceipts)
-                    .accessibilityIdentifier("private-receipts")
-                    .onChange(of: privateReceipts) { _, value in
-                        preferences.privateReceipts = value
-                        onPrivateReceiptsChange(value)
+                if hasNotificationsSection {
+                    NavigationLink {
+                        NotificationsSettingsView(
+                            notificationStatus: notificationStatus,
+                            openSystemSettings: openSystemSettings,
+                            notificationDefaults: notificationDefaults,
+                            notificationKeywords: config.notificationKeywords,
+                            statusText: $notifications
+                        )
+                    } label: {
+                        SettingsHubRow(
+                            systemImage: "bell.badge.fill",
+                            tone: .rose,
+                            title: String(localized: "Notifications", bundle: .module),
+                            value: notifications.isEmpty ? nil : notifications
+                        )
                     }
-                Toggle(String(localized: "Typing notices", bundle: .module), isOn: $sendTypingNotices)
-                    .accessibilityIdentifier("typing-notices")
-                    .onChange(of: sendTypingNotices) { _, value in
-                        preferences.sendTypingNotices = value
+                    .accessibilityIdentifier("settings-notifications")
+                }
+
+                NavigationLink {
+                    PrivacySettingsView(
+                        preferences: preferences,
+                        onPrivateReceiptsChange: onPrivateReceiptsChange,
+                        privateReceipts: $privateReceipts,
+                        sendTypingNotices: $sendTypingNotices,
+                        privacyBlur: $privacyBlur,
+                        chatsInSystemSearch: $chatsInSystemSearch,
+                        linkPreviews: $linkPreviews,
+                        linkPreviewsInEncryptedChats: $linkPreviewsInEncryptedChats
+                    )
+                } label: {
+                    SettingsHubRow(
+                        systemImage: "hand.raised.fill",
+                        tone: .indigo,
+                        title: String(localized: "Privacy", bundle: .module),
+                        value: privateReceipts
+                            ? String(localized: "Private", bundle: .module)
+                            : String(localized: "Standard", bundle: .module)
+                    )
+                }
+                .accessibilityIdentifier("settings-privacy")
+
+                if hasSecuritySection {
+                    NavigationLink {
+                        SecuritySettingsView(
+                            security: security,
+                            appLock: appLock,
+                            verifyDevice: verifyDevice,
+                            setUpRecovery: setUpRecovery,
+                            replaceRecovery: replaceRecovery,
+                            resetIdentity: resetIdentity,
+                            devices: devices,
+                            changePassword: changePassword,
+                            canChangePassword: canChangePassword,
+                            onVerifyTap: { verifying = true },
+                            onSetUpRecovery: startRecoverySetup,
+                            onChangeRecoveryKey: { confirmingNewRecoveryKey = true },
+                            onLostRecoveryKey: { resettingIdentity = true },
+                            settingUpRecovery: settingUpRecovery,
+                            changingRecoveryKey: changingRecoveryKey
+                        )
+                    } label: {
+                        SettingsHubRow(
+                            systemImage: "lock.shield.fill",
+                            tone: .green,
+                            title: String(localized: "Security", bundle: .module),
+                            value: securitySummary,
+                            showsWarningDot: needsDeviceVerification
+                        )
                     }
-                Toggle(String(localized: "Hide content in app switcher", bundle: .module), isOn: $privacyBlur)
-                    .accessibilityIdentifier("privacy-blur")
-                    .onChange(of: privacyBlur) { _, value in
-                        preferences.privacyBlur = value
-                    }
-                Toggle(String(localized: "Chats in Siri and Spotlight", bundle: .module), isOn: $chatsInSystemSearch)
-                    .accessibilityIdentifier("chats-in-system-search")
-                    .onChange(of: chatsInSystemSearch) { _, value in
-                        preferences.chatsInSystemSearch = value
-                    }
-            } header: {
-                Text("Privacy", bundle: .module)
-            } footer: {
-                Text("Private read receipts hide that you read messages from others while keeping your devices in sync (applies from now on). Typing notices let others see when you're writing. App-switcher blur hides your chats when switching apps. Chats in Siri and Spotlight lets you open a chat by name; the chat names (not messages) are shared with the system and removed when you turn it off or sign out.", bundle: .module)
+                    .accessibilityIdentifier("settings-security")
+                }
+
+                NavigationLink {
+                    ChatsMediaBotsSettingsView(
+                        preferences: preferences,
+                        saveBotSenders: saveBotSenders,
+                        loadMediaPreviews: loadMediaPreviews,
+                        saveMediaPreviews: saveMediaPreviews,
+                        mediaPreviews: $mediaPreviews,
+                        mediaPreviewsLoaded: $mediaPreviewsLoaded
+                    )
+                } label: {
+                    SettingsHubRow(
+                        systemImage: "bubble.left.and.bubble.right.fill",
+                        tone: .teal,
+                        title: String(localized: "Chats, Media & Bots", bundle: .module),
+                        value: mediaPreviewsLoaded ? mediaPreviews.shortTitle : nil
+                    )
+                }
+                .accessibilityIdentifier("settings-chats")
             }
+
             Section {
-                Toggle(String(localized: "Link previews", bundle: .module), isOn: $linkPreviews)
-                    .accessibilityIdentifier("link-previews")
-                    .onChange(of: linkPreviews) { _, value in
-                        preferences.linkPreviews = value
+                if hasStorageSection {
+                    NavigationLink {
+                        StorageAndSearchSettingsView(
+                            storage: config.storage,
+                            searchIndex: config.searchIndex,
+                            preferences: preferences
+                        )
+                    } label: {
+                        SettingsHubRow(
+                            systemImage: "internaldrive.fill",
+                            tone: .amber,
+                            title: String(localized: "Storage & Search", bundle: .module),
+                            value: storageSummary
+                        )
                     }
-                Toggle(String(localized: "In encrypted chats", bundle: .module), isOn: $linkPreviewsInEncryptedChats)
-                    .accessibilityIdentifier("link-previews-encrypted")
-                    .disabled(!linkPreviews)
-                    .onChange(of: linkPreviewsInEncryptedChats) { _, value in
-                        preferences.linkPreviewsInEncryptedChats = value
-                    }
-            } header: {
-                Text("Link previews", bundle: .module)
-            } footer: {
-                Text("Shows a small card under a message with a picture and title of its first web link. Your homeserver fetches the page, so it sees the link; your phone never contacts the site. Off until you turn it on. Links in encrypted chats are left alone unless you also turn on In encrypted chats; your homeserver then sees those links too, which it otherwise can't read.", bundle: .module)
-            }
-            Section {
-                Toggle(String(localized: "Follow Focus filters", bundle: .module), isOn: $followFocusFilter)
-                    .accessibilityIdentifier("follow-focus-filter")
-                    .onChange(of: followFocusFilter) { _, value in
-                        preferences.followFocusFilter = value
-                    }
-            } header: {
-                Text("Focus", bundle: .module)
-            } footer: {
-                Text("When on, a Focus with a Halo filter (Settings → Focus → Halo) shows only the chats it picks while that Focus is on. When off, Halo always shows every chat.", bundle: .module)
-            }
-            Section {
-                Toggle(String(localized: "Effect sounds", bundle: .module), isOn: $effectSound)
-                    .accessibilityIdentifier("effect-sound")
-                    .onChange(of: effectSound) { _, value in preferences.effectSound = value }
-                Toggle(String(localized: "Effect haptics", bundle: .module), isOn: $effectHaptics)
-                    .accessibilityIdentifier("effect-haptics")
-                    .onChange(of: effectHaptics) { _, value in preferences.effectHaptics = value }
-            } header: {
-                Text("Effects", bundle: .module)
-            } footer: {
-                Text("Fireworks, hugs and other effects people send play once when you see them. Sounds follow the Ring/Silent switch and stay quiet while other audio plays. With Reduce Motion on, effects don't play at all.", bundle: .module)
-            }
-            Section(String(localized: "Appearance", bundle: .module)) {
-                Picker(String(localized: "Theme", bundle: .module), selection: $appearance) {
-                    ForEach(AppAppearance.allCases) { Text($0.title).tag($0) }
+                    .accessibilityIdentifier("settings-storage")
                 }
-                .accessibilityIdentifier("appearance")
-                .onChange(of: appearance) { _, value in preferences.appearance = value }
-            }
-            if config.onOpenStickers == nil, let stickerPacks {
-                Section(String(localized: "Stickers", bundle: .module)) {
-                    NavigationLink { StickerPackSettingsView(actions: stickerPacks) } label: { Label(String(localized: "Sticker packs", bundle: .module), systemImage: "face.smiling") }
-                }
-            }
-            BotsSection(preferences: preferences, sync: saveBotSenders)
-            if loadMediaPreviews != nil, saveMediaPreviews != nil {
-                Section {
-                    Picker(String(localized: "Show photos", bundle: .module), selection: $mediaPreviews) {
-                        ForEach(MediaPreviewChoice.allCases) { Text($0.title).tag($0) }
-                    }
-                    .accessibilityIdentifier("media-previews")
-                    .disabled(!mediaPreviewsLoaded)
-                    .onChange(of: mediaPreviews) { old, new in
-                        guard mediaPreviewsLoaded, old != new, let saveMediaPreviews else { return }
-                        Task {
-                            if await saveMediaPreviews(new) { mediaPreviewsFailed = false } else {
-                                mediaPreviewsFailed = true
-                                mediaPreviewsLoaded = false  // the revert below must not save again
-                                mediaPreviews = old
-                                mediaPreviewsLoaded = true
-                            }
-                        }
-                    }
-                } header: {
-                    Text("Media", bundle: .module)
-                } footer: {
-                    Text(mediaPreviewsFailed ? String(localized: "That couldn't be saved. Check your connection and try again.", bundle: .module) : String(localized: "Photos that aren't shown wait for a tap. Applies to rooms you open from now on, on all your devices.", bundle: .module))
-                }
-                .task {
-                    guard let loadMediaPreviews, !mediaPreviewsLoaded else { return }
-                    mediaPreviews = await loadMediaPreviews()
-                    mediaPreviewsLoaded = true
-                }
-            }
-            if let security {
-                Section {
-                    if let verifyDevice, verifyDevice.isNeeded() {
-                        Button { verifying = true } label: {
-                            HStack {
-                                Label(String(localized: "Verify this device", bundle: .module), systemImage: "lock.shield")
-                                Spacer()
-                                Circle().fill(HaloColor.warning).frame(width: 10, height: 10)
-                            }
-                        }
-                        .accessibilityIdentifier("verify-device")
-                    }
-                    if let appLock { AppLockSettingsRows(appLock: appLock) }
-                    ForEach(security()) { LabeledContent($0.name, value: $0.text) }
-                    if let setUpRecovery, RecoveryKeyActions(security()).offersSetUp {
-                        Button(settingUpRecovery ? String(localized: "Setting up…", bundle: .module) : String(localized: "Set up recovery key", bundle: .module)) {
-                            settingUpRecovery = true
-                            Task {
-                                switch await setUpRecovery() {
-                                case .success(let key): newRecoveryKey = key
-                                case .failure(let message): recoveryFailure = message
-                                }
-                                settingUpRecovery = false
-                            }
-                        }
-                        .disabled(settingUpRecovery)
-                        .accessibilityIdentifier("set-up-recovery")
-                    }
-                    if replaceRecovery != nil, RecoveryKeyActions(security()).offersChange {
-                        let deviceHasKey = RecoveryKeyActions(security()).deviceHasKey
-                        Button { confirmingNewRecoveryKey = true } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(changingRecoveryKey ? String(localized: "Creating a new key…", bundle: .module) : String(localized: "Change recovery key", bundle: .module))
-                                if !deviceHasKey {
-                                    Text("Verify this device first: only a verified device can replace the key.", bundle: .module)
-                                        .font(.caption).foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-                        .disabled(!deviceHasKey || changingRecoveryKey)
-                        .accessibilityIdentifier("change-recovery-key")
-                    }
-                    if resetIdentity != nil {
-                        Button(String(localized: "Lost your recovery key?", bundle: .module)) { resettingIdentity = true }
-                            .accessibilityIdentifier("lost-recovery-key")
-                    }
-                } header: {
-                    Text("Security", bundle: .module)
-                } footer: {
-                    Text("A verified device can read your encrypted history. The recovery key restores it on a new device.", bundle: .module)
-                }
-            }
-            if let notificationStatus {
-                Section {
-                    LabeledContent(String(localized: "Notifications", bundle: .module), value: notifications)
-                    if let openSystemSettings { Button(String(localized: "Open iOS Settings", bundle: .module), action: openSystemSettings) }
-                } header: {
-                    Text("Notifications", bundle: .module)
-                } footer: {
-                    Text("Alerts, sounds and the badge are allowed or turned off in iOS Settings.", bundle: .module)
-                }
-                .task { notifications = await notificationStatus() }
-            }
-            if let notificationDefaults { NotificationDefaultsSection(actions: notificationDefaults) }
-            if let keywords = config.notificationKeywords {
-                Section {
-                    NavigationLink { NotificationKeywordsView(port: keywords) } label: { Label(String(localized: "Keywords", bundle: .module), systemImage: "text.badge.star") }
-                        .accessibilityIdentifier("notification-keywords")
-                } footer: {
-                    Text("Get a notification when a message contains a word you choose.", bundle: .module)
-                }
-            }
-            if let storage = config.storage { StorageSettingsSection(actions: storage, preferences: preferences) }
-            if let searchIndex = config.searchIndex { SearchIndexSettingsSection(actions: searchIndex) }
-            if let diagnostics {
-                Section {
-                    NavigationLink { DiagnosticsView(report: diagnostics, exportZip: exportDiagnosticsZip, reconcile: reconcile) } label: {
-                        // At accessibility sizes the count goes under the title: side by side the title was squeezed to a
-                        // narrow column that broke "Diagnostics" mid-word.
-                        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: HaloSpacing.xs)) : AnyLayout(HStackLayout())
-                        layout {
-                            Label(String(localized: "Diagnostics", bundle: .module), systemImage: "stethoscope")
-                            if !dynamicTypeSize.isAccessibilitySize { Spacer() }
-                            if let count = unexplainedCount {
-                                if count > 0 {
-                                    Text("\(count) unexplained", bundle: .module)
-                                        .font(HaloTypography.captionEmphasis)
-                                        .padding(.horizontal, 7).padding(.vertical, HaloSpacing.xxs)
-                                        .background(HaloColor.attention, in: Capsule())
-                                        .foregroundStyle(HaloColor.onAttention)
-                                } else {
-                                    Text("0 unexplained", bundle: .module).font(.caption).foregroundStyle(.secondary)
-                                }
-                            }
-                        }
+
+                if let diagnostics {
+                    NavigationLink {
+                        DiagnosticsView(report: diagnostics, exportZip: exportDiagnosticsZip, reconcile: reconcile)
+                    } label: {
+                        SettingsHubRow(
+                            systemImage: "stethoscope",
+                            tone: .blue,
+                            title: String(localized: "Diagnostics", bundle: .module),
+                            value: diagnosticsSummary,
+                            attentionBadge: diagnosticsAttentionBadge
+                        )
                     }
                     .accessibilityIdentifier("diagnostics")
-                } footer: {
-                    Text("A short report you can share when something looks wrong. It holds no messages, names or account IDs.", bundle: .module)
                 }
-                .task {
-                    if let unexplainedAuditCount { unexplainedCount = await unexplainedAuditCount() }
+
+                NavigationLink {
+                    AboutSettingsView(
+                        version: version,
+                        build: build,
+                        onWhatsNew: { showingWhatsNew = true },
+                        onFeedback: { showingFeedback = true }
+                    )
+                } label: {
+                    SettingsHubRow(
+                        systemImage: "info.circle.fill",
+                        tone: .violet,
+                        title: String(localized: "About & Feedback", bundle: .module),
+                        value: version
+                    )
                 }
+                .accessibilityIdentifier("settings-about")
             }
-            Section(String(localized: "About", bundle: .module)) {
-                LabeledContent(String(localized: "Version", bundle: .module), value: "\(version) (\(build))")
-                Button { showingWhatsNew = true } label: { Label(String(localized: "What's New", bundle: .module), systemImage: "sparkles") }
-                    .accessibilityIdentifier("whats-new")
-                Button { showingFeedback = true } label: { Label(String(localized: "Send feedback", bundle: .module), systemImage: "envelope") }
-                    .accessibilityIdentifier("send-feedback")
-                if let privacyURL = URL(string: "https://halo.mbm.one/privacy") {
-                    Link(destination: privacyURL) { Label(String(localized: "Privacy policy", bundle: .module), systemImage: "hand.raised") }
-                }
-                if let supportURL = URL(string: "https://halo.mbm.one/support") {
-                    Link(destination: supportURL) { Label(String(localized: "Support", bundle: .module), systemImage: "questionmark.circle") }
-                }
-                NavigationLink { AcknowledgementsView() } label: { Label(String(localized: "Acknowledgements", bundle: .module), systemImage: "doc.text") }
-                    .accessibilityIdentifier("acknowledgements")
-            }
+
             // Last and on its own, away from everyday settings, so it isn't tapped by accident (it still asks first).
             Section {
                 Button(String(localized: "Sign out", bundle: .module), role: .destructive) { confirmingSignOut = true }
                     .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("sign-out")
+            } footer: {
+                Text("Halo \(version) (\(build))", bundle: .module)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.top, HaloSpacing.xs)
             }
         }
         .modifier(AccessibilityStackedLabels())
@@ -485,7 +528,14 @@ public struct SettingsView: View {
             }
             .sharedBackgroundVisibility(.hidden)
         }
-        .task { if let changePassword { canChangePassword = await changePassword.isAvailable() } }
+        .task {
+            await refreshHubSummaries()
+            hasLoadedOnce = true
+        }
+        .onAppear {
+            guard hasLoadedOnce else { return }
+            Task { await refreshHubSummaries() }
+        }
         .sheet(isPresented: $verifying) { verifyDevice?.makeView() }
         .onChange(of: verifyDevice?.isNeeded() ?? false) { _, needed in if !needed { verifying = false } }
         .alert(String(localized: "Recovery key", bundle: .module), isPresented: Binding(get: { recoveryFailure != nil }, set: { if !$0 { recoveryFailure = nil } })) {
@@ -541,10 +591,50 @@ public struct SettingsView: View {
             WhatsNewView(version: version) { showingWhatsNew = false }
         }
     }
+
+    private func startRecoverySetup() {
+        guard let setUpRecovery else { return }
+        settingUpRecovery = true
+        Task {
+            switch await setUpRecovery() {
+            case .success(let key): newRecoveryKey = key
+            case .failure(let message): recoveryFailure = message
+            }
+            settingUpRecovery = false
+        }
+    }
+
+    private func refreshHubSummaries() async {
+        if let loadProfileSummary = config.loadProfileSummary {
+            profileSummary = await loadProfileSummary()
+        }
+        if let changePassword {
+            canChangePassword = await changePassword.isAvailable()
+        }
+        if let notificationStatus {
+            notifications = await notificationStatus()
+        }
+        if let loadMediaPreviews, !mediaPreviewsLoaded {
+            mediaPreviews = await loadMediaPreviews()
+            mediaPreviewsLoaded = true
+        }
+        if let unexplainedAuditCount {
+            unexplainedCount = await unexplainedAuditCount()
+        }
+        if let devices, let list = await devices.load() {
+            sessionCount = list.count
+        }
+        if let storage = config.storage, let breakdown = try? await storage.loadSizes() {  // best-effort: root summary stays hidden if sizes cannot be read
+            totalStorageBytes = breakdown.mediaCacheBytes
+                + breakdown.messagesBytes
+                + breakdown.cryptoKeysBytes
+                + breakdown.haloDatabaseBytes
+        }
+    }
 }
 
 /// Settings → Bots: the accounts whose recognised messages show as cards (synced via `one.mbm.halo.bot_allowlist`).
-private struct BotsSection: View {
+struct BotsSection: View {
     @State private var editor: BotListEditor
     @State private var newBot = ""
 
@@ -636,7 +726,7 @@ private struct RecoveryKeySheet: View {
                 }
                 Spacer()
                 Button { done() } label: { Text("I've saved it", bundle: .module).frame(maxWidth: .infinity) }
-                    .buttonStyle(.borderedProminent).controlSize(.large)
+                    .buttonStyle(.haloPrimary)
             }
             .padding()
         }
@@ -704,7 +794,7 @@ public struct DiagnosticsView: View {
 
     public var body: some View {
         List {
-            Section(String(localized: "Report", bundle: .module)) {
+            Section {
                 Text(text.isEmpty ? String(localized: "Collecting…", bundle: .module) : text)
                     .font(.system(.footnote, design: .monospaced))
                     .textSelection(.enabled)
@@ -724,6 +814,10 @@ public struct DiagnosticsView: View {
                     }
                     .accessibilityIdentifier("export-diagnostics-zip")
                 }
+            } header: {
+                Text("Report", bundle: .module)
+            } footer: {
+                Text("A short report you can share when something looks wrong. It holds no messages, names or account IDs.", bundle: .module)
             }
             if let reconcile {
                 Section {

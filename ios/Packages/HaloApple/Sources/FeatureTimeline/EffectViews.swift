@@ -44,6 +44,36 @@ enum EffectText {
         case .highFive: String(localized: "High Five", bundle: .module)
         case .thankYou: String(localized: "Thank You", bundle: .module)
         case .youGotThis: String(localized: "You Got This", bundle: .module)
+        case .birthdayCake: String(localized: "Birthday Cake", bundle: .module)
+        case .skyLanterns: String(localized: "Sky Lanterns", bundle: .module)
+        case .redEnvelopes: String(localized: "Red Envelopes", bundle: .module)
+        case .discoBall: String(localized: "Disco Ball", bundle: .module)
+        case .flyingKisses: String(localized: "Flying Kisses", bundle: .module)
+        case .loveLetter: String(localized: "Love Letter", bundle: .module)
+        case .ringSparkle: String(localized: "Ring Sparkle", bundle: .module)
+        case .ghostBoo: String(localized: "Ghost Boo", bundle: .module)
+        case .popcornPop: String(localized: "Popcorn Pop", bundle: .module)
+        case .makeItRain: String(localized: "Make It Rain", bundle: .module)
+        case .sillyHonk: String(localized: "Silly Honk", bundle: .module)
+        case .freeze: String(localized: "Freeze", bundle: .module)
+        case .windGust: String(localized: "Wind Gust", bundle: .module)
+        case .rainbow: String(localized: "Rainbow", bundle: .module)
+        case .cozySteam: String(localized: "Cozy Steam", bundle: .module)
+        case .sleepyZzz: String(localized: "Sleepy Zzz", bundle: .module)
+        case .steamPuff: String(localized: "Steam Puff", bundle: .module)
+        case .oceanWave: String(localized: "Ocean Wave", bundle: .module)
+        case .dandelionWishes: String(localized: "Dandelion Wishes", bundle: .module)
+        case .luckyClovers: String(localized: "Lucky Clovers", bundle: .module)
+        case .spookyBats: String(localized: "Spooky Bats", bundle: .module)
+        case .holidayLights: String(localized: "Holiday Lights", bundle: .module)
+        case .crystalAura: String(localized: "Crystal Aura", bundle: .module)
+        case .magicWand: String(localized: "Magic Wand", bundle: .module)
+        case .ufoBeam: String(localized: "UFO Beam", bundle: .module)
+        case .comet: String(localized: "Comet", bundle: .module)
+        case .standingOvation: String(localized: "Standing Ovation", bundle: .module)
+        case .flowerBouquet: String(localized: "Flower Bouquet", bundle: .module)
+        case .getWellSoon: String(localized: "Get Well Soon", bundle: .module)
+        case .graduationCaps: String(localized: "Graduation Caps", bundle: .module)
         default: String(localized: "Effect", bundle: .module)
         }
     }
@@ -84,6 +114,36 @@ enum EffectText {
         case .highFive: String(localized: "Two hands meet with a clap", bundle: .module)
         case .thankYou: String(localized: "A warm glow and a grateful bow", bundle: .module)
         case .youGotThis: String(localized: "A flex, a fanfare and a cheer", bundle: .module)
+        case .birthdayCake: String(localized: "Candles flicker, then blow out in a burst of confetti", bundle: .module)
+        case .skyLanterns: String(localized: "Warm glowing lanterns drifting up into a dusk sky", bundle: .module)
+        case .redEnvelopes: String(localized: "Lucky red packets and gold sparks tumbling down", bundle: .module)
+        case .discoBall: String(localized: "A spinning mirror ball casting sweeping rainbow beams", bundle: .module)
+        case .flyingKisses: String(localized: "Lipstick kisses and tiny pink sparks drifting across", bundle: .module)
+        case .loveLetter: String(localized: "A sealed envelope glides in and opens into hearts", bundle: .module)
+        case .ringSparkle: String(localized: "A dazzling diamond glint with golden light rings", bundle: .module)
+        case .ghostBoo: String(localized: "Playful ghosts swooping through misty moonlight", bundle: .module)
+        case .popcornPop: String(localized: "Kernels bursting upward into tumbling popcorn", bundle: .module)
+        case .makeItRain: String(localized: "Banknotes fluttering down in a shimmering gust", bundle: .module)
+        case .sillyHonk: String(localized: "Bouncy comic bursts and goofy rainbow streamers", bundle: .module)
+        case .freeze: String(localized: "Icy frost creeping in from the edges with crystalline flakes", bundle: .module)
+        case .windGust: String(localized: "Swirling silver wind ribbons rushing past", bundle: .module)
+        case .rainbow: String(localized: "Luminous prism bands sweeping across soft mist sparkles", bundle: .module)
+        case .cozySteam: String(localized: "Warm rising steam curls and an amber coffee glow", bundle: .module)
+        case .sleepyZzz: String(localized: "Soft floating Zzz wisps, clouds and dreamy starlight", bundle: .module)
+        case .steamPuff: String(localized: "Red heat haze with twin puffs of steam from both sides", bundle: .module)
+        case .oceanWave: String(localized: "Turquoise waves cresting into sparkling sea foam", bundle: .module)
+        case .dandelionWishes: String(localized: "Fluffy white seeds lifting off on a gentle breeze", bundle: .module)
+        case .luckyClovers: String(localized: "Emerald four-leaf clovers swirling in with gold glints", bundle: .module)
+        case .spookyBats: String(localized: "Bats fluttering past a glowing amber harvest moon", bundle: .module)
+        case .holidayLights: String(localized: "Twinkling red, green and gold fairy lights with soft snow", bundle: .module)
+        case .crystalAura: String(localized: "Concentric violet mystic rings and floating sparks", bundle: .module)
+        case .magicWand: String(localized: "A glittering sweep that bursts into stardust", bundle: .module)
+        case .ufoBeam: String(localized: "A hovering UFO casting a neon tractor beam", bundle: .module)
+        case .comet: String(localized: "A blazing cyan and gold comet streaking across the sky", bundle: .module)
+        case .standingOvation: String(localized: "Rhythmic applause waves and rising golden cheers", bundle: .module)
+        case .flowerBouquet: String(localized: "Assorted blossoms and petals bursting up together", bundle: .module)
+        case .getWellSoon: String(localized: "A soothing mint glow with gentle floating hearts", bundle: .module)
+        case .graduationCaps: String(localized: "Mortarboards tossing high with gold confetti", bundle: .module)
         default: ""
         }
     }
@@ -97,6 +157,28 @@ enum EffectText {
         case .nature: String(localized: "Nature & Seasons", bundle: .module)
         case .magic: String(localized: "Magic", bundle: .module)
         case .support: String(localized: "Support", bundle: .module)
+        }
+    }
+
+    /// Semantic halo tint for an effect's soft radial background glow.
+    static func tone(_ effect: EffectID) -> FeatureIconTone {
+        switch effect {
+        case .firecrackers, .firedUp, .boom, .sunshine: return .orange
+        case .balloons, .heart, .heartRain, .heartbeat, .rosePetals, .loveBubbles, .cherryBlossom: return .rose
+        case .celebration, .champagne, .goldenRain, .victory, .starShower: return .amber
+        case .fireworks, .aurora, .goodNight, .sparkles: return .violet
+        case .snow, .rain, .lightning: return .blue
+        case .autumnLeaves, .butterflies, .fireflies: return .green
+        default:
+            switch EffectCatalog.descriptor(effect)?.category {
+            case .celebrate: return .amber
+            case .love: return .rose
+            case .fun: return .orange
+            case .mood: return .blue
+            case .nature: return .green
+            case .magic: return .violet
+            case .support, .none: return .teal
+            }
         }
     }
 
@@ -158,7 +240,8 @@ extension EffectIntensity {
     }
 }
 
-/// Plays one resolved effect with the reader's sound and haptics settings (D158); nothing with Reduce Motion (IMQ-7).
+/// Plays one resolved effect with the reader's sound and haptics settings (D158). With Reduce Motion, particles don't run
+/// (IMQ-7); if the effect carries an optional message, a calm non-moving overlay shows it briefly before finishing.
 struct EffectShow: View {
     let request: EffectRequest
     let preferences: PreferencesStore?
@@ -167,95 +250,113 @@ struct EffectShow: View {
 
     var body: some View {
         if reduceMotion {
-            Color.clear.allowsHitTesting(false).task { onFinished() }
+            if let message = request.message, !message.isEmpty {
+                ZStack {
+                    HaloColor.mediaOverlayBackground
+                    Text(message)
+                        .font(HaloTypography.title)
+                        .foregroundStyle(HaloColor.mediaOverlayForeground)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, HaloSpacing.xl)
+                }
+                .allowsHitTesting(false)
+                .task(id: request.id) {
+                    try? await Task.sleep(for: .seconds(2.4))
+                    onFinished()
+                }
+            } else {
+                Color.clear.allowsHitTesting(false).task { onFinished() }
+            }
         } else {
             EffectPlayer(effect: request.effect.rawValue, seed: request.seed, intensity: request.intensity.player,
-                         sound: preferences?.effectSound ?? true, haptics: preferences?.effectHaptics ?? true, onFinished: onFinished)
+                         message: request.message, sound: preferences?.effectSound ?? true,
+                         haptics: preferences?.effectHaptics ?? true, onFinished: onFinished)
                 .id(request.id)
         }
     }
 }
 
-/// An effect's emoji and sentence (M23-4); an inline effect plays over the card itself (D158). A tap plays it again, or
-/// stops it while it plays. Someone else's effect offers **Send back** (D159): the same effect, sent at once as a new message.
+/// A text-free floating effect emoji in the timeline (EFFECTS_ENGINE §5): the effect's emoji over a soft semantic radial
+/// background glow with no bubble, text, play icon, or outer stroke ring. Tapping plays (or stops) the effect; when the
+/// effect carries an optional message (`root.text`), the message forms out of the effect's elements on screen instead of
+/// showing as a chat bubble. Someone else's effect offers an icon-only Liquid Glass **Send back** button beside it (D159).
 struct EffectCardView: View {
     let root: EffectModule.Root
     let request: EffectRequest?
     let model: TimelineInteractiveModel?
     let preferences: PreferencesStore?
+    let isOwn: Bool
     let sendBack: (() -> Void)?
     let replay: () -> Void
     @State private var replayTapCount = 0
     @State private var sentBack = false
-    @ScaledMetric(relativeTo: .title2) private var badgeSize: CGFloat = 48
+    @ScaledMetric(relativeTo: .title) private var emblemSize: CGFloat = 70
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.haloColorSchemeContrastOverride) private var overrideContrast
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(root: EffectModule.Root, request: EffectRequest? = nil, model: TimelineInteractiveModel? = nil, preferences: PreferencesStore? = nil,
-         sendBack: (() -> Void)? = nil, replay: @escaping () -> Void) {
+         isOwn: Bool = true, sendBack: (() -> Void)? = nil, replay: @escaping () -> Void) {
         self.root = root
         self.request = request
         self.model = model
         self.preferences = preferences
+        self.isOwn = isOwn
         self.sendBack = sendBack
         self.replay = replay
     }
 
     private var isPlaying: Bool { request.map { model?.effects.isPlaying($0.id) ?? false } ?? false }
+    private var dark: Bool { colorScheme == .dark }
+    private var contrast: ColorSchemeContrast {
+        HaloAccessibility.colorSchemeContrast(environment: systemContrast, override: overrideContrast)
+    }
+
+    private var haloTone: FeatureIconTone { EffectText.tone(root.effect) }
+    private var accentInk: Color { haloTone.foregroundColor(dark: dark, highContrast: contrast == .increased) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: HaloSpacing.s) {
-            card
+        HStack(alignment: .center, spacing: HaloSpacing.s) {
+            emblemButton
             if let sendBack {
-                Button {
-                    sentBack = true
-                    sendBack()
-                } label: {
-                    Label(String(localized: "Send back", bundle: .module), systemImage: "arrowshape.turn.up.left")
-                        .font(HaloTypography.meta.weight(.semibold))
-                }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                .controlSize(.small)
-                .tint(HaloColor.accent)
-                .disabled(sentBack)
-                .accessibilityHint(String(localized: "Sends the same effect back", bundle: .module))
-                .accessibilityIdentifier("effect-send-back")
+                sendBackButton(action: sendBack)
             }
         }
     }
 
-    private var card: some View {
-        Button {
+    private var emblemButton: some View {
+        let baseScale: CGFloat = dynamicTypeSize.isAccessibilitySize ? 1.0 : 1.32
+        let activeScale: CGFloat = (isPlaying && !reduceMotion) ? baseScale * 1.08 : baseScale
+        return Button {
             replayTapCount += 1
             replay()
         } label: {
-            HStack(spacing: HaloSpacing.m) {
+            ZStack {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                accentInk.opacity(dark ? 0.34 : 0.22),
+                                accentInk.opacity(0),
+                            ],
+                            center: .center,
+                            startRadius: 4,
+                            endRadius: emblemSize * 0.52
+                        )
+                    )
+                    .accessibilityHidden(true)
+
                 Text(EffectText.emoji(root.effect))
-                    .font(.title)
-                    .frame(width: badgeSize, height: badgeSize)
-                    .background(HaloColor.bgPrimary.opacity(0.65), in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
-                VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
-                    Text(EffectText.name(root.effect))
-                        .font(HaloTypography.headline)
-                        .foregroundStyle(HaloColor.textPrimary)
-                    if let text = root.text {
-                        Text(text)
-                            .font(HaloTypography.body)
-                            .foregroundStyle(HaloColor.textPrimary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    HStack(spacing: HaloSpacing.xs) {
-                        Image(systemName: isPlaying ? "stop.fill" : "play.fill")
-                            .font(.caption2)
-                            .foregroundStyle(HaloColor.accent)
-                            .accessibilityHidden(true)
-                        Text(isPlaying ? String(localized: "Tap to stop", bundle: .module) : String(localized: "Tap to play again", bundle: .module))
-                            .font(HaloTypography.meta)
-                            .foregroundStyle(HaloColor.textSecondary)
-                    }
-                    .padding(.top, HaloSpacing.xxs)
-                }
+                    .font(.largeTitle)
+                    .scaleEffect(activeScale)
+                    .shadow(color: HaloColor.mediaBackdrop.opacity(dark ? 0.38 : 0.14), radius: 5, y: 3)
+                    .accessibilityHidden(true)
             }
-            .contentShape(.rect)
+            .frame(width: emblemSize, height: emblemSize)
+            .contentShape(Circle())
+            .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: isPlaying)
         }
         .buttonStyle(ScrollFriendlyTapButtonStyle())
         .overlay {
@@ -268,6 +369,34 @@ struct EffectCardView: View {
         .accessibilityLabel([EffectText.name(root.effect), root.text].compactMap(\.self).joined(separator: ", "))
         .accessibilityHint(isPlaying ? String(localized: "Stops the effect", bundle: .module) : String(localized: "Plays the effect again", bundle: .module))
         .accessibilityIdentifier("effect-card")
+    }
+
+    private func sendBackButton(action: @escaping () -> Void) -> some View {
+        Button {
+            sentBack = true
+            action()
+        } label: {
+            Image(systemName: "arrowshape.turn.up.left")
+                .font(HaloTypography.captionEmphasis)
+                .foregroundStyle(sentBack ? HaloColor.textSecondary : HaloColor.textPrimary)
+                .frame(width: 34, height: 34)
+                .haloGlass(in: Circle())
+                .overlay {
+                    Circle()
+                        .strokeBorder(
+                            HaloColor.textSecondary.opacity(contrast == .increased ? 0.5 : (dark ? 0.22 : 0.12)),
+                            lineWidth: contrast == .increased ? 1 : 0.75
+                        )
+                }
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Circle())
+        }
+        .buttonStyle(ScrollFriendlyTapButtonStyle())
+        .disabled(sentBack)
+        .opacity(sentBack ? 0.5 : 1)
+        .accessibilityLabel(String(localized: "Send back", bundle: .module))
+        .accessibilityHint(String(localized: "Sends the same effect back", bundle: .module))
+        .accessibilityIdentifier("effect-send-back")
     }
 }
 

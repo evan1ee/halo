@@ -53,6 +53,37 @@ public struct EffectID: RawRepresentable, Hashable, Sendable, Codable, CustomStr
     public static let highFive = EffectID("high_five")
     public static let thankYou = EffectID("thank_you")
     public static let youGotThis = EffectID("you_got_this")
+    // Expanded Express pack (30 effects across all 7 categories).
+    public static let birthdayCake = EffectID("birthday_cake")
+    public static let skyLanterns = EffectID("sky_lanterns")
+    public static let redEnvelopes = EffectID("red_envelopes")
+    public static let discoBall = EffectID("disco_ball")
+    public static let flyingKisses = EffectID("flying_kisses")
+    public static let loveLetter = EffectID("love_letter")
+    public static let ringSparkle = EffectID("ring_sparkle")
+    public static let ghostBoo = EffectID("ghost_boo")
+    public static let popcornPop = EffectID("popcorn_pop")
+    public static let makeItRain = EffectID("make_it_rain")
+    public static let sillyHonk = EffectID("silly_honk")
+    public static let freeze = EffectID("freeze")
+    public static let windGust = EffectID("wind_gust")
+    public static let rainbow = EffectID("rainbow")
+    public static let cozySteam = EffectID("cozy_steam")
+    public static let sleepyZzz = EffectID("sleepy_zzz")
+    public static let steamPuff = EffectID("steam_puff")
+    public static let oceanWave = EffectID("ocean_wave")
+    public static let dandelionWishes = EffectID("dandelion_wishes")
+    public static let luckyClovers = EffectID("lucky_clovers")
+    public static let spookyBats = EffectID("spooky_bats")
+    public static let holidayLights = EffectID("holiday_lights")
+    public static let crystalAura = EffectID("crystal_aura")
+    public static let magicWand = EffectID("magic_wand")
+    public static let ufoBeam = EffectID("ufo_beam")
+    public static let comet = EffectID("comet")
+    public static let standingOvation = EffectID("standing_ovation")
+    public static let flowerBouquet = EffectID("flower_bouquet")
+    public static let getWellSoon = EffectID("get_well_soon")
+    public static let graduationCaps = EffectID("graduation_caps")
 }
 
 /// Where the effect plays: over the whole timeline, or inside its own card.
@@ -140,6 +171,43 @@ public enum EffectCatalog {
         .init(id: .highFive, emoji: "🙌", defaultSentence: "sent a high five", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
         .init(id: .thankYou, emoji: "🙏", defaultSentence: "says thank you", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
         .init(id: .youGotThis, emoji: "💪", defaultSentence: "says you've got this", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // Celebrate additions
+        .init(id: .birthdayCake, emoji: "🎂", defaultSentence: "sent a birthday cake", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .skyLanterns, emoji: "🏮", defaultSentence: "released sky lanterns", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .redEnvelopes, emoji: "🧧", defaultSentence: "sent lucky red envelopes", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .discoBall, emoji: "🪩", defaultSentence: "started a disco party", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // Love & Romance additions
+        .init(id: .flyingKisses, emoji: "💋", defaultSentence: "sent flying kisses", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .loveLetter, emoji: "💌", defaultSentence: "sent a love letter", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .ringSparkle, emoji: "💍", defaultSentence: "sent a sparkling ring", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // Fun additions
+        .init(id: .ghostBoo, emoji: "👻", defaultSentence: "said boo!", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .popcornPop, emoji: "🍿", defaultSentence: "popped some popcorn", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .makeItRain, emoji: "💸", defaultSentence: "made it rain cash", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .sillyHonk, emoji: "🤡", defaultSentence: "sent a silly surprise", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .freeze, emoji: "🧊", defaultSentence: "froze the chat", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .windGust, emoji: "💨", defaultSentence: "blew a gust of wind", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // Mood additions
+        .init(id: .rainbow, emoji: "🌈", defaultSentence: "sent a rainbow", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .cozySteam, emoji: "☕️", defaultSentence: "sent a warm cup of coffee", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .sleepyZzz, emoji: "😴", defaultSentence: "is feeling sleepy", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .steamPuff, emoji: "😤", defaultSentence: "is letting off steam", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // Nature & Seasons additions
+        .init(id: .oceanWave, emoji: "🌊", defaultSentence: "sent an ocean wave", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .dandelionWishes, emoji: "🌻", defaultSentence: "sent dandelion wishes", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .luckyClovers, emoji: "🍀", defaultSentence: "sent lucky clovers", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .spookyBats, emoji: "🎃", defaultSentence: "sent spooky bats", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .holidayLights, emoji: "🎄", defaultSentence: "lit up holiday lights", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // Magic additions
+        .init(id: .crystalAura, emoji: "🔮", defaultSentence: "sent a crystal aura", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .magicWand, emoji: "🪄", defaultSentence: "waved a magic wand", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .ufoBeam, emoji: "🛸", defaultSentence: "beamed a UFO overhead", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .comet, emoji: "☄️", defaultSentence: "sent a blazing comet", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // Support additions
+        .init(id: .standingOvation, emoji: "👏", defaultSentence: "is giving a standing ovation", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .flowerBouquet, emoji: "💐", defaultSentence: "sent a flower bouquet", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .getWellSoon, emoji: "🩹", defaultSentence: "wishes you well soon", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .graduationCaps, emoji: "🎓", defaultSentence: "tossed graduation caps", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
     ]
 
     private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
@@ -153,15 +221,15 @@ public enum EffectCatalog {
 
     /// Effects for occasions (D159), in Express order.
     public static let collections: [EffectCollection] = [
-        .init(id: "birthday", emoji: "🎂", effects: [.balloons, .celebration, .champagne, .fireworks, .sparkles]),
-        .init(id: "congratulations", emoji: "🏆", effects: [.victory, .champagne, .goldenRain, .youGotThis, .celebration]),
-        .init(id: "romance", emoji: "💘", effects: [.heartbeat, .rosePetals, .heartRain, .loveBubbles, .heart]),
-        .init(id: "friendship", emoji: "🤝", effects: [.hug, .highFive, .lol, .thankYou, .sparkles]),
-        .init(id: "good_morning", emoji: "🌅", effects: [.sunshine, .butterflies, .cherryBlossom]),
-        .init(id: "good_night", emoji: "🌙", effects: [.goodNight, .fireflies, .starShower, .aurora]),
-        .init(id: "new_year", emoji: "🧧", effects: [.firecrackers, .fireworks, .goldenRain, .champagne]),
-        .init(id: "winter", emoji: "🎄", effects: [.snow, .starShower, .goldenRain, .sparkles]),
-        .init(id: "valentines", emoji: "💝", effects: [.heartRain, .rosePetals, .heartbeat, .hug]),
+        .init(id: "birthday", emoji: "🎂", effects: [.birthdayCake, .balloons, .celebration, .champagne, .fireworks, .discoBall]),
+        .init(id: "congratulations", emoji: "🏆", effects: [.victory, .graduationCaps, .standingOvation, .champagne, .goldenRain, .youGotThis]),
+        .init(id: "romance", emoji: "💘", effects: [.flyingKisses, .loveLetter, .ringSparkle, .heartbeat, .rosePetals, .heartRain]),
+        .init(id: "friendship", emoji: "🤝", effects: [.hug, .highFive, .flowerBouquet, .popcornPop, .lol, .thankYou]),
+        .init(id: "good_morning", emoji: "🌅", effects: [.cozySteam, .sunshine, .rainbow, .butterflies, .cherryBlossom]),
+        .init(id: "good_night", emoji: "🌙", effects: [.sleepyZzz, .goodNight, .skyLanterns, .fireflies, .starShower, .aurora]),
+        .init(id: "new_year", emoji: "🧧", effects: [.redEnvelopes, .skyLanterns, .firecrackers, .fireworks, .goldenRain, .champagne]),
+        .init(id: "winter", emoji: "🎄", effects: [.holidayLights, .snow, .freeze, .starShower, .goldenRain, .sparkles]),
+        .init(id: "valentines", emoji: "💝", effects: [.loveLetter, .flyingKisses, .heartRain, .rosePetals, .heartbeat, .hug]),
     ]
 }
 
@@ -173,13 +241,17 @@ public struct EffectRequest: Sendable, Equatable, Identifiable {
     public let seed: UInt64
     public let intensity: EffectIntensity
     public let presentation: EffectPresentation
+    /// Optional sender message formed out of the effect's elements on screen (`nil` when no text was entered).
+    public let message: String?
 
-    public init(id: EventID, effect: EffectID, seed: UInt64, intensity: EffectIntensity, presentation: EffectPresentation) {
+    public init(id: EventID, effect: EffectID, seed: UInt64, intensity: EffectIntensity, presentation: EffectPresentation,
+                message: String? = nil) {
         self.id = id
         self.effect = effect
         self.seed = seed
         self.intensity = intensity
         self.presentation = presentation
+        self.message = message
     }
 }
 
@@ -188,7 +260,12 @@ public struct EffectRequest: Sendable, Equatable, Identifiable {
 public enum EffectResolver {
     public static func resolve(_ root: EffectModule.Root, eventID: EventID) -> EffectRequest? {
         guard let descriptor = EffectCatalog.descriptor(root.effect) else { return nil }
+        let trimmed = root.text?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let message = (trimmed?.isEmpty == false) ? trimmed : nil
+        // Any effect carrying a message plays full-screen so the formed text has room to read; without a message, the
+        // catalog's original presentation (including inline sparkles) is untouched.
+        let presentation: EffectPresentation = message != nil ? .fullScreen : descriptor.presentation
         return EffectRequest(id: eventID, effect: descriptor.id, seed: EffectModule.seed(of: root, eventID: eventID),
-                             intensity: EffectIntensity(wire: root.intensity), presentation: descriptor.presentation)
+                             intensity: EffectIntensity(wire: root.intensity), presentation: presentation, message: message)
     }
 }

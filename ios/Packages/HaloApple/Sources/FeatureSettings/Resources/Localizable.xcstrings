@@ -21,6 +21,28 @@
         }
       }
     },
+    "%lld devices" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld device"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld devices"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld unexplained" : {
       "localizations" : {
         "en" : {
@@ -111,12 +133,22 @@
         }
       }
     },
-    "Account" : {
+    "About & Feedback" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Account"
+            "value" : "About & Feedback"
+          }
+        }
+      }
+    },
+    "Access" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Access"
           }
         }
       }
@@ -201,12 +233,32 @@
         }
       }
     },
+    "App Lock on" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Lock on"
+          }
+        }
+      }
+    },
     "Appearance" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Appearance"
+          }
+        }
+      }
+    },
+    "Appearance & Effects" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appearance & Effects"
           }
         }
       }
@@ -317,6 +369,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chats in Siri and Spotlight"
+          }
+        }
+      }
+    },
+    "Chats, Media & Bots" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chats, Media & Bots"
           }
         }
       }
@@ -551,6 +613,16 @@
         }
       }
     },
+    "Device unverified" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device unverified"
+          }
+        }
+      }
+    },
     "Diagnostics" : {
       "localizations" : {
         "en" : {
@@ -611,12 +683,32 @@
         }
       }
     },
+    "Encryption & backup" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encryption & backup"
+          }
+        }
+      }
+    },
     "Encryption keys" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Encryption keys"
+          }
+        }
+      }
+    },
+    "Enter your recovery key to read encrypted history." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter your recovery key to read encrypted history."
           }
         }
       }
@@ -717,6 +809,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Group chats"
+          }
+        }
+      }
+    },
+    "Halo %@ (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halo %1$@ (%2$@)"
           }
         }
       }
@@ -1171,6 +1273,16 @@
         }
       }
     },
+    "Permission" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permission"
+          }
+        }
+      }
+    },
     "Photos that aren't shown wait for a tap. Applies to rooms you open from now on, on all your devices." : {
       "localizations" : {
         "en" : {
@@ -1207,6 +1319,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Privacy policy"
+          }
+        }
+      }
+    },
+    "Private" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private"
+          }
+        }
+      }
+    },
+    "Private only" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private only"
           }
         }
       }
@@ -1421,6 +1553,16 @@
         }
       }
     },
+    "Security & App Lock" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Security & App Lock"
+          }
+        }
+      }
+    },
     "Send feedback" : {
       "localizations" : {
         "en" : {
@@ -1571,6 +1713,16 @@
         }
       }
     },
+    "Standard" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard"
+          }
+        }
+      }
+    },
     "Sticker library" : {
       "localizations" : {
         "en" : {
@@ -1601,16 +1753,6 @@
         }
       }
     },
-    "Stickers" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stickers"
-          }
-        }
-      }
-    },
     "Stickers & bot cards" : {
       "localizations" : {
         "en" : {
@@ -1627,6 +1769,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Storage"
+          }
+        }
+      }
+    },
+    "Storage & Search" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Storage & Search"
           }
         }
       }
@@ -1667,6 +1819,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Synced data on this device will be removed. You can sign back in anytime."
+          }
+        }
+      }
+    },
+    "Text size follows Dynamic Type." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text size follows Dynamic Type."
           }
         }
       }
@@ -1871,6 +2033,16 @@
         }
       }
     },
+    "Total on device" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total on device"
+          }
+        }
+      }
+    },
     "Try again" : {
       "localizations" : {
         "en" : {
@@ -1937,6 +2109,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use this only if you have lost your recovery key and have no other device that is signed in to this account."
+          }
+        }
+      }
+    },
+    "Verified device" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verified device"
+          }
+        }
+      }
+    },
+    "Verify" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verify"
           }
         }
       }

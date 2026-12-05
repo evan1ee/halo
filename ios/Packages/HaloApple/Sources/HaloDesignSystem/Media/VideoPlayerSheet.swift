@@ -55,7 +55,7 @@ public struct VideoPlayerSheet: View {
                         ShareLink(item: fileURL) {
                             Label(String(localized: "Share video", bundle: .module), systemImage: "square.and.arrow.up")
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.haloPrimary(.compact))
                     }
                     .padding(HaloSpacing.l)
                 } else if let player {

@@ -57,11 +57,9 @@ public struct AppLockScreen: View {
             }
             Button(action: onUnlock) {
                 Text("Unlock", bundle: .module)
-                    .font(HaloTypography.bodyEmphasis)
                     .frame(minWidth: 160)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .buttonStyle(.haloPrimary)
             .disabled(!showsUnlock)
             .opacity(showsUnlock ? 1 : 0)
             .accessibilityHidden(!showsUnlock)

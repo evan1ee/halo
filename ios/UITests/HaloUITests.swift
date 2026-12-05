@@ -254,9 +254,9 @@ final class HaloUITests: XCTestCase {
 
         XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 5), "Back to the chat list")
         chatsRoot(app).tap()
-        XCTAssertTrue(app.switches.firstMatch.waitForExistence(timeout: 5) || textSize != nil, "Settings didn't open")
+        XCTAssertTrue(app.buttons["settings-privacy"].waitForExistence(timeout: 5) || textSize != nil, "Settings didn't open")
         var openedLibrary = false
-        for page in 1...(textSize == nil ? 6 : 14) {
+        for page in 1...(textSize == nil ? 3 : 8) {
             try check("settings-\(page)")
             let library = app.buttons["settings-sticker-library"]
             if !openedLibrary, library.exists, library.isHittable {
@@ -359,8 +359,8 @@ final class HaloUITests: XCTestCase {
         if chatsRoot(app).waitForExistence(timeout: 10) {
             try check("chats")
             chatsRoot(app).tap()
-            XCTAssertTrue(app.switches.firstMatch.waitForExistence(timeout: 5), "Settings didn't open")
-            for page in 1...5 {
+            XCTAssertTrue(app.buttons["settings-privacy"].waitForExistence(timeout: 5), "Settings didn't open")
+            for page in 1...3 {
                 try check("settings-\(page)")
                 app.swipeUp()
             }
@@ -2675,23 +2675,25 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(card.firstMatch.exists)
         shot("wheel-card")
         let open = try XCTUnwrap(lowest("wheel-open"))
-        XCTAssertTrue(open.waitForExistence(timeout: 5) && open.isEnabled, "The new wheel can be spun once it is sent")
+        XCTAssertTrue(open.waitForExistence(timeout: 5) && open.isEnabled, "The new wheel can expand once it is sent")
         open.tap()
 
-        let spin = app.buttons["wheel-spin"]
-        XCTAssertTrue(spin.waitForExistence(timeout: 5), "The spin sheet opens")
-        XCTAssertEqual(app.staticTexts["wheel-sheet-remaining"].label, "Spins left: 1 of 1")
+        let spin = try XCTUnwrap(lowest("wheel-spin"))
+        XCTAssertTrue(spin.waitForExistence(timeout: 5), "Expanding the card reveals the inline spin button")
+        let remainingBefore = try XCTUnwrap(lowest("wheel-remaining"))
+        XCTAssertEqual(remainingBefore.label, "Spins left: 1 of 1")
         spin.tap()
         let result = app.descendants(matching: .any)["wheel-result"]
-        XCTAssertTrue(result.waitForExistence(timeout: 25), "The wheel lands on a result")
+        XCTAssertTrue(result.waitForExistence(timeout: 25), "The wheel lands on a result inline")
         XCTAssertTrue(result.label.contains("Gold") || result.label.contains("Silver"), "The result is one of the items: \(result.label)")
-        XCTAssertFalse(spin.isEnabled, "One play per person: none left")
-        XCTAssertEqual(spin.label, "No spins left")
-        XCTAssertTrue(app.descendants(matching: .any)["wheel-history"].exists, "The result is listed")
+        XCTAssertFalse(app.buttons["wheel-spin"].exists, "One play per person: spin button hides once none are left")
+        XCTAssertTrue(app.descendants(matching: .any)["wheel-history"].exists, "The result is listed inline")
+        let leftExpanded = try XCTUnwrap(lowest("wheel-remaining"))
+        XCTAssertEqual(leftExpanded.label, "No spins left", "The expanded card shows the play is used")
         shot("wheel-result")
-        app.buttons["Done"].tap()
-        let left = try XCTUnwrap(lowest("wheel-remaining"))
-        XCTAssertEqual(left.label, "No spins left", "The card shows the play is used")
+        open.tap()
+        let leftCollapsed = try XCTUnwrap(lowest("wheel-remaining"))
+        XCTAssertEqual(leftCollapsed.label, "No spins left", "The collapsed card shows the play is used")
     }
 
     /// M23-4 (D154): the attachment panel's More tab rolls dice and sends an effect; both show as cards, not text, and the effect
@@ -2961,11 +2963,15 @@ final class HaloUITests: XCTestCase {
         // A phone that has been used may have the switch on from before: start from off (the default is checked by unit tests).
         if chatsRoot(app).waitForExistence(timeout: 10) {
             chatsRoot(app).tap()
-            let existing = app.switches["link-previews"]
-            for _ in 0..<8 where !(existing.exists && existing.isHittable) { app.swipeUp() }
-            if existing.exists, existing.value as? String == "1" {
-                existing.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-                _ = existing.waitForExistence(timeout: 1)
+            let privacyRow = app.buttons["settings-privacy"]
+            if privacyRow.waitForExistence(timeout: 5) {
+                privacyRow.tap()
+                let existing = app.switches["link-previews"]
+                for _ in 0..<6 where !(existing.exists && existing.isHittable) { app.swipeUp() }
+                if existing.exists, existing.value as? String == "1" {
+                    existing.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+                    _ = existing.waitForExistence(timeout: 1)
+                }
             }
             returnToChatList(app)
         }
@@ -2980,11 +2986,14 @@ final class HaloUITests: XCTestCase {
         let card = app.descendants(matching: .any)["link-preview-card"].firstMatch  // a link element (isLink trait)
         XCTAssertFalse(card.waitForExistence(timeout: 4), "with Link previews off (the default) there is no card")
 
-        // Settings → Link previews on.
+        // Settings → Privacy → Link previews on.
         returnToChatList(app)
         chatsRoot(app).tap()
+        let privacyRow = app.buttons["settings-privacy"]
+        guard privacyRow.waitForExistence(timeout: 5) else { throw XCTSkip("Settings has no Privacy row.") }
+        privacyRow.tap()
         let toggle = app.switches["link-previews"]
-        for _ in 0..<8 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
+        for _ in 0..<6 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
         guard toggle.exists, toggle.isHittable else { throw XCTSkip("Settings has no Link previews switch.") }
         XCTAssertEqual(toggle.value as? String, "0", "the switch is off (reset at the start of the test)")
         XCTAssertFalse(app.switches["link-previews-encrypted"].isEnabled, "the encrypted-chats switch needs the first one")
@@ -2993,7 +3002,7 @@ final class HaloUITests: XCTestCase {
         await fulfillment(of: [isOn], timeout: 5)
         XCTAssertEqual(toggle.value as? String, "1")
         XCTAssertTrue(app.switches["link-previews-encrypted"].isEnabled)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        returnToChatList(app)
 
         try openRoom(app, named: name)
         XCTAssertTrue(card.waitForExistence(timeout: 30), "the preview card shows under the message once the switch is on")
@@ -3002,7 +3011,8 @@ final class HaloUITests: XCTestCase {
         // Put the switch back: the shared simulator keeps no opt-in.
         returnToChatList(app)
         chatsRoot(app).tap()
-        for _ in 0..<8 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
+        if privacyRow.waitForExistence(timeout: 5) { privacyRow.tap() }
+        for _ in 0..<6 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
         if toggle.exists, toggle.isHittable, toggle.value as? String == "1" { toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() }
         let isOff = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '0'"), object: toggle)
         await fulfillment(of: [isOff], timeout: 5)
@@ -3018,8 +3028,11 @@ final class HaloUITests: XCTestCase {
         if !chatsRoot(app).waitForExistence(timeout: 4) { returnToChatList(app) }
         guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
         chatsRoot(app).tap()
+        let notificationsRow = app.buttons["settings-notifications"]
+        guard notificationsRow.waitForExistence(timeout: 5) else { throw XCTSkip("Settings has no Notifications row.") }
+        notificationsRow.tap()
         let link = app.buttons["notification-keywords"]
-        for _ in 0..<8 where !(link.exists && link.isHittable) { app.swipeUp() }
+        for _ in 0..<6 where !(link.exists && link.isHittable) { app.swipeUp() }
         guard link.exists, link.isHittable else { throw XCTSkip("Settings has no Keywords row.") }
         link.tap()
         let field = app.textFields["keyword-field"]
@@ -3120,8 +3133,11 @@ final class HaloUITests: XCTestCase {
         dismissFirstRunSheets(app)
         guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
         chatsRoot(app).tap()
+        let securityRow = app.buttons["settings-security"]
+        guard securityRow.waitForExistence(timeout: 5) else { throw XCTSkip("Settings has no Security row.") }
+        securityRow.tap()
         let toggle = app.switches["app-lock-toggle"]
-        for _ in 0..<8 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
+        for _ in 0..<6 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
         guard toggle.exists, toggle.isHittable else { throw XCTSkip("Settings has no App Lock row.") }
         // The switch itself sits at the row's trailing edge; a tap in the middle of the row doesn't flip it.
         let flip = { toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap() }

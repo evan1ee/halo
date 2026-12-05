@@ -31,7 +31,7 @@ public struct CardDetailView: View {
                 } label: {
                     Label(String(localized: "Open in chat", bundle: .module), systemImage: "bubble.left.and.text.bubble.right")
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.haloSecondary(.compact))
                 .accessibilityIdentifier("card-open-in-chat")
 
                 VStack(alignment: .leading, spacing: HaloSpacing.s) {

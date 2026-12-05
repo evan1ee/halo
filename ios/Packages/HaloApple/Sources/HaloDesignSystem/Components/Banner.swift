@@ -84,9 +84,7 @@ public struct HaloBanner: View {
     private var actionButton: some View {
         if let actionTitle, let onAction {
             Button(actionTitle, action: onAction)
-                .font(HaloTypography.meta.weight(.semibold))
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .buttonStyle(.haloSecondary(.small))
         }
     }
 

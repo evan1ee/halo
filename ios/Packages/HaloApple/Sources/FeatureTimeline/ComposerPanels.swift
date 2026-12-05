@@ -375,7 +375,7 @@ private struct GalleryTab: View {
                                 .multilineTextAlignment(.center)
                             if let settings = URL(string: UIApplication.openSettingsURLString) {
                                 Button(String(localized: "Open Settings", bundle: .module)) { openURL(settings) }
-                                    .buttonStyle(PanelPromptButtonStyle(prominent: false))
+                                    .buttonStyle(.haloSecondary)
                                     .accessibilityIdentifier("library-open-settings")
                             }
                         }
@@ -546,25 +546,35 @@ private struct GalleryTab: View {
     }
 }
 
-/// A fixed panel tab's invitation (File, Article): an icon, a line, a sentence and compact capsule buttons, centred in the
-/// room above the tab pill. Two buttons sit side by side when they fit, else stacked; a panel too short for it all scrolls.
+/// A fixed panel tab's invitation (File, Article): a soft-tinted feature squircle, a line, a sentence and glass capsule
+/// buttons, centred in the room above the tab pill. Two buttons sit side by side when they fit, else stacked; a panel too
+/// short for it all scrolls.
 struct PanelPrompt<Actions: View>: View {
     let symbol: String
+    let tone: FeatureIconTone
     let title: String
     let detail: String
     @ViewBuilder let actions: Actions
-    @ScaledMetric(relativeTo: .title) private var badge: CGFloat = 52
+
+    init(
+        symbol: String,
+        tone: FeatureIconTone = .blue,
+        title: String,
+        detail: String,
+        @ViewBuilder actions: () -> Actions
+    ) {
+        self.symbol = symbol
+        self.tone = tone
+        self.title = title
+        self.detail = detail
+        self.actions = actions()
+    }
 
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
                 VStack(spacing: HaloSpacing.s) {
-                    Image(systemName: symbol)
-                        .font(HaloTypography.title)
-                        .foregroundStyle(HaloColor.accent)
-                        .frame(width: badge, height: badge)
-                        .background(HaloColor.accent.opacity(0.12), in: Circle())
-                        .accessibilityHidden(true)
+                    FeatureIconBadge(systemName: symbol, tone: tone, size: 52)
                     Text(title)
                         .font(HaloTypography.headline)
                         .foregroundStyle(HaloColor.textPrimary)
@@ -591,28 +601,6 @@ struct PanelPrompt<Actions: View>: View {
     }
 }
 
-/// A compact capsule sized to its label: filled for the main action, tinted for the other.
-struct PanelPromptButtonStyle: ButtonStyle {
-    let prominent: Bool
-    @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(HaloTypography.bodyEmphasis)
-            .lineLimit(1)
-            .foregroundStyle(prominent ? HaloColor.onAccent : HaloColor.accent)
-            .padding(.horizontal, HaloSpacing.l)
-            .padding(.vertical, HaloSpacing.s)
-            .frame(minHeight: 44)
-            .background(prominent ? HaloColor.accent : HaloColor.accent.opacity(0.12), in: Capsule())
-            .contentShape(Capsule())
-            .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.45)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
-            .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: configuration.isPressed)
-    }
-}
-
 /// Any file from Files, sent as is (up to 50 MB). An image on the clipboard is pasted into the message field instead.
 private struct FileTab: View {
     let model: TimelineViewModel
@@ -621,13 +609,14 @@ private struct FileTab: View {
     var body: some View {
         PanelPrompt(
             symbol: "doc.badge.plus",
+            tone: .blue,
             title: String(localized: "Send a file as it is", bundle: .module),
             detail: String(localized: "Documents, audio, video or anything else up to 50 MB.", bundle: .module)
         ) {
             Button { choosingFile = true } label: {
                 Label(String(localized: "Choose from Files", bundle: .module), systemImage: "folder")
             }
-            .buttonStyle(PanelPromptButtonStyle(prominent: true))
+            .buttonStyle(.haloPrimary)
             .disabled(model.isSendingFile)
             .accessibilityIdentifier("file-button")
         }
@@ -640,15 +629,17 @@ private struct FileTab: View {
 struct LocationTab: View {
     let model: TimelineViewModel
     let input: ComposerInputController
+    var insetForRail: Bool = false
     @State private var position = MapCameraPosition.userLocation(fallback: .automatic)
     @State private var center: CLLocationCoordinate2D?
     @State private var current: CLLocation?
     @State private var access = CLAuthorizationStatus.notDetermined
     @State private var sending = false
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        VStack(spacing: 0) {
+        ZStack(alignment: .bottom) {
             ZStack {
                 Map(position: $position) { UserAnnotation() }
                     .mapControls { MapUserLocationButton() }
@@ -660,25 +651,31 @@ struct LocationTab: View {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
-            .clipShape(.rect(cornerRadius: HaloRadius.medium, style: .continuous))
-            .padding(.horizontal, HaloSpacing.s)
-            .padding(.top, HaloSpacing.s)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .ignoresSafeArea(.container, edges: .bottom)
+
             VStack(spacing: HaloSpacing.xs) {
-                // Both in one row with short titles, so the map gets the room (founder, D170); stacked only when the text is
-                // too large for one row. The current-location button is always offered (D165).
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: HaloSpacing.s) { currentLocationButton; pinnedPlaceButton }
-                    VStack(spacing: HaloSpacing.s) { currentLocationButton; pinnedPlaceButton }
-                }
                 if access == .denied || access == .restricted {
                     Text("Location access is off for Halo.", bundle: .module)
-                        .font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
+                        .font(HaloTypography.caption)
+                        .foregroundStyle(HaloColor.textPrimary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, HaloSpacing.s)
+                        .padding(.vertical, HaloSpacing.xxs)
+                        .background(.regularMaterial, in: Capsule())
+                }
+                // Compact side-by-side glass pills floating above the tab pill and clear of the left rail (D170);
+                // stacked only at accessibility text sizes.
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(spacing: HaloSpacing.xs) { currentLocationButton; pinnedPlaceButton }
+                } else {
+                    HStack(spacing: HaloSpacing.s) { currentLocationButton; pinnedPlaceButton }
                 }
             }
             .disabled(sending)
-            .padding(.horizontal, HaloSpacing.m)
-            .padding(.top, HaloSpacing.s)
-            .padding(.bottom, ComposerPanelMetrics.tabPillClearance)
+            .padding(.leading, insetForRail ? 64 : HaloSpacing.m)
+            .padding(.trailing, HaloSpacing.m)
+            .padding(.bottom, ComposerPanelMetrics.tabPillClearance + HaloSpacing.xs)
         }
         .task {
             // Asks for "while using" access the first time this tab opens, then follows the position while it is shown.
@@ -699,10 +696,13 @@ struct LocationTab: View {
 
     private var pinnedPlaceButton: some View {
         Button { if let center { send(OutgoingLocation(latitude: center.latitude, longitude: center.longitude, isOwnLocation: false)) } } label: {
-            Label(String(localized: "Pinned place", bundle: .module), systemImage: "mappin").lineLimit(1).frame(maxWidth: .infinity)
+            Label(String(localized: "Pinned place", bundle: .module), systemImage: "mappin")
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.bordered)
-        .controlSize(.regular)
+        .buttonStyle(.haloSecondary(.small))
+        .background(.ultraThinMaterial, in: Capsule())
         .disabled(center == nil)
         .accessibilityLabel(Text("Send the pinned place", bundle: .module))
         .accessibilityIdentifier("send-pinned-location")
@@ -711,10 +711,12 @@ struct LocationTab: View {
     @ViewBuilder private var currentLocationButton: some View {
         if access == .denied || access == .restricted {
             Button { if let settings = URL(string: UIApplication.openSettingsURLString) { openURL(settings) } } label: {
-                Label(String(localized: "Allow access", bundle: .module), systemImage: "location.slash").lineLimit(1).frame(maxWidth: .infinity)
+                Label(String(localized: "Allow access", bundle: .module), systemImage: "location.slash")
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.regular)
+            .buttonStyle(.haloPrimary(.small))
             .accessibilityLabel(Text("Allow location access", bundle: .module))
             .accessibilityIdentifier("send-current-location")
         } else {
@@ -733,10 +735,10 @@ struct LocationTab: View {
                     }
                 }
                 .lineLimit(1)
+                .minimumScaleFactor(0.85)
                 .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.regular)
+            .buttonStyle(.haloPrimary(.small))
             .disabled(current == nil)
             .accessibilityLabel(current == nil ? Text("Finding your location…", bundle: .module) : Text("Send my current location", bundle: .module))
             .accessibilityIdentifier("send-current-location")

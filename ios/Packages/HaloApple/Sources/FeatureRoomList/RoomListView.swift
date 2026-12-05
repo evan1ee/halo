@@ -74,6 +74,7 @@ public struct RoomListView<SearchResults: View>: View {
         let title: String
         let detail: String
         let symbol: String
+        let tone: FeatureIconTone
         let action: () -> Void
     }
 
@@ -82,35 +83,31 @@ public struct RoomListView<SearchResults: View>: View {
         if let onMediaGallery {
             entries.append(Preset(id: "preset-media-gallery", title: String(localized: "Media Gallery", bundle: .module),
                                   detail: String(localized: "Photos, videos & files across rooms", bundle: .module),
-                                  symbol: "photo.on.rectangle.angled", action: onMediaGallery))
+                                  symbol: "photo.on.rectangle.angled", tone: .blue, action: onMediaGallery))
         }
         if let onLifeShare {
             entries.append(Preset(id: "preset-lifeshare", title: String(localized: "Daylog", bundle: .module),
                                   detail: String(localized: "Today's signals and who you share them with", bundle: .module),
-                                  symbol: "heart.text.square", action: onLifeShare))
+                                  symbol: "heart.text.square", tone: .rose, action: onLifeShare))
         }
         if let onCards {
             entries.append(Preset(id: "preset-cards", title: String(localized: "Cards", bundle: .module),
                                   detail: String(localized: "Cards given and received, across rooms", bundle: .module),
-                                  symbol: "giftcard", action: onCards))
+                                  symbol: "giftcard", tone: .violet, action: onCards))
         }
         if let onPoints {
             entries.append(Preset(id: "preset-points", title: String(localized: "Points", bundle: .module),
                                   detail: String(localized: "Your points and their history, across rooms", bundle: .module),
-                                  symbol: "circle.hexagongrid.fill", action: onPoints))
+                                  symbol: "circle.hexagongrid.fill", tone: .amber, action: onPoints))
         }
         return entries
     }
 
-    /// A preset row: the symbol on an accent disc, the title with a chevron, and what it holds.
+    /// A preset row: a soft-tinted feature squircle, the title with a chevron, and what it holds.
     private func presetRow(_ preset: Preset) -> some View {
         Button { preset.action() } label: {
             HStack(alignment: .top, spacing: HaloSpacing.m) {
-                Image(systemName: preset.symbol)
-                    .font(HaloTypography.headline)
-                    .foregroundStyle(HaloColor.onAccent)
-                    .frame(width: 52, height: 52)
-                    .background(HaloColor.accent, in: Circle())
+                FeatureIconBadge(systemName: preset.symbol, tone: preset.tone, size: 52)
                 VStack(alignment: .leading, spacing: HaloSpacing.xs) {
                     HStack {
                         Text(preset.title)
@@ -178,7 +175,7 @@ public struct RoomListView<SearchResults: View>: View {
                                                     .accessibilityIdentifier("previewInvite-\(row.name)")
                                             }
                                             HStack {
-                                                Button(String(localized: "Accept", bundle: .module)) { Task { await model.acceptInvite(row.id) } }.buttonStyle(.borderedProminent)
+                                                Button(String(localized: "Accept", bundle: .module)) { Task { await model.acceptInvite(row.id) } }.buttonStyle(.haloPrimary(.small))
                                                 Button(String(localized: "Decline", bundle: .module), role: .destructive) { Task { await model.declineInvite(row.id) } }.buttonStyle(.bordered)
                                             }
                                         }

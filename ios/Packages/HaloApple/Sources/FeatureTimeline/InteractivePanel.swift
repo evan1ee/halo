@@ -4,13 +4,22 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// The attachment panel's "More" tab (D154, M23-4): interactive messages by category, compact enough that every section sits
-/// clear above the floating tab pill at the panel's normal height. Play rolls one six-sided die (founder 2026-12-05: no count
-/// or sides to pick) or starts a Lucky Wheel (D197); Create opens a checklist/to-do list
-/// (M23-7), shared-expenses ledger (M23-8), or poll (M23-6). Effects have their own tab, Express (D159); LifeShare and location
-/// have the Share tab (D163).
+/// The attachment panel's "More" tab (D154, M23-4): an open app-drawer grid of `52×52` `FeatureIconBadge` squircles
+/// (4 columns with 7 items, 3 columns with 6, single-column rows at accessibility text sizes) that sits cleanly above the
+/// floating tab pill. Includes Roll a die (one d6, D196), Lucky Wheel (D197), Card (ADR-0030), Points (D194), List (M23-7),
+/// Expenses (M23-8), and Poll (M23-6). Effects have their own tab, Express (D159); LifeShare and location have Share (D163).
 /// Text is typed in sheets, never in the panel, which sits where the keyboard goes.
 struct MoreTab: View {
+    private struct Item: Identifiable {
+        let id: String
+        let title: String
+        let accessibilityLabel: String
+        let glyph: FeatureIconGlyph
+        let tone: FeatureIconTone
+        let disabled: Bool
+        let action: () -> Void
+    }
+
     let model: TimelineViewModel
     let input: ComposerInputController
     let cardDesigner: CardDesignerPanel?
@@ -24,80 +33,92 @@ struct MoreTab: View {
     @State private var composingWheel = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var createColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: HaloSpacing.s), count: dynamicTypeSize.isAccessibilitySize ? 1 : 3)
+    private var items: [Item] {
+        var list: [Item] = [
+            Item(
+                id: "roll-dice-button",
+                title: String(localized: "Roll a die", bundle: .module),
+                accessibilityLabel: String(localized: "Roll a die", bundle: .module),
+                glyph: .system("die.face.5.fill"),
+                tone: .indigo,
+                disabled: sending
+            ) {
+                sendTapCount += 1
+                send { await model.interactive.rollDice(count: 1, sides: 6) }
+            },
+            Item(
+                id: "more-wheel-button",
+                title: String(localized: "Lucky Wheel", bundle: .module),
+                accessibilityLabel: String(localized: "Lucky Wheel", bundle: .module),
+                glyph: .luckyWheel,
+                tone: .orange,
+                disabled: false
+            ) { composingWheel = true },
+        ]
+        if cardDesigner != nil {
+            list.append(
+                Item(
+                    id: "more-card-button",
+                    title: String(localized: "Card", bundle: .module),
+                    accessibilityLabel: String(localized: "Card", bundle: .module),
+                    glyph: .system("giftcard"),
+                    tone: .violet,
+                    disabled: false
+                ) { designingCard = true }
+            )
+        }
+        if model.coin.sendPanel != nil {
+            list.append(
+                Item(
+                    id: "more-points-button",
+                    title: String(localized: "Points", bundle: .module),
+                    accessibilityLabel: String(localized: "Points", bundle: .module),
+                    glyph: .system("circle.hexagongrid.fill"),
+                    tone: .amber,
+                    disabled: false
+                ) { sendingPoints = true }
+            )
+        }
+        list.append(contentsOf: [
+            Item(
+                id: "more-list-button",
+                title: String(localized: "List", bundle: .module),
+                accessibilityLabel: String(localized: "Checklist or to-do", bundle: .module),
+                glyph: .system("checklist"),
+                tone: .teal,
+                disabled: false
+            ) { composingList = true },
+            Item(
+                id: "more-ledger-button",
+                title: String(localized: "Expenses", bundle: .module),
+                accessibilityLabel: String(localized: "Shared expenses", bundle: .module),
+                glyph: .system("dollarsign.circle"),
+                tone: .green,
+                disabled: false
+            ) { composingLedger = true },
+            Item(
+                id: "more-poll-button",
+                title: String(localized: "Poll", bundle: .module),
+                accessibilityLabel: String(localized: "Poll", bundle: .module),
+                glyph: .system("chart.bar.xaxis"),
+                tone: .blue,
+                disabled: false
+            ) { composingPoll = true },
+        ])
+        return list
+    }
+
+    private var columns: [GridItem] {
+        let count = dynamicTypeSize.isAccessibilitySize ? 1 : (items.count <= 6 ? 3 : 4)
+        return Array(repeating: GridItem(.flexible(), spacing: HaloSpacing.s), count: count)
     }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: HaloSpacing.s) {
-                section(String(localized: "Play", bundle: .module)) {
-                    // Tiles like Give's, side by side: one tap rolls one d6 (D196); the wheel opens its composer (D197).
-                    LazyVGrid(columns: playColumns, spacing: HaloSpacing.s) {
-                        giveTile(
-                            title: String(localized: "Roll a die", bundle: .module),
-                            symbol: "die.face.5.fill",
-                            identifier: "roll-dice-button"
-                        ) {
-                            sendTapCount += 1
-                            send { await model.interactive.rollDice(count: 1, sides: 6) }
-                        }
-                        .disabled(sending)
-                        giveTile(
-                            title: String(localized: "Lucky Wheel", bundle: .module),
-                            symbol: "chart.pie.fill",
-                            identifier: "more-wheel-button"
-                        ) { composingWheel = true }
-                    }
-                }
-
-                section(String(localized: "Create", bundle: .module)) {
-                    LazyVGrid(columns: createColumns, spacing: HaloSpacing.s) {
-                        createTile(
-                            title: String(localized: "List", bundle: .module),
-                            symbol: "checklist",
-                            accessibilityLabel: String(localized: "Checklist or to-do", bundle: .module),
-                            identifier: "more-list-button"
-                        ) { composingList = true }
-
-                        createTile(
-                            title: String(localized: "Expenses", bundle: .module),
-                            symbol: "dollarsign.circle",
-                            accessibilityLabel: String(localized: "Shared expenses", bundle: .module),
-                            identifier: "more-ledger-button"
-                        ) { composingLedger = true }
-
-                        createTile(
-                            title: String(localized: "Poll", bundle: .module),
-                            symbol: "chart.bar.xaxis",
-                            accessibilityLabel: String(localized: "Poll", bundle: .module),
-                            identifier: "more-poll-button"
-                        ) { composingPoll = true }
-                    }
-                }
-
-                if cardDesigner != nil || model.coin.sendPanel != nil {
-                    section(String(localized: "Give", bundle: .module)) {
-                        // Tiles like Chats' Media Gallery row: an accent disc, a title and what it does; side by side, so the
-                        // section stays clear of the tab pill at the panel's normal height (one column at large text sizes).
-                        LazyVGrid(columns: giveColumns, spacing: HaloSpacing.s) {
-                            if cardDesigner != nil {
-                                giveTile(
-                                    title: String(localized: "Card", bundle: .module),
-                                    detail: String(localized: "Design and give one", bundle: .module),
-                                    symbol: "giftcard",
-                                    identifier: "more-card-button"
-                                ) { designingCard = true }
-                            }
-                            if model.coin.sendPanel != nil {
-                                giveTile(
-                                    title: String(localized: "Points", bundle: .module),
-                                    detail: String(localized: "Send to someone here", bundle: .module),
-                                    symbol: "circle.hexagongrid.fill",
-                                    identifier: "more-points-button"
-                                ) { sendingPoints = true }
-                            }
-                        }
+            VStack(alignment: .leading, spacing: HaloSpacing.m) {
+                LazyVGrid(columns: columns, spacing: HaloSpacing.l) {
+                    ForEach(items) { item in
+                        appCell(item)
                     }
                 }
 
@@ -108,9 +129,9 @@ struct MoreTab: View {
                         .accessibilityIdentifier("interactive-error")
                 }
             }
-            .padding(.horizontal, HaloSpacing.l)
-            .padding(.top, HaloSpacing.s)
-            .padding(.bottom, 88)  // clear of the floating tab pill when scrolling or at AX text sizes
+            .padding(.horizontal, HaloSpacing.m)
+            .padding(.top, HaloSpacing.l)
+            .padding(.bottom, ComposerPanelMetrics.tabPillClearance)
         }
         .scrollBounceBehavior(.basedOnSize)
         .sensoryFeedback(.impact(weight: .light), trigger: sendTapCount)
@@ -143,23 +164,13 @@ struct MoreTab: View {
         }
     }
 
-    private func createTile(
-        title: String,
-        symbol: String,
-        accessibilityLabel: String,
-        identifier: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
+    private func appCell(_ item: Item) -> some View {
+        Button(action: item.action) {
             Group {
                 if dynamicTypeSize.isAccessibilitySize {
-                    HStack(spacing: HaloSpacing.s) {
-                        Image(systemName: symbol)
-                            .font(HaloTypography.headline)
-                            .symbolRenderingMode(.hierarchical)
-                            .foregroundStyle(HaloColor.accent)
-                            .accessibilityHidden(true)
-                        Text(title)
+                    HStack(spacing: HaloSpacing.m) {
+                        FeatureIconBadge(item.glyph, tone: item.tone, size: 44)
+                        Text(item.title)
                             .font(HaloTypography.bodyEmphasis)
                             .foregroundStyle(HaloColor.textPrimary)
                         Spacer(minLength: 0)
@@ -168,94 +179,26 @@ struct MoreTab: View {
                             .foregroundStyle(HaloColor.textSecondary)
                             .accessibilityHidden(true)
                     }
-                    .padding(.horizontal, HaloSpacing.m)
+                    .padding(.horizontal, HaloSpacing.s)
+                    .padding(.vertical, HaloSpacing.xs)
                 } else {
-                    VStack(spacing: HaloSpacing.xxs) {
-                        Image(systemName: symbol)
-                            .font(HaloTypography.headline)
-                            .symbolRenderingMode(.hierarchical)
-                            .foregroundStyle(HaloColor.accent)
-                            .accessibilityHidden(true)
-                        Text(title)
-                            .font(HaloTypography.captionEmphasis)
+                    VStack(spacing: HaloSpacing.xs) {
+                        FeatureIconBadge(item.glyph, tone: item.tone, size: 52)
+                        Text(item.title)
+                            .font(HaloTypography.caption.weight(.medium))
                             .foregroundStyle(HaloColor.textPrimary)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                            .minimumScaleFactor(0.85)
                     }
-                    .padding(.horizontal, HaloSpacing.xs)
+                    .frame(maxWidth: .infinity, minHeight: 74)
                 }
             }
-            .padding(.vertical, HaloSpacing.xs)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(HaloColor.bgElevated, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
-            .haloContrastBorder(cornerRadius: HaloRadius.medium)
             .contentShape(.rect)
         }
         .buttonStyle(InteractiveTileButtonStyle())
-        .accessibilityLabel(accessibilityLabel)
-        .accessibilityIdentifier(identifier)
-    }
-
-    /// Play always has both tiles, so two columns unless the text is at an accessibility size.
-    private var playColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: HaloSpacing.s), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2)
-    }
-
-    private var giveColumns: [GridItem] {
-        let both = cardDesigner != nil && model.coin.sendPanel != nil
-        return Array(repeating: GridItem(.flexible(), spacing: HaloSpacing.s), count: both && !dynamicTypeSize.isAccessibilitySize ? 2 : 1)
-    }
-
-    /// One Give entry, shaped like Chats' Media Gallery row: the symbol on an accent disc, the title, and what it does.
-    /// Play's tiles pass no `detail`: the title says it all (founder 2026-12-05).
-    private func giveTile(title: String, detail: String? = nil, symbol: String, identifier: String,
-                          action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(alignment: .center, spacing: HaloSpacing.s) {
-                Image(systemName: symbol)
-                    .font(HaloTypography.body.weight(.semibold))
-                    .foregroundStyle(HaloColor.onAccent)
-                    .frame(width: 36, height: 36)
-                    .background(HaloColor.accent, in: Circle())
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
-                    Text(title)
-                        .font(HaloTypography.bodyEmphasis)
-                        .foregroundStyle(HaloColor.textPrimary)
-                    if let detail {
-                        // No line limit: at large Dynamic Type it wraps instead of clipping.
-                        Text(detail)
-                            .font(HaloTypography.caption)
-                            .foregroundStyle(HaloColor.textSecondary)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(.horizontal, HaloSpacing.s)
-            .padding(.vertical, HaloSpacing.s)
-            .frame(maxWidth: .infinity, minHeight: 56)
-            .background(HaloColor.bgElevated, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
-            .haloContrastBorder(cornerRadius: HaloRadius.medium)
-            .contentShape(.rect)
-        }
-        .buttonStyle(InteractiveTileButtonStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(identifier)
-    }
-
-    private func section(_ title: String, @ViewBuilder trailing: () -> some View = { EmptyView() },
-                         @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: HaloSpacing.xs) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(title.uppercased())
-                    .font(HaloTypography.captionEmphasis)
-                    .foregroundStyle(HaloColor.textSecondary)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: HaloSpacing.s)
-                trailing()
-            }
-            content()
-        }
+        .disabled(item.disabled)
+        .accessibilityLabel(item.accessibilityLabel)
+        .accessibilityIdentifier(item.id)
     }
 
     /// Sends, then closes the panel so the reader sees the new message; a failure keeps it open with the reason.

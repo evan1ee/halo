@@ -149,6 +149,9 @@ struct RowView: View {
                                 if case .card = object {
                                     // A card is its own object, not text in a bubble (ADR-0030).
                                     InteractiveCardView(row: row, object: object, model: model)
+                                } else if case .effect = object {
+                                    // Effects float directly in the timeline as text-free emblems (EFFECTS_ENGINE §5).
+                                    InteractiveCardView(row: row, object: object, model: model)
                                 } else {
                                     InteractiveCardView(row: row, object: object, model: model)
                                         .padding(HaloSpacing.m)

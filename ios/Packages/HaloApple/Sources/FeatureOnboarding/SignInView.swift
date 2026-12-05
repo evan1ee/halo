@@ -59,7 +59,7 @@ struct SignInContent: View {
                 }
                 .font(HaloTypography.meta)
                 Button { Task { await model.submitServer() } } label: { Text("Continue", bundle: .module).frame(maxWidth: .infinity) }
-                    .buttonStyle(.borderedProminent).controlSize(.large)
+                    .buttonStyle(.haloPrimary)
                     .disabled(!model.canSubmitServer)
             case .credentials(let host, let supportsPassword, let supportsOIDC):
                 Text("Sign in to \(host)", bundle: .module).font(.subheadline).foregroundStyle(.secondary)
@@ -67,7 +67,7 @@ struct SignInContent: View {
                     Button { Task { await model.signInWithOIDC() } } label: {
                         Label(String(localized: "Continue with browser", bundle: .module), systemImage: "safari").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent).controlSize(.large)
+                    .buttonStyle(.haloPrimary)
                     .accessibilityIdentifier("oidc-sign-in")
                     if supportsPassword {
                         Divider().padding(.vertical, 4)
@@ -91,7 +91,7 @@ struct SignInContent: View {
                         .submitLabel(.go)
                         .onSubmit { if model.canSubmitCredentials { Task { await model.submitCredentials() } } }
                     Button { Task { await model.submitCredentials() } } label: { Text("Sign in", bundle: .module).frame(maxWidth: .infinity) }
-                        .buttonStyle(.borderedProminent).controlSize(.large)
+                        .buttonStyle(.haloPrimary)
                         .disabled(!model.canSubmitCredentials)
                 }
                 Button(String(localized: "Change server", bundle: .module)) { Task { await model.changeServer() } }
@@ -114,14 +114,14 @@ struct SignInContent: View {
                     Text("Your saved session couldn't be restored.", bundle: .module)
                         .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     Button { Task { await model.retryRestore() } } label: { Text("Try again", bundle: .module).frame(maxWidth: .infinity) }
-                        .buttonStyle(.borderedProminent).controlSize(.large)
+                        .buttonStyle(.haloPrimary)
                     Button(String(localized: "Sign out", bundle: .module), role: .destructive) { Task { await model.signOut() } }
                 }
             case .softLoggedOut:
                 Text("Your session expired. Sign in again to continue.", bundle: .module)
                     .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 Button { Task { await model.signOut() } } label: { Text("Sign in again", bundle: .module).frame(maxWidth: .infinity) }
-                    .buttonStyle(.borderedProminent).controlSize(.large)
+                    .buttonStyle(.haloPrimary)
             case .signedIn:
                 EmptyView()
             }

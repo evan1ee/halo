@@ -32,7 +32,7 @@ struct CoinTransferCardView: View {
             .accessibilityIdentifier("coin-notice-summary")
             if status == .settled, let open = model.coin.openWallet, let ledger = notice.ledgerID {
                 Button { open(ledger, notice.seq) } label: { Text("View in Wallet", bundle: .module) }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.haloPrimary(.compact))
                     .accessibilityIdentifier("coin-notice-wallet")
             }
         }

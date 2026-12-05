@@ -187,7 +187,7 @@ public struct HaloReportForm: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Button(String(localized: "Done", bundle: .module), action: onClose)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.haloPrimary(.compact))
                 .accessibilityIdentifier("reportDone")
         }
         .padding(HaloSpacing.l)

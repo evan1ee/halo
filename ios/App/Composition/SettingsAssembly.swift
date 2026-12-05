@@ -35,6 +35,11 @@ extension AppRoot {
                 guard let self else { return false }
                 return await self.setMediaPreviewChoice(choice)
             },
+            initialProfile: SettingsProfileSummary(userID: signedInUser?.rawValue),
+            loadProfileSummary: { [weak self] in
+                guard let self else { return SettingsProfileSummary() }
+                return await self.settingsProfileSummary()
+            },
             makeProfileView: { [weak self] in
                 guard let self else { return AnyView(EmptyView()) }
                 return AnyView(ProfileSettingsView(actions: self.profileSettings()))
@@ -334,6 +339,18 @@ extension AppRoot {
                 return await library.disablePack(PackRef(room: room, stateKey: parts[1]))
             }
         )
+    }
+
+    func settingsProfileSummary() async -> SettingsProfileSummary {
+        let port = profilePort
+        let media = media
+        let userID = signedInUser?.rawValue
+        let name = try? await port.ownDisplayName()  // best-effort: hero falls back to userID when display name cannot be read
+        var avatarData: Data?
+        if let ref = try? await port.ownAvatar() {  // best-effort: hero shows initial avatar when photo cannot be read
+            avatarData = try? await media.thumbnail(ref, width: 128, height: 128)  // best-effort: initial avatar stays visible on thumbnail failure
+        }
+        return SettingsProfileSummary(displayName: name, userID: userID, avatarData: avatarData)
     }
 
     func profileSettings() -> ProfileSettingsActions {

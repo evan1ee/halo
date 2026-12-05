@@ -499,7 +499,7 @@ private struct PagedPhotoPage: View {
             Button(String(localized: "Try again", bundle: .module)) {
                 reloadToken += 1
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.haloPrimary(.compact))
         }
         .padding(HaloSpacing.l)
         .contentShape(.rect)

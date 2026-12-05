@@ -286,7 +286,7 @@ public struct StickerPackDetailView: View {
                                 ) {
                                     Label(String(localized: "Add stickers", bundle: .module), systemImage: "photo.badge.plus")
                                 }
-                                .buttonStyle(.borderedProminent)
+                                .buttonStyle(.haloPrimary)
                                 .disabled(model.isBusy)
                             }
                             .padding(.top, HaloSpacing.xl)

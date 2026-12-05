@@ -218,7 +218,7 @@ struct CameraStatusSheet: View {
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.haloPrimary(.compact))
                     .accessibilityIdentifier("camera-open-settings")
                 }
                 Button(role: .cancel) {
@@ -228,7 +228,7 @@ struct CameraStatusSheet: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.haloSecondary(.compact))
                 .accessibilityIdentifier("camera-status-dismiss")
             }
         }

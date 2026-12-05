@@ -77,9 +77,9 @@ struct NotificationPrimingContent: View {
                     }
                 } label: {
                     Text(isRequesting ? String(localized: "Requesting…", bundle: .module) : String(localized: "Turn on notifications", bundle: .module))
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.haloPrimary)
                 .disabled(isRequesting)
                 .accessibilityIdentifier("turn-on-notifications")
 
@@ -87,9 +87,9 @@ struct NotificationPrimingContent: View {
                     onNotNow()
                 } label: {
                     Text("Not now", bundle: .module)
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.haloSecondary)
                 .disabled(isRequesting)
                 .accessibilityIdentifier("skip-notifications")
             }

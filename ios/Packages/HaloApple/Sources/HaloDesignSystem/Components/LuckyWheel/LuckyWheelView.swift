@@ -41,6 +41,8 @@ public struct LuckyWheelView: View {
     let angle: Double
     let highlighted: String?
     let showsLabels: Bool
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
 
     /// `showsLabels` false for small wheels (a chat card), where the colours carry it.
     public init(segments: [LuckyWheelSegment], angle: Double, highlighted: String? = nil, showsLabels: Bool = true) {
@@ -99,13 +101,17 @@ public struct LuckyWheelView: View {
                 .rotationEffect(.degrees(angle))
                 Circle().strokeBorder(Color.white, lineWidth: max(side * 0.025, 3))
                 Circle().strokeBorder(Color.black.opacity(0.12), lineWidth: 1)
+                let wheelAccent = FeatureIconTone.orange.foregroundColor(
+                    dark: colorScheme == .dark,
+                    highContrast: colorSchemeContrast == .increased
+                )
                 Circle()
                     .fill(Color.white)
                     .frame(width: side * 0.16, height: side * 0.16)
                     .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
-                    .overlay { Circle().fill(HaloColor.accent).frame(width: side * 0.07, height: side * 0.07) }
+                    .overlay { Circle().fill(wheelAccent).frame(width: side * 0.07, height: side * 0.07) }
                 Pointer()
-                    .fill(HaloColor.accent)
+                    .fill(wheelAccent)
                     .overlay { Pointer().stroke(Color.white, lineWidth: 2) }
                     .frame(width: side * 0.11, height: side * 0.13)
                     .shadow(color: .black.opacity(0.3), radius: 2, y: 1)

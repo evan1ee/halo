@@ -174,6 +174,7 @@ public struct StorageSettingsSection: View {
                     .accessibilityIdentifier("storage-retry")
             }
         case .loaded(let breakdown):
+            StorageUsageBarRow(breakdown: breakdown)
             sizeRow(title: String(localized: "Media cache", bundle: .module), bytes: breakdown.mediaCacheBytes, id: "storage-media-cache")
             sizeRow(title: String(localized: "Messages & room state", bundle: .module), bytes: breakdown.messagesBytes, id: "storage-messages")
             sizeRow(title: String(localized: "Encryption keys", bundle: .module), bytes: breakdown.cryptoKeysBytes, id: "storage-crypto-keys")
@@ -242,6 +243,77 @@ public struct StorageSettingsSection: View {
 
     private var footerText: String {
         String(localized: "Media cache holds downloaded photos, videos and files. Older or excess cached media is trimmed automatically according to your limits. Clearing the media cache never touches encryption keys, drafts or unsent messages.", bundle: .module)
+    }
+}
+
+private struct StorageUsageBarRow: View {
+    let breakdown: StoreSizeBreakdown
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.haloColorSchemeContrastOverride) private var overrideContrast
+
+    private var contrast: ColorSchemeContrast {
+        HaloAccessibility.colorSchemeContrast(environment: systemContrast, override: overrideContrast)
+    }
+
+    private var totalBytes: Int64 {
+        max(0, breakdown.mediaCacheBytes)
+            + max(0, breakdown.messagesBytes)
+            + max(0, breakdown.haloDatabaseBytes)
+            + max(0, breakdown.cryptoKeysBytes)
+    }
+
+    var body: some View {
+        let dark = colorScheme == .dark
+        let highContrast = contrast == .increased
+        let mediaTone: FeatureIconTone = .amber
+        let messagesTone: FeatureIconTone = .blue
+        let dbTone: FeatureIconTone = .violet
+        let keysTone: FeatureIconTone = .green
+        let segments: [(Int64, Color)] = [
+            (max(0, breakdown.mediaCacheBytes), mediaTone.foregroundColor(dark: dark, highContrast: highContrast)),
+            (max(0, breakdown.messagesBytes), messagesTone.foregroundColor(dark: dark, highContrast: highContrast)),
+            (max(0, breakdown.haloDatabaseBytes), dbTone.foregroundColor(dark: dark, highContrast: highContrast)),
+            (max(0, breakdown.cryptoKeysBytes), keysTone.foregroundColor(dark: dark, highContrast: highContrast)),
+        ]
+        let total = max(1, Double(totalBytes))
+
+        VStack(alignment: .leading, spacing: HaloSpacing.s) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Total on device", bundle: .module)
+                    .font(HaloTypography.meta)
+                    .foregroundStyle(HaloColor.textSecondary)
+                Spacer()
+                Text(StorageSettingsViewModel.formatBytes(totalBytes))
+                    .font(HaloTypography.headline)
+                    .foregroundStyle(HaloColor.textPrimary)
+            }
+
+            GeometryReader { proxy in
+                let width = max(0, proxy.size.width)
+                HStack(spacing: HaloSpacing.xxs) {
+                    ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
+                        if segment.0 > 0 {
+                            let fraction = CGFloat(Double(segment.0) / total)
+                            RoundedRectangle(cornerRadius: HaloRadius.small, style: .continuous)
+                                .fill(segment.1)
+                                .frame(width: max(4, width * fraction))
+                        }
+                    }
+                    if totalBytes == 0 {
+                        RoundedRectangle(cornerRadius: HaloRadius.small, style: .continuous)
+                            .fill(HaloColor.bgSecondary)
+                    }
+                }
+            }
+            .frame(height: 10)
+            .clipShape(Capsule())
+            .accessibilityHidden(true)
+        }
+        .padding(.vertical, HaloSpacing.xxs)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("storage-total")
     }
 }
 

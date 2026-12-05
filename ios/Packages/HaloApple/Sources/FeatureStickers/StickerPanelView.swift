@@ -28,7 +28,7 @@ public struct StickerPanelView: View {
                 .foregroundStyle(HaloColor.textSecondary)
             if model.canCreatePack {
                 Button(String(localized: "New sticker pack", bundle: .module)) { newPack = model.beginNewPack() }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.haloPrimary)
                     .padding(.top, HaloSpacing.xs)
             }
         }

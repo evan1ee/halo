@@ -12,13 +12,14 @@ struct ArticleTab: View {
     var body: some View {
         PanelPrompt(
             symbol: "doc.richtext",
+            tone: .violet,
             title: String(localized: "Write an article", bundle: .module),
             detail: String(localized: "A longer message with headings, lists, quotes, links and code, written in Markdown.", bundle: .module)
         ) {
             Button { composing = true } label: {
                 Label(model.articleDraft.isEmpty ? String(localized: "New article", bundle: .module) : String(localized: "Continue article", bundle: .module), systemImage: "square.and.pencil")
             }
-            .buttonStyle(PanelPromptButtonStyle(prominent: true))
+            .buttonStyle(.haloPrimary)
             .accessibilityIdentifier("write-article-button")
         }
         .fullScreenCover(isPresented: $composing) {

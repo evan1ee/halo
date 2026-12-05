@@ -116,8 +116,7 @@ public struct RecoveryView: View {
             Label(String(localized: "Verify with another device", bundle: .module), systemImage: "iphone.gen3.radiowaves.left.and.right")
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.bordered)
-        .controlSize(.large)
+        .buttonStyle(.haloSecondary)
         .accessibilityIdentifier("verify-other-device")
 
         Divider().padding(.vertical, 4)
@@ -136,7 +135,7 @@ public struct RecoveryView: View {
             ProgressView().frame(minHeight: 44)
         } else {
             Button { Task { await model.submit() } } label: { Text("Verify with recovery key", bundle: .module).frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent).controlSize(.large)
+                .buttonStyle(.haloPrimary)
                 .disabled(!canSubmit)
                 .accessibilityIdentifier("verify-recovery-key")
             Button(String(localized: "Not now", bundle: .module)) { dismiss() }
@@ -154,16 +153,14 @@ public struct RecoveryView: View {
             } label: {
                 Text("Decline", bundle: .module).frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
+            .buttonStyle(.haloSecondary)
 
             Button {
                 Task { await model.acceptVerificationRequest() }
             } label: {
                 Text("Compare emojis", bundle: .module).frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .buttonStyle(.haloPrimary)
             .accessibilityIdentifier("accept-verification")
         }
     }
@@ -214,8 +211,7 @@ public struct RecoveryView: View {
             } label: {
                 Text("They match", bundle: .module).frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .buttonStyle(.haloPrimary)
             .accessibilityIdentifier("approve-sas")
         }
     }
@@ -244,8 +240,7 @@ public struct RecoveryView: View {
             } label: {
                 Text("They match", bundle: .module).frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .buttonStyle(.haloPrimary)
         }
     }
 
@@ -259,8 +254,7 @@ public struct RecoveryView: View {
         } label: {
             Text("Done", bundle: .module).frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
+        .buttonStyle(.haloPrimary)
     }
 
     @ViewBuilder

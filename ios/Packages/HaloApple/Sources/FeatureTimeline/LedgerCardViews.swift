@@ -47,19 +47,29 @@ struct LedgerCardView: View {
     let root: EventID
     let state: LedgerModule.State
     let model: TimelineViewModel
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.haloColorSchemeContrastOverride) private var overrideContrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var me: UserID? { model.interactive.ownUserID }
     private var myBalance: Int64? { me.flatMap { state.balances[$0] } }
 
+    private var ledgerAccentForeground: Color {
+        let tone: FeatureIconTone = .green
+        let highContrast = HaloAccessibility.colorSchemeContrast(environment: systemContrast, override: overrideContrast) == .increased
+        return tone.foregroundColor(dark: colorScheme == .dark, highContrast: highContrast)
+    }
+
+    private var ledgerAccentBackground: Color {
+        let tone: FeatureIconTone = .green
+        return tone.backgroundColor(dark: colorScheme == .dark)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: HaloSpacing.s) {
-            HStack(alignment: .firstTextBaseline, spacing: HaloSpacing.xs) {
-                Image(systemName: "dollarsign.circle.fill")
-                    .font(HaloTypography.meta)
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(HaloColor.accent)
-                    .accessibilityHidden(true)
+            HStack(alignment: .center, spacing: HaloSpacing.s) {
+                FeatureIconBadge(systemName: "dollarsign.circle.fill", tone: .green, size: 30)
                 Text(state.title)
                     .font(HaloTypography.headline)
                     .foregroundStyle(HaloColor.textPrimary)
@@ -68,10 +78,10 @@ struct LedgerCardView: View {
                 Spacer(minLength: HaloSpacing.xs)
                 Text(verbatim: state.currency)
                     .font(HaloTypography.captionEmphasis)
-                    .foregroundStyle(HaloColor.textSecondary)
+                    .foregroundStyle(ledgerAccentForeground)
                     .padding(.horizontal, HaloSpacing.s)
                     .padding(.vertical, HaloSpacing.xxs)
-                    .background(HaloColor.bgPrimary.opacity(0.65), in: .capsule)
+                    .background(ledgerAccentBackground, in: .capsule)
             }
 
             VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
@@ -119,14 +129,12 @@ struct LedgerCardView: View {
                 Button { model.interactive.activeSheet = .ledger(root) } label: {
                     HStack(spacing: HaloSpacing.xxs) {
                         Text("Open ledger", bundle: .module)
-                            .font(HaloTypography.captionEmphasis)
                         Image(systemName: "chevron.right")
-                            .font(.caption2.weight(.semibold))
+                            .font(HaloTypography.captionEmphasis)
                             .accessibilityHidden(true)
                     }
-                    .foregroundStyle(HaloColor.accent)
                 }
-                .buttonStyle(ScrollFriendlyTapButtonStyle())
+                .buttonStyle(.haloSecondary(.small))
                 .accessibilityIdentifier("ledger-open")
             }
         }
@@ -194,7 +202,7 @@ struct LedgerSheet: View {
                                             settleFeedback += 1
                                             Task { await model.interactive.settle(from: transfer.from, to: transfer.to, amountMinor: transfer.amountMinor, in: root) }
                                         }
-                                        .buttonStyle(.bordered)
+                                        .buttonStyle(.haloSecondary(.small))
                                         .accessibilityHint(String(localized: "Records that this was paid outside Halo", bundle: .module))
                                         .accessibilityIdentifier("ledger-record")
                                     }
@@ -231,7 +239,7 @@ struct LedgerSheet: View {
                     .toolbar {
                         ToolbarItem(placement: .bottomBar) {
                             Button { addingExpense = true } label: { Label(String(localized: "Add expense", bundle: .module), systemImage: "plus") }
-                                .buttonStyle(.borderedProminent)
+                                .buttonStyle(.haloPrimary(.compact))
                                 .disabled(state.isFull)
                                 .accessibilityIdentifier("ledger-add-expense")
                         }

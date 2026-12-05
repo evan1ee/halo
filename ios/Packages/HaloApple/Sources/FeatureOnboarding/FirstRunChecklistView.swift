@@ -67,7 +67,7 @@ public struct FirstRunChecklistView: View {
                         Text(allDone ? String(localized: "Start chatting", bundle: .module) : String(localized: "Continue to Chats", bundle: .module))
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.haloPrimary)
                     .accessibilityIdentifier("finish-onboarding")
                 }
             }
@@ -110,8 +110,7 @@ public struct FirstRunChecklistView: View {
             Spacer(minLength: HaloSpacing.s)
             if !isDone {
                 Button(actionTitle, action: action)
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+                    .buttonStyle(.haloSecondary(.small))
             }
         }
         .padding(.vertical, HaloSpacing.xxs)

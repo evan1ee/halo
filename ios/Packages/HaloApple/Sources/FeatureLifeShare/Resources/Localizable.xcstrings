@@ -231,6 +231,26 @@
         }
       }
     },
+    "Daylog" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daylog"
+          }
+        }
+      }
+    },
+    "Daylog Settings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daylog Settings"
+          }
+        }
+      }
+    },
     "Dismiss" : {
       "localizations" : {
         "en" : {
@@ -377,26 +397,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Letting Halo read Apple Health doesn't share anything. You choose what to share and with whom."
-          }
-        }
-      }
-    },
-    "Daylog" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Daylog"
-          }
-        }
-      }
-    },
-    "Daylog Settings" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Daylog Settings"
           }
         }
       }

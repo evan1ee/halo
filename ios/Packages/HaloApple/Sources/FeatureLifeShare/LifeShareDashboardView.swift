@@ -164,15 +164,13 @@ public struct LifeShareDashboardView: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// A capsule that hugs its label, not a full-width bar.
+    /// A glass capsule that hugs its label, not a full-width bar.
     private func shareButton(_ signal: LifeSignal, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(String(localized: "Preview & Share", bundle: .module), systemImage: "square.and.arrow.up")
-                .padding(.horizontal, HaloSpacing.s)
+                .padding(.horizontal, HaloSpacing.xs)
         }
-        .buttonStyle(.glassProminent)
-        .buttonBorderShape(.capsule)
-        .controlSize(.large)
+        .buttonStyle(.haloPrimary)
         .disabled(!model.canShare(signal))
         .accessibilityHint(model.canShare(signal) ? "" : String(localized: "Turned off in Daylog settings", bundle: .module))
         .accessibilityIdentifier("lifeshare-share-\(signal.rawValue)")
@@ -205,7 +203,7 @@ public struct LifeShareDashboardView: View {
             Button { Task { await model.load(refresh: true) } } label: {
                 Label(String(localized: "Check again", bundle: .module), systemImage: "arrow.clockwise")
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.haloSecondary)
             .accessibilityIdentifier("lifeshare-refresh")
         }
         .frame(maxWidth: .infinity)
@@ -267,7 +265,7 @@ struct ConnectHealthCard: View {
             Button(action: connect) {
                 Text("Connect Apple Health", bundle: .module).frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.haloPrimary)
             .accessibilityIdentifier("lifeshare-connect-health")
         }
         .padding(HaloSpacing.l)
@@ -304,11 +302,9 @@ struct LocationSection: View {
                                                                 accuracy: current.horizontalAccuracy, isOwnLocation: true))
                 } label: {
                     Label(String(localized: "Preview & Share", bundle: .module), systemImage: "square.and.arrow.up")
-                        .padding(.horizontal, HaloSpacing.s)
+                        .padding(.horizontal, HaloSpacing.xs)
                 }
-                .buttonStyle(.glassProminent)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
+                .buttonStyle(.haloPrimary)
                 .frame(maxWidth: .infinity)
                 .accessibilityIdentifier("lifeshare-share-location")
             } else if denied {
@@ -318,11 +314,9 @@ struct LocationSection: View {
             } else {
                 Button { locating = true } label: {
                     Label(String(localized: "Use my current location", bundle: .module), systemImage: "location")
-                        .padding(.horizontal, HaloSpacing.s)
+                        .padding(.horizontal, HaloSpacing.xs)
                 }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
+                .buttonStyle(.haloSecondary)
                 .frame(maxWidth: .infinity)
                 .disabled(locating)
                 .accessibilityIdentifier("lifeshare-locate")

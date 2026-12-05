@@ -28,7 +28,8 @@ See and manage a room's details, members and notification behaviour; start new c
 Member lists of 10k members page smoothly.
 
 ## 5–6. Flows and states
-Room → info sheet → actions; invite: `Invited → Joining → Joined | Failed`.
+- **Room Info (pushed page, founder 2026-12-05):** floating `88 pt` `AvatarCircle` hero (with camera badge for admins to choose/change/remove photo), room title, topic, and soft metadata pills (`Encrypted` / `Not encrypted` + member count); floating Liquid Glass quick-action strip (`Search`, `Notifications` menu with live `All` / `Mentions` / `Muted` state, `Invite`, `Edit`); conditional soft-orange `Upgraded room` callout banner when tombstoned; inset-grouped `28×28` `FeatureIconBadge` rows (`Photos, videos & files`, `Notifications`, `Export encrypted history`); inline `Members` section with `FeatureIconTone` role pills (`Creator`, `Admin`, `Moderator`) and moderation controls; conditional `Banned` section with `.haloSecondary(.small)` `Unban`; destructive `Report room…` and `Leave room` actions.
+- Invite: `Invited → Joining → Joined | Failed`.
 
 ## 7. Data models
 `RoomDetails`, `RoomMember { userId, displayName, avatar, powerLevel, membership }`.

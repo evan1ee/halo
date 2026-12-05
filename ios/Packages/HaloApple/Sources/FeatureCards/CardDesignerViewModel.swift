@@ -54,6 +54,24 @@ public final class CardDesignerViewModel {
 
     public static let suggestedEmoji = ["🎁", "💌", "☕️", "🍰", "🎬", "🌹", "⭐️", "🫶"]
 
+    /// Quick expiry presets offered when expiry is enabled (`CARDS FR-C1`).
+    public enum ExpiryPreset: String, CaseIterable, Identifiable, Sendable {
+        case oneWeek
+        case oneMonth
+        case threeMonths
+
+        public var id: String { rawValue }
+
+        public func date(from now: Date, calendar: Calendar) -> Date {
+            let start = calendar.startOfDay(for: now)
+            switch self {
+            case .oneWeek: return calendar.date(byAdding: .day, value: 7, to: start) ?? now
+            case .oneMonth: return calendar.date(byAdding: .month, value: 1, to: start) ?? now
+            case .threeMonths: return calendar.date(byAdding: .month, value: 3, to: start) ?? now
+            }
+        }
+    }
+
     private let coordinator: CardCoordinator
     private let me: UserID
     private let room: RoomID
@@ -110,6 +128,23 @@ public final class CardDesignerViewModel {
 
     private var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var trimmedDescription: String { cardDescription.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    public var titleCharacterCount: Int { trimmedTitle.count }
+    public var descriptionCharacterCount: Int { trimmedDescription.count }
+
+    /// The preset matching `expiryDay`, if any (compared by calendar day).
+    public var activeExpiryPreset: ExpiryPreset? {
+        guard hasExpiry else { return nil }
+        return ExpiryPreset.allCases.first {
+            calendar.isDate($0.date(from: now(), calendar: calendar), inSameDayAs: expiryDay)
+        }
+    }
+
+    /// Sets `expiryDay` from a quick preset and turns expiry on.
+    public func apply(expiryPreset: ExpiryPreset) {
+        hasExpiry = true
+        expiryDay = expiryPreset.date(from: now(), calendar: calendar)
+    }
 
     public var titleMessage: String? {
         trimmedTitle.count > CardModule.maximumTitleLength

@@ -42,7 +42,7 @@ public struct ErrorState: View {
             } actions: {
                 if let onRetry {
                     Button(retryTitle, action: onRetry)
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.haloPrimary)
                 }
             }
         case .inline:
@@ -64,9 +64,7 @@ public struct ErrorState: View {
                 inlineLabel
                 if let onRetry {
                     Button(retryTitle, action: onRetry)
-                        .font(HaloTypography.meta.weight(.semibold))
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
+                        .buttonStyle(.haloSecondary(.small))
                 }
             }
         } else {
@@ -75,9 +73,7 @@ public struct ErrorState: View {
                 Spacer(minLength: HaloSpacing.xs)
                 if let onRetry {
                     Button(retryTitle, action: onRetry)
-                        .font(HaloTypography.meta.weight(.semibold))
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
+                        .buttonStyle(.haloSecondary(.small))
                 }
             }
         }

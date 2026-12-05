@@ -48,6 +48,12 @@ public enum CardArtwork: String, CaseIterable, Identifiable, Sendable {
     /// Text on this artwork is dark (only the light "paper" does that); everywhere else it is white.
     public var usesDarkText: Bool { self == .paper }
 
+    /// Signature centre hue of the artwork's mesh gradient, used for subtle studio preview backlighting.
+    public var ambientColor: Color { colors[4] }
+
+    /// High-contrast glyph ink over this artwork (dark charcoal on `paper`, crisp white on every other artwork).
+    public var foregroundInk: Color { usesDarkText ? Color.black.opacity(0.86) : .white }
+
     enum Pattern { case rays, waves, stars, dots, confetti, lines, leaves, grid }
 
     var pattern: Pattern {

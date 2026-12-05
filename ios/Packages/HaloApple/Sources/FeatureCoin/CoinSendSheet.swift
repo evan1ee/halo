@@ -67,7 +67,7 @@ public struct CoinSendSheet: View {
                 Text("Start points here, add some, then send them to people in this chat.", bundle: .module)
             } actions: {
                 Button(String(localized: "Start points here", bundle: .module)) { creating = true }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.haloPrimary)
                     .accessibilityIdentifier("coin-send-start")
             }
         }
