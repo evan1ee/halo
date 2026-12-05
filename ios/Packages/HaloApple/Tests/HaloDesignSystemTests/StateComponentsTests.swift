@@ -18,12 +18,10 @@ struct StateComponentsTests {
         #expect(LoadingState.Style.rows(count: 3) != .grid(columns: 3, count: 9))
     }
 
-    @Test("App Lock hides Unlock while Face ID's panel is up, keeping its place, and shows it again after a failed check")
-    func appLockUnlockHiddenWhileAuthenticating() throws {
-        #expect(!AppLockScreen.showsUnlockButton(isAuthenticating: true))
-        #expect(AppLockScreen.showsUnlockButton(isAuthenticating: false))
-        let checking = try render(AppLockScreen(isAuthenticating: true, onUnlock: {}), width: 390, scheme: .light, typeSize: .large)
-        let idle = try render(AppLockScreen(isAuthenticating: false, onUnlock: {}), width: 390, scheme: .light, typeSize: .large)
+    @Test("App Lock's Unlock button keeps its place when hidden, so nothing moves when it appears")
+    func appLockUnlockKeepsItsPlace() throws {
+        let checking = try render(AppLockScreen(showsUnlock: false, onUnlock: {}), width: 390, scheme: .light, typeSize: .large)
+        let idle = try render(AppLockScreen(showsUnlock: true, onUnlock: {}), width: 390, scheme: .light, typeSize: .large)
         #expect(checking.height == idle.height, "nothing moves when the button comes back")
     }
 

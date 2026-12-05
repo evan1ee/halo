@@ -191,7 +191,11 @@ private struct RootView: View {
 
     /// What App Lock puts over Halo now: the lock screen while locked; with App Lock on, the app switcher's cover while leaving.
     private var appLockCover: AppLockCover {
-        if root.appLock.isLocked { return .locked(message: root.appLock.message, isAuthenticating: root.appLock.isAuthenticating) }
+        // Unlock shows only after the device's own check ended without opening Halo, and only in front: not behind Face ID's
+        // panel, not in the app switcher's picture (which is taken once Halo is no longer active).
+        if root.appLock.isLocked {
+            return .locked(message: root.appLock.message, showsUnlock: root.appLock.offersUnlock && scenePhase == .active)
+        }
         return root.appLock.isEnabled && privacyCover ? .privacy : .none
     }
 
