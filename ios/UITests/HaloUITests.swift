@@ -2627,6 +2627,73 @@ final class HaloUITests: XCTestCase {
         returnToChatList(app)
     }
 
+    /// D197: More → Play → Lucky Wheel creates a wheel with weighted items; its card opens the spin sheet, where a spin lands on
+    /// a result drawn from the spin's event ID and the one allowed play is then used up.
+    @MainActor
+    func testLuckyWheelCreateSpinAndLimit() async throws {
+        let name = "Interactive fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 1)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        func shot(_ label: String) {
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = label
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        func lowest(_ identifier: String) -> XCUIElement? {
+            app.descendants(matching: .any).matching(identifier: identifier).allElementsBoundByIndex
+                .filter(\.exists).max { $0.frame.maxY < $1.frame.maxY }
+        }
+
+        app.buttons["attachment-button"].tap()
+        XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 5))
+        app.buttons["attach-tab-more"].tap()
+        XCTAssertTrue(app.buttons["more-wheel-button"].waitForExistence(timeout: 3), "Play offers the Lucky Wheel")
+        app.buttons["more-wheel-button"].tap()
+
+        let title = "Wheel \(Int.random(in: 1000...9999))"
+        let titleField = app.textFields["wheel-title"]
+        XCTAssertTrue(titleField.waitForExistence(timeout: 5), "The composer opens")
+        XCTAssertFalse(app.buttons["wheel-send"].isEnabled, "Nothing to send without a name and two items")
+        titleField.tap()
+        titleField.typeText(title)
+        for (index, label) in ["Gold", "Silver"].enumerated() {
+            let field = app.textFields["wheel-item-\(index)"]
+            field.tap()
+            field.typeText(label)
+        }
+        XCTAssertEqual(app.staticTexts["wheel-item-percent-0"].label, "50%", "Equal chances by default")
+        XCTAssertTrue(app.textFields["wheel-item-weight-0"].exists, "Each item has a weight to change its chance")
+        shot("wheel-composer")
+        app.buttons["wheel-send"].tap()
+
+        let card = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'wheel-card'"))
+        XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 20), "The wheel shows as a card")
+        XCTAssertTrue(card.firstMatch.exists)
+        shot("wheel-card")
+        let open = try XCTUnwrap(lowest("wheel-open"))
+        XCTAssertTrue(open.waitForExistence(timeout: 5) && open.isEnabled, "The new wheel can be spun once it is sent")
+        open.tap()
+
+        let spin = app.buttons["wheel-spin"]
+        XCTAssertTrue(spin.waitForExistence(timeout: 5), "The spin sheet opens")
+        XCTAssertEqual(app.staticTexts["wheel-sheet-remaining"].label, "Spins left: 1 of 1")
+        spin.tap()
+        let result = app.descendants(matching: .any)["wheel-result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 25), "The wheel lands on a result")
+        XCTAssertTrue(result.label.contains("Gold") || result.label.contains("Silver"), "The result is one of the items: \(result.label)")
+        XCTAssertFalse(spin.isEnabled, "One play per person: none left")
+        XCTAssertEqual(spin.label, "No spins left")
+        XCTAssertTrue(app.descendants(matching: .any)["wheel-history"].exists, "The result is listed")
+        shot("wheel-result")
+        app.buttons["Done"].tap()
+        let left = try XCTUnwrap(lowest("wheel-remaining"))
+        XCTAssertEqual(left.label, "No spins left", "The card shows the play is used")
+    }
+
     /// M23-4 (D154): the attachment panel's More tab rolls dice and sends an effect; both show as cards, not text, and the effect
     /// card replays on a tap. D158: the effect picker sends a chosen effect at a chosen intensity with a message.
     @MainActor

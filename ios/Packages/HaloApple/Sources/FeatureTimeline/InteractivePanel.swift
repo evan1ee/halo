@@ -6,7 +6,7 @@ import SwiftUI
 
 /// The attachment panel's "More" tab (D154, M23-4): interactive messages by category, compact enough that every section sits
 /// clear above the floating tab pill at the panel's normal height. Play rolls one six-sided die (founder 2026-12-05: no count
-/// or sides to pick); Create opens a checklist/to-do list
+/// or sides to pick) or starts a Lucky Wheel (D197); Create opens a checklist/to-do list
 /// (M23-7), shared-expenses ledger (M23-8), or poll (M23-6). Effects have their own tab, Express (D159); LifeShare and location
 /// have the Share tab (D163).
 /// Text is typed in sheets, never in the panel, which sits where the keyboard goes.
@@ -21,6 +21,7 @@ struct MoreTab: View {
     @State private var composingPoll = false
     @State private var composingList = false
     @State private var composingLedger = false
+    @State private var composingWheel = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var createColumns: [GridItem] {
@@ -31,17 +32,23 @@ struct MoreTab: View {
         ScrollView {
             VStack(alignment: .leading, spacing: HaloSpacing.s) {
                 section(String(localized: "Play", bundle: .module)) {
-                    // One tap rolls one d6: a tile like Give's, the whole tile the button.
-                    giveTile(
-                        title: String(localized: "Roll a die", bundle: .module),
-                        detail: String(localized: "One d6, everyone here sees it", bundle: .module),
-                        symbol: "die.face.5.fill",
-                        identifier: "roll-dice-button"
-                    ) {
-                        sendTapCount += 1
-                        send { await model.interactive.rollDice(count: 1, sides: 6) }
+                    // Tiles like Give's, side by side: one tap rolls one d6 (D196); the wheel opens its composer (D197).
+                    LazyVGrid(columns: playColumns, spacing: HaloSpacing.s) {
+                        giveTile(
+                            title: String(localized: "Roll a die", bundle: .module),
+                            symbol: "die.face.5.fill",
+                            identifier: "roll-dice-button"
+                        ) {
+                            sendTapCount += 1
+                            send { await model.interactive.rollDice(count: 1, sides: 6) }
+                        }
+                        .disabled(sending)
+                        giveTile(
+                            title: String(localized: "Lucky Wheel", bundle: .module),
+                            symbol: "chart.pie.fill",
+                            identifier: "more-wheel-button"
+                        ) { composingWheel = true }
                     }
-                    .disabled(sending)
                 }
 
                 section(String(localized: "Create", bundle: .module)) {
@@ -115,6 +122,10 @@ struct MoreTab: View {
             LedgerComposer(model: model) { input.dismiss() }
                 .presentationDetents([.large])
         }
+        .sheet(isPresented: $composingWheel) {
+            WheelComposer(model: model) { input.dismiss() }
+                .presentationDetents([.large])
+        }
         .sheet(isPresented: $designingCard) {
             if let cardDesigner {
                 cardDesigner { designingCard = false; input.dismiss() }
@@ -185,13 +196,19 @@ struct MoreTab: View {
         .accessibilityIdentifier(identifier)
     }
 
+    /// Play always has both tiles, so two columns unless the text is at an accessibility size.
+    private var playColumns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: HaloSpacing.s), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2)
+    }
+
     private var giveColumns: [GridItem] {
         let both = cardDesigner != nil && model.coin.sendPanel != nil
         return Array(repeating: GridItem(.flexible(), spacing: HaloSpacing.s), count: both && !dynamicTypeSize.isAccessibilitySize ? 2 : 1)
     }
 
     /// One Give entry, shaped like Chats' Media Gallery row: the symbol on an accent disc, the title, and what it does.
-    private func giveTile(title: String, detail: String, symbol: String, identifier: String,
+    /// Play's tiles pass no `detail`: the title says it all (founder 2026-12-05).
+    private func giveTile(title: String, detail: String? = nil, symbol: String, identifier: String,
                           action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(alignment: .center, spacing: HaloSpacing.s) {
@@ -205,10 +222,12 @@ struct MoreTab: View {
                     Text(title)
                         .font(HaloTypography.bodyEmphasis)
                         .foregroundStyle(HaloColor.textPrimary)
-                    // No line limit: at large Dynamic Type it wraps instead of clipping.
-                    Text(detail)
-                        .font(HaloTypography.caption)
-                        .foregroundStyle(HaloColor.textSecondary)
+                    if let detail {
+                        // No line limit: at large Dynamic Type it wraps instead of clipping.
+                        Text(detail)
+                            .font(HaloTypography.caption)
+                            .foregroundStyle(HaloColor.textSecondary)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

@@ -9,6 +9,7 @@ public struct InteractiveTimelineState: Sendable, Equatable {
         case effect(EffectModule.Root)
         case list(ListModule.State)
         case ledger(LedgerModule.State)
+        case wheel(WheelModule.State)
         case card(CardModule.State)
         /// A Coin transfer notice (D190, amended): only a notification; the card checks it against the verified ledger.
         case coinTransfer(CoinTransferModule.Notice)
@@ -48,6 +49,7 @@ public struct InteractiveTimelineState: Sendable, Equatable {
         let envelope = root.envelope
         let known: [InteractiveKind: Int] = [DiceModule.kind: DiceModule.version, EffectModule.kind: EffectModule.version,
                                              ListModule.kind: ListModule.version, LedgerModule.kind: LedgerModule.version,
+                                             WheelModule.kind: WheelModule.version,
                                              CardModule.kind: CardModule.version, CoinTransferModule.kind: CoinTransferModule.version]
         guard let supported = known[envelope.kind] else { return .fallback(.unknownKind) }
         guard envelope.version <= supported else { return .fallback(.newerVersion) }
@@ -64,6 +66,10 @@ public struct InteractiveTimelineState: Sendable, Equatable {
             guard let ledger = LedgerModule.decodeRoot(envelope) else { return .fallback(.invalid) }
             let operations = InteractiveReducer.operations(for: root, in: events)
             return .ledger(LedgerModule.reduce(ledger, creator: root.sender, operations: operations))
+        case WheelModule.kind:
+            guard let wheel = WheelModule.decodeRoot(envelope) else { return .fallback(.invalid) }
+            let operations = InteractiveReducer.operations(for: root, in: events)
+            return .wheel(WheelModule.reduce(wheel, wheel: root.eventID, creator: root.sender, operations: operations))
         case CardModule.kind:
             return CardModule.state(of: root, in: events).map(Object.card) ?? .fallback(.invalid)
         case CoinTransferModule.kind:

@@ -1,6 +1,6 @@
 # Halo — Session Handoff
 
-Last updated: 2026-12-05 · Branch: `feat/halo-coin` (PR #146 open: Halo Coin M27; PRs #1–#147 merged)
+Last updated: 2026-12-05 · Branch: `feat/lucky-wheel` (Lucky Wheel D197, PR #148 open; PRs #1–#147 merged)
 
 State and next steps only; history in `git log`, facts in `docs/`. Updated in the last commit of every push (AGENTS.md §18).
 
@@ -10,10 +10,11 @@ State and next steps only; history in `git log`, facts in `docs/`. Updated in th
   - **M23 Interactive Messages:** merged except M23-9, which waits for the founder's IMQ-3 decision.
   - **M24 LifeShare:** merged; left V-LIFE-2 (📱) and V-LIFE-3 (👤).
   - **M25 Halo Cards** (D176, D177): `feat/cards`, PR open; M25-3 open: two phones (📱) and V-CARD-2 (👤).
+  - **Lucky Wheel** (D197, IMP `play.wheel`): `feat/lucky-wheel` (PR #148); More ▸ Play has Roll a die and Lucky Wheel tiles.
   - **M26 Several accounts** (D181–D183, [ADR-0031](docs/adr/0031-multi-account.md)): merged (PR #145); M26-1…7 done, V-MA-1 passed; M26-7 device check passed on the iPhone 16 (PR #147, merged).
-  - **M27 Halo Coin** (D185–D196, [ADR-0032](docs/adr/0032-halo-coin.md)): `feat/halo-coin`, PR #146 open; M27-1…5 built; M27-6 behind a DEBUG-only entry, audit passed.
-- **Environment:** Xcode 27.2, Swift 6.4.2; simulator `HALO_SIM="iPhone Air"`; devices iPhone 16 (`00008140-000222592ED0801C`), iPhone 17e (`00008150-001149800E7B401C`). 16: PR's Release build; 17e: this branch's Debug build (Coin UI).
-- **CI:** Linux CI (`HaloCore`), `scenarios.yml`, `pushkin.yml`, manual `macos-build.yml`. Linux CI on the Coin PR is the first run of V-CRYPTO-LINUX-1.
+  - **M27 Halo Coin** (D185–D196, [ADR-0032](docs/adr/0032-halo-coin.md)): merged (PR #146); M27-1…5 built; M27-6 behind a DEBUG-only entry, audit passed.
+- **Environment:** Xcode 27.2, Swift 6.4.2; simulator `HALO_SIM="iPhone Air"`; devices iPhone 16 (`00008140-000222592ED0801C`), iPhone 17e (`00008150-001149800E7B401C`).
+- **CI:** Linux CI (`HaloCore`), `scenarios.yml`, `pushkin.yml`, manual `macos-build.yml`.
 
 ## 2. Completed work (last 3 sessions)
 Summary only; older history lives in `git log`.

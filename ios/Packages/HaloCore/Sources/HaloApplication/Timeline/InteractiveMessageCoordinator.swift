@@ -63,6 +63,41 @@ public actor InteractiveMessageCoordinator {
         try await session().sendInteractive(try ListModule.outgoingRoot(root))
     }
 
+    // MARK: Lucky Wheel (D197)
+
+    /// Sends a new wheel; items get their IDs here. `maxPlays` nil is unlimited.
+    public func createWheel(title: String, description: String?, items: [(label: String, weight: Int, lose: Bool)], maxPlays: Int?) async throws(HaloError) {
+        var used = Set<String>()
+        var wheelItems: [WheelModule.Item] = []
+        for item in items {
+            let label = item.label.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !label.isEmpty else { continue }
+            var id = ListModule.newItemID(using: &random)
+            while !used.insert(id).inserted { id = ListModule.newItemID(using: &random) }
+            wheelItems.append(.init(id: id, label: label, weight: item.weight, lose: item.lose))
+        }
+        let text = description?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let root = WheelModule.Root(title: title.trimmingCharacters(in: .whitespacesAndNewlines),
+                                    description: text?.isEmpty == false ? text : nil, items: wheelItems, maxPlays: maxPlays)
+        try await session().sendInteractive(try WheelModule.outgoingRoot(root))
+    }
+
+    /// Spins the wheel at `wheel` and returns the spin's `op_id`: its result is known once the spin is in the timeline (the
+    /// server gives it its event ID). Refused while an earlier spin of this wheel is still on its way, so a double tap can't
+    /// send two; the fold enforces the play limit for everything else (other devices, modified clients).
+    @discardableResult
+    public func spin(wheel: EventID) async throws(HaloError) -> String {
+        guard !pending.values.contains(where: { $0.root == wheel && $0.op == WheelModule.Op.spin.rawValue && $0.failure == nil }) else {
+            throw .invalidInput("WHEEL_SPINNING")
+        }
+        let opID = makeOpID()
+        let message = try WheelModule.outgoingSpin(wheel: wheel, opID: opID)
+        try await track(opID, root: wheel, op: WheelModule.Op.spin.rawValue, item: nil, checked: nil) { () async throws(HaloError) in
+            try await session().sendInteractive(message)
+        }
+        return opID
+    }
+
     // MARK: List operations
 
     private struct ItemData: Encodable { let item: String }
