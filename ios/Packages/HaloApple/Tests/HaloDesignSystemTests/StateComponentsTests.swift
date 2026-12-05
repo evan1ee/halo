@@ -18,6 +18,13 @@ struct StateComponentsTests {
         #expect(LoadingState.Style.rows(count: 3) != .grid(columns: 3, count: 9))
     }
 
+    @Test("App Lock's Unlock button keeps its place when hidden, so nothing moves when it appears")
+    func appLockUnlockKeepsItsPlace() throws {
+        let checking = try render(AppLockScreen(showsUnlock: false, onUnlock: {}), width: 390, scheme: .light, typeSize: .large)
+        let idle = try render(AppLockScreen(showsUnlock: true, onUnlock: {}), width: 390, scheme: .light, typeSize: .large)
+        #expect(checking.height == idle.height, "nothing moves when the button comes back")
+    }
+
     @Test("ErrorState inline and HaloBanner adapt vertically at AX5 and render cleanly in Light, Dark and AX5")
     func stateMatrixSnapshots() throws {
         let board = stateBoard()

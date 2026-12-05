@@ -89,8 +89,8 @@ UI as built: `HaloCardRendering` holds `CardArtwork` (ten drawn artworks, unknow
 `CardCoordinator.perform` and shows sending/failed with Retry until the step arrives in the timeline), draws each step as a chip
 (tap: history sheet) and offers the designer from More → Give → Card. `FeatureCards` has the designer, the collection (wallet stack,
 zoom to detail, refreshes on `MessageSearchEngine.indexWrites()` and after own steps, reschedules expiry reminders per load) and the
-detail. The app wires them in `CardsAssembly.swift`; chat list More → Cards pushes `ChatsRoute.cards`; "View in Collection" pushes it
-from a chat; "Open in chat" opens the room focused on the root. Not built: a badge count on the More menu entry.
+detail. The app wires them in `CardsAssembly.swift`; the chat list's Cards row (ROOM_LIST FR-9) pushes `ChatsRoute.cards`; "View in Collection" pushes it
+from a chat; "Open in chat" opens the room focused on the root. Not built: a badge count on the Cards row.
 
 ## 9. Error scenarios
 - Send fails (offline, forbidden): the step shows its error with Retry; the queue retries network errors by itself.

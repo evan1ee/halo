@@ -1447,6 +1447,26 @@
         }
       }
     },
+    "Points can only go to someone in this chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Points can only go to someone in this chat."
+          }
+        }
+      }
+    },
+    "Points work only in encrypted chats." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Points work only in encrypted chats."
+          }
+        }
+      }
+    },
     "Reminder #%@ (%@): %@" : {
       "localizations" : {
         "en" : {
@@ -1573,6 +1593,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Smileys & People"
+          }
+        }
+      }
+    },
+    "Some of these points' history can't be read yet, so nothing can be sent until it can." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some of these points' history can't be read yet, so nothing can be sent until it can."
           }
         }
       }
@@ -1927,6 +1957,16 @@
         }
       }
     },
+    "The last change is still on its way. Try again in a moment." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last change is still on its way. Try again in a moment."
+          }
+        }
+      }
+    },
     "The location couldn't be sent." : {
       "localizations" : {
         "en" : {
@@ -2127,6 +2167,16 @@
         }
       }
     },
+    "These points aren't fully loaded yet. Try again in a moment." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These points aren't fully loaded yet. Try again in a moment."
+          }
+        }
+      }
+    },
     "This account is already on this iPhone. Choose it in the account list." : {
       "localizations" : {
         "en" : {
@@ -2153,6 +2203,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This audio file is too large to play here."
+          }
+        }
+      }
+    },
+    "This chat already has its points. A chat can have only one kind." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This chat already has its points. A chat can have only one kind."
           }
         }
       }

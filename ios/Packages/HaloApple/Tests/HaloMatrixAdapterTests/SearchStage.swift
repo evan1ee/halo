@@ -27,7 +27,7 @@ final class SearchStage: Sendable {
     ///   - joined: the joined rooms, instead of a room list of its own.
     init(
         _ session: MatrixSessionPort, directory: URL? = nil, paused: Bool = false, clockAhead: TimeInterval = 0, slow: Bool = false, rests: Bool = true,
-        joined: (@Sendable () async -> [RoomID])? = nil
+        joined: (@Sendable () async -> [RoomID])? = nil, coin: Bool = false
     ) throws {
         self.session = session
         let directory = directory ?? FileManager.default.temporaryDirectory.appendingPathComponent("halo-search-\(UUID().uuidString)")
@@ -44,6 +44,7 @@ final class SearchStage: Sendable {
         indexer = SearchIndexer(
             index: store, source: source, rooms: joined,
             conditions: { SearchIndexPolicy.Conditions(pausedByUser: box.value.withLock { $0 }) },
+            coin: coin ? SearchIndexer.Coin(source: MatrixCoinTransport(session: session), index: store) : nil,
             sleep: { try await Task.sleep(for: $0 == SearchIndexer.settleDelay ? .milliseconds(500) : slow ? .seconds(5) : rests ? min($0, .seconds(2)) : $0 >= SearchIndexer.busyInterval ? $0 : .zero) })
         search = LocalMessageSearch(
             index: store, source: source, joined: { Set(await joined()) }, ignored: { [] },

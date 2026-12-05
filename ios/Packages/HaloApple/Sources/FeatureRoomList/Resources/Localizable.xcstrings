@@ -103,6 +103,26 @@
         }
       }
     },
+    "Cards" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cards"
+          }
+        }
+      }
+    },
+    "Cards given and received, across rooms" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cards given and received, across rooms"
+          }
+        }
+      }
+    },
     "Chats" : {
       "localizations" : {
         "en" : {
@@ -309,6 +329,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Later"
+          }
+        }
+      }
+    },
+    "Daylog" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daylog"
           }
         }
       }
@@ -533,6 +563,16 @@
         }
       }
     },
+    "Points" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Points"
+          }
+        }
+      }
+    },
     "Read" : {
       "localizations" : {
         "en" : {
@@ -723,6 +763,16 @@
         }
       }
     },
+    "Today's signals and who you share them with" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's signals and who you share them with"
+          }
+        }
+      }
+    },
     "Unfavourite" : {
       "localizations" : {
         "en" : {
@@ -769,6 +819,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yesterday"
+          }
+        }
+      }
+    },
+    "Your points and their history, across rooms" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your points and their history, across rooms"
           }
         }
       }

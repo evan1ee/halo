@@ -133,16 +133,6 @@
         }
       }
     },
-    "Cards" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cards"
-          }
-        }
-      }
-    },
     "Cards aren't available" : {
       "localizations" : {
         "en" : {
@@ -303,22 +293,12 @@
         }
       }
     },
-    "LifeShare" : {
+    "Daylog isn't available" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LifeShare"
-          }
-        }
-      }
-    },
-    "LifeShare isn't available" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LifeShare isn't available"
+            "value" : "Daylog isn't available"
           }
         }
       }
@@ -469,6 +449,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "People"
+          }
+        }
+      }
+    },
+    "Points aren't available" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Points aren't available"
+          }
+        }
+      }
+    },
+    "Points aren't ready yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Points aren't ready yet"
           }
         }
       }
@@ -819,6 +819,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unknown"
+          }
+        }
+      }
+    },
+    "Unlock your device or sign in again to see your points." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock your device or sign in again to see your points."
           }
         }
       }

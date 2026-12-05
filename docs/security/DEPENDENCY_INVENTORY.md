@@ -9,6 +9,8 @@ Every dependency that ships in, or builds, the app is listed here. Adding one re
 | `element-hq/matrix-rust-components-swift` (product `MatrixRustSDK`, binary `MatrixSDKFFI.xcframework`) | `26.11.17` (exact + checksum) | Apache-2.0 | Prebuilt dynamic framework | Matrix protocol, E2EE, sync (ADR-0002) | F-LIC-4 |
 | └ Rust crates inside it (matrix-sdk-*, ruma, vodozemac, uniffi, tokio, rustls, aws-lc, sqlite, tantivy, sentry …) | per SDK commit | see CSV (564 crates) | Linked into the framework | — | F-LIC-2, [inventory CSV](inventory/rust-deps-matrix-sdk-ffi.csv) |
 | `groue/GRDB.swift` | `7.12.0` (exact) | MIT | SwiftPM source | App-owned database (ADR-0006) | F-LIC-5 |
+| `apple/swift-crypto` (product `Crypto`, used by `HaloDomain`) | `5.2.0` (exact) | Apache-2.0 (+ NOTICE) | SwiftPM source; on Apple platforms a thin layer over CryptoKit, on Linux it builds BoringSSL (Apache-2.0) and XKCP (public domain) | SHA-256 for Halo Coin hashes in the Linux-buildable domain layer (D187, ADR-0032); CryptoKit alone doesn't build on Linux | F-LIC-9 |
+| └ `apple/swift-asn1` | `1.7.6` (resolved by swift-crypto's `from: 1.2.0`; pinned in `HaloCore/Package.resolved`, revision `811e7af`) | Apache-2.0 | SwiftPM source, linked only into `CryptoExtras` (not used by Halo) | Transitive | F-LIC-9 |
 
 ## 2. Build/test only (not distributed)
 

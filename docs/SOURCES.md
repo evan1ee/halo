@@ -16,6 +16,7 @@ Re-verify at every SDK bump (see [development/BUILD_AND_RELEASE.md](development/
 | Matrix Authentication Service (MAS) | Pinned tag v1.29.0 (`ghcr.io/element-hq/matrix-authentication-service:1.29.0`) | Tags of https://github.com/element-hq/matrix-authentication-service (`mas-cli v1.29.0`) |
 | Sygnal | Latest tag v0.15.1 | Tags of https://github.com/matrix-org/sygnal |
 | GRDB.swift | v7.12.0, MIT | https://github.com/groue/GRDB.swift (LICENSE) |
+| swift-crypto | v5.2.0 (`b0b1963`), Apache-2.0; depends on swift-asn1 (Apache-2.0, resolved by SwiftPM, linked only into `CryptoExtras`) | https://github.com/apple/swift-crypto tags and `LICENSE.txt` (F-LIC-9) |
 | Synapse push code | tag `v1.165.0`, `synapse/push/httppusher.py`, `synapse/push/push_tools.py`, `synapse/config/push.py` | Sparse checkout of https://github.com/element-hq/synapse |
 | Sygnal APNs pushkin | tag `v0.15.1`, `sygnal/apnspushkin.py`, `sygnal/sygnal.py` | Git checkout of https://github.com/matrix-org/sygnal |
 
@@ -28,6 +29,7 @@ Re-verify at every SDK bump (see [development/BUILD_AND_RELEASE.md](development/
 - F-LIC-4 `matrix-rust-components-swift` is Apache-2.0.
 - F-LIC-5 GRDB.swift is MIT.
 - F-LIC-6 evan1ee/matrix-bot is MIT.
+- F-LIC-9 swift-crypto `5.2.0` (tag commit `b0b1963823fe828065ef49c09c8c9489f43cf7be`): `LICENSE.txt` Apache-2.0, `NOTICE.txt` (SwiftCrypto, Wycheproof and SwiftNIO derivations, Apache-2.0); bundled `CCryptoBoringSSL` files carry Apache-2.0 headers, `CXKCP` a public-domain (CC0-style) dedication; both are built only for non-Apple platforms (`nonDarwinPlatforms` in its `Package.swift`), so the iOS app links CryptoKit. Its package dependency swift-asn1 (`LICENSE.txt` Apache-2.0) is used only by `CryptoExtras`, which Halo doesn't import. Read 2026-12-04 from a clone of the tag.
 - F-LIC-8 Server components (not distributed): Synapse `LICENSE-AGPL-3.0` (element-hq/synapse), MAS `LICENSE` AGPL-3.0, Sygnal `LICENSE` Apache-2.0.
 - F-LIC-7 Build/test tools: swift-snapshot-testing (MIT), SwiftLint (MIT), gitleaks (MIT), cargo-deny and cargo-about (MIT / Apache-2.0 dual) — LICENSE files on each default branch.
 
@@ -81,6 +83,7 @@ Re-verify at every SDK bump (see [development/BUILD_AND_RELEASE.md](development/
 ### F-SDK — SDK internals
 - F-SDK-1 `matrix-sdk-base/src/read_receipts.rs`: `ReadReceipts { num_unread, num_notifications, num_mentions, latest_active, pending }`; `pending` is a ring buffer of **10** receipts whose target event isn't known locally. The counts are updated by the event cache in `matrix-sdk`.
 - F-SDK-3 Encrypted non-message events (verified 2026-11-21 against `infra/dev`, Synapse 1.165.0, pinned SDK `26.11.17`, `ClassicSyncEvidenceTests.encryptedNonMessageEvidence` and `tools/server-rules/check_server_rules.py`): the server counts every `m.room.encrypted` event in all-messages mode, a poll vote and an encrypted reaction included; the SDK counts after decrypting and re-evaluating the push rules: a poll vote counts nothing, a call invite counts **1 notification and 0 messages**, an event it can't decrypt counts **1 message and 1 notification**. The SDK sends reactions in plaintext (`crates/matrix-sdk/src/room/futures.rs`: "Reactions are currently famously not encrypted"), and a plaintext reaction counts nowhere. The SDK's latest event (`Room.latestEvent`) skips poll votes and undecryptable events and includes call invites (`latest_events/latest_event/builder.rs`, local checkout). `Room.markAsRead` receipts the latest event of any kind, so it clears the vote's count. After the user's own message the SDK's count goes back to 0 (an own event is an implicit receipt) while the server keeps counting; an undecryptable event after it counts 1 in the SDK.
+- F-SDK-STATE-1 At SDK `b93751e`, `Room::send_state_event_raw` (`crates/matrix-sdk/src/room/mod.rs`) encrypts a state event only with the crate feature `experimental-encrypted-state-events` and when the room's encryption state says state is encrypted (`should_encrypt` in `room/futures.rs`, MSC4362); `matrix-sdk-ffi`'s default features don't include it and Halo builds with `sentry` only (`ios/SDKVERSION.md`). Read 2026-12-04 in the local checkout at the patched commit.
 - F-SDK-2 The SDK does not use image packs; ruma at the pinned rev provides the stable types `m.room.image_pack` (`ruma-events/src/room/image_pack.rs`) and `m.image_pack.rooms`.
 
 ### F-SPEC — Matrix specification

@@ -114,6 +114,8 @@ public protocol MessageIndexSourcePort: Sendable {
     func joinedRooms() async -> Set<RoomID>?
     /// Listens to every joined room known on this device, before the room list is there.
     func followKnownRooms() async
+    /// Rooms that hold a Coin ledger: they also get listeners for intents, settlements and checkpoints (docs/coin/CLIENT.md §4).
+    func followCoin(_ rooms: Set<RoomID>) async
     /// The room's newest event, from the server; `nil` when the room has none this user may see.
     func newestEvent(in room: RoomID) async throws(HaloError) -> EventID?
     /// The messages among the room's newest `limit` events, newest first; deleted ones, edits and answers to polls left out.

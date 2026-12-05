@@ -65,9 +65,9 @@ public struct LifeShareSignalPanel: View {
 
     @ViewBuilder private func signalContent(_ overview: LifeOverview) -> some View {
         if !model.isShareable(signal) {
-            note(String(localized: "Sharing this is turned off in LifeShare settings.", bundle: .module), symbol: "nosign")
+            note(String(localized: "Sharing this is turned off in Daylog settings.", bundle: .module), symbol: "nosign")
         } else if !model.canShare(signal) {
-            note(String(localized: "Sharing this to this chat is turned off in LifeShare settings.", bundle: .module), symbol: "nosign")
+            note(String(localized: "Sharing this to this chat is turned off in Daylog settings.", bundle: .module), symbol: "nosign")
         } else if overview.failed.contains(signal) {
             note(String(localized: "Couldn't read Apple Health.", bundle: .module), symbol: "exclamationmark.triangle", warning: true)
             refreshButton

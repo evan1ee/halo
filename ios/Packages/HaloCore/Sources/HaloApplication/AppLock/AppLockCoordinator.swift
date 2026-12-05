@@ -44,6 +44,10 @@ public final class AppLockCoordinator {
     /// While `true` a lock screen covers everything and nothing behind it may be reached.
     public var isLocked: Bool { policy.isLocked }
     public var delay: AppLockDelay { policy.delay }
+    /// Whether the lock screen offers its Unlock button: only once the device's own check on arrival ended without opening Halo
+    /// (failed or dismissed). On arrival and while the device checks, the screen only says Halo is locked, so no button shows
+    /// behind Face ID's panel or in the app switcher (founder 2026-12-05).
+    public var offersUnlock: Bool { policy.isLocked && !isAuthenticating && !asksOnArrival }
 
     // MARK: Scene phase
 

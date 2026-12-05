@@ -191,7 +191,11 @@ private struct RootView: View {
 
     /// What App Lock puts over Halo now: the lock screen while locked; with App Lock on, the app switcher's cover while leaving.
     private var appLockCover: AppLockCover {
-        if root.appLock.isLocked { return .locked(message: root.appLock.message, isAuthenticating: root.appLock.isAuthenticating) }
+        // Unlock shows only after the device's own check ended without opening Halo, and only in front: not behind Face ID's
+        // panel, not in the app switcher's picture (which is taken once Halo is no longer active).
+        if root.appLock.isLocked {
+            return .locked(message: root.appLock.message, showsUnlock: root.appLock.offersUnlock && scenePhase == .active)
+        }
         return root.appLock.isEnabled && privacyCover ? .privacy : .none
     }
 
@@ -236,6 +240,9 @@ private struct RootView: View {
                         selectedRoom: Self.isPad && horizontalSizeClass == .regular ? openRoom : nil,
                         onRoomInfo: { router.openRoomInfo($0) },
                         onMediaGallery: { router.push(.globalMediaGallery) },
+                        onLifeShare: { router.push(.lifeShare) },
+                        onCards: { router.push(.cards) },
+                        onPoints: Self.pointsEntry { router.push(.coin) },
                         onSelect: { room in
                             root.beginRoomOpen(chosen: room)
                             // The room's rows are made first, then its screen is pushed with them (M19-9).
@@ -368,6 +375,15 @@ private struct RootView: View {
     }
 
     private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    /// The chat list's Points row: debug builds only until the founder signs off the wallet's copy (D190, Q-COIN-LEGAL).
+    private static func pointsEntry(_ open: @escaping () -> Void) -> (() -> Void)? {
+        #if DEBUG
+        open
+        #else
+        nil
+        #endif
+    }
 
     /// The room on screen (the last room on the path), `nil` on the chat list or a top-level destination.
     private var openRoom: RoomID? {
@@ -772,18 +788,7 @@ private struct RootView: View {
                     Label("New chat", systemImage: "square.and.pencil")
                 }
                 .accessibilityIdentifier("compose-chat")
-                Button {
-                    router.push(.lifeShare)
-                } label: {
-                    Label("LifeShare", systemImage: "heart.text.square")
-                }
-                .accessibilityIdentifier("more-lifeshare")
-                Button {
-                    router.push(.cards)
-                } label: {
-                    Label("Cards", systemImage: "wallet.pass")
-                }
-                .accessibilityIdentifier("more-cards")
+                // LifeShare, Cards and Points are rows above the chats, like Media Gallery (ROOM_LIST FR-9).
                 Button {
                     Task { await openSavedMessages() }
                 } label: {
@@ -839,6 +844,7 @@ private struct RootView: View {
                 openThread: { router.openThread(room: room, rootEvent: $0) },
                 openThreadMessage: { router.openThread(room: room, rootEvent: $0, focus: $1) },
                 openCards: { router.push(.cards) },
+                openWallet: { ledger, seq in router.push(.coinLedger(ledger, seq: seq)) },
                 onRoomClosed: { router.removeRoom(room) }
             )
             // On iPad another chat replaces the room in place, and a screen keeps its `@State` view models while its identity
@@ -876,6 +882,10 @@ private struct RootView: View {
             LifeShareScreen(root: root)
         case .cards:
             CardsScreen(root: root) { room, event in router.openRoom(room, focus: event) }
+        case .coin:
+            CoinScreen(root: root)
+        case .coinLedger(let ledger, let seq):
+            CoinScreen(root: root, focus: (ledger, seq))
         }
     }
 }
@@ -939,6 +949,7 @@ private struct TimelineScreen: View {
         openThread: @escaping @MainActor (EventID) -> Void,
         openThreadMessage: @escaping @MainActor (EventID, EventID) -> Void = { _, _ in },
         openCards: @escaping @MainActor () -> Void = {},
+        openWallet: @escaping @MainActor (EventID, Int64) -> Void = { _, _ in },
         onRoomClosed: @escaping @MainActor () -> Void = {}
     ) {
         self.openCards = openCards
@@ -954,6 +965,7 @@ private struct TimelineScreen: View {
         _inspectorRoom = inspectorRoom
         let timeline = root.makeRoomTimeline(room: room, jumpTo: jumpTo)
         root.configureCards(timeline, room: room)
+        root.configureCoin(timeline, room: room, openWallet: openWallet)
         _model = State(initialValue: timeline)
         _roomSearch = State(initialValue: root.makeRoomSearch(room: room, timeline: timeline))
         _lifeSharePanel = State(initialValue: root.makeLifeSharePanel(room: room))

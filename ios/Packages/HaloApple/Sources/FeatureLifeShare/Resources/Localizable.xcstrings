@@ -381,22 +381,22 @@
         }
       }
     },
-    "LifeShare" : {
+    "Daylog" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LifeShare"
+            "value" : "Daylog"
           }
         }
       }
     },
-    "LifeShare Settings" : {
+    "Daylog Settings" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LifeShare Settings"
+            "value" : "Daylog Settings"
           }
         }
       }
@@ -451,12 +451,12 @@
         }
       }
     },
-    "No chat can receive this. Check LifeShare settings." : {
+    "No chat can receive this. Check Daylog settings." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No chat can receive this. Check LifeShare settings."
+            "value" : "No chat can receive this. Check Daylog settings."
           }
         }
       }
@@ -671,32 +671,32 @@
         }
       }
     },
-    "Sharing this is turned off in LifeShare settings." : {
+    "Sharing this is turned off in Daylog settings." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sharing this is turned off in LifeShare settings."
+            "value" : "Sharing this is turned off in Daylog settings."
           }
         }
       }
     },
-    "Sharing this to %@ is turned off in LifeShare settings." : {
+    "Sharing this to %@ is turned off in Daylog settings." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sharing this to %@ is turned off in LifeShare settings."
+            "value" : "Sharing this to %@ is turned off in Daylog settings."
           }
         }
       }
     },
-    "Sharing this to this chat is turned off in LifeShare settings." : {
+    "Sharing this to this chat is turned off in Daylog settings." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sharing this to this chat is turned off in LifeShare settings."
+            "value" : "Sharing this to this chat is turned off in Daylog settings."
           }
         }
       }
@@ -811,12 +811,12 @@
         }
       }
     },
-    "This chat doesn't receive this. Check LifeShare settings." : {
+    "This chat doesn't receive this. Check Daylog settings." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This chat doesn't receive this. Check LifeShare settings."
+            "value" : "This chat doesn't receive this. Check Daylog settings."
           }
         }
       }
@@ -861,22 +861,22 @@
         }
       }
     },
-    "Turn on Share automatically in LifeShare settings first." : {
+    "Turn on Share automatically in Daylog settings first." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turn on Share automatically in LifeShare settings first."
+            "value" : "Turn on Share automatically in Daylog settings first."
           }
         }
       }
     },
-    "Turned off in LifeShare settings" : {
+    "Turned off in Daylog settings" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turned off in LifeShare settings"
+            "value" : "Turned off in Daylog settings"
           }
         }
       }

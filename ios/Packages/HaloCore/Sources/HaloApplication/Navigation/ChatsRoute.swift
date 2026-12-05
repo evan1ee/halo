@@ -17,6 +17,10 @@ public enum ChatsRoute: Hashable, Codable, Sendable {
     case lifeShare
     /// The Card Collection: cards given and received, from every chat (ADR-0030).
     case cards
+    /// Halo Coin's wallet (ADR-0032); reachable only from debug builds until the founder signs off its copy (D190).
+    case coin
+    /// One Coin ledger with an entry marked, from a transfer notice's "View in Wallet" (D190, amended); debug builds only.
+    case coinLedger(EventID, seq: Int64)
 }
 
 /// Pure navigation state machine for Halo's single `NavigationStack` (`docs/design/NAVIGATION.md` §2–4, D85).
@@ -83,7 +87,7 @@ public struct ChatsRouter: Sendable, Equatable {
             openRoomInfo(room)
         case .thread(let room, let rootEvent, let focus):
             openThread(room: room, rootEvent: rootEvent, focus: focus)
-        case .settings, .stickerLibrary, .activity, .globalMediaGallery, .lifeShare, .cards:
+        case .settings, .stickerLibrary, .activity, .globalMediaGallery, .lifeShare, .cards, .coin, .coinLedger:
             guard path.last != route else { return }
             // A destination opened from the sidebar replaces a room; one opened from another destination (Settings →
             // Stickers) stacks on it.
@@ -103,7 +107,7 @@ public struct ChatsRouter: Sendable, Equatable {
             switch route {
             case .room(let id, _), .roomInfo(let id), .thread(let id, _, _):
                 return id == room
-            case .settings, .stickerLibrary, .activity, .globalMediaGallery, .lifeShare, .cards:
+            case .settings, .stickerLibrary, .activity, .globalMediaGallery, .lifeShare, .cards, .coin, .coinLedger:
                 return false
             }
         }
@@ -116,7 +120,7 @@ public struct ChatsRouter: Sendable, Equatable {
             switch route {
             case .room(let room, _), .roomInfo(let room), .thread(let room, _, _):
                 return !joinedRoomIDs.contains(room)
-            case .settings, .stickerLibrary, .activity, .globalMediaGallery, .lifeShare, .cards:
+            case .settings, .stickerLibrary, .activity, .globalMediaGallery, .lifeShare, .cards, .coin, .coinLedger:
                 return false
             }
         }

@@ -46,7 +46,7 @@ struct LifeShareComposeSheet: View {
                                 roomRow(room, selected: false)
                                     .accessibilityIdentifier("lifeshare-room-\(room.name)")
                             } else {
-                                Text("This chat doesn't receive this. Check LifeShare settings.", bundle: .module)
+                                Text("This chat doesn't receive this. Check Daylog settings.", bundle: .module)
                                     .foregroundStyle(HaloColor.textSecondary)
                             }
                         } header: {
@@ -62,7 +62,7 @@ struct LifeShareComposeSheet: View {
                                     .accessibilityIdentifier("lifeshare-room-\(room.name)")
                             }
                             if model.eligibleRooms(for: draft).isEmpty {
-                                Text("No chat can receive this. Check LifeShare settings.", bundle: .module)
+                                Text("No chat can receive this. Check Daylog settings.", bundle: .module)
                                     .foregroundStyle(HaloColor.textSecondary)
                             }
                         } header: {

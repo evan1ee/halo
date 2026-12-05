@@ -25,15 +25,20 @@ INFRASTRUCTURE = {"HaloMatrixAdapter", "HaloPersistence", "HaloPlatform"}
 HALO_MODULES = {"HaloFoundation", "HaloDomain", "HaloApplication", "HaloDesignSystem", "HaloBotRendering",
                 "HaloLifeRendering", "HaloCardRendering", "HaloTestSupport"} | INFRASTRUCTURE
 
+# swift-crypto (D187): `Crypto` is allowed in HaloDomain only (Halo Coin hashes, ADR-0032). `CryptoKit` doesn't build on Linux and
+# `CryptoExtras` isn't an approved dependency, so neither may appear in the Linux-buildable layers.
+APPLE_ONLY_CRYPTO = {"CryptoKit", "CryptoExtras", "_CryptoExtras"}
+CRYPTO_ALL = {"Crypto"} | APPLE_ONLY_CRYPTO
+
 # module → (forbidden imports, reason). Feature* modules are handled separately.
 RULES: dict[str, tuple[set[str], str]] = {
-    "HaloFoundation": (HALO_MODULES - {"HaloFoundation"} | APPLE_UI | {"GRDB", "MatrixRustSDK"},
+    "HaloFoundation": (HALO_MODULES - {"HaloFoundation"} | APPLE_UI | {"GRDB", "MatrixRustSDK"} | CRYPTO_ALL,
                        "HaloFoundation is the base and imports nothing from Halo"),
-    "HaloDomain": (HALO_MODULES - {"HaloFoundation", "HaloDomain"} | APPLE_UI | {"GRDB", "MatrixRustSDK"},
-                   "HaloDomain imports only HaloFoundation"),
-    "HaloApplication": (INFRASTRUCTURE | APPLE_UI | {"HaloDesignSystem", "HaloBotRendering", "HaloLifeRendering", "HaloCardRendering", "GRDB", "MatrixRustSDK"},
-                        "HaloApplication uses ports, not infrastructure or UI frameworks"),
-    "HaloTestSupport": ({"HaloApplication"} | INFRASTRUCTURE | {"MatrixRustSDK"},
+    "HaloDomain": (HALO_MODULES - {"HaloFoundation", "HaloDomain"} | APPLE_UI | {"GRDB", "MatrixRustSDK"} | APPLE_ONLY_CRYPTO,
+                   "HaloDomain imports only HaloFoundation and swift-crypto's Crypto (D187)"),
+    "HaloApplication": (INFRASTRUCTURE | APPLE_UI | {"HaloDesignSystem", "HaloBotRendering", "HaloLifeRendering", "HaloCardRendering", "GRDB", "MatrixRustSDK"} | CRYPTO_ALL,
+                        "HaloApplication uses ports, not infrastructure, UI frameworks or crypto libraries"),
+    "HaloTestSupport": ({"HaloApplication"} | INFRASTRUCTURE | {"MatrixRustSDK"} | CRYPTO_ALL,
                         "HaloTestSupport depends only on HaloDomain and HaloFoundation"),
     "HaloPersistence": ({"MatrixRustSDK", "HaloApplication"} | APPLE_UI, "HaloPersistence implements ports only"),
     "HaloPlatform": ({"MatrixRustSDK", "HaloApplication", "GRDB"}, "HaloPlatform implements ports only"),

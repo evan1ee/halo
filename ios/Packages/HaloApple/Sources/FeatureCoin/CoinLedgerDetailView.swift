@@ -1,0 +1,271 @@
+#if canImport(SwiftUI)
+import HaloDesignSystem
+import HaloDomain
+import HaloFoundation
+import SwiftUI
+
+/// From a transfer notice's "View in Wallet" (D190, amended): that entry's own page, explorer-style, which links on to the
+/// whole ledger with the entry marked; without an entry, the ledger itself.
+public struct CoinLedgerPage: View {
+    let model: CoinWalletViewModel
+    let id: EventID
+    let focus: Int64?
+
+    public init(model: CoinWalletViewModel, id: EventID, focus: Int64?) {
+        self.model = model
+        self.id = id
+        self.focus = focus
+    }
+
+    public var body: some View {
+        if let focus { CoinEntryView(model: model, id: id, seq: focus) } else { CoinLedgerDetailView(model: model, id: id) }
+    }
+}
+
+/// One ledger: status with what it means, balances, history, and the actions the person's role allows.
+struct CoinLedgerDetailView: View {
+    @Bindable var model: CoinWalletViewModel
+    let id: EventID
+    var focus: Int64?
+    @State private var action: CoinAction?
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        content
+            // The list's own task ends while this page is on top (a pushed page hides it), so this page follows the index's
+            // writes itself; otherwise what the coordinator settles never shows here. Opened on its own it also loads.
+            .task {
+                await model.open(id)
+                await model.run()
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let ledger = model.ledger(id) {
+            let currency = ledger.state.currency
+            ScrollViewReader { proxy in List {
+                Section {
+                    LabeledContent(String(localized: "Your balance", bundle: .module)) {
+                        CoinBalanceText(balance: ledger.myBalance, currency: currency)
+                    }
+                    CoinStatusLabel(status: ledger.state.status)
+                    if let explanation = CoinWalletText.explanation(ledger.state.status) {
+                        Text(explanation).font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
+                    }
+                    if !ledger.state.pendingIntents.isEmpty {
+                        Text("\(ledger.state.pendingIntents.count) requests waiting for the coordinator", bundle: .module)
+                            .font(HaloTypography.meta)
+                    }
+                }
+                Section {
+                    let why = CoinWalletText.status(ledger.state.status)
+                    actionButton(.send, String(localized: "Send", bundle: .module), "arrow.up.right", enabled: ledger.canSend, why: why)
+                    actionButton(.burn, String(localized: "Give back", bundle: .module), "flame", enabled: ledger.canSend, why: why)
+                    if ledger.isCoordinator {
+                        actionButton(.mint, String(localized: "Add points", bundle: .module), "plus.circle", enabled: ledger.isKnown, why: why)
+                    }
+                }
+                if ledger.isKnown { balances(ledger, currency) }
+                Section(String(localized: "History", bundle: .module)) {
+                    ForEach(ledger.state.history.reversed(), id: \.position.seq) { entry in
+                        // A destination link: a value link pushes nothing in the app's typed stack (M27-6).
+                        NavigationLink {
+                            CoinEntryView(model: model, id: id, seq: entry.position.seq, linksLedger: false)
+                        } label: {
+                            CoinHistoryRow(model: model, entry: entry, currency: currency)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .listRowBackground(entry.position.seq == focus ? HaloColor.accent.opacity(0.15) : nil)
+                        .accessibilityAddTraits(entry.position.seq == focus ? .isSelected : [])
+                        .accessibilityIdentifier(entry.position.seq == focus ? "coin-history-focus" : "coin-history-\(entry.position.seq)")
+                        .id(entry.position.seq)
+                    }
+                }
+                Section { CoinLegalFooter() }
+            }
+            .onChange(of: ledger.state.history.count, initial: true) {
+                // From a notice: the marked entry is brought into view once it is loaded.
+                if let focus, ledger.state.history.contains(where: { $0.position.seq == focus }) {
+                    proxy.scrollTo(focus, anchor: .center)
+                }
+            }
+            }
+            .navigationTitle(currency.name)
+            .refreshable { await model.open(id) }
+            .sheet(item: $action) { action in CoinActionSheet(model: model, id: id, action: action) }
+            .accessibilityIdentifier("coin-ledger-detail")
+        } else if model.content == .loading {
+            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            ContentUnavailableView(String(localized: "These points are gone", bundle: .module), systemImage: "circle.slash")
+        }
+    }
+
+    /// Every balance and the supply; only on a ledger that isn't incomplete (D193).
+    private func balances(_ ledger: CoinWalletLedger, _ currency: CoinCurrency) -> some View {
+        Section(String(localized: "Balances", bundle: .module)) {
+            ForEach(ledger.state.balances.sorted { $0.key < $1.key }, id: \.key) { account, balance in
+                LabeledContent(account.user.map { model.name(of: $0) } ?? String(localized: "Not handed out", bundle: .module)) {
+                    Text(verbatim: CoinAmountText.format(balance, decimals: currency.decimals)).monospacedDigit()
+                }
+            }
+            LabeledContent(String(localized: "In circulation", bundle: .module)) {
+                Text(verbatim: CoinAmountText.format(ledger.state.supply, decimals: currency.decimals)).monospacedDigit()
+            }
+        }
+    }
+
+    /// A dimmed action says why it is off: the ledger's status (VoiceOver reads it as the hint).
+    private func actionButton(_ kind: CoinAction, _ title: String, _ image: String, enabled: Bool, why: String) -> some View {
+        // The icons are decoration: at the accessibility text sizes the title gets the row's whole width.
+        Button { action = kind } label: {
+            if textSize.isAccessibilitySize { Text(title) } else { Label(title, systemImage: image) }
+        }
+            .disabled(!enabled)
+            .accessibilityHint(enabled ? "" : why)
+            .accessibilityIdentifier("coin-action-\(kind.rawValue)")
+    }
+}
+
+enum CoinAction: String, Identifiable {
+    case send, burn, mint
+    var id: String { rawValue }
+}
+
+/// Amount (and recipient) for one action; the coordinator settles requests, so "sent" means "asked for".
+struct CoinActionSheet: View {
+    @Bindable var model: CoinWalletViewModel
+    let id: EventID
+    let action: CoinAction
+    @Environment(\.dismiss) private var dismiss
+    @State private var amount = ""
+    @State private var recipient = ""
+    @State private var working = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if action != .burn {
+                    // Vertical: a long ID or placeholder wraps at the accessibility text sizes instead of being cut.
+                    TextField(String(localized: "Matrix ID, like @name:server.org", bundle: .module), text: $recipient, axis: .vertical)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .accessibilityIdentifier("coin-recipient")
+                }
+                TextField(String(localized: "Amount", bundle: .module), text: $amount, axis: .vertical)
+                    .keyboardType(.decimalPad)
+                    .accessibilityIdentifier("coin-amount")
+                if let error = model.actionError {
+                    Text(error).foregroundStyle(HaloColor.danger).accessibilityIdentifier("coin-action-error")
+                }
+                Section { CoinLegalFooter() }
+            }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(String(localized: "Cancel", bundle: .module)) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(String(localized: "Done", bundle: .module)) { Task { await submit() } }
+                        .disabled(working || amount.isEmpty)
+                        .accessibilityIdentifier("coin-action-confirm")
+                }
+            }
+        }
+        .onAppear { model.actionError = nil }
+    }
+
+    private var title: String {
+        switch action {
+        case .send: String(localized: "Send", bundle: .module)
+        case .burn: String(localized: "Give back", bundle: .module)
+        case .mint: String(localized: "Add points", bundle: .module)
+        }
+    }
+
+    private func submit() async {
+        working = true
+        defer { working = false }
+        let done = switch action {
+        case .send: await model.send(amount, to: recipient, in: id)
+        case .burn: await model.burn(amount, in: id)
+        case .mint: await model.mint(amount, to: recipient, in: id)
+        }
+        if done { dismiss() }
+    }
+}
+
+/// Starts a ledger in an encrypted chat, with this device as its coordinator.
+struct CoinCreateSheet: View {
+    @Bindable var model: CoinWalletViewModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var rooms: [CoinRoomChoice] = []
+    @State private var room: RoomID?
+    @State private var code = ""
+    @State private var name = ""
+    @State private var decimals = 0
+    @State private var cap = ""
+    @State private var working = false
+
+    /// `room` is chosen already when the sheet is opened from a chat.
+    init(model: CoinWalletViewModel, room: RoomID? = nil) {
+        self.model = model
+        _room = State(initialValue: room)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                // A menu with its own label, which wraps (a menu picker's label is cut at the accessibility text sizes).
+                Section(String(localized: "Chat", bundle: .module)) {
+                    Menu {
+                        Picker(String(localized: "Chat", bundle: .module), selection: $room) {
+                            ForEach(rooms) { Text($0.name).tag(RoomID?.some($0.id)) }
+                        }
+                    } label: {
+                        HStack {
+                            Text(rooms.first { $0.id == room }?.name ?? String(localized: "Choose a chat", bundle: .module))
+                                .multilineTextAlignment(.leading)
+                            Spacer(minLength: HaloSpacing.s)
+                            Image(systemName: "chevron.up.chevron.down").accessibilityHidden(true)
+                        }
+                    }
+                    .accessibilityIdentifier("coin-create-room")
+                }
+                TextField(String(localized: "Name, like Book club stars", bundle: .module), text: $name, axis: .vertical)
+                    .accessibilityIdentifier("coin-create-name")
+                TextField(String(localized: "Code, like STAR", bundle: .module), text: $code, axis: .vertical)
+                    .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                    .accessibilityIdentifier("coin-create-code")
+                Stepper(value: $decimals, in: 0...6) { Text("Decimals: \(decimals)", bundle: .module) }
+                TextField(String(localized: "Most there can ever be (optional)", bundle: .module), text: $cap, axis: .vertical)
+                    .keyboardType(.decimalPad)
+                if let error = model.actionError { Text(error).foregroundStyle(HaloColor.danger) }
+                Section {
+                    Text("This phone settles every request for these points. Keep the app on this phone.", bundle: .module)
+                        .font(HaloTypography.meta)
+                    CoinLegalFooter()
+                }
+            }
+            .navigationTitle(String(localized: "New points", bundle: .module))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(String(localized: "Cancel", bundle: .module)) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(String(localized: "Create", bundle: .module)) { Task { await create() } }
+                        .disabled(working || room == nil)
+                        .accessibilityIdentifier("coin-create-confirm")
+                }
+            }
+            .task { rooms = await model.encryptedRooms() }
+        }
+        .onAppear { model.actionError = nil }
+    }
+
+    private func create() async {
+        guard let room else { return }
+        working = true
+        defer { working = false }
+        if await model.create(code: code, name: name, decimals: decimals, cap: cap, in: room) { dismiss() }
+    }
+}
+#endif

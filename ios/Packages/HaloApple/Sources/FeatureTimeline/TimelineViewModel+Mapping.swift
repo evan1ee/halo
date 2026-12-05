@@ -305,6 +305,8 @@ extension TimelineViewModel {
             // Interactive Message updates have no row: their root's card shows them (ADR-0028, IMD-5). Grouping state is left
             // untouched, so messages on either side of a hidden update still form one run.
             if case .event(let event) = item.content, event.interactive?.role == .update { continue }
+            // Coin's ledger events are data for the wallet, not messages; the transfer notice is what the chat shows (D190).
+            if case .event(let event) = item.content, CoinEventType.isProtocolEvent(event.eventType) { continue }
             let isSettings: Bool
             let isRoomEvent: Bool
             let currentEvent: TimelineEvent?
