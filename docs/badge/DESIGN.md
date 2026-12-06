@@ -103,7 +103,7 @@ Self-award: an admin *can* award themselves through any client; the homeserver a
 ## 5. Sync, offline, multi-device
 
 - **Discovery:** `stateEvents("one.mbm.halo.badge.anchor")` from the device's room state (as Coin markers do) lists every administrative event, so no timeline scan. Unknown event IDs are fetched with `loadOrFetchEvent`; responses/revokes come from `/relations` of each award plus a live timeline lane with `IncludeCustom`.
-- **Pending never disappears:** anchors are cleartext and in room state, so a fresh device sees "you have an award" even before keys arrive; it shows *"Waiting for keys"* (honest UI) until key backup or a key share decrypts it.
+- **Pending never disappears:** anchors are cleartext room state, so a fresh device knows every record exists before its keys arrive and shows it as *"Waiting for keys"* (honest UI) in award history; the recipient sees the award once key backup or a key share decrypts it. Anchors deliberately do not name recipients, so a device without keys cannot yet tell whom an award is for.
 - **Two-step issue:** send award (queued) → on remote echo, send anchor → then notify. The pending step lives in a `HaloBadgeOutbox` in `halo.sqlite` (an explicit local intent, Invariant 1) and is re-driven on launch. Until the anchor lands, the issuer sees *"Issuing…"*, never "awarded".
 - **Derived index:** `halo_badge_event` / `halo_badge_state` tables in `search-index.sqlite`, rebuildable from Matrix at any time; never a second source of truth.
 - **Responses** go straight through the SDK send queue; two devices accepting at once produce two events, and the first-wins rule makes that harmless.
