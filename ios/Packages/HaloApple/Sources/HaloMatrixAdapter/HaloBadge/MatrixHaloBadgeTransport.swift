@@ -33,14 +33,14 @@ public final class MatrixHaloBadgeTransport: HaloBadgeTransportPort {
 
     public func canAdminister(in room: RoomID) async -> Bool {
         // Fail-closed: no admin controls when power levels can't be read.
-        guard let matrixRoom = try? await session.room(room), let own = try? await session.ownUserID(),
-              let levels = try? await matrixRoom.getPowerLevels() else { return false }
+        guard let matrixRoom = try? await session.room(room), let own = try? await session.ownUserID(),  // best-effort: fail-closed
+              let levels = try? await matrixRoom.getPowerLevels() else { return false }  // best-effort: fail-closed
         return (try? levels.canUserSendState(userId: own, stateEvent: stateEventTypeFromString(s: HaloBadgeEventType.anchor))) == true
     }
 
     public func canSetUp(in room: RoomID) async -> Bool {
-        guard let matrixRoom = try? await session.room(room), let own = try? await session.ownUserID(),
-              let levels = try? await matrixRoom.getPowerLevels(),
+        guard let matrixRoom = try? await session.room(room), let own = try? await session.ownUserID(),  // best-effort: fail-closed
+              let levels = try? await matrixRoom.getPowerLevels(),  // best-effort: fail-closed
               (try? levels.canUserSendState(userId: own, stateEvent: .roomPowerLevels)) == true,
               let member = try? await matrixRoom.member(userId: own) else { return false }  // best-effort: fail-closed
         // Nobody can set a level above their own, so only power level 100 (or a room creator) can require 100.
