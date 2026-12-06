@@ -12,6 +12,7 @@ Architecture boundaries, Swift 6 strict concurrency, typed `HaloError` ports, Vi
 7. **Code comment principles:** **Code explains What. Comments explain Why. Tests prove What must remain true.** Comment non-obvious security, privacy, protocol, SDK-limit, and concurrency invariants; omit obvious narration and dead doc IDs.
 
 ## Authoritative Docs (Read On Demand)
+- Choosing feature depth (small / domain / core): [FEATURE_WORKFLOW.md](docs/development/FEATURE_WORKFLOW.md)
 - Read-state policy invariants: [UNREAD_STATE.md](docs/matrix/UNREAD_STATE.md)
 - Architecture rationale (search, SDK patch, IMP, LifeShare, Cards, multi-account, Coin): [ARCHITECTURE_RATIONALE.md](docs/ARCHITECTURE_RATIONALE.md)
 - Pinned Matrix SDK & upgrade checklist: [SDKVERSION.md](ios/SDKVERSION.md)
