@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Empty state wrapping SwiftUI's `ContentUnavailableView` (`docs/design/DESIGN_SYSTEM.md` §7–8).
+/// Empty state wrapping SwiftUI's `ContentUnavailableView`.
 public struct EmptyState: View {
     private let icon: String
     private let title: String

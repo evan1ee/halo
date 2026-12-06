@@ -3,8 +3,8 @@ import GRDB
 import HaloDomain
 import HaloFoundation
 
-/// `ReadIntentPort` over `read_intent` (docs/data/DATA_MODELS.md). Timestamps are stored in milliseconds. The upsert is
-/// monotonic so the app and the extension can both write (docs/data/PERSISTENCE.md §4).
+/// `ReadIntentPort` over `read_intent`. Timestamps are stored in milliseconds. The upsert is
+/// monotonic so the app and the extension can both write.
 public struct ReadIntentStore: ReadIntentPort {
     private let database: HaloDatabase
     private let account: String

@@ -3,21 +3,21 @@ import HaloDomain
 import HaloFoundation
 import Synchronization
 
-/// What the notification service extension should deliver to Notification Center (PUSH_NOTIFICATIONS §3, R-08).
+/// What the notification service extension should deliver to Notification Center.
 public enum NotificationDecision: Sendable, Equatable {
     /// Rewrite the notification content. `badge` and `attentionCounts` are `nil` when the app is foregrounded
-    /// (avoiding an overwrite race, R-08) or when the event does not add attention to the room under `ReadStatePolicy`.
+    /// (avoiding an overwrite race) or when the event does not add attention to the room under `ReadStatePolicy`.
     case deliver(title: String, body: String, threadID: String, badge: Int?, outcome: String, attentionCounts: [RoomID: Int]? = nil)
-    /// Nothing should be shown (filtered out, redacted, or duplicate push AC-U7).
+    /// Nothing should be shown (filtered out, redacted, or duplicate push).
     case suppressed(outcome: String)
     /// Fetch failed: deliver the original generic content with no badge.
     case fallback(outcome: String)
 }
 
-/// Pure application logic for the notification service extension (Phase 1.1, R-08).
+/// Pure application logic for the notification service extension.
 ///
-/// Fetches the event through `NotificationFetchPort` (never trusting push payload fields, D65), de-duplicates via
-/// `NotificationRecordPort` (AC-U7), and evaluates the badge fallback through `ReadStatePolicy`: the app's last evaluation
+/// Fetches the event through `NotificationFetchPort` (never trusting push payload fields), de-duplicates via
+/// `NotificationRecordPort`, and evaluates the badge fallback through `ReadStatePolicy`: the app's last evaluation
 /// plus the events recorded since, recomputed from the records for every push (never counted up), so a repeated, late or
 /// concurrent push can't drift it. When the app is in the foreground, leaves `badge = nil` so the extension never
 /// overwrites a newer app write.
@@ -105,7 +105,7 @@ public struct NotificationProcessor: Sendable {
         }
     }
 
-    /// Mode-aware unread-message badge recomputation (R-08, D82): this room is the app's last evaluation plus its records
+    /// Mode-aware unread-message badge recomputation: this room is the app's last evaluation plus its records
     /// since then; every other room stays as displayed (its own pushes were evaluated with its own mode).
     /// Returns `nil` while the app is foregrounded (the app handles the badge via Darwin signal), when the event
     /// does not give this room attention under `ReadStatePolicy` (e.g. non-mention in mentions-only or muted room), or
@@ -114,7 +114,7 @@ public struct NotificationProcessor: Sendable {
         guard !isAppForeground() else { return nil }
         let room = record.roomID
         let baseline = attention()
-        // A low-priority room never counts towards the badge (M20-18, D149); its push still shows.
+        // A low-priority room never counts towards the badge; its push still shows.
         guard !baseline.lowPriority.contains(room) else { return nil }
         func isNew(_ candidate: NotificationRecord) -> Bool {
             if let through = baseline.syncedThrough[room], candidate.timestamp <= through { return false }
@@ -138,7 +138,7 @@ public struct NotificationProcessor: Sendable {
 }
 
 /// Caches one initialized resource per key and coalesces concurrent builds (used by the NSE to reuse one
-/// SDK `Client` + DB across pushes in the same extension process, R-23).
+/// SDK `Client` + DB across pushes in the same extension process).
 public actor SingleFlightCache<Key: Hashable & Sendable, Value: Sendable> {
     private var cached: (key: Key, value: Value)?
     private var inFlight: (id: UUID, key: Key, task: Task<Value, any Error>)?

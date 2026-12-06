@@ -3,7 +3,7 @@ import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 
-/// The attachment panel's Article tab (docs/features/COMPOSER_PANELS.md §7a, D101): opens the Markdown editor.
+/// The attachment panel's Article tab: opens the Markdown editor.
 struct ArticleTab: View {
     let model: TimelineViewModel
     let input: ComposerInputController

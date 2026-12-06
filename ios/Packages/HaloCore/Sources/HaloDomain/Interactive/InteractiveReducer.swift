@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// The shared part of reduction (docs/interactive-message/PROTOCOL.md §6, steps 1–4). Each kind's module does step 5 (fold,
+/// The shared part of interactive object reduction (steps 1–4). Each kind's module does step 5 (fold,
 /// with its own validation and permissions), so every client derives the same state from the same events.
 public enum InteractiveReducer {
     /// The operations that apply to `root`, in the one order every client uses: operations of this root and kind (step 1),

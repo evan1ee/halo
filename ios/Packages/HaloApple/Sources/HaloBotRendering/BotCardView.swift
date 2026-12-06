@@ -3,7 +3,7 @@ import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 
-/// Visual state of a single interactive row inside a `BotCardView` (BOT_MESSAGES FR-2/FR-3).
+/// Visual state of a single interactive row inside a `BotCardView`.
 public enum BotCardRowState: Sendable, Equatable {
     case open
     case pending
@@ -12,7 +12,7 @@ public enum BotCardRowState: Sendable, Equatable {
     case unavailable
 }
 
-/// Renders a parsed Layer 2 bot template as a native Halo card (`docs/features/BOT_MESSAGES.md` FR-2, ADR-0022).
+/// Renders a parsed Layer 2 bot template as a native Halo card.
 public struct BotCardView: View {
     private let card: BotCard
     private let state: (String) -> BotCardRowState

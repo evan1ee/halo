@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 import Security
 
-/// `KeychainPort` over the Security framework (docs/security/SECURITY.md §3).
+/// `KeychainPort` over the Security framework.
 ///
 /// Items are generic passwords, `afterFirstUnlockThisDeviceOnly`, non-synchronisable, in the shared
 /// access group so the NSE reads what the app wrote. Names are versioned (`session.v1`, …) and
@@ -14,7 +14,7 @@ public struct KeychainStore: KeychainPort {
     private let accessGroup: String?
 
     /// - Parameters:
-    ///   - service: the Keychain service, the project namespace root (`one.mbm.halo`, D63).
+    ///   - service: the Keychain service, the project namespace root (`one.mbm.halo`).
     ///   - accessGroup: `<TeamID>.one.mbm.halo.shared`; `nil` in tests, which run without entitlements.
     public init(service: String, accessGroup: String?) {
         self.service = service
@@ -26,7 +26,7 @@ public struct KeychainStore: KeychainPort {
     }
 
     /// Synchronous read over the Security framework, used by SDK session-delegate callbacks
-    /// (`ClientSessionDelegate.retrieveSessionFromKeychain`, R-11) which are synchronous.
+    /// (`ClientSessionDelegate.retrieveSessionFromKeychain`) which are synchronous.
     public func readSync(_ item: KeychainItem) throws(HaloError) -> Data? {
         var query = baseQuery(item)
         query[kSecReturnData as String] = true
@@ -46,7 +46,7 @@ public struct KeychainStore: KeychainPort {
         try writeSync(data, for: item)
     }
 
-    /// Synchronous write over the Security framework, used by the NSE's token-refresh delegate (R-11)
+    /// Synchronous write over the Security framework, used by the NSE's token-refresh delegate
     /// so rotated refresh tokens are persisted before the extension exits.
     public func writeSync(_ data: Data, for item: KeychainItem) throws(HaloError) {
         let update = SecItemUpdate(baseQuery(item) as CFDictionary, [kSecValueData as String: data] as CFDictionary)
@@ -92,7 +92,7 @@ public struct KeychainStore: KeychainPort {
     static func directoryHash(_ account: AccountID) -> String { AccountHash.of(account) }
 
     /// Before the first unlock after a reboot the Keychain is unreadable: that is a retryable
-    /// `.unavailable`, not a missing item (ERROR_HANDLING).
+    /// `.unavailable`, not a missing item.
     static func map(_ status: OSStatus) -> HaloError {
         switch status {
         case errSecInteractionNotAllowed, errSecNotAvailable: .storage(.unavailable)
@@ -103,7 +103,7 @@ public struct KeychainStore: KeychainPort {
 }
 
 /// An account's stable name on disk, in Keychain item names and in push payloads: the first 16 hex digits of SHA-256 of
-/// the user ID (PERSISTENCE §1, ADR-0031). Stable, not reversible by sight; never the raw user ID.
+/// the user ID (ADR-0031). Stable, not reversible by sight; never the raw user ID.
 public enum AccountHash {
     public static func of(_ account: AccountID) -> String {
         SHA256.hash(data: Data(account.rawValue.utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()

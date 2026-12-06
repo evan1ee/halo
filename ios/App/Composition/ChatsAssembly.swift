@@ -11,19 +11,19 @@ import HaloFoundation
 import HaloMatrixAdapter
 import HaloPlatform
 
-/// Feature view-model factories for chats, search, media gallery, profiles, timelines, and stickers (ADR-0022 step 2).
+/// Feature view-model factories for chats, search, media gallery, profiles, timelines, and stickers.
 extension AppRoot {
-    /// The "New chat" sheet (ROOM_MANAGEMENT FR-5); `onCreated` gets the room to open.
+    /// The "New chat" sheet; `onCreated` gets the room to open.
     func makeNewChat(onCreated: @escaping @MainActor (RoomID) -> Void) -> NewChatViewModel {
         NewChatViewModel(port: chatCreation, ownUserID: signedInUser, onCreated: onCreated)
     }
 
-    /// Global media gallery opened from the preset non-Matrix room entry in the room list (D34, D83).
+    /// Global media gallery opened from the preset non-Matrix room entry in the room list.
     func makeGlobalMediaGallery() -> GlobalMediaGalleryViewModel {
         GlobalMediaGalleryViewModel(rooms: roomCoordinator, roomPort: roomPort, media: media, log: log.with(category: .ui))
     }
 
-    /// The profile sheet of a room member (USER_PROFILES); `nil` when the member's ID is not valid.
+    /// The profile sheet of a room member; `nil` when the member's ID is not valid.
     func makeUserProfile(member: RoomMemberInfo, onOpenRoom: @escaping @MainActor (RoomID) -> Void) -> UserProfileViewModel? {
         guard let user = try? UserID(member.userID) else { return nil }
         return UserProfileViewModel(
@@ -37,7 +37,7 @@ extension AppRoot {
         )
     }
 
-    /// Where reports go and Halo's support address (`HALO_SUPPORT_ADDRESS`, empty omits it); `nil` before sign-in (M20-7, D141).
+    /// Where reports go and Halo's support address (`HALO_SUPPORT_ADDRESS`, empty omits it); `nil` before sign-in.
     var reportContext: ReportContext? {
         ReportContext(account: signedInUser, supportAddress: Bundle.main.object(forInfoDictionaryKey: "HaloSupportAddress") as? String)
     }
@@ -47,7 +47,7 @@ extension AppRoot {
         await roomCoordinator.rooms.first { $0.id == room }?.name
     }
 
-    /// The room info sheet for `room` (ROOM_MANAGEMENT).
+    /// The room info sheet for `room`.
     func makeRoomDetails(room: RoomID) -> RoomDetailsViewModel {
         let model = RoomDetailsViewModel(
             port: roomPort, room: room, images: ImagePreparer(maximumDimension: 512),
@@ -57,12 +57,12 @@ extension AppRoot {
         return model
     }
 
-    /// Preview sheet for joining, knocking on, or managing a room by ID or alias (ROOM_MANAGEMENT FR-11, M20-8).
+    /// Preview sheet for joining, knocking on, or managing a room by ID or alias.
     func makeRoomPreview(address: String, focusEvent: EventID? = nil) -> RoomPreviewViewModel {
         RoomPreviewViewModel(address: address, focusEvent: focusEvent, rooms: roomPort, chats: chatCreation)
     }
 
-    /// List of `.knocked`, `.left`, and `.banned` rooms so no room can remain stuck (M20-8).
+    /// List of `.knocked`, `.left`, and `.banned` rooms so no room can remain stuck.
     func makeInactiveRooms() -> InactiveRoomsViewModel {
         InactiveRoomsViewModel(roomPort: roomPort, chats: chatCreation)
     }
@@ -148,7 +148,7 @@ extension AppRoot {
         model.klipy = klipy.isAvailable ? klipy : nil
     }
 
-    /// The view model of a room screen: the one started when the room was chosen in the chat list (M19-9, D-MOT-2), so the first
+    /// The view model of a room screen: the one started when the room was chosen in the chat list, so the first
     /// frame has rows; otherwise a new one. A room opened at a message always gets a new one.
     func makeRoomTimeline(room: RoomID, jumpTo: EventID?) -> TimelineViewModel {
         if jumpTo == nil, let started = preparedTimelines.take(room) {
@@ -160,7 +160,7 @@ extension AppRoot {
         return model
     }
 
-    /// A KLIPY grid (GIFs or stickers) for the timeline of `room`; `nil` without a KLIPY key (D98). Sending goes through that
+    /// A KLIPY grid (GIFs or stickers) for the timeline of `room`; `nil` without a KLIPY key. Sending goes through that
     /// timeline's view model as a message holding the KLIPY URL.
     func makeKlipyPanel(_ kind: KlipyKind, timeline: TimelineViewModel) -> KlipyPanelModel? {
         guard klipy.isAvailable else { return nil }

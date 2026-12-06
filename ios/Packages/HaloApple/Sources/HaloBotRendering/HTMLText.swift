@@ -2,8 +2,8 @@ import Foundation
 import HaloDomain
 import SwiftUI
 
-/// Turns the HTML subset Matrix clients send in `formatted_body` into styled text (docs/features/MESSAGING.md FR-1,
-/// TIMELINE FR-2). Only a fixed set of tags is honoured; every other tag is dropped but its text stays, and nothing is
+/// Turns the HTML subset Matrix clients send in `formatted_body` into styled text.
+/// Only a fixed set of tags is honoured; every other tag is dropped but its text stays, and nothing is
 /// ever executed or fetched. Links are kept only for web, mail and Matrix schemes.
 public enum HTMLText {
     private static let allowedSchemes: Set<String> = ["http", "https", "mailto", "matrix"]
@@ -76,7 +76,6 @@ public enum HTMLText {
                 index = end
             }
         }
-        // Trim trailing newlines left by block tags.
         while result.characters.last == "\n" { result.characters.removeLast() }
         return result
     }

@@ -20,7 +20,6 @@ public struct ProfileSettingsView: View {
             Section(String(localized: "Photo", bundle: .module)) {
                 let photoLabel = model.avatar == nil ? String(localized: "Choose photo", bundle: .module) : String(localized: "Change photo", bundle: .module)
                 HStack(spacing: 16) {
-                    // The same round picture (or initial) others see beside your messages.
                     AvatarCircle(name: model.savedName.isEmpty ? (actions.userID ?? "?") : model.savedName, imageData: model.avatar, size: 64)
                         .accessibilityHidden(true)
                     PhotosPicker(selection: $picked, matching: .images) { Text(photoLabel) }

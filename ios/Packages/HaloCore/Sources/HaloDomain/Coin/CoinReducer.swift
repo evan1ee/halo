@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// Computes a Coin ledger from its events (docs/coin/PROTOCOL.md §6–§8, ADR-0032). The same events give the same state on every
+/// Computes a Coin ledger from its events (docs/ARCHITECTURE_RATIONALE.md, ADR-0032). The same events give the same state on every
 /// device, in any arrival order: the chain is walked by `prev` hash and `seq`, children are tried in hash order, and nothing depends
 /// on timestamps except intent expiry. Pure; works on Linux.
 public enum CoinReducer {
@@ -177,7 +177,7 @@ public enum CoinReducer {
                 forkPoint: result.forkPoint)
         }
 
-        /// Walks from `start` to a head, a fork or a gap (PROTOCOL §7 steps 4–6).
+        /// Walks from `start` to a head, a fork or a gap.
         func walk(_ start: Walk, visited: inout Set<String>, invalid: inout Set<String>, issues: inout Set<CoinIssue>) -> Walk {
             var current = start
             while true {
@@ -193,7 +193,7 @@ public enum CoinReducer {
                     switch apply(child, to: current, issues: &issues) {
                     case .applied(let next):
                         // The same valid entry delivered twice (a re-queued append) has the same hash: the first by event ID counts,
-                        // the copy is a duplicate, not a second branch (PROTOCOL §8, CLIENT §6).
+                        // the copy is a duplicate, not a second branch.
                         if valid.contains(where: { $0.item.hash == child.hash }) {
                             issues.insert(CoinIssue(eventID: child.event.eventID, reason: .duplicate))
                         } else {
@@ -223,7 +223,7 @@ public enum CoinReducer {
             }
         }
 
-        /// Two or more valid entries on one predecessor (PROTOCOL §8): the branch whose issuer entries abandon every other one wins;
+        /// Two or more valid entries on one predecessor: the branch whose issuer entries abandon every other one wins;
         /// otherwise the ledger is frozen at the fork point.
         func fork(at point: Walk, _ branches: [(item: ChainItem, next: Walk)], visited: inout Set<String>, invalid: inout Set<String>,
                   issues: inout Set<CoinIssue>) -> Walk {
@@ -260,7 +260,7 @@ public enum CoinReducer {
             let event = item.event, entry = item.entry
             var next = walk
             // The coordinator's entry with no known device may be the real one: it can't be checked, so it isn't skipped as
-            // forged either (D192). A known other device, or another user, is `unauthorized` below.
+            // forged either. A known other device, or another user, is `unauthorized` below.
             if event.senderDevice == nil, event.sender == walk.coordinator.user, entry.operation.needsCoordinator {
                 return .blocked(.unknownDevice)
             }
@@ -293,7 +293,7 @@ public enum CoinReducer {
             return .applied(next)
         }
 
-        /// The epoch's coordinator user **and** device (PROTOCOL §6): an entry with no known device never qualifies.
+        /// The epoch's coordinator user **and** device: an entry with no known device never qualifies.
         func isCoordinator(_ event: CoinEvent, _ walk: Walk) -> Bool {
             event.sender == walk.coordinator.user && event.senderDevice == walk.coordinator.device
         }
@@ -350,7 +350,7 @@ public enum CoinReducer {
             return nil
         }
 
-        /// Checks a transfer's or burn's intent and consumes it (PROTOCOL §7 step 5). Nil when it may be applied.
+        /// Checks a transfer's or burn's intent and consumes it. Nil when it may be applied.
         func consume(_ intentID: EventID, from: UserID, action: CoinWire.Action, amount: Int64, item: ChainItem, into next: inout Walk,
                      issues: inout Set<CoinIssue>) -> Outcome? {
             guard !next.consumedIntents.contains(intentID) else { return .invalid(.intentConsumed) }
@@ -362,7 +362,7 @@ public enum CoinReducer {
                 if let expiresAt = intent.intent.expiresAt, item.event.timestamp > expiresAt { return .invalid(.intentExpired) }
                 next.consumedKeys.insert(intent.key)
             } else if let sender = redactedIntents[intentID] {
-                // The terms can't be checked any more; the sender still can (PROTOCOL §8).
+                // The terms can't be checked any more; the sender still can.
                 guard sender == from else { return .invalid(.intentMismatch) }
                 next.degraded = true
                 issues.insert(CoinIssue(eventID: intentID, reason: .intentRedacted))
@@ -375,7 +375,7 @@ public enum CoinReducer {
 
         // MARK: After the walk
 
-        /// Gaps, redactions and entries built on invalid ones (PROTOCOL §8). Only the issuer and coordinators the chain names count:
+        /// Gaps, redactions and entries built on invalid ones. Only the issuer and coordinators the chain names count:
         /// anyone else's events can't make a ledger incomplete or degraded.
         func classifyLeftovers(_ result: inout Walk, visited: Set<String>, invalid: Set<String>, issues: inout Set<CoinIssue>) {
             let authors = result.authors

@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// What the Share extension asks before it shows the chat list (M20-15, D147). With App Lock on, the device must authenticate
+/// What the Share extension asks before it shows the chat list. With App Lock on, the device must authenticate
 /// the person first, every time: the extension can't tell whether the app was unlocked a moment ago. Until it passes nothing is
 /// read, staged or shown. With App Lock off it opens at once.
 @MainActor @Observable

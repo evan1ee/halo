@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// Drives the sign-in flow from `SessionCoordinator` (docs/features/AUTHENTICATION.md). No logic
+/// Drives the sign-in flow from `SessionCoordinator`. No logic
 /// beyond mapping coordinator state to what the screens show.
 @MainActor @Observable
 public final class AuthViewModel {
@@ -19,7 +19,7 @@ public final class AuthViewModel {
         case softLoggedOut
     }
 
-    /// Where someone without an account can find a provider (founder decision D130, Q-SIGNUP): a community-run list.
+    /// Where someone without an account can find a provider: a community-run list.
     static let providerListURL = URL(string: "https://servers.joinmatrix.org/")
 
     public private(set) var screen: Screen = .launching
@@ -72,7 +72,7 @@ public final class AuthViewModel {
         await coordinator.loginPassword(username: username, password: secret)
     }
 
-    /// Starts OIDC / OAuth 2.0 sign-in via the injected `runWebAuth` presenter (AUTHENTICATION FR-3).
+    /// Starts OIDC / OAuth 2.0 sign-in via the injected `runWebAuth` presenter.
     public func signInWithOIDC() async {
         guard let url = await coordinator.beginOAuth() else { return }
         guard let presenter = runWebAuth else {
@@ -99,7 +99,7 @@ public final class AuthViewModel {
             errorMessage = failure.map { HaloErrorCopy.message(for: $0, during: .findServer) }
         case .discovering, .authenticating, .signingOut:
             screen = .busy
-            errorMessage = nil  // a new attempt starts without the previous attempt's error
+            errorMessage = nil
         case .choosingMethod(let details, let failure):
             screen = .credentials(
                 host: details.homeserverURL.host() ?? "",

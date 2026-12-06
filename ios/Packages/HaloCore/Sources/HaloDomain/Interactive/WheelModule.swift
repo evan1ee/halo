@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// `play.wheel`: a Lucky Wheel (D197, docs/interactive-message/PROTOCOL.md §7, §11). The root holds the wheel; each spin is a
+/// `play.wheel`: a Lucky Wheel. The root holds the wheel; each spin is a
 /// silent `wheel.spin` update. Pure; the same events give the same state on every client.
 ///
 /// **Who decides the result.** No client does. A spin's result is drawn from
@@ -104,7 +104,7 @@ public enum WheelModule {
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && text.count <= limit
     }
 
-    /// The wheel after its spins (PROTOCOL §6 step 5). `operations` must come from `InteractiveReducer.operations`, which
+    /// The wheel after its spins. `operations` must come from `InteractiveReducer.operations`, which
     /// already dropped redacted and duplicate (`op_id`) ones and put the rest in the one order every client uses.
     public static func reduce(_ root: Root, wheel: EventID, creator: UserID, operations: [InteractiveEvent]) -> State {
         var state = State(title: root.title, description: root.description, items: root.items, maxPlays: root.maxPlays, creator: creator)
@@ -148,7 +148,7 @@ public enum WheelModule {
 
     // MARK: Writing
 
-    /// What other clients show (English, D129): the wheel and each item's chance.
+    /// What other clients show (English): the wheel and each item's chance.
     public static func fallback(_ root: Root) -> String {
         let total = max(root.items.reduce(0) { $0 + $1.weight }, 1)
         let plays = root.maxPlays.map { $0 == 1 ? "1 spin each" : "\($0) spins each" } ?? "unlimited spins"  // l10n:exempt: message body sent to other clients

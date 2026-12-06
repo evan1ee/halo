@@ -1,11 +1,11 @@
 import Foundation
 import HaloFoundation
 
-/// The decisions of the search indexer (MESSAGE_SEARCH FR-9, FR-10; ADR-0024): pure, so they can be tested without an SDK or a clock.
+/// The decisions of the search indexer (docs/ARCHITECTURE_RATIONALE.md, ADR-0024): pure, so they can be tested without an SDK or a clock.
 public enum SearchIndexPolicy {
     /// Events per history slice (pages of 100).
     public static let pagesPerSlice = 5
-    /// A client of its own is dropped after this many rooms or events: the SDK never drops what an event-focused timeline loaded (F-FFI-26).
+    /// A client of its own is dropped after this many rooms or events: the SDK never drops what an event-focused timeline loaded.
     public static let roomsPerClient = 20
     public static let eventsPerClient = 5_000
     /// How many of a room's newest events are compared with the index when it may have missed some.
@@ -97,7 +97,7 @@ public enum SearchIndexPolicy {
     }
 }
 
-/// What the indexer is doing and how far it got (MESSAGE_SEARCH FR-13).
+/// What the indexer is doing and how far it got.
 public struct SearchIndexStatus: Sendable, Equatable {
     public enum Phase: Sendable, Equatable {
         case stopped

@@ -1,8 +1,8 @@
 import Foundation
 import HaloDomain
 
-/// A ready-made card in the designer's gallery (CARDS FR-C1). Presentation data: what the designer fills in when one is picked.
-/// `title` and `description` are the English values that go into the card (D129: what is sent doesn't depend on the sender's
+/// A ready-made card in the designer's gallery. Presentation data: what the designer fills in when one is picked.
+/// `title` and `description` are the English values that go into the card (what is sent doesn't depend on the sender's
 /// language); `localizedTitle` and `localizedDescription` are what the gallery shows the sender.
 public struct CardTemplate: Identifiable, Sendable, Equatable {
     public let id: String

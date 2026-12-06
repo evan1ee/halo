@@ -3,7 +3,7 @@ import HaloDesignSystem
 import Observation
 import SwiftUI
 
-/// What Settings → Account → Sessions needs from the app (SETTINGS §3). Signing other sessions out asks for the password (UIA);
+/// What Settings → Account → Sessions needs from the app. Signing other sessions out asks for the password (UIA);
 /// an OIDC account does it on its account page, so `canSignOut` is false there.
 public struct DevicesSettingsActions: Sendable {
     public struct Row: Sendable, Equatable, Identifiable {

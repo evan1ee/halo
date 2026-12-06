@@ -49,7 +49,7 @@ public struct FileShareInbox: ShareInboxPort {
                     shared.append(SharedItem(kind: .url, text: url))
                 case .file(let data, let filename, let mimeType, let isImage):
                     // Photos go through the same preparation as the composer's: orientation applied, shrunk, location
-                    // metadata dropped (AGENTS §4.6), and the pixel size recorded so the timeline shows the right shape.
+                    // metadata dropped, and the pixel size recorded so the timeline shows the right shape.
                     let prepared = isImage ? try? ImagePreparer().prepare(data: data, filename: Self.safeName(filename)) : nil
                     let entry = prepared.map {
                         SharedItem(kind: .image, filename: $0.filename, mimeType: $0.mimeType, byteCount: $0.data.count, width: $0.width, height: $0.height)

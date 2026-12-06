@@ -3,7 +3,7 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// Copies a secret (the recovery key) to the pasteboard so it doesn't linger or travel: the item stays on this device
-/// (no Universal Clipboard to the person's other devices) and expires on its own (SECURITY §3, M18-12 finding F-02).
+/// (no Universal Clipboard to the person's other devices) and expires on its own.
 public enum SensitivePasteboard {
     /// How long a copied secret stays on the pasteboard.
     public static let lifetime: TimeInterval = 120

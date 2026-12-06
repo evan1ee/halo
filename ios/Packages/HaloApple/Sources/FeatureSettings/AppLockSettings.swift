@@ -3,7 +3,7 @@ import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 
-/// Settings → Security → App Lock (M20-15, D147): the switch (the device asks for Face ID, Touch ID or the passcode to turn it
+/// Settings → Security → App Lock: the switch (the device asks for Face ID, Touch ID or the passcode to turn it
 /// on and off) and how long Halo may stay in the background before it asks again. The rows go inside the Security section.
 struct AppLockSettingsRows: View {
     let appLock: AppLockCoordinator

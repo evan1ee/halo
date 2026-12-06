@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 
 /// Reads the photo library for the Gallery tab's own grid (founder 2026-12-03: the camera as the grid's first square, five
 /// per row, which the system picker can't draw). Read access is asked when the Gallery first opens; with limited access only
-/// the photos the person picked are listed. The app maps this onto the design system's `PhotoLibraryBrowser` (audit F-07).
+/// the photos the person picked are listed. The app maps this onto the design system's `PhotoLibraryBrowser`.
 public enum SystemPhotoBrowsing {
     public enum Access: Sendable { case notDetermined, full, limited, denied }
 

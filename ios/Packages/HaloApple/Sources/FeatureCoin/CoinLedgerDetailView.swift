@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// From a transfer notice's "View in Wallet" (D190, amended): that entry's own page, explorer-style, which links on to the
+/// From a transfer notice's "View in Wallet": that entry's own page, explorer-style, which links on to the
 /// whole ledger with the entry marked; without an entry, the ledger itself.
 public struct CoinLedgerPage: View {
     let model: CoinWalletViewModel
@@ -69,7 +69,7 @@ struct CoinLedgerDetailView: View {
                 if ledger.isKnown { balances(ledger, currency) }
                 Section(String(localized: "History", bundle: .module)) {
                     ForEach(ledger.state.history.reversed(), id: \.position.seq) { entry in
-                        // A destination link: a value link pushes nothing in the app's typed stack (M27-6).
+                        // A destination link: a value link pushes nothing in the app's typed stack.
                         NavigationLink {
                             CoinEntryView(model: model, id: id, seq: entry.position.seq, linksLedger: false)
                         } label: {
@@ -102,7 +102,7 @@ struct CoinLedgerDetailView: View {
         }
     }
 
-    /// Every balance and the supply; only on a ledger that isn't incomplete (D193).
+    /// Every balance and the supply; only on a ledger that isn't incomplete.
     private func balances(_ ledger: CoinWalletLedger, _ currency: CoinCurrency) -> some View {
         Section(String(localized: "Balances", bundle: .module)) {
             ForEach(ledger.state.balances.sorted { $0.key < $1.key }, id: \.key) { account, balance in

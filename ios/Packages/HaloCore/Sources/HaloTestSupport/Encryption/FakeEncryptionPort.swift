@@ -136,7 +136,7 @@ public final class FakeEncryptionPort: EncryptionPort {
                 return .failure(error)
             }
             state.key = key
-            // Match the real SDK (`F-FFI-19`): `resetRecoveryKey` leaves the creating device in `.incomplete`
+            // Match the real SDK: `resetRecoveryKey` leaves the creating device in `.incomplete`
             // until `recover(recoveryKey:)` imports the new secrets.
             state.status = EncryptionStatus(verification: .unverified, recovery: .incomplete)
             return .success(state.status)

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Pure energy and wake-up policy for the sync loop, periodic background work, and app refresh (ROADMAP M19-7, NFR-14/15).
+/// Pure energy and wake-up policy for the sync loop, periodic background work, and app refresh.
 ///
 /// Keeps live chat responsive under normal conditions while cutting unnecessary HTTP polls, radio wake-ups, and
 /// auxiliary work when Low Power Mode is on, the device is thermally stressed, or iOS reports no network path.
@@ -22,7 +22,7 @@ public enum SyncEnergyPolicy {
 
     /// Scheduling parameters derived from `Conditions`.
     public struct Schedule: Sendable, Equatable {
-        /// Server long-poll timeout (`timeoutMs`) for `/sync`. Must stay below the SDK request timeout (15 s, GA-29)
+        /// Server long-poll timeout (`timeoutMs`) for `/sync`. Must stay below the SDK request timeout (15 s)
         /// so healthy long-polls never trip the half-open connection cutoff.
         public let longPollMilliseconds: UInt64
         /// Pause inserted after an *empty* long-poll response (no room changes) before starting the next `/sync`.
@@ -55,7 +55,7 @@ public enum SyncEnergyPolicy {
         }
     }
 
-    /// SDK request timeout (15 s, GA-29). `longPollMilliseconds` stays strictly below this with headroom.
+    /// SDK request timeout (15 s). `longPollMilliseconds` stays strictly below this with headroom.
     public static let requestTimeoutMilliseconds: UInt64 = 15_000
     /// Standard long-poll duration (12 s, up from 8 s): 33 % fewer empty wake-ups while keeping 3 s headroom under the 15 s cutoff.
     public static let normalLongPollMilliseconds: UInt64 = 12_000

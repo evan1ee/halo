@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-// Sticker packs as Matrix defines them (docs/features/STICKERS.md §3, §8): `m.room.image_pack` state events. Pure values.
+// Sticker packs as Matrix defines them: `m.room.image_pack` state events. Pure values.
 
 /// Where a pack lives: the room that holds it and the state key that names it.
 public struct PackRef: Sendable, Hashable, Codable {

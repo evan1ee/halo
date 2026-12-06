@@ -2,7 +2,7 @@ import Foundation
 import HaloFoundation
 
 /// Builds a non-compressed (STORED) `.zip` archive in memory from named entries, without external dependencies
-/// (docs/architecture/LOGGING_AND_DIAGNOSTICS.md §3, SETTINGS §3).
+/// for Settings → Export diagnostics.
 public enum DiagnosticsZipArchive {
     public struct Entry: Sendable, Equatable {
         public let filename: String

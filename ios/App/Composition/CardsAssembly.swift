@@ -8,7 +8,7 @@ import HaloPersistence
 import HaloPlatform
 import SwiftUI
 
-/// Halo Cards wiring (ADR-0030, docs/features/CARDS.md §8): the coordinator lives for the signed-in account, over the SDK's send
+/// Halo Cards wiring (see `docs/ARCHITECTURE_RATIONALE.md`, ADR-0030): the coordinator lives for the signed-in account, over the SDK's send
 /// queue and the account's search index file, which holds the derived `card_event` rows; the search indexer, the file's only writer,
 /// repairs card rows from the server (resync).
 extension AppRoot {

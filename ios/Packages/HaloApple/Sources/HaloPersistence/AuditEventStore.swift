@@ -3,7 +3,7 @@ import GRDB
 import HaloDomain
 import HaloFoundation
 
-/// `AuditEventPort` over `audit_event` (docs/data/DATA_MODELS.md): at most `capacity` rows per account, oldest pruned first.
+/// `AuditEventPort` over `audit_event`: at most `capacity` rows per account, oldest pruned first.
 public struct AuditEventStore: AuditEventPort {
     public static let capacity = 5_000
     private let database: HaloDatabase

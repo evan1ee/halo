@@ -1,11 +1,11 @@
 import Foundation
 import HaloFoundation
 
-/// The ledger discovery marker (PROTOCOL §4.7, D193): a cleartext room state event that says only that a Coin ledger was
+/// The ledger discovery marker: a cleartext room state event that says only that a Coin ledger was
 /// declared in the room, so a member who can't decrypt the genesis sees the ledger as `incomplete` instead of not at all. It
 /// proves nothing else: not that the ledger is valid, complete or what any balance is, and it is not a coordinator signature.
 /// Its content is exactly `{"protocol", "v", "ledger"}`; the state key is the ledger ID, which is also the creation reference
-/// (the genesis event ID, PROTOCOL §3).
+/// (the genesis event ID).
 public struct CoinDiscoveryMarker: Sendable, Hashable {
     public static let eventType = "one.mbm.halo.coin.ledger"
     public static let protocolID = "one.mbm.halo.coin"
@@ -39,11 +39,11 @@ public struct CoinDiscoveryMarker: Sendable, Hashable {
         case genesisMissing
         /// The event it names was sent by someone else than the marker.
         case senderMismatch
-        /// The event it names isn't encrypted: a Coin genesis always is (PROTOCOL §1.2).
+        /// The event it names isn't encrypted: a Coin genesis always is.
         case notEncrypted
         /// The event it names was redacted: there is no genesis any more.
         case genesisRedacted
-        /// The event it names can't be a genesis: it relates to another event (a genesis has no relation, PROTOCOL §3), is a
+        /// The event it names can't be a genesis: it relates to another event (a genesis has no relation), is a
         /// state event, or isn't the event asked for.
         case notGenesis
     }
@@ -107,7 +107,7 @@ public struct CoinDeclaredLedger: Sendable, Hashable, Identifiable {
     public var status: CoinLedgerStatus { .declaredUnreadable }
 }
 
-/// Turns marker reads into declared ledgers (PROTOCOL §4.7).
+/// Turns marker reads into declared ledgers.
 public enum CoinDiscovery {
     /// The marker, when it is well formed and consistent with the event it names; otherwise why not.
     public static func check(_ read: CoinMarkerRead) -> Result<CoinDiscoveryMarker, CoinDiscoveryMarker.Problem> {

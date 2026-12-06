@@ -4,7 +4,7 @@ import HaloFoundation
 import MatrixRustSDK
 import Synchronization
 
-/// `EncryptionPort` over the SDK `Encryption` and `SessionVerificationController` objects (docs/features/ENCRYPTION_AND_DEVICES.md).
+/// `EncryptionPort` over the SDK `Encryption` and `SessionVerificationController` objects.
 /// The recovery key only passes through: it is never stored or logged here.
 public final class MatrixEncryptionPort: EncryptionPort {
     private struct State {
@@ -227,7 +227,7 @@ public final class MatrixEncryptionPort: EncryptionPort {
         let controller = try await session.sessionVerificationController()
         let delegate = VerificationDelegate(
             onRequest: { [weak self] details in
-                // Acknowledge the incoming request off the callback thread (AGENTS.md §8), then publish `.incomingRequest`.
+                // Acknowledge the incoming request off the callback thread, then publish `.incomingRequest`.
                 Task { [weak self] in
                     guard let self else { return }
                     try? await controller.acknowledgeVerificationRequest(  // best-effort: a cancelled or acknowledged verification step; the flow reports its own state
@@ -365,7 +365,7 @@ private final class NoProgress: EnableRecoveryProgressListener {
     func onUpdate(status: EnableRecoveryProgress) {}
 }
 
-/// Maps `SessionVerificationControllerDelegate` callbacks immediately to domain types without blocking the FFI thread (AGENTS.md §8).
+/// Maps `SessionVerificationControllerDelegate` callbacks immediately to domain types without blocking the FFI thread.
 private final class VerificationDelegate: SessionVerificationControllerDelegate {
     private let onRequest: @Sendable (SessionVerificationRequestDetails) -> Void
     private let onAccept: @Sendable () -> Void
@@ -406,7 +406,7 @@ private final class VerificationDelegate: SessionVerificationControllerDelegate 
     }
 
     func didReceiveVerificationData(data: SessionVerificationData) {
-        // Map upstream FFI objects (`SessionVerificationEmoji`) immediately on callback entry (AGENTS.md §8).
+        // Map upstream FFI objects (`SessionVerificationEmoji`) immediately on callback entry.
         switch data {
         case .emojis(let emojis, _):
             let mapped = emojis.map { VerificationEmoji(symbol: $0.symbol(), description: $0.description()) }

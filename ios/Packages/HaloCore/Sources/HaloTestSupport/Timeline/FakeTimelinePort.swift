@@ -46,7 +46,7 @@ public final class FakeTimelinePort: TimelinePort {
         var deleted: [EventID] = []
         /// Texts whose `send` throws the paired error.
         var textFailures: [String: HaloError] = [:]
-        /// Optional override for `latestEventID()` (e.g. a trailing hidden event like an encrypted poll vote, R-01/R-06).
+        /// Optional override for `latestEventID()` (e.g. a trailing hidden event like an encrypted poll vote).
         var latestEventOverride: EventID?
         var openedThreads: [EventID] = []
         /// What `openFocused` shows around an event, and what `paginateForwards` adds, one batch per call.

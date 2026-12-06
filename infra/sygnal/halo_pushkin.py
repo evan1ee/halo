@@ -1,8 +1,8 @@
-"""Halo custom APNs pushkin for Sygnal (ADR-0015 Option 1, D65, R-24).
+"""Halo custom APNs pushkin for Sygnal.
 
 Pinned to Sygnal v0.15.1 (matrixdotorg/sygnal:v0.15.1).
 
-Invariants (ADR-0015):
+Invariants:
 1. No push that reaches the device ever carries ``aps.badge``.
 2. Server counts (``unread_count``, ``missed_calls``, ``counts``) are stripped
    from every payload.

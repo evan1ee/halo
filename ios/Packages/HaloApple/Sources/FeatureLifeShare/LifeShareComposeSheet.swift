@@ -6,7 +6,7 @@ import HaloLifeRendering
 import MapKit
 import SwiftUI
 
-/// Preview before sending (FR-P3): the exact card the chat will get, what to leave out, the chat, and who can read it.
+/// Preview before sending: the exact card the chat will get, what to leave out, the chat, and who can read it.
 struct LifeShareComposeSheet: View {
     @Bindable var model: LifeShareViewModel
     @Environment(\.dismiss) private var dismiss
@@ -40,7 +40,7 @@ struct LifeShareComposeSheet: View {
                         }
                     }
                     if model.targetRoom != nil {
-                        // Opened from a chat (D162): no choice to make, just where it goes and who can read it.
+                        // Opened from a chat: no choice to make, just where it goes and who can read it.
                         Section {
                             if let room = draft.room {
                                 roomRow(room, selected: false)
@@ -134,7 +134,7 @@ struct LifeShareComposeSheet: View {
         .contentShape(.rect)
     }
 
-    /// Sleep score (D164): Halo's calculation by default; Apple's own number, which apps can't read, typed in to replace it.
+    /// Sleep score: Halo's calculation by default; Apple's own number, which apps can't read, typed in to replace it.
     @ViewBuilder private func scoreSection(_ draft: LifeShareViewModel.Draft) -> some View {
         Section {
             Toggle(String(localized: "Include sleep score", bundle: .module), isOn: binding(\.includesScore))
@@ -197,7 +197,7 @@ struct LifeShareComposeSheet: View {
     }
 }
 
-/// Chat search, only when there is a choice: opened from a chat, the sheet offers that chat alone (D162).
+/// Chat search, only when there is a choice: opened from a chat, the sheet offers that chat alone.
 private struct ChatSearch: ViewModifier {
     @Binding var text: String
     let enabled: Bool

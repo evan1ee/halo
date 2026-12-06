@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 import UniformTypeIdentifiers
 
-/// `ChatShortcutPort` over a JSON file in the App Group (read by the app's intents) and the Spotlight index (M16, D88).
+/// `ChatShortcutPort` over a JSON file in the App Group (read by the app's intents) and the Spotlight index.
 /// Spotlight items carry the chat name only; a result opens the chat through `HaloSpotlight.roomID(from:)`.
 public struct SystemChatShortcutStore: ChatShortcutPort {
     public static let domain = "one.mbm.halo.chat"

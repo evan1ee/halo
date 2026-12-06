@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 import HealthKit
 
-/// Reads the person's health data through HealthKit for LifeShare (LIFESHARE §3.5). Read-only: Halo requests no share types.
+/// Reads the person's health data through HealthKit for LifeShare. Read-only: Halo requests no share types.
 ///
 /// HealthKit hides whether *reading* was allowed, so `access()` only says whether the sheet has been answered; an empty
 /// result is never read as a denial. Health values are never logged. `HKHealthStore` is `Sendable` in the SDK (thread-safe),
@@ -15,7 +15,7 @@ public final class HealthKitDataSource: HealthDataPort, Sendable {
         store = HKHealthStore()
     }
 
-    /// Exactly what LifeShare reads (FR-H1): sleep, steps, walking/running distance, active energy, exercise minutes, heart
+    /// Exactly what LifeShare reads: sleep, steps, walking/running distance, active energy, exercise minutes, heart
     /// rate (workout averages only), workouts and the Activity ring summary, plus the cycling, swimming and snow-sports
     /// distances that a workout of those kinds reports.
     static let readTypes: Set<HKObjectType> = [

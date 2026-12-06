@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// Message search across all rooms, below the chat names (MESSAGE_SEARCH §5).
+/// Message search across all rooms, below the chat names.
 @MainActor @Observable
 public final class MessageSearchViewModel {
     public struct ResultRow: Equatable, Identifiable, Sendable {
@@ -66,7 +66,7 @@ public final class MessageSearchViewModel {
         }
     }
 
-    /// How far back the search reaches (FR-13); `nil` when every chat is read to its start and nothing is missing.
+    /// How far back the search reaches; `nil` when every chat is read to its start and nothing is missing.
     public struct Coverage: Equatable, Sendable {
         public let text: String
         /// Messages that can't be decrypted on this device.

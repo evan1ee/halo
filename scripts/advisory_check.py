@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks the pinned dependencies against public GitHub security advisories (SECURITY §8/§9, M18-12).
+"""Checks the pinned dependencies against public GitHub security advisories.
 
 Usage: advisory_check.py [--offline-json FILE] [--repo-root DIR]
 
@@ -64,7 +64,7 @@ def load_pins(root: Path) -> dict[str, dict[str, list[str]]]:
         for row in csv.DictReader(f):
             pins["rust"].setdefault(row["crate"], []).append(row["version"])
     sdk = (root / "ios/SDKVERSION.md").read_text()
-    # Halo's own build (D152) records the Element release it corresponds to; advisories are about that one.
+    # Halo's own build records the Element release it corresponds to; advisories are about that one.
     m = re.search(r"^base_package_version:\s*(\S+)", sdk, re.M) or re.search(r"^package_version:\s*(\S+)", sdk, re.M)
     if m:
         pins["swift"]["matrix-rust-components-swift"] = [m.group(1)]

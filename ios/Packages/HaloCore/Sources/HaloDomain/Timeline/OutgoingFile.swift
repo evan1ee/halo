@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// A file, audio or video clip ready to be uploaded and sent as it is (docs/features/MEDIA_ATTACHMENTS.md). Unlike an
+/// A file, audio or video clip ready to be uploaded and sent as it is. Unlike an
 /// `OutgoingImage` nothing is re-encoded: the bytes go to the server unchanged, so the sender is the one who decides what a
 /// document or recording contains.
 public struct OutgoingFile: Sendable, Equatable {
@@ -11,7 +11,7 @@ public struct OutgoingFile: Sendable, Equatable {
     public enum Kind: Sendable, Equatable { case file, audio, video }
 
     public let data: Data
-    /// Optional local file on disk (e.g. a staged video clip) so uploads stream from disk without holding the full file in RAM (M19-5, M20-3).
+    /// Optional local file on disk (e.g. a staged video clip) so uploads stream from disk without holding the full file in RAM.
     public let fileURL: URL?
     public let filename: String
     public let mimeType: String
@@ -20,9 +20,9 @@ public struct OutgoingFile: Sendable, Equatable {
     /// Pixel dimensions (display-oriented, after rotation transform) for videos, when known.
     public let width: Int?
     public let height: Int?
-    /// Optional caption sent with a video clip (M20-3).
+    /// Optional caption sent with a video clip.
     public let caption: String?
-    /// Precomputed poster thumbnail for a video clip, when available (M20-3).
+    /// Precomputed poster thumbnail for a video clip, when available.
     public let thumbnail: OutgoingImage.Thumbnail?
     /// Normalised `[0, 1]` amplitude samples for voice messages (MSC1767).
     public let waveform: [Float]?

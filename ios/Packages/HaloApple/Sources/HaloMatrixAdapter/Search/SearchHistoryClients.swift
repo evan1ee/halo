@@ -3,9 +3,9 @@ import HaloDomain
 import HaloFoundation
 import MatrixRustSDK
 
-/// The search history lane's second SDK client (ADR-0024), off the session actor (F-03): the same account, keys and state store,
-/// an event cache of its own, no sync, no send queue. What its event-focused timelines load is never dropped by the SDK
-/// (F-FFI-26), so `drop` drops it all.
+/// The search history lane's second SDK client (ADR-0024), off the session actor: the same account, keys and state store,
+/// an event cache of its own, no sync, no send queue. What its event-focused timelines load is never dropped by the SDK,
+/// so `drop` drops it all.
 ///
 /// The client is cached for the session generation it was built for. A sign-out, a restore or a new login moves the
 /// generation on, and a client of an older one is never returned.

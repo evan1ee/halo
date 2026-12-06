@@ -5,7 +5,7 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// The Activity screen: tasks and reminders from the bots the user trusts, across rooms (docs/features/BOT_ACTIVITY.md).
+/// The Activity screen: tasks and reminders from the bots the user trusts, across rooms.
 public struct BotActivityView: View {
     @State private var model: BotActivityViewModel
     @State private var confirmingRebuild = false

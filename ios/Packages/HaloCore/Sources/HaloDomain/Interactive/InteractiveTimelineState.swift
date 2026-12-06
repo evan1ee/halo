@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// Every interactive object in a loaded timeline and its current state (docs/interactive-message/ARCHITECTURE.md §6.1).
+/// Every interactive object in a loaded timeline and its current state.
 /// A pure function of the snapshot, recomputed on each change like `BotTaskTracker`: it never holds state that could go stale.
 public struct InteractiveTimelineState: Sendable, Equatable {
     public enum Object: Sendable, Equatable {
@@ -11,9 +11,9 @@ public struct InteractiveTimelineState: Sendable, Equatable {
         case ledger(LedgerModule.State)
         case wheel(WheelModule.State)
         case card(CardModule.State)
-        /// A Coin transfer notice (D190, amended): only a notification; the card checks it against the verified ledger.
+        /// A Coin transfer notice: only a notification; the card checks it against the verified ledger.
         case coinTransfer(CoinTransferModule.Notice)
-        /// Render the fallback text: a kind this version doesn't know, a newer major version, or invalid data (PROTOCOL §9).
+        /// Render the fallback text: a kind this version doesn't know, a newer major version, or invalid data.
         case fallback(FallbackReason)
     }
 
@@ -26,7 +26,7 @@ public struct InteractiveTimelineState: Sendable, Equatable {
 
     /// Root event ID → object.
     public private(set) var objects: [EventID: Object] = [:]
-    /// Events that are operations: their timeline items have no row (IMD-5). Notify-updates are messages and keep theirs.
+    /// Events that are operations: their timeline items have no row. Notify-updates are messages and keep theirs.
     public private(set) var hiddenEventIDs: Set<EventID> = []
 
     public init() {}

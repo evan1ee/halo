@@ -4,9 +4,9 @@ import HaloFoundation
 import MatrixRustSDK
 import Synchronization
 
-/// `CoinTransportPort` and `CoinLedgerSourcePort` over the SDK (docs/coin/CLIENT.md §2, §4).
+/// `CoinTransportPort` and `CoinLedgerSourcePort` over the SDK.
 public final class MatrixCoinTransport: CoinTransportPort, CoinLedgerSourcePort {
-    /// A ledger read stops here and reports itself truncated (V-COIN-REBUILD-1 measures what this costs).
+    /// A ledger read stops here and reports itself truncated.
     static let maximumRelationPages = 100
     static let maximumTimelinePages = 100
 
@@ -20,14 +20,14 @@ public final class MatrixCoinTransport: CoinTransportPort, CoinLedgerSourcePort 
         self.fetch = fetch
     }
 
-    /// This session's user and device: the coordinator a ledger created here pins, and the one the loop settles as (CLIENT §6).
+    /// This session's user and device: the coordinator a ledger created here pins, and the one the loop settles as.
     public func identity() async -> CoinCoordinator? {
         guard let client = try? await session.signedInClient(), let user = try? UserID(client.userId()),  // best-effort: nil while signed out
               let device = try? DeviceID(client.deviceId()) else { return nil }
         return CoinCoordinator(user: user, device: device)
     }
 
-    /// Whether `user` is a joined member of `room` now (D190: transfers to non-members are rejected); nil when it can't be told.
+    /// Whether `user` is a joined member of `room` now (transfers to non-members are rejected); nil when it can't be told.
     public func isJoinedMember(_ user: UserID, in room: RoomID) async -> Bool? {
         guard let matrixRoom = try? await session.room(room), let member = try? await matrixRoom.member(userId: user.rawValue) else {  // best-effort: unknown is never a rejection
             return nil
@@ -48,7 +48,7 @@ public final class MatrixCoinTransport: CoinTransportPort, CoinLedgerSourcePort 
     private func queue(type: String, content: Data, in room: RoomID) async throws(HaloError) {
         let matrixRoom = try await session.room(room)
         do {
-            // Coin lives in encrypted rooms only (PROTOCOL §1.2): ask the server rather than a cached flag.
+            // Coin lives in encrypted rooms only: ask the server rather than a cached flag.
             guard try await matrixRoom.latestEncryptionState() == .encrypted else { throw HaloError.invalidInput("COIN_ROOM_NOT_ENCRYPTED") }
             let timeline = try await matrixRoom.timelineWithConfiguration(configuration: MatrixTimelinePort.liveConfiguration())
             _ = try await timeline.sendRawQueued(eventType: type, contentJson: String(decoding: content, as: UTF8.self))
@@ -57,7 +57,7 @@ public final class MatrixCoinTransport: CoinTransportPort, CoinLedgerSourcePort 
         } catch { throw ErrorMapper.map(error) }
     }
 
-    // MARK: Discovery marker (PROTOCOL §4.7, D193)
+    // MARK: Discovery marker
 
     /// A cleartext state event, so members who can't decrypt the genesis still see that a ledger exists. Its content is only the
     /// protocol, the version and the ledger ID: the server learns that the room has a Coin ledger and which event starts it.
@@ -102,7 +102,7 @@ public final class MatrixCoinTransport: CoinTransportPort, CoinLedgerSourcePort 
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let sender = (object["sender"] as? String).flatMap({ try? UserID($0) }) else { return nil }
         let isEncrypted = object["type"] as? String == "m.room.encrypted"
-        // Bound to exactly this event: its ID and room, not state, and no cleartext relation (a genesis has none, PROTOCOL §3).
+        // Bound to exactly this event: its ID and room, not state, and no cleartext relation (a genesis has none).
         let content = object["content"] as? [String: Any] ?? [:]
         let isGenesisShaped = object["event_id"] as? String == ledger.rawValue && object["room_id"] as? String == room.rawValue
             && object["state_key"] == nil && content["m.relates_to"] == nil

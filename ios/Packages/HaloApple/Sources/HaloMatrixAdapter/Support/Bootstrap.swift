@@ -2,7 +2,7 @@ import HaloFoundation
 import MatrixRustSDK
 import Synchronization
 
-/// Process-wide SDK initialisation (SDK_INTEGRATION §2). Safe to call more than once.
+/// Process-wide SDK initialisation. Safe to call more than once.
 public enum MatrixBootstrap {
     private static let done = Mutex(false)
 
@@ -14,9 +14,9 @@ public enum MatrixBootstrap {
     }
 
     /// Initialises the SDK's tracing and runtime once per process. Nothing is written to stdout:
-    /// SDK logs can contain identifiers (SECURITY §6); a privacy-reviewed sink arrives with HaloPlatform.
-    /// - Parameter lightweightRuntime: a single-threaded Tokio runtime, for the notification extension's memory budget
-    ///   (V-NSE-3). Only the first call in a process decides.
+    /// SDK logs can contain identifiers; a privacy-reviewed sink arrives with HaloPlatform.
+    /// - Parameter lightweightRuntime: a single-threaded Tokio runtime, for the notification extension's memory budget.
+    ///   Only the first call in a process decides.
     public static func initialise(lightweightRuntime: Bool = false) throws(HaloError) {
         let result: Result<Void, HaloError> = done.withLock { isDone in
             guard !isDone else { return .success(()) }

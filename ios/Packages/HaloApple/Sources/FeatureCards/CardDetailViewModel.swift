@@ -5,7 +5,7 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// One card of the collection opened on its own (CARDS FR-C2): the big card, what the person may do (sent into the card's room
+/// One card of the collection opened on its own: the big card, what the person may do (sent into the card's room
 /// without opening it), and the history.
 @MainActor @Observable
 public final class CardDetailViewModel {
@@ -49,7 +49,6 @@ public final class CardDetailViewModel {
         onChanged?()
     }
 
-    /// Sends the step that failed again.
     public func retry() async {
         guard let attempt = lastAttempt else { return }
         await perform(attempt.op, note: attempt.note)

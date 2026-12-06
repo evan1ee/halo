@@ -1,7 +1,7 @@
 import Foundation
 import UserNotifications
 
-/// The actions on a message notification (NOTIFICATIONS FR-10, M18-7): the identifiers the notification extension and the app
+/// The actions on a message notification: the identifiers the notification extension and the app
 /// agree on, and the category the app registers.
 public enum NotificationActions {
     public static let messageCategory = "one.mbm.halo.message"

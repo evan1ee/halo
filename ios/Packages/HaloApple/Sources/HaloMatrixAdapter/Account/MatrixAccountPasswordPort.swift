@@ -4,8 +4,8 @@ import HaloFoundation
 import MatrixRustSDK
 
 /// `AccountPasswordPort` over `POST /_matrix/client/v3/account/password` with password interactive authentication. The SDK has
-/// no call for it, so this is a documented direct HTTP call (docs/adr/0019-change-password-over-direct-http.md). The passwords
-/// live in memory only for the two requests, are sent only to the account's own homeserver, and are never logged.
+/// no call for it, so this is a direct HTTP call. The passwords live in memory only for the two requests, are sent only to
+/// the account's own homeserver, and are never logged.
 public final class MatrixAccountPasswordPort: AccountPasswordPort {
     private let session: MatrixSessionPort
     private let transport: MatrixDevicesPort.Transport
@@ -61,8 +61,6 @@ public final class MatrixAccountPasswordPort: AccountPasswordPort {
 
     static func json(_ data: Data) -> [String: Any]? { try? JSONSerialization.jsonObject(with: data) as? [String: Any] }
 
-    /// Maps a failed answer: a wrong current password (401 `M_FORBIDDEN`), a refused new password (400 `M_WEAK_PASSWORD` and
-    /// kin), too many attempts and server trouble.
     static func error(status: Int, body: Data) -> HaloError {
         let code = json(body)?["errcode"] as? String
         switch (status, code) {

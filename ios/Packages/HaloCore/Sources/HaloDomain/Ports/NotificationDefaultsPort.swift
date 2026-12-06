@@ -1,11 +1,11 @@
 import HaloFoundation
 
-/// Which rooms an account-wide notification default applies to (SETTINGS §3 → Notifications).
+/// Which rooms an account-wide notification default applies to.
 public enum NotificationDefaultKind: Sendable, Equatable, CaseIterable {
     case directChats, groupChats
 }
 
-/// The mention push rules the account can switch (SETTINGS §3 → Notifications → mentions & keywords).
+/// The mention push rules the account can switch.
 public enum NotificationMentionKind: Sendable, Equatable, CaseIterable {
     /// Messages that mention the user's name or Matrix ID.
     case user

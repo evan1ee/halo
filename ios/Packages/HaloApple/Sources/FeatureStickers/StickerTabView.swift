@@ -2,7 +2,7 @@
 import HaloDesignSystem
 import SwiftUI
 
-/// The Stickers tab of the composer's expression panel (docs/features/COMPOSER_PANELS.md §5): the user's own Matrix sticker
+/// The Stickers tab of the composer's expression panel: the user's own Matrix sticker
 /// packs, and — when the build has a KLIPY key — KLIPY stickers as a separate source (KLIPY's rules keep its content in its
 /// own grid). The chosen source is remembered.
 public struct StickerTabView: View {

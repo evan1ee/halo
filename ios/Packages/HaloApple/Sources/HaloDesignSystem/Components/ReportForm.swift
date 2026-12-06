@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The reasons the report sheet offers (M20-7). The feature maps them to its own model; the English text sent to the admin lives there.
+/// The reasons the report sheet offers. The feature maps them to its own model; the English text sent to the admin lives there.
 public enum HaloReportReason: CaseIterable, Sendable, Identifiable {
     case spam, harassment, inappropriate, other
     public var id: Self { self }
@@ -15,7 +15,7 @@ public enum HaloReportReason: CaseIterable, Sendable, Identifiable {
     }
 }
 
-/// The sheet for reporting a message or a room to the homeserver's admin (M20-7, D141). Holds no logic: the feature supplies the
+/// The sheet for reporting a message or a room to the homeserver's admin. Holds no logic: the feature supplies the
 /// state and the submit action. The wording says plainly who receives the report and that Halo doesn't see it.
 public struct HaloReportForm: View {
     public enum Kind: Sendable, Equatable {

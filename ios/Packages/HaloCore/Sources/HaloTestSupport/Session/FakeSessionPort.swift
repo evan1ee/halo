@@ -70,7 +70,7 @@ public final class FakeSessionPort: SessionPort {
     /// `logout` takes this long before it answers (a phone that is offline: the SDK keeps retrying).
     public func delayLogout(by delay: Duration) { state.withLock { $0.logoutDelay = delay } }
 
-    /// Holds `restore` until `releaseRestore()` is called (deterministic testing of late-completing restores, R-12).
+    /// Holds `restore` until `releaseRestore()` is called (deterministic testing of late-completing restores).
     public func holdRestore() { state.withLock { $0.waitForRestoreGate = true } }
     public func releaseRestore() {
         let gates = state.withLock { state -> [CheckedContinuation<Void, Never>] in

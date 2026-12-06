@@ -5,7 +5,7 @@ import HaloFoundation
 import HaloLifeRendering
 import SwiftUI
 
-/// What may be shared, where, and what is shared automatically (LIFESHARE §3.6, §3.7).
+/// What may be shared, where, and what is shared automatically.
 struct LifeShareSettingsView: View {
     let model: LifeShareViewModel
     @Environment(\.dismiss) private var dismiss

@@ -2,12 +2,12 @@ import Foundation
 import HaloFoundation
 
 /// Prepares a local video file for sending: validates size, reads display-oriented dimensions (handling portrait
-/// rotation) and duration, and generates a JPEG poster thumbnail (MEDIA_ATTACHMENTS FR-2, M20-3).
+/// rotation) and duration, and generates a JPEG poster thumbnail.
 public protocol VideoPreparing: Sendable {
     func prepare(fileURL: URL, filename: String, mimeType: String) async throws(HaloError) -> OutgoingFile
 }
 
-/// Pure display, caption, and filename rules for timeline videos (MEDIA_ATTACHMENTS FR-2, M20-3).
+/// Pure display, caption, and filename rules for timeline videos.
 public enum VideoDisplayMetrics {
     /// Default aspect ratio when the event announces no dimensions (standard 16:9 landscape).
     public static let defaultAspectRatio: Double = 16.0 / 9.0

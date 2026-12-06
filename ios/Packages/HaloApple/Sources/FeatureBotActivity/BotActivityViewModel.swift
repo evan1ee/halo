@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// Presents the bot task index (docs/features/BOT_ACTIVITY.md): sections Open / Reminders / Completed, filters by room and bot.
+/// Presents the bot task index: sections Open / Reminders / Completed, filters by room and bot.
 /// The index is what Halo has seen in message timelines on this device, never the bot's own list: the screen says so.
 @MainActor @Observable
 public final class BotActivityViewModel: Identifiable {
@@ -23,7 +23,7 @@ public final class BotActivityViewModel: Identifiable {
         /// The message that created it was deleted, so there is nothing to tick or to open at.
         public let sourceDeleted: Bool
         /// An open task created in a message Halo has seen, with ticking available: the bot's own number for it isn't enough
-        /// (BOT_MESSAGES FR-3: never the list, never a guess).
+        /// (never the list, never a guess).
         public let canTick: Bool
         /// Set while the bot's answer is awaited or the last tick didn't work.
         public let tickState: BotActionCoordinator.State?
@@ -38,7 +38,7 @@ public final class BotActivityViewModel: Identifiable {
 
     public enum Phase: Equatable, Sendable { case loading, loaded, failed }
 
-    /// Completed tasks stay listed this long after the bot's confirmation (BOT_ACTIVITY FR-3).
+    /// Completed tasks stay listed this long after the bot's confirmation.
     public static let completedWindow: TimeInterval = 7 * 24 * 3600
 
     public private(set) var phase: Phase = .loading

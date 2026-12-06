@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-// The read-state policy and badge (docs/matrix/UNREAD_STATE.md, D5, D9, D47, ADR-0007). Pure values and a pure
+// The read-state policy and badge (docs/matrix/UNREAD_STATE.md). Pure values and a pure
 // function: no I/O, no stored counters. Every indicator derives from `ReadStatePolicy.evaluate`.
 
 /// How a room notifies the user.
@@ -61,7 +61,7 @@ public struct LatestEventRef: Sendable, Equatable {
     /// A message of the user's that the server hasn't confirmed yet (a local echo, sending or failed). The SDK takes an own
     /// event as a read receipt only once it is on the server, so its counts don't reflect a local echo yet.
     public let isLocal: Bool
-    /// The event ID when known (e.g. from an open timeline or model); `nil` when sourced from `Room.latestEvent()` (F-FFI-15).
+    /// The event ID when known (e.g. from an open timeline or model); `nil` when sourced from `Room.latestEvent()`.
     public let eventID: EventID?
 
     public init(timestamp: Date, senderIsSelf: Bool, isLocal: Bool = false, eventID: EventID? = nil) {
@@ -72,7 +72,7 @@ public struct LatestEventRef: Sendable, Equatable {
     }
 }
 
-/// This device's latest read intent for a room, carrying event identity and confirmation state (R-06, ADR-0020).
+/// This device's latest read intent for a room, carrying event identity and confirmation state.
 public struct LocalReadPosition: Sendable, Equatable {
     public let eventID: EventID
     public let timestamp: Date
@@ -109,15 +109,15 @@ public struct RoomReadInputs: Sendable, Equatable {
     /// SDK holds (`receiptReadThrough`).
     public let localIntent: Date?
     /// The time of the event the user's newest receipt (any device) points at, as the SDK holds it. The SDK's own counts are
-    /// relative to this receipt, so when it is at least `localIntent`, a positive SDK count is unread after the read position
-    /// (R-07). `nil` when unknown.
+    /// relative to this receipt, so when it is at least `localIntent`, a positive SDK count is unread after the read position.
+    /// `nil` when unknown.
     public let receiptReadThrough: Date?
-    /// The event ID of this device's local read intent (or own receipt when no local intent exists), when known (R-06).
+    /// The event ID of this device's local read intent (or own receipt when no local intent exists), when known.
     public let localIntentEventID: EventID?
     /// True once the local intent's receipt has been sent and confirmed by the server (echoed in `ownReceiptEventID` or
-    /// followed by a sync response): positive server/SDK counts then override E1 so a stale intent cannot hide unread (R-06, ADR-0020).
+    /// followed by a sync response): positive server/SDK counts then override E1 so a stale intent cannot hide unread.
     public let localIntentConfirmed: Bool
-    /// The event ID of the user's own newest receipt from the SDK, when resolved (R-06).
+    /// The event ID of the user's own newest receipt from the SDK, when resolved.
     public let ownReceiptEventID: EventID?
     public let unconfirmedNotified: [NotifiedRef]
     /// What the room showed when the app started, until the first sync response of the run confirms or replaces it
@@ -155,7 +155,7 @@ public enum Confidence: Sendable, Equatable {
     case exact, approximate
 }
 
-/// Why the policy decided as it did; for the auditor and tests (UNREAD_STATE §5).
+/// Why the policy decided as it did; for the auditor and tests (docs/matrix/UNREAD_STATE.md §5).
 public enum ReasonCode: String, Sendable, Equatable, CaseIterable {
     case invite = "INVITE"
     case intentCovers = "INTENT_COVERS"
@@ -166,15 +166,15 @@ public enum ReasonCode: String, Sendable, Equatable, CaseIterable {
     case serverCounts = "SERVER_COUNTS"
     case sdkCounts = "SDK_COUNTS"
     case encServerOvercount = "ENC_SERVER_OVERCOUNT"
-    /// Encrypted room: the server counts events the SDK doesn't (E3c, R-01).
+    /// Encrypted room: the server counts events the SDK doesn't (E3c).
     case encServerOnly = "ENC_SERVER_ONLY"
     case notifiedUnsynced = "NOTIFIED_UNSYNCED"
     case markedUnread = "MARKED_UNREAD"
     /// The read position covers the latest event, but the SDK, which has applied that position, still counts unread: an event
-    /// after it that the latest event leaves out (one the SDK can't decrypt). E1/E1b give way (R-07).
+    /// after it that the latest event leaves out (one the SDK can't decrypt). E1/E1b give way.
     case sdkUnreadAfterRead = "SDK_UNREAD_AFTER_READ"
     /// A sent local intent was confirmed by the server, yet the server (when countable) or SDK still counts unread:
-    /// a newer event arrived with an equal or skewed timestamp, so E1 gives way (R-06, ADR-0020).
+    /// a newer event arrived with an equal or skewed timestamp, so E1 gives way.
     case intentStale = "INTENT_STALE"
     /// Before the first sync of the run the local replica is older than what is already shown (rule E6): the shown count stays.
     case carriedUnsynced = "CARRIED_UNSYNCED"
@@ -188,7 +188,7 @@ public struct RoomReadState: Sendable, Equatable {
     public let hasUnread: Bool
     public let display: DisplayCount
     public let confidence: Confidence
-    /// Number of unread messages this room contributes to the app icon badge (D82: 0 when `!attention`, otherwise ≥ 1).
+    /// Number of unread messages this room contributes to the app icon badge (0 when `!attention`, otherwise ≥ 1).
     public let badgeCount: Int
     /// No notifying event up to this timestamp is unread (UNREAD_STATE §5): drives record pruning and clearing.
     public let notifiedThroughTs: Date?
@@ -229,10 +229,10 @@ public enum ReadStatePolicy {
     }
 
     /// Splits `records` for `input.roomID` into those still unconfirmed (feed rule E4) and those covered by the read
-    /// position / `notifiedThroughTs` or superseded by sync (R-02, UNREAD_STATE §2/§5).
+    /// position / `notifiedThroughTs` or superseded by sync (docs/matrix/UNREAD_STATE.md §2/§5).
     ///
     /// A record is superseded when sync has already delivered an event at or after it (`record.timestamp <= latest.timestamp`),
-    /// except for an encrypted mention when the SDK counts zero mentions (a mention sitting inside a timeline gap, S22).
+    /// except for an encrypted mention when the SDK counts zero mentions (a mention sitting inside a timeline gap).
     public static func partitionRecords(for input: RoomReadInputs, records: [NotificationRecord]) -> (unconfirmed: [NotifiedRef], superseded: Set<EventID>) {
         let coveredThrough = notifiedThrough(for: input)
         let latestTs = input.latestEvent?.timestamp
@@ -281,7 +281,7 @@ public enum ReadStatePolicy {
 
         let intentCovers: Bool = {
             guard let latest = input.latestEvent else { return false }
-            // R-06 (ADR-0020): when both event IDs are known, identity decides — equal or skewed timestamps never override it.
+            // When both event IDs are known, identity decides — equal or skewed timestamps never override it.
             if let intentID = input.localIntentEventID, let latestID = latest.eventID {
                 return intentID == latestID
             }
@@ -289,10 +289,10 @@ public enum ReadStatePolicy {
             return latest.timestamp <= intent
         }()
         let ownLatest = input.latestEvent?.senderIsSelf == true && input.unconfirmedNotified.isEmpty
-        // R-07: the SDK's latest event leaves out events it can't decrypt, so "covers the latest event" can be true while
+        // The SDK's latest event leaves out events it can't decrypt, so "covers the latest event" can be true while
         // newer unread exists. The SDK's counts know better once the SDK has applied the read position: the receipt it holds
         // is at least the local one (E1), or the own latest event is on the server (E1b: the SDK takes an own event as a receipt).
-        // Not while an unconfirmed local position is past both (S11, D119): the latest event can lag at the own event (the
+        // Not while an unconfirmed local position is past both: the latest event can lag at the own event (the
         // user's join) behind what was read here, and a receipt that couldn't be sent is one the SDK can't have counted with.
         let sdkCountsAfterRead = counts.sdk != .zero && {
             if intentCovers, let receipt = input.receiptReadThrough, let intent = input.localIntent, intent <= receipt { return true }
@@ -302,8 +302,8 @@ public enum ReadStatePolicy {
             }
             return false
         }()
-        // R-06 (ADR-0020): once the receipt is confirmed on the server (echoed or followed by a sync), a stale intent
-        // must not suppress positive server counts (when countable) or positive SDK counts (revisiting D47/D72).
+        // Once the receipt is confirmed on the server (echoed or followed by a sync), a stale intent
+        // must not suppress positive server counts (when countable) or positive SDK counts.
         let intentContradicted = intentCovers && input.localIntentConfirmed && (counts.sdk != .zero || (serverCanCount && counts.server != .zero))
 
         if sdkCountsAfterRead {
@@ -327,7 +327,7 @@ public enum ReadStatePolicy {
         } else {
             if counts.server == .zero && !serverCanCount { reasons.insert(.serverBlind) }  // E2x
             // E3b: the SDK's counts, whenever it counts anything. It evaluates the push rules again on the decrypted event, so a
-            // call invite counts as a notification without being a message, and a poll vote counts as nothing (R-01).
+            // call invite counts as a notification without being a message, and a poll vote counts as nothing.
             if counts.sdk != .zero {
                 notify = counts.sdk.unreadNotifications
                 highlight = counts.sdk.unreadMentions
@@ -338,8 +338,8 @@ public enum ReadStatePolicy {
                 }
                 if reasons.contains(.serverBlind) && counts.sdk.unreadMentions > 0 { confidence = .approximate }
             } else if counts.server.notification > 0 || counts.server.highlight > 0 {
-                // E3c (R-01): the server counts every encrypted event, because its push rules can't look into one (a poll
-                // vote, an encrypted reaction); the SDK, which holds the same events over classic sync (D74) and counts one it
+                // E3c: the server counts every encrypted event, because its push rules can't look into one (a poll
+                // vote, an encrypted reaction); the SDK, which holds the same events over classic sync and counts one it
                 // can't decrypt, counts nothing. Its zero is the truth: no unread. A message the SDK hasn't got can still
                 // show through a push record (E4).
                 reasons.insert(.encServerOnly)
@@ -412,9 +412,9 @@ public enum ReadStatePolicy {
     }
 }
 
-/// The app badge: total unread messages across rooms needing attention (D82, supersedes D5).
-/// Never incremented blindly; always recomputed here (D9). The app, the notification extension and the widget all count
-/// through these functions, so the icon, the widget and the list can't disagree (D118).
+/// The app badge: total unread messages across rooms needing attention.
+/// Never incremented blindly; always recomputed here. The app, the notification extension and the widget all count
+/// through these functions, so the icon, the widget and the list can't disagree.
 public enum BadgeCalculator {
     /// What one room adds to the badge: its unread messages (at least 1) while it needs attention, otherwise nothing.
     public static func roomCount(_ state: RoomReadState) -> Int {
@@ -430,7 +430,7 @@ public enum BadgeCalculator {
         counts.values.reduce(0) { $0 + max($1, 0) }
     }
 
-    /// The per-room counts of one evaluation by the app (D82, R-03, R-04).
+    /// The per-room counts of one evaluation by the app.
     /// - Parameters:
     ///   - evaluated: the `ReadStatePolicy` result of every listed room.
     ///   - unlistedRecords: one room ID per notification record of a room that isn't listed yet. Only before the run's first
@@ -439,7 +439,7 @@ public enum BadgeCalculator {
     ///     pushes counted then, so the larger count wins, never the sum.
     ///   - excluded: rooms that never count (the virtual gallery entry, left or hidden rooms).
     ///   - lowPriority: rooms the user tagged `m.lowpriority`: they keep their indicator in the list but add nothing to the
-    ///     icon, the widgets or the extension's fallback (M20-18, D149).
+    ///     icon, the widgets or the extension's fallback.
     public static func attentionCounts(
         evaluated: [RoomReadState], unlistedRecords: [RoomID] = [], carried: [RoomID: Int] = [:], excluded: Set<RoomID> = [],
         lowPriority: Set<RoomID> = []
@@ -460,7 +460,7 @@ public enum BadgeCalculator {
         return counts
     }
 
-    /// A room's count in the extension's fallback badge (R-08): the app's last count for the room plus what the pushes
+    /// A room's count in the extension's fallback badge: the app's last count for the room plus what the pushes
     /// since then are worth under `ReadStatePolicy` on their own (at least one message, since they give attention).
     public static func countAfterUnsyncedPushes(lastEvaluated: Int, pushes: RoomReadState) -> Int {
         max(lastEvaluated, 0) + max(pushes.badgeCount, 1)

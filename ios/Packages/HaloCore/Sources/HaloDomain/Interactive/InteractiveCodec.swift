@@ -1,17 +1,17 @@
 import Foundation
 import HaloFoundation
 
-/// Reads and writes the `one.mbm.halo.interactive` object (docs/interactive-message/PROTOCOL.md §3, §4, §7, §9). Pure; works on Linux.
+/// Reads and writes the `one.mbm.halo.interactive` object. Pure; works on Linux.
 public enum InteractiveCodec {
-    /// The content key of the Halo object (IMD-1, D63).
+    /// The content key of the Halo object.
     public static let contentKey = "one.mbm.halo.interactive"
-    /// The event type of silent updates (IMD-1).
+    /// The event type of silent updates.
     public static let updateEventType = "one.mbm.halo.interactive.update"
-    /// Content larger than this renders as fallback text (PROTOCOL §7).
+    /// Content larger than this renders as fallback text.
     public static let maximumContentBytes = 16 * 1024
 
     /// The Halo object of a whole event as the server sends it (`type`, `content`, …), or nil when the event isn't an
-    /// interactive event or is malformed. Unknown fields are ignored (PROTOCOL §9).
+    /// interactive event or is malformed. Unknown fields are ignored.
     public static func decode(event json: Data) -> InteractiveEnvelope? {
         guard json.count <= maximumContentBytes * 2,  // the event wraps the content; the content check is below
               let event = try? JSONSerialization.jsonObject(with: json) as? [String: Any],
@@ -34,7 +34,7 @@ public enum InteractiveCodec {
         let kind = header.kind, version = header.version, op = header.operation, opID = header.operationID
         let relation = content["m.relates_to"] as? [String: Any]
         // An edit is never an interactive event: its content is whatever the editor wrote, so read alone it could pass for a new
-        // root (PROTOCOL §8, D177). Halo reads an edited event's original payload instead.
+        // root. Halo reads an edited event's original payload instead.
         if relation?["rel_type"] as? String == "m.replace" { return nil }
         let reference: EventID? = relation.flatMap { relation in
             guard relation["rel_type"] as? String == "m.reference", let id = relation["event_id"] as? String else { return nil }
@@ -52,7 +52,7 @@ public enum InteractiveCodec {
                 guard op == nil, msgtype == "m.text" || msgtype == "m.notice" else { return nil }
                 role = .root
             } else {
-                // The contingency update form is a notice; a notify-update is text (PROTOCOL §3).
+                // The contingency update form is a notice; a notify-update is text.
                 role = msgtype == "m.notice" ? .update : .notifyUpdate
             }
         default:

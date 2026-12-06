@@ -8,11 +8,11 @@ import UniformTypeIdentifiers
 import UIKit
 #endif
 
-/// The message composer (docs/features/COMPOSER_PANELS.md §2, D97): an attach button, the message field with the
+/// The message composer: an attach button, the message field with the
 /// emoji/sticker/GIF toggle inside it, and a send button once there is something to send.
 ///
 /// While in-chat search is open (`search.isPresented`) the same place holds the search field instead (`RoomSearchInput`);
-/// the draft, reply and edit stay in `TimelineViewModel` and come back when search closes (MESSAGE_SEARCH FR-8).
+/// the draft, reply and edit stay in `TimelineViewModel` and come back when search closes.
 ///
 /// It is independent of the panels: it only reads the input mode for its two toggle icons and sends events to the
 /// `ComposerInputController` (focus changes, toggle taps). The panels are drawn by `TimelineView` under it.
@@ -376,7 +376,7 @@ struct Composer: View {
     }
 
     /// Reads a file picked in Files (inside its security scope, size checked before reading). Videos are staged
-    /// from disk so the user can add a caption and send a poster thumbnail (M20-3); other files send as is.
+    /// from disk so the user can add a caption and send a poster thumbnail; other files send as is.
     static func sendPickedFile(_ url: URL, model: TimelineViewModel) async {
         let opened = url.startAccessingSecurityScopedResource()
         defer { if opened { url.stopAccessingSecurityScopedResource() } }

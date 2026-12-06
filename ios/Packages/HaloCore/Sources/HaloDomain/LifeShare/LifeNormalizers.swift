@@ -16,7 +16,7 @@ public struct SleepSample: Hashable, Sendable {
     }
 }
 
-/// Turns raw sleep samples into one night (LIFESHARE FR-S1…S4). Pure.
+/// Turns raw sleep samples into one night. Pure.
 ///
 /// Several sources (an Apple Watch, the iPhone's bedtime, a third-party app) often record the same night; adding them would
 /// count it twice. Halo takes **one** source per night: the one with stages, then the most time asleep. Within that source,

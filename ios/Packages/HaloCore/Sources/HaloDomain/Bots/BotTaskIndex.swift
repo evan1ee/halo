@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// One task or reminder a known bot has told the user about (docs/features/BOT_ACTIVITY.md §3, `bot_task`). The truth lives in
+/// One task or reminder a known bot has told the user about (`bot_task`). The truth lives in
 /// the bot's backend; this is what Halo has seen in message timelines, so it carries the time it was last said (`asOf`).
 public struct BotTaskEntry: Sendable, Equatable, Identifiable {
     public enum Kind: String, Sendable, Equatable { case todo, reminder }
@@ -31,7 +31,7 @@ public struct BotTaskEntry: Sendable, Equatable, Identifiable {
     public var title: String?
     public var status: Status
     /// The message that created it (`Added Task #N` / `Reminder #N set!`); `nil` for a task only seen in a list, which is then
-    /// read-only (D23).
+    /// read-only.
     public var sourceEventID: EventID?
     /// When the newest bot message about it was sent.
     public var asOf: Date
@@ -66,8 +66,8 @@ public struct BotObservation: Sendable, Equatable {
     }
 }
 
-/// `BotTaskIndexer`'s pure core (BOT_ACTIVITY FR-1): the entries one room's bot messages describe. It reads the whole list in
-/// order every time, so the result depends only on the messages (the same timeline always gives the same entries, AC-A3).
+/// `BotTaskIndexer`'s pure core: the entries one room's bot messages describe. It reads the whole list in
+/// order every time, so the result depends only on the messages (the same timeline always gives the same entries).
 public enum BotTaskDerivation {
     /// - Parameter observations: the room's bot messages, oldest first.
     public static func entries(room: RoomID, observations: [BotObservation]) -> [BotTaskEntry] {

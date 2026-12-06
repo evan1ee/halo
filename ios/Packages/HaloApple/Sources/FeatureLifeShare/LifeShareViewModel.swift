@@ -4,7 +4,6 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// A chat LifeShare can share into.
 public struct LifeShareRoom: Identifiable, Hashable, Sendable {
     public let id: RoomID
     public let name: String
@@ -19,12 +18,11 @@ public struct LifeShareRoom: Identifiable, Hashable, Sendable {
     }
 }
 
-/// The LifeShare screen's state (docs/features/LIFESHARE.md §5): today's signals, the share sheet, settings and status.
+/// The LifeShare screen's state: today's signals, the share sheet, settings and status.
 /// Every health read and send goes through `LifeShareCoordinator`; views only lay this out.
 @MainActor
 @Observable
 public final class LifeShareViewModel {
-    /// What the share sheet is sharing.
     public struct Draft: Identifiable, Equatable {
         public enum Item: Equatable {
             case snapshot(LifeSnapshot)
@@ -37,7 +35,7 @@ public final class LifeShareViewModel {
         public var includesStages: Bool
         public var includesHeartRate: Bool
         public var room: LifeShareRoom?
-        /// Sleep only (D164): whether the score goes out, and Apple's own score typed in to replace Halo's.
+        /// Sleep only: whether the score goes out, and Apple's own score typed in to replace Halo's.
         public var includesScore = true
         public var appleScore: Int?
 
@@ -96,7 +94,7 @@ public final class LifeShareViewModel {
 
     public private(set) var access: HealthAccess?
     public private(set) var overview: LifeOverview?
-    /// The first load only; refreshes keep showing what is there (no skeleton flashes, NFR-4).
+    /// The first load only; refreshes keep showing what is there (no skeleton flashes).
     public private(set) var isLoading = false
     public private(set) var policy: LifeSharePolicy = .default
     public private(set) var rooms: [LifeShareRoom] = []
@@ -107,7 +105,7 @@ public final class LifeShareViewModel {
     public var notice: Notice?
     public var place = ""
     public private(set) var settingsError: String?
-    /// Opened from a chat's Share tab (D163): every share goes to this chat, which the preview preselects.
+    /// Opened from a chat's Share tab: every share goes to this chat, which the preview preselects.
     public let targetRoom: RoomID?
     /// Counts shares queued to `targetRoom`, so the chat's panel can close and show the new card.
     public private(set) var targetShareCount = 0
@@ -179,7 +177,6 @@ public final class LifeShareViewModel {
         return candidates.filter { policy.manualDecision(signal, in: $0.id) == .allowed }
     }
 
-    /// Preselects the target chat when it can receive the draft.
     private func preselect(_ draft: Draft) -> Draft {
         var draft = draft
         if targetRoom != nil { draft.room = eligibleRooms(for: draft).first }

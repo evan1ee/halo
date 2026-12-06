@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// One person's view across room ledgers (docs/coin/PROTOCOL.md §9): a projection of `CoinLedgerState`s, never a ledger of its own.
+/// One person's view across room ledgers: a projection of `CoinLedgerState`s, never a ledger of its own.
 /// Currencies never mix: each line is one ledger. Pure; works on Linux.
 public enum CoinPersonalLedger {
     public struct Line: Sendable, Equatable {

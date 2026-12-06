@@ -1,12 +1,9 @@
 #!/usr/bin/env python3
 """Module boundary and forbidden-pattern checks for Halo's Swift packages.
 
-Enforces the import rules of docs/architecture/MODULE_BOUNDARIES.md §2 and the source patterns
-forbidden by AGENTS.md §17 that a grep can find reliably. The compiler already rejects imports a
-package doesn't declare; this script also catches a manifest that declares a forbidden dependency.
-
-Rules for the adapter's public API (no upstream type in a public/package signature) are added with
-HaloMatrixAdapter in M0b, when there is an adapter to check.
+Enforces Halo's package import boundaries and forbidden source patterns that a grep can find
+reliably. The compiler already rejects imports a package doesn't declare; this script also catches
+a manifest that declares a forbidden dependency.
 
 Usage: scripts/check-boundaries.sh [repository root]. Exit code 0 = clean, 1 = violations (printed).
 """
@@ -26,7 +23,7 @@ INFRASTRUCTURE = {"HaloMatrixAdapter", "HaloPersistence", "HaloPlatform"}
 HALO_MODULES = {"HaloFoundation", "HaloDomain", "HaloApplication", "HaloDesignSystem", "HaloBotRendering",
                 "HaloLifeRendering", "HaloCardRendering", "HaloTestSupport"} | INFRASTRUCTURE
 
-# swift-crypto (D187): `Crypto` is allowed in HaloDomain only (Halo Coin hashes, ADR-0032). `CryptoKit` doesn't build on Linux and
+# swift-crypto: `Crypto` is allowed in HaloDomain only (Halo Coin hashes). `CryptoKit` doesn't build on Linux and
 # `CryptoExtras` isn't an approved dependency, so neither may appear in the Linux-buildable layers.
 APPLE_ONLY_CRYPTO = {"CryptoKit", "CryptoExtras", "_CryptoExtras"}
 CRYPTO_ALL = {"Crypto"} | APPLE_ONLY_CRYPTO
@@ -72,7 +69,7 @@ def module_of(path: Path) -> tuple[str, bool] | None:
     rel = path.relative_to(PACKAGES).parts
     if len(rel) < 4:
         return None
-    # Two-manifest layout (ADR-0022): ios/Packages/<Package>/{Sources,Tests}/<Target>/...
+    # Two-manifest layout: ios/Packages/<Package>/{Sources,Tests}/<Target>/...
     kind, target = rel[1], rel[2]
     if kind not in ("Sources", "Tests"):
         return None
@@ -164,7 +161,7 @@ adapter_api_skipped = False
 
 
 def check_module_naming() -> None:
-    """Enforce MODULE_BOUNDARIES.md §1 'Module naming' (D86)."""
+    """Enforce Halo module naming conventions."""
     modules: list[tuple[str, Path]] = []
     for pkg in sorted(PACKAGES.iterdir()):
         if not pkg.is_dir() or pkg.name.startswith("."):
@@ -231,11 +228,11 @@ def check_adapter_public_api() -> None:
                 violations.append(f"{path.relative_to(ROOT)}: public signature mentions upstream type {name}: `{decl.strip()}`")
 
 
-# Composition roots are wiring (AGENTS.md §5, audit F-02): behaviour lives in a package where it is unit-tested. The only reference
+# Composition roots are wiring: behaviour lives in a package where it is unit-tested. The only reference
 # types a root may declare are its object graph, the OS entry points it must subclass, and `…Box` holders that hand a reference
 # across isolation. Anything else (a coordinator, an engine, a store) belongs in HaloApplication or a feature.
 COMPOSITION_ROOTS = ("App", "NotificationService", "ShareExtension", "WidgetExtension")
-# AppServices (process-wide) and AppShell (the accounts' scopes) are the object graph with AppRoot since ADR-0031.
+# AppServices (process-wide) and AppShell (the accounts' scopes) are the object graph with AppRoot.
 ROOT_TYPES_ALLOWED = {"AppRoot", "AppServices", "AppShell", "PushDelegate", "BackgroundTaskLease", "NotificationService", "ShareViewController"}
 ROOT_TYPE_RE = re.compile(r"^\s*(?:@\w+\s+)*(?:(?:public|private|fileprivate|internal|final)\s+)*(?:class|actor)\s+([A-Z]\w*)", re.M)
 

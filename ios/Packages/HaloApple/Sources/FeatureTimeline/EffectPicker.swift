@@ -5,12 +5,12 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// The effect preview (Halo Effects Engine D158, Express D159): opened from an Express tile, it plays the effect silently and
+/// The effect preview: opened from an Express tile, it plays the effect silently and
 /// in a loop at the chosen intensity, says what it is, offers its neighbours in the same category to switch to, an optional
 /// short message (≤ 30 characters so element-formed letters stay legible; wire decoding keeps 200 for compatibility), a
 /// favourite star, and Send. Text is typed here, in a sheet, never in the attachment panel, which sits where the keyboard goes.
 struct EffectPicker: View {
-    /// UI cap for element-formed text in the composer (`EFFECTS_ENGINE §5`).
+    /// UI cap for element-formed text in the composer.
     static let maximumMessageLength = 30
     let model: TimelineViewModel
     let onSent: () -> Void

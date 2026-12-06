@@ -7,7 +7,7 @@ import UIKit
 #endif
 
 /// Full "Message info" sheet showing who sent the message, when it arrived, delivery/encryption/edit status,
-/// everyone who has read up to it (with timestamps when available), and event metadata (TIMELINE FR-6, M20-9).
+/// everyone who has read up to it (with timestamps when available), and event metadata.
 struct MessageInfoView: View {
     let row: TimelineRow
     let model: TimelineViewModel

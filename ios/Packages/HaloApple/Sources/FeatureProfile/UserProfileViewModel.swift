@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// Another person's profile (USER_PROFILES FR-2, FR-3): avatar, name, user ID, message, ignore, copy ID.
+/// Another person's profile: avatar, name, user ID, message, ignore, copy ID.
 @MainActor @Observable
 public final class UserProfileViewModel: Identifiable {
     public enum Content: Equatable {
@@ -21,7 +21,7 @@ public final class UserProfileViewModel: Identifiable {
     public let userID: UserID
     /// The member's known avatar, if any; loaded via `avatarData()`.
     public let avatar: MediaRef?
-    /// The `matrix.to` permalink for this person (USER_PROFILES FR-3).
+    /// The `matrix.to` permalink for this person.
     public var shareURL: URL? { MentionFormatter.matrixToURL(for: userID) }
 
     private let profiles: any ProfilePort

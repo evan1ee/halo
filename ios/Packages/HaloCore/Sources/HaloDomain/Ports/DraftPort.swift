@@ -1,6 +1,6 @@
 import HaloFoundation
 
-/// Durable storage of the unsent message per room (docs/features/MESSAGING.md FR-5). Implemented by `HaloPersistence`;
+/// Durable storage of the unsent message per room. Implemented by `HaloPersistence`;
 /// faked in `HaloTestSupport`. A draft is local only; it is never synchronised.
 public protocol DraftPort: Sendable {
     /// The stored draft of `room`, or `nil` if there is none.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Films transitions of the app in a simulator and finds frames that move or blank (ROADMAP M19-9, AC-MOT-1).
+"""Films transitions of the app in a simulator and finds frames that move or blank.
 
     scripts/motion_audit.py                      # every scenario on the "Halo Perf" simulator (signed in by scripts/perf.py)
     scripts/motion_audit.py keyboard send        # only these
@@ -22,7 +22,7 @@ FPS = 30
 THRESHOLD = 0.35
 # Calibration pulse (light -> dark -> light while the app is open after mark("end")) produces two large global brightness steps (~155-240).
 CALIBRATION_STEP = 140.0
-# Scenarios whose transition window must never show a flat blank message area (AC-MOT-1).
+# Scenarios whose transition window must never show a flat blank message area.
 NO_BLANK_SCENARIOS = {"room-open-close", "room-open-other", "send", "reaction", "edit", "appearance", "reconnect"}
 # A message area whose luma range (YMAX - YMIN) is at or below this is a flat blank frame.
 BLANK_RANGE = 6.0

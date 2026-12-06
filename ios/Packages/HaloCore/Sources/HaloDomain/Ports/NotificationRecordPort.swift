@@ -1,8 +1,8 @@
 import Foundation
 import HaloFoundation
 
-/// One notifying event the notification extension fetched from the homeserver (never taken from a push payload, D65).
-/// It counts towards attention until sync delivers the event or the user reads the room (rule E4, UNREAD_STATE §2/§8).
+/// One notifying event the notification extension fetched from the homeserver (never taken from a push payload).
+/// It counts towards attention until sync delivers the event or the user reads the room (rule E4, docs/matrix/UNREAD_STATE.md §2/§8).
 public struct NotificationRecord: Sendable, Equatable, Codable {
     public enum Source: String, Sendable, Equatable, Codable {
         case nse, app
@@ -10,7 +10,7 @@ public struct NotificationRecord: Sendable, Equatable, Codable {
 
     public let roomID: RoomID
     public let eventID: EventID
-    /// The event's `origin_server_ts` (not the extension's wall clock, R-02).
+    /// The event's `origin_server_ts` (not the extension's wall clock).
     public let timestamp: Date
     public let isMention: Bool
     /// When this device recorded the delivery (used for 7-day retention).
@@ -30,8 +30,8 @@ public struct NotificationRecord: Sendable, Equatable, Codable {
     }
 }
 
-/// The notification records, shared by the app and the extension (docs/matrix/UNREAD_STATE.md §8, DATA_MODELS §3:
-/// `notification_record`, primary key = `(account, event_id)`, which also de-duplicates repeated pushes, AC-U7).
+/// The notification records, shared by the app and the extension (docs/matrix/UNREAD_STATE.md §8;
+/// `notification_record`, primary key = `(account, event_id)`, which also de-duplicates repeated pushes).
 /// Implemented by `HaloPersistence` over GRDB.
 public protocol NotificationRecordPort: Sendable {
     func all() -> [NotificationRecord]
@@ -41,11 +41,11 @@ public protocol NotificationRecordPort: Sendable {
     @discardableResult func add(_ record: NotificationRecord) -> Bool
     /// Removes all records for `room`.
     func clear(room: RoomID)
-    /// Removes all records for any of `rooms` (left, hidden, or ignored-inviter rooms, R-03).
+    /// Removes all records for any of `rooms` (left, hidden, or ignored-inviter rooms).
     func clear(rooms: Set<RoomID>)
-    /// Removes records whose `eventID` is in `events` (superseded by sync or covered by a read position, R-02).
+    /// Removes records whose `eventID` is in `events` (superseded by sync or covered by a read position).
     func remove(events: Set<EventID>)
-    /// Removes all records for the current account (sign-out or account change, R-03).
+    /// Removes all records for the current account (sign-out or account change).
     func clearAll()
     /// Fires after any process changes the records (the extension runs in another process).
     func changes() -> AsyncStream<Void>

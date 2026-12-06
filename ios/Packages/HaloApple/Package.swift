@@ -1,7 +1,7 @@
 // swift-tools-version: 6.2
 import PackageDescription
 
-// HaloApple: Apple-platform layers and feature modules of Halo (ADR-0022 step 4, D86).
+// HaloApple: Apple-platform layers and feature modules of Halo.
 // Boundaries remain compiler-enforced via target dependencies: only HaloMatrixAdapter depends on
 // MatrixRustSDK, and no Feature* target depends on infrastructure or another Feature*.
 let package = Package(
@@ -33,7 +33,7 @@ let package = Package(
     dependencies: [
         .package(path: "../HaloCore"),
         .package(url: "https://github.com/groue/GRDB.swift", exact: "7.12.0"),
-        .package(url: "git@github.com:evan1ee/matrix-rust-components-swift.git", exact: "26.11.17-halo.2"),  // Halo build (D152, ADR-0027); private, cloned with your own git access
+        .package(url: "git@github.com:evan1ee/matrix-rust-components-swift.git", exact: "26.11.17-halo.2"),  // Halo build (ADR-0027); private, cloned with your own git access
     ],
     targets: [
         // Infrastructure layers

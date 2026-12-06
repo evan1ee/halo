@@ -4,7 +4,7 @@ import HaloDomain
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Extracts draggable payloads from a timeline row (M16, iPad drag and drop out of a conversation). Pure.
+/// Extracts draggable payloads from a timeline row (iPad drag and drop out of a conversation). Pure.
 enum TimelineDragExtractor {
     /// Returns the plain text to drag from a row, or `nil` for non-text / system rows.
     static func text(for row: TimelineRow) -> String? {

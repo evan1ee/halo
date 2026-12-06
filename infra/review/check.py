@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""M22-8 acceptance, "a fresh reviewer can sign in and see messages" (D146): sign in as the reviewer the way the app does (server
+"""App Review acceptance check ("a fresh reviewer can sign in and see messages"): sign in as the reviewer the way the app does (server
 found through .well-known), sync, assert the sample rooms and their messages are there, sign out and make sure no device is left.
 
     infra/review/check.py

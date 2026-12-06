@@ -10,7 +10,7 @@ public struct RecoverySetupFailure: Error, Sendable, Equatable {
     public let backupExists: Bool
 }
 
-/// Offers recovery-key entry while this device is unverified (docs/features/ENCRYPTION_AND_DEVICES.md FR-3, FR-4).
+/// Offers recovery-key entry while this device is unverified.
 /// The key lives in `key` only until it is submitted, then the field is cleared; it is never stored.
 @MainActor @Observable
 public final class RecoveryViewModel {
@@ -26,7 +26,7 @@ public final class RecoveryViewModel {
     public private(set) var recoveryState = RecoveryState.unknown
     /// Whether message keys are backed up on the server, for Settings → Security.
     public private(set) var backupStatus = String(localized: "Checking…", bundle: .module)
-    /// Current interactive SAS (emoji / decimal) device verification phase (ENCRYPTION_AND_DEVICES FR-2).
+    /// Current interactive SAS (emoji / decimal) device verification phase.
     public private(set) var verificationPhase: SessionVerificationPhase = .idle
 
     public var key = ""
@@ -73,7 +73,7 @@ public final class RecoveryViewModel {
         }
     }
 
-    /// Lost the recovery key and every other device (FR-8): says what the person must give to reset the identity.
+    /// Lost the recovery key and every other device: says what the person must give to reset the identity.
     public func prepareIdentityReset() async -> Result<IdentityResetRequirement, RecoverySetupFailure> {
         do { return .success(try await coordinator.prepareIdentityReset()) } catch {
             return .failure(RecoverySetupFailure(text: HaloErrorCopy.message(for: error, during: .resetIdentity), backupExists: false))
@@ -95,27 +95,27 @@ public final class RecoveryViewModel {
         await coordinator.recover(recoveryKey: entered)
     }
 
-    /// Starts SAS (emoji / decimal) verification with another signed-in device (ENCRYPTION_AND_DEVICES FR-2).
+    /// Starts SAS (emoji / decimal) verification with another signed-in device.
     public func requestDeviceVerification() async {
         await coordinator.requestDeviceVerification()
     }
 
-    /// Accepts an incoming SAS verification request from another session (FR-2).
+    /// Accepts an incoming SAS verification request from another session.
     public func acceptVerificationRequest() async {
         await coordinator.acceptVerificationRequest()
     }
 
-    /// Confirms that the SAS emojis or decimal numbers match on both screens (FR-2).
+    /// Confirms that the SAS emojis or decimal numbers match on both screens.
     public func approveVerification() async {
         await coordinator.approveVerification()
     }
 
-    /// Rejects a mismatched SAS comparison (FR-2).
+    /// Rejects a mismatched SAS comparison.
     public func declineVerification() async {
         await coordinator.declineVerification()
     }
 
-    /// Cancels an active SAS verification flow and resets to `.idle` (FR-2).
+    /// Cancels an active SAS verification flow and resets to `.idle`.
     public func cancelVerification() async {
         await coordinator.cancelVerification()
     }

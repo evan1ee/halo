@@ -48,7 +48,7 @@ public struct CoinWalletLedger: Sendable, Equatable, Identifiable {
     public let roomName: String?
     public let me: UserID?
     public var id: EventID { state.ledgerID }
-    /// Nil while the ledger is incomplete: a balance from part of the history is never shown (D193).
+    /// Nil while the ledger is incomplete: a balance from part of the history is never shown.
     public var myBalance: Int64? {
         guard isKnown else { return nil }
         return me.map { state.balance(of: CoinAccount($0)) } ?? 0
@@ -60,14 +60,14 @@ public struct CoinWalletLedger: Sendable, Equatable, Identifiable {
     public var isIssuer: Bool { me == state.issuer }
 }
 
-/// A ledger a discovery marker declares whose start this device can't read (D193): shown incomplete, with no balance or action.
+/// A ledger a discovery marker declares whose start this device can't read: shown incomplete, with no balance or action.
 public struct CoinWalletDeclared: Sendable, Equatable, Identifiable {
     public let ledger: CoinDeclaredLedger
     public let roomName: String?
     public var id: EventID { ledger.id }
 }
 
-/// Halo Coin's wallet (M27-6, behind a debug-only entry until the founder signs off the copy, D190): every ledger the person
+/// Halo Coin's wallet (behind a debug-only entry until the founder signs off the copy): every ledger the person
 /// can see, its status, their balance, and the actions their role allows.
 @MainActor @Observable
 public final class CoinWalletViewModel {
@@ -213,7 +213,7 @@ public final class CoinWalletViewModel {
         return await run { [service] in try await service.createLedger(in: room, currency: currency, supplyCap: supplyCap) }
     }
 
-    /// Encrypted chats that have no points yet: a chat has only one kind (D194).
+    /// Encrypted chats that have no points yet: a chat has only one kind.
     public func encryptedRooms() async -> [CoinRoomChoice] {
         let taken = Set(ledgers.map(\.state.room) + declared.map(\.ledger.room))
         return await environment.encryptedRooms().filter { !taken.contains($0.id) }

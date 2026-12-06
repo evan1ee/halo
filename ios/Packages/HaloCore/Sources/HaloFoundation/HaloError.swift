@@ -1,4 +1,4 @@
-/// The only error type that crosses a port (docs/architecture/ERROR_HANDLING.md §1).
+/// The only error type that crosses a port.
 ///
 /// Upstream errors are mapped to it exactly once, in the adapter that received them. Associated
 /// strings are stable reason codes chosen by Halo, never user content or server text, so a
@@ -38,7 +38,7 @@ public enum HaloError: Error, Sendable, Equatable {
         }
     }
 
-    /// Whether background work may retry with backoff (ERROR_HANDLING §2 rule 4).
+    /// Whether background work may retry with backoff.
     public var isRetryable: Bool {
         if case .network(retryable: true) = self { return true }
         return false

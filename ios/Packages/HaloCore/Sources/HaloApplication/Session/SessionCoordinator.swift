@@ -2,11 +2,7 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// Sign-in, session restore and sign-out (docs/features/AUTHENTICATION.md §6,
-/// docs/architecture/SYSTEM_DESIGN.md §3). Owns the persisted session in the Keychain.
-///
-/// M0 scope: native password login (D64), restore, logout, SDK-originated token refreshes and
-/// logouts. Re-authentication after a soft logout and OIDC arrive with M1/M5.
+/// Sign-in, session restore and sign-out. Owns the persisted session in the Keychain.
 public actor SessionCoordinator {
     public enum State: Sendable, Equatable {
         case launching
@@ -20,7 +16,7 @@ public actor SessionCoordinator {
         /// storage error). The session is kept; `retryRestore()` tries again.
         case restoreFailed(HaloError)
         case ready(UserID)
-        /// The server rejected the token; local data is kept (AUTHENTICATION FR-9).
+        /// The server rejected the token; local data is kept.
         case softLoggedOut(UserID)
         case signingOut
     }
@@ -28,7 +24,7 @@ public actor SessionCoordinator {
     public private(set) var state: State = .launching {
         didSet {
             guard state != oldValue else { return }
-            // The screen says what happened in plain words; the code stays here (DESIGN_SYSTEM §12).
+            // The screen says what happened in plain words; the code stays here.
             switch state {
             case .signedOut(let failure?), .restoreFailed(let failure), .choosingMethod(_, let failure?):
                 log?.warning("sign-in or restore failed", error: failure)
@@ -50,7 +46,7 @@ public actor SessionCoordinator {
     /// Accounts already on the device (ADR-0031): a sign-in to one of them is undone before its session is written, so the
     /// new device's tokens never replace the existing account's.
     private var excludedAccounts: Set<AccountID> = []
-    /// Whether this account is also written to the legacy item, for an older build after a downgrade (Q-MA-1): the active one.
+    /// Whether this account is also written to the legacy item, for an older build after a downgrade: the active one.
     private var mirrorsLegacy = true
     private let deviceDisplayName: String
     private let log: HaloLog?
@@ -58,7 +54,7 @@ public actor SessionCoordinator {
     private var broadcaster = SnapshotBroadcaster<State>()
     private var updatesTask: Task<Void, Never>?
     private var sessionGeneration: UInt64 = 0
-    /// At most one `port.restore` in flight at a time (R-12): a timeout leaves it tracked so `retryRestore()` awaits
+    /// At most one `port.restore` in flight at a time: a timeout leaves it tracked so `retryRestore()` awaits
     /// the same call instead of building a second SDK client on the same store, and a late completion adopts cleanly
     /// if the user is still on `.restoreFailed` or is discarded if the user signed out.
     /// `applied` ends when the result has been acted on, also for a result that arrives after `start()` gave up waiting.
@@ -91,7 +87,7 @@ public actor SessionCoordinator {
     public func setBeforeSignOut(_ hook: @escaping @Sendable () async -> Void) { beforeSignOut = hook }
 
     /// The current state, then its changes. Latest value wins: a subscriber that reads slowly may
-    /// skip intermediate states, never the newest one (CONCURRENCY §3).
+    /// skip intermediate states, never the newest one.
     public func states() -> AsyncStream<State> {
         broadcaster.subscribe(current: state)
     }
@@ -120,7 +116,7 @@ public actor SessionCoordinator {
         state = .signedOut(failure: nil)
     }
 
-    /// Looks up the homeserver for a server name, URL or user ID (AUTHENTICATION FR-1, FR-2, FR-5).
+    /// Looks up the homeserver for a server name, URL or user ID.
     public func discover(server: String) async {
         switch state {
         case .signedOut, .choosingMethod: break
@@ -134,7 +130,7 @@ public actor SessionCoordinator {
         state = .discovering
         do {
             let details = try await withTimeout { () async throws(HaloError) -> ServerDetails in try await self.port.loginDetails(server: server) }
-            // Native sliding sync is not required since Halo runs classic /sync (D74, D81, R-17).
+            // Native sliding sync is not required since Halo runs classic /sync.
             if !details.supportsPassword && !details.supportsOIDC {
                 state = .signedOut(failure: .unsupported("NO_LOGIN_METHOD"))
             } else {
@@ -158,8 +154,8 @@ public actor SessionCoordinator {
         return try result.get()
     }
 
-    /// Native password login (D64). Ignored unless a server has been chosen, so a second tap while
-    /// signing in does nothing (AUTHENTICATION §10).
+    /// Native password login. Ignored unless a server has been chosen, so a second tap while
+    /// signing in does nothing.
     public func loginPassword(username: String, password: String) async {
         guard case .choosingMethod(let details, _) = state else { return }
         guard details.supportsPassword else {
@@ -191,7 +187,7 @@ public actor SessionCoordinator {
     }
 
     /// Starts an OIDC / OAuth 2.0 login flow on the selected server and returns the authorization URL to open in
-    /// `ASWebAuthenticationSession` (AUTHENTICATION FR-3, M5).
+    /// `ASWebAuthenticationSession`.
     public func beginOAuth() async -> URL? {
         guard case .choosingMethod(let details, _) = state else { return nil }
         guard details.supportsOIDC else {
@@ -207,7 +203,7 @@ public actor SessionCoordinator {
         }
     }
 
-    /// Completes an OIDC / OAuth 2.0 login flow with the redirect callback URL (AUTHENTICATION FR-3, M5).
+    /// Completes an OIDC / OAuth 2.0 login flow with the redirect callback URL.
     public func completeOAuth(callbackURL: URL) async {
         guard case .authenticating(let details) = state else { return }
         let session: StoredSession
@@ -239,14 +235,14 @@ public actor SessionCoordinator {
     /// The accounts a sign-in here may not add again (adding an account, ADR-0031).
     public func setExcludedAccounts(_ accounts: Set<AccountID>) { excludedAccounts = accounts }
 
-    /// Makes this account the one written to the legacy session item too (the active account, Q-MA-1), or stops it.
+    /// Makes this account the one written to the legacy session item too (the active account), or stops it.
     public func setMirrorsLegacy(_ mirrors: Bool) async {
         mirrorsLegacy = mirrors
         guard mirrors, let account, let data = try? await keychain.read(.accountSession(account)) else { return }  // best-effort: the mirror only serves an older build
         try? await keychain.write(data, for: .session)  // best-effort: the mirror only serves an older build
     }
 
-    /// Signs out on the server and removes the stored session (AUTHENTICATION FR-8). Local data is
+    /// Signs out on the server and removes the stored session. Local data is
     /// removed even if the server can't be reached; that failure is reported in `.signedOut`.
     ///
     /// Nobody waits long on an unreachable server: after `signOutTimeout` each server step is left running and
@@ -434,7 +430,7 @@ public actor SessionCoordinator {
             guard let session = SessionKeychainRule.decode(data) else { corrupted = true; continue }
             guard SessionKeychainRule.accepts(session, account: account) else { continue }
             if item == .session {
-                // Migration M1: the legacy item stays (Q-MA-1); a failed copy is retried at the next restore.
+                // Legacy migration: the legacy item stays; a failed copy is retried at the next restore.
                 try? await keychain.write(data, for: .accountSession(session.userID))  // best-effort: retried at the next launch
             }
             account = session.userID
@@ -460,7 +456,7 @@ public actor SessionCoordinator {
 }
 
 /// Resumes a continuation exactly once; later calls are ignored.
-/// `@unchecked Sendable` justification (AGENTS.md §9, TD-14): the only mutable state (`continuation`) is
+/// `@unchecked Sendable` justification: the only mutable state (`continuation`) is
 /// exclusively guarded by `lock` (`NSLock`), taken and cleared atomically before resuming outside the lock.
 private final class ResumeOnce<Value: Sendable>: @unchecked Sendable {
     private let lock = NSLock()

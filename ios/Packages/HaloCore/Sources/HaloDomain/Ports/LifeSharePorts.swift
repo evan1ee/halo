@@ -2,7 +2,7 @@ import Foundation
 import HaloFoundation
 
 /// Whether Halo may ask for health data. HealthKit never says whether *reading* was allowed (a denial looks like no data), so
-/// "requested" means only that the person has answered the sheet (LIFESHARE §3.5, FR-H3).
+/// "requested" means only that the person has answered the sheet.
 public enum HealthAccess: Hashable, Sendable {
     /// No health store on this device (iPad without Health, Mac).
     case unavailable
@@ -16,7 +16,7 @@ public enum HealthAccess: Hashable, Sendable {
 /// samples stay on the device: the port returns normalised summaries, except sleep samples, which `SleepNormalizer` reduces.
 public protocol HealthDataPort: Sendable {
     func access() async -> HealthAccess
-    /// Shows the system sheet for exactly the types LifeShare reads (FR-H1). Throws only when the store is unavailable.
+    /// Shows the system sheet for exactly the types LifeShare reads. Throws only when the store is unavailable.
     func requestAccess() async throws(HaloError)
     /// Sleep samples overlapping `interval`, any source.
     func sleepSamples(in interval: DateInterval) async throws(HaloError) -> [SleepSample]

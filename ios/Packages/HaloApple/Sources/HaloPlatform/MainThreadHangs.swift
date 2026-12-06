@@ -3,7 +3,7 @@ import Foundation
 import HaloFoundation
 import UIKit
 
-/// Records a `main-thread-hang` signpost whenever one turn of the main run loop takes 250 ms or more (NFR-13). Only for the performance
+/// Records a `main-thread-hang` signpost whenever one turn of the main run loop takes 250 ms or more. Only for the performance
 /// suite: it runs when the app was launched with `-HaloMeasureHangs YES`, and costs two run-loop observers then.
 @MainActor
 public enum MainThreadHangs {

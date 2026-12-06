@@ -5,11 +5,11 @@ import HaloFoundation
 /// sees "sync has completed" with the inputs from before it.
 public struct RoomReadSnapshot: Sendable, Equatable {
     public let inputs: [RoomReadInputs]
-    /// The joined/invited rooms at the last sync response of this subscription; `nil` before the first one (R-04).
+    /// The joined/invited rooms at the last sync response of this subscription; `nil` before the first one.
     public let present: Set<RoomID>?
     /// How many sync responses have been applied since launch.
     public let syncCount: Int
-    /// The joined rooms tagged `m.lowpriority`: they stay out of the badge (M20-18, D149). Part of the snapshot so a tag
+    /// The joined rooms tagged `m.lowpriority`: they stay out of the badge. Part of the snapshot so a tag
     /// change reaches the evaluation together with the inputs it applies to.
     public let lowPriority: Set<RoomID>
 
@@ -23,8 +23,7 @@ public struct RoomReadSnapshot: Sendable, Equatable {
     static let empty = RoomReadSnapshot(inputs: [], present: nil, syncCount: 0)
 }
 
-/// Keeps the ordered room list from `RoomListPort` and publishes its status, including the room
-/// count that M0's exit criterion shows (docs/ROADMAP.md M0).
+/// Keeps the ordered room list from `RoomListPort` and publishes its status.
 public actor RoomListCoordinator {
     public enum Status: Sendable, Equatable {
         case idle
@@ -95,7 +94,7 @@ public actor RoomListCoordinator {
         leftSubscription?.cancel()
     }
 
-    /// The current status, then its changes; latest value wins (CONCURRENCY §3).
+    /// The current status, then its changes; latest value wins.
     public func statuses() -> AsyncStream<Status> {
         broadcaster.subscribe(current: status)
     }
@@ -108,14 +107,14 @@ public actor RoomListCoordinator {
     public func summaryChanges() -> AsyncStream<[RoomSummary]> { summaryBroadcaster.subscribe(current: summaryCache) }
 
     /// Rooms that must not count towards attention and whose notification records should be pruned: left rooms, hidden
-    /// sticker-pack rooms, and pending invitations from ignored users (R-03).
+    /// sticker-pack rooms, and pending invitations from ignored users.
     public func excludedRoomChanges() -> AsyncStream<Set<RoomID>> { excludedBroadcaster.subscribe(current: excludedCache) }
 
     /// The read inputs and the sync progress they belong to, now and after each change; latest value wins.
     public func readSnapshots() -> AsyncStream<RoomReadSnapshot> { snapshotBroadcaster.subscribe(current: snapshotCache) }
 
     /// Always subscribes to `.all` so `readInputs()` never shrinks the badge's room set; UI filters run in
-    /// `RoomListViewModel` (R-27).
+    /// `RoomListViewModel`.
     public func start() {
         consecutiveFailures = 0
         requestedAt = 0

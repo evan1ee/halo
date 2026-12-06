@@ -1,8 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// Allowlisted bot accounts whose recognised messages render as cards, stored in account data `one.mbm.halo.bot_allowlist`
-/// (docs/data/DATA_MODELS.md, docs/features/SETTINGS.md §3). Pure.
+/// Allowlisted bot accounts whose recognised messages render as cards, stored in account data `one.mbm.halo.bot_allowlist`. Pure.
 public struct BotAllowlist: Sendable, Equatable {
     public static let version = 1
     public static let eventType = "one.mbm.halo.bot_allowlist"
@@ -38,7 +37,7 @@ public struct BotAllowlist: Sendable, Equatable {
         return BotAllowlist(bots: raw.compactMap { try? UserID($0) })
     }
 
-    /// `content` holding this list; unknown keys stay (D54).
+    /// `content` holding this list; unknown keys stay.
     public func content(replacing content: [String: Any]?) -> [String: Any] {
         var content = content ?? [:]
         content["version"] = Self.version

@@ -5,7 +5,7 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// Halo Cards in the open room (ADR-0030, CARDS FR-C4): sends the step a person taps on a card in the chat through
+/// Halo Cards in the open room (ADR-0030): sends the step a person taps on a card in the chat through
 /// `CardCoordinator`, and shows it as sending or failed until the room delivers it. What a person may do comes from the card's
 /// state (`CardActionPlan`), never from here; the coordinator checks it again before anything is sent.
 @MainActor @Observable

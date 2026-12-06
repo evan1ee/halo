@@ -2,7 +2,7 @@ import HaloDomain
 import HaloFoundation
 import Synchronization
 
-/// Controllable in-memory `StoragePort` for unit and view-model tests (M20-13).
+/// Controllable in-memory `StoragePort` for unit and view-model tests.
 public final class FakeStoragePort: StoragePort, Sendable {
     private struct State {
         var breakdown: StoreSizeBreakdown

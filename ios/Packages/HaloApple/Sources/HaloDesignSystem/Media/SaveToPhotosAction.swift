@@ -3,7 +3,7 @@ import Foundation
 import SwiftUI
 #endif
 
-/// What a viewer asks the system photo library to keep (audit F-07).
+/// What a viewer asks the system photo library to keep.
 public enum PhotoLibraryMediaKind: Sendable, Equatable {
     case photo
     case video
@@ -18,7 +18,7 @@ public enum PhotoLibrarySaveOutcome: Sendable, Equatable {
 }
 
 /// Saves a file on disk to the system photo library. The design system only calls it; the Photos code lives in
-/// `HaloPlatform` (`SystemPhotoLibrary`), and the app puts it in the environment (audit F-07, AGENTS §5).
+/// `HaloPlatform` (`SystemPhotoLibrary`), and the app puts it in the environment.
 public struct SaveToPhotosAction: Sendable {
     private let save: @Sendable (URL, PhotoLibraryMediaKind) async -> PhotoLibrarySaveOutcome
 

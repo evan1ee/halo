@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// A card's history (CARDS FR-C5): every applied step in protocol order — who, what, when, the note — and how many events were
+/// A card's history: every applied step in protocol order — who, what, when, the note — and how many events were
 /// ignored. Shared by the chat's history sheet and the collection's detail.
 public struct CardHistoryView: View {
     let state: CardModule.State

@@ -10,11 +10,11 @@ import UIKit
 import UserNotifications
 import UniformTypeIdentifiers
 
-/// The system share sheet's "Halo" target (M16, D87, D92). It stages what was shared into the App Group inbox
+/// The system share sheet's "Halo" target. It stages what was shared into the App Group inbox
 /// (`FileShareInbox`) first, so nothing is lost, then offers the chats from the SDK's local store and sends to the one the
-/// person picks, waiting for the server before it closes. It never starts sync (AGENTS §17). Without a session, or when
+/// person picks, waiting for the server before it closes. It never starts sync. Without a session, or when
 /// the store can't be read, it falls back to leaving the items for Halo and a notification that opens it. With App Lock on
-/// (M20-15, D147) it asks the device for Face ID or the passcode first, and until that succeeds it stages and shows nothing.
+/// it asks the device for Face ID or the passcode first, and until that succeeds it stages and shows nothing.
 final class ShareViewController: UIViewController {
     private let label = UILabel()
     private let spinner = UIActivityIndicatorView(style: .large)
@@ -121,7 +121,7 @@ final class ShareViewController: UIViewController {
         let keychain = HaloShared.keychain()
         let sessionKeychain = SessionKeychain(keychain: keychain)
         let registry = AccountRegistryStore(suiteName: "group.\(HaloShared.namespace())").load()
-        // With several accounts the person picks the one to send from (ADR-0031); one account goes straight to its chats.
+        // With several accounts the person picks the one to send from; one account goes straight to its chats.
         let tag = await chooseAccount(registry).map { AccountHash.of($0) }
         guard let stored = ExtensionAccount.resolve(tag: tag, registry: registry, keychain: sessionKeychain)?.session else {
             throw HaloError.unauthorized(soft: false)
@@ -296,7 +296,7 @@ enum ShareItemReader {
     }
 }
 
-/// The lock screen while App Lock refuses the share: names nothing, offers Unlock and Close (M20-15).
+/// The lock screen while App Lock refuses the share: names nothing, offers Unlock and Close.
 private struct ShareLockedView: View {
     let gate: ShareGateModel
     let onUnlock: () -> Void

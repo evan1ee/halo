@@ -1,14 +1,14 @@
 import Foundation
 import HaloFoundation
 
-/// Writes and reads LifeShare messages (docs/lifeshare/PROTOCOL.md, ADR-0029): an `m.room.message` whose `msgtype` is
+/// Writes and reads LifeShare messages (docs/ARCHITECTURE_RATIONALE.md, ADR-0029): an `m.room.message` whose `msgtype` is
 /// `one.mbm.halo.life.<signal>`, a complete English `body` for every other client, and the snapshot under the namespaced key
 /// `one.mbm.halo.life`. Pure; works on Linux. Unknown fields are ignored; anything out of range makes the event fall back to its body.
 public enum LifeShareCodec {
     public static let msgtypePrefix = "one.mbm.halo.life."
-    /// The content key of the snapshot object (D63 namespace).
+    /// The content key of the snapshot object.
     public static let contentKey = "one.mbm.halo.life"
-    /// The schema major version this Halo writes and reads (PROTOCOL §5). Additions that old readers can ignore keep it.
+    /// The schema major version this Halo writes and reads. Additions that old readers can ignore keep it.
     public static let schemaVersion = 1
     /// Content larger than this is refused when sending and rendered as fallback text when received.
     public static let maximumContentBytes = 16 * 1024
@@ -101,7 +101,7 @@ public enum LifeShareCodec {
         return object
     }
 
-    /// PROTOCOL §4: Halo's score carries its three parts, adding up to `value`; a score from Apple Health carries none.
+    /// Halo's score carries its three parts, adding up to `value`; a score from Apple Health carries none.
     static func score(_ object: [String: Any]) -> SleepScore? {
         guard let value = bounded(object["value"], SleepScore.range),
               let source = (object["source"] as? String).flatMap(SleepScore.Source.init(rawValue:))
@@ -181,7 +181,7 @@ public enum LifeShareCodec {
     }
 
     /// Reads an `m.room.message` content whose msgtype starts with the LifeShare prefix.
-    /// An edit (`m.replace`) is never a snapshot: snapshots are immutable (PROTOCOL §6), and an edit's content is whatever its
+    /// An edit (`m.replace`) is never a snapshot: snapshots are immutable, and an edit's content is whatever its
     /// sender wrote.
     public static func decode(msgtype: String, content: [String: Any]) -> Decoded {
         if (content["m.relates_to"] as? [String: Any])?["rel_type"] as? String == "m.replace" { return .invalid }

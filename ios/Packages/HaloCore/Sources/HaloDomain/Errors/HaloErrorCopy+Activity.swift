@@ -12,11 +12,11 @@ extension HaloErrorCopy {
         case openTimeline, loadEditHistory, changeMessage, deleteMessages, openFile, openVideo, playAudio, pinMessage, unpinMessage
         case sendMessage, sendArticle, readPicture, sendPicture, prepareVideo, sendVideo, sendFile, sendPoll, votePoll, endPoll
         case sendLocation, sendSticker, sendGIF, forward
-        /// Dice, an effect or another interactive message (ADR-0028).
+        /// Dice, an effect or another interactive message.
         case sendInteractive
-        // The device's own check before App Lock opens, turns on or off (M20-15).
+        // The device's own check before App Lock opens, turns on or off.
         case appLock
-        // Halo Coin (ADR-0032).
+        // Halo Coin.
         case useCoin
         // Sticker packs.
         case createPack, renamePack, addStickers, deleteSticker, deletePack

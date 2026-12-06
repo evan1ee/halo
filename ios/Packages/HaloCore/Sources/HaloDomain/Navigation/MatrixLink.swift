@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// Parsed destination of a `matrix.to` permalink or `matrix:` URI (docs/design/NAVIGATION.md §3).
+/// Parsed destination of a `matrix.to` permalink or `matrix:` URI.
 public enum MatrixLink: Sendable, Equatable {
     case room(RoomID, event: EventID?)
     case roomAlias(String, event: EventID?)

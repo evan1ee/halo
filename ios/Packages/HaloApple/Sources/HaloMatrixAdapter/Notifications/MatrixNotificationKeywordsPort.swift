@@ -5,8 +5,8 @@ import MatrixRustSDK
 
 /// `NotificationKeywordsPort` over the push-rules API: `content` rules whose rule ID is the keyword, as Element writes them.
 /// The pinned SDK's `NotificationSettings` can only tell that keyword rules exist (`containsKeywordsRules`), not list, add or
-/// delete them, so this is a documented direct HTTP call (docs/adr/0026-notification-keywords-over-push-rules.md). The access
-/// token is read from the client for each call, sent only to the account's own homeserver, and never logged.
+/// delete them, so this is a direct HTTP call. The access token is read from the client for each call, sent only to the
+/// account's own homeserver, and never logged.
 public final class MatrixNotificationKeywordsPort: NotificationKeywordsPort {
     private let session: MatrixSessionPort
     private let transport: MatrixDevicesPort.Transport

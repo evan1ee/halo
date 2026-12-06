@@ -1,7 +1,7 @@
 import Foundation
 
-/// A chat Siri, Shortcuts and Spotlight may offer by name (M16 App Intents). Only the room ID and its display name: never
-/// messages, previews or avatars. Derived from the room list and rebuildable (AGENTS §4.1).
+/// A chat Siri, Shortcuts and Spotlight may offer by name. Only the room ID and its display name: never
+/// messages, previews or avatars. Derived from the room list and rebuildable.
 public struct ChatShortcut: Sendable, Equatable, Codable, Identifiable {
     /// The Matrix room ID.
     public let id: String

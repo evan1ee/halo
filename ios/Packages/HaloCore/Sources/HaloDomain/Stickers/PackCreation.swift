@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// An image of a pack being created, already prepared (STICKERS FR-7, D52: at most 512 px on the long side).
+/// An image of a pack being created, already prepared (at most 512 px on the long side).
 public struct NewStickerImage: Sendable, Equatable {
     public let data: Data
     public let mimeType: String
@@ -21,7 +21,7 @@ public struct NewStickerImage: Sendable, Equatable {
     }
 }
 
-/// Creates a personal pack: an unencrypted private room holding one `m.room.image_pack` event (D48), enabled in the user's
+/// Creates a personal pack: an unencrypted private room holding one `m.room.image_pack` event, enabled in the user's
 /// `m.image_pack.rooms`. Implemented by `HaloMatrixAdapter`; faked in `HaloTestSupport`.
 public protocol StickerPackCreationPort: Sendable {
     /// Uploads the images and writes the pack. `progress(done, total)` is called after each upload. Throws
@@ -34,7 +34,7 @@ public enum ImagePackBuilder {
     public static let maximumImages = 120
     public static let stateKey = "pack"
 
-    /// The room name of a personal pack ("accepted", STICKERS §11).
+    /// The room name of a personal pack.
     public static func roomName(for packName: String) -> String { "Sticker pack: \(packName)" }  // l10n:exempt: room name stored on the server
 
     /// Checks names and images; the message is a stable code for the UI.

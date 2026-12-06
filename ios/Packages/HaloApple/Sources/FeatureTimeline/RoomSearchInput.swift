@@ -4,14 +4,14 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// In-room search in the composer's place (MESSAGE_SEARCH FR-8, ROADMAP M20-11): while searching, the composer's field
+/// In-room search in the composer's place: while searching, the composer's field
 /// becomes the search field ("Search"), with previous (older) / next (newer) stepping and a close button beside it on the
 /// right where the mic / send button goes. "No matches", the thread link, errors and the indexing state sit above it where
 /// the composer's own accessory rows go; the match count isn't shown. There is no search bar at the top. Full AX5 Dynamic
 /// Type and VoiceOver support.
 ///
 /// It reports its field's focus to the composer's `ComposerInputController`, so the area under the composer holds the
-/// keyboard's height exactly as for the message field (D97, D102).
+/// keyboard's height exactly as for the message field.
 public struct RoomSearchInput: View {
     @Bindable private var model: RoomSearchViewModel
     private let input: ComposerInputController?
@@ -66,7 +66,7 @@ public struct RoomSearchInput: View {
     }
 
     /// The composer's input row in search mode: the field with "Search" in it · ↑ ↓ · close, on the right where the mic / send
-    /// button sits. One × only: no separate clear button in the field (founder, 2026-11-29).
+    /// button sits. One × only: no separate clear button in the field.
     private var searchInputRow: some View {
         HStack(alignment: .bottom, spacing: HaloSpacing.s) {
             TextField(String(localized: "Search", bundle: .module), text: $model.query)
@@ -93,8 +93,8 @@ public struct RoomSearchInput: View {
         }
     }
 
-    /// ↑ (older) and ↓ (newer) in one glass capsule beside the close button. No match count is shown (founder,
-    /// 2026-11-29); VoiceOver reads it as the buttons' value.
+    /// ↑ (older) and ↓ (newer) in one glass capsule beside the close button. No match count is shown;
+    /// VoiceOver reads it as the buttons' value.
     private var stepButtons: some View {
         HStack(spacing: 0) {
             stepButton(

@@ -3,7 +3,7 @@ import HaloApplication
 import HaloDesignSystem
 import SwiftUI
 
-/// Reports a room (M20-7, D141): the design system's form over `ReportModel`.
+/// Reports a room: the design system's form over `ReportModel`.
 struct RoomReportSheet: View {
     @Bindable var model: ReportModel
     @Environment(\.dismiss) private var dismiss

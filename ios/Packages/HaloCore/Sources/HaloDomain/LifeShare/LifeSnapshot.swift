@@ -1,15 +1,15 @@
 import Foundation
 import HaloFoundation
 
-// LifeShare domain models (docs/features/LIFESHARE.md §7, docs/lifeshare/PROTOCOL.md, ADR-0029). Pure; works on Linux.
-// LifeShare is its own system: nothing here depends on Interactive Messages (ADR-0028).
+// LifeShare domain models (docs/ARCHITECTURE_RATIONALE.md, ADR-0029). Pure; works on Linux.
+// LifeShare is its own system: nothing here depends on Interactive Messages.
 
 /// A kind of life signal a person can share. Location is not a LifeShare signal of its own: it reuses Halo's existing
-/// `m.location` sharing (LIFESHARE §3.4, founder 2026-12-03).
+/// `m.location` sharing.
 public enum LifeSignal: String, Sendable, Codable, CaseIterable, Hashable, Comparable {
     case sleep, activity, workout, recap
 
-    /// The `m.room.message` `msgtype` of this signal (PROTOCOL §2).
+    /// The `m.room.message` `msgtype` of this signal.
     public var msgtype: String { LifeShareCodec.msgtypePrefix + rawValue }
 
     public static func < (lhs: Self, rhs: Self) -> Bool { (allCases.firstIndex(of: lhs) ?? 0) < (allCases.firstIndex(of: rhs) ?? 0) }
@@ -82,7 +82,7 @@ public struct LocalDay: Hashable, Comparable, Sendable, Codable, CustomStringCon
     }
 }
 
-/// A snapshot's identity (PROTOCOL §4): the signal plus what it describes, so the same day or workout always gets the same ID
+/// A snapshot's identity: the signal plus what it describes, so the same day or workout always gets the same ID
 /// on every device. `sleep:2026-12-03` (the morning of waking), `activity:2026-12-03`, `recap:2026-12-03`,
 /// `workout:2026-12-03T06:30:00Z` (its start; no HealthKit identifier leaves the device).
 public struct LifeSnapshotID: Hashable, Sendable, Codable, RawRepresentable, CustomStringConvertible {
@@ -154,7 +154,7 @@ public struct SleepSegment: Hashable, Sendable {
     public var duration: TimeInterval { end.timeIntervalSince(start) }
 }
 
-/// One night's sleep. Every optional figure is absent when the sources didn't record it; none is ever estimated (LIFESHARE FR-S3).
+/// One night's sleep. Every optional figure is absent when the sources didn't record it; none is ever estimated.
 public struct SleepSummary: Hashable, Sendable {
     /// When the night began (in bed, or the first sleep) and ended (the last sleep or wake).
     public let start: Date
@@ -170,7 +170,7 @@ public struct SleepSummary: Hashable, Sendable {
     public let unspecifiedMinutes: Int?
     /// The night as non-overlapping stages, in order; empty when only totals are shared or known.
     public let segments: [SleepSegment]
-    /// Halo's calculated score or one typed from Apple Health (D164); nil when there is none.
+    /// Halo's calculated score or one typed from Apple Health; nil when there is none.
     public let score: SleepScore?
 
     public init(start: Date, end: Date, asleepMinutes: Int, inBedMinutes: Int? = nil, awakeMinutes: Int? = nil,
@@ -346,8 +346,8 @@ public enum LifePayload: Hashable, Sendable {
     }
 }
 
-/// An immutable snapshot of one signal, as sent in one message (PROTOCOL §4). A later change of the same data is a new message
-/// with the same `id` and a higher `revision` (PROTOCOL §6); messages already sent are never edited.
+/// An immutable snapshot of one signal, as sent in one message. A later change of the same data is a new message
+/// with the same `id` and a higher `revision`; messages already sent are never edited.
 public struct LifeSnapshot: Hashable, Sendable {
     public let id: LifeSnapshotID
     public let revision: Int
@@ -376,7 +376,7 @@ public struct LifeSnapshot: Hashable, Sendable {
     }
 }
 
-/// What a timeline row knows about a LifeShare message (PROTOCOL §8).
+/// What a timeline row knows about a LifeShare message.
 public enum LifeTimelineContent: Hashable, Sendable {
     case snapshot(LifeSnapshot)
     /// A newer schema major version than this Halo reads: the row shows the body and a hint to update Halo.

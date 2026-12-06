@@ -3,8 +3,8 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// Opens `matrix.to` links and `matrix:` URIs, from a tap in a message or from outside the app (docs/design/NAVIGATION.md §3).
-/// A link never joins a room or starts a chat by itself: it first asks, and says plainly when it fails (AGENTS §4.4, M18-9).
+/// Opens `matrix.to` links and `matrix:` URIs, from a tap in a message or from outside the app.
+/// A link never joins a room or starts a chat by itself: it first asks, and says plainly when it fails.
 @MainActor @Observable
 public final class MatrixLinkCoordinator {
     /// What the person is asked before anything happens.

@@ -16,20 +16,20 @@ public final class TimelineViewModel {
 
     public internal(set) var content: Content = .opening
 
-    /// Owned child models (audit F-08): bot tasks, composer state, and media playback/downloads.
+    /// Owned child models: bot tasks, composer state, and media playback/downloads.
     public let botState = TimelineBotTaskModel()
-    /// Dice, effects and the other interactive messages of this room (ADR-0028, M23-4).
+    /// Dice, effects and the other interactive messages of this room (ADR-0028).
     public let interactive: TimelineInteractiveModel
-    /// Halo Cards in this room: steps sent from a card in the chat, and the history sheet (ADR-0030, M25).
+    /// Halo Cards in this room: steps sent from a card in the chat, and the history sheet (ADR-0030).
     public let cards = TimelineCardModel()
-    /// Halo Coin transfer notices and what the account's ledger says about them (D190, amended).
+    /// Halo Coin transfer notices and what the account's ledger says about them.
     public let coin = TimelineCoinModel()
     public let composer = TimelineComposerModel()
     public let mediaState: TimelineMediaModel
-    /// Selecting several messages to copy, forward or delete together (MESSAGING FR-11, M20-16).
+    /// Selecting several messages to copy, forward or delete together.
     public let selection = TimelineSelectionModel()
 
-    /// User IDs of bots whose messages may become cards (Settings → Bots, BOT_MESSAGES §3).
+    /// User IDs of bots whose messages may become cards (Settings → Bots).
     public var botSenders: Set<String> {
         get { botState.botSenders }
         set { botState.botSenders = newValue }
@@ -39,12 +39,12 @@ public final class TimelineViewModel {
         get { botState.unrecognisedBotMessages }
         set { botState.unrecognisedBotMessages = newValue }
     }
-    /// Receives every snapshot of this room so the Activity index learns the bots' tasks (BOT_ACTIVITY FR-1).
+    /// Receives every snapshot of this room so the Activity index learns the bots' tasks.
     public var botActivity: BotActivityCoordinator? {
         get { botState.botActivity }
         set { botState.botActivity = newValue }
     }
-    /// What the room's bot messages say about tasks (BOT_MESSAGES §6); recomputed with every snapshot.
+    /// What the room's bot messages say about tasks; recomputed with every snapshot.
     public var botTasks: BotTaskTracker { botState.tasks }
     var botTapped: Set<BotTaskTracker.Key> {
         get { botState.tapped }
@@ -67,7 +67,7 @@ public final class TimelineViewModel {
         /// No confirmation within the timeout; tapping again is allowed.
         case noResponse
         case completed
-        /// The creating message isn't known, so there is nothing to react to: read-only (AC-B3).
+        /// The creating message isn't known, so there is nothing to react to: read-only.
         case unavailable
     }
 
@@ -76,7 +76,7 @@ public final class TimelineViewModel {
         botState.rowState(bot: bot, id: id)
     }
 
-    /// Ticks a row: one 👍 on the message that created the task, never on the list (BOT_MESSAGES FR-3). Ignored while pending,
+    /// Ticks a row: one 👍 on the message that created the task, never on the list. Ignored while pending,
     /// done or unavailable, and no second 👍 is sent when the user already has one on that message.
     public func tickBotTask(bot: String?, id: String) async {
         let rows: [TimelineRow] = if case .live(let current, _, _, _) = content { current } else { [] }
@@ -91,14 +91,14 @@ public final class TimelineViewModel {
 
     func botTimedOut(_ key: BotTaskTracker.Key) { botState.timedOut(key) }
 
-    /// Whether typing notices are sent while the user composes (Settings → Privacy → Typing notices, SETTINGS §3).
+    /// Whether typing notices are sent while the user composes (Settings → Privacy → Typing notices).
     public var sendsTypingNotices: @MainActor () -> Bool = { true }
-    /// KLIPY GIFs and stickers (D98); `nil` hides them, and KLIPY links then show as plain links.
+    /// KLIPY GIFs and stickers; `nil` hides them, and KLIPY links then show as plain links.
     public var klipy: KlipyCatalog?
-    /// Link previews (M20-17, D148); `nil` shows none. Asked only while Settings → Privacy → Link previews is on.
+    /// Link previews; `nil` shows none. Asked only while Settings → Privacy → Link previews is on.
     public var linkPreviews: LinkPreviewCoordinator?
 
-    /// The Article editor's text (D101): kept while the editor is closed, cleared once the article was sent.
+    /// The Article editor's text: kept while the editor is closed, cleared once the article was sent.
     public var articleDraft: String {
         get { composer.articleDraft }
         set { composer.articleDraft = newValue }
@@ -136,7 +136,7 @@ public final class TimelineViewModel {
     public func pickEmojiSuggestion(_ entry: NativeEmoji.Entry) { composer.pickEmojiSuggestion(entry) }
     public func insertEmoji(_ emoji: String) { composer.insertEmoji(emoji) }
     public var recentEmoji: [String] { composer.recentEmoji }
-    /// The device preferences that keep the emoji recents (audit F-07); `nil` keeps them in memory for this model only.
+    /// The device preferences that keep the emoji recents; `nil` keeps them in memory for this model only.
     public var preferences: PreferencesStore? {
         get { composer.preferences }
         set {
@@ -148,7 +148,7 @@ public final class TimelineViewModel {
 
     /// "Alice is typing…", or `nil` when nobody else is.
     public internal(set) var typingText: String?
-    /// Contacts whose identity changed and wasn't accepted yet, shown above the composer until handled (FR-7, AC-SEC-1).
+    /// Contacts whose identity changed and wasn't accepted yet, shown above the composer until handled.
     public internal(set) var identityNotices: [IdentityNotice] = []
     /// Names of the loaded timeline's senders, for the reasons a send was refused.
     var senderNames: [UserID: String] = [:]
@@ -160,7 +160,7 @@ public final class TimelineViewModel {
         get { composer.sendError }
         set { composer.sendError = newValue }
     }
-    /// Double-tap protection for changes to messages (AC-REL-4).
+    /// Double-tap protection for changes to messages.
     let actions = ActionGuard()
     /// The own message being edited, or `nil` when the composer writes a new message.
     public var editing: EventID? {
@@ -189,10 +189,10 @@ public final class TimelineViewModel {
 
     let coordinator: TimelineCoordinator
     let media: MediaLoader?
-    /// Owns inline playback of voice messages and audio files for this room so playback survives scrolling (MEDIA_ATTACHMENTS FR-3, M20-2).
+    /// Owns inline playback of voice messages and audio files for this room so playback survives scrolling.
     public var audioPlayer: AudioPlaybackController { mediaState.audioPlayer }
     let previewsAllowed: (@Sendable () async -> Bool)?
-    /// `true` when the account's media preview setting asks for a tap before photos in this room are shown (FR-7).
+    /// `true` when the account's media preview setting asks for a tap before photos in this room are shown.
     public var previewsHidden: Bool {
         get { mediaState.previewsHidden }
         set { mediaState.previewsHidden = newValue }
@@ -203,14 +203,14 @@ public final class TimelineViewModel {
     }
     /// The row made for each item the last time, reused while the item and its narrow external dependencies
     /// (calendar day for dividers, bot membership for that sender, profiles for its readers, names for its send failure)
-    /// are unchanged (M19-2, audit P-5): a new member speaking maps one row, not the whole room.
+    /// are unchanged: a new member speaking maps one row, not the whole room.
     struct RowCacheEntry {
         let item: TimelineItem
         let context: Int
         let row: TimelineRow
     }
     var rowCache: [TimelineItemID: RowCacheEntry] = [:]
-    /// How many rows `row(_:)` made through `buildRows`; the test that pins M19-2 / audit P-5 reads it.
+    /// How many rows `row(_:)` made through `buildRows` (read by the row-cache regression test).
     var rowsMapped = 0
     var observation: Task<Void, Never>?
     let dateFormatter: DateFormatter
@@ -227,7 +227,7 @@ public final class TimelineViewModel {
     let now: @Sendable () -> Date
     var readTracker = TimelineReadTracker()
     var isActive = true
-    /// `false` while the model was started ahead of its screen (`startAhead`, a warm model for the top of the chat list, M19-9):
+    /// `false` while the model was started ahead of its screen (`startAhead`, a warm model for the top of the chat list):
     /// it then reports nothing, no read receipt, no seen event, no own message as read, no `m.marked_unread` clearing.
     public internal(set) var isPresented = true
     /// Told once when a model started ahead of its screen is shown (`present`).
@@ -235,9 +235,9 @@ public final class TimelineViewModel {
     /// The items of the last live snapshot, for what is worked out again when a model started ahead is shown.
     var lastItems: [TimelineItem] = []
     var clearedMarkedUnread = false
-    /// The row currently being forwarded in `ForwardSheet`, if any (MESSAGING FR-8, M20-6).
+    /// The row currently being forwarded in `ForwardSheet`, if any.
     public private(set) var forwardingRow: TimelineRow?
-    /// Executes multi-target message forwarding (injected by composition root, M20-6).
+    /// Executes multi-target message forwarding (injected by composition root).
     public var forwarder: ForwardCoordinator?
     /// Loads the room encryption state and joined destination chats for `ForwardSheet`.
     public var loadForwardTargets: (@Sendable () async -> (sourceIsEncrypted: Bool, targets: [ForwardTarget]))?
@@ -258,18 +258,18 @@ public final class TimelineViewModel {
         return ForwardViewModel(payload: payload, forwarder: forwarder, loadTargets: loadForwardTargets)
     }
 
-    /// Lifecycle state when the room is upgraded (tombstoned), left, banned, or pending knock (GA-23, M20-8).
+    /// Lifecycle state when the room is upgraded (tombstoned), left, banned, or pending knock.
     public private(set) var lifecycleBanner: RoomBannerState?
     public private(set) var isActingOnLifecycle = false
     public private(set) var lifecycleError: String?
     public private(set) var lifecycleClosedRoom = false
-    /// Whether this room is end-to-end encrypted, for Message Info (M20-9); `nil` while unknown.
+    /// Whether this room is end-to-end encrypted, for Message Info; `nil` while unknown.
     public private(set) var isRoomEncrypted: Bool?
     /// Queries current room lifecycle state (`membership`, `successor`); injected by composition root.
     public var loadRoomLifecycle: (@Sendable () async -> RoomBannerState?)?
-    /// Queries whether this room is encrypted; injected by composition root (M20-9).
+    /// Queries whether this room is encrypted; injected by composition root.
     public var loadRoomEncrypted: (@Sendable () async -> Bool?)?
-    /// Builds the report sheet's model for a message: its event, then the sender's ID and shown name (M20-7, D141); injected by the
+    /// Builds the report sheet's model for a message: its event, then the sender's ID and shown name; injected by the
     /// composition root. `nil` hides "Report…".
     public var makeReport: (@MainActor (EventID, _ senderID: String?, _ senderName: String?) -> ReportModel)?
 
@@ -347,14 +347,14 @@ public final class TimelineViewModel {
     public internal(set) var landingRow: String?
     /// `true` when `landingRow` is the first unread message (shown at the top); `false` when it is the newest row (shown at the bottom).
     public internal(set) var landingIsUnread = false
-    /// The first message that was unread when the room was opened (TIMELINE FR-4): the "Jump to unread" pill leads back to it for as
+    /// The first message that was unread when the room was opened: the "Jump to unread" pill leads back to it for as
     /// long as the room stays open (the SDK's own "New messages" row moves with the fully-read marker). `nil` when nothing was unread or the position is unknown.
     public internal(set) var unreadMarkerID: String?
     /// Set by `jumpToReplyOriginal`; the view scrolls to this row and clears it with `jumpHandled`.
     public internal(set) var jumpRequest: String?
     /// The row a reply jump just landed on; shown highlighted until `clearHighlight`.
     public internal(set) var highlightedRowID: String?
-    /// `true` while the newest row is in view; `false` when the user scrolled up to read history (TIMELINE §6: Detached).
+    /// `true` while the newest row is in view; `false` when the user scrolled up to read history.
     public internal(set) var isAtBottom = true
     /// Number of incoming messages appended while the user is scrolled up (`!isAtBottom`). Cleared on returning to the bottom.
     public internal(set) var newSinceDetached = 0
@@ -362,11 +362,11 @@ public final class TimelineViewModel {
     public internal(set) var pinnedEventIDs: [EventID] = []
     var trackedTailID: String?
 
-    /// How long an event must stay visible before it counts as seen (READ_RECEIPTS §1, D6).
+    /// How long an event must stay visible before it counts as seen.
     public static let seenDwell: Duration = .milliseconds(500)
 
     /// - Parameters:
-    ///   - drafts: when given together with `room`, the unsent text is kept per room (MESSAGING FR-5).
+    ///   - drafts: when given together with `room`, the unsent text is kept per room.
     ///   - images: prepares picked photos for sending; without it the composer offers no photo button.
     ///   - receipts: when given together with `room`, the newest visible confirmed event is reported as read.
     public init(
@@ -431,7 +431,7 @@ public final class TimelineViewModel {
         configureSelection()
     }
 
-    /// Wires multi-select to this timeline: its rows, the room's redaction power levels, and one redaction at a time (M20-16).
+    /// Wires multi-select to this timeline: its rows, the room's redaction power levels, and one redaction at a time.
     private func configureSelection() {
         selection.rows = { [weak self] in
             guard let self, case .live(let rows, _, _, _) = self.content else { return [] }
@@ -452,7 +452,7 @@ public final class TimelineViewModel {
         }
     }
 
-    /// Exact date and time with seconds for Message Info and read-receipt timestamps (M20-9).
+    /// Exact date and time with seconds for Message Info and read-receipt timestamps.
     public func formatInfoTimestamp(_ date: Date) -> String {
         infoTimeFormatter.string(from: date)
     }
@@ -499,7 +499,7 @@ public final class TimelineViewModel {
             do { try await sleep(dwell) } catch { return }
             guard !Task.isCancelled else { return }
             // When the user has viewed the newest visible row at the tail, cover any trailing hidden event (such as an
-            // encrypted poll vote) by targeting `Timeline.latestEventId()` (R-01 leftover, R-06).
+            // encrypted poll vote) by targeting `Timeline.latestEventId()`.
             let targetEvent: EventID
             if candidate.isAtTail, let latest = await coordinator.latestEventID() {
                 targetEvent = latest
@@ -532,7 +532,7 @@ public final class TimelineViewModel {
     /// Told once each when a screen shown now would draw the room at once (`canShow`).
     var showableWaiters: [@MainActor () -> Void] = []
 
-    /// A screen shown now would draw rows at the place it lands, or the failure, on its first frame (M19-9).
+    /// A screen shown now would draw rows at the place it lands, or the failure, on its first frame.
     public var canShow: Bool {
         if case .failed = content { return true }
         return landed
@@ -579,7 +579,7 @@ public final class TimelineViewModel {
         clearMarkedUnreadIfVisible()
     }
 
-    /// Opens the timeline before its screen exists (M19-9, D-MOT-2): the screen pushed later shows rows on its first frame. Until
+    /// Opens the timeline before its screen exists: the screen pushed later shows rows on its first frame. Until
     /// `present()` the model reports nothing about what was read; the draft is only read, never written.
     public func startAhead() async {
         guard observation == nil, starting == nil else { return }
@@ -587,7 +587,7 @@ public final class TimelineViewModel {
         await start()
     }
 
-    /// The screen of a model started ahead is shown: from now on it is an opened room. It lands at the newest row (D95), and
+    /// The screen of a model started ahead is shown: from now on it is an opened room. It lands at the newest row, and
     /// what may have changed while it waited (the read position, the preview setting) is read again.
     public func present() {
         wasPresented = true
@@ -628,7 +628,7 @@ public final class TimelineViewModel {
     }
 
     /// Closes the timeline. Call when the screen disappears. A start still under way is cancelled and waited for first, so it
-    /// can't open the timeline again after this closed it (audit F-10).
+    /// can't open the timeline again after this closed it.
     public func stop() async {
         if let starting {
             starting.cancel()
@@ -668,7 +668,7 @@ public final class TimelineViewModel {
         }
     }
 
-    /// Reports whether the newest row is currently visible (TIMELINE §6: Detached state and "↓ N new" pill).
+    /// Reports whether the newest row is currently visible (Detached state and "↓ N new" pill).
     public func setAtBottom(_ atBottom: Bool) {
         isAtBottom = atBottom
         if atBottom { reachedBottomWhileFocused() }
@@ -680,7 +680,7 @@ public final class TimelineViewModel {
         }
     }
 
-    /// The first message from someone else newer than `readThrough` (TIMELINE FR "land at the first unread message"); `nil` when
+    /// The first message from someone else newer than `readThrough`; `nil` when
     /// the read position is unknown or nothing is unread, in which case the timeline stays at the bottom.
     nonisolated static func firstUnreadItemID(_ items: [TimelineItem], readThrough: Date?) -> String? {
         guard let readThrough else { return nil }
@@ -698,7 +698,7 @@ public final class TimelineViewModel {
     /// How many pages of history a reply jump may load to find its original.
     static let maxJumpPages = 10
 
-    /// Scrolls to the message `row` replies to (TIMELINE FR-8). When it isn't loaded yet, older pages are loaded one at a time
+    /// Scrolls to the message `row` replies to. When it isn't loaded yet, older pages are loaded one at a time
     /// (up to `maxJumpPages`) until it appears. Returns `false` when it wasn't found (deleted, too far back, or the load failed).
     @discardableResult
     public func jumpToReplyOriginal(from row: TimelineRow) async -> Bool {
@@ -706,7 +706,7 @@ public final class TimelineViewModel {
         return await jump(toEvent: target)
     }
 
-    /// Scrolls to the message with `target` and tints it. When it isn't loaded, the timeline is opened around it (M20-1); where that isn't
+    /// Scrolls to the message with `target` and tints it. When it isn't loaded, the timeline is opened around it; where that isn't
     /// possible (a thread, no network) older pages are loaded instead (up to `maxJumpPages`). `false`, with `jumpError`, when it isn't found.
     @discardableResult
     public func jump(toEvent target: EventID) async -> Bool {
@@ -826,10 +826,10 @@ public final class TimelineViewModel {
         get { composer.isSendingFile }
         set { composer.isSendingFile = newValue }
     }
-    /// Poll votes sent by this device and waiting for the server echo (AC-M5, M20-4).
+    /// Poll votes sent by this device and waiting for the server echo.
     public internal(set) var pendingPollVotes: [EventID: [String]] = [:]
-    /// Own polls whose `m.poll.end` is waiting for server confirmation (M20-4).
+    /// Own polls whose `m.poll.end` is waiting for server confirmation.
     public internal(set) var endingPolls: Set<EventID> = []
-    /// Per-poll inline error message when a vote or end fails (M20-4).
+    /// Per-poll inline error message when a vote or end fails.
     public internal(set) var pollErrors: [EventID: String] = [:]
 }

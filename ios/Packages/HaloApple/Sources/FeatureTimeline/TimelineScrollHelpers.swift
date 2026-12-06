@@ -98,7 +98,7 @@ struct TimelineViewport: Equatable {
 }
 
 /// Keeps what the reader sees just above the composer in place when the viewport's bottom edge moves: the keyboard or a
-/// panel opening and closing, the message field growing a line (COMPOSER_PANELS §3, TIMELINE §6).
+/// panel opening and closing, the message field growing a line.
 ///
 /// The edge moves two ways, measured per frame on an iPhone 16 (2026-11-30): opening, SwiftUI grows the list's bottom inset
 /// frame by frame (90 → 384 pt); closing, it shrinks the list's frame and grows it back. Its bottom scroll anchor followed

@@ -3,7 +3,7 @@ import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 
-/// The compact card under a message's bubble for its first web link (M20-17, D148, MESSAGING FR-12): the site, the title, up to two
+/// The compact card under a message's bubble for its first web link: the site, the title, up to two
 /// lines of the description and a small picture, all from the homeserver's preview. Tapping opens the link through the app's own
 /// link handling (`openURL`). It exists only once the preview is known: while it loads, when the page has nothing to show and when
 /// the request fails, the row shows nothing, no spinner and no error. It doesn't animate in, so Reduce Motion has nothing to tame.

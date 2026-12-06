@@ -278,7 +278,6 @@ struct CardDesignerSectionCard<Content: View>: View {
     }
 }
 
-/// Hairline separator inset cleanly inside a `CardDesignerSectionCard`.
 struct CardDesignerInsetDivider: View {
     var leadingInset: CGFloat = HaloSpacing.m
 

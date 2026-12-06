@@ -2,12 +2,12 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// `KlipyPort` over KLIPY's REST API (docs/features/COMPOSER_PANELS.md §6, D98, [VERIFIED F-KLIPY-1]).
+/// `KlipyPort` over KLIPY's REST API.
 ///
-/// A documented direct HTTP path (AGENTS §14): requests go from the device to `api.klipy.com` and media straight to
-/// KLIPY's CDN, as KLIPY's rules require. Nothing Halo-specific is sent: the app key, the search text, the region, a
-/// content filter, and `customer_id`, a random per-install UUID that is never a Matrix ID. The session is ephemeral (no
-/// cookies, no disk cache), so no KLIPY media is written to disk.
+/// Direct HTTP path: requests go from the device to `api.klipy.com` and media straight to KLIPY's CDN, as KLIPY's rules
+/// require. Nothing Halo-specific is sent: the app key, the search text, the region, a content filter, and `customer_id`,
+/// a random per-install UUID that is never a Matrix ID. The session is ephemeral (no cookies, no disk cache), so no KLIPY
+/// media is written to disk.
 public struct KlipyClient: KlipyPort {
     public static let infoPlistKey = "HaloKlipyAPIKey"
     static let base = "https://api.klipy.com/api/v1/"

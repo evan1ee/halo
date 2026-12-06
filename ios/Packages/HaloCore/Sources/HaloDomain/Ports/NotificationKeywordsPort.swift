@@ -2,7 +2,7 @@ import Foundation
 import HaloFoundation
 
 /// The user's own notification keywords: Matrix push rules of kind `content` that the user created, kept on the server so
-/// every app of the account follows them (SETTINGS §3 → Notifications; ROADMAP M20-14; ADR-0026). The server's built-in content
+/// every app of the account follows them. The server's built-in content
 /// rule for the user's name is not a keyword and is never listed.
 public protocol NotificationKeywordsPort: Sendable {
     /// The user's keywords as typed, in the order the server returns them.

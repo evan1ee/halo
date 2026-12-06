@@ -1,6 +1,6 @@
 import Foundation
 
-/// A panel that takes the system keyboard's place under the composer (docs/features/COMPOSER_PANELS.md §3, D97).
+/// A panel that takes the system keyboard's place under the composer.
 public enum ComposerPanel: String, Hashable, Sendable, CaseIterable {
     /// GIFs, stickers and emoji, switched with a tab pill.
     case expression
@@ -121,7 +121,7 @@ public enum ComposerPanelMetrics {
     public static let minimumHeight: Double = 250
     /// Largest panel, so a tall iPad keyboard never makes the panel cover the conversation.
     public static let maximumHeight: Double = 420
-    /// Room a panel's content leaves below itself so its last row clears the floating tab pill of icons (D167, D170).
+    /// Room a panel's content leaves below itself so its last row clears the floating tab pill of icons.
     public static let tabPillClearance: CGFloat = 76
 
     /// The panel's full height: the docked keyboard's last height above the bottom safe area, so a panel and the
@@ -143,7 +143,7 @@ public enum ComposerPanelMetrics {
     }
 
     /// The height of the area under the composer right now: Halo owns all of it, the system keyboard included (the
-    /// timeline ignores the keyboard safe area, D102). While the keyboard is up the area is the keyboard's height; while a
+    /// timeline ignores the keyboard safe area). While the keyboard is up the area is the keyboard's height; while a
     /// panel is shown, or the keyboard is handing over to or from one, it is the larger of the two (the keyboard plus the
     /// search strip while searching inside a panel). Panels are sized to the remembered keyboard height, so a swap doesn't
     /// change the area and the composer cannot move; the keyboard's own movement is followed with its measured curve

@@ -1,13 +1,13 @@
 import Foundation
 import HaloFoundation
 
-/// `manage.ledger`: shared expenses with splits, balances and settle-up (docs/interactive-message/PROTOCOL.md §5, §7;
-/// ARCHITECTURE §6 "SpendEngine"). Money is an integer in minor units of the ledger's ISO 4217 currency: no floating point
+/// `manage.ledger`: shared expenses with splits, balances and settle-up.
+/// Money is an integer in minor units of the ledger's ISO 4217 currency: no floating point
 /// anywhere. Ledgers are additive: an expense or settlement is never edited, only voided (a tombstone). Halo never moves money.
 public enum LedgerModule {
     public static let kind = InteractiveKind.ledger
     public static let version = 1
-    /// Entries (expenses and settlements, voided ones included) before the composer suggests a new ledger (PROTOCOL §7).
+    /// Entries (expenses and settlements, voided ones included) before the composer suggests a new ledger.
     public static let maximumEntries = 500
     public static let maximumTextLength = 200
     public static let maximumParticipants = 50
@@ -205,7 +205,7 @@ public enum LedgerModule {
         return root
     }
 
-    /// The ledger after its operations (PROTOCOL §6 step 5). `operations` must come from `InteractiveReducer.operations`.
+    /// The ledger after its operations. `operations` must come from `InteractiveReducer.operations`.
     public static func reduce(_ root: Root, creator: UserID, operations: [InteractiveEvent]) -> State {
         var state = State(title: root.title, currency: root.currency, creator: creator)
         var usedExpenseIDs = Set<String>(), usedSettlementIDs = Set<String>()
@@ -286,7 +286,7 @@ public enum LedgerModule {
 
     // MARK: Writing
 
-    /// What other clients show for a new ledger (English, D129).
+    /// What other clients show for a new ledger (English).
     public static func fallback(_ root: Root) -> String {
         "💰 Shared expenses: \(root.title) (\(root.currency))"  // l10n:exempt: message body sent to other clients
     }

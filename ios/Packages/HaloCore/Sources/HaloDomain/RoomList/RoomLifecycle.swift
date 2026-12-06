@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// Reference to the replacement room announced by an `m.room.tombstone` event (ROOM_MANAGEMENT FR-11, GA-23, M20-8).
+/// Reference to the replacement room announced by an `m.room.tombstone` event.
 public struct RoomSuccessor: Sendable, Equatable {
     public let roomID: RoomID
     public let reason: String?
@@ -13,7 +13,7 @@ public struct RoomSuccessor: Sendable, Equatable {
     }
 }
 
-/// How non-members may enter a room, mapped from Matrix `m.room.join_rules` (ROOM_MANAGEMENT FR-11, M20-8).
+/// How non-members may enter a room, mapped from Matrix `m.room.join_rules`.
 public enum RoomJoinAccess: Sendable, Equatable {
     case `public`
     case knock
@@ -22,7 +22,7 @@ public enum RoomJoinAccess: Sendable, Equatable {
     case unknown
 }
 
-/// Preview metadata for a room before joining, knocking, or managing a left/banned state (M20-8).
+/// Preview metadata for a room before joining, knocking, or managing a left/banned state.
 public struct RoomLifecyclePreview: Sendable, Equatable, Identifiable {
     public var id: String { roomID?.rawValue ?? address }
     public let roomID: RoomID?
@@ -61,7 +61,7 @@ public struct RoomLifecyclePreview: Sendable, Equatable, Identifiable {
     }
 }
 
-/// Explicit UI state and allowed actions for a room preview (ROADMAP M20-8: each state has a screen and an action).
+/// Explicit UI state and allowed actions for a room preview (each state has a screen and an action).
 public enum RoomPreviewPresentation: Sendable, Equatable {
     case alreadyJoined(RoomID)
     case invited(RoomID)
@@ -73,7 +73,7 @@ public enum RoomPreviewPresentation: Sendable, Equatable {
     case left(RoomID, canRejoin: Bool)
 }
 
-/// Non-composer lifecycle banner shown inside an open timeline when the room can no longer be messaged normally (M20-8).
+/// Non-composer lifecycle banner shown inside an open timeline when the room can no longer be messaged normally.
 public enum RoomBannerState: Sendable, Equatable {
     case upgraded(RoomSuccessor)
     case left(RoomID)
@@ -81,7 +81,7 @@ public enum RoomBannerState: Sendable, Equatable {
     case knocked(RoomID)
 }
 
-/// Pure policy mapping room membership, join rules, and tombstone state into honest screens and actions (M20-8).
+/// Pure policy mapping room membership, join rules, and tombstone state into honest screens and actions.
 public enum RoomLifecyclePolicy {
     public static func presentation(for preview: RoomLifecyclePreview) -> RoomPreviewPresentation {
         switch preview.membership {

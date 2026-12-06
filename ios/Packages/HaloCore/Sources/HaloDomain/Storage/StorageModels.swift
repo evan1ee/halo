@@ -1,6 +1,6 @@
 import Foundation
 
-/// Maximum disk budget for the SDK's encrypted media cache (D55, SETTINGS §3, M20-13).
+/// Maximum disk budget for the SDK's encrypted media cache.
 public enum MediaCacheSizeLimit: String, CaseIterable, Sendable, Codable, Equatable, Identifiable {
     case mb250
     case mb500
@@ -32,7 +32,7 @@ public enum MediaCacheSizeLimit: String, CaseIterable, Sendable, Codable, Equata
     }
 }
 
-/// How long unaccessed media stays in the SDK's encrypted media cache before cleanup (D55, SETTINGS §3, M20-13).
+/// How long unaccessed media stays in the SDK's encrypted media cache before cleanup.
 public enum MediaCacheExpiry: String, CaseIterable, Sendable, Codable, Equatable, Identifiable {
     case days7
     case days30
@@ -61,7 +61,7 @@ public enum MediaCacheExpiry: String, CaseIterable, Sendable, Codable, Equatable
     }
 }
 
-/// Media cache retention policy applied to the Matrix SDK media store (D55: 1 GB / 30 days default).
+/// Media cache retention policy applied to the Matrix SDK media store (1 GB / 30 days default).
 public struct MediaCacheRetention: Sendable, Codable, Equatable {
     public static let defaultPolicy = MediaCacheRetention(maxSize: .gb1, expiry: .days30)
     /// Maximum single cached file size (50 MiB, matching Halo's upload limit).
@@ -78,9 +78,9 @@ public struct MediaCacheRetention: Sendable, Codable, Equatable {
     }
 }
 
-/// Breakdown of on-device storage by category from SDK `getStoreSizes()` plus Halo's own SQLite database (SETTINGS §3, M20-13).
+/// Breakdown of on-device storage by category from SDK `getStoreSizes()` plus Halo's own SQLite database.
 public struct StoreSizeBreakdown: Sendable, Equatable {
-    /// Cached photos, videos, audio and files (what "Clear media cache" frees; AC-SET-3).
+    /// Cached photos, videos, audio and files (what "Clear media cache" frees).
     public let mediaCacheBytes: Int64
     /// Synced room state and cached timeline events (SDK `stateStore` + `eventCacheStore`; includes unsent message queue).
     public let messagesBytes: Int64
@@ -106,7 +106,7 @@ public struct StoreSizeBreakdown: Sendable, Equatable {
     }
 }
 
-/// Outcome of clearing the media cache, reporting the exact before/after media cache sizes (AC-SET-3).
+/// Outcome of clearing the media cache, reporting the exact before/after media cache sizes.
 public struct MediaCacheClearResult: Sendable, Equatable {
     public let beforeMediaBytes: Int64
     public let afterMediaBytes: Int64

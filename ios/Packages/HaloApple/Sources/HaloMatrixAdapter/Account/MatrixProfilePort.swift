@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 import MatrixRustSDK
 
-/// `ProfilePort` over `Client.displayName/setDisplayName/getProfile/ignoredUsers` and account data (USER_PROFILES, F-FFI-4).
+/// `ProfilePort` over `Client.displayName/setDisplayName/getProfile/ignoredUsers` and account data.
 public final class MatrixProfilePort: ProfilePort {
     private let session: MatrixSessionPort
 
@@ -47,7 +47,7 @@ public final class MatrixProfilePort: ProfilePort {
         do { return try await client.ignoredUsers().compactMap { try? UserID($0) } } catch { throw ErrorMapper.map(error) }
     }
 
-    /// Ignoring and unignoring change the server's `m.ignored_user_list` (D120). The SDK's `ignoreUser`/`unignoreUser` work from
+    /// Ignoring and unignoring change the server's `m.ignored_user_list`. The SDK's `ignoreUser`/`unignoreUser` work from
     /// its local copy: before the first sync is stored that drops the users already ignored, and an unignore right after an
     /// ignore changes nothing (both found against infra/dev).
     public func ignore(_ user: UserID) async throws(HaloError) {

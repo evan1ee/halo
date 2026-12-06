@@ -6,10 +6,10 @@ import HaloFoundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// `VideoPreparing` over `AVFoundation` and `ImageIO` (MEDIA_ATTACHMENTS FR-2, D56, M20-3, M20-5).
+/// `VideoPreparing` over `AVFoundation` and `ImageIO`.
 ///
 /// Reads display-oriented dimensions (applying track rotation so portrait videos stay portrait), duration,
-/// strips GPS/location metadata losslessly via passthrough export when present (D56), and creates a 600 px
+/// strips GPS/location metadata losslessly via passthrough export when present, and creates a 600 px
 /// JPEG poster frame without loading the video file into memory.
 public struct VideoPreparer: VideoPreparing {
     public let thumbnailDimension: Int
@@ -69,7 +69,7 @@ public struct VideoPreparer: VideoPreparing {
         return outgoing
     }
 
-    /// Returns `true` when the container carries any GPS/location metadata item (D56).
+    /// Returns `true` when the container carries any GPS/location metadata item.
     public static func hasLocationMetadata(in asset: AVURLAsset) async -> Bool {
         let allItems = (try? await asset.load(.metadata)) ?? []  // best-effort: unreadable metadata treated as empty
         let commonItems = (try? await asset.load(.commonMetadata)) ?? []  // best-effort: unreadable metadata treated as empty
@@ -90,7 +90,7 @@ public struct VideoPreparer: VideoPreparing {
         }
     }
 
-    /// Strips location metadata losslessly using `AVMetadataItemFilter.forSharing()` without re-encoding video frames (D56).
+    /// Strips location metadata losslessly using `AVMetadataItemFilter.forSharing()` without re-encoding video frames.
     /// Fails closed if location metadata is present and cannot be removed.
     private func stripLocationMetadataIfNeeded(
         from asset: AVURLAsset, sourceURL: URL, safeName: String, mimeType: String

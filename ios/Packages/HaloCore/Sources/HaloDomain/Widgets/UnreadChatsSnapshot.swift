@@ -1,9 +1,9 @@
 import Foundation
 
-/// The chats with unread messages for the medium widget (M16, D93). Counts are the app's last evaluated ones (the
-/// `AttentionCache`, D82); names come from the opt-in chat list the app keeps for Siri and Spotlight (D88). With that
+/// The chats with unread messages for the medium widget. Counts are the app's last evaluated ones (the
+/// `AttentionCache`); names come from the opt-in chat list the app keeps for Siri and Spotlight. With that
 /// setting off there are no names, so the widget shows no chats and says how to turn them on (it never falls back to room
-/// IDs or messages). With App Lock on (M20-15, D147) the widget can't authenticate, so it shows counts only: no chat names, no
+/// IDs or messages). With App Lock on the widget can't authenticate, so it shows counts only: no chat names, no
 /// rows, whatever the names setting says.
 public struct UnreadChatsSnapshot: Sendable, Equatable {
     public struct Row: Sendable, Equatable, Identifiable {

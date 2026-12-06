@@ -2,7 +2,7 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// Keeps the Activity index (docs/features/BOT_ACTIVITY.md): `observe` is called with every snapshot of an open timeline and
+/// Keeps the Activity index: `observe` is called with every snapshot of an open timeline and
 /// stores what its known bots' messages say about tasks; `snapshot` reads it back for the Activity screen. It never talks to the
 /// network, and it only knows rooms whose timeline has been opened on this device ("From messages on this device").
 public actor BotActivityCoordinator {
@@ -28,7 +28,7 @@ public actor BotActivityCoordinator {
     public static let scanLimit = 8
     private let log: HaloLog?
     private let now: @Sendable () -> Date
-    /// Entries whose newest bot message is older than this are dropped when an account is attached (BOT_ACTIVITY FR-5).
+    /// Entries whose newest bot message is older than this are dropped when an account is attached.
     public static let retention: TimeInterval = 90 * 24 * 3600
     /// The last entries stored per room, so an unchanged timeline snapshot writes nothing.
     private var lastWritten: [RoomID: [BotTaskEntry]] = [:]
@@ -82,7 +82,7 @@ public actor BotActivityCoordinator {
         }
     }
 
-    /// Reads rooms that aren't open (BOT_ACTIVITY FR-1, "from rooms as they are synced"): for rooms whose newest message is from an
+    /// Reads rooms that aren't open: for rooms whose newest message is from an
     /// allowlisted bot and that changed since the last scan, a timeline is opened just long enough to take its first snapshot, which
     /// goes through `observe`. Newest rooms first, at most `scanLimit` per call, one at a time; a room that can't be opened is
     /// tried again at its next change.
@@ -131,7 +131,7 @@ public actor BotActivityCoordinator {
         return items
     }
 
-    /// A task whose creating message was deleted keeps its entry but can't be ticked or opened at (BOT_ACTIVITY FR-1, redaction).
+    /// A task whose creating message was deleted keeps its entry but can't be ticked or opened at.
     private func markDeletedSources(room: RoomID, items: [TimelineItem], port: any BotTaskPort) async {
         var redacted: Set<EventID> = []
         for item in items {

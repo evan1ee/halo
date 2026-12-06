@@ -3,8 +3,8 @@ import GRDB
 import HaloDomain
 import HaloFoundation
 
-/// `BotTaskPort` over the `bot_task` table (docs/data/DATA_MODELS.md): a derived index of the bot tasks Halo has seen, scoped by
-/// account. The entity number is stored as text (the bot's own number as parsed), unlike the early sketch in DATA_MODELS.
+/// `BotTaskPort` over the `bot_task` table: a derived index of the bot tasks Halo has seen, scoped by account.
+/// The entity number is stored as text (the bot's own number as parsed).
 public struct BotTaskStore: BotTaskPort {
     private let database: HaloDatabase
     private let account: String

@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// A Matrix member's effective power level, supporting room v12 infinite creator power levels (ROOM_MANAGEMENT FR-10, M20-12).
+/// A Matrix member's effective power level, supporting room v12 infinite creator power levels.
 public enum RoomPowerLevel: Sendable, Equatable, Comparable {
     case level(Int64)
     /// Room v12 creator power level: strictly greater than any finite power level.
@@ -16,7 +16,7 @@ public enum RoomPowerLevel: Sendable, Equatable, Comparable {
     }
 }
 
-/// Live moderation capabilities of the signed-in user in a room, derived from `m.room.power_levels` (M20-12).
+/// Live moderation capabilities of the signed-in user in a room, derived from `m.room.power_levels`.
 public struct RoomModerationPermissions: Sendable, Equatable {
     public let canKick: Bool
     public let canBan: Bool
@@ -31,7 +31,7 @@ public struct RoomModerationPermissions: Sendable, Equatable {
     }
 }
 
-/// Pure policy gating remove, ban, and unban actions by live Matrix power levels (ROOM_MANAGEMENT FR-10, AC-ROOM-4, M20-12).
+/// Pure policy gating remove, ban, and unban actions by live Matrix power levels.
 public enum RoomModerationPolicy {
     public enum Action: Sendable, Equatable {
         case remove
@@ -55,7 +55,7 @@ public enum RoomModerationPolicy {
         }
     }
 
-    /// Computes which moderation actions may be offered for `target` under live `permissions` (AC-ROOM-4).
+    /// Computes which moderation actions may be offered for `target` under live `permissions`.
     ///
     /// Matrix specification rules:
     /// - A user can never remove, ban, or unban themselves through moderation actions.
@@ -71,7 +71,7 @@ public enum RoomModerationPolicy {
         return MemberActions(canRemove: permissions.canKick, canBan: permissions.canBan, canUnban: false)
     }
 
-    /// Role label displayed alongside a member in the room members list (M20-12).
+    /// Role label displayed alongside a member in the room members list.
     public static func roleLabel(for member: RoomMemberInfo) -> String? {
         if member.powerLevel == .infinite { return coreString("Creator") }
         switch member.role {

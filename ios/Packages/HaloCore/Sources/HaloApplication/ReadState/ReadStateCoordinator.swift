@@ -2,19 +2,19 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// The single owner of read-state evaluation (docs/matrix/UNREAD_STATE.md §7, R-05).
+/// The single owner of read-state evaluation (see `docs/matrix/UNREAD_STATE.md`).
 ///
 /// Assembles `RoomReadInputs` for every room from the room list, local read intents, notification records and
 /// sync completeness, evaluates `ReadStatePolicy` once, publishes `[RoomID: RoomReadState]` to the room list,
-/// runs the read-state auditor, and writes the recomputed attention set / app badge (D5, D9: never incremented).
+/// runs the read-state auditor, and writes the recomputed attention set / app badge (never incremented).
 public actor ReadStateCoordinator {
     public typealias Sleep = @Sendable (Duration) async throws -> Void
-    /// How often the read-state auditor re-runs while the app is in the foreground (LOGGING_AND_DIAGNOSTICS §2).
+    /// How often the read-state auditor re-runs while the app is in the foreground.
     public static let defaultAuditInterval: Duration = .seconds(600)
 
-    /// The latest evaluated read state per visible room; consumed by the room list so list and badge always agree (R-05).
+    /// The latest evaluated read state per visible room; consumed by the room list so list and badge always agree.
     public private(set) var roomStates: [RoomID: RoomReadState] = [:]
-    /// Per-room unread badge counts for rooms needing attention (D82).
+    /// Per-room unread badge counts for rooms needing attention.
     public private(set) var attentionCounts: [RoomID: Int] = [:]
     public var attentionRooms: Set<RoomID> { Set(attentionCounts.keys) }
     /// The first evaluation always writes, even an empty set, so a stale badge can be cleared.
@@ -27,23 +27,23 @@ public actor ReadStateCoordinator {
     private var audit: Audit?
     private var audited: [RoomID: Set<AuditFinding>] = [:]
     /// Per-room badge counts carried from the last write (loaded from the port at launch) for rooms this run's room
-    /// list hasn't shown yet. Kept until the list shows them or the first sync completes (D73, R-04, D82).
+    /// list hasn't shown yet. Kept until the list shows them or the first sync completes.
     private var carried: [RoomID: Int] = [:]
     /// What was shown when this run started: a floor for each room until the first sync response (rule E6), then empty.
     private var shownAtLaunch: [RoomID: Int] = [:]
     /// Rooms the list has shown in this run; once shown, a room that disappears from the list is dropped, not carried.
     private var seen: Set<RoomID> = []
-    /// Rooms that must not count towards attention (left, hidden sticker-pack rooms, ignored-inviter invites, R-03).
+    /// Rooms that must not count towards attention (left, hidden sticker-pack rooms, ignored-inviter invites).
     private var excludedRooms: Set<RoomID> = []
-    /// Whether the first sync response of this run has completed (R-04): once true, carried rooms and records for rooms
+    /// Whether the first sync response of this run has completed: once true, carried rooms and records for rooms
     /// not reported as joined/invited by the server are dropped.
     private var hasSynced = false
     private var syncedRooms: Set<RoomID> = []
     /// Joined rooms tagged `m.lowpriority`: evaluated and shown like any other, but not counted in the badge, the widgets or
-    /// the extension's fallback (M20-18, D149).
+    /// the extension's fallback.
     private var lowPriorityRooms: Set<RoomID> = []
 
-    /// Where the read-state auditor writes (LOGGING_AND_DIAGNOSTICS §2): debug and TestFlight builds only.
+    /// Where the read-state auditor writes: debug and TestFlight builds only.
     public struct Audit: Sendable {
         let port: any AuditEventPort
         let roomHash: @Sendable (RoomID) -> String
@@ -59,7 +59,7 @@ public actor ReadStateCoordinator {
     }
     private var readPositions: [RoomID: LocalReadPosition] = [:]
     /// Incremented on every completed sync response; used to know when a sent receipt has gone through at least one
-    /// sync round-trip (R-06, ADR-0020).
+    /// sync round-trip.
     public private(set) var syncEpoch = 0
     /// The room list's sync count this coordinator last applied, and the newest epoch whose evaluation has been written.
     private var appliedSyncCount = 0
@@ -102,7 +102,7 @@ public actor ReadStateCoordinator {
         periodicAudit?.cancel()
     }
 
-    /// The latest evaluated read states per room, now and after each change; latest value wins (R-05).
+    /// The latest evaluated read states per room, now and after each change; latest value wins.
     public func states() -> AsyncStream<[RoomID: RoomReadState]> {
         statesBroadcaster.subscribe(current: roomStates)
     }
@@ -126,7 +126,7 @@ public actor ReadStateCoordinator {
         observeRecords()
     }
 
-    /// Attaches (or, with `nil`, detaches) the signed-in account's persistent notification record store (R-13).
+    /// Attaches (or, with `nil`, detaches) the signed-in account's persistent notification record store.
     public func attach(records: (any NotificationRecordPort)?) async {
         self.records = records
         lastRecords = []
@@ -152,21 +152,21 @@ public actor ReadStateCoordinator {
         updatePeriodicAudit()
     }
 
-    /// Runs the read-state auditor every 10 minutes while the app is in the foreground (LOGGING_AND_DIAGNOSTICS §2).
+    /// Runs the read-state auditor every 10 minutes while the app is in the foreground.
     public func setForeground(_ foreground: Bool) {
         guard foreground != isForeground else { return }
         isForeground = foreground
         updatePeriodicAudit()
     }
 
-    /// Pauses the periodic read-state auditor under Low Power Mode or thermal stress (M19-7, NFR-15).
+    /// Pauses the periodic read-state auditor under Low Power Mode or thermal stress.
     public func setLowEnergyMode(_ enabled: Bool) {
         guard enabled != lowEnergyMode else { return }
         lowEnergyMode = enabled
         updatePeriodicAudit()
     }
 
-    /// Drops the stored state and notification records of `room` (the user left it) so it isn't carried over (R-03).
+    /// Drops the stored state and notification records of `room` (the user left it) so it isn't carried over.
     public func forget(_ room: RoomID) async {
         carried.removeValue(forKey: room)
         seen.insert(room)
@@ -175,7 +175,7 @@ public actor ReadStateCoordinator {
         await recompute()
     }
 
-    /// What "Mark all read" did (M20-18).
+    /// What "Mark all read" did.
     public struct MarkAllReadResult: Sendable, Equatable {
         /// Chats that were unread and are now read.
         public let marked: Int
@@ -203,7 +203,7 @@ public actor ReadStateCoordinator {
         }.map(\.roomID)
     }
 
-    /// "Mark all read" (M20-18): reads every unread chat the way the swipe does (`ReadReceiptCoordinator.markRoomRead`: receipt,
+    /// "Mark all read": reads every unread chat the way the swipe does (`ReadReceiptCoordinator.markRoomRead`: receipt,
     /// fully-read marker, manual flag cleared, local read position), so the policy sees the read positions and the list and
     /// the badge follow from one evaluation each. Works through the chats a few at a time and returns when all are done;
     /// a chat that fails doesn't stop the others. Nothing is written to the badge here.
@@ -231,7 +231,7 @@ public actor ReadStateCoordinator {
     }
 
     /// Forces a fresh evaluation of all current read inputs, notification records and read positions,
-    /// writing the badge and running the auditor (ROOM_LIST FR-8, SETTINGS §3). Preserves carried-over rooms (D73).
+    /// writing the badge and running the auditor. Preserves carried-over rooms.
     /// No-op before `begin()` so a cold-launch foreground transition never overwrites the cached badge with 0.
     public func reconcile() async {
         guard !tasks.isEmpty else { return }
@@ -257,7 +257,7 @@ public actor ReadStateCoordinator {
         syncWaiters.removeValue(forKey: id)?.continuation.resume(returning: reached)
     }
 
-    /// Account change or sign-out: forgets everything, including the stored counts and notification records, and clears the badge (R-03).
+    /// Account change or sign-out: forgets everything, including the stored counts and notification records, and clears the badge.
     public func reset() async {
         periodicAudit?.cancel()
         periodicAudit = nil
@@ -296,11 +296,11 @@ public actor ReadStateCoordinator {
         await task.value
     }
 
-    /// The badge value for the current states: total unread messages across rooms needing attention (D82).
+    /// The badge value for the current states: total unread messages across rooms needing attention.
     public var badge: Int { attentionCounts.values.reduce(0, +) }
 
     /// The attention set for `inputs` and `records`: every room whose state needs attention, plus rooms that have
-    /// records but aren't in the loaded list (excluding left/hidden/ignored rooms, R-03).
+    /// records but aren't in the loaded list (excluding left/hidden/ignored rooms).
     public static func attention(
         inputs: [RoomReadInputs], records: [NotificationRecord], positions: [RoomID: Date] = [:], excluded: Set<RoomID> = []
     ) -> Set<RoomID> {
@@ -403,15 +403,15 @@ public actor ReadStateCoordinator {
         let hasPendingSentConfirmation = sentAtEpoch.values.contains { $0.epoch >= previousEpoch }
         let hasWaiters = !syncWaiters.isEmpty
         // An idle long-poll with no room, membership, or pending receipt changes leaves read state identical:
-        // skip re-evaluating every room and rewriting widgets (M19-7).
+        // skip re-evaluating every room and rewriting widgets.
         if wasSynced, !inputsChanged, !presentChanged, hasWritten, !hasPendingSentConfirmation, !hasWaiters {
             writtenSyncEpoch = max(writtenSyncEpoch, syncEpoch)
             return
         }
-        // Drop any carried room that the server did not report as joined/invited (R-04).
+        // Drop any carried room that the server did not report as joined/invited.
         // Rooms in `present` whose diff hasn't arrived yet remain carried until their inputs arrive.
         carried = carried.filter { present.contains($0.key) }
-        // Drop stale notification records for rooms not in the post-sync room set (R-03).
+        // Drop stale notification records for rooms not in the post-sync room set.
         if let stored = records?.all() {
             let absent = Set(stored.map(\.roomID)).subtracting(present)
             if !absent.isEmpty { records?.clear(rooms: absent) }
@@ -504,7 +504,7 @@ public actor ReadStateCoordinator {
         seen.formUnion(excludedRooms)
         let activeRecords = stored.filter { !pass.superseded.contains($0.eventID) && !excludedRooms.contains($0.roomID) }
         // Before the first sync response of the run, records for rooms not yet in the loaded list still count;
-        // once sync has reported the full joined/invited set, unknown rooms no longer count (R-03, R-04).
+        // once sync has reported the full joined/invited set, unknown rooms no longer count.
         let unlisted = hasSynced ? [] : activeRecords.map(\.roomID)
         let carryable = (hasSynced ? carried.filter { syncedRooms.contains($0.key) } : carried).filter { !seen.contains($0.key) }
         let counts = BadgeCalculator.attentionCounts(

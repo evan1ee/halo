@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// A chat the share extension offers as a destination (M16, D92).
+/// A chat the share extension offers as a destination.
 public struct ShareTarget: Sendable, Equatable, Identifiable {
     public let id: RoomID
     public let name: String
@@ -32,8 +32,8 @@ public struct ShareTarget: Sendable, Equatable, Identifiable {
     }
 }
 
-/// The joined chats a share can go to, read from the SDK's local store without starting sync (the extension never syncs,
-/// AGENTS §17). Implemented by `HaloMatrixAdapter`; faked in `HaloTestSupport`.
+/// The joined chats a share can go to, read from the SDK's local store without starting sync (the extension never syncs).
+/// Implemented by `HaloMatrixAdapter`; faked in `HaloTestSupport`.
 public protocol ShareTargetPort: Sendable {
     func targets() async throws(HaloError) -> [ShareTarget]
 }

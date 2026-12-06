@@ -5,8 +5,7 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// The room list for the signed-in user. It shows the count and the room names (M0's exit signal); a row selects a room for the timeline. Filters and unread
-/// badges come with the read-state work (M3).
+/// The room list for the signed-in user: rows, filters, unread indicators, and room actions.
 ///
 /// It follows the session: the list is subscribed while a session is ready and stopped otherwise.
 @MainActor @Observable
@@ -21,7 +20,7 @@ public final class RoomListViewModel {
         /// An invitation not yet answered: the row offers Accept and Decline instead of opening the room.
         public let isInvite: Bool
         public let isFavourite: Bool
-        /// Tagged `m.lowpriority` (M20-18, D149): the row sits in the collapsible "Low priority" section.
+        /// Tagged `m.lowpriority`: the row sits in the collapsible "Low priority" section.
         public let isLowPriority: Bool
         public let isMuted: Bool
         /// The time of the newest event; `nil` for a room without one.
@@ -30,7 +29,6 @@ public final class RoomListViewModel {
         public let preview: String?
         /// The room's avatar image; `nil` shows the initials.
         public let avatar: MediaRef?
-        /// For an invitation: who sent it.
         public let inviter: String?
 
         public init(
@@ -82,14 +80,14 @@ public final class RoomListViewModel {
     private let avatarPrefetchLimit: Duration
     /// Orders concurrent `listChanged` runs: only the newest one publishes.
     private var listRun = 0
-    /// Joined room IDs currently known to the room list (used by state restoration to prune left rooms, NAVIGATION §4).
+    /// Joined room IDs currently known to the room list (used by state restoration to prune left rooms).
     public var joinedRoomIDs: Set<RoomID> {
         guard case .loaded(_, let rows) = content else { return [] }
         return Set((rows + lowPriorityRows).filter { !$0.isInvite }.map(\.id))
     }
 
     /// The matching chats tagged low priority, in list order: shown in their own section below the others, collapsed unless
-    /// `isLowPriorityExpanded` (M20-18, D149). Not paged: the section is collapsed by default and a person tags few chats.
+    /// `isLowPriorityExpanded`. Not paged: the section is collapsed by default and a person tags few chats.
     public private(set) var lowPriorityRows: [Row] = []
     /// Whether the "Low priority" section shows its chats. Starts collapsed on every launch.
     public var isLowPriorityExpanded = false
@@ -98,10 +96,10 @@ public final class RoomListViewModel {
     public private(set) var hasUnreadChats = false
     /// "Mark all read" is running: the menu item waits instead of starting a second run.
     public private(set) var isMarkingAllRead = false
-    /// Non-nil once trouble outlasted the grace period (ROOM_LIST FR-7, `ConnectionStateMachine`); `nil` while launching, connecting or healthy.
+    /// Non-nil once trouble outlasted the grace period (`ConnectionStateMachine`); `nil` while launching, connecting or healthy.
     public private(set) var syncNotice: SyncNotice?
 
-    /// The list filter (ROOM_LIST FR-2). Applied here to the rooms the coordinator holds; with classic sync every room is present.
+    /// The list filter. Applied here to the rooms the coordinator holds; with classic sync every room is present.
     public var filter: RoomListFilter = .all {
         didSet {
             if filter != oldValue {
@@ -111,7 +109,7 @@ public final class RoomListViewModel {
         }
     }
 
-    /// What the active Focus allows (M16, D90); `nil` when no Focus filter is on. It overrides `filter` until the person
+    /// What the active Focus allows; `nil` when no Focus filter is on. It overrides `filter` until the person
     /// taps "Show all chats" or the Focus ends; their own `filter` choice is untouched.
     public private(set) var focusChats: FocusChats?
     private var focusSuspended = false
@@ -142,7 +140,7 @@ public final class RoomListViewModel {
         Task { await listChanged(lastStatus) }
     }
 
-    /// How many matching rows are rendered at once before the user scrolls to the bottom of the list (`ROADMAP.md` M5 performance pass).
+    /// How many matching rows are rendered at once before the user scrolls to the bottom of the list.
     public let pageSize: Int
     public private(set) var visibleLimit: Int
     /// Whether more matching rooms exist below the currently rendered slice (`rows.count < totalMatching`).
@@ -163,7 +161,7 @@ public final class RoomListViewModel {
     private let actions: (any RoomPort)?
     /// Told which rooms are at the top of the list, so their timelines can be prepared before they are opened.
     public var warm: (@Sendable ([RoomID]) async -> Void)?
-    /// User IDs whose recognised bot messages render concise card previews in the room list (Settings → Bots, ROOM_LIST FR-3).
+    /// User IDs whose recognised bot messages render concise card previews in the room list (Settings → Bots).
     public var botSenders: @MainActor () -> Set<String> = { [] }
     private var warmedTop: [RoomID] = []
     private let media: MediaLoader?
@@ -175,7 +173,7 @@ public final class RoomListViewModel {
     }
 
     /// An avatar already fetched (by the first-paint prefetch or an earlier row), so a row can show its picture in its first
-    /// frame. Read from the session's `MediaLoader`, the one byte cache (D136), at the size the row loads with.
+    /// frame. Read from the session's `MediaLoader`, the one byte cache, at the size the row loads with.
     public func cachedAvatar(_ ref: MediaRef) -> Data? { media?.cachedThumbnail(ref, width: Self.avatarPixels, height: Self.avatarPixels) }
 
     /// The size avatars are loaded at; `cachedAvatar` reads the same key.
@@ -221,7 +219,7 @@ public final class RoomListViewModel {
 
     private let guardTaps = ActionGuard()
 
-    /// Restarts the room-list subscription after a failure (ROOM_LIST §9).
+    /// Restarts the room-list subscription after a failure.
     public func retry() async { await rooms.start() }
 
     /// Re-renders loaded rows (for example after returning from Settings → Bots so bot-card previews update).
@@ -248,14 +246,13 @@ public final class RoomListViewModel {
         self.receipts = receipts
     }
 
-    /// "Mark as read" (swipe, ROOM_LIST FR-6).
     public func markRead(_ room: RoomID) async {
         guard let receipts else { return }
         let latest = await rooms.rooms.first { $0.id == room }?.latestEvent?.timestamp
         await perform("read:\(room.rawValue)") { () async throws(HaloError) in try await receipts.markRoomRead(room, latestEventTime: latest) }
     }
 
-    /// "Mark all read" (chat-list menu, M20-18, D149): every chat that shows anything unread, low-priority ones included, through
+    /// "Mark all read" (chat-list menu): every chat that shows anything unread, low-priority ones included, through
     /// `ReadStateCoordinator.markAllRead()`, which reads them a few at a time. The list keeps scrolling meanwhile; chats that
     /// can't be marked are said once, the others are read anyway.
     public func markAllRead() async {
@@ -266,25 +263,24 @@ public final class RoomListViewModel {
         actionError = result.failed > 0 ? String(localized: "Some chats couldn't be marked as read. Try again.", bundle: .module) : nil
     }
 
-    /// Swipe or menu: add or remove a chat from the low-priority section (`m.lowpriority`, M20-18).
+    /// Swipe or menu: add or remove a chat from the low-priority section (`m.lowpriority`).
     public func toggleLowPriority(_ row: Row) async {
         guard let actions else { return }
         await perform("lowpriority:\(row.id.rawValue)") { () async throws(HaloError) in try await actions.setLowPriority(!row.isLowPriority, in: row.id) }
     }
 
-    /// "Mark as unread" (swipe, ROOM_LIST FR-6).
     public func markUnread(_ room: RoomID) async {
         guard let receipts else { return }
         await perform("unread:\(room.rawValue)") { () async throws(HaloError) in try await receipts.markRoomUnread(room) }
     }
 
-    /// Accepts an invitation (ROOM_MANAGEMENT FR-6); the room then arrives as joined with the next sync.
+    /// Accepts an invitation; the room then arrives as joined with the next sync.
     public func acceptInvite(_ room: RoomID) async {
         guard let actions else { return }
         await perform("accept:\(room.rawValue)") { () async throws(HaloError) in try await actions.acceptInvite(room) }
     }
 
-    /// What the user has asked to see of invitations, by room (ROOM_MANAGEMENT FR-6).
+    /// What the user has asked to see of invitations, by room.
     public private(set) var invitePreviews: [RoomID: RoomInvitePreview] = [:]
 
     /// Loads the room's topic and size for an invitation row; a failure says it was the details that couldn't be loaded.
@@ -298,25 +294,23 @@ public final class RoomListViewModel {
         }
     }
 
-    /// Declines an invitation.
     public func declineInvite(_ room: RoomID) async {
         guard let actions else { return }
         await perform("decline:\(room.rawValue)") { () async throws(HaloError) in try await actions.declineInvite(room) }
     }
 
-    /// Swipe: add or remove a favourite (ROOM_LIST FR-6).
     public func toggleFavourite(_ row: Row) async {
         guard let actions else { return }
         await perform("favourite:\(row.id.rawValue)") { () async throws(HaloError) in try await actions.setFavourite(!row.isFavourite, in: row.id) }
     }
 
-    /// Swipe: mute, or back to all messages when already muted (ROOM_LIST FR-6).
+    /// Swipe: mute, or back to all messages when already muted.
     public func toggleMute(_ row: Row) async {
         guard let actions else { return }
         await perform("mute:\(row.id.rawValue)") { () async throws(HaloError) in try await actions.setNotificationMode(row.isMuted ? .allMessages : .mute, in: row.id) }
     }
 
-    /// Runs one change to a room; a second tap on the same one while it runs does nothing (AC-REL-4), and a failure is said.
+    /// Runs one change to a room; a second tap on the same one while it runs does nothing, and a failure is said.
     private func perform(_ key: String, _ action: () async throws(HaloError) -> Void) async {
         await guardTaps.run(key) {
             do { try await action(); actionError = nil } catch { actionError = String(localized: "That didn't work. Try again.", bundle: .module) }
@@ -328,7 +322,7 @@ public final class RoomListViewModel {
         launchCoverTask?.cancel()
     }
 
-    /// Starts following the session, the list, and the single read-state stream (R-05). Call once when the screen appears.
+    /// Starts following the session, the list, and the single read-state stream. Call once when the screen appears.
     public func start() async {
         guard !hasStarted else { return }  // the app root and the view both call it
         hasStarted = true
@@ -434,7 +428,7 @@ public final class RoomListViewModel {
         if case .loaded = lastStatus { await listChanged(lastStatus) }
     }
 
-    /// Whether a room belongs to the chosen filter (ROOM_LIST FR-2); an invitation shows under All and Invites only.
+    /// Whether a room belongs to the chosen filter; an invitation shows under All and Invites only.
     static func includes(_ filter: RoomListFilter, room: RoomSummary, row: Row) -> Bool {
         switch filter {
         case .all: true

@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 import Synchronization
 
-/// A device that answers `authenticate` as the test says (M20-15). Answers are used in order; the last one repeats.
+/// A device that answers `authenticate` as the test says. Answers are used in order; the last one repeats.
 public final class FakeAuthenticationPort: AuthenticationPort, Sendable {
     private struct State {
         var hasPasscode: Bool
@@ -41,7 +41,7 @@ public final class FakeAuthenticationPort: AuthenticationPort, Sendable {
     }
 }
 
-/// A clock the test moves (M20-15).
+/// A clock the test moves.
 public final class FakeAppLockClock: AppLockClock, Sendable {
     private let stamp: Mutex<AppLockStamp>
 

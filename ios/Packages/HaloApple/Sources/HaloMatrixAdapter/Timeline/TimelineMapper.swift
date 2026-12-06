@@ -158,7 +158,7 @@ enum TimelineMapper {
                     mimeType: content.info?.mimetype, size: clampedInt(content.info?.size)))
             case .location(let content): .location(body: message.body, geoURI: content.geoUri)
             case .other(_, let body):
-                // Unknown `m.room.message` `msgtype` (GA-31, M20-19): show the sender's Matrix spec fallback `body`.
+                // Unknown `m.room.message` `msgtype`: show the sender's Matrix spec fallback `body`.
                 Self.unknownMessageKind(body: body, messageBody: message.body, isEdited: message.isEdited)
             default: .unsupported
             }
@@ -209,7 +209,7 @@ enum TimelineMapper {
         }
     }
 
-    /// Why an own message failed, remembered with its send handle so "send anyway" can act on it (AC-SEC-2).
+    /// Why an own message failed, remembered with its send handle so "send anyway" can act on it.
     static func failure(of event: EventTimelineItem, localID: String?, handles: SendHandleStore?) -> SendFailure? {
         guard case .sendingFailed(let error, _) = event.localSendState else { return nil }
         let failure = failure(of: error)

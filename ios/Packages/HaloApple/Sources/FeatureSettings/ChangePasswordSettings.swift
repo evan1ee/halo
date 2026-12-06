@@ -2,7 +2,7 @@ import HaloDesignSystem
 import Observation
 import SwiftUI
 
-/// What Settings → Account → Change password needs from the app (ADR-0019).
+/// What Settings → Account → Change password needs from the app.
 public struct ChangePasswordActions: Sendable {
     public enum Outcome: Sendable, Equatable {
         case changed

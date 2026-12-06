@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// One of the account's signed-in sessions, as the homeserver lists them (docs/features/SETTINGS.md §3 → Account → Sessions).
+/// One of the account's signed-in sessions, as the homeserver lists them.
 public struct SessionDevice: Sendable, Equatable, Identifiable {
     public let id: String
     /// The name the device gave itself at sign-in; `nil` when it has none.
@@ -19,8 +19,8 @@ public struct SessionDevice: Sendable, Equatable, Identifiable {
     }
 }
 
-/// The account's sessions on the homeserver, and signing the others out (M18-13). Signing out needs interactive authentication
-/// with the password; an account that signs in through an account page (OIDC) does that there (D117).
+/// The account's sessions on the homeserver, and signing the others out. Signing out needs interactive authentication
+/// with the password; an account that signs in through an account page (OIDC) does that there.
 public protocol DevicesPort: Sendable {
     /// All sessions of the signed-in account, this device first, then the most recently seen.
     func devices() async throws(HaloError) -> [SessionDevice]

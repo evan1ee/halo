@@ -2,7 +2,7 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// Ticks a bot task from the Activity screen (docs/features/BOT_MESSAGES.md FR-3/§6, BOT_ACTIVITY FR-4): one 👍 on the message that
+/// Ticks a bot task from the Activity screen: one 👍 on the message that
 /// created the task, never on a list, and "done" only when the bot confirms (a newer list, or `Marked task as done`, seen in the
 /// room's timeline). Delivery of the reaction is not confirmation. While a tick is pending a short-lived timeline of the room is
 /// kept open, so the bot's answer reaches the index even though the user isn't in the room; it is closed at confirmation, at the
@@ -20,7 +20,7 @@ public actor BotActionCoordinator {
         case noResponse
     }
 
-    /// How long to wait for the bot before reporting "No response from bot" (BOT_MESSAGES §6).
+    /// How long to wait for the bot before reporting "No response from bot".
     public static let defaultTimeout: Duration = .seconds(120)
 
     private let port: any TimelinePort

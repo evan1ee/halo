@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// Reads the content of an `m.room.image_pack` event (STICKERS §3, §8). Pure and total: malformed input yields `nil` or
+/// Reads the content of an `m.room.image_pack` event. Pure and total: malformed input yields `nil` or
 /// a pack with fewer images, never a crash. Images with a bad shortcode are kept and flagged (the spec says to show them).
 public enum ImagePackParser {
     public static func parse(_ json: Data, ref: PackRef, source: PackSource) -> StickerPack? {
@@ -35,7 +35,7 @@ public enum ImagePackParser {
     }
 }
 
-/// The shortcode grammar `^[A-Za-z0-9_-]{1,100}$` and generation of valid shortcodes (STICKERS FR-7, AC-S5).
+/// The shortcode grammar `^[A-Za-z0-9_-]{1,100}$` and generation of valid shortcodes.
 public enum ShortcodeRules {
     public static func isValid(_ shortcode: String) -> Bool {
         guard (1...100).contains(shortcode.utf8.count) else { return false }

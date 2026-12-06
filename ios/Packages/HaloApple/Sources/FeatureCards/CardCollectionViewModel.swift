@@ -5,7 +5,7 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// What the Card Collection (CARDS FR-C2) needs from the app besides the coordinator.
+/// What the Card Collection needs from the app besides the coordinator.
 public struct CardCollectionEnvironment: Sendable {
     /// A name for a person in a card of `room` ("Alex"), or nil when none is known: the screen then shows the part of the ID
     /// before the colon.

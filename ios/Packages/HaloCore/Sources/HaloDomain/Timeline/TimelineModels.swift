@@ -2,15 +2,14 @@ import Foundation
 import HaloFoundation
 
 /// A stable identity for a timeline row, from the upstream unique id. Survives local echo → remote
-/// (docs/features/TIMELINE.md FR-1).
+/// Timeline paging state.
 public struct TimelineItemID: Hashable, Sendable, CustomStringConvertible {
     public let rawValue: String
     public init(_ rawValue: String) { self.rawValue = rawValue }
     public var description: String { "TimelineItemID(<redacted>)" }
 }
 
-/// A row of a room timeline (docs/features/TIMELINE.md §7). M1 subset: read-only content; reactions,
-/// receipts, replies and send state arrive in M2/M3.
+/// A row of a room timeline.
 public struct TimelineItem: Sendable, Equatable, Identifiable {
     public let id: TimelineItemID
     public let content: TimelineContent
@@ -37,7 +36,7 @@ public struct TimelineEvent: Sendable, Equatable {
     /// Local echo state of an event this device is sending; remote events are always `.sent`.
     public let sendState: SendState
     public let reactions: [ReactionSummary]
-    /// The message this one replies to, if any (docs/features/MESSAGING.md FR-2).
+    /// The message this one replies to, if any.
     public let replyTo: ReplyPreview?
     /// The sender's HTML `formatted_body` for a text message, untouched (the UI renders a safe subset). `nil` for
     /// plain messages.
@@ -46,11 +45,11 @@ public struct TimelineEvent: Sendable, Equatable {
     public let localID: String?
     /// The sender's profile picture, if they have one and the SDK has resolved it.
     public let senderAvatar: MediaRef?
-    /// Other people whose newest read receipt is on this event (never the signed-in user or message sender); TIMELINE FR-6.
+    /// Other people whose newest read receipt is on this event (never the signed-in user or message sender).
     public let readBy: [UserID]
-    /// Full read receipt entries including optional timestamps, matching `readBy` order (TIMELINE FR-6, M20-9).
+    /// Full read receipt entries including optional timestamps, matching `readBy` order.
     public let readReceipts: [ReadReceiptEntry]
-    /// Raw Matrix event type string when known (e.g. `"m.room.message"`, `"m.sticker"`), for Message Info (M20-9).
+    /// Raw Matrix event type string when known (e.g. `"m.room.message"`, `"m.sticker"`), for Message Info.
     public let eventType: String?
     /// Why a failed own message wasn't sent, when the SDK says; `nil` otherwise.
     public let sendFailure: SendFailure?
@@ -107,8 +106,8 @@ public struct ReplyPreview: Sendable, Equatable {
     }
 }
 
-/// What an event is, as far as M1 renders it (TIMELINE FR-2). Anything else is `.unsupported`.
-/// One reaction key on an event (docs/features/TIMELINE.md FR-7): the emoji, how many people used it, and whether
+/// What an event renders as. Anything else is `.unsupported`.
+/// One reaction key on an event: the emoji, how many people used it, and whether
 /// the signed-in user is one of them.
 public struct ReactionSummary: Sendable, Equatable {
     public let key: String
@@ -122,8 +121,8 @@ public struct ReactionSummary: Sendable, Equatable {
     }
 }
 
-/// Where an own message is on its way to the server (docs/features/MESSAGING.md §6). Unconfirmed things look
-/// unconfirmed (AGENTS.md §4.4).
+/// Where an own message is on its way to the server. Unconfirmed things look
+/// unconfirmed.
 public enum SendState: Sendable, Equatable {
     case sent
     /// Queued or in flight; it survives an app kill (the SDK send queue).
@@ -132,7 +131,7 @@ public enum SendState: Sendable, Equatable {
     case failed(recoverable: Bool)
 }
 
-/// Why the SDK refused to send an own message, when it says (AC-SEC-2). Nothing is ever sent unencrypted instead.
+/// Why the SDK refused to send an own message, when it says. Nothing is ever sent unencrypted instead.
 public enum SendFailure: Sendable, Equatable {
     /// Someone in the room has a device this account hasn't verified, and the SDK's setting keeps messages from it.
     case unverifiedDevices(users: [UserID])
@@ -159,24 +158,24 @@ public enum TimelineEventKind: Sendable, Equatable {
     case text(String, isEdited: Bool)
     case notice(String, isEdited: Bool)
     case emote(String, isEdited: Bool)
-    /// Image, video, audio or file. Only images are displayed in M1; the others show their name.
+    /// Image, video, audio or file.
     case media(MediaAttachment)
     case sticker(body: String, source: MediaRef?, url: String? = nil, info: StickerInfo? = nil)
     case redacted
     /// Can't be decrypted (yet). The reason is shown honestly, never hidden (R-P0-3).
     case undecryptable(UTDReason)
     case membership(user: UserID?, displayName: String?, change: MembershipChange)
-    /// A shared place (`m.location`): the sender's description and the raw `geo:` URI (TIMELINE FR-2, static, no map).
+    /// A shared place (`m.location`): the sender's description and the raw `geo:` URI (static, no map).
     case location(body: String, geoURI: String)
-    /// A poll (TIMELINE FR-2, MESSAGING FR-10, M20-4): question, options with counts and own selection, visibility, and ended state.
+    /// A poll: question, options with counts and own selection, visibility, and ended state.
     case poll(PollDetails)
-    /// A call started or rang in the room; display only, Halo has no calling (D43).
+    /// A call started or rang in the room; display only, Halo has no calling.
     case call
     case otherState
     case unsupported
 }
 
-/// Why an event can't be read (docs/features/ENCRYPTION_AND_DEVICES.md FR-5). The SDK retries by itself when keys
+/// Why an event can't be read. The SDK retries by itself when keys
 /// arrive, and the row then turns into the decrypted message (AC-E2EE-3).
 public enum UTDReason: Sendable, Equatable {
     case unknown
@@ -193,7 +192,7 @@ public enum UTDReason: Sendable, Equatable {
 public enum MediaKind: Sendable, Equatable { case image, video, audio, file }
 
 /// An opaque reference to media on the homeserver. Only the adapter that created it can interpret it, so
-/// the domain never sees URLs, keys or upstream types (PORTS_CONTRACT §1).
+/// the domain never sees URLs, keys or upstream types.
 public struct MediaRef: Sendable, Hashable, CustomStringConvertible {
     public let token: String
     public init(token: String) { self.token = token }
@@ -214,13 +213,13 @@ public struct MediaAttachment: Sendable, Equatable {
     public let duration: TimeInterval?
     /// A still picture the sender attached to a video (`info.thumbnail_url`), when there is one.
     public let thumbnail: MediaRef?
-    /// Optional BlurHash placeholder string (`xyz.amorgan.blurhash`), when provided by the sender (MEDIA_ATTACHMENTS FR-1).
+    /// Optional BlurHash placeholder string (`xyz.amorgan.blurhash`), when provided by the sender.
     public let blurhash: String?
-    /// `true` for MSC3245 voice messages (`org.matrix.msc3245.voice`), `false` for ordinary audio files (MEDIA_ATTACHMENTS FR-3).
+    /// `true` for MSC3245 voice messages (`org.matrix.msc3245.voice`), `false` for ordinary audio files.
     public let isVoice: Bool
     /// Normalised `[0, 1]` amplitude samples from MSC1767 `org.matrix.msc1767.audio.waveform`, when provided by the sender.
     public let waveform: [Float]?
-    /// Optional explicit caption when distinct from filename (MSC2530, M20-3).
+    /// Optional explicit caption when distinct from filename (MSC2530).
     public let caption: String?
 
     public init(
@@ -278,7 +277,7 @@ public struct PollOption: Sendable, Equatable, Identifiable {
     }
 }
 
-/// Full state of an MSC3381 poll in a timeline (MESSAGING FR-10, AC-M5, M20-4).
+/// Full state of an MSC3381 poll in a timeline.
 public struct PollDetails: Sendable, Equatable {
     public let question: String
     public let options: [PollOption]
@@ -360,7 +359,7 @@ public struct PollDetails: Sendable, Equatable {
     }
 }
 
-/// One version of an edited message, oldest first (the original text, then each edit); TIMELINE FR-9.
+/// One version of an edited message, oldest first (the original text, then each edit).
 public struct EditRevision: Sendable, Equatable {
     public let text: String
     public let timestamp: Date?

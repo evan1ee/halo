@@ -5,7 +5,7 @@ import HaloFoundation
 import HaloPlatform
 import UserNotifications
 
-/// Push gateway configuration and iOS notification permission status (ADR-0022 step 2).
+/// Push gateway configuration and iOS notification permission status.
 extension AppRoot {
     static func pushConfiguration() -> (appID: String, gateway: URL)? {
         guard let appID = Bundle.main.object(forInfoDictionaryKey: "HaloPushAppID") as? String, !appID.isEmpty,
@@ -24,7 +24,7 @@ extension AppRoot {
     }
 }
 
-/// Reply or Mark as read tapped on a notification (M18-7, NOTIFICATIONS FR-10).
+/// Reply or Mark as read tapped on a notification.
 struct NotificationAction: Sendable {
     enum Kind: Sendable { case reply, markRead }
     let kind: Kind
@@ -66,7 +66,7 @@ extension AppRoot {
         content.body = body
         content.threadIdentifier = room.rawValue
         var info: [String: String] = ["room_id": room.rawValue]
-        info[PushPayloadKey.account] = accountHash.value  // a tap opens this account (ADR-0031)
+        info[PushPayloadKey.account] = accountHash.value  // a tap opens this account
         content.userInfo = info
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))  // best-effort: a failed local notice about a failed reply is dropped; the reply failure is already reported
     }

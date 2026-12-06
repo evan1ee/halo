@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// What the room info sheet shows (docs/features/ROOM_MANAGEMENT.md §7, FR-1).
+/// What the room info sheet shows.
 public struct RoomDetails: Sendable, Equatable {
     public let id: RoomID
     public let name: String?
@@ -14,13 +14,13 @@ public struct RoomDetails: Sendable, Equatable {
     public let canEditDetails: Bool
     /// The user may invite people.
     public let canInvite: Bool
-    /// Live moderation permissions for removing, banning, and unbanning members (ROOM_MANAGEMENT FR-10, M20-12).
+    /// Live moderation permissions for removing, banning, and unbanning members.
     public let moderation: RoomModerationPermissions
     /// The room's avatar (for a direct chat the other person's); `nil` when it has none.
     public let avatar: MediaRef?
-    /// Replacement room announced by `m.room.tombstone`, if this room has been upgraded (GA-23, M20-8).
+    /// Replacement room announced by `m.room.tombstone`, if this room has been upgraded.
     public let successor: RoomSuccessor?
-    /// The signed-in user's current membership in this room (M20-8).
+    /// The signed-in user's current membership in this room.
     public let membership: Membership
 
     public init(
@@ -61,12 +61,12 @@ extension RoomDetails {
     }
 }
 
-/// The three notification modes of a room (ROOM_MANAGEMENT FR-3).
+/// The three notification modes of a room.
 public enum RoomNotificationChoice: Sendable, Equatable, CaseIterable {
     case allMessages, mentionsAndKeywords, mute
 }
 
-/// A joined, invited, or banned member (ROOM_MANAGEMENT FR-2, FR-10, M20-12).
+/// A joined, invited, or banned member.
 public struct RoomMemberInfo: Sendable, Equatable, Identifiable {
     public var id: String { userID }
     /// The raw Matrix user ID, shown to the user in the members list only; never logged.
@@ -104,12 +104,12 @@ public struct RoomMemberInfo: Sendable, Equatable, Identifiable {
     }
 }
 
-/// Power-level badge of a member (ROOM_MANAGEMENT FR-2).
+/// Power-level badge of a member.
 public enum RoomMemberRole: Sendable, Equatable {
     case administrator, moderator, user
 }
 
-/// What an invitation shows before it is accepted: the room's public face (ROOM_MANAGEMENT FR-6).
+/// What an invitation shows before it is accepted: the room's public face.
 public struct RoomInvitePreview: Sendable, Equatable {
     public let name: String?
     public let topic: String?
@@ -125,7 +125,7 @@ public struct RoomInvitePreview: Sendable, Equatable {
     }
 }
 
-/// One media item (image, video, audio or file) in a room's media gallery (M9 Gallery + Export).
+/// One media item (image, video, audio or file) in a room's media gallery.
 public struct RoomMediaItem: Sendable, Equatable, Identifiable {
     public let eventID: EventID
     public let senderName: String
@@ -142,7 +142,7 @@ public struct RoomMediaItem: Sendable, Equatable, Identifiable {
     }
 }
 
-/// One page of media items from a room's gallery (M19-5).
+/// One page of media items from a room's gallery.
 public struct MediaGalleryPage: Sendable, Equatable {
     public let items: [RoomMediaItem]
     /// `true` when older media items may still be available via another `nextPage(limit:)` call.

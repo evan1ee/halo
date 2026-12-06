@@ -5,7 +5,7 @@ import MatrixRustSDK
 
 /// `MediaPreviewPolicyPort` over the account data of MSC4278: `m.media_preview_config` (stable) and
 /// `io.element.msc4278.media_preview_config` (unstable), content `{ "media_previews": "on" | "private" | "off" }`, plus
-/// `Room.isPublic` for the "private rooms only" value (MEDIA_ATTACHMENTS FR-7, F-FFI-18).
+/// `Room.isPublic` for the "private rooms only" value.
 ///
 /// Read and written directly rather than through the SDK's `get/setMediaPreviewDisplayPolicy`: found against infra/dev, the SDK
 /// writes only the unstable type but reads the stable one, so a value it just set never reads back. Both types are written

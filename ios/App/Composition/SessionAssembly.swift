@@ -6,7 +6,7 @@ import HaloPersistence
 import HaloPlatform
 import UIKit
 
-/// Account session lifecycle, GRDB attachment, foreground transitions, and debug exports (ADR-0022 step 2).
+/// Account session lifecycle, GRDB attachment, foreground transitions, and debug exports.
 extension AppRoot {
     /// Opens Halo's database for each signed-in account and restores the read intents and drafts it holds. When the
     /// account changes or signs out, everything kept in memory for the previous one is dropped first.
@@ -22,7 +22,7 @@ extension AppRoot {
                 accountHash.value = AccountHash.of(user)
                 botSendersBox.bind(user)
                 if botSendersBox.stored == nil, shell?.active === self || shell == nil {
-                    botSendersBox.current = preferences.botSenders  // an install from before ADR-0031: the list was app-wide
+                    botSendersBox.current = preferences.botSenders  // legacy single-account install: the list was app-wide
                 }
                 let profile = await recordReadyAccount(user)
                 let fieldCipher: FieldCipher?
@@ -38,7 +38,7 @@ extension AppRoot {
                     let dbPath = directory.appendingPathComponent("halo.sqlite").path
                     let (database, opened) = try HaloDatabase.openRecovering(path: dbPath)
                     if case .recovered = opened {
-                        // Kept as halo.sqlite.damaged; drafts, unsent read receipts and bot tasks were in it (AC-REL-5).
+                        // Kept as halo.sqlite.damaged; drafts, unsent read receipts and bot tasks were in it.
                         log.error("halo.sqlite was damaged and was rebuilt; the old file is kept")
                     }
                     let signal = DarwinSignal()
@@ -83,8 +83,8 @@ extension AppRoot {
                 guard !isAddingAccount else { continue }  // the "Add account" sheet: nothing of another account is touched
                 guard let user = current else {
                     // Signed out while the app wasn't running, killed while signing out, or restored from a backup (its Keychain
-                    // items stayed behind): nothing of that account may stay (AC-SRCH-8, AC-AUTH-4, AC-SEC-4). Its profile goes;
-                    // the other accounts' files stay, also when their session can't be read right now (ADR-0031).
+                    // items stayed behind): nothing of that account may stay. Its profile goes;
+                    // the other accounts' files stay, also when their session can't be read right now.
                     var registry = accountRegistry.load()
                     let gone = await sessionCoordinator.account
                     if let gone {
@@ -115,7 +115,7 @@ extension AppRoot {
         }
     }
 
-    /// Removes an account whose session couldn't be signed out here (ADR-0031): the same erase as a sign-out, without the server.
+    /// Removes an account whose session couldn't be signed out here: the same erase as a sign-out, without the server.
     func eraseLocally(_ user: UserID) async {
         followTask?.cancel()
         followTask = nil
@@ -134,7 +134,7 @@ extension AppRoot {
     }
 
     /// Removes what the account left on the device: stores, staged shares, search index, shortcuts, database key. With other
-    /// accounts kept, only what is this account's (ADR-0031).
+    /// accounts kept, only what is this account's.
     func eraseAccountData(for user: UserID?, keeping others: [AccountProfile] = []) async {
         let shortcuts = SystemChatShortcutStore(file: SystemChatShortcutStore.defaultFile())
         // A kept account whose store isn't known yet keeps a placeholder name: no SDK store folder is called that.
@@ -142,7 +142,7 @@ extension AppRoot {
         await AccountDataEraser.erase(.standard(), account: user, keeping: kept, keychain: HaloShared.keychain(), shortcuts: shortcuts)
     }
 
-    /// Records the account that became ready in the registry (ADR-0031). The first account becomes the active one; after that
+    /// Records the account that became ready in the registry. The first account becomes the active one; after that
     /// the shell decides which is active.
     func recordReadyAccount(_ user: UserID) async -> AccountProfile {
         var registry = accountRegistry.load()
@@ -156,7 +156,7 @@ extension AppRoot {
         return registry.profile(user) ?? profile
     }
 
-    /// Where the account's `halo.sqlite` lives: the shared file, or a folder of its own (ADR-0031).
+    /// Where the account's `halo.sqlite` lives: the shared file, or a folder of its own.
     static func databaseDirectory(for profile: AccountProfile) -> URL { ExtensionAccount.databaseDirectory(for: profile) }
 
     /// Deletes a removed account's rows from the shared `halo.sqlite`, which the remaining accounts keep using.
@@ -185,7 +185,7 @@ extension AppRoot {
         await klipy.reset()
         linkPreviews.reset()
         preparedTimelines.dropAll()
-        media.clearCache()  // another account's pictures must not paint (read without waiting since D136)
+        media.clearCache()  // synchronous (readers read without awaiting): another account's pictures must not paint
         roomListPort.clearEventTimeCache()
         await timelinePort.dropWarm()
         await search.detach(deletingIndex: true)
@@ -193,32 +193,32 @@ extension AppRoot {
         botSendersBox.erase()
     }
 
-    /// Updates foreground state for sync, read-state auditing, and the shared App Group flag checked by the NSE (R-08).
+    /// Updates foreground state for sync, read-state auditing, and the shared App Group flag checked by the NSE.
     func setForeground(_ active: Bool) async {
         // Only the account on screen is "in the foreground": a scope's late renewal after a switch would otherwise leave the
-        // parked account marked foreground for up to a lease, and the extension would leave its pushes off the badge (M26-7).
+        // parked account marked foreground for up to a lease, and the extension would leave its pushes off the badge.
         attentionCache.setForeground(active && isOnScreen)
         await sync.setForeground(active)
         await search.setForeground(active)
         await readState.setForeground(active)
     }
 
-    /// Catches up without a window (a silent push, ADR-0015 / D112, or iOS's app refresh): the badge and the widgets have the
+    /// Catches up without a window (a silent push or iOS's app refresh): the badge and the widgets have the
     /// new counts when this returns. `true` when a sync succeeded.
     func refreshInBackground() async -> Bool {
-        // The sync loop of the account on screen delivers it; an account parked behind it has no running loop (ADR-0031).
+        // The sync loop of the account on screen delivers it; an account parked behind it has no running loop.
         guard UIApplication.shared.applicationState != .active || (shell != nil && shell?.active !== self) else { return false }
         coldStart = nil  // launched without a window: not the start a person waits for
         HaloDatabase.resumeAll()
         await begin()
         let refreshed = await BackgroundRefresh(session: sessionCoordinator, sync: sync, rooms: roomCoordinator, readState: readState).run()
-        await runLifeShareAutomation()  // opt-in only; iOS decides when this runs (LIFESHARE FR-A5)
-        // iOS suspends the app next: hold no SQLite lock in the App Group (R-25), unless a window came to the front meanwhile.
+        await runLifeShareAutomation()  // opt-in only; iOS decides when this runs
+        // iOS suspends the app next: hold no SQLite lock in the App Group, unless a window came to the front meanwhile.
         if UIApplication.shared.applicationState == .background { HaloDatabase.suspendAll() }
         return refreshed
     }
 
-    /// A processing task on the charger (D123): reads more history for search. `true` when there is more to do.
+    /// A processing task on the charger: reads more history for search. `true` when there is more to do.
     func processSearchInBackground() async -> Bool {
         coldStart = nil
         HaloDatabase.resumeAll()
@@ -290,7 +290,7 @@ extension AppRoot {
         #endif
     }
 
-    /// A random per-install value for hashing identifiers in logs (SECURITY §6).
+    /// A random per-install value for hashing identifiers in logs.
     static func installSalt() -> UInt64 {
         let key = "logSalt"
         if let stored = UserDefaults.standard.object(forKey: key) as? UInt64 { return stored }

@@ -20,10 +20,10 @@ public struct RoomListView<SearchResults: View>: View {
     @State private var previousTopIDs: [RoomID]?
 
     /// `onSelect` is called when a room is tapped; `onRoomInfo` opens the room info page from a row's context menu;
-    /// `onMediaGallery` opens the preset non-Matrix Global Media Gallery entry (D83); `onLifeShare`, `onCards` and `onPoints`
-    /// open LifeShare (ADR-0029), the Card Collection (ADR-0030) and the Coin wallet (D190) from preset rows of the same kind
+    /// `onMediaGallery` opens the preset non-Matrix Global Media Gallery entry; `onLifeShare`, `onCards` and `onPoints`
+    /// open LifeShare (ADR-0029), the Card Collection (ADR-0030) and the Coin wallet from preset rows of the same kind
     /// (nil hides one);
-    /// `searchQuery` filters rooms by name while typing and `searchResults` embeds a "Messages" section (D85).
+    /// `searchQuery` filters rooms by name while typing and `searchResults` embeds a "Messages" section.
     /// Navigation itself belongs to the composition root.
     public init(
         model: RoomListViewModel,
@@ -149,7 +149,7 @@ public struct RoomListView<SearchResults: View>: View {
                 let visibleRows = trimmedQuery.isEmpty
                     ? rows
                     : (showsRoomMatches ? model.matchingRows(for: trimmedQuery) : [])
-                // Preset rows above the chats (Media Gallery D83, Cards, Points): in All only, and while searching only if the title matches.
+                // Preset rows above the chats (Media Gallery, Cards, Points): in All only, and while searching only if the title matches.
                 let presets = presetEntries.filter { _ in model.effectiveFilter == .all && showsRoomMatches }
                     .filter { trimmedQuery.isEmpty || $0.title.localizedCaseInsensitiveContains(trimmedQuery) }
                 let showMediaGallery = !presets.isEmpty
@@ -252,7 +252,7 @@ public struct RoomListView<SearchResults: View>: View {
         .onChange(of: model.content, initial: true) { traceContent() }
     }
 
-    /// The collapsible "Low priority" section below the other chats (`m.lowpriority`, M20-18, D149). Collapsed on every launch; its
+    /// The collapsible "Low priority" section below the other chats (`m.lowpriority`). Collapsed on every launch; its
     /// chats keep their own indicators but don't count in the app badge, so a quiet dot says when it holds something unread.
     private var lowPrioritySection: some View {
         let isExpanded = model.isLowPriorityExpanded
@@ -380,7 +380,7 @@ public struct RoomListView<SearchResults: View>: View {
         }
         .foregroundStyle(HaloColor.textPrimary)
 
-        // The chat open beside the sidebar (iPad, D145). A `List(selection:)` in a `NavigationSplitView` sidebar made the split view
+        // The chat open beside the sidebar (iPad). A `List(selection:)` in a `NavigationSplitView` sidebar made the split view
         // reset the detail's stack on every tap, so the highlight and the selected trait are drawn here.
         let isOpen = selectedRoom == row.id
         content

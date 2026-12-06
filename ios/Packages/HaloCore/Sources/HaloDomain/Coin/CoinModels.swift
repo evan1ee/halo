@@ -1,36 +1,36 @@
 import Foundation
 import HaloFoundation
 
-/// Halo Coin protocol constants (docs/coin/PROTOCOL.md, ADR-0032). Pure; works on Linux.
+/// Halo Coin protocol constants (docs/ARCHITECTURE_RATIONALE.md, ADR-0032). Pure; works on Linux.
 public enum CoinProtocol {
     public static let version: Int64 = 1
     public static let relationKey = "m.relates_to"
-    /// Content larger than this, canonically encoded, is invalid (PROTOCOL §4).
+    /// Content larger than this, canonically encoded, is invalid.
     public static let maximumContentBytes = 32_768
-    /// Accounts a checkpoint may list (PROTOCOL §4.6).
+    /// Accounts a checkpoint may list.
     public static let maximumCheckpointAccounts = 500
     public static let maximumTextLength = 200
     public static let maximumNameLength = 64
-    /// 2^53 − 1: the largest amount, supply, cap or balance (K4).
+    /// 2^53 − 1: the largest amount, supply, cap or balance.
     public static let maximumAmount = CanonicalJSON.maximumInteger
 }
 
-/// The four event types (PROTOCOL §3). All are message-like events, never state (D186).
+/// The four event types. All are message-like events, never state.
 public enum CoinEventType: String, Sendable, CaseIterable {
     case config = "one.mbm.halo.coin.config"
     case intent = "one.mbm.halo.coin.intent"
     case settlement = "one.mbm.halo.coin.settlement"
     case checkpoint = "one.mbm.halo.coin.checkpoint"
 
-    /// Coin's own events (these four and the discovery marker, PROTOCOL §3, §4.7) have no row in a chat: they are ledger
-    /// data, read by the wallet. What a person sees of a transfer is its notice (D190, amended).
+    /// Coin's own events (these four and the discovery marker) have no row in a chat: they are ledger
+    /// data, read by the wallet. What a person sees of a transfer is its notice.
     public static func isProtocolEvent(_ type: String?) -> Bool {
         guard let type else { return false }
         return type.hasPrefix(CoinDiscoveryMarker.protocolID + ".")
     }
 }
 
-/// Who holds a balance: a Matrix user, or the ledger's own reserve, `"treasury"` (PROTOCOL §4).
+/// Who holds a balance: a Matrix user, or the ledger's own reserve, `"treasury"`.
 public struct CoinAccount: Hashable, Sendable, Comparable, CustomStringConvertible {
     public static let treasuryName = "treasury"
     public static let treasury = CoinAccount(raw: treasuryName)
@@ -52,7 +52,7 @@ public struct CoinAccount: Hashable, Sendable, Comparable, CustomStringConvertib
     public var description: String { isTreasury ? "CoinAccount(treasury)" : "CoinAccount(<redacted>)" }
 }
 
-/// The device pinned as coordinator for an epoch (PROTOCOL §6).
+/// The device pinned as coordinator for an epoch.
 public struct CoinCoordinator: Hashable, Sendable {
     public let user: UserID
     public let device: DeviceID
@@ -82,7 +82,7 @@ public struct CoinEvent: Sendable, Hashable {
     public let eventID: EventID
     public let room: RoomID
     public let sender: UserID
-    /// The sending device from the decryption (`EventEncryptionInfo.senderDeviceId`); nil when unknown (V-COIN-DEVICE-1).
+    /// The sending device from the decryption (`EventEncryptionInfo.senderDeviceId`); nil when unknown.
     public let senderDevice: DeviceID?
     /// `origin_server_ts`, milliseconds: used only for intent expiry and display order.
     public let timestamp: Int64
@@ -105,13 +105,13 @@ public struct CoinEvent: Sendable, Hashable {
     }
 }
 
-/// How far a ledger can be trusted (PROTOCOL §8). Priority: frozen > degraded > incomplete > complete.
+/// How far a ledger can be trusted. Priority: frozen > degraded > incomplete > complete.
 public enum CoinLedgerStatus: String, Sendable, Comparable, CaseIterable {
     case complete
     /// Set by the application while events are still being read; the reducer never returns it.
     case rebuilding
     case incomplete
-    /// A ledger only a discovery marker tells of: its genesis can't be decrypted here (PROTOCOL §4.7, D193). Set by
+    /// A ledger only a discovery marker tells of: its genesis can't be decrypted here. Set by
     /// `CoinDeclaredLedger`, never by the reducer; no state, balance or action comes with it. Shown like `incomplete`.
     /// (A ledger no consistent marker declares and no genesis reads is not discovered at all: there is no value for it.)
     case declaredUnreadable
@@ -144,7 +144,7 @@ public enum CoinIssueReason: String, Sendable, Hashable, Comparable {
     case redacted, undecryptable, checkpointMismatch, fork, abandoned, duplicate
     /// An entry from the coordinator user whose sending device this device can't tell (decrypted with a key shared on invite
     /// or forwarded, or read without encryption info): it can't be checked, so the walk stops there and the ledger is
-    /// `incomplete`, never `complete` without it (V-COIN-E2EE-1, D192).
+    /// `incomplete`, never `complete` without it.
     case unknownDevice
 
     public static func < (lhs: CoinIssueReason, rhs: CoinIssueReason) -> Bool { lhs.rawValue < rhs.rawValue }
@@ -176,7 +176,7 @@ public struct CoinAppliedEntry: Sendable, Hashable {
     public let op: String
     public let sender: UserID
     public let timestamp: Int64
-    /// The verified operation; what a transfer notice is built from and checked against (D190, amended).
+    /// The verified operation; what a transfer notice is built from and checked against.
     public let operation: CoinWire.Operation?
     public init(position: CoinChainPosition, type: CoinEventType, op: String, sender: UserID, timestamp: Int64,
                 operation: CoinWire.Operation? = nil) {
@@ -189,7 +189,7 @@ public struct CoinAppliedEntry: Sendable, Hashable {
     }
 }
 
-/// What every Halo client derives from a ledger's events (PROTOCOL §7, §8).
+/// What every Halo client derives from a ledger's events.
 public struct CoinLedgerState: Sendable, Equatable {
     /// = currency ID = the genesis event ID.
     public let ledgerID: EventID

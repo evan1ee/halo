@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// App Lock for the app (M20-15, D147): feeds scene-phase events to `AppLockPolicy`, asks the device to authenticate through
+/// App Lock for the app: feeds scene-phase events to `AppLockPolicy`, asks the device to authenticate through
 /// `AuthenticationPort`, and keeps the preference, the restart-proof stamp and the App Group flag the extensions read in step
 /// with the policy. The root view shows the lock screen while `isLocked` and the privacy cover while `isEnabled`.
 @MainActor @Observable

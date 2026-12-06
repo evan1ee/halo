@@ -4,9 +4,9 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// One KLIPY grid in the composer's panels: GIFs, or KLIPY stickers (docs/features/COMPOSER_PANELS.md §6, D98).
+/// One KLIPY grid in the composer's panels: GIFs, or KLIPY stickers.
 ///
-/// Shows trending items until the user types or picks a filter (D173), then search results (debounced), page by page in KLIPY's order. Favourites
+/// Shows trending items until the user types or picks a filter, then search results (debounced), page by page in KLIPY's order. Favourites
 /// and Recent come from the account's `KlipyShelf`. Tapping sends the item's KLIPY URL as a message through the room's
 /// timeline (end-to-end encrypted like any message) and records the share with KLIPY.
 @MainActor @Observable
@@ -26,7 +26,7 @@ public final class KlipyPanelModel {
             scheduleReload(debounce: true)
         }
     }
-    /// A filter chosen in the search bar (D173): a KLIPY search for its term while nothing is typed; typing takes over and
+    /// A filter chosen in the search bar: a KLIPY search for its term while nothing is typed; typing takes over and
     /// clearing the text brings the filter back. Nil shows trending.
     public var filter: String? {
         didSet {

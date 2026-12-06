@@ -1,6 +1,6 @@
 import HaloFoundation
 
-/// Changing the account password (docs/features/SETTINGS.md §3 → Account → Change password).
+/// Changing the account password.
 public protocol AccountPasswordPort: Sendable {
     /// Whether this account's password is managed by Halo's homeserver login. `false` for accounts that signed in through an
     /// external identity service (their password is changed on that service's web page).

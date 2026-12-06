@@ -2,7 +2,7 @@
 import Foundation
 import HaloDomain
 
-/// `AVPlayer`-backed `AudioPlayerEngine` streaming from a local disk file (M19-5, M20-2).
+/// `AVPlayer`-backed `AudioPlayerEngine` streaming from a local disk file.
 ///
 /// Supports AAC (`.m4a`), Ogg Opus (`.ogg`, Element voice notes on iOS 26), MP3, WAV, FLAC, and CAF,
 /// pitch-preserving variable speed (`1×`, `1.5×`, `2×`), and `AVAudioSession` interruption / route-change handling.

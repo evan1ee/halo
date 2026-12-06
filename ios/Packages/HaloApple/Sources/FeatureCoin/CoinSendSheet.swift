@@ -6,7 +6,7 @@ import SwiftUI
 
 /// Sending points from a chat (the attachment panel's More tab → Give → Points): this chat's points, someone in it, an amount.
 /// The person picks a name instead of typing a Matrix ID; the coordinator settles the request, and the chat then shows the
-/// transfer as a notice card (D190, amended). A chat without points offers to start some here.
+/// transfer as a notice card. A chat without points offers to start some here.
 public struct CoinSendSheet: View {
     @Bindable var model: CoinWalletViewModel
     let room: RoomID

@@ -1,21 +1,20 @@
 import HaloDomain
 import HaloFoundation
 
-/// Keeps the items of one room's timeline and back-pagination state (docs/features/TIMELINE.md §6).
-/// M1 is read-only; sending, receipts and visibility reporting arrive in M2/M3.
+/// Keeps the items of one room's timeline and back-pagination state.
 public actor TimelineCoordinator {
     public struct Snapshot: Sendable, Equatable {
         public var items: [TimelineItem]
         public var isPaginating: Bool
         /// The start of the room's history has been loaded; pagination does nothing more.
         public var reachedStart: Bool
-        /// The last back-pagination failed; shown with a retry button (TIMELINE §9).
+        /// The last back-pagination failed; shown with a retry button.
         public var paginationError: HaloError?
         /// Other people currently typing.
         public var typing: [UserID]
-        /// Members whose identity changed and wasn't accepted (ENCRYPTION_AND_DEVICES FR-7).
+        /// Members whose identity changed and wasn't accepted.
         public var identityAlerts: [IdentityAlert] = []
-        /// The event the timeline is opened around; `nil` at the newest messages (M20-1).
+        /// The event the timeline is opened around; `nil` at the newest messages.
         public var focus: EventID?
         /// There is nothing newer than the loaded events of a focused timeline.
         public var reachedEnd = false
@@ -62,7 +61,7 @@ public actor TimelineCoordinator {
     private var typingSentAt: ContinuousClock.Instant?
     private let now: @Sendable () -> ContinuousClock.Instant
 
-    /// A typing notice is repeated at most this often while the user keeps typing (MESSAGING FR-4).
+    /// A typing notice is repeated at most this often while the user keeps typing.
     public static let typingInterval: Duration = .seconds(4)
 
     public init(port: any TimelinePort, room: RoomID, threadRoot: EventID? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }) {
@@ -78,7 +77,7 @@ public actor TimelineCoordinator {
         identitySubscription?.cancel()
     }
 
-    /// The current status, then its changes; latest value wins (CONCURRENCY §3).
+    /// The current status, then its changes; latest value wins.
     public func statuses() -> AsyncStream<Status> { broadcaster.subscribe(current: status) }
 
     public func open() async {
@@ -119,7 +118,7 @@ public actor TimelineCoordinator {
         await live?.close()
     }
 
-    // MARK: Around an older event (M20-1)
+    // MARK: Around an older event
 
     /// Shows the timeline around `event` instead of its newest messages. On failure what is shown stays. Not for threads.
     public func focus(on event: EventID) async throws(HaloError) {
@@ -182,7 +181,7 @@ public actor TimelineCoordinator {
         return session
     }
 
-    /// Loads older events once at a time (TIMELINE FR-3). A failure is kept in the snapshot for a retry.
+    /// Loads older events once at a time. A failure is kept in the snapshot for a retry.
     public func paginateBackwards() async {
         guard case .live = status, let session, !snapshot.isPaginating, !snapshot.reachedStart else { return }
         snapshot.isPaginating = true
@@ -222,7 +221,7 @@ public actor TimelineCoordinator {
         return await session.pinnedEventIDs()
     }
 
-    /// The latest event ID in the room's timeline (including non-row events such as poll votes, R-01/R-06).
+    /// The latest event ID in the room's timeline (including non-row events such as poll votes).
     public func latestEventID() async -> EventID? {
         guard let session, case .live = status else { return nil }
         return await session.latestEventID()

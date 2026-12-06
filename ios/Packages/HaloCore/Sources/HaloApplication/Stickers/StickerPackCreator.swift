@@ -2,10 +2,10 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// Makes a personal sticker pack from picked photos (STICKERS FR-7): shrinks each image to the sticker size (D52), gives it a
+/// Makes a personal sticker pack from picked photos: shrinks each image to the sticker size, gives it a
 /// valid, unique shortcode, and hands the result to the creation port.
 public actor StickerPackCreator {
-    /// Images over this size after shrinking are refused (STICKERS §11).
+    /// Images over this size after shrinking are refused.
     public static let maximumImageBytes = 5 * 1024 * 1024
 
     /// A picked photo with the shortcode it will get.

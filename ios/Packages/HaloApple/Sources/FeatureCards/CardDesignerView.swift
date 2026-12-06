@@ -4,7 +4,7 @@ import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 
-/// The Card Designer (CARDS FR-C1): a pinned live preview stage over a calm grouped studio deck for templates, promise words,
+/// The Card Designer: a pinned live preview stage over a calm grouped studio deck for templates, promise words,
 /// look (category, artwork palette, emoji), recipient, and optional expiry with quick duration presets.
 /// Presented as a sheet over a chat; `onClose` dismisses it (after Send, or Cancel).
 public struct CardDesignerView: View {

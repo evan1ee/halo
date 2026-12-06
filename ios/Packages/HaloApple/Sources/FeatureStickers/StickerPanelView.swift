@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The sticker panel: search, favourites, recents, then one section per pack. Tap sends; long-press previews (animated when motion is allowed) and offers send and favourite.
 ///
-/// `embedded`: shown inside the composer's expression panel (COMPOSER_PANELS §5) instead of a sheet; sending keeps the panel
+/// `embedded`: shown inside the composer's expression panel instead of a sheet; sending keeps the panel
 /// open like the keyboard, and the list leaves room at the bottom for the panel's tab pill.
 public struct StickerPanelView: View {
     let model: StickerPanelViewModel
@@ -111,8 +111,8 @@ public struct StickerPanelView: View {
                         Task { await model.retryLoad() }
                     }
                 } else {
-                    // Scrolls, with room below for the panel's floating tabs: they would cover the button (AC-UX-9). In the
-                    // composer panel it is compact, without the big icon, so the button sits above the tabs unscrolled (D172).
+                    // Scrolls, with room below for the panel's floating tabs so they don't cover the button. In the
+                    // composer panel it is compact, without the big icon, so the button sits above the tabs unscrolled.
                     ScrollView {
                         if embedded {
                             compactEmptyState
@@ -196,7 +196,7 @@ private struct StickerCell: View {
     let model: StickerPanelViewModel
     let onSent: () -> Void
     @State private var data: Data?
-    /// The full file of an animated sticker while its cell is on screen (FR-9); `nil` otherwise, so memory is freed on scroll.
+    /// The full file of an animated sticker while its cell is on screen; `nil` otherwise, so memory is freed on scroll.
     @State private var animated: Data?
     @State private var animationCell = UUID()
 
@@ -227,7 +227,7 @@ private struct StickerCell: View {
         .task(id: sticker.id) {
             model.releaseAnimation(for: animationCell)
             animated = nil
-            // Autoplay only the visible cells, only when motion is allowed, only small files, and at most 12 at once (FR-9, §5).
+            // Autoplay only the visible cells, only when motion is allowed, only small files, and at most 12 at once.
             guard StickerImage.motionAllowed, let full = await model.animatedContent(for: sticker, cell: animationCell) else { return }
             animated = full
         }
@@ -238,7 +238,7 @@ private struct StickerCell: View {
         #endif
     }
 
-    /// The long-press preview (FR-5): larger, animated when motion is allowed (FR-9); the full file loads while the thumbnail shows.
+    /// The long-press preview: larger, animated when motion is allowed; the full file loads while the thumbnail shows.
     private var preview: some View {
         StickerPreview(sticker: sticker, model: model, thumbnail: data)
     }

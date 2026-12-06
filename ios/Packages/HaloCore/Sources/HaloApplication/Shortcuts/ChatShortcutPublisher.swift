@@ -3,7 +3,7 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// Offers the joined chats to Siri, Shortcuts and Spotlight while the person has switched that on (M16, D88). Off means
+/// Offers the joined chats to Siri, Shortcuts and Spotlight while the person has switched that on. Off means
 /// nothing is stored or indexed, and switching off or signing out removes what was. It follows the room list; the list stays
 /// the source of truth.
 public actor ChatShortcutPublisher {

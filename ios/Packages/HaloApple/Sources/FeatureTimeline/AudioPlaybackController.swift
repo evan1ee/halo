@@ -15,7 +15,7 @@ public enum AudioEngineEvent: Sendable, Equatable {
 }
 
 /// Abstracts the underlying audio player and system audio-session notifications so `AudioPlaybackController`
-/// can be deterministically unit-tested without real hardware or sleeps (AGENTS.md §12, M20-2).
+/// can be deterministically unit-tested without real hardware or sleeps.
 @MainActor
 public protocol AudioPlayerEngine: AnyObject {
     var onEvent: (@MainActor (AudioEngineEvent) -> Void)? { get set }
@@ -27,7 +27,7 @@ public protocol AudioPlayerEngine: AnyObject {
     func stop()
 }
 
-/// Owns inline playback of voice messages and audio files for one open timeline (MEDIA_ATTACHMENTS FR-3, AC-MED-4, M20-2).
+/// Owns inline playback of voice messages and audio files for one open timeline.
 ///
 /// Lives on `TimelineViewModel` rather than inside a list row so playback survives SwiftUI row recycling while the user
 /// scrolls through the conversation. Only one audio message plays at a time; starting another stops the first and cleans up

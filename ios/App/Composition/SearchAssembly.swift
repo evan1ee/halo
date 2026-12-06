@@ -37,7 +37,7 @@ extension MessageSearchEngine {
 }
 
 extension AppRoot {
-    /// Message search view model for the `.searchable` room list (D85).
+    /// Message search view model for the `.searchable` room list.
     func makeMessageSearch() -> MessageSearchViewModel {
         let media = media
         return MessageSearchViewModel(
@@ -51,7 +51,7 @@ extension AppRoot {
             needsVerification: { [recovery] in recovery.needsRecovery })
     }
 
-    /// In-room message search view model with previous/next stepping and M20-1 focused jumps (ROADMAP M20-11).
+    /// In-room message search view model with previous/next stepping and focused jumps.
     func makeRoomSearch(room: RoomID, timeline: TimelineViewModel) -> RoomSearchViewModel {
         let searchEngine = search
         let coordinator = searchEngine.makeRoomSearchCoordinator()

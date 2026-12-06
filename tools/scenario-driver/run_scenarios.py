@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Server half of the read-state scenarios S01–S22 (docs/testing/UNREAD_REGRESSION_TESTS.md §3) against the dev homeserver.
+"""Server half of the read-state scenarios S01–S22 against the dev homeserver.
 
 What it checks: with real devices (own sync token each, own receipts), what the server serves a device after incremental syncs,
 limited timelines, a second device's receipts, marked-unread and mute. Those are the inputs the client-side model in

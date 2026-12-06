@@ -10,7 +10,6 @@ public struct DailyRecapCardView: View {
     @Environment(\.timeZone) private var viewerTimeZone
     @ScaledMetric(relativeTo: .body) private var miniRingDiameter: CGFloat = 52
 
-    /// The most workout rows a recap shows.
     private static let maximumWorkoutRows = 8
 
     public init(snapshot: LifeSnapshot) {

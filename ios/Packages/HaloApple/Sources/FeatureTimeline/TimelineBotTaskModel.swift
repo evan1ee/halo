@@ -5,22 +5,22 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// Owns bot-card parsing, task-list state, pending 👍 ticks, and response timeouts for a room (audit F-08, BOT_MESSAGES §6).
+/// Owns bot-card parsing, task-list state, pending 👍 ticks, and response timeouts for a room.
 @MainActor @Observable
 public final class TimelineBotTaskModel {
-    /// User IDs of bots whose messages may become cards (Settings → Bots, BOT_MESSAGES §3).
+    /// User IDs of bots whose messages may become cards (Settings → Bots).
     public var botSenders: Set<String> = []
     /// Reports a known bot's message whose formatted body no template recognised (by event ID; for the diagnostics count).
     public var unrecognisedBotMessages: UnrecognisedBotMessages?
-    /// Receives every snapshot of this room so the Activity index learns the bots' tasks (BOT_ACTIVITY FR-1).
+    /// Receives every snapshot of this room so the Activity index learns the bots' tasks.
     public var botActivity: BotActivityCoordinator?
-    /// What the room's bot messages say about tasks (BOT_MESSAGES §6); recomputed with every snapshot.
+    /// What the room's bot messages say about tasks; recomputed with every snapshot.
     public internal(set) var tasks = BotTaskTracker([])
     /// Tasks the user ticked and the bot hasn't confirmed yet, and those that got no answer in time.
     var tapped: Set<BotTaskTracker.Key> = []
     var unanswered: Set<BotTaskTracker.Key> = []
     var timeouts: [BotTaskTracker.Key: Task<Void, Never>] = [:]
-    /// How long to wait for the bot before showing "No response from bot" (BOT_MESSAGES §6).
+    /// How long to wait for the bot before showing "No response from bot".
     var timeout: Duration = .seconds(120)
 
     public init() {}
@@ -66,7 +66,7 @@ public final class TimelineBotTaskModel {
         return unanswered.contains(key) ? .noResponse : .open
     }
 
-    /// Ticks a row: one 👍 on the message that created the task, never on the list (BOT_MESSAGES FR-3).
+    /// Ticks a row: one 👍 on the message that created the task, never on the list.
     /// Ignored while pending, done or unavailable, and no second 👍 is sent when the user already has one on that message.
     public func tick(
         bot: String?,

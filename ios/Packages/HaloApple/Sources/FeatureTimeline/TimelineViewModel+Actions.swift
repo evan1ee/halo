@@ -14,7 +14,7 @@ extension TimelineViewModel {
         public let url: URL
     }
 
-    /// A downloaded video clip on disk, played in `VideoPlayerSheet` (M20-3).
+    /// A downloaded video clip on disk, played in `VideoPlayerSheet`.
     public struct OpenedVideo: Identifiable, Equatable {
         public let id = UUID()
         public let url: URL
@@ -22,7 +22,7 @@ extension TimelineViewModel {
         public let caption: String?
     }
 
-    /// A file is written to disk as it arrives (M19-5), so the limit is disk and patience, not memory.
+    /// A file is written to disk as it arrives, so the limit is disk and patience, not memory.
     public nonisolated static let openSizeLimit = TimelineMediaModel.openSizeLimit
 
     public func openFile(_ row: TimelineRow) async { await mediaState.openFile(row) }
@@ -30,7 +30,7 @@ extension TimelineViewModel {
     public func downloadFileToTemp(_ file: TimelineRow.FileTile) async throws -> URL { try await mediaState.downloadFileToTemp(file) }
     public func closeFile() { mediaState.closeFile() }
 
-    // MARK: Full-screen video playback (MEDIA_ATTACHMENTS FR-2, M19-5, M20-3)
+    // MARK: Full-screen video playback
 
     public func openVideo(_ row: TimelineRow) async { await mediaState.openVideo(row) }
     public func cancelOpenVideo() { mediaState.cancelOpenVideo() }
@@ -39,7 +39,7 @@ extension TimelineViewModel {
     public func showsPreview(of video: TimelineRow.Video) -> Bool { mediaState.showsPreview(of: video) }
     public func revealPreview(of video: TimelineRow.Video) { mediaState.revealPreview(of: video) }
 
-    // MARK: Inline audio and voice playback (MEDIA_ATTACHMENTS FR-3, M20-2)
+    // MARK: Inline audio and voice playback
 
     public func toggleAudioPlayback(for row: TimelineRow) { mediaState.toggleAudioPlayback(for: row) }
     public func downloadAudioToTemp(_ audio: TimelineRow.Audio) async throws -> URL { try await mediaState.downloadAudioToTemp(audio) }
@@ -48,7 +48,7 @@ extension TimelineViewModel {
 
     public func loadEarlier() async { await coordinator.paginateBackwards() }
 
-    // MARK: Edit history (TIMELINE FR-9)
+    // MARK: Edit history
 
     public struct EditVersion: Equatable, Identifiable, Sendable {
         public let id: Int
@@ -63,8 +63,6 @@ extension TimelineViewModel {
         case loaded([EditVersion])
         case failed(String)
     }
-
-    /// The edit history sheet; `nil` while closed.
 
     /// Opens the history of an edited message: every version with the time of the edit, newest first.
     public func showEditHistory(_ row: TimelineRow) async {
@@ -87,7 +85,7 @@ extension TimelineViewModel {
 
     public func closeEditHistory() { editHistory = nil }
 
-    /// Sends the draft (MESSAGING FR-2). The message shows up in the timeline as a local echo.
+    /// Sends the draft. The message shows up in the timeline as a local echo.
     public func send() async {
         guard canSend else { return }
         if !pendingPhotos.isEmpty || !pendingVideos.isEmpty { await sendPendingMedia(); return }
@@ -115,7 +113,6 @@ extension TimelineViewModel {
 
     /// `true` when the composer can attach photos.
     public var canSendImages: Bool { imagePreparer != nil }
-    /// A photo is being prepared or uploaded.
 
     /// Maximum number of photos that can be attached together in one batch.
     public static let maxPendingPhotos = TimelineComposerModel.maxPendingPhotos
@@ -155,14 +152,14 @@ extension TimelineViewModel {
     /// Drops all held photos; the typed text stays.
     public func removePendingPhoto() { composer.removePendingPhoto() }
 
-    /// `true` when the composer can attach videos with poster + caption (M20-3).
+    /// `true` when the composer can attach videos with poster + caption.
     public var canSendVideos: Bool { videoPreparer != nil }
 
     /// Maximum number of videos that can be attached together in one batch.
     public static let maxPendingVideos = TimelineComposerModel.maxPendingVideos
 
     /// Stages a video file from Gallery or Files off the main actor (poster thumbnail, portrait/landscape dimensions, duration)
-    /// so the user can add a caption before sending (M20-3).
+    /// so the user can add a caption before sending.
     public func attachVideo(fileURL: URL, filename: String, mimeType: String) async {
         guard let videoPreparer, !isSendingVideo, pendingVideos.count < Self.maxPendingVideos else { return }
         isSendingVideo = true
@@ -272,7 +269,7 @@ extension TimelineViewModel {
         await sendOutgoingFile(OutgoingFile(data: data, filename: filename, mimeType: mimeType))
     }
 
-    /// Sends a recorded voice message with MSC3245 voice flag, duration, and MSC1767 waveform metadata (M20-2).
+    /// Sends a recorded voice message with MSC3245 voice flag, duration, and MSC1767 waveform metadata.
     public func sendVoice(data: Data, duration: TimeInterval, waveform: [Float]) async {
         await sendOutgoingFile(OutgoingFile(
             data: data, filename: "Voice message.m4a", mimeType: "audio/mp4",  // l10n:exempt: file name
@@ -370,7 +367,7 @@ extension TimelineViewModel {
         }
     }
 
-    /// Sends a static location from the attachment panel (D100). Returns `true` when sent; a failure is shown in the composer.
+    /// Sends a static location from the attachment panel. Returns `true` when sent; a failure is shown in the composer.
     @discardableResult
     public func sendLocation(_ location: OutgoingLocation) async -> Bool {
         sendError = nil
@@ -383,7 +380,7 @@ extension TimelineViewModel {
         }
     }
 
-    /// Sends the Article editor's Markdown as one message (D101): the ordinary text path, where the SDK turns the Markdown
+    /// Sends the Article editor's Markdown as one message: the ordinary text path, where the SDK turns the Markdown
     /// into the formatted body (encrypted in encrypted rooms). Replies when a reply is set. Returns `true` when sent; the
     /// draft is kept on failure.
     @discardableResult
@@ -410,7 +407,7 @@ extension TimelineViewModel {
         }
     }
 
-    /// Starts a poll from the attachment panel (D100). Returns `true` when sent; otherwise says why.
+    /// Starts a poll from the attachment panel. Returns `true` when sent; otherwise says why.
     @discardableResult
     public func createPoll(_ poll: OutgoingPoll) async -> Bool {
         sendError = nil
@@ -423,7 +420,7 @@ extension TimelineViewModel {
         }
     }
 
-    /// Casts or changes the user's vote on a confirmed poll (MESSAGING FR-10, AC-M5, M20-4).
+    /// Casts or changes the user's vote on a confirmed poll.
     /// Marks the vote as pending immediately and keeps it pending until the server snapshot echoes it or sending fails.
     public func votePoll(_ row: TimelineRow, optionID: String) async {
         guard let eventID = row.eventID, let poll = row.poll, !poll.ended, !endingPolls.contains(eventID) else { return }
@@ -446,7 +443,7 @@ extension TimelineViewModel {
         }
     }
 
-    /// Ends the user's own confirmed poll (MESSAGING FR-10, M20-4).
+    /// Ends the user's own confirmed poll.
     public func endPoll(_ row: TimelineRow) async {
         guard row.isOwn, let eventID = row.eventID, let poll = row.poll, !poll.ended else { return }
         await actions.run("poll-end:\(eventID.rawValue)") {
@@ -482,7 +479,7 @@ extension TimelineViewModel {
     public func reportFileUnreadable() { composer.reportFileUnreadable() }
     public func dismissSendError() { composer.dismissSendError() }
 
-    /// Accepts the contact's current identity (FR-7). The notice goes when the SDK reports the new state.
+    /// Accepts the contact's current identity. The notice goes when the SDK reports the new state.
     public func acceptIdentity(of user: UserID) async {
         do { try await coordinator.openSession().acceptIdentity(of: user) } catch {
             sendError = String(localized: "Couldn't accept the new identity. Try again.", bundle: .module)
@@ -501,7 +498,7 @@ extension TimelineViewModel {
 
     /// Sends a KLIPY GIF or sticker: a message whose body is the item's KLIPY URL, unchanged (KLIPY's rules forbid
     /// re-hosting its media). It goes through the SDK like any text, so it is end-to-end encrypted in an encrypted room;
-    /// recipients' Halo plays it inline, other clients show the link (COMPOSER_PANELS §6, D98). Replies when a reply is set.
+    /// recipients' Halo plays it inline, other clients show the link. Replies when a reply is set.
     public func sendKlipy(_ item: KlipyItem) async throws(HaloError) {
         guard KlipyLink.mediaURL(in: item.shared.url) != nil else { throw .invalidInput("NOT_KLIPY_MEDIA") }
         if let id = replyingTo?.eventID {
@@ -516,7 +513,7 @@ extension TimelineViewModel {
     /// the file tells KLIPY's CDN this device's address, like any link preview).
     public var showsKlipyMedia: Bool { klipy != nil && !previewsHidden }
 
-    // MARK: Link previews (M20-17, D148)
+    // MARK: Link previews
 
     /// The link a card is shown for under `row`, or `nil`: the card is wired, the switches allow this room (an encrypted or not yet
     /// known room only with the second switch), and the row is a confirmed text message. Reads the switches, so the card appears and
@@ -610,7 +607,7 @@ extension TimelineViewModel {
         await perform("retry:\(id)") { try await coordinator.openSession().retrySend(localID: id) }
     }
 
-    /// Sends a message again after the person accepted the encryption risk that stopped it (AC-SEC-2).
+    /// Sends a message again after the person accepted the encryption risk that stopped it.
     public func sendAnyway(_ row: TimelineRow) async {
         guard let id = row.failedLocalID, row.canSendAnyway else { return }
         await perform("sendAnyway:\(id)") { try await coordinator.openSession().sendAnyway(localID: id) }
@@ -632,7 +629,7 @@ extension TimelineViewModel {
 
     public func cancelEdit() { composer.cancelEdit() }
 
-    /// Runs one change to a message; a second tap on the same one while it runs does nothing (AC-REL-4), and a failure is said.
+    /// Runs one change to a message; a second tap on the same one while it runs does nothing, and a failure is said.
     func perform(_ key: String, _ action: () async throws -> Void) async {
         await actions.run(key) {
             do { try await action() } catch {
@@ -650,7 +647,7 @@ extension TimelineViewModel {
     /// A sender's profile picture, small; `nil` if it can't be loaded (the view keeps the initial).
     public func avatarData(_ ref: MediaRef) async -> Data? { await mediaState.avatarData(ref) }
 
-    /// Largest sticker file the timeline plays by itself (STICKERS FR-8/FR-9; the same limit as the panel).
+    /// Largest sticker file the timeline plays by itself (the same limit as the panel).
     static let stickerAutoplayLimit = TimelineMediaModel.stickerAutoplayLimit
 
     /// The full file of a sticker, so an animated one can play; `nil` when it can't be loaded or is too large to autoplay.
@@ -662,7 +659,7 @@ extension TimelineViewModel {
     /// The picture already shown for this reference, for a view's first frame (no waiting, no placeholder).
     func cachedThumbnail(for image: TimelineRow.Image) -> Data? { mediaState.cachedThumbnail(for: image) }
 
-    /// One photo shown in the full-screen zoomable timeline photo viewer (MEDIA_ATTACHMENTS FR-1).
+    /// One photo shown in the full-screen zoomable timeline photo viewer.
     public struct PhotoViewerItem: Identifiable, Equatable, Sendable {
         public let id: String
         public let image: TimelineRow.Image

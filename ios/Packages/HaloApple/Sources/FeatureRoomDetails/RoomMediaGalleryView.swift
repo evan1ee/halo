@@ -2,7 +2,7 @@ import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 
-/// Room media gallery for photos, videos, audio and files with share/export (M9 Gallery + Export).
+/// Room media gallery for photos, videos, audio and files with share/export.
 public struct RoomMediaGalleryView: View {
     private let model: RoomDetailsViewModel
     @State private var filter: MediaFilter = .all

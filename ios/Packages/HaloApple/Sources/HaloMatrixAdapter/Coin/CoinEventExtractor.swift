@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 import MatrixRustSDK
 
-/// Reads Coin events out of what the SDK delivers (docs/coin/CLIENT.md §3, D188). Mapped at once: no upstream type is kept.
+/// Reads Coin events out of what the SDK delivers. Mapped at once: no upstream type is kept.
 enum CoinEventExtractor {
     static let eventTypes = CoinEventType.allCases.map(\.rawValue)
 
@@ -11,7 +11,7 @@ enum CoinEventExtractor {
     static func filter() -> TimelineFilter { .includeCustom(eventTypes: eventTypes, msgtypes: [], allCustomMsgtypes: false) }
 
     /// The sending device from the SDK's debug dump of a timeline item (`{:#?}` of `EventTimelineItem`), whose
-    /// `EncryptionInfo` prints `sender_device: Some(\n "DEVICE",\n )`. The FFI has no accessor for it (Q-COIN-FFI-DEVICE);
+    /// `EncryptionInfo` prints `sender_device: Some(\n "DEVICE",\n )`. The FFI has no accessor for it;
     /// the contract test `coinLedgerEncrypted` fails if the format changes. nil when the item wasn't encrypted.
     static func senderDevice(inDebugModel model: String) -> DeviceID? {
         guard let field = model.range(of: "sender_device: Some(") else { return nil }
@@ -44,7 +44,7 @@ enum CoinEventExtractor {
             let type = eventType.description
             guard eventTypes.contains(type) else { return nil }
             let debug = item.lazyProvider.debugInfo()
-            // Halo never edits Coin events: an edit's JSON never counts (PROTOCOL §3), so the original is read.
+            // Halo never edits Coin events: an edit's JSON never counts, so the original is read.
             let json = debug.originalJson ?? item.lazyProvider.latestJson()
             return CoinEvent.decoded(eventID: id, room: room, sender: sender, senderDevice: senderDevice(inDebugModel: debug.model),
                                      timestamp: timestamp, type: type, contentJSON: json.map(content(ofEvent:)))
@@ -63,7 +63,7 @@ enum CoinEventExtractor {
     }
 
     /// The `content` of an event's JSON, re-encoded canonically from a strict parse, so a fraction or a duplicate key anywhere
-    /// keeps the event invalid (PROTOCOL §5); an empty object (`malformed` for the reducer) when the event isn't strict JSON.
+    /// keeps the event invalid; an empty object (`malformed` for the reducer) when the event isn't strict JSON.
     static func content(ofEvent json: String) -> Data {
         guard case .object(let event)? = try? CanonicalJSON.parse(Data(json.utf8)), let content = event["content"] else { return Data("{}".utf8) }
         return CanonicalJSON.encode(content)

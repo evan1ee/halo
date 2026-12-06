@@ -1,7 +1,7 @@
 import Foundation
 import HaloDomain
 
-/// Follows a room timeline to see whether items just sent have reached the server (M16, D92). The share extension must not
+/// Follows a room timeline to see whether items just sent have reached the server. The share extension must not
 /// close before they have: iOS may stop the process, and an unconfirmed upload would wait for the app. Pure; fed with the
 /// timeline's diffs.
 ///

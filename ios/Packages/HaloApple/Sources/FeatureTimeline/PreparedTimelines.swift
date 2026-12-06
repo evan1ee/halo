@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// The timeline of a room chosen in the chat list, started before its screen is pushed (M19-9, D-MOT-2): the tap starts the
+/// The timeline of a room chosen in the chat list, started before its screen is pushed: the tap starts the
 /// room's view model, the screen is pushed once that model has its rows (or after `openingWait`), and the screen's first frame
 /// draws them instead of an empty message area.
 ///
@@ -12,7 +12,7 @@ import HaloFoundation
 @MainActor
 public final class PreparedTimelines {
     /// How long a tap waits for the chosen room's rows before its screen is pushed anyway. Opening from the device's store takes
-    /// a few tens of ms when the main actor is free (MOTION_AUDIT); this bound keeps a slow open (no local events, a poor network)
+    /// a few tens of ms when the main actor is free; this bound keeps a slow open (no local events, a poor network)
     /// from delaying the push noticeably: the screen then shows its rows when they come, as before.
     public static let openingWait: Duration = .milliseconds(150)
 
@@ -63,8 +63,8 @@ public final class PreparedTimelines {
     }
 
     /// Opens `room`, chosen in the chat list: its timeline starts now and `push` runs once the screen would draw its rows on the
-    /// first frame, or after `openingWait` (M19-9). A newer choice cancels this one: only the last room is pushed, and the
-    /// abandoned room lets go of its timeline. (Moved here from the app target, audit F-02.)
+    /// first frame, or after `openingWait`. A newer choice cancels this one: only the last room is pushed, and the
+    /// abandoned room lets go of its timeline.
     public func open(_ room: RoomID, within limit: Duration = PreparedTimelines.openingWait, push: @escaping @MainActor () -> Void) {
         pendingOpen?.cancel()
         pendingOpen = Task { [weak self] in

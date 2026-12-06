@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// What a message is for the search filters (MESSAGE_SEARCH FR-8). Raw values are stored.
+/// What a message is for the search filters. Raw values are stored.
 public enum SearchKind: Int, Sendable, Codable, CaseIterable {
     case message = 0
     /// A picture, video or audio file.
@@ -169,7 +169,7 @@ public struct SearchableContent: Sendable, Equatable, Codable {
     }
 }
 
-/// One message of the index (DATA_MODELS §3b).
+/// One message of the index.
 public struct SearchIndexEntry: Sendable, Equatable, Codable {
     public let room: RoomID
     public let event: EventID
@@ -177,7 +177,7 @@ public struct SearchIndexEntry: Sendable, Equatable, Codable {
     public let senderName: String?
     public let threadRoot: EventID?
     /// `origin_server_ts`. For an entry with an `interactive` envelope this is the event's real time: the store keeps it unclamped,
-    /// because card reduction orders by it and every device must agree (ADR-0030).
+    /// because card reduction orders by it and every device must agree.
     public let timestamp: Date
     public let content: SearchableContent
     /// The Halo interactive object of the event, when its kind is indexed (`InteractiveIndexPolicy`); the card index is built from it.
@@ -235,7 +235,7 @@ public struct SearchIndexHit: Sendable, Equatable {
     }
 }
 
-/// How far back a room has been read (MESSAGE_SEARCH §6).
+/// How far back a room has been read.
 public enum RoomSearchState: Int, Sendable, Codable {
     /// History from the anchor backwards is still to be read.
     case partial = 0
@@ -290,7 +290,7 @@ public struct SearchHistorySlice: Sendable, Equatable, Codable {
     public var oldest: EventID?
     public var oldestTime: Date?
     public var reachedStart: Bool
-    /// Coin events among the slice's events (docs/coin/CLIENT.md §4), for the `coin_event` projection.
+    /// Coin events among the slice's events, for the `coin_event` projection.
     public var coin: [CoinEvent]
 
     public init(entries: [SearchIndexEntry] = [], undecryptable: [EventID] = [], other: [EventID] = [], oldest: EventID? = nil, oldestTime: Date? = nil,
@@ -326,7 +326,7 @@ public enum SearchLiveEvent: Sendable, Equatable, Codable {
     case edit(RoomID, target: EventID, sender: UserID, SearchableContent)
     case undecryptable(RoomID, EventID)
     case removed(RoomID, EventID)
-    /// A Coin event (docs/coin/CLIENT.md §4): kept in `coin_event`, never searched.
+    /// A Coin event: kept in `coin_event`, never searched.
     case coin(CoinEvent)
 
     public var room: RoomID {
@@ -366,7 +366,7 @@ public enum SearchIndexOperation: Sendable, Equatable, Codable {
     case checked(RoomID, gapFrom: EventID?)
     case blocked(RoomID)
     case removeRooms([RoomID])
-    /// A ledger read from the server (CLIENT §5 `repair`): its rows become the read's.
+    /// A ledger read from the server: its rows become the read's.
     case coinLedger(RoomID, ledger: EventID, CoinLedgerRead)
 
     public enum SliceTarget: Sendable, Equatable, Codable {
@@ -395,7 +395,7 @@ public struct SearchIndexStatistics: Sendable, Equatable {
     }
 }
 
-/// What the index answers about a message it is about to show (MESSAGE_SEARCH FR-11).
+/// What the index answers about a message it is about to show.
 public enum SearchRecheck: Sendable, Equatable {
     case unchanged
     case edited(SearchableContent)

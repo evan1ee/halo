@@ -1,4 +1,4 @@
-/// Whether this device's identity is trusted by the account's cross-signing keys (docs/features/ENCRYPTION_AND_DEVICES.md §6).
+/// Whether this device's identity is trusted by the account's cross-signing keys.
 public enum VerificationState: Sendable, Equatable {
     case unknown
     case verified
@@ -27,7 +27,7 @@ public enum BackupState: Sendable, Equatable {
     case on
 }
 
-/// What the person must give to reset their end-to-end identity (M18-3).
+/// What the person must give to reset their end-to-end identity.
 public enum IdentityResetRequirement: Sendable, Equatable {
     /// The account has no identity to reset.
     case nothingToReset
@@ -50,11 +50,11 @@ public struct EncryptionStatus: Sendable, Equatable {
 
     public static let unknown = EncryptionStatus(verification: .unknown, recovery: .unknown)
 
-    /// The user should be offered recovery-key entry or SAS verification (banner until verified, ENCRYPTION FR-2, FR-4).
+    /// The user should be offered recovery-key entry or SAS verification (banner until verified).
     public var needsRecovery: Bool { verification == .unverified && recovery == .incomplete }
 }
 
-/// One emoji shown during SAS (short authentication string) device verification (ENCRYPTION_AND_DEVICES FR-2).
+/// One emoji shown during SAS (short authentication string) device verification.
 public struct VerificationEmoji: Sendable, Equatable, Hashable {
     public let symbol: String
     public let description: String
@@ -65,7 +65,7 @@ public struct VerificationEmoji: Sendable, Equatable, Hashable {
     }
 }
 
-/// Details of an incoming SAS verification request from another session (ENCRYPTION_AND_DEVICES FR-2).
+/// Details of an incoming SAS verification request from another session.
 public struct VerificationRequest: Sendable, Equatable {
     public let senderID: String
     public let flowID: String
@@ -80,7 +80,7 @@ public struct VerificationRequest: Sendable, Equatable {
     }
 }
 
-/// Interactive SAS (emoji / decimal) device verification state machine (ENCRYPTION_AND_DEVICES FR-2, §6).
+/// Interactive SAS (emoji / decimal) device verification state machine.
 public enum SessionVerificationPhase: Sendable, Equatable {
     case idle
     /// Another session requested verification with this device.

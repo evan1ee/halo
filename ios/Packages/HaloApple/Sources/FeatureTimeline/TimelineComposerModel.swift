@@ -5,7 +5,7 @@ import HaloFoundation
 import Observation
 
 /// Owns composer state for a timeline: draft, article draft, mentions, emoji suggestions/recents,
-/// reply/edit/reaction-picker state, pending photo/video staging, and send flags/errors (audit F-08).
+/// reply/edit/reaction-picker state, pending photo/video staging, and send flags/errors.
 @MainActor @Observable
 public final class TimelineComposerModel {
     /// Maximum number of photos that can be attached together in one batch.
@@ -13,7 +13,7 @@ public final class TimelineComposerModel {
     /// Maximum number of videos that can be attached together in one batch.
     public static let maxPendingVideos = 5
 
-    /// The Article editor's text (D101): kept while the editor is closed, cleared once the article was sent.
+    /// The Article editor's text: kept while the editor is closed, cleared once the article was sent.
     public var articleDraft = ""
 
     /// The message being typed. Cleared only once the send was accepted, so a failure never loses the text.
@@ -33,7 +33,7 @@ public final class TimelineComposerModel {
     /// Most recently used native emoji for reactions and composer input (newest first, max 16). Kept in the device
     /// preferences when `preferences` is set, so every conversation shares them; in memory only otherwise (tests, previews).
     public var recentEmoji: [String] { preferences?.recentEmoji ?? localRecentEmoji }
-    /// The device preferences that keep the emoji recents across conversations and launches (audit F-07).
+    /// The device preferences that keep the emoji recents across conversations and launches.
     @ObservationIgnored public var preferences: PreferencesStore?
     private var localRecentEmoji: [String] = []
 

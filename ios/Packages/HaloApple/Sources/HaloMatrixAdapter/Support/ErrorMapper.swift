@@ -2,7 +2,7 @@ import Foundation
 import HaloFoundation
 import MatrixRustSDK
 
-/// Maps every upstream error to `HaloError` exactly once (AGENTS.md §10, docs/architecture/ERROR_HANDLING.md).
+/// Maps every upstream error to `HaloError` exactly once.
 /// Reason codes are chosen here; server text and SDK messages are never copied into a `HaloError`.
 enum ErrorMapper {
     static func map(_ error: any Error) -> HaloError {
@@ -24,7 +24,7 @@ enum ErrorMapper {
         return mapped == .forbidden ? .unauthorized(soft: false) : mapped
     }
 
-    /// For local-echo send-queue actions (`retrySend`, `abortSend`, R-27): `TimelineError::EventNotInTimeline` crosses
+    /// For local-echo send-queue actions (`retrySend`, `abortSend`): `TimelineError::EventNotInTimeline` crosses
     /// FFI as `ClientError.Generic(msg: "Event not found in timeline: ...")`, which maps to `.notFound`; every other
     /// error keeps its real cause via `map(_:)`.
     static func mapLocalEcho(_ error: any Error) -> HaloError {

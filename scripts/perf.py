@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs the performance suite and judges it: budget / measured / baseline / pass (TEST_STRATEGY §7, ROADMAP M17-5).
+"""Runs the performance suite and judges it: budget / measured / baseline / pass.
 
     scripts/perf.py                         # a simulator of its own ("Halo Perf"), accounts of the M17-3 scale fixture
     scripts/perf.py --accounts scale300     # only some of them (scale300, scale1000, scalebig, scaleim)
@@ -155,7 +155,7 @@ def main():
     if options.device:
         key = f"device {options.device[:8]}"
         tests = options.tests or sorted({t for ts in TESTS.values() for t in ts})
-        # IMV-4's rooms: on infra/dev, infra/dev/interactive-rooms.py adds them to the contract account the phone is signed in to.
+        # Interactive-message benchmark rooms: on infra/dev, infra/dev/interactive-rooms.py adds them to the contract account the phone is signed in to.
         values, passed = measure(f"platform=iOS,id={options.device}", tests, ROOM_NAMES, os.path.join(work, "device.xcresult"))
         results[options.label], ok = evaluate(values), passed
     else:

@@ -7,7 +7,7 @@ import HaloFoundation
 import HaloPlatform
 import UIKit
 
-/// What the whole process shares, whichever account is active (ADR-0031): preferences, App Lock, logging, MetricKit, the
+/// What the whole process shares, whichever account is active (see `docs/ARCHITECTURE_RATIONALE.md`, ADR-0031): preferences, App Lock, logging, MetricKit, the
 /// Keychain, the account registry, the badge's attention cache, and the hooks Siri, Shortcuts and Focus call. Built once at
 /// launch; each account's `AppRoot` reads it.
 @MainActor
@@ -15,26 +15,26 @@ final class AppServices {
     let suite: String
     let preferencesPort: any PreferencesPort
     let preferences: PreferencesStore
-    /// App Lock (M20-15, D147): one lock for every account.
+    /// App Lock: one lock for every account.
     let appLock: AppLockCoordinator
-    /// Chats offered to Siri, Shortcuts and Spotlight while the person allows it (M16, D88).
+    /// Chats offered to Siri, Shortcuts and Spotlight while the person allows it.
     let chatShortcuts = ChatShortcutPublisher(port: SystemChatShortcutStore(file: SystemChatShortcutStore.defaultFile()))
     /// An outside request (Siri, Shortcuts, Spotlight) to open a chat; the root view consumes it.
     let openChat = OpenChatRequest()
-    /// The chats the active Focus allows (M16, D90).
+    /// The chats the active Focus allows.
     let focus = FocusFilterState()
     /// Siri's "send a message", pointed at the active account's session.
     let siriSend = SiriSendCoordinatorBox()
     let log: HaloLog
     let ringLog: RingLogSink
-    /// Apple's own crash, hang and performance reports, on this device only (D114); exported with the diagnostics.
+    /// Apple's own crash, hang and performance reports, on this device only; exported with the diagnostics.
     let metricPayloads = MetricPayloadStore(directory: MetricPayloadStore.standardDirectory())
     private let metricKit: MetricKitRecorder
     let webAuth = WebAuthSessionPresenter()
     /// Shared with the extensions: the Keychain access group.
     let keychain: KeychainStore
     let attentionCache: AttentionCache
-    /// The accounts on this device and the active one (ADR-0031), in the App Group for the extensions.
+    /// The accounts on this device and the active one, in the App Group for the extensions.
     let accountRegistry: any AccountRegistryPort
 
     init() {
@@ -81,7 +81,7 @@ final class AppServices {
     }
 }
 
-/// The process: its shared services and the accounts' scopes (ADR-0031). The active scope is on screen; up to
+/// The process: its shared services and the accounts' scopes. The active scope is on screen; up to
 /// `WarmAccounts.limit` signed-in accounts keep their client open so switching back is instant; another one is closed (its
 /// files and session stay) and restored when chosen. "Add account" signs in in a scope of its own, shown as a sheet.
 @MainActor
@@ -96,7 +96,7 @@ final class AppShell {
     private(set) var registry: AccountRegistry
     @ObservationIgnored private var scopes: [AccountID: AppRoot] = [:]
     @ObservationIgnored private var warm = WarmAccounts()
-    /// The device's APNs token, handed to every account's pusher (each registers its own, ADR-0031).
+    /// The device's APNs token, handed to every account's pusher (each registers its own).
     @ObservationIgnored private var deviceToken: Data?
 
     init() {
@@ -173,7 +173,7 @@ final class AppShell {
 
     // MARK: Removing
 
-    /// Signs `account` out on its server and erases it from this device; the other accounts stay (FR-4). An account that
+    /// Signs `account` out on its server and erases it from this device; the other accounts stay. An account that
     /// isn't open is restored first, since signing out needs its session.
     func remove(_ account: AccountID) async {
         guard registry.profile(account) != nil else { return }
@@ -204,8 +204,8 @@ final class AppShell {
     /// A notification tap for another account: the room it opens once that account is on screen.
     @ObservationIgnored private var pendingOpen: (room: RoomID, event: EventID?)?
 
-    /// The scope of the account a push or notification names by its `halo_account` tag (ADR-0031): the active one when it
-    /// names none (a pusher registered before several accounts) or one no longer on this device.
+    /// The scope of the account a push or notification names by its `halo_account` tag: the active one when it
+    /// names none (a pusher registered before multi-account support) or one no longer on this device.
     func scope(forTag tag: String?) -> AppRoot {
         refreshRegistry()
         guard let account = account(forTag: tag), account != registry.activeID else { return active }
@@ -225,7 +225,7 @@ final class AppShell {
         await root.close()
     }
 
-    /// A notification was tapped: its room opens in its account, which comes on screen first when it isn't (FR-5).
+    /// A notification was tapped: its room opens in its account, which comes on screen first when it isn't.
     func openNotification(room: RoomID, event: EventID?, tag: String?) async {
         refreshRegistry()
         guard let account = account(forTag: tag), account != registry.activeID else {
@@ -249,7 +249,7 @@ final class AppShell {
         await releaseIfCold(root)
     }
 
-    /// A silent push or a push the app is woken for: the account it is for catches up (Q-MA-2).
+    /// A silent push or a push the app is woken for: the account it is for catches up.
     func refreshForPush(tag: String?) async -> Bool {
         let root = scope(forTag: tag)
         let refreshed = await root.refreshInBackground()
@@ -262,7 +262,7 @@ final class AppShell {
         for root in allScopes where root !== adding { _ = await root.refreshInBackground() }
     }
 
-    /// Accounts kept open behind the active one catch up every `parkedRefresh` while Halo runs (Q-MA-2); their own pushes
+    /// Accounts kept open behind the active one catch up every `parkedRefresh` while Halo runs; their own pushes
     /// wake them in between.
     static let parkedRefresh: Duration = .seconds(5 * 60)
 

@@ -99,7 +99,7 @@ enum CoinEntryText {
     }
 }
 
-/// One entry of a ledger on its own page, like a block explorer's transaction page (D190, amended): what it did, its standing
+/// One entry of a ledger on its own page, like a block explorer's transaction page: what it did, its standing
 /// on this device's verified chain, and every identifier that ties it to the chain, each one copyable. Reached from a history
 /// row or a transfer notice's "View in Wallet".
 public struct CoinEntryView: View {
@@ -216,7 +216,7 @@ public struct CoinEntryView: View {
             }
 
             Section(String(localized: "Ledger", bundle: .module)) {
-                let points = "\(currency.name) (\(currency.code))"  // the currency's own name and symbol
+                let points = "\(currency.name) (\(currency.code))"
                 field(String(localized: "Points", bundle: .module)) { Text(verbatim: points) }
                 if let room = ledger.roomName { field(String(localized: "Chat", bundle: .module)) { Text(verbatim: room) } }
                 person(String(localized: "Coordinator", bundle: .module), CoinAccount(ledger.state.coordinator.user))

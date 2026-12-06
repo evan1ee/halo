@@ -7,12 +7,12 @@ import HaloPlatform
 import UserNotifications
 import WidgetKit
 
-/// Notification service extension (docs/matrix/PUSH_NOTIFICATIONS.md §3, gate G-NSE, ADR-0016).
+/// Notification service extension.
 /// Thin wiring over `HaloApplication.NotificationProcessor`: fetches the event through the SDK, records it in
-/// `halo.sqlite` (`notification_record`, R-13), and evaluates any badge fallback via `ReadStatePolicy` (R-08).
-/// Never sets `aps.badge` from a payload and never creates attention from a payload (AGENTS.md §17).
+/// `halo.sqlite` (`notification_record`), and evaluates any badge fallback via `ReadStatePolicy`.
+/// Never sets `aps.badge` from a payload and never creates attention from a payload.
 ///
-/// `@unchecked Sendable` justification (AGENTS.md §9, TD-14): subclasses non-Sendable Objective-C
+/// `@unchecked Sendable` justification: subclasses non-Sendable Objective-C
 /// `UNNotificationServiceExtension`. `handler`, `original` and `signpost` are assigned once in `didReceive` before the
 /// async task starts, and `delivered` / completion delivery are serialized by `lock` (`NSLock`).
 final class NotificationService: UNNotificationServiceExtension, @unchecked Sendable {
@@ -27,7 +27,7 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
         let records: NotificationRecordStore
     }
 
-    /// Reuses one restored SDK `Client` + GRDB handle across pushes in the same extension process (R-23),
+    /// Reuses one restored SDK `Client` + GRDB handle across pushes in the same extension process,
     /// coalescing concurrent pushes so two clients never race on the same store.
     private static let runtimeCache = SingleFlightCache<SessionKey, CachedRuntime>()
 
@@ -49,7 +49,7 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
         }
         // UserNotifications types aren't Sendable; the request is only read by `run`, which delivers exactly once.
         nonisolated(unsafe) let request = request
-        let tag = info[PushPayloadKey.account] as? String  // the account the pusher was registered for (ADR-0031)
+        let tag = info[PushPayloadKey.account] as? String  // the account the pusher was registered for
         Task { await self.run(room: room, event: event, tag: tag, request: request) }
     }
 
@@ -70,10 +70,10 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
                 return deliver(content, outcome: "no-session", metrics: metrics)
             }
             let stored = account.session
-            // Each account's counts and foreground flag are its own; the icon adds up every account's (ADR-0031).
+            // Each account's counts and foreground flag are its own; the icon adds up every account's.
             let attention = AttentionCache(suiteName: suite, account: AccountHash.of(stored.userID))
             if registry.profiles.count > 1, registry.activeID != stored.userID {
-                // Q-MA-3: only a notification for an account not shown in the app names it.
+                // Only a notification for an account not shown in the app names it.
                 content.subtitle = account.profile?.displayName ?? stored.userID.rawValue
             }
             metrics.step("keychain")
@@ -109,15 +109,15 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
                 content.title = title
                 content.body = body
                 content.threadIdentifier = threadID
-                content.categoryIdentifier = NotificationActions.messageCategory  // Reply and Mark as read (M18-7)
+                content.categoryIdentifier = NotificationActions.messageCategory  // Reply and Mark as read
                 content.userInfo[PushPayloadKey.account] = AccountHash.of(stored.userID)  // a tap opens this account
                 // This account's count was just stored; the icon shows every account's.
                 content.badge = badge.map { _ in NSNumber(value: AttentionCache(suiteName: suite).combinedTotal()) }
                 if attentionCounts != nil { WidgetCenter.shared.reloadAllTimelines() }
                 deliver(content, outcome: outcome, metrics: metrics)
             case .suppressed(let outcome):
-                // Empty, silent, passive content (R-14): suppresses delivery completely once Apple's
-                // com.apple.developer.usernotifications.filtering entitlement (V-PUSH-3) is granted.
+                // Empty, silent, passive content: suppresses delivery completely once Apple's
+                // com.apple.developer.usernotifications.filtering entitlement is granted.
                 deliver(silentSuppressedContent(), outcome: outcome, metrics: metrics)
             case .fallback(let outcome):
                 content.categoryIdentifier = NotificationActions.messageCategory
@@ -130,7 +130,7 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
 
     private func genericWithoutBadge(_ base: UNNotificationContent) -> UNMutableNotificationContent {
         let copy = (base.mutableCopy() as? UNMutableNotificationContent) ?? UNMutableNotificationContent()
-        copy.badge = nil  // the badge is never taken from a push payload (ADR-0015)
+        copy.badge = nil  // the badge is never taken from a push payload
         return copy
     }
 

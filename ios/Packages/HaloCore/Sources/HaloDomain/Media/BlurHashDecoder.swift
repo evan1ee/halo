@@ -1,6 +1,6 @@
 import Foundation
 
-/// Pure-Swift BlurHash decoder producing 8-bit RGBA pixels for inline media placeholders (MEDIA_ATTACHMENTS FR-1).
+/// Pure-Swift BlurHash decoder producing 8-bit RGBA pixels for inline media placeholders.
 /// Linux-buildable, zero third-party dependencies.
 public enum BlurHashDecoder {
     public struct Image: Sendable, Equatable {

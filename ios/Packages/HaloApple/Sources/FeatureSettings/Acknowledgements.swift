@@ -1,6 +1,6 @@
 import Foundation
 
-/// One third-party component and its licence (docs/security/LICENSE_COMPLIANCE.md; D39).
+/// One third-party component and its licence (docs/security/LICENSE_COMPLIANCE.md).
 public struct Acknowledgement: Sendable, Equatable, Identifiable {
     public let name: String
     public let version: String
@@ -10,7 +10,7 @@ public struct Acknowledgement: Sendable, Equatable, Identifiable {
 }
 
 /// The acknowledgements list, generated from the licence inventory of the SDK build (`scripts/rust-license-inventory.py`),
-/// which is bundled as `acknowledgements.csv` and compared with `docs/security/inventory` by a test (AC-SET-1).
+/// which is bundled as `acknowledgements.csv` and compared with `docs/security/inventory` by a test.
 public enum Acknowledgements {
     /// Parses the inventory CSV (header `crate,version,license,repository,…`; quoted fields allowed). Malformed lines are skipped.
     public static func parse(_ csv: String) -> [Acknowledgement] {
@@ -28,7 +28,7 @@ public enum Acknowledgements {
         return entries.filter { $0.name.localizedCaseInsensitiveContains(needle) || $0.license.localizedCaseInsensitiveContains(needle) }
     }
 
-    /// Halo's direct Swift package dependencies distributed with the app (docs/security/DEPENDENCY_INVENTORY.md §1).
+    /// Halo's direct Swift package dependencies distributed with the app.
     public static let swiftPackages: [Acknowledgement] = [
         Acknowledgement(
             name: "GRDB.swift", version: "7.12.0", license: "MIT",

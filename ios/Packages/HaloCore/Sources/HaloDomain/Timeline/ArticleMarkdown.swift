@@ -1,6 +1,6 @@
 import Foundation
 
-/// The attachment panel's Article editor (docs/features/COMPOSER_PANELS.md §7a, D101): a long message written in Markdown,
+/// The attachment panel's Article editor: a long message written in Markdown,
 /// sent through the ordinary text path, where the SDK turns the Markdown into the formatted body. These helpers are the
 /// editor's formatting bar and its preview's block structure; they never touch the network.
 public enum ArticleMarkdown {

@@ -112,7 +112,7 @@ public struct AvatarCircle: View {
     }
 
     /// The pixel size the picture is decoded at for an avatar of `size` points, so a caller can decode it ahead
-    /// (`ImagePipeline.decode`) and the avatar's first frame finds it in the cache (ROOM_LIST AC-RL-5, D134).
+    /// (`ImagePipeline.decode`) and the avatar's first frame finds it in the cache.
     public static func imagePixelSize(size: CGFloat, showsOuterFrame: Bool) -> Int {
         ImagePipeline.Size.avatar(points: showsOuterFrame ? innerDiameter(for: size) : size)
     }

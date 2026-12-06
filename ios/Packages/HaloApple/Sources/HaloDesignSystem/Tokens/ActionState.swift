@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// Guards async UI actions against double-taps and cancels in-flight work on teardown (TD-07).
+/// Guards async UI actions against double-taps and cancels in-flight work on teardown.
 ///
 /// Usage in a `@MainActor @Observable` view model:
 /// ```swift
@@ -38,7 +38,7 @@ public final class ActionState {
     }
 }
 
-/// Double-tap protection for actions that are many and keyed, such as "delete this message" or "mute that room" (AC-REL-4):
+/// Double-tap protection for actions that are many and keyed, such as "delete this message" or "mute that room":
 /// a second request for a key that is still running is ignored; a different key runs alongside it.
 @MainActor
 public final class ActionGuard {

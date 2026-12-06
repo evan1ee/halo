@@ -4,7 +4,7 @@ import Photos
 #endif
 
 /// Adds photo and video files to the system photo library (add-only access), for the media viewers' Save button
-/// (audit F-07: Photos code lives in `HaloPlatform`, not in the design system).
+/// (Photos code lives in `HaloPlatform`, not in the design system).
 public enum SystemPhotoLibrary {
     public enum Kind: Sendable { case photo, video }
 

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Unread attention indicator (`docs/design/DESIGN_SYSTEM.md` §7).
+/// Unread attention indicator.
 ///
 /// Renders dot, count (1–99, "99+"), mention (`@n`), or approximate (dot with a ring) using semantic tokens.
 public struct UnreadIndicator: View {

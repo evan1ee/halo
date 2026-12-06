@@ -6,7 +6,7 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Inline voice and audio message player rendered inside a timeline bubble (MEDIA_ATTACHMENTS FR-3, AC-MED-4, M20-2).
+/// Inline voice and audio message player rendered inside a timeline bubble.
 ///
 /// Reads `player.activeID == row.id` before touching live playback properties (`currentTime`, `phase`, `rate`) so
 /// inactive audio rows never re-render while another message plays.

@@ -2,7 +2,7 @@ import AppIntents
 import HaloApplication
 import HaloDomain
 
-/// Which chats a Focus lets Halo show (M16, D90).
+/// Which chats a Focus lets Halo show.
 enum FocusChatsOption: String, AppEnum {
     case people, rooms, favourites, unread
 

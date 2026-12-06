@@ -14,7 +14,7 @@ public enum NotificationActionOutcome: Equatable, Sendable {
     case duplicate
 }
 
-/// Reply and Mark as read from the lock screen (NOTIFICATIONS FR-10, M18-7, AC-REL-7). iOS can launch Halo in the background
+/// Reply and Mark as read from the lock screen. iOS can launch Halo in the background
 /// for these with nothing running, so the work waits for the session, and runs once per notification and action.
 public actor NotificationActionCoordinator {
     private let send: @Sendable (_ text: String, _ room: RoomID) async throws(HaloError) -> SiriSendOutcome

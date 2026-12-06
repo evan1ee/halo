@@ -25,7 +25,7 @@ struct RowView: View {
     /// A sent message is removed for everyone and can't be brought back: ask first.
     @State private var confirmingDelete = false
     @State private var showingOriginal = false
-    /// The report sheet being filled in (M20-7).
+    /// The report sheet being filled in.
     @State private var reporting: ReportModel?
     @State private var reactionHaptic = 0
     @State private var replyHaptic = 0
@@ -150,7 +150,7 @@ struct RowView: View {
                                     // A card is its own object, not text in a bubble (ADR-0030).
                                     InteractiveCardView(row: row, object: object, model: model)
                                 } else if case .effect = object {
-                                    // Effects float directly in the timeline as text-free emblems (EFFECTS_ENGINE §5).
+                                    // Effects float directly in the timeline as text-free emblems.
                                     InteractiveCardView(row: row, object: object, model: model)
                                 } else {
                                     InteractiveCardView(row: row, object: object, model: model)
@@ -238,7 +238,7 @@ struct RowView: View {
                                 if let delivery = row.delivery {
                                     DeliveryIndicator(delivery: delivery, row: row, model: model) { showingReaders = true }
                                 } else if row.style == .message, row.endsRun, row.seenBy > 0 {
-                                    // Read receipts under others' end-of-run messages sit in the reserved 16 pt footer so height never jumps (TIMELINE FR-6, M20-9).
+                                    // Read receipts under others' end-of-run messages sit in the reserved 16 pt footer so height never jumps.
                                     Button { showingReaders = true } label: { ReceiptAvatars(row: row, model: model) }
                                         .buttonStyle(.plain)
                                         .accessibilityIdentifier("incoming-receipts")
@@ -440,7 +440,6 @@ private struct MessageActionsSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Message header preview: avatar, sender, 1-line snippet, timestamp
             HStack(spacing: HaloSpacing.s) {
                 SenderAvatar(name: row.sender ?? (row.isOwn ? String(localized: "You", bundle: .module) : "?"), ref: row.avatar, model: model, size: 34)
                 VStack(alignment: .leading, spacing: 2) {
@@ -467,7 +466,6 @@ private struct MessageActionsSheet: View {
             Divider()
 
             if row.eventID != nil {
-                // Full-width quick reaction strip
                 HStack(spacing: 0) {
                     ForEach(Self.sheetReactions, id: \.self) { emoji in
                         Button {
@@ -656,9 +654,6 @@ private struct MessageActionsSheet: View {
     }
 }
 
-/// An image row's thumbnail; shows a neutral box while loading or if the download failed.
-/// Photos fit within 240 pt; a sticker is shown in a fixed 200 pt box (the picture's own size is small and mustn't decide).
-
 struct SenderAvatar: View {
     let name: String
     let ref: MediaRef?
@@ -676,7 +671,7 @@ struct SenderAvatar: View {
             }
     }
 }
-/// Everyone who has read up to a message (TIMELINE FR-6, M20-9), behind a tap on the avatars.
+/// Everyone who has read up to a message, behind a tap on the avatars.
 struct ReadersView: View {
     let row: TimelineRow
     let model: TimelineViewModel
@@ -716,15 +711,15 @@ struct ReadersView: View {
 extension View {
     /// A sender's name, a time or a delivery mark: read-only text and glyphs inside a row that takes a double tap (to like) and
     /// a long press (the actions). Left as part of that row they count as small tap targets for the accessibility audit
-    /// ("Hit area is too small", AC-UX-8, M21-5); the row's gestures still work everywhere else on it.
+    /// ("Hit area is too small"); the row's gestures still work everywhere else on it.
     func timelineMetadata() -> some View {
         accessibilityRespondsToUserInteraction(false)
     }
 }
 
-/// The state of an own message beside its time, the same for every kind of message (TIMELINE FR-6): a small spinner while it
+/// The state of an own message beside its time, the same for every kind of message: a small spinner while it
 /// is sending, a circle with a check once the server has it, the readers' pictures (tap for the list) once someone has read
-/// it, and a warning while it isn't sent. Unconfirmed things look unconfirmed (AGENTS §4.4).
+/// it, and a warning while it isn't sent. Unconfirmed things look unconfirmed.
 struct DeliveryIndicator: View {
     let delivery: TimelineRow.Delivery
     let row: TimelineRow
@@ -759,7 +754,7 @@ struct DeliveryIndicator: View {
                 .accessibilityIdentifier("delivery-sent")
                 .timelineMetadata()
         case .read:
-            // The pictures are 17 pt; the button reaches 14 pt past them on every side (a 45 pt target, AC-UX-8, M21-5) and the
+            // The pictures are 17 pt; the button reaches 14 pt past them on every side (a 45 pt target) and the
             // negative padding gives that space back, so the row's layout doesn't change.
             Button(action: showReaders) {
                 ReceiptAvatars(row: row, model: model).padding(Self.hitSlop).contentShape(Rectangle())
@@ -773,7 +768,7 @@ struct DeliveryIndicator: View {
     private static let hitSlop: CGFloat = 14
 }
 
-/// Up to three small pictures of the people who have read up to this message, and "+N" for the rest (TIMELINE FR-6).
+/// Up to three small pictures of the people who have read up to this message, and "+N" for the rest.
 struct ReceiptAvatars: View {
     let row: TimelineRow
     let model: TimelineViewModel
@@ -849,5 +844,4 @@ struct ReactionFlowLayout: Layout {
     }
 }
 
-/// Full-screen zoomable + swipeable photo viewer for timeline images (MEDIA_ATTACHMENTS FR-1).
 #endif

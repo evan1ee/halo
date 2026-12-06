@@ -1,6 +1,6 @@
 import Foundation
 
-/// Current system camera permission status, decoupled from `AVFoundation` so `HaloDomain` stays pure Swift (M20-5).
+/// Current system camera permission status, decoupled from `AVFoundation` so `HaloDomain` stays pure Swift.
 public enum CameraAuthorizationStatus: Sendable, Equatable {
     case notDetermined
     case authorized
@@ -8,7 +8,7 @@ public enum CameraAuthorizationStatus: Sendable, Equatable {
     case restricted
 }
 
-/// Action the composer takes when the user taps Camera (MEDIA_ATTACHMENTS FR-9, M20-5).
+/// Action the composer takes when the user taps Camera.
 public enum CameraAccessDecision: Sendable, Equatable {
     case openCamera
     case requestPermission
@@ -32,7 +32,7 @@ public enum CameraAccessPolicy {
     }
 }
 
-/// Limits for in-composer camera captures (MEDIA_ATTACHMENTS FR-9, M20-5).
+/// Limits for in-composer camera captures.
 public enum CameraCaptureLimits {
     /// Short videos captured from the composer cap at 60 seconds so uploads stay comfortably under `OutgoingFile.maximumBytes`.
     public static let maximumVideoDuration: TimeInterval = 60

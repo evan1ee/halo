@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuilds every String Catalog from what the compiler extracts (AC-UX-10, TEST_STRATEGY §7c).
+"""Rebuilds every String Catalog from what the compiler extracts.
 
 Run after adding, changing or removing a user-facing string:
 

@@ -3,7 +3,7 @@ import HaloDomain
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// What a dragged item becomes when it is dropped on a conversation (M16, iPad drag and drop).
+/// What a dragged item becomes when it is dropped on a conversation (iPad drag and drop).
 enum DropKind: Equatable {
     /// A picture: joins the composer's pending photos, like one picked from the library.
     case photo

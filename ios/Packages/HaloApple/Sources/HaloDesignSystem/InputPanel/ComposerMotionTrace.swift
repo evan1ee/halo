@@ -2,7 +2,7 @@
 import SwiftUI
 import UIKit
 
-/// Debug-only probe for the composer's real on-screen motion (docs/features/COMPOSER_PANELS.md AC-CP1).
+/// Debug-only probe for the composer's real on-screen motion.
 ///
 /// XCUITest waits for animations to finish before it reads a frame, so it can't see a wobble during a keyboard/panel swap.
 /// With the launch argument `-halo.debug.composerTrace YES`, a 1×1 marker inside the composer records its window position
@@ -19,7 +19,7 @@ public struct ComposerMotionTrace: UIViewRepresentable {
     /// - Parameter identifier: the trace element's accessibility identifier.
     /// - Parameter scrollViewIdentifier: when set, the trace records where the bottom of that scroll view's content is drawn
     ///   (window y) instead of the marker's own position: the conversation's messages must move with the composer while the
-    ///   keyboard moves, whichever rows are on screen (`timeline-trace`, COMPOSER_PANELS AC-CP1).
+    ///   keyboard moves, whichever rows are on screen (`timeline-trace`).
     public init(identifier: String = "composer-trace", scrollViewIdentifier: String? = nil) {
         self.identifier = identifier
         self.scrollViewIdentifier = scrollViewIdentifier

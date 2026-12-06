@@ -1,6 +1,6 @@
 import Foundation
 
-/// How long Halo stays open after it left the screen before App Lock asks again (M20-15, D147).
+/// How long Halo stays open after it left the screen before App Lock asks again.
 public enum AppLockDelay: String, CaseIterable, Sendable, Codable, Equatable, Identifiable {
     case immediately
     case oneMinute
@@ -36,7 +36,7 @@ public enum AppLockDelay: String, CaseIterable, Sendable, Codable, Equatable, Id
 
 /// A moment read from two clocks at once. The wall clock follows the date and time the person can set; the monotonic clock
 /// counts the time since the device started, asleep or awake, and can't be set. Together they can't be fooled by changing the
-/// date (D147).
+/// date.
 public struct AppLockStamp: Sendable, Equatable, Codable {
     /// Seconds since 1970 on the wall clock.
     public let wall: TimeInterval
@@ -57,7 +57,7 @@ public struct AppLockStamp: Sendable, Equatable, Codable {
     }
 }
 
-/// App Lock's state machine (M20-15, D147): when Halo is locked, given what happened to it. Pure value type: the clock comes in
+/// App Lock's state machine: when Halo is locked, given what happened to it. Pure value type: the clock comes in
 /// as `AppLockStamp`s, so nothing here reads the time, authenticates or touches storage. `AppLockCoordinator` feeds it events
 /// and stores `backgroundedAt`.
 public struct AppLockPolicy: Sendable, Equatable {

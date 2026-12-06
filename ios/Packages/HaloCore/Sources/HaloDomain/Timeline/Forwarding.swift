@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// A chat that a message can be forwarded to (MESSAGING FR-8, M20-6).
+/// A chat that a message can be forwarded to.
 public struct ForwardTarget: Sendable, Equatable, Identifiable {
     public let id: RoomID
     public let name: String
@@ -18,7 +18,7 @@ public struct ForwardTarget: Sendable, Equatable, Identifiable {
     }
 }
 
-/// Forwardable content extracted from a timeline message (MESSAGING FR-8, AC-M4, M20-6).
+/// Forwardable content extracted from a timeline message.
 ///
 /// Media variants hold their source `MediaRef` so `ForwardCoordinator` downloads/decrypts once
 /// and uploads cleanly into each target room (re-encrypted by the SDK for encrypted targets).
@@ -76,7 +76,7 @@ public enum ForwardPayload: Sendable, Equatable {
     }
 }
 
-/// Pure policy governing encryption-downgrade warnings when forwarding messages (MESSAGING FR-8, M20-6).
+/// Pure policy governing encryption-downgrade warnings when forwarding messages.
 public enum ForwardPolicy {
     /// Targets that are unencrypted when the source chat is encrypted.
     public static func unencryptedTargetsLeavingEncryption(
@@ -103,7 +103,7 @@ public enum ForwardPolicy {
     }
 }
 
-/// Per-target result of forwarding a payload to one or more chats (M20-6).
+/// Per-target result of forwarding a payload to one or more chats.
 public struct ForwardOutcome: Sendable, Equatable {
     public let succeeded: [RoomID]
     public let failed: [RoomID: HaloError]
@@ -117,7 +117,7 @@ public struct ForwardOutcome: Sendable, Equatable {
     public var failedRoomIDs: [RoomID] { Array(failed.keys) }
 }
 
-/// The result of forwarding several messages, in timeline order, to one or more chats (MESSAGING FR-11, M20-16).
+/// The result of forwarding several messages, in timeline order, to one or more chats.
 ///
 /// Every message is tried in every chat: one failure doesn't stop the rest. `failures` names, per chat, the indexes (into the
 /// forwarded messages) that didn't go, so a retry sends only those and never repeats a message that arrived.

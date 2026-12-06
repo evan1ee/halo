@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// GIF and sticker search through KLIPY (docs/features/COMPOSER_PANELS.md §6, D98, [VERIFIED F-KLIPY-1]).
+/// GIF and sticker search through KLIPY.
 ///
 /// KLIPY's integration rules shape everything here: media is loaded straight from the URLs the API returns, never
 /// altered, stored or re-hosted; search and trending results keep KLIPY's order in their own grid. So Halo sends a GIF or
@@ -143,7 +143,7 @@ public enum KlipyResponseParser {
     }
 }
 
-/// Recognises a message that is just a KLIPY media link, so the timeline can play it inline (D98).
+/// Recognises a message that is just a KLIPY media link, so the timeline can play it inline.
 public enum KlipyLink {
     static let extensions: Set<String> = ["gif", "webp", "png", "jpg"]
 
@@ -162,15 +162,15 @@ public enum KlipyLink {
     /// GIFs are sent as `.gif` files, stickers as WebP or PNG (`KlipyResponseParser.sharedOrder`), so the file says which.
     public static func kind(of url: URL) -> KlipyKind { url.pathExtension.lowercased() == "gif" ? .gifs : .stickers }
 
-    /// One line for a KLIPY message in the chat list and notifications ("GIF", "Sticker"), instead of its link (D174);
-    /// `nil` when `text` isn't a KLIPY media link. The item's name isn't in the message, which is the bare link (D98).
+    /// One line for a KLIPY message in the chat list and notifications ("GIF", "Sticker"), instead of its link;
+    /// `nil` when `text` isn't a KLIPY media link. The item's name isn't in the message, which is the bare link.
     public static func summary(of text: String) -> String? {
         guard let url = mediaURL(in: text) else { return nil }
         return kind(of: url) == .gifs ? coreString("GIF") : coreString("Sticker")
     }
 }
 
-/// The user's KLIPY favourites and recently sent items, kept on this device for the signed-in account (D98). Holds item
+/// The user's KLIPY favourites and recently sent items, kept on this device for the signed-in account. Holds item
 /// metadata and URLs only, never media.
 public struct KlipyShelf: Sendable, Codable, Equatable {
     public static let maxRecents = 30

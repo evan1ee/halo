@@ -1,12 +1,12 @@
 import Foundation
 import HaloFoundation
 
-/// An image ready to be uploaded and sent (docs/features/MEDIA_ATTACHMENTS.md). Built by an `ImagePreparing`
+/// An image ready to be uploaded and sent. Built by an `ImagePreparing`
 /// implementation, never by a view.
 public struct OutgoingImage: Sendable, Equatable {
     public static let maximumBytes = 20 * 1024 * 1024
 
-    /// Precomputed inline thumbnail uploaded alongside the photo so own thumbnails never need re-downloading after a restart (M19-5)
+    /// Precomputed inline thumbnail uploaded alongside the photo so own thumbnails never need re-downloading after a restart
     /// and recipients in encrypted rooms don't have to download the full image just to render a bubble.
     public struct Thumbnail: Sendable, Equatable {
         public let data: Data
@@ -58,7 +58,7 @@ public struct OutgoingImage: Sendable, Equatable {
 }
 
 /// Turns picked bytes into an `OutgoingImage`: checks that it is an image, reads its size, shrinks it and removes metadata
-/// such as the location (privacy, AGENTS §4.6). Implemented by `HaloPlatform`.
+/// such as the location (privacy). Implemented by `HaloPlatform`.
 public protocol ImagePreparing: Sendable {
     func prepare(data: Data, filename: String) throws(HaloError) -> OutgoingImage
 }

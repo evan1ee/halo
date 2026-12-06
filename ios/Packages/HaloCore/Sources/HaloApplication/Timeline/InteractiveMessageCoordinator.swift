@@ -2,9 +2,9 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// Turns what a person does with an interactive card into messages (ADR-0028, docs/interactive-message/ARCHITECTURE.md §4,
-/// §6.4): builds the envelope with a fresh `op_id`, sends it through the open timeline, and remembers own operations as
-/// pending until their update item is in the timeline, so a tick looks pending (not done) until it is (AGENTS §4.4).
+/// Turns what a person does with an interactive card into messages (ADR-0028): builds the envelope with a fresh
+/// `op_id`, sends it through the open timeline, and remembers own operations as
+/// pending until their update item is in the timeline, so a tick looks pending (not done) until it is.
 public actor InteractiveMessageCoordinator {
     public struct PendingOperation: Sendable, Equatable {
         public let opID: String
@@ -45,7 +45,7 @@ public actor InteractiveMessageCoordinator {
         return roll
     }
 
-    /// Sends `effect` with a fresh seed, so every client plays the same show (D157); `intensity` travels with it (D158).
+    /// Sends `effect` with a fresh seed, so every client plays the same show; `intensity` travels with it.
     public func sendEffect(_ effect: EffectID, text: String?, intensity: EffectIntensity = .normal) async throws(HaloError) {
         let seed = UInt32.random(in: .min ... .max, using: &random)
         try await session().sendInteractive(try EffectModule.outgoing(effect, text: text, intensity: intensity, seed: seed))
@@ -63,7 +63,7 @@ public actor InteractiveMessageCoordinator {
         try await session().sendInteractive(try ListModule.outgoingRoot(root))
     }
 
-    // MARK: Lucky Wheel (D197)
+    // MARK: Lucky Wheel
 
     /// Sends a new wheel; items get their IDs here. `maxPlays` nil is unlimited.
     public func createWheel(title: String, description: String?, items: [(label: String, weight: Int, lose: Bool)], maxPlays: Int?) async throws(HaloError) {
@@ -164,7 +164,7 @@ public actor InteractiveMessageCoordinator {
         }
     }
 
-    // MARK: Ledgers (M23-8)
+    // MARK: Ledgers
 
     public func createLedger(title: String, currency: String) async throws(HaloError) {
         let root = LedgerModule.Root(title: title.trimmingCharacters(in: .whitespacesAndNewlines), currency: currency.uppercased())

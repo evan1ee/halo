@@ -3,7 +3,7 @@ import GRDB
 import HaloDomain
 import HaloFoundation
 
-/// `LifeShareStorePort` over the `life_share_policy` and `life_share_record` tables (docs/data/DATA_MODELS.md, ADR-0029).
+/// `LifeShareStorePort` over the `life_share_policy` and `life_share_record` tables (ADR-0029).
 /// Only the person's choices and Halo's own send intents are stored, never health data or message content.
 public struct LifeShareStore: LifeShareStorePort {
     private let database: HaloDatabase

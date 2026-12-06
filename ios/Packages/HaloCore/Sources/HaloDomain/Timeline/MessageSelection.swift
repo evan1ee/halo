@@ -1,6 +1,6 @@
 import HaloFoundation
 
-/// What the signed-in user may redact (delete for everyone) in one room, from `m.room.power_levels` (MESSAGING FR-11, M20-16).
+/// What the signed-in user may redact (delete for everyone) in one room, from `m.room.power_levels`.
 public struct RedactionPermissions: Sendable, Equatable {
     public let canRedactOwn: Bool
     public let canRedactOther: Bool
@@ -17,7 +17,7 @@ public struct RedactionPermissions: Sendable, Equatable {
     public func allowsDeleting(isOwn: Bool) -> Bool { isOwn ? canRedactOwn : canRedactOther }
 }
 
-/// Pure rules for selecting several messages at once (MESSAGING FR-11, M20-16).
+/// Pure rules for selecting several messages at once.
 public enum MessageSelectionPolicy {
     /// The most messages one selection holds: a batch of redactions or forwards stays quick and its report readable.
     public static let limit = 50

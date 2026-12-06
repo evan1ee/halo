@@ -4,7 +4,7 @@ import HaloFoundation
 import MatrixRustSDK
 import Synchronization
 
-/// `RoomPort` over `Room`, `RoomMembersIterator` and the client's `NotificationSettings` (ROOM_MANAGEMENT FR-1…FR-4, F-FFI-7/18).
+/// `RoomPort` over `Room`, `RoomMembersIterator` and the client's `NotificationSettings`.
 public final class MatrixRoomPort: RoomPort {
     private let session: MatrixSessionPort
 
@@ -51,7 +51,7 @@ public final class MatrixRoomPort: RoomPort {
     }
 
     /// Upper bound on total members read across chunks in `members(_:limit:)` so huge public rooms don't block the UI thread
-    /// scanning tens of thousands of entries before sorting (`ROADMAP.md` M5 performance pass).
+    /// scanning tens of thousands of entries before sorting.
     static let maxScannedMembers = 2_000
 
     public func members(_ id: RoomID, limit: Int) async throws(HaloError) -> [RoomMemberInfo] {
@@ -363,7 +363,7 @@ public final class MatrixRoomPort: RoomPort {
             defer { handle.cancel(); continuation.finish() }
 
             // Older history that can't be loaded fails the export: a file that silently stops part-way would pass for the whole
-            // room (AGENTS §4.4, audit S-6). Up to 10 pages; a room with more exports its newest `limit` messages, as documented.
+            // room. Up to 10 pages; a room with more exports its newest `limit` messages, as documented.
             let paginateTask = Task { () -> HaloError? in
                 defer { continuation.finish() }
                 do {
@@ -462,7 +462,7 @@ private final class GalleryListener: TimelineListener {
     func onUpdate(diff: [MatrixRustSDK.TimelineDiff]) { continuation.yield(diff) }
 }
 
-/// Maps gallery timeline diffs directly into domain items on the SDK callback without blocking or re-entering FFI (AGENTS §8).
+/// Maps gallery timeline diffs directly into domain items on the SDK callback without blocking or re-entering FFI.
 final class GalleryCollector: TimelineListener, Sendable {
     private struct State {
         var items: [HaloDomain.TimelineItem] = []
@@ -493,7 +493,7 @@ final class GalleryCollector: TimelineListener, Sendable {
                 do {
                     try ListReducer.apply(update, to: &current.items)
                 } catch {
-                    // Record reducer corruption instead of silently returning an incomplete media gallery (audit S-6).
+                    // Record reducer corruption instead of silently returning an incomplete media gallery.
                     current.failure = ErrorMapper.map(error)
                 }
             }
@@ -537,7 +537,7 @@ final class GalleryCollector: TimelineListener, Sendable {
     }
 }
 
-/// Paged room media gallery session over a filtered SDK timeline (M19-5).
+/// Paged room media gallery session over a filtered SDK timeline.
 private actor MatrixRoomMediaGallerySession: RoomMediaGallerySession {
     private let timeline: Timeline
     private let collector: GalleryCollector

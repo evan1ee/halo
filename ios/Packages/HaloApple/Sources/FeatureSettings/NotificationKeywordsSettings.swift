@@ -5,7 +5,7 @@ import Observation
 import SwiftUI
 
 /// Settings → Notifications → Keywords: words that make a message notify and highlight, kept on the account as push rules
-/// (ROADMAP M20-14, ADR-0026). Matching is the server's: not case sensitive, whole words.
+/// Matching is the server's: not case sensitive, whole words.
 @MainActor @Observable
 public final class NotificationKeywordsViewModel {
     public enum Phase: Equatable { case loading, loaded, failed(String) }

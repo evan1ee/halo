@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The V-CARD-2 room (ADR-0030) on infra/dev: every card state and step as Halo sends them, for looking at in Element Web and
+"""The Card showcase room on infra/dev: every card state and step as Halo sends them, for looking at in Element Web and
 Element X next to Halo. The contract account issues the cards to the peer account; the peer answers. Unencrypted, so any client
 signed in to either account reads it without keys (an encrypted card reads the same once decrypted, V-CARD-1).
 
@@ -12,7 +12,7 @@ What it holds, in order:
   2. "Movie night": declined.  3. "Coffee on me": withdrawn.  4. "Day off chores": accepted, expires in two days.
 
 Uses ~/.config/halo-dev/contract.env ($HALO_CONTRACT_ENV): TEST_RUNNER_HALO_DEV_SERVER, _USER, _PASSWORD, _PEER_USER, _PEER_PASSWORD.
-Never prints a value from it. Message bodies and objects are those of `CardModule` (docs/cards/PROTOCOL.md §2, §3).
+Never prints a value from it. Message bodies and objects are those of `CardModule`.
 """
 import json, os, time, urllib.error, urllib.parse, urllib.request, uuid
 

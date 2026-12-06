@@ -6,10 +6,10 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Full-screen native video player streaming directly from a disk file URL (MEDIA_ATTACHMENTS FR-2, M19-5, M20-3).
+/// Full-screen native video player streaming directly from a disk file URL.
 ///
 /// Uses `AVPlayerViewController` on iOS for native playback controls, portrait and landscape rotation,
-/// AirPlay, Picture-in-Picture, and memory-safe disk streaming (AC-MED-3). Offers Save to Photos and Share
+/// AirPlay, Picture-in-Picture, and memory-safe disk streaming. Offers Save to Photos and Share
 /// directly from the on-disk file and deletes its temporary folder on dismissal.
 public struct VideoPlayerSheet: View {
     public let fileURL: URL

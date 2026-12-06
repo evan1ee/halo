@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scans an exported unified-log text for things SECURITY §6 says must never be logged (M18-12).
+"""Scans an exported unified-log text for sensitive data that must never be logged.
 
 Usage:
   scripts/log-scan.py LOGFILE [--plain TEXT ...] [--ignore REGEX ...] [--include-sdk] [--halo-subsystem one.mbm.halo]

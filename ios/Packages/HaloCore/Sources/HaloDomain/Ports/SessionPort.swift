@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// Authentication and the session lifecycle (docs/matrix/PORTS_CONTRACT.md §2). Implemented by
+/// Authentication and the session lifecycle. Implemented by
 /// `HaloMatrixAdapter`; faked in `HaloTestSupport`.
 public protocol SessionPort: Sendable {
     /// Resolves a server name, homeserver URL or user ID to a homeserver and its login methods.
@@ -13,26 +13,26 @@ public protocol SessionPort: Sendable {
     func loginPassword(_ credentials: PasswordCredentials, on server: ServerDetails) async throws(HaloError) -> StoredSession
 
     /// Starts an OIDC / OAuth 2.0 login flow on `server` and returns the authorization URL to open in
-    /// `ASWebAuthenticationSession` (AUTHENTICATION FR-3, M5).
+    /// `ASWebAuthenticationSession`.
     func oauthURL(on server: ServerDetails) async throws(HaloError) -> URL
 
     /// Completes an OIDC / OAuth 2.0 login flow with the redirect callback URL returned by `ASWebAuthenticationSession`.
-    /// The returned session must be persisted by the caller (AUTHENTICATION FR-3, M5).
+    /// The returned session must be persisted by the caller.
     func completeOAuth(callbackURL: URL) async throws(HaloError) -> StoredSession
 
-    /// Cancels an in-progress OIDC / OAuth 2.0 login flow and cleans up its temporary store (AUTHENTICATION FR-3, M5).
+    /// Cancels an in-progress OIDC / OAuth 2.0 login flow and cleans up its temporary store.
     func abortOAuth() async
 
     /// Restores a persisted session without user interaction; works offline. A rejected session
     /// throws `.unauthorized(soft:)`.
     func restore(_ session: StoredSession) async throws(HaloError)
 
-    /// Signs out on the server and deletes the adapter's per-account stores (AUTHENTICATION FR-8).
+    /// Signs out on the server and deletes the adapter's per-account stores.
     /// Local data is removed even if the server can't be reached; that case still throws `.network`.
     func logout() async throws(HaloError)
 
     /// SDK-originated session changes. Snapshot semantics are not needed: every event matters, so
-    /// the stream is lossless (CONCURRENCY §3).
+    /// the stream is lossless.
     func sessionUpdates() -> AsyncStream<SessionEvent>
 }
 

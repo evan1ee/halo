@@ -2,7 +2,7 @@
 import SwiftUI
 import UIKit
 
-/// Which ways Halo may turn (M21-8): an iPhone stays portrait except while a picture or video fills the screen; an iPad
+/// Which ways Halo may turn: an iPhone stays portrait except while a picture or video fills the screen; an iPad
 /// turns anywhere. The app delegate answers with `supported(for:)`; a viewer says it is up with `turnsWithPhone()`.
 @MainActor
 public enum MediaOrientation {

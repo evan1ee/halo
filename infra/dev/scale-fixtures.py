@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Large accounts on a server of their own, to measure Halo at scale (ROADMAP M17-3/M17-4).
+"""Large accounts on a server of their own, to measure Halo at scale.
 
     infra/dev/scale-fixtures.py up        # start the server and create what is missing; run again after an interruption
     infra/dev/scale-fixtures.py status    # what exists

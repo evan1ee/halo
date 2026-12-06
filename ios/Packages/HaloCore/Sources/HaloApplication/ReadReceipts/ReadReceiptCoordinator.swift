@@ -2,9 +2,9 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// Turns "the user has seen this event" into read receipts (docs/matrix/READ_RECEIPTS.md §1): ignores candidates that
+/// Turns "the user has seen this event" into read receipts: ignores candidates that
 /// don't advance the read position, keeps only the newest intent per room, sends at most one receipt per room per
-/// `minimumInterval`, and retries retryable failures with backoff. The caller decides *what is visible* (D6: ≥ 50 %
+/// `minimumInterval`, and retries retryable failures with backoff. The caller decides *what is visible* (≥ 50 %
 /// for ≥ 0.5 s, app active, room on top); this actor never looks at views.
 /// With a `ReadIntentPort` intents survive a relaunch: unsent ones are sent after `restore()`, sent ones expire after 7 days.
 public actor ReadReceiptCoordinator {
@@ -63,7 +63,7 @@ public actor ReadReceiptCoordinator {
 
     deinit { for task in scheduled.values { task.cancel() } }
 
-    /// How long a sent intent is kept (READ_RECEIPTS §1).
+    /// How long a sent intent is kept.
     public static let sentRetention: TimeInterval = 7 * 24 * 3600
 
     /// Loads stored intents and sends the unsent ones. Call once after sign-in. A newer intent reported before this
@@ -114,13 +114,13 @@ public actor ReadReceiptCoordinator {
         publishPositions()
     }
 
-    /// The privacy setting (D7); applies to receipts sent from now on.
+    /// The privacy setting; applies to receipts sent from now on.
     public func setPrivateReceipts(_ value: Bool) { isPrivate = value }
 
     /// The event time the user reached in each room on this device, now and after every change.
     public func positions() -> AsyncStream<[RoomID: Date]> { positionBroadcaster.subscribe(current: currentPositions()) }
 
-    /// The full read position (event ID, timestamp, send state) reached in each room on this device (R-06, ADR-0020).
+    /// The full read position (event ID, timestamp, send state) reached in each room on this device.
     public func readPositions() -> AsyncStream<[RoomID: LocalReadPosition]> {
         readPositionBroadcaster.subscribe(current: currentReadPositions())
     }
@@ -139,14 +139,14 @@ public actor ReadReceiptCoordinator {
     /// The time of the newest event the user has read in `room` through this coordinator, if any.
     public func readPosition(of room: RoomID) -> Date? { intents[room]?.timestamp }
 
-    /// The full local read position (event ID, timestamp, sent flag) in `room`, if any (R-06).
+    /// The full local read position (event ID, timestamp, sent flag) in `room`, if any.
     public func localReadPosition(of room: RoomID) -> LocalReadPosition? {
         intents[room].map { LocalReadPosition(eventID: $0.event, timestamp: $0.timestamp, isSent: $0.sent, isFromThisRun: $0.isFromThisRun) }
     }
 
     /// The newest event the user has seen in `room`. Local echoes have no event ID and must not be reported.
     /// - Parameter advancesOrder: pass `true` when the open timeline proves `event` is strictly after the previously
-    ///   seen event in timeline order; equal or clock-skewed timestamps then still advance the intent (R-06, ADR-0020).
+    ///   seen event in timeline order; equal or clock-skewed timestamps then still advance the intent.
     public func reportSeen(room: RoomID, event: EventID, timestamp: Date, advancesOrder: Bool = false) async {
         if let current = intents[room] {
             if current.event == event { return }
@@ -157,7 +157,7 @@ public actor ReadReceiptCoordinator {
         created[room] = wallClock()
         publishPositions()
         failures[room] = nil
-        // Persist synchronously before returning so an immediate app kill never leaves an outbox gap (PS36).
+        // Persist synchronously before returning so an immediate app kill never leaves an outbox gap.
         await persist(room)
         schedule(room, after: dueIn(room))
     }
@@ -185,7 +185,7 @@ public actor ReadReceiptCoordinator {
         await persist(room)
     }
 
-    /// The user opened `room` and it is visible: clears `m.marked_unread` (READ_RECEIPTS §1). Best effort; the flag stays
+    /// The user opened `room` and it is visible: clears `m.marked_unread`. Best effort; the flag stays
     /// set (and the room keeps its attention) if the server can't be reached, and the next open tries again.
     public func roomOpened(_ room: RoomID) async {
         do { try await port.setMarkedUnread(room: room, false) } catch { return }
@@ -207,7 +207,7 @@ public actor ReadReceiptCoordinator {
 
     // MARK: -
 
-    /// Persists the room's intent before returning so an immediate app kill never loses an accepted intent (PS36).
+    /// Persists the room's intent before returning so an immediate app kill never loses an accepted intent.
     private func persist(_ room: RoomID) async {
         guard let store, let intent = intents[room], let createdAt = created[room] else { return }
         let record = ReadIntent(room: room, event: intent.event, timestamp: intent.timestamp, isSent: intent.sent, createdAt: createdAt, sequence: intent.sequence)

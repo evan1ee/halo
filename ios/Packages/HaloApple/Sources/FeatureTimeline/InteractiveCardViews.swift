@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// The card of an interactive message in its bubble (ADR-0028, M23-4); rows without one show their text.
+/// The card of an interactive message in its bubble (ADR-0028); rows without one show their text.
 struct InteractiveCardView: View {
     let row: TimelineRow
     let object: InteractiveTimelineState.Object
@@ -44,7 +44,7 @@ struct InteractiveCardView: View {
     private var isFresh: Bool { row.timestamp.map { Date().timeIntervalSince($0) < 10 } ?? false }
 }
 
-/// Dice faces and, for more than one die, the total (M23-4).
+/// Dice faces and, for more than one die, the total.
 struct DiceCardView: View {
     let roll: DiceModule.Roll
     let isFresh: Bool

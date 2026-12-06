@@ -2,12 +2,12 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// Halo Cards (ADR-0030, docs/features/CARDS.md): sends new cards and lifecycle steps into a card's room through the SDK's
+/// Halo Cards (ADR-0030): sends new cards and lifecycle steps into a card's room through the SDK's
 /// send queue, and builds the cross-room Card Collection from the derived index by reducing each card with `CardModule`.
 ///
 /// Before sending, a step is checked against the card's current state as this device knows it (`allowedOperations`): that only
 /// avoids sending pointless events. The rule that counts is applied by every reader (`CardModule.apply`), because a client-side
-/// check can't stop another client (PROTOCOL §8).
+/// check can't stop another client.
 public actor CardCoordinator {
     public struct PendingStep: Sendable, Equatable {
         public let opID: String
@@ -51,7 +51,7 @@ public actor CardCoordinator {
 
     // MARK: Issuing
 
-    /// What the designer collects (CARDS FR-C1).
+    /// What the designer collects.
     public struct Draft: Sendable, Equatable {
         public var template: String
         public var category: CardModule.Category

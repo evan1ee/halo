@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Enforces DESIGN_SYSTEM §2–3 (AC-UX-1): no raw system colours or fixed font sizes outside HaloDesignSystem.
+# Enforces design-token rules: no raw system colours or fixed font sizes outside HaloDesignSystem.
 # Lines ending with `// design-token:allow` are skipped (only for fixed-size SF Symbols with a written reason).
 set -euo pipefail
 cd "$(dirname "$0")/.."

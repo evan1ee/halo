@@ -56,7 +56,7 @@ public final class DeviceConditions: Sendable {
     }
 }
 
-/// Whether files with `complete` protection can be opened (D124): not while the phone is locked.
+/// Whether files with `complete` protection can be opened: not while the phone is locked.
 public final class ProtectedData: Sendable {
     private let readable = Atomic(true)
 

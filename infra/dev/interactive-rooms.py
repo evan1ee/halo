@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The two IMV-4 rooms (ADR-0028) on infra/dev, for measuring room open on a phone signed in to the contract account:
+"""The two interactive-message benchmark rooms on infra/dev, for measuring room open on a phone signed in to the contract account:
 "Interactive hundred" (100 interactive roots, 120 list updates, 80 messages) and its control "Plain three hundred" (the same
 300 events as plain text), the events of `scale-fixtures.py`'s `seed_interactive`. The peer account makes them and sends half.
 

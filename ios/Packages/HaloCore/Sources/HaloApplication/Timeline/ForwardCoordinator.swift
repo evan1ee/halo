@@ -2,9 +2,9 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// Forwards text, media, files, stickers and locations to one or more chats (MESSAGING FR-8, AC-M4, M20-6).
+/// Forwards text, media, files, stickers and locations to one or more chats.
 ///
-/// Downloads/decrypts source media once (streaming videos/audio/files to disk, never whole in memory, M19-5)
+/// Downloads/decrypts source media once (streaming videos/audio/files to disk, never whole in memory)
 /// and sends through each target room's `TimelineSession`, so the SDK freshly encrypts media and messages
 /// for every encrypted destination. Partial failures are returned per room so the UI reports honestly and can retry.
 public actor ForwardCoordinator {
@@ -59,7 +59,7 @@ public actor ForwardCoordinator {
         return ForwardOutcome(succeeded: succeeded, failed: failed)
     }
 
-    /// Forwards several messages, in the order given, to each unique room in `targets` (MESSAGING FR-11, M20-16). Each message is
+    /// Forwards several messages, in the order given, to each unique room in `targets`. Each message is
     /// prepared once (media downloaded once, one message at a time so memory stays bounded) and sent to every chat before the next
     /// one starts, so each chat receives them in timeline order. A failure is recorded per chat and message and never stops the rest.
     /// `only` limits a retry: a chat listed there gets just those message indexes; a chat not listed gets all of them.

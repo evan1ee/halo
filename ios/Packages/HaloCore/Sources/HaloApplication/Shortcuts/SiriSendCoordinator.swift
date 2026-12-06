@@ -2,7 +2,7 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// Outcome of a Siri / Shortcuts send (M16, builds on D88).
+/// Outcome of a Siri / Shortcuts send.
 public enum SiriSendOutcome: Equatable, Sendable {
     /// The server echoed the message within the confirmation window.
     case confirmed
@@ -10,9 +10,9 @@ public enum SiriSendOutcome: Equatable, Sendable {
     case queued
 }
 
-/// Sends one plain-text message on behalf of Siri or Shortcuts (M16, builds on D88).
+/// Sends one plain-text message on behalf of Siri or Shortcuts.
 /// Restores the stored session if Siri woke Halo in the background, sends through the normal timeline path,
-/// and waits briefly for server confirmation so Siri can speak honestly (AGENTS.md §4.4).
+/// and waits briefly for server confirmation so Siri can speak honestly.
 public actor SiriSendCoordinator {
     private let session: SessionCoordinator
     private let timelines: any TimelinePort

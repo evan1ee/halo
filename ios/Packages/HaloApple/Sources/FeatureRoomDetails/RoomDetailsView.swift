@@ -34,8 +34,8 @@ public struct RoomDetailsView: View {
     @State private var reporting: ReportModel?
 
     /// `onLeft` runs after the user left the room (the caller pops the room and info pages from the stack).
-    /// `onOpenSuccessor` opens or previews the replacement room when this room was upgraded (GA-23, M20-8).
-    /// `onSearchInRoom` opens in-room message search for this room (M20-11).
+    /// `onOpenSuccessor` opens or previews the replacement room when this room was upgraded.
+    /// `onSearchInRoom` opens in-room message search for this room.
     /// `onRenamed` runs when the user saves a new room name so the caller can update its navigation title at once.
     /// `profileSheet` builds the profile view for a tapped member (wired by the composition root so features don't import each other).
     public init(
@@ -142,7 +142,6 @@ public struct RoomDetailsView: View {
                 }
             }
 
-            // Group 1: Media, Notifications & Encrypted Export
             Section {
                 NavigationLink {
                     RoomMediaGalleryView(model: model)
@@ -187,7 +186,6 @@ public struct RoomDetailsView: View {
                 }
             }
 
-            // Group 2: Members
             Section(model.memberCountText) {
                 ForEach(members) { member in
                     memberRow(member)
@@ -528,7 +526,6 @@ private struct BannedMemberRow: View {
     }
 }
 
-/// Loads the avatar bytes for `ref`, then shows `AvatarCircle`.
 private struct AvatarLoader: View {
     let name: String
     let ref: MediaRef?

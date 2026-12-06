@@ -5,7 +5,6 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// Someone a card can be given to.
 public struct CardRecipient: Identifiable, Sendable, Hashable {
     public let id: UserID
     public let name: String
@@ -31,7 +30,7 @@ public struct CardRoomContext: Sendable, Equatable {
     }
 }
 
-/// The Card Designer of one chat (CARDS FR-C1): the template, the words, the look, the recipient and an optional expiry, with a
+/// The Card Designer of one chat: the template, the words, the look, the recipient and an optional expiry, with a
 /// live preview. Sending hands a `CardCoordinator.Draft` to the coordinator, which validates it again and queues the root.
 @MainActor @Observable
 public final class CardDesignerViewModel {
@@ -54,7 +53,7 @@ public final class CardDesignerViewModel {
 
     public static let suggestedEmoji = ["🎁", "💌", "☕️", "🍰", "🎬", "🌹", "⭐️", "🫶"]
 
-    /// Quick expiry presets offered when expiry is enabled (`CARDS FR-C1`).
+    /// Quick expiry presets offered when expiry is enabled.
     public enum ExpiryPreset: String, CaseIterable, Identifiable, Sendable {
         case oneWeek
         case oneMonth
@@ -140,7 +139,6 @@ public final class CardDesignerViewModel {
         }
     }
 
-    /// Sets `expiryDay` from a quick preset and turns expiry on.
     public func apply(expiryPreset: ExpiryPreset) {
         hasExpiry = true
         expiryDay = expiryPreset.date(from: now(), calendar: calendar)
@@ -173,7 +171,6 @@ public final class CardDesignerViewModel {
 
     // MARK: Preview
 
-    /// The card as it will look.
     public var preview: CardFaceModel {
         CardFaceModel(title: trimmedTitle, description: trimmedDescription.isEmpty ? nil : trimmedDescription,
                       emoji: emoji.isEmpty ? nil : emoji, category: category, artwork: artwork, issuer: String(localized: "You", bundle: .module),

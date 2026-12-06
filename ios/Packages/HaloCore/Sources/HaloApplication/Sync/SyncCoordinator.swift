@@ -1,12 +1,12 @@
 import HaloDomain
 import HaloFoundation
 
-/// Owns the sync loop (docs/matrix/SYNC_ENGINE.md §2): it runs while a session is ready and the app is in
+/// Owns the sync loop: it runs while a session is ready and the app is in
 /// the foreground, and restarts with backoff after a failure. Nothing else starts or stops sync.
 public actor SyncCoordinator {
     public typealias Sleep = @Sendable (Duration) async throws -> Void
 
-    /// Restart delays after consecutive failures: 1 s, 2 s, 4 s … capped at 60 s (SYNC_ENGINE §1).
+    /// Restart delays after consecutive failures: 1 s, 2 s, 4 s … capped at 60 s.
     public static func backoff(afterFailures failures: Int) -> Duration {
         .seconds(min(60, 1 << min(max(failures - 1, 0), 6)))
     }
@@ -76,13 +76,13 @@ public actor SyncCoordinator {
         ]
     }
 
-    /// The scene phase: `true` for `.active`, `false` for `.inactive`/`.background` (SYNC_ENGINE §2 rule 1).
+    /// The scene phase: `true` for `.active`, `false` for `.inactive`/`.background`.
     public func setForeground(_ foreground: Bool) async {
         isForeground = foreground
         await reconcile()
     }
 
-    /// Runs a single bounded sync pass in the background (e.g. when woken by a silent push, ADR-0015 / D112)
+    /// Runs a single bounded sync pass in the background (e.g. when woken by a silent push)
     /// without starting the foreground long-poll loop. Returns `true` when the sync succeeded; does nothing while the
     /// foreground loop runs (it delivers the same changes).
     @discardableResult

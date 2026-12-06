@@ -24,12 +24,12 @@ public struct TimelineView: View {
     private let onRoomClosed: (@MainActor () -> Void)?
     private let onFirstRows: (@MainActor () -> Void)?
     private let onRowsDrawn: (@MainActor () -> Void)?
-    /// How long the landing check waits for the first layout, and between its two looks at the newest row (M19-4: both were 80 and
+    /// How long the landing check waits for the first layout, and between its two looks at the newest row (previously 80 and
     /// 60 ms, about the whole of the ~150 ms between the push and the room appearing). Each is about a frame or two: the list has
     /// already opened at the bottom (`defaultScrollAnchor`), so the second look only guards against row heights settling.
     static let firstLayoutWait = 16
     static let confirmationGap = 32
-    /// Keyboard vs. Halo's panels under the composer (COMPOSER_PANELS §3, D97).
+    /// Keyboard vs. Halo's panels under the composer.
     @State private var input = ComposerInputController()
     @State private var choosingFile = false
     @State private var viewerPhoto: TimelineViewModel.PhotoViewerItem?
@@ -47,12 +47,12 @@ public struct TimelineView: View {
     @State private var bottomFollow = BottomFollowState()
     /// In-flight programmatic jump-to-bottom task, cancelled on user touch or conflicting jump.
     @State private var jumpToBottomTask: Task<Void, Never>?
-    /// Short follow-up re-anchoring task after history prepends so lazy row height layout doesn't jump to the top (M19-9, D-MOT-3).
+    /// Short follow-up re-anchoring task after history prepends so lazy row height layout doesn't jump to the top.
     @State private var prependAnchorTask: Task<Void, Never>?
     /// The list is drawn once it has been placed at the newest row (a frame or two), so it never shows its top first and then
     /// jumps. No spinner: a short fallback timer shows it anyway if that never happens.
     @State private var listPlaced = false
-    /// A short list whose messages are already there when it first appears is drawn at once (M19-9, D-MOT-1): `defaultScrollAnchor`
+    /// A short list whose messages are already there when it first appears is drawn at once: `defaultScrollAnchor`
     /// opens it at the bottom and there are too few rows for their estimated heights to move it. Kept once set.
     @State private var revealedAtOnce = false
     static let immediateRevealRows = 40
@@ -80,15 +80,15 @@ public struct TimelineView: View {
 
     /// - Parameter stickerPanel: the Stickers tab of the expression panel for this room, made by the composition root (a
     ///   feature never imports another feature). Without it the panel has no Stickers tab.
-    /// - Parameter gifPanel: the GIFs tab (KLIPY, D98); without it the panel has no GIFs tab.
-    /// - Parameter lifeShare: LifeShare for this room, one signal at a time, in the attachment panel's Share tab (D163); `close`
+    /// - Parameter gifPanel: the GIFs tab (KLIPY); without it the panel has no GIFs tab.
+    /// - Parameter lifeShare: LifeShare for this room, one signal at a time, in the attachment panel's Share tab; `close`
     ///   closes the panel after a share. Without it the Share tab offers location only.
     /// - Parameter cardDesigner: the Card Designer for this room, opened from the attachment panel's More tab (ADR-0030); `close`
     ///   closes the sheet and the panel after a card was queued. Without it the More tab has no Give section.
     /// - Parameter onOpenCardCollection: opens the Card Collection from a card's "View in Collection".
     /// - Parameter onFirstRows: the rows are visible at the newest message for the first time (`room-open` signpost).
     /// - Parameter onRowsDrawn: the list draws rows for the first time, before its landing is confirmed (`room-first-rows` signpost).
-    /// - Parameter onOpenThread: opens a focused thread sheet for the chosen root event (M10 Threads).
+    /// - Parameter onOpenThread: opens a focused thread sheet for the chosen root event.
     public init(
         model: TimelineViewModel,
         roomSearch: RoomSearchViewModel? = nil,
@@ -134,7 +134,7 @@ public struct TimelineView: View {
         Group {
             switch model.content {
             case .opening:
-                // No skeleton/spinner on a fast cached open (D126): only a slow open (> 1 s) shows the timeline skeleton.
+                // No skeleton/spinner on a fast cached open: only a slow open (> 1 s) shows the timeline skeleton.
                 DelayedLoadingState()
             case .failed(let message):
                 ErrorState(title: String(localized: "Couldn't open room", bundle: .module), message: message) {
@@ -208,7 +208,7 @@ public struct TimelineView: View {
                             .animation(HaloMotion.highlightFade(reduceMotion: reduceMotion), value: isRowHighlighted(row))
                             // The pill's target: whether the first row that was unread at open is on screen.
                             .onScrollVisibilityChange { if row.id == model.unreadMarkerID { markerVisible = $0 } }
-                            // D6: a row counts as seen when at least half of it is on screen; the 0.5 s dwell is in the view model.
+                            // A row counts as seen when at least half of it is on screen; the 0.5 s dwell is in the view model.
                             .onScrollVisibilityChange(threshold: 0.5) { model.rowVisibility(row, isVisible: $0) }
                             .onDisappear { model.rowVisibility(row, isVisible: false) }
                             .listRowSeparator(.hidden, edges: .all)
@@ -222,7 +222,7 @@ public struct TimelineView: View {
                 // A finger dragging the conversation closes the keyboard or panel (the drag gesture below). The list itself
                 // never dismisses the keyboard: a programmatic move (a short room's margin changing as the keyboard rises)
                 // would count as a scroll, and with interactive dismissal the composer could not follow the finger (it
-                // doesn't move with the system keyboard, D102, and iOS sends no keyboard frames during that drag).
+                // doesn't move with the system keyboard, and iOS sends no keyboard frames during that drag).
                 .scrollDismissesKeyboard(.never)
                 // A tap on the conversation closes the keyboard or panel; the gesture only exists while one is open.
                 .simultaneousGesture(TapGesture().onEnded { input.dismiss() }, including: input.state.mode == .idle && input.state.displayedPanel == nil ? .subviews : .all)
@@ -271,8 +271,8 @@ public struct TimelineView: View {
                 // rows were added above the newest row and then hide that the list had moved away from the bottom.
                 // While the list follows the newest row and nothing is scrolling it, any change that leaves it short of the bottom
                 // scrolls it back: history arriving above, a row that grows (a reaction), the keyboard, and a lazy list replacing
-                // estimated row heights with real ones after the opening scroll (it then drifts up by itself; seen in S10 scroll
-                // test). Any scroll movement — a drag, a fling, a tap on the status bar, an animated jump — stops the following.
+                // estimated row heights with real ones after the opening scroll (it then drifts up by itself).
+                // Any scroll movement — a drag, a fling, a tap on the status bar, an animated jump — stops the following.
                 .onScrollGeometryChange(for: BottomGap.self) { geometry in
                     BottomGap(
                         contentHeight: geometry.contentSize.height, bottomInset: geometry.contentInsets.bottom,
@@ -301,7 +301,7 @@ public struct TimelineView: View {
                         #endif
                     }
                 }
-                // A finger dragging the conversation puts the keyboard or a panel away (COMPOSER_PANELS §3). A real drag
+                // A finger dragging the conversation puts the keyboard or a panel away. A real drag
                 // gesture, not the scroll phase: that also changes for programmatic moves.
                 .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { _ in
                     if input.state.mode != .idle || input.state.displayedPanel != nil { input.dismiss() }
@@ -395,7 +395,7 @@ public struct TimelineView: View {
                 // history prepended at the top doesn't change the last row, so reading old messages isn't disturbed.
                 .task(id: rows.last?.id) {
                     // A new last row scrolls into view when already at the bottom or when the user just sent it; when
-                    // scrolled up reading history, stay put so the "↓ N new" pill lets the user jump down on their own (TIMELINE §6).
+                    // scrolled up reading history, stay put so the "↓ N new" pill lets the user jump down on their own.
                     guard landed, !model.isFocused, let last = rows.last, model.isAtBottom || last.isOwn else { return }
                     for step in 0..<3 {
                         HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) { proxy.scrollTo(last.id, anchor: .bottom) }
@@ -429,7 +429,7 @@ public struct TimelineView: View {
                         model.clearHighlight()
                     }
                 }
-                // FR-4: the marker is above the viewport once the user is at the bottom and the marker is out of sight.
+                // The marker is above the viewport once the user is at the bottom and the marker is out of sight.
                 .overlay(alignment: .top) {
                     if let marker = model.unreadMarkerID,
                        UnreadPill.isShown(hasMarker: true, landed: landed, markerOnScreen: markerVisible, atBottom: bottomVisible) {
@@ -442,7 +442,7 @@ public struct TimelineView: View {
                             Label(String(localized: "Jump to unread", bundle: .module), systemImage: "arrow.up")
                                 .font(.footnote.bold()).padding(.horizontal, 12).padding(.vertical, 6)
                                 // Plain text on an opaque pill, not the tint on material: the pill floats over bubbles of any colour, and
-                                // blue on a see-through pill over a lavender bubble failed the audit's contrast check (AC-UX-8, M21-5).
+                                // blue on a see-through pill over a lavender bubble failed the audit's contrast check.
                                 .foregroundStyle(HaloColor.textPrimary)
                                 .background(HaloColor.bgElevated, in: Capsule())
                                 .overlay {
@@ -456,7 +456,7 @@ public struct TimelineView: View {
                         .accessibilityIdentifier("jump-to-unread")
                     }
                 }
-                // TIMELINE §6: when scrolled up, offer a floating button (or "↓ N new" pill) to return to the newest row.
+                // When scrolled up, offer a floating button (or "↓ N new" pill) to return to the newest row.
                 .overlay(alignment: .bottomTrailing) {
                     if landed, model.isFocused || !model.isAtBottom || !bottomVisible, let last = rows.last?.id {
                         Button {
@@ -598,7 +598,7 @@ public struct TimelineView: View {
                     onCancelKnock: { Task { await model.runCancelKnock() } }
                 )
             } else if model.selection.isSelecting {
-                // Several messages are being selected: the bar replaces the composer until Cancel or the action is done (M20-16).
+                // Several messages are being selected: the bar replaces the composer until Cancel or the action is done.
                 SelectionBar(selection: model.selection)
             } else {
                 VStack(spacing: 0) {
@@ -618,7 +618,7 @@ public struct TimelineView: View {
         #if canImport(UIKit)
         // The area under the composer holds the keyboard's height itself (`ComposerPanelMetrics.areaHeight`), so the system
         // must not also move the composer for the keyboard: two animations made it dip and creep back in every keyboard/panel
-        // swap (D102). Applied always: switching it rebuilds the message field, which then loses focus.
+        // swap. Applied always: switching it rebuilds the message field, which then loses focus.
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .sheet(item: Binding(get: { model.openedFile }, set: { if $0 == nil { model.closeFile() } })) {
             QuickLookView(url: $0.url)
@@ -688,7 +688,7 @@ public struct TimelineView: View {
                     .presentationDetents([.medium, .large])
             }
         }
-        // A model started ahead of this screen (M19-9) becomes an opened room now; for any other model this does nothing.
+        // A model started ahead of this screen becomes an opened room now; for any other model this does nothing.
         .onAppear {
             model.present()
             model.cards.openCollection = onOpenCardCollection
@@ -700,7 +700,7 @@ public struct TimelineView: View {
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             model.setActive(phase == .active)
-            if phase == .background { model.interactive.effects.cancelAll() }  // no show, sound or buzz in the background (D158)
+            if phase == .background { model.interactive.effects.cancelAll() }  // no show, sound or buzz in the background
         }
         .onDisappear {
             model.interactive.effects.cancelAll()
@@ -769,7 +769,7 @@ public struct TimelineView: View {
     }
 }
 
-/// TIMELINE FR-4 and D95: the "Jump to unread" pill shows once the room has landed at the newest message and the first
+/// The "Jump to unread" pill shows once the room has landed at the newest message and the first
 /// unread message is above the screen.
 enum UnreadPill {
     /// The marker row counts as off screen until it reports itself visible.
@@ -819,7 +819,7 @@ struct PaginationTrigger: Hashable {
     let ready: Bool
 }
 
-/// A timeline skeleton that appears only when the open wait passes one second (preserves D126 0-flash on cached rooms).
+/// A timeline skeleton that appears only when the open wait passes one second (preserves 0-flash on cached rooms).
 private struct DelayedLoadingState: View {
     @State private var shown = false
 
@@ -832,7 +832,5 @@ private struct DelayedLoadingState: View {
             }
     }
 }
-
-/// "View source" for a text message: who sent it, which event, and the plain and HTML bodies exactly as received.
 
 #endif

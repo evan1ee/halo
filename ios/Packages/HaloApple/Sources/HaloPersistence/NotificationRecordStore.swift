@@ -4,9 +4,9 @@ import HaloDomain
 import HaloFoundation
 import Synchronization
 
-/// `NotificationRecordPort` over the GRDB `notification_record` table (docs/data/DATA_MODELS.md §3,
-/// docs/matrix/UNREAD_STATE.md §8, R-13). Every mutation is an atomic SQLite statement scoped by `account`
-/// (`INSERT OR IGNORE`, `DELETE`), so concurrent app and NSE writes never resurrect cleared records.
+/// `NotificationRecordPort` over the GRDB `notification_record` table (docs/matrix/UNREAD_STATE.md).
+/// Every mutation is an atomic SQLite statement scoped by `account` (`INSERT OR IGNORE`, `DELETE`),
+/// so concurrent app and NSE writes never resurrect cleared records.
 public final class NotificationRecordStore: NotificationRecordPort {
     public static let maximumAge: TimeInterval = 7 * 24 * 3600
 

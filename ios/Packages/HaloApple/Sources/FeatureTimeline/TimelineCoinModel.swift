@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// Halo Coin transfer notices in the open room (D190, amended; docs/coin/CLIENT.md §6a). A notice is only a notification: this
+/// Halo Coin transfer notices in the open room. A notice is only a notification: this
 /// model asks the account's own verified copy of the ledger what it says about the notice, and again after every write to the
 /// index, so a notice that arrives before its settlement turns to "settled" once the settlement is read. It never writes.
 @MainActor @Observable
@@ -12,9 +12,9 @@ public final class TimelineCoinModel {
     @ObservationIgnored public var ledger: (@Sendable (EventID, RoomID) async -> CoinLedgerState?)?
     /// Index writes; each one checks the notices again.
     @ObservationIgnored public var changes: (@MainActor () -> AsyncStream<Void>)?
-    /// Opens the wallet at a ledger's entry (`seq`); `nil` hides "View in Wallet" (the wallet is in debug builds only, D190).
+    /// Opens the wallet at a ledger's entry (`seq`); `nil` hides "View in Wallet" (the wallet is in debug builds only).
     @ObservationIgnored public var openWallet: (@MainActor (EventID, Int64) -> Void)?
-    /// Sending points to someone in this chat, from the More tab (debug builds until the legal sign-off, D190); nil hides it.
+    /// Sending points to someone in this chat, from the More tab (debug builds until the legal sign-off); nil hides it.
     @ObservationIgnored public var sendPanel: CardDesignerPanel?
 
     /// By the notice's event ID.

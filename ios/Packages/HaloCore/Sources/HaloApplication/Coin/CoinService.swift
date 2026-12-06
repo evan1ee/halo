@@ -2,7 +2,7 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// Halo Coin for the signed-in account (docs/coin/CLIENT.md §1, §6): reads ledgers from the projection and reduces them, sends
+/// Halo Coin for the signed-in account: reads ledgers from the projection and reduces them, sends
 /// intents and entries, and, on the device a ledger pins as coordinator, settles its pending intents one entry at a time.
 /// Balances are never stored: every read reduces with `CoinReducer`.
 public actor CoinService {
@@ -22,7 +22,7 @@ public actor CoinService {
     private var again = false
     /// Ledgers repaired at a head, so an incomplete ledger is read from the server once per change, not on every write.
     private var repairedAt: [EventID: Int64] = [:]
-    /// Ledgers this device, as issuer, has seen declared (or declared itself) since it started (PROTOCOL §4.7).
+    /// Ledgers this device, as issuer, has seen declared (or declared itself) since it started.
     private var declared: Set<EventID> = []
 
     /// - Parameters:
@@ -51,22 +51,22 @@ public actor CoinService {
         CoinIndexedLedger.roomLedgers(try await index.coinLedgers(in: [room])).compactMap { $0.reduced() }
     }
 
-    /// Each room's ledger the projection has (the wallet): one per room, the earliest valid genesis (D194).
+    /// Each room's ledger the projection has (the wallet): one per room, the earliest valid genesis.
     public func allLedgers() async throws(HaloError) -> [CoinIndexedLedger] {
         CoinIndexedLedger.roomLedgers(try await index.coinLedgers(in: nil))
     }
 
-    /// The room's ledger, if `ledger` is it (D194); nil for a later genesis in the same room or one the index lacks.
+    /// The room's ledger, if `ledger` is it; nil for a later genesis in the same room or one the index lacks.
     private func roomLedger(_ ledger: EventID, in room: RoomID) async throws(HaloError) -> CoinIndexedLedger? {
         CoinIndexedLedger.roomLedgers(try await index.coinLedgers(in: [room])).first { $0.ledgerID == ledger }
     }
 
     /// Ledgers a trustworthy discovery marker declares in `rooms` (all joined rooms when nil) whose genesis this device can't
-    /// decrypt (PROTOCOL §4.7, D193). Each is `incomplete` and has no balance: nothing may be sent or settled on it.
+    /// decrypt. Each is `incomplete` and has no balance: nothing may be sent or settled on it.
     public func declaredLedgers(in rooms: Set<RoomID>? = nil) async throws(HaloError) -> [CoinDeclaredLedger] {
         let readable = try await index.coinLedgers(in: rooms).filter { $0.reduced() != nil }
         let known = Set(readable.map(\.ledgerID))
-        // One ledger per room (D194): a room whose ledger this device reads shows no declared one beside it.
+        // One ledger per room: a room whose ledger this device reads shows no declared one beside it.
         let readRooms = Set(readable.map(\.room))
         return CoinDiscovery.declared(try await transport.markers(in: rooms, known: known), readable: known)
             .filter { !readRooms.contains($0.room) }
@@ -75,12 +75,12 @@ public actor CoinService {
     /// This session's user and device; nil while signed out.
     public func me() async -> CoinCoordinator? { await identity() }
 
-    /// One ledger as this device's index has it, reduced; no server read. What a transfer notice is checked against (D190).
+    /// One ledger as this device's index has it, reduced; no server read. What a transfer notice is checked against.
     public func ledgerState(_ ledger: EventID, in room: RoomID) async -> CoinLedgerState? {
         (try? await index.coinLedger(ledger, in: room))?.reduced()  // best-effort: a locked or missing index reads as "not known here"
     }
 
-    /// Brings the ledger in line with the server first (CLIENT §5: a ledger is repaired when opened), then reduces it. Offline,
+    /// Brings the ledger in line with the server first (a ledger is repaired when opened), then reduces it. Offline,
     /// the projection's rows are used as they are.
     public func open(_ ledger: EventID, in room: RoomID) async throws(HaloError) -> CoinLedgerState? {
         do { try await repair.repairCoin(ledger: ledger, in: room) } catch {
@@ -91,27 +91,27 @@ public actor CoinService {
 
     // MARK: Sending
 
-    /// Starts a ledger with this device as its coordinator (PROTOCOL §4.1). Refused in an unencrypted room by the transport.
-    /// One ledger per room (D194): refused with `COIN_ROOM_HAS_LEDGER` when this device knows one there, read or declared.
+    /// Starts a ledger with this device as its coordinator. Refused in an unencrypted room by the transport.
+    /// One ledger per room: refused with `COIN_ROOM_HAS_LEDGER` when this device knows one there, read or declared.
     public func createLedger(in room: RoomID, currency: CoinCurrency, supplyCap: Int64?) async throws(HaloError) {
         guard let me = await identity() else { throw .forbidden }
         if try await !index.coinLedgers(in: [room]).filter({ $0.reduced() != nil }).isEmpty {
             throw .invalidInput("COIN_ROOM_HAS_LEDGER")  // l10n:exempt: error code
         }
-        if let declared = try? await transport.markers(in: [room], known: []), !CoinDiscovery.declared(declared, readable: []).isEmpty {  // best-effort: without room state the index's answer stands; the earliest genesis still wins (D194)
+        if let declared = try? await transport.markers(in: [room], known: []), !CoinDiscovery.declared(declared, readable: []).isEmpty {  // best-effort: without room state the index's answer stands; the earliest genesis still wins
             throw .invalidInput("COIN_ROOM_HAS_LEDGER")  // l10n:exempt: error code
         }
         try await transport.send(.genesis(CoinWire.Genesis(currency: currency, supplyCap: supplyCap, coordinator: me)), to: room)
     }
 
-    /// Asks the coordinator to move or burn the sender's coins (PROTOCOL §4.4). Returns the intent's `op_id`.
+    /// Asks the coordinator to move or burn the sender's coins. Returns the intent's `op_id`.
     @discardableResult
     public func request(_ action: CoinWire.Action, amount: Int64, memo: String? = nil, expiresAt: Int64? = nil, ledger: EventID,
                         in room: RoomID) async throws(HaloError) -> String {
-        // A balance is only known on a complete ledger (D193: never from missing history); only the room's ledger counts (D194).
+        // A balance is only known on a complete ledger (never from missing history); only the room's ledger counts.
         guard let state = try await roomLedger(ledger, in: room)?.reduced() else { throw .invalidInput("COIN_LEDGER_NOT_READY") }  // l10n:exempt: error code
         guard state.status == .complete else { throw .invalidInput("COIN_LEDGER_INCOMPLETE") }  // l10n:exempt: error code
-        // Only to a member of the room (D194); the coordinator checks again when it settles (`not_member`).
+        // Only to a member of the room; the coordinator checks again when it settles (`not_member`).
         if case .transfer(let to) = action { try await requireMember(to, in: room) }
         let opID = UUID().uuidString.lowercased()
         let intent = CoinWire.Intent(opID: opID, action: action, amount: amount, memo: memo, expiresAt: expiresAt)
@@ -129,7 +129,7 @@ public actor CoinService {
         guard let indexed = try await roomLedger(ledger, in: room), let state = indexed.reduced() else {
             throw .invalidInput("COIN_LEDGER_NOT_READY")  // l10n:exempt: error code
         }
-        switch operation {  // points go only to members of the room (D194)
+        switch operation {  // points go only to members of the room
         case .mint(let to, _): if let user = to.user { try await requireMember(user, in: room) }
         case .reward(let to, _, _), .systemTransfer(let to, _, _): try await requireMember(to, in: room)
         default: break
@@ -139,12 +139,12 @@ public actor CoinService {
         try await write(CoinSettler.entry(state, operation), state: state, sender: me.user)
     }
 
-    /// `COIN_NOT_MEMBER` unless `user` is known to be joined to `room` (D194): an unknown answer refuses too.
+    /// `COIN_NOT_MEMBER` unless `user` is known to be joined to `room`: an unknown answer refuses too.
     private func requireMember(_ user: UserID, in room: RoomID) async throws(HaloError) {
         guard await isMember(user, room) == true else { throw .invalidInput("COIN_NOT_MEMBER") }  // l10n:exempt: error code
     }
 
-    // MARK: Coordinator loop (CLIENT §6)
+    // MARK: Coordinator loop
 
     /// Settles every ledger the projection has, then again after each index write that touches a room, until `changes` ends.
     public func run(changes: AsyncStream<Set<RoomID>>) async {
@@ -174,7 +174,7 @@ public actor CoinService {
     private func pass(_ rooms: Set<RoomID>?) async {
         guard let me = await identity() else { return }
         let ledgers: [CoinIndexedLedger]
-        // Only each room's ledger is settled (D194); a later genesis in the same room gets no entries.
+        // Only each room's ledger is settled; a later genesis in the same room gets no entries.
         do { ledgers = CoinIndexedLedger.roomLedgers(try await index.coinLedgers(in: rooms)) } catch { return }  // locked: the next write brings another pass
         for ledger in ledgers {
             guard let state = ledger.reduced() else { continue }
@@ -199,8 +199,8 @@ public actor CoinService {
             }
             // On the chain now, or overtaken by another entry at its seq: either way the next decision starts from the head.
             try await outbox.removeOutbox(ledger: ledger.ledgerID, in: ledger.room)
-            // The notice is built from the entry as the verified chain has it, never from the outbox copy or an intent (D190,
-            // amended). The outbox row is already gone, so a notice that fails or is lost never sends the entry again.
+            // The notice is built from the entry as the verified chain has it, never from the outbox copy or an intent.
+            // The outbox row is already gone, so a notice that fails or is lost never sends the entry again.
             let landed = state.history.first { $0.position.seq == pending.seq && $0.position.hash == pending.hash }
             if let landed, let notice = CoinNotice.after(landed, in: state) {
                 do { try await transport.notify(notice, in: ledger.room) } catch {
@@ -218,7 +218,7 @@ public actor CoinService {
         if let id = state.pendingIntents.first, let event = ledger.events.first(where: { $0.eventID == id }), case .content(let value) = event.payload,
            case .transfer(let to)? = CoinWire.intent(value, sender: event.sender, ledger: state.ledgerID)?.action {
             recipient = (to, await isMember(to, ledger.room))
-            // Membership unknown (the member list can't be read now): wait for a later pass, neither settle nor refuse (D194).
+            // Membership unknown (the member list can't be read now): wait for a later pass, neither settle nor refuse.
             if recipient?.member == nil { return }
         }
         guard let entry = CoinSettler.next(state: state, events: ledger.events, me: me, now: now(),
@@ -226,7 +226,7 @@ public actor CoinService {
         try await write(entry, state: state, sender: me.user)
     }
 
-    /// The issuer's device sets the ledger's discovery marker once if the room has none from the issuer (PROTOCOL §4.7). A refusal
+    /// The issuer's device sets the ledger's discovery marker once if the room has none from the issuer. A refusal
     /// (the issuer may not set state) is logged: the ledger works without one, newcomers who can't decrypt it just don't see it.
     private func declareIfNeeded(_ state: CoinLedgerState) async {
         guard !declared.contains(state.ledgerID) else { return }

@@ -4,7 +4,7 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Item shown in Halo's single shared full-screen paged media viewer (ADR-0022 step 3, S9).
+/// Item shown in Halo's single shared full-screen paged media viewer.
 public struct PagedMediaItem: Identifiable, Hashable, Sendable {
     public let id: String
     public let title: String
@@ -21,10 +21,10 @@ public struct PagedMediaItem: Identifiable, Hashable, Sendable {
     }
 }
 
-/// Shared full-screen paged photo & media viewer used by both Timeline and Global Media Gallery (ADR-0022 step 3).
+/// Shared full-screen paged photo & media viewer used by both Timeline and Global Media Gallery.
 /// Supports VisionKit Live Text / Subject Lift / Visual Look Up, swipe-down dismiss, tap-to-hide chrome,
 /// Save to Photos, Copy, Share, and optional Halo-native actions (Reply, React, Save as Sticker, Jump to Message).
-/// Full-size photos are read and decoded straight from disk (M19-5) so viewing or swiping never holds whole files in memory.
+/// Full-size photos are read and decoded straight from disk so viewing or swiping never holds whole files in memory.
 public struct PagedPhotoViewer: View {
     private let items: [PagedMediaItem]
     @State private var currentID: String

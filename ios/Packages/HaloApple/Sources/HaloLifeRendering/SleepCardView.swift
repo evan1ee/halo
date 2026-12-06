@@ -171,7 +171,7 @@ struct SleepStageTimeline: View, Equatable {
 }
 
 
-/// The night's score with where it came from (D164): Halo's calculation or Apple Health's number, never ambiguous.
+/// The night's score with where it came from: Halo's calculation or Apple Health's number, never ambiguous.
 struct SleepScoreBadge: View {
     let score: SleepScore
 

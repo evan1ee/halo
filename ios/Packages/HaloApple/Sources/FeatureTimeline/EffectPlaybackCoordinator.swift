@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// Decides which effect plays, when, and how often, for the open room (Halo Effects Engine, D157, D158). The engine
+/// Decides which effect plays, when, and how often, for the open room. The engine
 /// (`HaloDesignSystem.EffectPlayer`) only plays what this hands it.
 ///
 /// - **When:** an effect plays by itself once per device: when it arrives live (under two minutes old) or the first time its

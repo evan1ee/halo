@@ -11,9 +11,9 @@ import HaloPlatform
 import SwiftUI
 import UIKit
 
-/// Settings model factory, diagnostics export, storage, and account-action adapters (ADR-0022 step 2, TD-10).
+/// Settings model factory, diagnostics export, storage, and account-action adapters.
 extension AppRoot {
-    /// Builds the `SettingsConfiguration` for `SettingsView` (TD-10: replaces the 25-closure view initializer).
+    /// Builds the `SettingsConfiguration` for `SettingsView`.
     func makeSettingsConfiguration(onOpenStickers: @escaping @MainActor () -> Void) -> SettingsConfiguration {
         SettingsConfiguration(
             version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?",

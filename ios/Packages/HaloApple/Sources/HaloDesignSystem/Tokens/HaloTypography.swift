@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Dynamic Type text styles (`docs/design/DESIGN_SYSTEM.md` §3).
+/// Dynamic Type text styles.
 ///
-/// Every text style scales with Dynamic Type; no fixed font sizes are used in feature views (AC-UX-1).
+/// Every text style scales with Dynamic Type; no fixed font sizes are used in feature views.
 public enum HaloTypography {
     public static let title: Font = .title2.weight(.semibold)
     public static let headline: Font = .headline

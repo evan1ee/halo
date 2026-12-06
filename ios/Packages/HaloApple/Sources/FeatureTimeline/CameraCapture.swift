@@ -7,7 +7,7 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// Media returned by the in-composer system camera (MEDIA_ATTACHMENTS FR-9, M20-5).
+/// Media returned by the in-composer system camera.
 public enum CameraCaptureResult: Sendable {
     case photo(data: Data, filename: String)
     /// Temporary video file copied out of `UIImagePickerController`'s ephemeral directory. Caller deletes its parent folder once staged.
@@ -39,7 +39,7 @@ public struct SystemCameraAuthorizer: CameraAuthorizing {
     }
 }
 
-/// Coordinates in-context camera permission requests and sheet presentation (MEDIA_ATTACHMENTS FR-9, M20-5).
+/// Coordinates in-context camera permission requests and sheet presentation.
 ///
 /// Never requests camera access eagerly: permission is requested only when `openCamera()` is invoked from a tap.
 @MainActor @Observable
@@ -109,7 +109,7 @@ public final class CameraPermissionController {
     }
 }
 
-/// The camera, as the first square of the Gallery tab's photo grid (M20-5; a row above the grid until the founder's polish).
+/// The camera, as the first square of the Gallery tab's photo grid.
 /// The grid sizes it as a photo cell; its name and hint stay for VoiceOver.
 struct CameraTile: View {
     let allowsVideo: Bool
@@ -145,7 +145,7 @@ struct CameraTile: View {
     }
 }
 
-/// Clear, honest Apple-native sheet shown when camera permission is denied, restricted, unavailable, or capture failed (M20-5).
+/// Clear, honest Apple-native sheet shown when camera permission is denied, restricted, unavailable, or capture failed.
 struct CameraStatusSheet: View {
     let status: CameraPermissionController.StatusSheet
     let onOpenSettings: (() -> Void)?
@@ -239,7 +239,7 @@ struct CameraStatusSheet: View {
     }
 }
 
-/// Native `UIImagePickerController` camera wrapper for capturing photos and short videos (MEDIA_ATTACHMENTS FR-9, M20-5).
+/// Native `UIImagePickerController` camera wrapper for capturing photos and short videos.
 struct CameraPickerSheet: UIViewControllerRepresentable {
     let allowsVideo: Bool
     let onCapture: (CameraCaptureResult) -> Void

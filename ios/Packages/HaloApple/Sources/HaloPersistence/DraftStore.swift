@@ -3,7 +3,7 @@ import GRDB
 import HaloDomain
 import HaloFoundation
 
-/// `DraftPort` over the `draft` table (docs/data/DATA_MODELS.md).
+/// `DraftPort` over the `draft` table.
 public struct DraftStore: DraftPort {
     private let database: HaloDatabase
     private let account: String
@@ -11,7 +11,7 @@ public struct DraftStore: DraftPort {
     private let now: @Sendable () -> Date
 
     /// - Parameter account: the signed-in user ID; every row is scoped by it.
-    /// - Parameter cipher: when provided, encrypts `draft.body` at rest using AES-256-GCM (TD-12 / NFR-7).
+    /// - Parameter cipher: when provided, encrypts `draft.body` at rest using AES-256-GCM.
     public init(
         database: HaloDatabase,
         account: UserID,

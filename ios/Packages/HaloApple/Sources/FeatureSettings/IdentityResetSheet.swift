@@ -1,7 +1,7 @@
 import HaloDesignSystem
 import SwiftUI
 
-/// What Settings → Security needs to reset the end-to-end identity (ENCRYPTION_AND_DEVICES FR-8, AC-SEC-3).
+/// What Settings → Security needs to reset the end-to-end identity.
 public struct IdentityResetActions: Sendable {
     public enum Need: Sendable, Equatable {
         case nothing
@@ -26,7 +26,7 @@ public struct IdentityResetActions: Sendable {
     }
 }
 
-/// "Lost your recovery key?": says plainly what is lost and what stays, then resets (FR-8, AC-SEC-3).
+/// "Lost your recovery key?": says plainly what is lost and what stays, then resets.
 struct IdentityResetSheet: View {
     let actions: IdentityResetActions
     /// Called with the new recovery key once the reset is done.

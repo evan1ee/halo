@@ -61,7 +61,7 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, Coin
         _ = try? await database()  // best-effort: the index repairs itself: the next pass redoes what is missing
     }
 
-    /// Deletes the index and the holding file of every account (sign-out, revocation; AC-SRCH-8).
+    /// Deletes the index and the holding file of every account (sign-out, revocation).
     public static func removeAll(in parent: URL) { try? FileManager.default.removeItem(at: parent) }
 
     /// Closes the file and deletes this account's folder.
@@ -162,14 +162,14 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, Coin
             CREATE INDEX card_event_root ON card_event(room, root_id);
             CREATE INDEX card_event_recipient ON card_event(recipient, ts DESC, event_id DESC) WHERE role = 'root';
             CREATE INDEX card_event_issuer ON card_event(issuer, ts DESC, event_id DESC) WHERE role = 'root';
-            -- Coin events (docs/coin/CLIENT.md §5): the rows a ledger is reduced from, never a balance. `ledger_id` is the relation, or the
+            -- Coin events: the rows a ledger is reduced from, never a balance. `ledger_id` is the relation, or the
             -- event itself for a genesis; `state` is content, redacted or undecryptable; `content` the canonical JSON text.
             CREATE TABLE coin_event (
               room INTEGER NOT NULL, event_id TEXT NOT NULL, ledger_id TEXT NOT NULL, relates_to TEXT, type TEXT, sender TEXT NOT NULL, device TEXT,
               ts INTEGER NOT NULL, state TEXT NOT NULL, content TEXT,
               PRIMARY KEY (room, event_id));
             CREATE INDEX coin_event_ledger ON coin_event(room, ledger_id);
-            -- The entry this device queued per ledger and hasn't seen on the chain (CLIENT §6); written by `CoinService`, not the lanes.
+            -- The entry this device queued per ledger and hasn't seen on the chain; written by `CoinService`, not the lanes.
             CREATE TABLE coin_outbox (
               room_id TEXT NOT NULL, ledger_id TEXT NOT NULL, seq INTEGER NOT NULL, hash TEXT NOT NULL, type TEXT NOT NULL, content TEXT NOT NULL,
               sent_at INTEGER NOT NULL,
@@ -203,7 +203,7 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, Coin
         try url.setResourceValues(values)
     }
 
-    /// `complete`: unreadable while the phone is locked (D124).
+    /// `complete`: unreadable while the phone is locked.
     private func protectFiles() {
         for suffix in ["", "-wal", "-shm"] where FileManager.default.fileExists(atPath: path + suffix) {
             try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: path + suffix)
@@ -399,7 +399,7 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, Coin
     private static func upsertCard(_ entry: SearchIndexEntry, _ envelope: InteractiveEnvelope, room: Int64, _ db: Database) throws {
         let rootID: String, issuer: String?, recipient: String?
         if envelope.role == .root {
-            // A card to oneself is invalid (PROTOCOL §2): the reducer would show fallback text, so nothing is kept.
+            // A card to oneself is invalid: the reducer would show fallback text, so nothing is kept.
             guard let root = CardModule.decodeRoot(envelope), root.recipient != entry.sender.rawValue else { return }
             (rootID, issuer, recipient) = (entry.event.rawValue, entry.sender.rawValue, root.recipient)
         } else {
@@ -418,7 +418,7 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, Coin
             ])
     }
 
-    // MARK: Coin writes (CLIENT §5): the rules of `CoinProjection`, against the same cases in `SearchIndexCoinTests`.
+    // MARK: Coin writes: the rules of `CoinProjection`, against the same cases in `SearchIndexCoinTests`.
 
     private static func coinRank(_ state: String) -> Int { state == "redacted" ? 2 : (state == "content" ? 1 : 0) }
 

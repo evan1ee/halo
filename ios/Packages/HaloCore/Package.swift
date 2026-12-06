@@ -1,8 +1,8 @@
 // swift-tools-version: 6.2
 import PackageDescription
 
-// HaloCore: Linux-buildable core layers of Halo (ADR-0022 step 4, D86).
-// Module boundaries are compiler-enforced via target dependencies (MODULE_BOUNDARIES.md §1–2).
+// HaloCore: Linux-buildable core layers of Halo.
+// Module boundaries are compiler-enforced via target dependencies.
 let package = Package(
     name: "HaloCore",
     defaultLocalization: "en",
@@ -14,7 +14,7 @@ let package = Package(
         .library(name: "HaloTestSupport", targets: ["HaloTestSupport"]),
     ],
     dependencies: [
-        // SHA-256 for Halo Coin hashes in the Linux-buildable domain (D187, ADR-0032; DEPENDENCY_INVENTORY). Exact pin (AGENTS §11).
+        // SHA-256 for Halo Coin hashes in the Linux-buildable domain (ADR-0032). Exact pin required.
         .package(url: "https://github.com/apple/swift-crypto.git", exact: "5.2.0"),
     ],
     targets: [

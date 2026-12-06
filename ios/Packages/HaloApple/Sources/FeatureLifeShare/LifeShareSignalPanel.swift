@@ -4,8 +4,8 @@ import HaloDomain
 import HaloLifeRendering
 import SwiftUI
 
-/// One LifeShare signal for one chat, inline in the attachment panel's Share tab (D163): the card the chat would get, then
-/// Preview & Share (the preview sheet still shows exactly what is sent, FR-P3). The panel closes after a share so the new
+/// One LifeShare signal for one chat, inline in the attachment panel's Share tab: the card the chat would get, then
+/// Preview & Share (the preview sheet still shows exactly what is sent). The panel closes after a share so the new
 /// card is in view; "already shared" and failures show here and keep it open.
 public struct LifeShareSignalPanel: View {
     @Bindable var model: LifeShareViewModel

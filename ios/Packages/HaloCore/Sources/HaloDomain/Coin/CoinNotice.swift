@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// The notify message a coordinator sends after a transfer reaches the chain (D190, amended): an `m.text` that mentions the
+/// The notify message a coordinator sends after a transfer reaches the chain: an `m.text` that mentions the
 /// recipient, so they get a push and every client shows its text, carrying the `manage.coin` card (`CoinTransferModule`). It has
 /// no relation: a reference to the genesis would put a non-Coin event in the ledger's relations. A notification only: HCP never
 /// reads it, and sending it can fail without touching the settlement.

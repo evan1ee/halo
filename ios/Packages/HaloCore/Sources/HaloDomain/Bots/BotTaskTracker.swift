@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// What a room's bot messages say about tasks (docs/features/BOT_MESSAGES.md §3, §6): where each task was created and which are
+/// What a room's bot messages say about tasks: where each task was created and which are
 /// done. A pure function over the timeline, so it is recomputed on every change and never holds state that could go stale.
 public struct BotTaskTracker: Sendable, Equatable {
     /// A task is identified by the bot that owns it and the bot's own number for it (the room is implied: one timeline).
@@ -12,7 +12,7 @@ public struct BotTaskTracker: Sendable, Equatable {
     }
 
     public struct Source: Sendable, Equatable {
-        /// The `Added Task #N` message: the only event the bot accepts a reaction on (D22/D23).
+        /// The `Added Task #N` message: the only event the bot accepts a reaction on.
         public let eventID: EventID
         public let title: String
     }
@@ -25,7 +25,7 @@ public struct BotTaskTracker: Sendable, Equatable {
         public init(bot: String, eventID: EventID?, card: BotCard) { self.bot = bot; self.eventID = eventID; self.card = card }
     }
 
-    /// Where each task was created, found only from `TaskAddedV1` messages. A task without an entry is read-only (AC-B3).
+    /// Where each task was created, found only from `TaskAddedV1` messages. A task without an entry is read-only.
     public private(set) var sources: [Key: Source] = [:]
     /// Tasks the bot has confirmed as done: by a newer list showing the row finished, or by `Marked task as done` for its title.
     public private(set) var completed: Set<Key> = []

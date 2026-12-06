@@ -7,7 +7,7 @@ import HaloFoundation
 import Observation
 import SwiftUI
 
-/// Callbacks connecting Settings → Storage to `StorageCoordinator` (SETTINGS §3, D55, M20-13).
+/// Callbacks connecting Settings → Storage to `StorageCoordinator`.
 public struct StorageSettingsActions: Sendable {
     public let loadSizes: @Sendable () async throws(HaloError) -> StoreSizeBreakdown
     public let clearMediaCache: @Sendable () async throws(HaloError) -> MediaCacheClearResult
@@ -24,7 +24,7 @@ public struct StorageSettingsActions: Sendable {
     }
 }
 
-/// View model for Settings → Storage: store size breakdown, media cache clearing, and D55 retention policy (M20-13).
+/// View model for Settings → Storage: store size breakdown, media cache clearing, and retention policy.
 @MainActor @Observable
 public final class StorageSettingsViewModel {
     public enum LoadState: Equatable {
@@ -62,7 +62,7 @@ public final class StorageSettingsViewModel {
         }
     }
 
-    /// Clears only cached media (never keys, drafts, or unsent messages; AC-SET-3) and updates the displayed sizes.
+    /// Clears only cached media (never keys, drafts, or unsent messages) and updates the displayed sizes.
     public func clearMediaCache() async {
         guard !isClearing else { return }
         isClearing = true
@@ -82,7 +82,7 @@ public final class StorageSettingsViewModel {
         }
     }
 
-    /// Persists and applies a new media cache retention policy (D55), reverting on failure.
+    /// Persists and applies a new media cache retention policy, reverting on failure.
     public func setRetention(_ next: MediaCacheRetention) async {
         let previous = preferences.mediaCacheRetention
         guard next != previous, !isUpdatingRetention else { return }
@@ -104,7 +104,7 @@ public final class StorageSettingsViewModel {
     }
 }
 
-/// Settings → Storage section (SETTINGS §3, AC-SET-3, D55, M20-13).
+/// Settings → Storage section.
 public struct StorageSettingsSection: View {
     @State private var model: StorageSettingsViewModel
     @State private var confirmingClear = false

@@ -2,8 +2,8 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// Sends what the share extension staged into a room the person picks (M16). Items go out one at a time through the
-/// timeline's normal send path, so they look unconfirmed until the server accepts them (AGENTS §4.4). A payload is
+/// Sends what the share extension staged into a room the person picks. Items go out one at a time through the
+/// timeline's normal send path, so they look unconfirmed until the server accepts them. A payload is
 /// discarded only once every item is sent; after a failure the items already sent are skipped on retry.
 public actor ShareCoordinator {
     private let inbox: any ShareInboxPort

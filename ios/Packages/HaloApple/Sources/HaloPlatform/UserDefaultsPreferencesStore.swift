@@ -1,11 +1,11 @@
 import Foundation
 import HaloDomain
 
-/// `UserDefaults`-backed `PreferencesPort` implementation (TD-02, ADR-0022).
+/// `UserDefaults`-backed `PreferencesPort` implementation.
 ///
 /// Uses the established `halo.*` keys so existing user settings migrate without data loss.
 public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
-    /// `@unchecked Sendable` justification (AGENTS.md §9): `UserDefaults` is documented by Apple as thread-safe.
+    /// `@unchecked Sendable` justification: `UserDefaults` is documented by Apple as thread-safe.
     private struct Box: @unchecked Sendable { let defaults: UserDefaults }
     private let box: Box
 

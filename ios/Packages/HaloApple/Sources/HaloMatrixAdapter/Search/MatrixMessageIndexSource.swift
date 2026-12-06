@@ -22,7 +22,7 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
         let sender: String
         let timestamp: UInt64
         let json: String
-        /// Read in the listener, which has the decryption's device (CLIENT §3).
+        /// Read in the listener, which has the decryption's device.
         var coin: CoinEvent?
     }
 
@@ -30,7 +30,7 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
         weak var client: Client?
         var handles: [RoomID: [TaskHandle]] = [:]
         var polls: Set<RoomID> = []
-        /// Rooms with a Coin genesis listener (the poll rooms and every Coin room), and rooms with the other three (CLIENT §4).
+        /// Rooms with a Coin genesis listener (the poll rooms and every Coin room), and rooms with the other three.
         var coinConfig: Set<RoomID> = []
         var coinRooms: Set<RoomID> = []
         var buffer: [Raw] = []
@@ -125,7 +125,7 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
         }
     }
 
-    /// Rooms with a ledger also get the intent, settlement and coordinator listeners, so a ledger's events arrive live (CLIENT §4).
+    /// Rooms with a ledger also get the intent, settlement and coordinator listeners, so a ledger's events arrive live.
     public func followCoin(_ rooms: Set<RoomID>) async {
         guard let client = try? await session.signedInClient() else { return }  // best-effort: the indexer asks again at its next start
         for id in rooms.sorted(by: { $0.rawValue < $1.rawValue }) {
@@ -326,7 +326,7 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
         ((event["content"] as? [String: Any])?["m.relates_to"] as? [String: Any])?["rel_type"] as? String ?? ""
     }
 
-    /// The room's newest events. Direct, because the SDK's latest event has no ID (F-FFI-15) and says nothing about what a limited sync left out.
+    /// The room's newest events. Direct, because the SDK's latest event has no ID and says nothing about what a limited sync left out.
     private func messages(in room: RoomID, limit: Int, filter: String?) async throws(HaloError) -> [[String: Any]] {
         let client = try await session.signedInClient()
         var query = [URLQueryItem(name: "dir", value: "b"), URLQueryItem(name: "limit", value: String(limit))]
@@ -435,7 +435,7 @@ final class HistoryMirror: TimelineListener, Sendable {
                 do {
                     try ListReducer.apply(diff, to: &state.items)
                 } catch {
-                    // Failing the slice makes SearchIndexer back off and retry instead of advancing the anchor past dropped events (audit S-6).
+                    // Failing the slice makes SearchIndexer back off and retry instead of advancing the anchor past dropped events.
                     state.failure = ErrorMapper.map(error)
                 }
             }

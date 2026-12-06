@@ -1,7 +1,7 @@
 #if canImport(SwiftUI)
 import SwiftUI
 
-/// The space under the composer where Halo's panels take the keyboard's place (docs/features/COMPOSER_PANELS.md §3).
+/// The space under the composer where Halo's panels take the keyboard's place.
 ///
 /// Its height follows `ComposerInputController.areaHeight` (the keyboard's height while the keyboard is up, the panel's
 /// while a panel is shown), animated with the keyboard's measured curve. The panel itself is laid
@@ -31,7 +31,7 @@ public struct ComposerPanelArea<Content: View>: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: area, alignment: .top)
-        // Clips like the keyboard (rounded top), but reaches under the home indicator so a panel's grid shows there (D175).
+        // Clips like the keyboard (rounded top), but reaches under the home indicator so a panel's grid shows there.
         .mask(alignment: .top) {
             UnevenRoundedRectangle(topLeadingRadius: HaloRadius.sheet, topTrailingRadius: HaloRadius.sheet, style: .continuous)
                 .ignoresSafeArea(.container, edges: .bottom)
@@ -56,7 +56,7 @@ public struct PanelTabPill<Tab: Hashable & Identifiable>: View {
         public let tab: Tab
         public let title: String
         public let systemImage: String?
-        /// A Halo-drawn icon where SF Symbols has none (the sticker, D167); used instead of `systemImage`.
+        /// A Halo-drawn icon where SF Symbols has none (the sticker); used instead of `systemImage`.
         public let glyph: PanelGlyph?
         public let identifier: String
         public var id: Tab.ID { tab.id }
@@ -79,7 +79,7 @@ public struct PanelTabPill<Tab: Hashable & Identifiable>: View {
 
     /// - Parameters:
     ///   - stacked: icon above a small title (the attachment panel), instead of a one-line title.
-    ///   - showsTitles: false for icons alone (the expression panel, D167); VoiceOver and the large content viewer keep them.
+    ///   - showsTitles: false for icons alone (the expression panel); VoiceOver and the large content viewer keep them.
     public init(items: [Item], selection: Binding<Tab>, stacked: Bool = false, showsTitles: Bool = true) {
         self.items = items
         self.stacked = stacked
@@ -110,7 +110,7 @@ public struct PanelTabPill<Tab: Hashable & Identifiable>: View {
                                     Text(item.title).font(HaloTypography.captionEmphasis).minimumScaleFactor(0.6)
                                 }
                             }
-                            // Titled tabs share the pill's width; icons alone sit close together in a compact pill (D172).
+                            // Titled tabs share the pill's width; icons alone sit close together in a compact pill.
                             .frame(maxWidth: showsTitles ? .infinity : nil)
                             .frame(width: showsTitles ? nil : 52)
                         } else if let symbol = item.systemImage {
@@ -150,7 +150,7 @@ public struct PanelTabPill<Tab: Hashable & Identifiable>: View {
 
 /// Icons Halo draws itself where SF Symbols has none.
 public enum PanelGlyph: Sendable {
-    /// A sticker: a page with its top-right corner folded and a smiling face (founder, D167).
+    /// A sticker: a page with its top-right corner folded and a smiling face.
     case sticker
 }
 
@@ -201,7 +201,7 @@ private struct StickerShape: Shape {
 }
 
 /// The symbol of a composer control in its fixed 44 pt place. Like the system's bars it stops growing before it outgrows
-/// that place (AC-UX-9); the button around it offers the large content viewer instead.
+/// that place; the button around it offers the large content viewer instead.
 public struct ComposerGlyph: View {
     private let systemImage: String
     private let font: Font

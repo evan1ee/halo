@@ -1,7 +1,7 @@
 import HaloDomain
 import HaloFoundation
 
-/// Which accounts keep an open SDK client (ADR-0031, Q-MA-2): the most recently used ones, at most `limit`. Switching to a
+/// Which accounts keep an open SDK client (ADR-0031): the most recently used ones, at most `limit`. Switching to a
 /// warm account reuses its client; one beyond the limit is closed (its files stay) and restored when it is next used.
 public struct WarmAccounts: Sendable, Equatable {
     public static let limit = 3

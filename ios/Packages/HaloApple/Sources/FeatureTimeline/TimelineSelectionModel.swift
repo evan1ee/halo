@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// Selecting several messages to copy, forward or delete together (MESSAGING FR-11, M20-16).
+/// Selecting several messages to copy, forward or delete together.
 ///
 /// The selection is a set of event IDs, so it survives scrolling and new messages arriving; what is copied, forwarded or deleted is
 /// worked out from the rows on screen at that moment, always in timeline order. A selected message that is no longer a message

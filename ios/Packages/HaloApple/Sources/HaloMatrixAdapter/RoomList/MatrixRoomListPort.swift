@@ -4,10 +4,10 @@ import HaloFoundation
 import MatrixRustSDK
 import Synchronization
 
-/// `RoomListPort` over the client's rooms and the classic sync loop (D73, V-RS-7; SDK_INTEGRATION §6): `Client.rooms()` is
-/// every known room, a sync response names the rooms it changed, and only those summaries are rebuilt. The list is
-/// ordered by the latest event (invites first) and every change is published as a `.reset` of the whole list, which
-/// the coordinator's reducer applies like any other diff. There is nothing to page: all rooms are present at once.
+/// `RoomListPort` over the client's rooms and the classic sync loop: `Client.rooms()` is every known room, a sync
+/// response names the rooms it changed, and only those summaries are rebuilt. The list is ordered by the latest event
+/// (invites first) and every change is published as a `.reset` of the whole list, which the coordinator's reducer
+/// applies like any other diff. There is nothing to page: all rooms are present at once.
 public final class MatrixRoomListPort: RoomListPort {
     private struct Subscription {
         let id: UUID
@@ -15,7 +15,7 @@ public final class MatrixRoomListPort: RoomListPort {
         let filter: FilterBox
     }
 
-    /// Merges queued sync responses, push-rule updates, and UI filter switches while a rebuild runs (audit P-2):
+    /// Merges queued sync responses, push-rule updates, and UI filter switches while a rebuild runs:
     /// a catch-up burst produces one coalesced rebuild instead of N sequential rebuilds.
     final class EventCoalescer: Sendable {
         struct Batch: Sendable, Equatable {
@@ -202,7 +202,7 @@ public final class MatrixRoomListPort: RoomListPort {
             }
         }
 
-        /// Writes current entries to disk immediately (used by tests and debounced flush). Derived, rebuildable cache (AGENTS §4.1).
+        /// Writes current entries to disk immediately (used by tests and debounced flush). Derived, rebuildable cache.
         func flushNow() {
             let snapshot: [String: Date] = state.withLock { state in
                 state.pendingFlush = nil
@@ -245,7 +245,7 @@ public final class MatrixRoomListPort: RoomListPort {
     private let hasRecords: @Sendable (RoomID) -> Bool
     private let current = Mutex<Subscription?>(nil)
     private let leftObservers = Mutex<[UUID: AsyncStream<Set<RoomID>>.Continuation]>([:])
-    /// Derived, rebuildable event id → origin_server_ts cache for resolved receipt targets (GA-28, M19-7); persisted across launches and cleared on sign-out.
+    /// Derived, rebuildable event id → origin_server_ts cache for resolved receipt targets; persisted across launches and cleared on sign-out.
     private let eventTimes: EventTimeCache
 
     public init(
@@ -274,7 +274,7 @@ public final class MatrixRoomListPort: RoomListPort {
                 let client = try await session.signedInClient()
                 let settings = await client.getNotificationSettings()
                 // Push rules arrive in top-level `account_data` (`m.push_rules`), not `response.rooms.joined`, so a
-                // mode change (on this device or another) does not name the room in `SyncChange.joined` (S07b, S10).
+                // mode change (on this device or another) does not name the room in `SyncChange.joined`.
                 // `NotificationSettingsDelegate` fires whenever push rules change and triggers a full summary refresh.
                 let settingsDelegate = PushRulesChangeDelegate { coalescer.enqueuePushRulesRefresh() }
                 settings.setDelegate(delegate: settingsDelegate)
@@ -292,7 +292,7 @@ public final class MatrixRoomListPort: RoomListPort {
                     }
                     list.sort(by: Self.order)
                     if let previous = last {
-                        // Only what changed (M19-3): a changed room is one `set`, a moved one a remove and an insert.
+                        // Only what changed: a changed room is one `set`, a moved one a remove and an insert.
                         let diffs = RoomListDiffer.diffs(from: previous, to: list)
                         if !diffs.isEmpty {
                             last = list
@@ -305,7 +305,7 @@ public final class MatrixRoomListPort: RoomListPort {
                 }
 
                 func publishFullScan(changed: Set<String>?, forceAll: Bool) async throws(HaloError) {
-                    // Fetch `NotificationSettings` per pass so push-rule updates from sync are always visible (S07b, S10).
+                    // Fetch `NotificationSettings` per pass so push-rule updates from sync are always visible.
                     let currentSettings = await client.getNotificationSettings()
                     let known = client.rooms().filter { !$0.isSpace() && [.joined, .invited].contains($0.membership()) }
                     var present: Set<String> = []
@@ -321,7 +321,7 @@ public final class MatrixRoomListPort: RoomListPort {
                         }
                     }
                     if !toRebuild.isEmpty {
-                        // Bounded per-room parallelism (R-19) avoids serial FFI fan-out on large accounts
+                        // Bounded per-room parallelism avoids serial FFI fan-out on large accounts
                         // without flooding the SDK's SQLite/crypto locks.
                         let rebuilt = try await Self.rebuildSummaries(
                             toRebuild, settings: currentSettings, hasRecords: hasRecords, eventTimes: eventTimes)
@@ -332,7 +332,7 @@ public final class MatrixRoomListPort: RoomListPort {
                     try emitList()
                 }
 
-                /// Incremental update using `client.getRoom(roomId:)` only for rooms named by sync (audit P-1):
+                /// Incremental update using `client.getRoom(roomId:)` only for rooms named by sync:
                 /// avoids scanning all rooms over FFI on every live message.
                 func publishIncremental(changed: Set<String>) async throws(HaloError) {
                     let currentSettings = await client.getNotificationSettings()
@@ -432,8 +432,7 @@ public final class MatrixRoomListPort: RoomListPort {
 
     // MARK: Mapping
 
-    /// `.unread` needs read-state inputs and arrives with the unread engine (M1); asking for it now is
-    /// an explicit error, not a silently wrong list.
+    /// `.unread` needs read-state inputs; asking for it here is an explicit error, not a silently wrong list.
     static func kind(for filter: RoomListFilter) throws(HaloError) {
         if case .unread = filter { throw .unsupported("FILTER_UNREAD_M1") }
     }
@@ -498,7 +497,7 @@ public final class MatrixRoomListPort: RoomListPort {
     static func summary(
         _ room: Room, _ settings: NotificationSettings, hasRecords: Bool = false, eventTimes: EventTimeCache? = nil
     ) async throws(HaloError) -> RoomSummary {
-        // Fetch RoomInfo once per room and reuse it across direct/encryption/counts/favourite/inviter (R-19).
+        // Fetch RoomInfo once per room and reuse it across direct/encryption/counts/favourite/inviter.
         let info = try? await room.roomInfo()  // best-effort: a read; the caller falls back to a default and nothing changes
         let isDirect: Bool = if let info { info.isDirect } else { await room.isDirect() }
         let isEncrypted: Bool = if let info, info.encryptionState != .unknown {
@@ -550,8 +549,8 @@ public final class MatrixRoomListPort: RoomListPort {
     }
 
     /// The event ID and time of the event the user's newest own receipt points at (read from another device). Resolved for
-    /// rooms that look unread or have pending notification records (so a UTD push read on another device is still covered,
-    /// R-02); quiet rooms without records cost nothing. A failed lookup leaves the room as unread, the safe error.
+    /// rooms that look unread or have pending notification records (so a UTD push read on another device is still covered);
+    /// quiet rooms without records cost nothing. A failed lookup leaves the room as unread, the safe error.
     static func ownReadThrough(
         of room: Room, counts: RoomReadCounts, hasRecords: Bool = false, eventTimes: EventTimeCache? = nil
     ) async -> (eventID: EventID, timestamp: Date)? {
@@ -670,7 +669,7 @@ public final class MatrixRoomListPort: RoomListPort {
         switch like.kind {
         case .message(let message):
             switch message.msgType {
-            case .text(let text): return KlipyLink.summary(of: text.body) ?? single(text.body)  // a GIF or sticker, not its link (D174)
+            case .text(let text): return KlipyLink.summary(of: text.body) ?? single(text.body)  // a GIF or sticker, not its link
             case .notice(let notice): return single(notice.body)
             case .emote(let emote): return "* " + single(emote.body)
             // A caption or a file's name says more than the kind alone ("Photo: at the beach", "File: report.pdf").
@@ -718,7 +717,7 @@ private final class PushRulesChangeDelegate: NotificationSettingsDelegate {
     }
 
     func settingsDidChange() {
-        // Never block the callback thread or call back into the FFI synchronously (AGENTS.md §8).
+        // Never block the callback thread or call back into the FFI synchronously.
         onChange()
     }
 }

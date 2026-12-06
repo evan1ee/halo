@@ -3,7 +3,6 @@ import os
 #endif
 import Synchronization
 
-/// Log categories (docs/architecture/LOGGING_AND_DIAGNOSTICS.md §1).
 public enum LogCategory: String, Sendable, CaseIterable {
     case session, sync, readstate, outbox, push, nse, stickers, bot, db, ui
 }
@@ -14,12 +13,12 @@ public enum LogLevel: Int, Sendable, Comparable {
 }
 
 /// Where log lines go. `HaloLog` only ever passes it constant text, a `HaloError` code and an
-/// already-hashed identifier, so a sink can't leak content (SECURITY §6).
+/// already-hashed identifier, so a sink can't leak content.
 public protocol LogSink: Sendable {
     func emit(level: LogLevel, category: LogCategory, event: String, code: String?, id: String?)
 }
 
-/// The logging facade (D58). Deliberately has no API for dynamic strings: an event is a
+/// The logging facade. Deliberately has no API for dynamic strings: an event is a
 /// `StaticString`, details are a stable `HaloError` code and a hashed Matrix identifier. Create it
 /// in the composition root and inject it; there is no global instance.
 public struct HaloLog: Sendable {
@@ -79,7 +78,7 @@ public struct HaloLog: Sendable {
 public struct OSLogSink: LogSink {
     private let subsystem: String
 
-    /// - Parameter subsystem: the project namespace root (`one.mbm.halo`, D63).
+    /// - Parameter subsystem: the project namespace root (`one.mbm.halo`).
     public init(subsystem: String) { self.subsystem = subsystem }
 
     public func emit(level: LogLevel, category: LogCategory, event: String, code: String?, id: String?) {
@@ -96,8 +95,8 @@ public struct OSLogSink: LogSink {
 }
 #endif
 
-/// Keeps a capped ring buffer of privacy-reviewed `HaloLog` lines in memory for Settings → Diagnostics zip export
-/// (docs/architecture/LOGGING_AND_DIAGNOSTICS.md §3), optionally forwarding every line to another sink (such as `OSLogSink`).
+/// Keeps a capped ring buffer of privacy-reviewed `HaloLog` lines in memory for Settings → Diagnostics zip export,
+/// optionally forwarding every line to another sink (such as `OSLogSink`).
 public final class RingLogSink: LogSink {
     private let capacity: Int
     private let forwarding: (any LogSink)?

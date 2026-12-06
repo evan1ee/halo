@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// How a Coin event is kept in the projection (docs/coin/CLIENT.md §5) and in held index operations: the content as canonical
+/// How a Coin event is kept in the projection and in held index operations: the content as canonical
 /// JSON text, so it reads back to the same value and the same hash.
 extension CoinEvent: Codable {
     private enum CodingKeys: String, CodingKey { case eventID, room, sender, senderDevice, timestamp, type, relatesTo, state, content }
@@ -61,7 +61,7 @@ extension CoinEvent: Codable {
         return nil
     }
 
-    /// Which of two copies of one event the projection keeps (CLIENT §5): redacted beats content beats undecryptable.
+    /// Which of two copies of one event the projection keeps: redacted beats content beats undecryptable.
     public static func preferred(_ lhs: CoinEvent, over rhs: CoinEvent) -> Bool {
         func rank(_ event: CoinEvent) -> Int {
             switch event.payload {
@@ -74,7 +74,7 @@ extension CoinEvent: Codable {
     }
 }
 
-/// One ledger as the projection holds it: its genesis and every event related to it (CLIENT §5). Never a balance: callers reduce
+/// One ledger as the projection holds it: its genesis and every event related to it. Never a balance: callers reduce
 /// with `CoinReducer` each time.
 public struct CoinIndexedLedger: Sendable, Equatable {
     public let genesis: CoinEvent
@@ -91,7 +91,7 @@ public struct CoinIndexedLedger: Sendable, Equatable {
     /// The ledger's state; nil when the genesis is invalid.
     public func reduced() -> CoinLedgerState? { CoinReducer.reduce(genesis: genesis, events: events) }
 
-    /// One ledger per room (PROTOCOL §4.8, D194): of the valid geneses a room has, the one with the earliest
+    /// One ledger per room: of the valid geneses a room has, the one with the earliest
     /// `(origin_server_ts, event ID)` is the room's ledger; every client that has the same geneses picks the same one.
     /// The others are ignored: never shown, requested on, appended to or settled.
     public static func roomLedgers(_ ledgers: [CoinIndexedLedger]) -> [CoinIndexedLedger] {
@@ -105,7 +105,7 @@ public struct CoinIndexedLedger: Sendable, Equatable {
     }
 }
 
-/// The Coin projection in the account's search index file (CLIENT §5). Implemented by `SearchIndexStore`; faked in
+/// The Coin projection in the account's search index file. Implemented by `SearchIndexStore`; faked in
 /// `HaloTestSupport`. Throws `.storage(.unavailable)` while the file can't be opened (locked phone).
 public protocol CoinIndexPort: Sendable {
     /// Every ledger the index has a genesis for, in `rooms` (all rooms when nil), by room then ledger ID.
@@ -114,13 +114,13 @@ public protocol CoinIndexPort: Sendable {
     func coinLedger(_ ledger: EventID, in room: RoomID) async throws(HaloError) -> CoinIndexedLedger?
 }
 
-/// Brings one ledger's rows in line with the server (CLIENT §5 `repair`). Implemented by `SearchIndexer`, the index's only writer.
+/// Brings one ledger's rows in line with the server. Implemented by `SearchIndexer`, the index's only writer.
 public protocol CoinIndexRepairPort: Sendable {
     /// Throws when the server can't be asked (offline): nothing changes then.
     func repairCoin(ledger: EventID, in room: RoomID) async throws(HaloError)
 }
 
-/// The projection's write rules (CLIENT §5) as a value: the in-memory fake uses it directly, and `SearchIndexStore` implements the
+/// The projection's write rules as a value: the in-memory fake uses it directly, and `SearchIndexStore` implements the
 /// same rules in SQL against the same tests. Rows without a ledger (an undecryptable event with no relation) are not kept.
 public struct CoinProjection: Sendable, Equatable {
     public private(set) var rows: [RoomID: [EventID: CoinEvent]] = [:]
@@ -143,7 +143,7 @@ public struct CoinProjection: Sendable, Equatable {
     }
 
     /// A ledger read from the server: its events are applied; a row the server no longer relates (and doesn't list as missing) is
-    /// redacted, unless the read was truncated (CLIENT §5).
+    /// redacted, unless the read was truncated.
     public mutating func replace(ledger: EventID, in room: RoomID, with read: CoinLedgerRead) {
         if let genesis = read.genesis { apply(genesis) }
         for event in read.events where event.relatesTo == ledger { apply(event) }

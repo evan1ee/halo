@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// One Coin event ready to queue (docs/coin/CLIENT.md §2): its type and canonical content, relation included. Built only here, so
+/// One Coin event ready to queue: its type and canonical content, relation included. Built only here, so
 /// every sender (an open timeline, the coordinator loop) puts the same bytes on the wire.
 public struct CoinOutgoing: Sendable, Equatable {
     public let type: CoinEventType
@@ -18,7 +18,7 @@ public struct CoinOutgoing: Sendable, Equatable {
         self.content = content
     }
 
-    /// The content as queued: canonical JSON (PROTOCOL §5), so what the sender hashed is what readers parse.
+    /// The content as queued: canonical JSON, so what the sender hashed is what readers parse.
     public var contentJSON: Data { CanonicalJSON.encode(.object(content)) }
 
     public static func genesis(_ genesis: CoinWire.Genesis) -> CoinOutgoing {
@@ -33,7 +33,7 @@ public struct CoinOutgoing: Sendable, Equatable {
         CoinOutgoing(type: .intent, content: CoinWire.content(of: intent, ledger: ledger))
     }
 
-    /// The hash this entry will have once sent by `sender` in `room` (PROTOCOL §5); the coordinator records it before queueing.
+    /// The hash this entry will have once sent by `sender` in `room`; the coordinator records it before queueing.
     public func hash(sender: UserID, room: RoomID, ledger: EventID?) -> String {
         CoinHash.entryHash(type: type.rawValue, content: content, sender: sender, room: room, ledger: ledger)
     }
@@ -41,7 +41,7 @@ public struct CoinOutgoing: Sendable, Equatable {
 
 extension CoinEvent {
     /// A Coin event from what the SDK gives: the decrypted `content` JSON (or nothing when redacted or undecryptable). Returns nil
-    /// for a type that isn't a Coin type. Content that isn't strict canonical-subset JSON (PROTOCOL §5) is kept as an empty
+    /// for a type that isn't a Coin type. Content that isn't strict canonical-subset JSON is kept as an empty
     /// object, which the reducer reports as `malformed`.
     public static func decoded(eventID: EventID, room: RoomID, sender: UserID, senderDevice: DeviceID?, timestamp: Int64,
                                type: String?, contentJSON: Data?, isRedacted: Bool = false, relatesTo: EventID? = nil) -> CoinEvent? {
@@ -62,14 +62,14 @@ extension CoinEvent {
     }
 }
 
-/// Queues Coin events through the SDK's send queue (CLIENT §2). Implemented by `MatrixCoinTransport`.
+/// Queues Coin events through the SDK's send queue. Implemented by `MatrixCoinTransport`.
 public protocol CoinTransportPort: Sendable {
     /// Returns once queued. Throws `.invalidInput("COIN_ROOM_NOT_ENCRYPTED")` for an unencrypted room (nothing is queued) and
     /// `.notFound` when the room isn't known or joined.
     func send(_ event: CoinOutgoing, to room: RoomID) async throws(HaloError)
-    /// Queues a notify `m.text` (D190) through the same send queue.
+    /// Queues a notify `m.text` through the same send queue.
     func notify(_ notice: CoinNotice, in room: RoomID) async throws(HaloError)
-    /// Sets the ledger's discovery marker in its room's state (PROTOCOL §4.7). Throws `.forbidden` when the sender's power
+    /// Sets the ledger's discovery marker in its room's state. Throws `.forbidden` when the sender's power
     /// level doesn't allow it.
     func declare(ledger: EventID, in room: RoomID) async throws(HaloError)
     /// The discovery markers in the state of `rooms` (every joined room when nil), each with the envelope of the event it names.
@@ -77,7 +77,7 @@ public protocol CoinTransportPort: Sendable {
     func markers(in rooms: Set<RoomID>?, known: Set<EventID>) async throws(HaloError) -> [CoinMarkerRead]
 }
 
-/// Everything the server and the SDK have for one ledger (CLIENT §4).
+/// Everything the server and the SDK have for one ledger.
 public struct CoinLedgerRead: Sendable, Equatable, Codable {
     /// The genesis, if it could be read.
     public var genesis: CoinEvent?
@@ -97,7 +97,7 @@ public struct CoinLedgerRead: Sendable, Equatable, Codable {
 }
 
 /// Reads one ledger from the server and the SDK: `/relations` of the genesis for the full list, a forward timeline for the
-/// contents (CLIENT §4). Implemented by `MatrixCoinLedgerSource`.
+/// contents. Implemented by `MatrixCoinLedgerSource`.
 public protocol CoinLedgerSourcePort: Sendable {
     func read(ledger: EventID, in room: RoomID) async throws(HaloError) -> CoinLedgerRead
 }

@@ -3,7 +3,7 @@ import HaloApplication
 import HaloDomain
 import HaloFoundation
 
-/// Bot allowlist synchronization and Activity scanning (ADR-0022 step 2).
+/// Bot allowlist synchronization and Activity scanning.
 extension AppRoot {
     /// Loads `one.mbm.halo.bot_allowlist` from account data into `PreferencesStore`; if the server has none yet
     /// and this device already had entries, seeds the server once.

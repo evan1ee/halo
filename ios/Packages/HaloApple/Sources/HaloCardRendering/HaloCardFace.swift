@@ -3,7 +3,7 @@ import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 
-/// A card as a premium gift card (CARDS FR-C4): credit-card proportions, its drawn artwork, a large emoji, the title in a serif
+/// A card as a premium gift card: credit-card proportions, its drawn artwork, a large emoji, the title in a serif
 /// face, "From … · To …", the category and expiry, and a treatment for each status:
 /// issued shimmers at its edge, available is bright, redeemed and fulfilled get a ticket notch and a "Waiting for …" band,
 /// used and expired are desaturated and stamped, declined and withdrawn are dimmed under a ribbon.
@@ -85,7 +85,6 @@ public struct HaloCardFace: View {
 
     private var main: some View {
         VStack(alignment: .leading, spacing: HaloSpacing.xs) {
-            // Side by side; stacked when the text is too large for both on one line.
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .center, spacing: HaloSpacing.xs) {
                     chip(symbol: model.category.symbolName, text: model.category.displayName)

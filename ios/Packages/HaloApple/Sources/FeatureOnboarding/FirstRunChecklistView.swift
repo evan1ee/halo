@@ -2,9 +2,9 @@
 import HaloDesignSystem
 import SwiftUI
 
-/// S15 First-run setup checklist (`docs/design/SCREEN_SPECIFICATIONS.md` S15, M13).
+/// First-run setup checklist.
 ///
-/// Guides a newly signed-in user through device verification (S2) and notifications priming (S14).
+/// Guides a newly signed-in user through device verification and notifications priming.
 /// Each step is skippable and completes automatically when satisfied elsewhere.
 public struct FirstRunChecklistView: View {
     private let recovery: RecoveryViewModel

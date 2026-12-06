@@ -21,8 +21,8 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     public let image: Image?
     /// "Sending…" or "Not sent" for an own message that the server hasn't confirmed; `nil` once it is sent.
     public var status: String?
-    /// The state of an own message for the indicator beside its time, the same for text, photos, files and stickers
-    /// (TIMELINE FR-6); `nil` for everyone else's messages and for room events.
+    /// The state of an own message for the indicator beside its time, the same for text, photos, files and stickers;
+    /// `nil` for everyone else's messages and for room events.
     public var delivery: Delivery?
 
     /// Telegram-style: sending is a small spinner, sent a circle with a check, read the readers' pictures instead of the check.
@@ -50,29 +50,29 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     public let reply: Reply?
     /// Styled text for a message that came with an HTML body; the view shows `text` otherwise.
     public let styled: AttributedString?
-    /// Structured rich blocks (code blocks, spoilers, tables, nested lists, quotes) when `formatted_body` needs them (TIMELINE FR-13, M20-10);
+    /// Structured rich blocks (code blocks, spoilers, tables, nested lists, quotes) when `formatted_body` needs them;
     /// `nil` for plain text and simple inline formatting so the common path stays a single `Text`.
     public let richText: RichTextDocument?
     /// The local ID of an own message whose sending failed; the user can retry or delete it.
     public var failedLocalID: String?
-    /// What the person can do about a failed message beyond retrying: send it anyway after accepting the risk (AC-SEC-2).
+    /// What the person can do about a failed message beyond retrying: send it anyway after accepting the risk.
     public var canSendAnyway = false
     /// A sticker: its image is shown without a bubble or caption (`text` is the accessibility label).
     public let isSticker: Bool
-    /// A file attachment, shown as a tile that opens in Quick Look (MEDIA_ATTACHMENTS FR-4).
+    /// A file attachment, shown as a tile that opens in Quick Look.
     public let file: FileTile?
-    /// An audio file or voice message, played inline in the bubble (MEDIA_ATTACHMENTS FR-3, M20-2).
+    /// An audio file or voice message, played inline in the bubble.
     public let audio: Audio?
-    /// A video attachment, shown as an inline poster that opens the full-screen player (MEDIA_ATTACHMENTS FR-2, M20-3).
+    /// A video attachment, shown as an inline poster that opens the full-screen player.
     public let video: Video?
     /// A shared location (`m.location`), shown as a static map snapshot card that opens in Apple Maps.
     public let location: Location?
-    /// An interactive poll (`m.poll.start`, MESSAGING FR-10, M20-4).
+    /// An interactive poll (`m.poll.start`).
     public let poll: PollDetails?
-    /// Forwardable content for this message (`nil` for polls, redacted, UTD, state, or unconfirmed items; MESSAGING FR-8, M20-6).
+    /// Forwardable content for this message (`nil` for polls, redacted, UTD, state, or unconfirmed items).
     public let forwardPayload: ForwardPayload?
 
-    /// What "View source" shows for a text message (BOT_MESSAGES FR-1): the sender, the event and both bodies, untouched.
+    /// What "View source" shows for a text message: the sender, the event and both bodies, untouched.
     public struct Source: Equatable, Sendable {
         public let sender: String?
         public let eventID: String?
@@ -94,11 +94,10 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     public var placeholder: Placeholder?
     /// Set for text messages and notices.
     public let source: Source?
-    /// A known bot's message read as a structured card (BOT_MESSAGES Layer 2); `nil` for everything else.
+    /// A known bot's message read as a structured card; `nil` for everything else.
     public let card: BotCard?
-    /// The interactive object this message is the root of, with every loaded update applied (ADR-0028, M23-3); `nil` for other
-    /// messages. Set per snapshot, after the row cache, because it depends on other items. Until the cards ship (M23-4…)
-    /// the view shows the fallback `text`.
+    /// The interactive object this message is the root of, with every loaded update applied (ADR-0028); `nil` for other
+    /// messages. Set per snapshot, after the row cache, because it depends on other items.
     public var interactive: InteractiveTimelineState.Object?
     /// This message is one lifecycle step of a Halo Card (a notify-update, ADR-0030): the view draws the compact step chip instead of
     /// its text, which stays the body other apps show. `nil` for every other message. Set per snapshot, like `interactive`.
@@ -108,7 +107,7 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     public var life: LifeTimelineContent?
     /// A snapshot draws its card instead of the text; a newer schema keeps the text and adds the "update Halo" hint.
     public var showsLifeCard: Bool { if case .snapshot = life { true } else { false } }
-    /// A later revision of the same snapshot from the same sender is loaded: the card says "Updated" (PROTOCOL §6).
+    /// A later revision of the same snapshot from the same sender is loaded: the card says "Updated".
     public var lifeSuperseded = false
     /// The sender's profile picture, for someone else's message; the view shows their initial until it loads.
     public var avatar: MediaRef?
@@ -118,15 +117,15 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     public var endsRun = true
     /// When it was sent, as a short time ("9:41 AM"); set for messages.
     public var time: String?
-    /// Full sent timestamp for Message Info (M20-9).
+    /// Full sent timestamp for Message Info.
     public var timestamp: Date?
-    /// Matrix user ID of the sender (`@alice:example.org`), for Message Info (M20-9).
+    /// Matrix user ID of the sender (`@alice:example.org`), for Message Info.
     public var senderID: String?
-    /// Raw Matrix event type (`m.room.message`, `m.sticker`, …), for Message Info (M20-9).
+    /// Raw Matrix event type (`m.room.message`, `m.sticker`, …), for Message Info.
     public var eventType: String?
     /// The text was edited; "View edit history" is offered.
     public var isEdited = false
-    /// How many other people's newest read receipt is on this confirmed message (TIMELINE FR-6, M20-9); 0 for unsent/room events.
+    /// How many other people's newest read receipt is on this confirmed message; 0 for unsent/room events.
     public var seenBy = 0
     /// All of them, for the list behind the avatars and Message Info; ordered newest-read first (matching Element Web).
     public var allReaders: [Reader] = []
@@ -139,7 +138,7 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
         public let id: String
         public let name: String
         public let avatar: MediaRef?
-        /// Exact time the server recorded this read receipt, when available (M20-9).
+        /// Exact time the server recorded this read receipt, when available.
         public let readAt: Date?
 
         public init(id: String, name: String, avatar: MediaRef? = nil, readAt: Date? = nil) {
@@ -249,7 +248,7 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     /// body is just its file name ("photo.jpg", which clients put in `body` when there is no caption); a real caption is shown.
     public var showsText: Bool { !isSticker && file == nil && audio == nil && video == nil && location == nil && poll == nil && !showsInteractiveCard && cardStep == nil && !showsLifeCard && !(image != nil && Self.looksLikeFilename(text)) }
 
-    /// Dice, effects (M23-4), lists (M23-7), ledgers (M23-8), cards (M25), Coin transfer notices (D190) and Lucky Wheels (D197)
+    /// Dice, effects, lists, ledgers, cards, Coin transfer notices and Lucky Wheels
     /// draw a card instead of their fallback text; other kinds show the text.
     public var showsInteractiveCard: Bool {
         switch interactive {
@@ -258,7 +257,7 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
         }
     }
 
-    /// A root from a newer Halo: its text shows with a note to update (FR-IM-7).
+    /// A root from a newer Halo: its text shows with a note to update.
     public var needsNewerHalo: Bool { interactive == .fallback(.newerVersion) }
 
     /// Whether a plain text message consists solely of 1–3 native Unicode emoji and renders jumbo-sized without a bubble fill.
@@ -266,13 +265,13 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
         showsText && image == nil && file == nil && audio == nil && video == nil && location == nil && poll == nil && card == nil && NativeEmoji.isEmojiOnly(text, maxCount: 3)
     }
 
-    /// The KLIPY GIF or sticker this message is, when its whole text is one KLIPY media link (COMPOSER_PANELS §6, D98).
+    /// The KLIPY GIF or sticker this message is, when its whole text is one KLIPY media link.
     public var klipyURL: URL? {
         guard style == .message || style == .ownMessage, showsText, image == nil, card == nil else { return nil }
         return KlipyLink.mediaURL(in: text)
     }
 
-    /// The web link a preview card is for (M20-17, D148, MESSAGING FR-12): the first one in a confirmed plain text message. Never for
+    /// The web link a preview card is for: the first one in a confirmed plain text message. Never for
     /// a notice (bots write those), a bot card, an emote, a photo or file caption, a GIF, a jumbo emoji, or a message still sending.
     public var linkPreviewLink: URL? {
         guard style == .message || style == .ownMessage, eventID != nil, showsText, image == nil, card == nil,
@@ -281,25 +280,25 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     }
 
     /// Whether the user can edit this row's text (own confirmed text message; never photos, files, audio, video, polls, locations or stickers).
-    /// A LifeShare snapshot is immutable (PROTOCOL §6): it is never edited, only shared again as a new revision.
+    /// A LifeShare snapshot is immutable: it is never edited, only shared again as a new revision.
     public var canEdit: Bool { isOwn && style == .ownMessage && eventID != nil && image == nil && file == nil && audio == nil && video == nil && location == nil && poll == nil && !isSticker && life == nil }
 
-    /// Whether this confirmed message can be forwarded to another chat (MESSAGING FR-8, M20-6).
+    /// Whether this confirmed message can be forwarded to another chat.
     public var canForward: Bool { eventID != nil && forwardPayload != nil }
 
-    /// Whether the row can be one of several selected messages (MESSAGING FR-11, M20-16): a confirmed message, notice or emote.
+    /// Whether the row can be one of several selected messages: a confirmed message, notice or emote.
     /// Never a state event, a day separator, a marker, a deleted or unreadable placeholder, or a message still sending.
     public var isSelectable: Bool { eventID != nil && [.message, .ownMessage, .notice, .emote].contains(style) }
 
     /// The text "Copy" puts on the pasteboard, or `nil` when the message has none to copy (a file, audio, sticker, or a photo
-    /// without a caption). The same rule for one message in its action sheet and for several selected ones (M20-16).
+    /// without a caption). The same rule for one message in its action sheet and for several selected ones.
     public var copyableText: String? {
         guard file == nil, audio == nil, !isSticker else { return nil }
         if let video { return video.caption }
         return source?.body ?? (showsText ? text : nil)
     }
 
-    /// Whether a reply's quote sits inside its text bubble (TIMELINE FR-8): only when that bubble is all the message shows. A photo,
+    /// Whether a reply's quote sits inside its text bubble: only when that bubble is all the message shows. A photo,
     /// sticker, file, bot card, GIF or jumbo emoji has no bubble of its own around it, so its quote gets a small bubble above it.
     /// `showingOriginal` and `showsKlipyMedia` are the row's display choices, which decide whether the text bubble is drawn.
     public func quotesReplyInTextBubble(showingOriginal: Bool, showsKlipyMedia: Bool) -> Bool {
@@ -317,7 +316,7 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     }
 
     public struct Reply: Equatable, Sendable {
-        /// The quoted message, so a tap can scroll to it when it is in the loaded timeline (TIMELINE FR-8).
+        /// The quoted message, so a tap can scroll to it when it is in the loaded timeline.
         public let eventID: EventID?
         public let sender: String?
         /// `nil` when the original isn't available; the view then says so.
@@ -335,7 +334,7 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
         public let ref: MediaRef
         /// Precomputed inline thumbnail reference (`info.thumbnail_file` / `info.thumbnail_url`), when the sender included one.
         public let thumbnailRef: MediaRef?
-        /// Whether this photo was sent by the signed-in user (cached locally under `MediaFormat::File` by the SDK, M19-5).
+        /// Whether this photo was sent by the signed-in user (cached locally under `MediaFormat::File` by the SDK).
         public let isOwn: Bool
         /// Width / height, when the sender gave dimensions; the view falls back to 4:3.
         public let aspectRatio: Double?
@@ -385,5 +384,3 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
         self.image = image
     }
 }
-
-/// Presents one room's timeline from `TimelineCoordinator` (docs/features/TIMELINE.md). M1: read-only.

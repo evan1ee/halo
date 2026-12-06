@@ -3,7 +3,7 @@ import SwiftUI
 public extension View {
     /// The floating glass capsule that titles a screen from the navigation bar's principal slot. It is at least 44 pt tall
     /// and grows with Dynamic Type instead of fixing its height and line count, so `performAccessibilityAudit()` doesn't
-    /// report "Dynamic Type font sizes are partially unsupported" (AC-UX-8, M21-5). Apple's large content viewer shows the
+    /// report "Dynamic Type font sizes are partially unsupported". Apple's large content viewer shows the
     /// title enlarged on a long press once the bar can't grow any further.
     func haloToolbarTitle() -> some View {
         modifier(HaloToolbarTitleModifier())
@@ -31,7 +31,7 @@ public enum HaloToolbarTitle {
 }
 
 public extension View {
-    /// The Media Gallery header (D83): no bar background or scroll-edge blur, and the title in `haloToolbarTitle()`'s glass
+    /// The Media Gallery header: no bar background or scroll-edge blur, and the title in `haloToolbarTitle()`'s glass
     /// capsule in the principal slot. The screen's own toolbar items still go in its `.toolbar`.
     func haloGlassHeader(_ title: Text) -> some View {
         modifier(HaloGlassHeaderModifier(title: title))

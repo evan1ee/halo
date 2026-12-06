@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// Lifecycle banner shown in place of the composer when the open room is upgraded, left, banned, or pending knock (M20-8, GA-23).
+/// Lifecycle banner shown in place of the composer when the open room is upgraded, left, banned, or pending knock.
 struct RoomLifecycleBanner: View {
     let state: RoomBannerState
     let isWorking: Bool

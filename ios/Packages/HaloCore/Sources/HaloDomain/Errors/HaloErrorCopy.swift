@@ -1,6 +1,6 @@
 import HaloFoundation
 
-/// The only place a `HaloError` becomes words a person reads (`docs/design/DESIGN_SYSTEM.md` §12, UX-15, M21-7): short,
+/// The only place a `HaloError` becomes words a person reads: short,
 /// plain sentences that say what happened and what to do. `scripts/check_localisation.py` fails on a sentence chosen by
 /// error case anywhere else. Reason codes stay in `HaloLog` and Diagnostics; they never reach the screen.
 public enum HaloErrorCopy {

@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// One card as the Card Collection lists it: where it lives and its reduced state (docs/features/CARDS.md §4). Derived from
+/// One card as the Card Collection lists it: where it lives and its reduced state. Derived from
 /// room events every time; never stored as truth.
 public struct CollectedCard: Sendable, Equatable, Identifiable {
     public let room: RoomID
@@ -36,7 +36,7 @@ public struct IndexedCardEvents: Sendable, Equatable {
     }
 }
 
-/// The tabs of the Card Collection and which cards each shows (CARDS FR-C2). Pure.
+/// The tabs of the Card Collection and which cards each shows. Pure.
 public enum CardCollectionTab: String, Sendable, CaseIterable, Identifiable {
     case all, available, pending, used, expired
     public var id: String { rawValue }

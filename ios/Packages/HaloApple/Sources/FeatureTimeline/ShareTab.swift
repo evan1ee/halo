@@ -4,7 +4,7 @@ import HaloDomain
 import HaloLifeRendering
 import SwiftUI
 
-/// The attachment panel's **Share** tab (D163, replaces the Location tab): what's going on in your life, for this chat.
+/// The attachment panel's **Share** tab: what's going on in your life, for this chat.
 /// On Location, the map fills the entire panel edge-to-edge behind both the floating left vertical rail and the floating
 /// bottom tab pill; on Daylog signals (Sleep, Activity, Workout, Recap), the content sits beside the rail. Falls back to
 /// a horizontal strip at accessibility text sizes.

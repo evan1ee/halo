@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Budgets of the scale gate (ARCHITECTURE_AUDIT §6 item 12, D139): judges one `scale-measure.py` result per account.
+"""Budgets of the scale gate: judges one `scale-measure.py` result per account.
 
-The limits are the NFRs of TEST_STRATEGY §7 (NFR-12 memory, NFR-14 sync at scale, the 1 s idle CPU of message search). The
+Limits enforce memory, sync-at-scale, and the 1 s idle CPU budget of message search. The
 numbers come from a simulator on the dev Mac: they show the amount of work and trends, so the gate stops a release candidate that
 got clearly worse; the iPhone numbers stay with `scripts/perf.py --device`.
 """

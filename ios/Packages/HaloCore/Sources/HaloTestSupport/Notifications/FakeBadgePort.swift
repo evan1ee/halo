@@ -2,7 +2,7 @@ import HaloDomain
 import HaloFoundation
 import Synchronization
 
-/// Records the per-room badge counts it was given (D82).
+/// Records the per-room badge counts it was given.
 public final class FakeBadgePort: BadgePort {
     private let updates = Mutex<[[RoomID: Int]]>([])
     private let received = Mutex<[BadgeSnapshot]>([])

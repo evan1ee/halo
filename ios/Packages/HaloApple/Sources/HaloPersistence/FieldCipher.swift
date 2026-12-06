@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 
 /// Per-account AES-256-GCM field cipher for sensitive text columns in `halo.sqlite` (`draft.body`, `bot_task.title`,
-/// `bot_task.detail`; TD-12 / R-16 / NFR-7).
+/// `bot_task.detail`).
 ///
 /// Ciphertext is stored as `"enc:v1:<base64(nonce || ciphertext || tag)>"`. Existing pre-encryption plaintext rows
 /// without the version prefix are returned as-is on read and encrypted transparently on the next write.
@@ -47,7 +47,7 @@ public struct FieldCipher: Sendable {
 
     public func decrypt(_ stored: String) throws(HaloError) -> String {
         guard stored.hasPrefix(Self.versionPrefix) else {
-            // Transparently read pre-TD-12 plaintext rows until they are rewritten.
+            // Transparently read pre-encryption plaintext rows until they are rewritten.
             return stored
         }
         let encoded = String(stored.dropFirst(Self.versionPrefix.count))

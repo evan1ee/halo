@@ -97,7 +97,7 @@ struct SignInContent: View {
                 Button(String(localized: "Change server", bundle: .module)) { Task { await model.changeServer() } }
             case .restoreFailed:
                 if model.storeIsDamaged {
-                    // AC-REL-5: a way out that says what it costs, instead of a retry that can't work.
+                    // A way out that says what it costs, instead of a retry that can't work.
                     Text("Halo's saved data on this phone is damaged.", bundle: .module)
                         .font(.headline).multilineTextAlignment(.center)
                     VStack(alignment: .leading, spacing: HaloSpacing.s) {
@@ -133,7 +133,7 @@ struct SignInContent: View {
             Spacer(minLength: HaloSpacing.l)
         }
         .padding(.horizontal, HaloSpacing.xl)
-        .frame(maxWidth: 520)  // a readable column on iPad (M16, D91)
+        .frame(maxWidth: 520)  // a readable column on iPad
         .frame(maxWidth: .infinity)
         .onChange(of: model.screen, initial: true) { _, screen in
             switch screen {
@@ -144,7 +144,7 @@ struct SignInContent: View {
         }
     }
 
-    /// The way forward without an account (Q-SIGNUP, D130): accounts are made with a provider, outside Halo.
+    /// The way forward without an account: accounts are made with a provider, outside Halo.
     private var accountHelp: some View {
         DisclosureGroup(String(localized: "No account yet?", bundle: .module), isExpanded: $showingAccountHelp) {
             VStack(alignment: .leading, spacing: HaloSpacing.s) {

@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// Reads and writes the content of the four Coin event types (docs/coin/PROTOCOL.md §4). Decoding is strict about the fields it
+/// Reads and writes the content of the four Coin event types. Decoding is strict about the fields it
 /// uses and ignores unknown ones (they still count in the hash). Pure; works on Linux.
 public enum CoinWire {
     public typealias Object = [String: CanonicalJSON.Value]
@@ -19,16 +19,16 @@ public enum CoinWire {
         }
     }
 
-    /// Why the coordinator refused an intent (PROTOCOL §4.3).
+    /// Why the coordinator refused an intent.
     public enum RejectReason: String, Sendable, Hashable, CaseIterable {
         case insufficientBalance = "insufficient_balance"
         case expired, invalid, declined
         case capExceeded = "cap_exceeded"
-        /// The recipient wasn't a joined member when the coordinator settled (D190); readers can't re-check it.
+        /// The recipient wasn't a joined member when the coordinator settled; readers can't re-check it.
         case notMember = "not_member"
     }
 
-    /// The operation of a chain entry (PROTOCOL §4.3, §4.5, §4.6).
+    /// The operation of a chain entry.
     public enum Operation: Sendable, Hashable {
         case mint(to: CoinAccount, amount: Int64)
         case reward(to: UserID, amount: Int64, reason: String?)
@@ -58,7 +58,7 @@ public enum CoinWire {
             }
         }
 
-        /// Only the epoch's coordinator device may write it (PROTOCOL §6); `takeover` and `resolve` are the issuer's, from any device.
+        /// Only the epoch's coordinator device may write it; `takeover` and `resolve` are the issuer's, from any device.
         public var needsCoordinator: Bool {
             switch self {
             case .takeover, .resolve: false
@@ -120,7 +120,7 @@ public enum CoinWire {
         return object
     }
 
-    /// Whether the content is an edit (`m.replace`): edits never count (PROTOCOL §3).
+    /// Whether the content is an edit (`m.replace`): edits never count.
     static func isEdit(_ value: CanonicalJSON.Value) -> Bool {
         value[CoinProtocol.relationKey]?["rel_type"]?.string == "m.replace"
     }

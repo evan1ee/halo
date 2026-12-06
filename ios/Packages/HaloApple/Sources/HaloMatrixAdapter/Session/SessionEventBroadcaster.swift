@@ -5,8 +5,7 @@ import Synchronization
 /// Fan-out of `SessionEvent`s to `sessionUpdates()` subscribers.
 ///
 /// Registration is synchronous: a subscriber is in the registry before `subscribe()` returns, so an
-/// event emitted right after cannot fall into a gap (ARCHITECTURE_AUDIT F-06). The stream is lossless
-/// (CONCURRENCY §3). State lives behind a `Mutex`; nothing here awaits.
+/// event emitted right after cannot fall into a gap. The stream is lossless. State lives behind a `Mutex`; nothing here awaits.
 final class SessionEventBroadcaster: Sendable {
     private let continuations = Mutex<[UUID: AsyncStream<SessionEvent>.Continuation]>([:])
 

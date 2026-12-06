@@ -48,7 +48,7 @@ public struct AccountSwitcherActions {
     }
 }
 
-/// The accounts on this iPhone: switch, add, remove (ADR-0031, features/MULTI_ACCOUNT FR-1…FR-4).
+/// The accounts on this iPhone: switch, add, remove (ADR-0031).
 public struct AccountSwitcherView: View {
     private let actions: AccountSwitcherActions
     @Environment(\.dismiss) private var dismiss

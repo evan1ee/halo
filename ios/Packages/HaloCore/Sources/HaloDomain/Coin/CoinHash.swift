@@ -2,7 +2,7 @@ import Crypto
 import Foundation
 import HaloFoundation
 
-/// SHA-256 over canonical JSON (docs/coin/PROTOCOL.md §5, D187). swift-crypto forwards to CryptoKit on Apple platforms and uses
+/// SHA-256 over canonical JSON. swift-crypto forwards to CryptoKit on Apple platforms and uses
 /// BoringSSL on Linux, so every platform produces the same digest. Pure; works on Linux.
 public enum CoinHash {
     /// Lowercase hex SHA-256 of `data`.

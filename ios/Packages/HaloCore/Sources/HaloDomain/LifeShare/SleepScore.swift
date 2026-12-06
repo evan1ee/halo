@@ -1,6 +1,6 @@
 import Foundation
 
-/// A night's sleep score, 0…100 (D164). HealthKit gives apps no access to Apple's Sleep Score, so a score is either
+/// A night's sleep score, 0…100. HealthKit gives apps no access to Apple's Sleep Score, so a score is either
 /// **calculated by Halo** from what Health recorded — with its three parts, so anyone can see why — or **typed from Apple
 /// Health** by the person in the preview. Cards and the body always say which.
 public struct SleepScore: Hashable, Sendable {

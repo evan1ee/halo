@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// The "new sticker pack" screen: a name, photos, an editable shortcode per photo, then create (STICKERS FR-7).
+/// The "new sticker pack" screen: a name, photos, an editable shortcode per photo, then create.
 @MainActor @Observable
 public final class NewPackViewModel: Identifiable {
     public struct Item: Identifiable, Equatable {

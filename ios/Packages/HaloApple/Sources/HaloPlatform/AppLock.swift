@@ -4,7 +4,7 @@ import HaloFoundation
 import LocalAuthentication
 import WidgetKit
 
-/// Face ID, Touch ID or the device passcode through `LAContext` (M20-15, D147). `.deviceOwnerAuthentication`, so the passcode
+/// Face ID, Touch ID or the device passcode through `LAContext`. `.deviceOwnerAuthentication`, so the passcode
 /// is the fallback and a locked-out biometric sensor never locks the person out of Halo.
 public struct LocalAuthenticationPort: AuthenticationPort {
     public init() {}
@@ -42,7 +42,7 @@ public struct LocalAuthenticationPort: AuthenticationPort {
     }
 }
 
-/// The wall clock and the monotonic clock that counts the time since the device started, asleep or awake (M20-15, D147):
+/// The wall clock and the monotonic clock that counts the time since the device started, asleep or awake:
 /// `CLOCK_MONOTONIC_RAW` is the one that keeps counting in sleep and can't be set.
 public struct SystemAppLockClock: AppLockClock {
     public init() {}
@@ -54,9 +54,9 @@ public struct SystemAppLockClock: AppLockClock {
     }
 }
 
-/// When Halo last went to the background, kept in the app's own defaults so it survives the process (D147).
+/// When Halo last went to the background, kept in the app's own defaults so it survives the process.
 public struct UserDefaultsAppLockStateStore: AppLockStatePort, Sendable {
-    /// `@unchecked Sendable` justification (AGENTS.md §9): `UserDefaults` is documented by Apple as thread-safe.
+    /// `@unchecked Sendable` justification: `UserDefaults` is documented by Apple as thread-safe.
     private struct Box: @unchecked Sendable { let defaults: UserDefaults }
     private let box: Box
     public static let wallKey = "halo.appLock.backgroundedWall"
@@ -82,10 +82,10 @@ public struct UserDefaultsAppLockStateStore: AppLockStatePort, Sendable {
     }
 }
 
-/// App Lock's on/off flag in the App Group, written by the app and read by the widgets and the Share extension (D147).
+/// App Lock's on/off flag in the App Group, written by the app and read by the widgets and the Share extension.
 /// Turning it on or off reloads the widgets so they stop or start showing chat names at once.
 public struct AppLockSharedFlag: AppLockSharedFlagPort, Sendable {
-    /// `@unchecked Sendable` justification (AGENTS.md §9): `UserDefaults` is documented by Apple as thread-safe.
+    /// `@unchecked Sendable` justification: `UserDefaults` is documented by Apple as thread-safe.
     private struct Box: @unchecked Sendable { let defaults: UserDefaults? }
     private let box: Box
     public static let key = "appLockEnabled.v1"

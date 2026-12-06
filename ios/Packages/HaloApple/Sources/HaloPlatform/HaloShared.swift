@@ -1,8 +1,8 @@
 import Foundation
 
 /// What the app and the notification extension share: the project namespace, the Keychain access group and the
-/// App Group container (D63, docs/development/DEVELOPMENT_SETUP.md §3). Values come from the process's Info.plist
-/// (`HaloNamespace`, `HaloKeychainAccessGroup`), which both targets fill from `Config/Base.xcconfig`.
+/// App Group container. Values come from the process's Info.plist (`HaloNamespace`, `HaloKeychainAccessGroup`),
+/// which both targets fill from `Config/Base.xcconfig`.
 public enum HaloShared {
     public static func namespace(bundle: Bundle = .main) -> String {
         (bundle.object(forInfoDictionaryKey: "HaloNamespace") as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "one.mbm.halo"
@@ -35,7 +35,7 @@ public enum HaloShared {
         return base.appendingPathComponent("share-inbox", isDirectory: true)
     }
 
-    /// Derived, rebuildable cache of resolved receipt event timestamps (GA-28, M19-7); excluded from backups and wiped on sign-out.
+    /// Derived, rebuildable cache of resolved receipt event timestamps; excluded from backups and wiped on sign-out.
     public static func eventTimeCacheFile() -> URL {
         URL.cachesDirectory.appendingPathComponent("halo-event-times.json")
     }

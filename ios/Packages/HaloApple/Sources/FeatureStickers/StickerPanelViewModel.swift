@@ -7,7 +7,7 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// The sticker panel of one room's composer (docs/features/STICKERS.md FR-3…FR-6).
+/// The sticker panel of one room's composer.
 @MainActor @Observable
 public final class StickerPanelViewModel {
     public private(set) var snapshot = StickerLibrary.Snapshot()
@@ -40,7 +40,7 @@ public final class StickerPanelViewModel {
     /// A sticker waiting for the user to confirm the one-time notice that sticker images aren't end-to-end encrypted.
     public private(set) var pendingNotice: Sticker?
 
-    /// The one-time privacy notice (STICKERS §3): sticker packs and their images are not encrypted, also in encrypted rooms.
+    /// The one-time privacy notice: sticker packs and their images are not encrypted, also in encrypted rooms.
     public struct EncryptionNotice {
         let roomIsEncrypted: @MainActor () async -> Bool
         let isAcknowledged: @MainActor () -> Bool
@@ -90,7 +90,7 @@ public final class StickerPanelViewModel {
         await library.flush()
     }
 
-    /// Tap: sends the sticker at once (AC-S1) and counts it as recent. Returns `true` when sent; a failure keeps the panel open and says so.
+    /// Tap: sends the sticker at once and counts it as recent. Returns `true` when sent; a failure keeps the panel open and says so.
     @discardableResult
     public func tap(_ sticker: Sticker) async -> Bool {
         guard !isSending else { return false }
@@ -161,7 +161,7 @@ public final class StickerPanelViewModel {
 
     /// Largest file the grid plays by itself.
     static let autoplayLimit = 1_000_000
-    /// Maximum number of stickers animating at once in the grid (STICKERS §5).
+    /// Maximum number of stickers animating at once in the grid.
     public static let maxSimultaneousAnimations = 12
 
     /// Cells currently playing an animation; keyed per cell instance so the same sticker in two sections
@@ -183,7 +183,7 @@ public final class StickerPanelViewModel {
         return full
     }
 
-    /// Frees a cell's animation slot when it scrolls off screen or changes sticker (STICKERS §5).
+    /// Frees a cell's animation slot when it scrolls off screen or changes sticker.
     public func releaseAnimation(for cell: UUID) {
         activeAnimations.remove(cell)
     }

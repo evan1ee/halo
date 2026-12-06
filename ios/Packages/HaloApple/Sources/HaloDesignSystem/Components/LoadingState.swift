@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Skeleton loading placeholders using `.redacted(reason: .placeholder)` (`docs/design/DESIGN_SYSTEM.md` §7–8).
+/// Skeleton loading placeholders using `.redacted(reason: .placeholder)`.
 ///
 /// Used instead of a centred spinner when a list, grid, detail page, or timeline has no cached content yet.
 public struct LoadingState: View {

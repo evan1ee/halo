@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Status banner for offline state, unverified device, soft logout, or inline errors (`docs/design/DESIGN_SYSTEM.md` §7).
+/// Status banner for offline state, unverified device, soft logout, or inline errors.
 public struct HaloBanner: View {
     public enum Tone: Sendable, Equatable {
         case info

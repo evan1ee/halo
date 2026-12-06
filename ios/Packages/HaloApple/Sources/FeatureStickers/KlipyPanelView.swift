@@ -3,7 +3,7 @@ import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 
-/// A KLIPY grid (GIFs, or KLIPY stickers) inside the composer's expression panel (docs/features/COMPOSER_PANELS.md §6).
+/// A KLIPY grid (GIFs, or KLIPY stickers) inside the composer's expression panel.
 /// KLIPY's rules: the search field reads "Search KLIPY", results keep KLIPY's order in their own grid, media loads from
 /// KLIPY's URLs.
 public struct KlipyPanelView: View {
@@ -22,7 +22,7 @@ public struct KlipyPanelView: View {
         @Bindable var model = model
         VStack(spacing: 0) {
             PanelSearchField(text: $model.query, placeholder: String(localized: "Search KLIPY", bundle: .module), identifier: isGIF ? "gif-search" : "klipy-sticker-search") {
-                // Quick filters inside the bar, as in Emoji and Express (founder, D173): each is a KLIPY search for its term;
+                // Quick filters inside the bar, as in Emoji and Express: each is a KLIPY search for its term;
                 // tapping the chosen one again goes back to trending.
                 ForEach(KlipyFilter.all) { filter in
                     let selected = model.filter == filter.term
@@ -121,7 +121,7 @@ public struct KlipyPanelView: View {
     }
 }
 
-/// The quick filters in a KLIPY search bar (D173): a symbol, a name for VoiceOver and the term KLIPY searches for. KLIPY has
+/// The quick filters in a KLIPY search bar: a symbol, a name for VoiceOver and the term KLIPY searches for. KLIPY has
 /// no category list for apps, so these are common reactions searched by word.
 struct KlipyFilter: Identifiable {
     let id: String

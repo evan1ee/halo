@@ -2,9 +2,9 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// Drives one message search (MESSAGE_SEARCH §6): returns local cached hits immediately on query entry without waiting on the network,
+/// Drives one message search: returns local cached hits immediately on query entry without waiting on the network,
 /// then progressively verifies stale hits and streams newly indexed remote Matrix messages in the background. A result always belongs to
-/// the query it is shown for: outdated searches are cancelled and stale answers are dropped, and only one next-page request runs at a time (GA-32).
+/// the query it is shown for: outdated searches are cancelled and stale answers are dropped, and only one next-page request runs at a time.
 public actor SearchCoordinator {
     public typealias Sleep = @Sendable (Duration) async throws -> Void
     /// Pause in typing before remote server verification and remote history prioritization run; local index queries run immediately.

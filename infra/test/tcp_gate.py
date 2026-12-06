@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A TCP pass-through a test can close and open again: a federation outage between two homeservers (V-COIN-FED-1).
+"""A TCP pass-through a test can close and open again: simulates a federation outage between two homeservers.
 
     infra/test/tcp_gate.py --listen 8448 --upstream synapse1:8448 [--control 8119] [--bind 0.0.0.0]
 

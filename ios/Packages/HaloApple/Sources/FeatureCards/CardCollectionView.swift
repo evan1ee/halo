@@ -5,7 +5,7 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// The Card Collection (CARDS FR-C2): Received or Sent, the five tabs, and the cards stacked like a wallet. Tapping one opens
+/// The Card Collection: Received or Sent, the five tabs, and the cards stacked like a wallet. Tapping one opens
 /// its detail with a zoom transition.
 public struct CardCollectionView: View {
     @Bindable var model: CardCollectionViewModel

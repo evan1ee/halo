@@ -1,8 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// A room as the room list shows it (docs/features/ROOM_LIST.md §7). M0 subset; avatar, latest event,
-/// favourite flag and notification mode are added with the room list in M1.
+/// A room as the room list shows it.
 public struct RoomSummary: Sendable, Equatable, Identifiable {
     public let id: RoomID
     /// The computed display name, or `nil` while the SDK has none.
@@ -16,13 +15,13 @@ public struct RoomSummary: Sendable, Equatable, Identifiable {
     public let latestEvent: LatestEventRef?
     /// The time of the event the user's own newest read receipt (any device) points at; `nil` when unknown or not resolved.
     public let ownReadThrough: Date?
-    /// The event ID the user's own newest read receipt (any device) points at; `nil` when unknown or not resolved (R-06).
+    /// The event ID the user's own newest read receipt (any device) points at; `nil` when unknown or not resolved.
     public let ownReceiptEventID: EventID?
     /// The user marked the room as a favourite (room tag `m.favourite`).
     public let isFavourite: Bool
-    /// The user marked the room as low priority (room tag `m.lowpriority`, shared with Element; M20-18, D149).
+    /// The user marked the room as low priority (room tag `m.lowpriority`, shared with Element).
     public let isLowPriority: Bool
-    /// The newest message as one line for the room list (ROOM_LIST FR-3); `nil` when the newest event has no text form.
+    /// The newest message as one line for the room list; `nil` when the newest event has no text form.
     public let preview: LatestMessagePreview?
     /// The room's avatar (for a direct chat the other person's); `nil` when it has none.
     public let avatar: MediaRef?
@@ -30,7 +29,7 @@ public struct RoomSummary: Sendable, Equatable, Identifiable {
     public let inviter: String?
     /// For an invitation: the inviter's Matrix user ID (used to hide invitations from ignored users); `nil` when unknown or not an invitation.
     public let inviterID: UserID?
-    /// Replacement room announced by `m.room.tombstone`, if this room has been upgraded (GA-23, M20-8).
+    /// Replacement room announced by `m.room.tombstone`, if this room has been upgraded.
     public let successor: RoomSuccessor?
 
     public init(
@@ -111,12 +110,12 @@ public enum Membership: Sendable, Equatable {
     case joined, invited, knocked, left, banned
 }
 
-/// Room-list filters (ROOM_LIST §2, FR-2).
+/// Room-list filters.
 public enum RoomListFilter: Sendable, Equatable {
     case all, unread, people, rooms, favourites, invites
 }
 
-/// What a Focus (Do Not Disturb, Work, …) lets the chat list show (M16, D90). The person picks it in Settings → Focus; the
+/// What a Focus (Do Not Disturb, Work, …) lets the chat list show. The person picks it in Settings → Focus; the
 /// app maps it to the room-list filter while the Focus is on.
 public enum FocusChats: String, Sendable, Equatable, CaseIterable {
     case people, rooms, favourites, unread

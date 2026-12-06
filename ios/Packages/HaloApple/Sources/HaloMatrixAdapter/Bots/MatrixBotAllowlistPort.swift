@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 import MatrixRustSDK
 
-/// `BotAllowlistPort` over Matrix account data `one.mbm.halo.bot_allowlist` (DATA_MODELS, SETTINGS §3).
+/// `BotAllowlistPort` over Matrix account data `one.mbm.halo.bot_allowlist`.
 public final class MatrixBotAllowlistPort: BotAllowlistPort {
     private let session: MatrixSessionPort
 

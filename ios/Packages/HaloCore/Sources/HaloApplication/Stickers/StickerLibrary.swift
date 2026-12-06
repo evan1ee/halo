@@ -2,7 +2,7 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// The sticker panel's data (STICKERS FR-1…FR-6): packs, favourites, recents and search. Prefs are read and merged with
+/// The sticker panel's data: packs, favourites, recents and search. Prefs are read and merged with
 /// what another device wrote (last use wins, favourites union), and recents are written at most once per
 /// `writeInterval`; a write that is due later is sent by a trailing task.
 public actor StickerLibrary {
@@ -132,7 +132,7 @@ public actor StickerLibrary {
         publish()
     }
 
-    /// Search over the visible packs (FR-4).
+    /// Search over the visible packs.
     public func search(_ query: String) -> [Sticker] { StickerSearch.search(query, in: allPacks, prefs: prefs) }
 
     public func isFavourite(_ sticker: Sticker) -> Bool { prefs.isFavourite(sticker.ref) }
@@ -144,7 +144,7 @@ public actor StickerLibrary {
         await write()
     }
 
-    /// Notes that `sticker` was sent. The write is debounced to one per `writeInterval` (FR-6).
+    /// Notes that `sticker` was sent. The write is debounced to one per `writeInterval`.
     public func recordSent(_ sticker: Sticker) async {
         prefs.recordUse(sticker.ref, at: now())
         publish()

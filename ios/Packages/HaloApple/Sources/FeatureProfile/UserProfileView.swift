@@ -2,7 +2,7 @@ import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 
-/// The profile sheet of a person (USER_PROFILES). All logic lives in `UserProfileViewModel`.
+/// The profile sheet of a person. All logic lives in `UserProfileViewModel`.
 public struct UserProfileView: View {
     @State private var model: UserProfileViewModel
     @State private var avatar: Data?
@@ -50,7 +50,6 @@ public struct UserProfileView: View {
         let homeserver = homeserverDomain(from: profile.userID.rawValue)
 
         return List {
-            // Floating Hero & Liquid Glass Quick-Action Strip (matches Room Info Proposal A)
             Section {
                 UserProfileHeroHeader(
                     name: name,
@@ -144,7 +143,7 @@ public struct UserProfileView: View {
 }
 
 /// Floating profile hero: `88 pt` `AvatarCircle`, bold display name, and selectable tap-to-copy Matrix ID capsule
-/// (the user ID always appears beneath the display name to prevent impersonation, `USER_PROFILES §10`).
+/// (the user ID always appears beneath the display name to prevent impersonation).
 struct UserProfileHeroHeader: View {
     let name: String
     let userID: String

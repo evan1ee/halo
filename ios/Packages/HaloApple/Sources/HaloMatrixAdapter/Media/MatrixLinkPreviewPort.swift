@@ -3,10 +3,9 @@ import HaloDomain
 import HaloFoundation
 import MatrixRustSDK
 
-/// `LinkPreviewPort` over the SDK's `Client.getUrlPreview`: the homeserver fetches the page, so this device never contacts it
-/// (docs/matrix/MEDIA.md §3, D148). The SDK sends the authenticated `GET /_matrix/client/v1/media/preview_url` (checked against
-/// the dev homeserver by `LinkPreviewContractTests`). A page's picture is the homeserver's own `mxc://` copy, loaded through the
-/// ordinary media port.
+/// `LinkPreviewPort` over the SDK's `Client.getUrlPreview`: the homeserver fetches the page, so this device never contacts it.
+/// The SDK sends the authenticated `GET /_matrix/client/v1/media/preview_url` (checked against the dev homeserver by
+/// `LinkPreviewContractTests`). A page's picture is the homeserver's own `mxc://` copy, loaded through the ordinary media port.
 public final class MatrixLinkPreviewPort: LinkPreviewPort, Sendable {
     private let session: MatrixSessionPort
 

@@ -4,7 +4,7 @@ import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 
-/// Lightweight summary of the signed-in account displayed in the Settings Profile Hero card (`SETTINGS.md`).
+/// Lightweight summary of the signed-in account displayed in the Settings Profile Hero card.
 public struct SettingsProfileSummary: Sendable, Equatable {
     public let displayName: String?
     public let userID: String?

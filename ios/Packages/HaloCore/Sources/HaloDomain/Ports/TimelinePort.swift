@@ -1,15 +1,14 @@
 import HaloFoundation
 
-/// Opens the timeline of one room (docs/matrix/PORTS_CONTRACT.md §2). Implemented by
-/// `HaloMatrixAdapter`; faked in `HaloTestSupport`. Reading since M1; plain-text sending since M2.
+/// Opens the timeline of one room. Implemented by `HaloMatrixAdapter`; faked in `HaloTestSupport`.
 public protocol TimelinePort: Sendable {
     /// Opens `room`'s timeline. Throws `.notFound` if the client doesn't know the room.
     func open(room: RoomID) async throws(HaloError) -> any TimelineSession
 
-    /// Opens a thread timeline focused on `rootEvent` inside `room` (`TimelineFocus.thread`, M10 Threads).
+    /// Opens a thread timeline focused on `rootEvent` inside `room` (`TimelineFocus.thread`).
     func openThread(room: RoomID, rootEvent: EventID) async throws(HaloError) -> any TimelineSession
 
-    /// Opens `room`'s timeline around `event` instead of at its newest message (M20-1): any event of the room's history, loaded from the
+    /// Opens `room`'s timeline around `event` instead of at its newest message: any event of the room's history, loaded from the
     /// server when needed. Nothing that arrives later shows in it. Throws `.notFound` when the event doesn't exist or can't be seen.
     func openFocused(room: RoomID, event: EventID) async throws(HaloError) -> any TimelineSession
 
@@ -82,14 +81,14 @@ public protocol TimelineSession: Sendable {
     /// else's message throws `.forbidden`.
     func edit(event: EventID, newText: String) async throws(HaloError)
 
-    /// The versions of an edited message, oldest first (TIMELINE FR-9). Sessions that can't tell throw `.unsupported`.
+    /// The versions of an edited message, oldest first. Sessions that can't tell throw `.unsupported`.
     func editHistory(of event: EventID) async throws(HaloError) -> [EditRevision]
 
     /// Deletes (redacts) a message: the user's own, or someone else's when the room's power levels allow it (`redactionPermissions()`).
     /// The server decides: a message the user may not remove throws `.forbidden`.
     func delete(event: EventID) async throws(HaloError)
 
-    /// What the signed-in user may redact in this room, from its power levels (MESSAGING FR-11, M20-16). Sessions that can't tell
+    /// What the signed-in user may redact in this room, from its power levels. Sessions that can't tell
     /// (or can't read the levels) answer `.ownOnly`: the user's own messages, never someone else's.
     func redactionPermissions() async -> RedactionPermissions
 
@@ -102,15 +101,15 @@ public protocol TimelineSession: Sendable {
     /// Uploads a file, audio or video clip unchanged and sends it as `m.file`, `m.audio` or `m.video`; returns when it is sent.
     /// `.invalidInput` for an invalid file (see `OutgoingFile.validate`).
     func sendFile(_ file: OutgoingFile) async throws(HaloError)
-    /// Sends a static location as `m.location` (D100). `.invalidInput` for coordinates out of range.
+    /// Sends a static location as `m.location`. `.invalidInput` for coordinates out of range.
     func sendLocation(_ location: OutgoingLocation) async throws(HaloError)
-    /// Starts a poll (`m.poll.start`, D100). `.invalidInput` for an invalid poll (see `OutgoingPoll.validate`).
+    /// Starts a poll (`m.poll.start`). `.invalidInput` for an invalid poll (see `OutgoingPoll.validate`).
     func createPoll(_ poll: OutgoingPoll) async throws(HaloError)
-    /// Casts or changes the signed-in user's vote on a confirmed poll (`m.poll.response`, MESSAGING FR-10, M20-4).
+    /// Casts or changes the signed-in user's vote on a confirmed poll (`m.poll.response`).
     func votePoll(pollEventID: EventID, answers: [String]) async throws(HaloError)
-    /// Ends the signed-in user's own poll (`m.poll.end`, MESSAGING FR-10, M20-4).
+    /// Ends the signed-in user's own poll (`m.poll.end`).
     func endPoll(pollEventID: EventID, fallbackText: String) async throws(HaloError)
-    /// Sends an interactive message (ADR-0028, docs/interactive-message/PROTOCOL.md §3) through the send queue: a root or a
+    /// Sends an interactive message (docs/ARCHITECTURE_RATIONALE.md, ADR-0028) through the send queue: a root or a
     /// notify-update as `m.text` with its fallback body, mentions and the Halo object; an update as the silent
     /// `one.mbm.halo.interactive.update` event with an `m.reference` to its root. Returns once it is queued.
     func sendInteractive(_ message: OutgoingInteractive) async throws(HaloError)
@@ -122,7 +121,7 @@ public protocol TimelineSession: Sendable {
     func abortSend(localID: String) async throws(HaloError)
 
     /// The latest event ID in the room's timeline (including non-row events such as poll votes), used to cover trailing
-    /// hidden events when the user has viewed the newest visible row (R-01 leftover, R-06).
+    /// hidden events when the user has viewed the newest visible row.
     func latestEventID() async -> EventID?
 
     /// Event IDs currently pinned in the room (`m.room.pinned_events`).
@@ -134,7 +133,7 @@ public protocol TimelineSession: Sendable {
     /// Unpins `event` from the room (`m.room.pinned_events`). Throws `.forbidden` when the user lacks permission.
     func unpin(event: EventID) async throws(HaloError)
 
-    /// The members of this room whose identity changed and wasn't accepted, now and as it changes (FR-7). The signed-in user is left out.
+    /// The members of this room whose identity changed and wasn't accepted, now and as it changes. The signed-in user is left out.
     func identityAlerts() -> AsyncStream<[IdentityAlert]>
 
     /// Accepts the contact's current identity: it is remembered and the alert ends. For a contact who had been verified this

@@ -4,9 +4,9 @@ import HaloFoundation
 import MatrixRustSDK
 import Synchronization
 
-/// Reads the Halo object of interactive events from timeline items (ADR-0028, docs/interactive-message/ARCHITECTURE.md §5).
+/// Reads the Halo object of interactive events from timeline items (ADR-0028).
 /// Only remote text/notice messages and the custom update type are candidates; their raw JSON is read once per event and
-/// cached, so mapping a snapshot again costs a dictionary lookup (IMV-4).
+/// cached, so mapping a snapshot again costs a dictionary lookup.
 enum InteractiveEventExtractor {
     private static let cache = Mutex(Cache())
 
@@ -26,7 +26,7 @@ enum InteractiveEventExtractor {
     }
 
     static func envelope(of event: EventTimelineItem) -> InteractiveEnvelope? {
-        // Local echoes have no raw JSON (audit row 11): the coordinator tracks own pending objects instead.
+        // Local echoes have no raw JSON: the coordinator tracks own pending objects instead.
         guard case .eventId(let id) = event.eventOrTransactionId, isCandidate(event.content) else { return nil }
         let isEdited = if case .msgLike(let msgLike) = event.content, case .message(let message) = msgLike.kind { message.isEdited } else { false }
         let key = isEdited ? id + "#edited" : id
@@ -63,7 +63,7 @@ enum InteractiveEventExtractor {
 
     private static func read(_ event: EventTimelineItem, isEdited: Bool) -> Reading {
         let provider = event.lazyProvider
-        // Edited: only the original payload counts (PROTOCOL §8, "Halo never edits"). The latest JSON of an edited event is the edit
+        // Edited: only the original payload counts ("Halo never edits"). The latest JSON of an edited event is the edit
         // itself, whose top-level content its sender wrote freely: read as the object, an edit could change a card's recipient, title
         // or expiry after the other party acted on it. Rare, so the costlier debug read is fine.
         if isEdited {

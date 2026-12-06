@@ -7,7 +7,7 @@ import HaloDomain
 import HaloMatrixAdapter
 import SwiftUI
 
-/// Halo Coin's composition (docs/coin/CLIENT.md §1): one adapter object reads ledgers, sends, and names this session's device;
+/// Halo Coin's composition (see `docs/ARCHITECTURE_RATIONALE.md`, ADR-0032): one adapter object reads ledgers, sends, and names this session's device;
 /// the account's `CoinService` comes from the search engine once it is attached.
 extension AppRoot {
     static func coin(_ transport: MatrixCoinTransport) -> MessageSearchEngine.Coin {
@@ -49,7 +49,7 @@ extension AppRoot {
 }
 
 extension AppRoot {
-    /// What a chat's timeline needs for Coin transfer notices (D190, amended): this account's own ledger, read from its index, to
+    /// What a chat's timeline needs for Coin transfer notices: this account's own ledger, read from its index, to
     /// check each notice against, and the index's writes to check again. "View in Wallet" only where the wallet is (debug builds).
     func configureCoin(_ model: TimelineViewModel, room: RoomID, openWallet: @escaping @MainActor (EventID, Int64) -> Void) {
         let search = search
@@ -75,7 +75,7 @@ extension AppRoot {
     }
 }
 
-/// The wallet page pushed from the chat list's More menu (debug builds, D190), or one ledger with an entry marked (a notice's
+/// The wallet page pushed from the chat list's More menu (debug builds), or one ledger with an entry marked (a notice's
 /// "View in Wallet").
 struct CoinScreen: View {
     @State private var model: CoinWalletViewModel?

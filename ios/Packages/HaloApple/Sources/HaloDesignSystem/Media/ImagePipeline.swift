@@ -6,7 +6,7 @@ import ImageIO
 import UIKit
 #endif
 
-/// The one way a picture gets from bytes to pixels (ROADMAP M19-1, NFR-12/13): decoded off the main thread, shrunk to the size it is
+/// The one way a picture gets from bytes to pixels: decoded off the main thread, shrunk to the size it is
 /// shown at, kept in a cache with a cost cap and emptied on a memory warning. No view decodes a picture itself (lint `image_pipeline`).
 public enum ImagePipeline {
     /// Sizes in pixels for the places pictures are shown (3× the points of the biggest case).
@@ -31,7 +31,7 @@ public enum ImagePipeline {
         return "\(hasher.finalize())-\(maxPixel)"
     }
 
-    /// Cache key for a picture decoded straight from disk (M19-5): path, byte size, modification time and pixel size.
+    /// Cache key for a picture decoded straight from disk: path, byte size, modification time and pixel size.
     static func fileKey(_ url: URL, maxPixel: Int) -> String {
         var hasher = Hasher()
         let path = url.standardizedFileURL.path
@@ -60,7 +60,7 @@ public enum ImagePipeline {
     private static let store = Store()
     private static var cache: NSCache<NSString, UIImage> { store.cache }
 
-    /// Empties the in-memory decoded image cache (called from Settings → Clear media cache, M20-13).
+    /// Empties the in-memory decoded image cache (called from Settings → Clear media cache).
     public static func clearCache() { store.clear() }
 
     /// The picture if it was decoded before; cheap enough for a view's first frame.
@@ -81,7 +81,7 @@ public enum ImagePipeline {
         return image
     }
 
-    /// Decodes directly from a file on disk off the main thread, never loading the full encoded bytes into memory (M19-5).
+    /// Decodes directly from a file on disk off the main thread, never loading the full encoded bytes into memory.
     @concurrent public static func decode(fileURL: URL, maxPixel: Int) async -> UIImage? {
         if let hit = cached(fileURL: fileURL, maxPixel: maxPixel) { return hit }
         guard let image = HaloSignpost.measure(.imageDecode, { thumbnail(fileURL: fileURL, maxPixel: maxPixel) }) else { return nil }

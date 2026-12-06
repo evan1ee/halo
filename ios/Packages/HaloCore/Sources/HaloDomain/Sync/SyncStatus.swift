@@ -1,4 +1,4 @@
-/// The raw facts the sync loop reports (docs/matrix/SYNC_ENGINE.md §1). What the user is told is derived from them by
+/// The raw facts the sync loop reports. What the user is told is derived from them by
 /// `ConnectionStateMachine`; no view reads this directly.
 public enum SyncStatus: Sendable, Equatable {
     /// Not started.

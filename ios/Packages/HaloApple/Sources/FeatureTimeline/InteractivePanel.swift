@@ -4,10 +4,10 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// The attachment panel's "More" tab (D154, M23-4): an open app-drawer grid of `52×52` `FeatureIconBadge` squircles
+/// The attachment panel's "More" tab: an open app-drawer grid of `52×52` `FeatureIconBadge` squircles
 /// (4 columns with 7 items, 3 columns with 6, single-column rows at accessibility text sizes) that sits cleanly above the
-/// floating tab pill. Includes Roll a die (one d6, D196), Lucky Wheel (D197), Card (ADR-0030), Points (D194), List (M23-7),
-/// Expenses (M23-8), and Poll (M23-6). Effects have their own tab, Express (D159); LifeShare and location have Share (D163).
+/// floating tab pill. Includes Roll a die (one d6), Lucky Wheel, Card (ADR-0030), Points, List,
+/// Expenses, and Poll. Effects have their own tab, Express; LifeShare and location have Share.
 /// Text is typed in sheets, never in the panel, which sits where the keyboard goes.
 struct MoreTab: View {
     private struct Item: Identifiable {

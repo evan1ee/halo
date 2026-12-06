@@ -7,7 +7,7 @@ import HaloLifeRendering
 import MapKit
 import SwiftUI
 
-/// LifeShare's home (LIFESHARE §5): today's signals as the cards others would see, each with Share; the daily recap;
+/// LifeShare's home: today's signals as the cards others would see, each with Share; the daily recap;
 /// the current location through Halo's existing location message; what was shared recently.
 public struct LifeShareDashboardView: View {
     @Bindable var model: LifeShareViewModel
@@ -176,7 +176,7 @@ public struct LifeShareDashboardView: View {
         .accessibilityIdentifier("lifeshare-share-\(signal.rawValue)")
     }
 
-    /// Nothing recorded at all (or read access declined, which HealthKit doesn't reveal, FR-H3): one calm state, not three.
+    /// Nothing recorded at all (or read access declined, which HealthKit doesn't reveal): one calm state, not three.
     private var emptyState: some View {
         VStack(spacing: HaloSpacing.m) {
             HStack(spacing: HaloSpacing.m) {
@@ -245,7 +245,7 @@ public struct LifeShareDashboardView: View {
     }
 }
 
-/// "Connect Apple Health": what is read, and that reading isn't sharing (FR-H1, FR-P6).
+/// "Connect Apple Health": what is read, and that reading isn't sharing.
 struct ConnectHealthCard: View {
     let connect: () -> Void
 

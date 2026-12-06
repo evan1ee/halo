@@ -1,6 +1,6 @@
 import Foundation
 
-/// A structured reading of a known bot's message (docs/features/BOT_MESSAGES.md §3, Layer 2).
+/// A structured reading of a known bot's message.
 public enum BotCard: Sendable, Equatable {
     case todoList(title: String, rows: [TodoRow])
     case taskAdded(id: String, owner: String?, title: String)
@@ -14,7 +14,7 @@ public enum BotCard: Sendable, Equatable {
         public let isDone: Bool
     }
 
-    /// Concise one-line summary for room list previews (ROOM_LIST FR-3).
+    /// Concise one-line summary for room list previews.
     public var previewSummary: String {
         switch self {
         case .todoList(let title, let rows):
@@ -33,8 +33,8 @@ public enum BotCard: Sendable, Equatable {
     }
 }
 
-/// Strict, versioned parsers over a bot's `formatted_body` (BOT_MESSAGES §3). Pure functions: every one fails closed with `nil`
-/// on the slightest deviation, so the message then renders as ordinary formatted text (Layer 1).
+/// Strict, versioned parsers over a bot's `formatted_body`. Pure functions: every one fails closed with `nil`
+/// on the slightest deviation, so the message then renders as ordinary formatted text.
 public enum BotTemplates {
     /// The first parser that recognises `html` wins.
     public static func parse(_ html: String) -> BotCard? {

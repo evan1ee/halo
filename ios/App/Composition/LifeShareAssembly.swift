@@ -8,7 +8,7 @@ import HaloPersistence
 import HaloPlatform
 import SwiftUI
 
-/// LifeShare wiring (ADR-0029, docs/features/LIFESHARE.md §8): the coordinator lives for the signed-in account, over
+/// LifeShare wiring (see `docs/ARCHITECTURE_RATIONALE.md`, ADR-0029): the coordinator lives for the signed-in account, over
 /// HealthKit, the SDK's send queue and the account's `halo.sqlite`.
 extension AppRoot {
     /// Builds the coordinator when the account's database opens.
@@ -21,7 +21,7 @@ extension AppRoot {
 
     func detachLifeShare() { lifeShare = nil }
 
-    /// - Parameter targetRoom: the chat whose Share tab it serves (D163); shares go only there.
+    /// - Parameter targetRoom: the chat whose Share tab it serves; shares go only there.
     func makeLifeShare(targetRoom: RoomID? = nil) -> LifeShareViewModel? {
         guard let lifeShare else { return nil }
         let rooms = roomCoordinator
@@ -32,19 +32,19 @@ extension AppRoot {
         }, targetRoom: targetRoom)
     }
 
-    /// The Share tab's LifeShare for one chat (D163): one view model per open room, a view per signal. Nil without a
+    /// The Share tab's LifeShare for one chat: one view model per open room, a view per signal. Nil without a
     /// signed-in database, so the tab offers location alone.
     func makeLifeSharePanel(room: RoomID) -> LifeSharePanel? {
         guard let model = makeLifeShare(targetRoom: room) else { return nil }
         return { signal, close in AnyView(LifeShareSignalPanel(model: model, signal: signal, onShared: close)) }
     }
 
-    /// One pass of opt-in automatic sharing (FR-A1…A6): on foreground and in background refresh. It does nothing unless the
+    /// One pass of opt-in automatic sharing: on foreground and in background refresh. It does nothing unless the
     /// person turned automatic sharing on for at least one chat; what it shares is in the SDK's send queue when it returns.
     func runLifeShareAutomation() async {
         guard let lifeShare, await sessionIsReady() else { return }
         let report = await lifeShare.runAutomaticSharing()
-        // Counts only; never what was shared or where (AGENTS §4.6).
+        // Counts only; never log what was shared or where.
         if !report.failures.isEmpty { log.info("lifeshare.automatic.retry_pending", error: report.failures.first?.error) }
     }
 }

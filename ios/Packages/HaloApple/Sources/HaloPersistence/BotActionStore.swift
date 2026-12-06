@@ -2,7 +2,7 @@ import Foundation
 import GRDB
 import HaloFoundation
 
-/// Persisted pending/no-response bot action state (TD-08, Honest UI — AGENTS.md §4).
+/// Persisted pending/no-response bot action state (Honest UI).
 /// Survives app restarts so a ticked bot item doesn't revert to "open" before the bot replies.
 public struct PendingBotActionRecord: Sendable, Equatable {
     public enum State: String, Sendable, Equatable {
@@ -25,7 +25,7 @@ public struct PendingBotActionRecord: Sendable, Equatable {
     }
 }
 
-/// GRDB repository for the `bot_action` table (migration `v9-bot-action`, TD-08).
+/// GRDB repository for the `bot_action` table (migration `v9-bot-action`).
 public struct BotActionStore: Sendable {
     private let pool: DatabasePool
 

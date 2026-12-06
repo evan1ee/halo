@@ -8,8 +8,8 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// The panel under the composer: the expression panel (Emoji · Express · GIF · Sticker) or attachments
-/// (docs/features/COMPOSER_PANELS.md §4–§7). Panels never touch the composer: they insert or send through the view model.
+/// The panel under the composer: the expression panel (Emoji · Express · GIF · Sticker) or attachments.
+/// Panels never touch the composer: they insert or send through the view model.
 struct ComposerPanelContent: View {
     let panel: ComposerPanel
     let model: TimelineViewModel
@@ -46,7 +46,7 @@ struct ExpressionPanel: View {
     /// Opens on Emoji the first time, then on the last tab used (a new key, so earlier builds' choice doesn't carry over).
     @AppStorage("halo.composer.expressionTab.v2") private var stored = Tab.emoji.rawValue
 
-    /// Emoji · Express · GIFs · Stickers (founder, 2026-11-23; Express moved here from the attachment panel, D168).
+    /// Emoji · Express · GIFs · Stickers.
     private var tabs: [Tab] {
         var tabs: [Tab] = [.emoji, .express]
         if gifPanel != nil { tabs.append(.gifs) }
@@ -72,14 +72,14 @@ struct ExpressionPanel: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            // Grids scroll on under the home indicator, behind the pill, instead of stopping above a blank strip (D175);
+            // Grids scroll on under the home indicator, behind the pill, instead of stopping above a blank strip;
             // scroll views add the inset to their content, so the last row still clears the pill.
             .ignoresSafeArea(.container, edges: .bottom)
 
             // The pill hides while a panel's search field has the keyboard up.
             if tabs.count > 1, !input.state.panelSearching {
-                // Icons alone (founder, D167) in a compact pill, always centred; the delete key sits at the trailing edge on
-                // Emoji only (D172).
+                // Icons alone in a compact pill, always centred; the delete key sits at the trailing edge on
+                // Emoji only.
                 PanelTabPill(
                     items: tabs.map { tab in
                         switch tab {
@@ -113,7 +113,7 @@ struct ExpressionPanel: View {
 
 // MARK: - Emoji panel
 
-/// The full emoji set (`EmojiKeyboard`): recently used first, and a search bar holding the category filters (D166). A filter
+/// The full emoji set (`EmojiKeyboard`): recently used first, and a search bar holding the category filters. A filter
 /// shows that category alone, as Express's shelves do; tapping it again shows everything. Tapping an emoji inserts it at the end
 /// of the draft and keeps the panel open.
 struct EmojiPanel: View {
@@ -189,7 +189,7 @@ struct EmojiPanel: View {
         }
     }
 
-    /// The category filters, inside the search bar and scrolling sideways (founder, D166): one at a time, as in Express.
+    /// The category filters, inside the search bar and scrolling sideways: one at a time, as in Express.
     @ViewBuilder private var categoryFilters: some View {
         if !model.recentEmoji.isEmpty {
             filterChip(.recent, title: String(localized: "Recently used", bundle: .module), symbol: "clock", identifier: "emoji-category-recent")
@@ -236,9 +236,9 @@ struct EmojiPanel: View {
 
 // MARK: - Attachment panel
 
-/// Telegram's attach sheet as a panel (COMPOSER_PANELS §7, D100, D154, D163, D168): Gallery · File · Share · Article · More
-/// behind a floating pill of icons. Share holds location and LifeShare; effects moved to the expression panel's Express tab
-/// (D168); polls live in More alongside the other interactive messages.
+/// Telegram's attach sheet as a panel: Gallery · File · Share · Article · More
+/// behind a floating pill of icons. Share holds location and LifeShare; effects live in the expression panel's Express tab;
+/// polls live in More alongside the other interactive messages.
 /// It always opens on Gallery.
 struct AttachmentPanel: View {
     enum Tab: String, Hashable, Identifiable {
@@ -264,7 +264,7 @@ struct AttachmentPanel: View {
         ZStack(alignment: .bottom) {
             Group {
                 switch tab {
-                // Only the scrolling grids reach under the home indicator (D175); fixed layouts (File, Share's location
+                // Only the scrolling grids reach under the home indicator; fixed layouts (File, Share's location
                 // buttons, Article) keep the safe area, or the pill would cover their bottom buttons.
                 case .gallery: GalleryTab(model: model).ignoresSafeArea(.container, edges: .bottom)
                 case .file: FileTab(model: model, choosingFile: $choosingFile)
@@ -286,7 +286,7 @@ struct AttachmentPanel: View {
                     ],
                     selection: $tab,
                     stacked: true,
-                    showsTitles: false  // icons alone (founder, D168)
+                    showsTitles: false
                 )
                 .padding(.bottom, HaloSpacing.s)
                 .transition(.opacity)
@@ -295,7 +295,7 @@ struct AttachmentPanel: View {
     }
 }
 
-/// Streams a picked Photos video straight to a temporary disk file without loading it into memory (M19-5, M20-3).
+/// Streams a picked Photos video straight to a temporary disk file without loading it into memory.
 private struct PickedVideoFile: Transferable {
     let url: URL
 
@@ -311,10 +311,10 @@ private struct PickedVideoFile: Transferable {
     }
 }
 
-/// The Gallery tab: Halo's own grid of the photo library, five to a row, with the camera as its first square (founder
-/// 2026-12-03; M20-5 used the system's inline picker, which can't take a cell of ours). Read access is asked when the tab first
+/// The Gallery tab: Halo's own grid of the photo library, five to a row, with the camera as its first square
+/// (the system's inline picker can't take a custom cell). Read access is asked when the tab first
 /// opens; with limited access the last square changes the selection; without access the camera stays and the system picker
-/// (which needs no access) opens as a sheet. Checked or captured photos and videos join the composer's pending strip (M20-3).
+/// (which needs no access) opens as a sheet. Checked or captured photos and videos join the composer's pending strip.
 private struct GalleryTab: View {
     private struct AttachedItem: Equatable {
         let id: String
@@ -623,9 +623,8 @@ private struct FileTab: View {
     }
 }
 
-/// A map to send the current location or a pin dropped at the map's centre (D100). Location access is asked for only
-/// when this tab opens; without it the pin still works.
-/// Halo's location sharing (D100): the current position or a pinned place as `m.location`; the Share tab's Location item (D163).
+/// A map to send the current location or a pinned place as `m.location` (the Share tab's Location item).
+/// Location access is asked for only when this tab opens; without it the pin still works.
 struct LocationTab: View {
     let model: TimelineViewModel
     let input: ComposerInputController
@@ -664,7 +663,7 @@ struct LocationTab: View {
                         .padding(.vertical, HaloSpacing.xxs)
                         .background(.regularMaterial, in: Capsule())
                 }
-                // Compact side-by-side glass pills floating above the tab pill and clear of the left rail (D170);
+                // Compact side-by-side glass pills floating above the tab pill and clear of the left rail;
                 // stacked only at accessibility text sizes.
                 if dynamicTypeSize.isAccessibilitySize {
                     VStack(spacing: HaloSpacing.xs) { currentLocationButton; pinnedPlaceButton }
@@ -754,7 +753,7 @@ struct LocationTab: View {
     }
 }
 
-/// The poll form (D100, D154): question, 2–20 answers, multiple choice, hidden results (opened from More).
+/// The poll form: question, 2–20 answers, multiple choice, hidden results (opened from More).
 struct PollComposer: View {
     let model: TimelineViewModel
     let onSent: () -> Void

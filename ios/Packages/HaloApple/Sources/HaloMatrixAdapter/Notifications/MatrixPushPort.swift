@@ -3,11 +3,11 @@ import HaloDomain
 import HaloFoundation
 import MatrixRustSDK
 
-/// `PushPort` over the SDK's `set_pusher` (docs/matrix/PUSH_NOTIFICATIONS.md §2): an HTTP pusher, `event_id_only`,
-/// whose default payload makes APNs run the notification extension (`mutable-content`) and shows a generic alert if
-/// the extension is killed. It never contains a badge or message content (ADR-0015). It carries the account's tag
-/// (`halo_account`) and is registered with `append: true`: with `false` the homeserver deletes the pushers of every other
-/// account on it that use the same token, so another signed-in account would stop getting pushes (ADR-0031).
+/// `PushPort` over the SDK's `set_pusher`: an HTTP pusher, `event_id_only`, whose default payload makes APNs run
+/// the notification extension (`mutable-content`) and shows a generic alert if the extension is killed. It never
+/// contains a badge or message content. It carries the account's tag (`halo_account`) and is registered with
+/// `append: true`: with `false` the homeserver deletes the pushers of every other account on it that use the same
+/// token, so another signed-in account would stop getting pushes (ADR-0031).
 public final class MatrixPushPort: PushPort {
     private let session: MatrixSessionPort
 

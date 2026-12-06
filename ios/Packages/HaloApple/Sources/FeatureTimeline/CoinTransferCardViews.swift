@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// A Halo Coin transfer notice in its bubble (D190, amended): who sent whom how much, and what this device's own copy of the
+/// A Halo Coin transfer notice in its bubble: who sent whom how much, and what this device's own copy of the
 /// ledger says about it. Amounts and names are shown as the notice states them; "Settled" only once the ledger agrees.
 struct CoinTransferCardView: View {
     let row: TimelineRow

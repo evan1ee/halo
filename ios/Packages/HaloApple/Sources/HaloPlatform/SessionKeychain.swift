@@ -2,9 +2,9 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// The synchronous session reads and writes the SDK needs inside its cross-process refresh lock (AC-REL-6), for the app and
+/// The synchronous session reads and writes the SDK needs inside its cross-process refresh lock, for the app and
 /// both extensions, following `SessionKeychainRule` (ADR-0031): each account has its own item; the legacy item is read for
-/// an install that hasn't migrated yet and kept current for the account it holds (Q-MA-1).
+/// an install that hasn't migrated yet and kept current for the account it holds.
 public struct SessionKeychain: Sendable {
     private let keychain: KeychainStore
 

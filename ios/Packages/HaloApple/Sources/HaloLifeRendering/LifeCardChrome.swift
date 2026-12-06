@@ -238,7 +238,6 @@ struct LifeActivityTiles: View {
     }
 }
 
-/// One Activity ring.
 struct LifeRingSpec: Equatable {
     let progress: Double
     let tint: Color
@@ -357,7 +356,6 @@ struct LifeNote: View {
     }
 }
 
-/// A label and a value on one row of a details block.
 struct LifeDetailRow: View {
     let label: String
     let value: String
@@ -378,7 +376,6 @@ struct LifeDetailRow: View {
     }
 }
 
-/// Divider-topped block for the expanded details.
 struct LifeDetailsBlock<Content: View>: View {
     @ViewBuilder let content: Content
 

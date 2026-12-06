@@ -5,10 +5,10 @@ import SwiftUI
 import UIKit
 
 /// An image (animated GIF/WebP/APNG or still) loaded on demand and decoded off the main thread at display size, for the
-/// GIF and sticker grids and KLIPY messages in the timeline (docs/features/COMPOSER_PANELS.md §6).
+/// GIF and sticker grids and KLIPY messages in the timeline.
 ///
 /// Frames are decoded as thumbnails no larger than `maxPixelSize`, so a grid of animations stays within a few MB each.
-/// Reduce Motion and Low Power Mode show the first frame (STICKERS FR-9).
+/// Reduce Motion and Low Power Mode show the first frame.
 public struct AsyncAnimatedImage<Placeholder: View>: View {
     private let id: String
     private let maxPixelSize: Int

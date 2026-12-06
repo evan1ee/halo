@@ -2,7 +2,7 @@
 import HaloDesignSystem
 import SwiftUI
 
-/// Settings → Message search (MESSAGE_SEARCH FR-14): how far reading has come, how much room it takes, pausing and starting over.
+/// Settings → Message search: how far reading has come, how much room it takes, pausing and starting over.
 @MainActor
 public struct SearchIndexSettingsActions {
     public struct Status: Sendable, Equatable {

@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// Semantic colour tokens from `docs/design/DESIGN_SYSTEM.md` §2.
+/// Semantic colour tokens.
 ///
 /// Backed by `Colors.xcassets` in `HaloDesignSystem` with Light, Dark, and Increase Contrast variants.
-/// Feature views and the app composition root use these tokens instead of raw system colours (AC-UX-1).
+/// Feature views and the app composition root use these tokens instead of raw system colours.
 public enum HaloColor {
     /// Primary screen background (`bg.primary`).
     public static let bgPrimary = Color("BgPrimary", bundle: .module)
@@ -53,6 +53,6 @@ public enum HaloColor {
     /// High-contrast foreground on media overlays and dark viewer chrome.
     public static let mediaOverlayForeground = Color.white
 
-    /// Asset names for every semantic colour token (used by contrast tests, AC-UX-2).
+    /// Asset bundle for every semantic colour token (used by contrast tests).
     public static let assetBundle: Bundle = .module
 }

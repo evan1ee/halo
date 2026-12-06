@@ -2,7 +2,7 @@ import Foundation
 import HaloFoundation
 
 /// Tracks visible confirmed events in an open timeline and picks the read-receipt candidate strictly by **timeline order**
-/// (index in the SDK's timeline items), never by `origin_server_ts` (R-06, ADR-0020).
+/// (index in the SDK's timeline items), never by `origin_server_ts`.
 ///
 /// Pure value type so equal-millisecond timestamps, federated clock skew, and tail detection are directly unit-testable.
 public struct TimelineReadTracker: Sendable, Equatable {
@@ -10,7 +10,7 @@ public struct TimelineReadTracker: Sendable, Equatable {
         public let event: EventID
         public let timestamp: Date
         /// True when this event is the newest confirmed event in the current timeline snapshot (so a trailing hidden
-        /// event like an encrypted poll vote can also be covered via `Timeline.latestEventId()`, R-01/R-06).
+        /// event like an encrypted poll vote can also be covered via `Timeline.latestEventId()`).
         public let isAtTail: Bool
         /// True when this event is strictly later in timeline order than the previously reported event in this session.
         public let advancesOrder: Bool
@@ -41,7 +41,7 @@ public struct TimelineReadTracker: Sendable, Equatable {
         visible.formIntersection(nextOrder.keys)
     }
 
-    /// Records a row entering or leaving the visible viewport (D6).
+    /// Records a row entering or leaving the visible viewport.
     public mutating func setVisible(_ eventID: EventID, isVisible: Bool) {
         if isVisible { visible.insert(eventID) } else { visible.remove(eventID) }
     }

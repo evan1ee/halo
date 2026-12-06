@@ -1,6 +1,6 @@
 import Foundation
 
-/// Visual role for Halo's capsule buttons (`HaloGlassButtonStyle`, `DESIGN_SYSTEM.md` §7).
+/// Visual role for Halo's capsule buttons (`HaloGlassButtonStyle`).
 public enum HaloButtonRole: Equatable, Sendable {
     /// Tactile Liquid Glass capsule with crisp primary ink for primary actions.
     case primary
@@ -66,7 +66,7 @@ public enum HaloButtonMetrics {
 #if canImport(SwiftUI)
 import SwiftUI
 
-/// Tactile Liquid Glass capsule button system (`DESIGN_SYSTEM.md` §7).
+/// Tactile Liquid Glass capsule button system.
 ///
 /// Primary actions float as native iOS 26 Liquid Glass capsules with crisp dark/light ink — matching Halo's floating
 /// navigation pills and composer chrome without loud stock-blue fills. Secondary and completed actions sit in quiet

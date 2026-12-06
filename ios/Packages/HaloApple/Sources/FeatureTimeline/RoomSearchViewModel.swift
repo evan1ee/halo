@@ -4,10 +4,10 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// Drives search inside a single room with previous (older) / next (newer) match stepping (ROADMAP M20-11, MESSAGE_SEARCH FR-8).
+/// Drives search inside a single room with previous (older) / next (newer) match stepping.
 ///
 /// Uses an independent `SearchCoordinator` scoped to `room` (`SearchQuery(text:room:)`) so global chat-list search is untouched,
-/// jumps to matches through M20-1 (`TimelineViewModel.jump(toEvent:)`), and reflects per-room indexing/offline/error states.
+/// jumps to matches through `TimelineViewModel.jump(toEvent:)`, and reflects per-room indexing/offline/error states.
 @MainActor @Observable
 public final class RoomSearchViewModel {
     /// A match located inside a thread: stepping jumps to `rootEvent` in the room timeline and offers opening the thread at `eventID`.
@@ -99,7 +99,7 @@ public final class RoomSearchViewModel {
     }
 
     /// Whether the box above the search field has anything to show: no matches, a thread match to open, an error or the
-    /// indexing state. Stepping lives beside the field and the match count isn't shown (founder, 2026-11-29).
+    /// indexing state. Stepping lives beside the field and the match count isn't shown.
     public var showsStatusRows: Bool {
         showsEmptyState || selectedThreadMatch != nil || errorMessage != nil || indexNotice != nil
     }

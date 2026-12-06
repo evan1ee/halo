@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// What the profile settings screen needs from the app (USER_PROFILES FR-1, FR-4); closures keep this package free of the domain.
+/// What the profile settings screen needs from the app; closures keep this package free of the domain.
 public struct ProfileSettingsActions: Sendable {
     public let loadName: @Sendable () async -> String?
     public let saveName: @Sendable (String) async -> Bool
@@ -72,7 +72,6 @@ public final class ProfileSettingsModel {
         } else { message = String(localized: "That couldn't be saved. Check your connection and try again.", bundle: .module) }
     }
 
-    /// A photo the user picked (already read into memory).
     public func choosePhoto(_ data: Data) async {
         if await actions.setAvatar(data) {
             avatar = await actions.loadAvatar() ?? data

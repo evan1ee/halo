@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// Turns messages into what search finds them by (MESSAGE_SEARCH FR-4).
+/// Turns messages into what search finds them by.
 public enum SearchContent {
     /// Longer texts are indexed up to here.
     public static let maximumLength = 32_768

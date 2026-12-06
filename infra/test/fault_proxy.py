@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""HTTP/1.1 proxy between a Matrix client and its homeserver that breaks things on command and counts traffic (ADR-0009, ROADMAP M17-6).
+"""HTTP/1.1 proxy between a Matrix client and its homeserver that breaks things on command and counts traffic.
 
     infra/test/fault_proxy.py [--listen 8118] [--control 8119] [--upstream localhost:8008] [--bind 127.0.0.1]
 

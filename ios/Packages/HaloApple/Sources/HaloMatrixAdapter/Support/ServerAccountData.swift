@@ -2,9 +2,9 @@ import Foundation
 import HaloFoundation
 import MatrixRustSDK
 
-/// Authenticated GETs of the Client-Server API for what the FFI has no call for: custom room state (V-ST-1) and account data
+/// Authenticated GETs of the Client-Server API for what the FFI has no call for: custom room state and account data
 /// as the server holds it now. The access token is never logged. On a 401 the SDK is asked to refresh by making one of its
-/// own authenticated requests, then the call is repeated once (V-ST-2).
+/// own authenticated requests, then the call is repeated once.
 struct ClientServerGET: Sendable {
     typealias Fetch = @Sendable (URLRequest) async throws -> (Data, HTTPURLResponse)
     struct Forbidden: Error {}
@@ -60,7 +60,7 @@ struct ClientServerGET: Sendable {
 /// Changing account data that holds more than the one value being changed. `Client.accountData` answers from the SDK's store,
 /// which is empty until the first sync is stored (seconds on a large account) and behind a write until sync echoes it, so
 /// writing back a change of that copy drops everything the server had. The base is therefore read from the server, and
-/// nothing is written when it can't be read (D120).
+/// nothing is written when it can't be read.
 struct ServerAccountData: Sendable {
     /// The server's content of a type; `nil` when there is none.
     let read: @Sendable (_ type: String) async throws -> Data?

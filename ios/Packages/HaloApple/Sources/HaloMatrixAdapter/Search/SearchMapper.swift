@@ -10,7 +10,7 @@ enum SearchMapper {
         case message(SearchIndexEntry)
         case undecryptable(EventID, Date, threadRoot: EventID?)
         case other(EventID, Date, threadRoot: EventID?)
-        /// A Coin event (CLIENT §4): decrypted or redacted; an undecryptable one stays `undecryptable` and is read by the ledger repair.
+        /// A Coin event: decrypted or redacted; an undecryptable one stays `undecryptable` and is read by the ledger repair.
         case coin(CoinEvent, Date)
         /// A date divider or marker.
         case none

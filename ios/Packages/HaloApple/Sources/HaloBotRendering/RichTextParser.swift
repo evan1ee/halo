@@ -2,7 +2,7 @@ import Foundation
 import HaloDomain
 import SwiftUI
 
-/// Structured, safe representation of Matrix HTML `formatted_body` (TIMELINE FR-13, M20-10):
+/// Structured, safe representation of Matrix HTML `formatted_body`:
 /// fenced code blocks with language + copy, `data-mx-spoiler` with optional reason, bounded tables,
 /// nested ordered/unordered lists, headings, and blockquotes.
 ///
@@ -126,7 +126,6 @@ public enum RichTextParser {
         let html: String
         var blocks: [RichTextDocument.Block] = []
 
-        // Inline state
         var bold = 0
         var italic = 0
         var strike = 0
@@ -134,16 +133,13 @@ public enum RichTextParser {
         var inlineCode = 0
         var links: [URL?] = []
 
-        // Current inline accumulator
         var currentStyled = AttributedString()
         var currentSegments: [RichTextDocument.InlineSegment] = []
 
-        // Spoiler state
         var spoilerDepth = 0
         var spoilerReason: String?
         var spoilerBuffer = AttributedString()
 
-        // Container state
         var skipDepth = 0
         var preDepth = 0
         var preLanguage: String?
@@ -162,7 +158,6 @@ public enum RichTextParser {
         var activeItemDepth = 0
         var activeItemMarker = "•"
 
-        // Table state
         var tableDepth = 0
         var inTableHead = false
         var inTableCell = false
@@ -206,7 +201,6 @@ public enum RichTextParser {
             }
             guard skipDepth == 0 else { return }
 
-            // Inside <pre>
             if preDepth > 0 {
                 if tag.name == "pre", tag.isClosing {
                     preDepth -= 1
@@ -221,7 +215,6 @@ public enum RichTextParser {
                 return
             }
 
-            // Inside <table>
             if tableDepth > 0 {
                 handleTableTag(tag)
                 return
@@ -541,7 +534,6 @@ public enum RichTextParser {
             flushStyledIntoSegments()
             var segments = currentSegments
             currentSegments = []
-            // Trim leading/trailing newlines on edge styled segments.
             while let first = segments.first, case .styled(var attr) = first {
                 while attr.characters.first == "\n" { attr.removeSubrange(attr.startIndex..<attr.index(afterCharacter: attr.startIndex)) }
                 if attr.characters.isEmpty {
@@ -563,7 +555,6 @@ public enum RichTextParser {
                     break
                 }
             }
-            // Drop whitespace-only text blocks.
             let hasContent = segments.contains { seg in
                 switch seg {
                 case .spoiler(_, let content): !String(content.characters).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

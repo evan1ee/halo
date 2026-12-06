@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 import UserNotifications
 
-/// `CardReminderPort` over local notifications (ADR-0030, CARDS §5): one reminder per available card that is about to expire, scheduled on
+/// `CardReminderPort` over local notifications (ADR-0030): one reminder per available card that is about to expire, scheduled on
 /// this device only. Identifiers are `card-expiry:<root event ID>`, so scheduling again replaces and a card that was used or is gone loses its
 /// reminder at the next replacement. Only this port's own identifiers are ever touched.
 ///

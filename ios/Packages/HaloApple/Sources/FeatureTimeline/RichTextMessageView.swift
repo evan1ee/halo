@@ -7,7 +7,7 @@ import UIKit
 #endif
 
 /// Renders a structured Matrix HTML message (`RichTextDocument`: fenced code blocks with copy, tap-to-reveal spoilers,
-/// safe bounded tables, nested lists, headings, and blockquotes; TIMELINE FR-13, M20-10).
+/// safe bounded tables, nested lists, headings, and blockquotes).
 struct RichTextMessageView: View {
     let document: RichTextDocument
     let isOwn: Bool
@@ -127,7 +127,7 @@ private struct InlineSegmentsView: View {
     }
 }
 
-/// Monospaced fenced code block with optional language label and one-tap Copy button (TIMELINE FR-13, M20-10).
+/// Monospaced fenced code block with optional language label and one-tap Copy button.
 struct CodeBlockView: View {
     let language: String?
     let code: String
@@ -194,7 +194,7 @@ struct CodeBlockView: View {
     }
 }
 
-/// Matrix `data-mx-spoiler` pill: hidden by default behind a reason label; tap toggles reveal/hide (TIMELINE FR-13, M20-10).
+/// Matrix `data-mx-spoiler` pill: hidden by default behind a reason label; tap toggles reveal/hide.
 struct SpoilerPillView: View {
     let reason: String?
     let content: AttributedString
@@ -264,7 +264,7 @@ struct SpoilerPillView: View {
     }
 }
 
-/// Safe horizontally-scrollable grid for Matrix HTML tables, bounded by `RichTextParser` caps (TIMELINE FR-13, M20-10).
+/// Safe horizontally-scrollable grid for Matrix HTML tables, bounded by `RichTextParser` caps.
 struct SafeTableView: View {
     let table: RichTextDocument.Table
 

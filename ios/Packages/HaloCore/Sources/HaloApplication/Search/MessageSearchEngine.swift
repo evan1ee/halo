@@ -3,9 +3,9 @@ import HaloDomain
 import HaloFoundation
 import Synchronization
 
-/// Message search of the signed-in account (MESSAGE_SEARCH, ADR-0024): the index, what fills it and what searches it come and go
-/// with the session. The rules are in `SearchIndexer` and `SearchIndexPolicy`; this type owns their lifecycle (audit F-02: moved
-/// out of the app target so it is unit-tested). Platform facts — the device's state, the phone's lock, the background task —
+/// Message search of the signed-in account (ADR-0024): the index, what fills it and what searches it come and go
+/// with the session. The rules are in `SearchIndexer` and `SearchIndexPolicy`; this type owns their lifecycle.
+/// Platform facts — the device's state, the phone's lock, the background task —
 /// come in through `Environment` and the `phoneWillLock` / `phoneUnlocked` / `conditionsChanged` calls.
 @MainActor
 public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort {
@@ -29,7 +29,7 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
         public var device: @Sendable () -> DeviceState
         /// Asks iOS for a processing task (on the charger) to read the rest of the history.
         public var scheduleProcessing: @MainActor () -> Void
-        /// Deletes every account's index files and any pending processing task (sign-out, AC-SRCH-8).
+        /// Deletes every account's index files and any pending processing task (sign-out).
         public var removeAllIndexes: @MainActor () -> Void
 
         public init(
@@ -128,7 +128,7 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
     private let preferences: PreferencesStore
     private let environment: Environment
     private let log: HaloLog?
-    /// What Halo Coin needs beyond the index (docs/coin/CLIENT.md §1): with it, each attached account gets a `CoinService` whose
+    /// What Halo Coin needs beyond the index: with it, each attached account gets a `CoinService` whose
     /// coordinator loop runs while the account is attached.
     public struct Coin: Sendable {
         public var source: any CoinLedgerSourcePort
@@ -269,7 +269,7 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
         try await indexer.repairCoin(ledger: ledger, in: room)
     }
 
-    /// The open account's Coin projection, or nil before `attach` (CLIENT §5).
+    /// The open account's Coin projection, or nil before `attach`.
     public var coinIndex: (any CoinIndexPort)? { store as? any CoinIndexPort }
 
     /// The rooms whose index changed, each time the indexer commits (new messages, edits, deletions, history slices). A new stream
@@ -286,7 +286,7 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
         }
     }
 
-    /// Creates an independent `SearchCoordinator` for in-room search (M20-11), backed by the account's live index and
+    /// Creates an independent `SearchCoordinator` for in-room search, backed by the account's live index and
     /// active-query history prioritisation without disturbing global chat-list search.
     public func makeRoomSearchCoordinator() -> SearchCoordinator {
         let indexerBox = indexerBox
@@ -297,7 +297,7 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
         return roomCoordinator
     }
 
-    /// Current on-device indexing coverage for a single room (M20-11); `nil` if not yet scanned or detached.
+    /// Current on-device indexing coverage for a single room; `nil` if not yet scanned or detached.
     public func roomCoverage(for room: RoomID) async -> RoomSearchCoverage? {
         guard let store else { return nil }
         return (try? await store.coverage())?[room]  // best-effort: unread coverage treats room as still indexing
@@ -309,7 +309,7 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
         await indexer?.stop()
     }
 
-    /// The account signed out (or another one signs in): with `deletingIndex`, nothing of its index stays on the device (AC-SRCH-8).
+    /// The account signed out (or another one signs in): with `deletingIndex`, nothing of its index stays on the device.
     public func detach(deletingIndex: Bool) async {
         for task in following { task.cancel() }
         following = []
@@ -363,7 +363,7 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
             mobileDataAllowed: preferences.searchHistoryOnMobileData, offline: device.offline, mayRun: isForeground || isProcessing)
     }
 
-    /// The phone is about to lock: the index file closes (D124).
+    /// The phone is about to lock: the index file closes.
     public func phoneWillLock() async {
         let joined = await rooms.rooms.filter { $0.membership == .joined }.map(\.id)
         await store?.suspend(rooms: joined)

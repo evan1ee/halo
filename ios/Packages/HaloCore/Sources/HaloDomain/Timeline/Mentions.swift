@@ -28,7 +28,7 @@ public struct Mention: Sendable, Equatable {
 }
 
 /// Turns composer text with mentions into the Markdown that becomes the message's formatted body, and finds which
-/// mentions the final text still contains (MESSAGING FR-1, AC-M2). A mention becomes a `matrix.to` link, which
+/// mentions the final text still contains. A mention becomes a `matrix.to` link, which
 /// other clients render as a pill; the users go into `m.mentions`. Pure.
 public enum MentionFormatter {
     public struct Result: Equatable, Sendable {
@@ -63,7 +63,7 @@ public enum MentionFormatter {
     }
 
     /// Builds Matrix HTML `formatted_body` with `matrix.to` mention pills while leaving the caller's plain-text `body`
-    /// free of raw Markdown link syntax (`hello @Peer`, fixing GA-30 / M20-10).
+    /// free of raw Markdown link syntax (`hello @Peer`).
     /// All literal text and display names are HTML-escaped first so hostile display names cannot inject markup.
     public static func html(_ text: String, mentions: [Mention]) -> HTMLResult {
         let candidates = mentions.sorted { $0.name.count > $1.name.count }

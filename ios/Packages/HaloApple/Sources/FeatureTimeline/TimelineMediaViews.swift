@@ -17,11 +17,11 @@ struct ThumbnailSize: ViewModifier {
 
     func body(content: Content) -> some View {
         if isSticker {
-            content.frame(width: 160, height: 160)  // FR-8 allows up to 256 pt; 160 keeps a sticker from filling the screen
+            content.frame(width: 160, height: 160)  // 160 pt keeps a sticker from filling the screen
         } else {
             // The box has the announced shape (4:3 when the event has none) whether the placeholder or the picture is in it, so a
             // row never changes height when its picture loads: a lazy list that has to re-measure a row while it is being scrolled
-            // to the newest message drops its measurements and lands near the top of the room (seen in S10).
+            // to the newest message drops its measurements and lands near the top of the room.
             Color.clear
                 .aspectRatio(aspectRatio ?? 4 / 3, contentMode: .fit)
                 .frame(maxWidth: .infinity)
@@ -36,7 +36,7 @@ struct ThumbnailView: View {
     let model: TimelineViewModel
     var isSticker = false
     @State private var data: Data?
-    /// An animated sticker's full file, played in place of the still thumbnail (STICKERS FR-8).
+    /// An animated sticker's full file, played in place of the still thumbnail.
     @State private var animated: Data?
     /// The download finished without a usable picture (missing on the server, offline, not an image): no endless spinner.
     @State private var failed = false
@@ -54,7 +54,7 @@ struct ThumbnailView: View {
         Group {
             #if canImport(UIKit)
             if !isSticker, !model.showsPreview(of: image) {
-                // FR-7: the account's media preview setting asks for a tap first; nothing is downloaded until then.
+                // The account's media preview setting asks for a tap first; nothing is downloaded until then.
                 Button { model.revealPreview(of: image) } label: {
                     VStack(spacing: 6) {
                         Image(systemName: "photo").font(.title2)
@@ -128,8 +128,6 @@ struct ThumbnailView: View {
         let attempt: Int
     }
 }
-
-/// Native emoji reaction picker: system emoji keyboard input + recent emoji + searchable categories.
 
 struct FileTileView: View {
     let file: TimelineRow.FileTile
@@ -233,9 +231,8 @@ private struct OptionalFileDragModifier: ViewModifier {
     }
 }
 
-/// `.task(id:)` re-runs when either value changes: more rows (keep paginating until the screen is full) or becoming ready.
 #if canImport(UIKit)
-/// A KLIPY GIF or sticker sent as a link (COMPOSER_PANELS §6, D98): played inline without a bubble, at most 220 pt,
+/// A KLIPY GIF or sticker sent as a link: played inline without a bubble, at most 220 pt,
 /// loaded straight from KLIPY. Until it loads (or if it can't) the link is shown as text.
 struct KlipyMessageMedia: View {
     let url: URL

@@ -4,7 +4,7 @@ import HaloFoundation
 import MatrixRustSDK
 
 /// `StoragePort` over `MatrixSessionPort` (`Client.getStoreSizes()` + `Client.setMediaRetentionPolicy`) and Halo's
-/// local SQLite directory (SETTINGS §3, AC-SET-3, D55, M20-13).
+/// local SQLite directory.
 public final class MatrixStoragePort: StoragePort, Sendable {
     private let session: MatrixSessionPort
     private let haloDatabaseDirectory: URL
@@ -23,7 +23,7 @@ public final class MatrixStoragePort: StoragePort, Sendable {
         self.temporaryDirectory = temporaryDirectory
     }
 
-    /// Maps domain `MediaCacheRetention` (D55) to the SDK's `MediaRetentionPolicy`.
+    /// Maps domain `MediaCacheRetention` to the SDK's `MediaRetentionPolicy`.
     static func sdkRetentionPolicy(for retention: MediaCacheRetention) -> MediaRetentionPolicy {
         MediaRetentionPolicy(
             maxCacheSize: retention.maxSize.bytes,
@@ -33,11 +33,11 @@ public final class MatrixStoragePort: StoragePort, Sendable {
         )
     }
 
-    /// SDK media cache retention defaults (D55, V-MEDIA-1): 1 GiB total cache, 50 MiB max single file,
+    /// SDK media cache retention defaults: 1 GiB total cache, 50 MiB max single file,
     /// 30-day unaccessed expiry, daily cleanup. Applied to main-app sessions only (not the NSE).
     static let defaultMediaRetentionPolicy = sdkRetentionPolicy(for: .defaultPolicy)
 
-    /// Reads the SDK's store sizes (`cryptoStore`, `stateStore`, `eventCacheStore`, `mediaStore`) (M20-13).
+    /// Reads the SDK's store sizes (`cryptoStore`, `stateStore`, `eventCacheStore`, `mediaStore`).
     func sdkStoreSizes() async throws(HaloError) -> StoreSizes {
         let client = try await session.signedInClient()
         do { return try await client.getStoreSizes() } catch { throw ErrorMapper.map(error) }
@@ -76,7 +76,7 @@ public final class MatrixStoragePort: StoragePort, Sendable {
     }
 
     /// Clears ONLY the SDK's media store without touching `cryptoStore` (keys) or `stateStore` (unsent messages),
-    /// then restores `retention` (SETTINGS AC-SET-3, M20-13).
+    /// then restores `retention`.
     private func clearMediaStore(restoring retention: MediaCacheRetention) async throws(HaloError) {
         let client = try await session.signedInClient()
         let zeroPolicy = MediaRetentionPolicy(

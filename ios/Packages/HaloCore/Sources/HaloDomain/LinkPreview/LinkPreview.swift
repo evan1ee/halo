@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// What the homeserver found at a web address: the card under a message (docs/matrix/MEDIA.md §3, D57, D148).
+/// What the homeserver found at a web address: the card under a message.
 public struct LinkPreview: Sendable, Equatable {
     /// The address that was asked about.
     public let url: URL
@@ -61,7 +61,7 @@ public protocol LinkPreviewPort: Sendable {
     func preview(for url: URL) async throws(HaloError) -> LinkPreview?
 }
 
-/// The two Settings switches that decide whether a link preview may be asked for (D148). Both are off until the person turns them on.
+/// The two Settings switches that decide whether a link preview may be asked for. Both are off until the person turns them on.
 public struct LinkPreviewSettings: Sendable, Equatable {
     /// "Link previews": the homeserver may fetch the first web link of a message.
     public var enabled: Bool
@@ -83,7 +83,7 @@ public struct LinkPreviewSettings: Sendable, Equatable {
 /// Finds the web link a message gets a preview for.
 public enum LinkPreviewLinks {
     /// The first `http(s)` link in `text` that is worth a preview, or `nil`. Skipped: addresses with a user name or password,
-    /// `matrix.to` links (Halo opens those itself, M18-9), KLIPY media (played inline, D98).
+    /// `matrix.to` links (Halo opens those itself), KLIPY media (played inline).
     public static func firstLink(in text: String) -> URL? {
         var index = text.startIndex
         while index < text.endIndex {

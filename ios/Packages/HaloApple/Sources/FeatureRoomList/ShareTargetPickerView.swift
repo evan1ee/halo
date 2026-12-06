@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// "Send to…": what another app shared, and the chats to send it to (M16 share extension).
+/// "Send to…": what another app shared, and the chats to send it to.
 public struct ShareTargetPickerView: View {
     public struct Target: Identifiable, Equatable {
         public let id: RoomID

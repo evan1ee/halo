@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the offline-send contract test (AdapterContractTests/offlineSend) against infra/dev, stopping and starting the dev
-# Synapse when the test asks (`pause-N`/`resume-N` requests; `docker stop`/`start`) (MESSAGING FR-3). The simulator can't run docker, so the test writes `<step>.req` files into
+# Synapse when the test asks (`pause-N`/`resume-N` requests; `docker stop`/`start`). The simulator can't run docker, so the test writes `<step>.req` files into
 # $TEST_RUNNER_HALO_DEV_OFFLINE_DIR and this script answers each with `<step>.ack` ("ok" or the error).
 #
 #   scripts/contract-offline-test.sh

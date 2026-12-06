@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// The "Messages" part of the chat list's search: filters, coverage, and conversation-style message hits with room avatars and attachment cards (MESSAGE_SEARCH §5, FR-13).
+/// The "Messages" part of the chat list's search: filters, coverage, and conversation-style message hits with room avatars and attachment cards.
 public struct MessageSearchResultsSection: View {
     private let model: MessageSearchViewModel
     private let onVerify: (() -> Void)?

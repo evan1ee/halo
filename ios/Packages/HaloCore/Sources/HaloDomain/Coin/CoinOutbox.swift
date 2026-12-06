@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// The one chain entry a coordinator device has queued for a ledger and not yet seen on the chain (docs/coin/CLIENT.md §6). Kept
+/// The one chain entry a coordinator device has queued for a ledger and not yet seen on the chain. Kept
 /// with its exact content, so a re-send is the same event (same hash: a `duplicate` at worst) and nothing new is decided while
 /// it is in flight, even after a restart.
 public struct CoinOutboxEntry: Sendable, Equatable {

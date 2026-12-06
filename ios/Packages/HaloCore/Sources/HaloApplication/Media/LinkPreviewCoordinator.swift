@@ -3,12 +3,12 @@ import HaloDomain
 import HaloFoundation
 import Synchronization
 
-/// Link previews for the timeline (M20-17, D148, docs/matrix/MEDIA.md §3): the one place that decides whether the homeserver is
+/// Link previews for the timeline: the one place that decides whether the homeserver is
 /// asked about a link, and the in-memory cache that keeps a row scrolling back into view from asking again.
 ///
 /// **No request before opt-in:** every call reads the two Settings switches first (`settings`), and the port is never touched
-/// while they say no. A room whose encryption isn't known counts as encrypted. The cache holds derived, rebuildable data only
-/// (AGENTS.md §4.1): answers per address, a page with nothing to show remembered as such, a failed request remembered for
+/// while they say no. A room whose encryption isn't known counts as encrypted. The cache holds derived, rebuildable data only:
+/// answers per address, a page with nothing to show remembered as such, a failed request remembered for
 /// `failureBackoff` so a flaky network isn't asked again on every scroll. Nothing is written to disk.
 public final class LinkPreviewCoordinator: Sendable {
     /// What is known about one address.

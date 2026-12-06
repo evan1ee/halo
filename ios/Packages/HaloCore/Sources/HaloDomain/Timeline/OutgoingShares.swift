@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// A static location to send from the attachment panel's Location tab (docs/features/COMPOSER_PANELS.md §7, D100): an
+/// A static location to send from the attachment panel's Location tab: an
 /// `m.location` message with a `geo:` URI, end-to-end encrypted in encrypted rooms like any message.
 public struct OutgoingLocation: Sendable, Equatable {
     public let latitude: Double
@@ -50,7 +50,7 @@ public struct OutgoingLocation: Sendable, Equatable {
     }
 }
 
-/// A poll to start from the attachment panel's Poll tab (D100): `m.poll.start` (MSC3381, as the SDK sends it).
+/// A poll to start from the attachment panel's Poll tab: `m.poll.start` (MSC3381, as the SDK sends it).
 public struct OutgoingPoll: Sendable, Equatable {
     public static let maximumAnswers = 20
     public static let maximumLength = 340

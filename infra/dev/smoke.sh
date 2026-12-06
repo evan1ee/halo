@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Smoke test for infra/dev: the homeserver advertises native sliding sync, a user can log in with
-# a password (D64), and the Simplified Sliding Sync endpoint (F-SPEC-5) answers for that user.
+# a password, and the Simplified Sliding Sync endpoint answers for that user.
 # Creates a fresh user `smoke-<random>` with a random password on each run. Prints no secrets.
 set -euo pipefail
 cd "$(dirname "$0")"

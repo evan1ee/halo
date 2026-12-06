@@ -3,8 +3,8 @@ import HaloDomain
 import HaloFoundation
 import MatrixRustSDK
 
-/// `MediaPort` over the SDK client's media API (docs/matrix/MEDIA.md). Decryption of encrypted media happens inside the SDK.
-/// It takes the signed-in client from the session once and downloads on its own, so no download runs on the session actor (F-03).
+/// `MediaPort` over the SDK client's media API. Decryption of encrypted media happens inside the SDK.
+/// It takes the signed-in client from the session once and downloads on its own, so no download runs on the session actor.
 public final class MatrixMediaPort: MediaPort, Sendable {
     private let session: MatrixSessionPort
 
@@ -18,7 +18,7 @@ public final class MatrixMediaPort: MediaPort, Sendable {
         try await data(ref, thumbnail: nil)
     }
 
-    /// Downloads media straight to a file (decrypting it there) and moves it into `directory` (M19-5): the SDK writes the bytes to
+    /// Downloads media straight to a file (decrypting it there) and moves it into `directory`: the SDK writes the bytes to
     /// its own temporary file as they arrive, so a 100 MB video is never one block in memory. `useCache: true` serves already-cached
     /// files (including own uploads and previously opened files within `MatrixStoragePort.defaultMediaRetentionPolicy.maxFileSize`)
     /// without a network request.

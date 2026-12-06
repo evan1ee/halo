@@ -4,7 +4,7 @@ import HaloFoundation
 #if os(iOS)
 import BackgroundTasks
 
-/// Asks iOS for time on the charger to read more history for search (BACKGROUND_EXECUTION, MESSAGE_SEARCH FR-10). iOS decides when.
+/// Asks iOS for time on the charger to read more history for search. iOS decides when.
 public enum SearchProcessingTask {
     /// A `BGProcessingTask` is used from one task only.
     private struct Box: @unchecked Sendable { let task: BGProcessingTask }  // BGTask's methods may be called from any thread (Apple's documentation)
@@ -40,9 +40,9 @@ public enum SearchProcessingTask {
 #endif
 
 extension HaloShared {
-    /// Where Halo's search indexes live: the app's private folder, which no extension can open (D124).
+    /// Where Halo's search indexes live: the app's private folder, which no extension can open.
     public static func searchDirectory() -> URL { URL.applicationSupportDirectory.appendingPathComponent("search", isDirectory: true) }
 
-    /// The index folder of one account, named by a hash (PERSISTENCE §1).
+    /// The index folder of one account, named by a hash.
     public static func searchDirectory(for account: AccountID) -> URL { searchDirectory().appendingPathComponent(KeychainStore.directoryHash(account), isDirectory: true) }
 }

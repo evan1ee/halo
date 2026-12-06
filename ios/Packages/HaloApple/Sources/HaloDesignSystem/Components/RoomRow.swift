@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Standard room list row (`docs/design/DESIGN_SYSTEM.md` §7).
+/// Standard room list row.
 public struct RoomRow<AvatarContent: View>: View {
     private let name: String
     private let preview: String?
@@ -36,7 +36,7 @@ public struct RoomRow<AvatarContent: View>: View {
         self.avatar = avatar()
     }
 
-    /// Combined VoiceOver label for a room row (`DESIGN_SYSTEM.md` §9).
+    /// Combined VoiceOver label for a room row.
     public static func accessibilitySummary(
         name: String,
         preview: String?,

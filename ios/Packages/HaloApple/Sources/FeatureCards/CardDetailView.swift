@@ -5,7 +5,7 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// A card of the collection: the big card, its actions, its history and "Open in chat" (CARDS FR-C2).
+/// A card of the collection: the big card, its actions, its history and "Open in chat".
 public struct CardDetailView: View {
     @Bindable var model: CardDetailViewModel
     let changes: @MainActor @Sendable () -> AsyncStream<Void>

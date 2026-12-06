@@ -179,9 +179,6 @@ private struct NativeEmojiKeyboardField: UIViewRepresentable {
 }
 #endif
 
-/// A file, audio or video attachment: icon, name and details; tapping downloads it and opens Quick Look (which plays audio and
-/// video and offers sharing and saving).
-
 struct EditHistoryView: View {
     let state: TimelineViewModel.EditHistoryState
     @Environment(\.dismiss) private var dismiss
@@ -262,5 +259,4 @@ struct MessageSourceView: View {
     }
 }
 
-/// A bot message as a native card (BOT_MESSAGES FR-2). Read-only: ticking tasks needs the interaction protocol (FR-3).
 #endif

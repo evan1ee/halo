@@ -4,7 +4,7 @@ import ImageIO
 import SwiftUI
 import UIKit
 
-/// Decoding and showing a sticker image, shared by the sticker panel and the timeline (STICKERS FR-5, FR-9). A multi-frame image (GIF, animated WebP/PNG) plays only when
+/// Decoding and showing a sticker image, shared by the sticker panel and the timeline. A multi-frame image (GIF, animated WebP/PNG) plays only when
 /// motion is allowed: Reduce Motion and Low Power Mode both show the first frame.
 public enum StickerImage {
     /// Frame limit: bounds memory for a long animation (512 px stickers are ~1 MB a frame decoded).

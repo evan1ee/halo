@@ -1,7 +1,7 @@
 import HaloDomain
 import HaloFoundation
 
-/// One bounded catch-up while the app is in the background (a silent push, or iOS's app refresh; BACKGROUND_EXECUTION):
+/// One bounded catch-up while the app is in the background (a silent push, or iOS's app refresh):
 /// session → room list → one sync → evaluation written. Returns only when the new counts have reached the badge and the
 /// widgets, because iOS suspends the app as soon as the work is reported as done.
 public struct BackgroundRefresh: Sendable {

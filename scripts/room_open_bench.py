@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Times room opens by what came before them (ROADMAP M19-9): tap → first rows drawn, tap → landed at the newest message.
+"""Times room opens by what came before them: tap → first rows drawn, tap → landed at the newest message.
 
     scripts/room_open_bench.py                  # 5 rounds on the "Halo Perf" simulator (signed in by scripts/perf.py)
     scripts/room_open_bench.py --rounds 8       # more rounds

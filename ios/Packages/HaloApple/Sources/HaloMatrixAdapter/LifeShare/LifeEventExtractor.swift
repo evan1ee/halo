@@ -10,7 +10,7 @@ import Synchronization
 /// event and cached (as Interactive Messages do, but independently of them).
 ///
 /// A local echo has no raw JSON yet: `MatrixLifeSharePort` registers what it queued, keyed by msgtype and body, so the own card
-/// shows from the first frame instead of flashing from text to card when the server confirms it (LIFESHARE NFR-4).
+/// shows from the first frame instead of flashing from text to card when the server confirms it.
 enum LifeEventExtractor {
     private static let cache = Mutex(Cache())
 
@@ -41,7 +41,6 @@ enum LifeEventExtractor {
         }
     }
 
-    /// The LifeShare msgtype of an item, when it is one.
     static func msgtype(of content: TimelineItemContent) -> (msgtype: String, body: String, isEdited: Bool)? {
         guard case .msgLike(let msgLike) = content, case .message(let message) = msgLike.kind,
               case .other(let msgtype, let body) = message.msgType, msgtype.hasPrefix(LifeShareCodec.msgtypePrefix)
@@ -57,7 +56,7 @@ enum LifeEventExtractor {
         case .eventId(let id):
             let key = isEdited ? id + "#edited" : id
             if let cached = cache.withLock({ $0.entries[key] }) { return cached }
-            // Edited: only the original payload counts (snapshots are immutable, PROTOCOL §6). The latest JSON of an edited event
+            // Edited: only the original payload counts (snapshots are immutable). The latest JSON of an edited event
             // is the edit itself, whose top-level content its sender wrote freely: read as the snapshot, an edit could change the
             // numbers after the message was shared. Rare, so the costlier debug read is fine.
             let provider = event.lazyProvider

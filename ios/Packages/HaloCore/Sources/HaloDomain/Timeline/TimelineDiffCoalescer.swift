@@ -5,7 +5,7 @@ import HaloFoundation
 /// The SDK sends a local echo's confirmation as a `remove` followed by a `pushBack`/`insert` of an item with the *same*
 /// unique ID (it recycles the ID so the UI sees one message). Applied one diff at a time, the list shows the message gone
 /// for a moment, so SwiftUI destroys the row's views and builds new, empty ones: a photo turns into a grey placeholder
-/// and is loaded again. Seen with a photo sent to a self-hosted server (docs/features/MEDIA_ATTACHMENTS.md §Sending).
+/// and is loaded again. Seen with a photo sent to a self-hosted server.
 ///
 /// The coalescer mirrors the list's IDs (not its content) and rewrites such a pair, when both diffs are in one batch and the
 /// message keeps its position, to `.set(index:)`. A message that really moves, or is really removed, passes through

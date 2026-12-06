@@ -1,8 +1,8 @@
 import HaloDomain
 import HaloFoundation
 
-/// Follows the device's encryption status while a session is ready and runs recovery-key entry and SAS device verification
-/// (docs/features/ENCRYPTION_AND_DEVICES.md §5–6). The recovery key is passed through, never kept.
+/// Follows the device's encryption status while a session is ready and runs recovery-key entry and SAS device verification.
+/// The recovery key is passed through, never kept.
 public actor EncryptionCoordinator {
     public enum Recovery: Sendable, Equatable {
         case idle
@@ -68,7 +68,7 @@ public actor EncryptionCoordinator {
         }
     }
 
-    /// Verifies this device with the user's recovery key (AC-E2EE-2). Ignored while an attempt runs.
+    /// Verifies this device with the user's recovery key. Ignored while an attempt runs.
     public func recover(recoveryKey: String) async {
         guard snapshot.recovery != .working else { return }
         let trimmed = recoveryKey.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -85,7 +85,7 @@ public actor EncryptionCoordinator {
         }
     }
 
-    /// Sets up secret storage and backup and returns the new recovery key, to be shown once and not kept (FR-4).
+    /// Sets up secret storage and backup and returns the new recovery key, to be shown once and not kept.
     public func enableRecovery() async throws(HaloError) -> String {
         guard snapshot.recovery != .working else { throw .invalidInput("RECOVERY_BUSY") }
         snapshot.recovery = .working
@@ -101,13 +101,13 @@ public actor EncryptionCoordinator {
         return try await logged("replacing recovery failed") { () async throws(HaloError) in try await port.resetRecovery() }
     }
 
-    /// What a reset of the end-to-end identity needs from the person (FR-8). Nothing is changed yet.
+    /// What a reset of the end-to-end identity needs from the person. Nothing is changed yet.
     public func prepareIdentityReset() async throws(HaloError) -> IdentityResetRequirement {
         guard snapshot.recovery != .working else { throw .invalidInput("RECOVERY_BUSY") }
         return try await logged("preparing an identity reset failed") { () async throws(HaloError) in try await port.prepareIdentityReset() }
     }
 
-    /// Resets the identity and returns the new recovery key, to be shown once and not kept (FR-8, AC-SEC-3).
+    /// Resets the identity and returns the new recovery key, to be shown once and not kept.
     public func resetIdentity(password: String?) async throws(HaloError) -> String {
         guard snapshot.recovery != .working else { throw .invalidInput("RECOVERY_BUSY") }
         snapshot.recovery = .working
@@ -117,7 +117,7 @@ public actor EncryptionCoordinator {
 
     public func cancelIdentityReset() async { await port.cancelIdentityReset() }
 
-    /// Requests interactive SAS (emoji / decimal) verification with the user's other signed-in devices (FR-2).
+    /// Requests interactive SAS (emoji / decimal) verification with the user's other signed-in devices.
     public func requestDeviceVerification() async {
         do {
             try await port.requestDeviceVerification()
@@ -126,7 +126,7 @@ public actor EncryptionCoordinator {
         }
     }
 
-    /// Accepts an incoming SAS verification request from another device (FR-2).
+    /// Accepts an incoming SAS verification request from another device.
     public func acceptVerificationRequest() async {
         do {
             try await port.acceptVerificationRequest()
@@ -135,7 +135,7 @@ public actor EncryptionCoordinator {
         }
     }
 
-    /// Confirms that the SAS emojis or decimal numbers match on both devices (FR-2).
+    /// Confirms that the SAS emojis or decimal numbers match on both devices.
     public func approveVerification() async {
         do {
             try await port.approveVerification()
@@ -144,7 +144,7 @@ public actor EncryptionCoordinator {
         }
     }
 
-    /// Rejects a mismatched SAS comparison (FR-2).
+    /// Rejects a mismatched SAS comparison.
     public func declineVerification() async {
         do {
             try await port.declineVerification()
@@ -153,7 +153,7 @@ public actor EncryptionCoordinator {
         }
     }
 
-    /// Cancels an active SAS verification flow and resets to `.idle` (FR-2).
+    /// Cancels an active SAS verification flow and resets to `.idle`.
     public func cancelVerification() async {
         try? await port.cancelVerification()  // best-effort: a cancelled or acknowledged verification step; the flow reports its own state
         snapshot.verificationPhase = .idle

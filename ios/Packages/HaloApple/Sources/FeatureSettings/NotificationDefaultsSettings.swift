@@ -2,7 +2,7 @@ import HaloDesignSystem
 import Observation
 import SwiftUI
 
-/// What Settings → Notifications → "Default for new rooms" needs from the app (SETTINGS §3). Muting everything by default is
+/// What Settings → Notifications → "Default for new rooms" needs from the app. Muting everything by default is
 /// not offered: it is a per-room choice.
 public enum NotificationDefaultChoice: String, Sendable, CaseIterable, Identifiable {
     case allMessages, mentionsAndKeywords

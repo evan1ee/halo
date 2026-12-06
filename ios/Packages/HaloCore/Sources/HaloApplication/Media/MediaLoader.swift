@@ -4,8 +4,8 @@ import HaloFoundation
 import Synchronization
 
 /// Loads media for the UI with one in-memory cache of encoded bytes per session and one download per reference at a
-/// time (D136). The cache is derived, rebuildable data (AGENTS.md §4.1); below it sits the SDK's encrypted disk store,
-/// above it `ImagePipeline`'s decoded pictures (docs/matrix/MEDIA.md §In-memory caches).
+/// time. The cache is derived, rebuildable data; below it sits the SDK's encrypted disk store,
+/// above it `ImagePipeline`'s decoded pictures.
 ///
 /// Loading and de-duplication run on the actor. The byte cache sits behind a lock and is also read without waiting
 /// (`cachedThumbnail`, `cachedContentData`), so a view can paint a picture on its first frame whenever SwiftUI builds
@@ -36,7 +36,7 @@ public actor MediaLoader {
         }
 
         mutating func put(_ data: Data, for key: Key) {
-            guard !data.isEmpty, data.count <= byteLimit else { return }  // empty, or too big to cache at all
+            guard !data.isEmpty, data.count <= byteLimit else { return }
             if let old = entries[key] { bytes -= old.count }
             entries[key] = data
             bytes += data.count
@@ -74,7 +74,7 @@ public actor MediaLoader {
     private let cache: Mutex<ByteCache>
     private var inFlight: [Key: (task: Task<Data, Error>, epoch: UInt64)] = [:]
 
-    /// 48 MB of encoded bytes for the whole session (D136); decoded pictures are `ImagePipeline`'s own 64 MB.
+    /// 48 MB of encoded bytes for the whole session; decoded pictures are `ImagePipeline`'s own 64 MB.
     public init(port: any MediaPort, byteLimit: Int = 48 * 1024 * 1024) {
         self.port = port
         self.cache = Mutex(ByteCache(byteLimit: byteLimit))
@@ -93,7 +93,7 @@ public actor MediaLoader {
     }
 
     /// What was loaded for `old` also answers for `new` (a sent photo's local echo confirmed by the server: the same
-    /// picture, a new reference), so confirming a send never loads anything (MEDIA_ATTACHMENTS §Sending). Nothing
+    /// picture, a new reference), so confirming a send never loads anything. Nothing
     /// happens for what was never loaded; the view then loads `new` the usual way.
     public nonisolated func alias(_ old: MediaRef, as new: MediaRef) {
         cache.withLock { $0.alias(old, as: new) }
@@ -112,7 +112,7 @@ public actor MediaLoader {
     }
 
     /// Fetches a small precomputed thumbnail or already-cached file via `MediaPort.content`, sharing the in-memory
-    /// byte cache and in-flight deduplication (M19-5). Used when the event carries a precomputed thumbnail
+    /// byte cache and in-flight deduplication. Used when the event carries a precomputed thumbnail
     /// reference or for own photos already cached in the SDK's encrypted media store under `MediaFormat::File`.
     public func cachedContent(_ ref: MediaRef) async throws(HaloError) -> Data {
         let key = Key(ref: ref, width: 0, height: 0)
@@ -121,12 +121,12 @@ public actor MediaLoader {
         return try await load(key) { try await port.content(ref) }
     }
 
-    /// The full content as a file on disk, never as one block in memory (M19-5); not cached, the caller owns the file.
+    /// The full content as a file on disk, never as one block in memory; not cached, the caller owns the file.
     public func file(_ ref: MediaRef, name: String, mimeType: String?, in directory: URL) async throws(HaloError) -> URL {
         try await port.file(ref, name: name, mimeType: mimeType, in: directory)
     }
 
-    /// One download per key; the result is stored only if no clear happened since it started (D136).
+    /// One download per key; the result is stored only if no clear happened since it started.
     private func load(_ key: Key, _ fetch: @escaping @Sendable () async throws -> Data) async throws(HaloError) -> Data {
         let epoch = cache.withLock { $0.epoch }
         let task: Task<Data, Error>
@@ -147,7 +147,7 @@ public actor MediaLoader {
         }
     }
 
-    /// Drops every cached byte from memory (memory warning, sign-out, SETTINGS §3 Storage → Clear cache).
+    /// Drops every cached byte from memory (memory warning, sign-out, Storage → Clear cache).
     public nonisolated func clearCache() {
         cache.withLock { $0.removeAll() }
     }

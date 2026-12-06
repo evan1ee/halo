@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 import HaloPlatform
 
-/// A chat Siri and Shortcuts can name (M16, D88). The set is what `ChatShortcutPublisher` stored while "Chats in Siri and
+/// A chat Siri and Shortcuts can name. The set is what `ChatShortcutPublisher` stored while "Chats in Siri and
 /// Spotlight" is on; with it off the list is empty and Siri finds nothing.
 struct ChatEntity: AppEntity {
     static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Chat")

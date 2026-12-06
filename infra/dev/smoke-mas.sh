@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Smoke-checks the isolated infra/dev MAS + Synapse stack (V-AUTH-1).
+# Smoke-checks the isolated infra/dev MAS + Synapse stack.
 set -euo pipefail
 
 SYNAPSE_URL="${HALO_DEV_MAS_SYNAPSE_URL:-http://127.0.0.1:8009}"

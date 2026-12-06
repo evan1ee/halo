@@ -1,7 +1,7 @@
 import Darwin
 import Foundation
 
-/// Measurements for the G-NSE gate (docs/features/NOTIFICATIONS.md §11): one JSON line per push in the App Group
+/// NSE performance measurements: one JSON line per push in the App Group
 /// container (`nse-metrics.jsonl`), with step durations and the process's memory footprint. No content, no identifiers.
 struct NSEMetrics {
     private let start = ContinuousClock.now
@@ -14,7 +14,7 @@ struct NSEMetrics {
         last = now
     }
 
-    /// Cap the metrics log at 128 KB (+ one `.prev` rotation, ≤ 256 KB total) so it never grows unbounded (R-27).
+    /// Cap the metrics log at 128 KB (+ one `.prev` rotation, ≤ 256 KB total) so it never grows unbounded.
     private static let maxBytes: UInt64 = 128 * 1024
 
     func write(outcome: String, appGroup: String) {

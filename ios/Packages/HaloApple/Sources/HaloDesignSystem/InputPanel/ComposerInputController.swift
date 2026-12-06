@@ -6,7 +6,7 @@ import UIKit
 #endif
 
 /// Owns the composer's input state (keyboard vs. panels) for one conversation and keeps it in step with the system
-/// keyboard (docs/features/COMPOSER_PANELS.md §3, D97).
+/// keyboard.
 ///
 /// The keyboard's frame notifications tell how much of the window it covers and how its animation runs; panel changes are
 /// animated with the same curve, so when a panel replaces the keyboard (or the other way round) the panel area grows by
@@ -222,7 +222,7 @@ public final class ComposerInputController {
         }
     }
 
-    /// The system keyboard's motion, so the area under the composer moves with the keyboard (D102). Measured from the
+    /// The system keyboard's motion, so the area under the composer moves with the keyboard. Measured from the
     /// composer's drawn position while iOS moved it with the keyboard on an iPhone 16 (iOS 27, 60 Hz, 2026-11-23,
     /// `ComposerMotionTrace`): fraction moved per frame .02 .13 .27 .41 .54 .64 .73 .80 .85 .89, which a critically damped
     /// spring with ω ≈ 22/s matches within a frame. The often-quoted "mass 3, stiffness 1000, damping 500" is strongly

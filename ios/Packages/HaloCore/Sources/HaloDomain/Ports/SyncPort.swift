@@ -1,6 +1,6 @@
 import HaloFoundation
 
-/// Starts and stops the sync loop and reports its state (docs/matrix/PORTS_CONTRACT.md §2). Implemented by
+/// Starts and stops the sync loop and reports its state. Implemented by
 /// `HaloMatrixAdapter` over `SyncService`; faked in `HaloTestSupport`. Only `SyncCoordinator` calls it:
 /// room list and timeline never start sync themselves.
 public protocol SyncPort: Sendable {
@@ -13,6 +13,6 @@ public protocol SyncPort: Sendable {
     /// Runs a single bounded sync pass without starting the foreground long-poll loop (e.g. on a silent background push).
     func syncOnce() async throws(HaloError)
 
-    /// The current status, then every change. Snapshot semantics: the latest value wins (CONCURRENCY §3).
+    /// The current status, then every change. Snapshot semantics: the latest value wins.
     func statuses() -> AsyncStream<SyncStatus>
 }

@@ -3,8 +3,8 @@ import HaloDomain
 import HaloFoundation
 import MatrixRustSDK
 
-/// `ShareTargetPort` over the SDK's local room store (M16, D92). Reads the rooms the app last synced; it never syncs, so it
-/// works in the share extension, which must not start `SyncService` (AGENTS §17).
+/// `ShareTargetPort` over the SDK's local room store. Reads the rooms the app last synced; it never syncs, so it
+/// works in the share extension, which must not start `SyncService`.
 public final class MatrixShareTargetPort: ShareTargetPort {
     private let session: MatrixSessionPort
 

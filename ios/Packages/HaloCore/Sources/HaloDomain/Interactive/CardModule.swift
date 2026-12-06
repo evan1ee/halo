@@ -1,8 +1,8 @@
 import Foundation
 import HaloFoundation
 
-/// `give.card`: a digital promise, privilege, gift, service or experience that one person gives another (docs/cards/PROTOCOL.md,
-/// ADR-0030). The root is immutable; every lifecycle step is a notify-update (an `m.text` with `m.reference` to the root that
+/// `give.card`: a digital promise, privilege, gift, service or experience that one person gives another
+/// (docs/ARCHITECTURE_RATIONALE.md, ADR-0030). The root is immutable; every lifecycle step is a notify-update (an `m.text` with `m.reference` to the root that
 /// mentions the other party), so each step notifies them and stays in the room as an auditable message.
 ///
 /// Pure and deterministic: the same events give the same card on every device of both people, whatever order they arrived in.
@@ -17,7 +17,7 @@ public enum CardModule {
 
     // MARK: Wire
 
-    /// The card's theme (docs/cards/PROTOCOL.md §4). An unknown value is kept and drawn as `.gift`.
+    /// The card's theme. An unknown value is kept and drawn as `.gift`.
     public enum Category: String, Codable, Sendable, CaseIterable {
         case experience, gift, service, time, privilege, challenge, mystery, friendship
     }
@@ -34,8 +34,8 @@ public enum CardModule {
 
     /// The immutable root object.
     public struct Root: Codable, Sendable, Equatable {
-        /// A stable identifier chosen by the issuer (lowercase UUID). The object's identity in the room stays its root event ID
-        /// (PROTOCOL §4); `cardID` lets a later version recognise the same card across rooms.
+        /// A stable identifier chosen by the issuer (lowercase UUID). The object's identity in the room stays its root event ID;
+        /// `cardID` lets a later version recognise the same card across rooms.
         public let cardID: String
         /// The design template it was made from (`CardTemplate.id`, or `custom`).
         public let template: String
@@ -70,7 +70,7 @@ public enum CardModule {
         public var knownCategory: Category { Category(rawValue: category) ?? .gift }
     }
 
-    /// The lifecycle operations (PROTOCOL §5).
+    /// The lifecycle operations.
     public enum Op: String, Sendable, CaseIterable, Codable {
         /// Recipient takes the card into their collection.
         case accept
@@ -96,11 +96,11 @@ public enum CardModule {
 
     // MARK: State
 
-    /// The stored lifecycle position (PROTOCOL §5). `expired` is not stored: see `State.status(at:)`.
+    /// The stored lifecycle position. `expired` is not stored: see `State.status(at:)`.
     public enum Phase: String, Sendable, Equatable, CaseIterable {
         case issued, accepted, rejected, cancelled, redeemed, fulfilled, completed
 
-        /// No operation applies any more (PROTOCOL §4): only a redaction can still change the card.
+        /// No operation applies any more: only a redaction can still change the card.
         public var isFinal: Bool { self == .completed || self == .rejected || self == .cancelled }
     }
 
@@ -187,7 +187,7 @@ public enum CardModule {
             && !root.category.isEmpty && root.category.count <= 32
     }
 
-    /// The card at `root` after its operations (PROTOCOL §6). `operations` must come from `InteractiveReducer.operations`
+    /// The card at `root` after its operations. `operations` must come from `InteractiveReducer.operations`
     /// (same kind and version, not redacted, ordered, de-duplicated by `op_id`). Nil when the root is not a valid card or
     /// names its own issuer as recipient.
     public static func reduce(root event: InteractiveEvent, operations: [InteractiveEvent]) -> State? {
@@ -204,15 +204,14 @@ public enum CardModule {
     /// The whole reduction for one root among any events: the shared steps 1–4, then the fold.
     ///
     /// Events from anyone but the two parties are dropped *before* de-duplication by `op_id`: otherwise a third member of the
-    /// room could copy a party's `op_id` into an earlier-stamped event of their own and so suppress the real operation
-    /// (PROTOCOL §8).
+    /// room could copy a party's `op_id` into an earlier-stamped event of their own and so suppress the real operation.
     public static func state(of root: InteractiveEvent, in events: [InteractiveEvent]) -> State? {
         guard let decoded = decodeRoot(root.envelope), let recipient = try? UserID(decoded.recipient) else { return nil }
         let parties: Set<UserID> = [root.sender, recipient]
         return reduce(root: root, operations: InteractiveReducer.operations(for: root, in: events.filter { parties.contains($0.sender) }))
     }
 
-    /// Applies one operation when its sender may make it from the current phase (PROTOCOL §5, §6). `false` leaves the state
+    /// Applies one operation when its sender may make it from the current phase. `false` leaves the state
     /// as it was.
     static func apply(_ event: InteractiveEvent, to state: inout State) -> Bool {
         // Only notify-updates: a silent update would change a card without telling the other party.
@@ -248,7 +247,7 @@ public enum CardModule {
 
     // MARK: Writing
 
-    /// What other clients show for a new card, and what the recipient's notification says (English, D129).
+    /// What other clients show for a new card, and what the recipient's notification says (English).
     public static func fallback(_ root: Root, recipientName: String) -> String {
         var body = "🎁 A card for \(recipientName): \(root.title)"  // l10n:exempt: message body sent to other clients
         if let description = root.description?.trimmingCharacters(in: .whitespacesAndNewlines), !description.isEmpty {

@@ -1,8 +1,8 @@
 import Foundation
 import HaloFoundation
 
-/// What the coordinator's device appends next (docs/coin/CLIENT.md §6): the oldest pending intent, settled. Pure, so the same state
-/// always gives the same entry and the same hash; a re-send after a restart is then a `duplicate`, not a fork (PROTOCOL §8).
+/// What the coordinator's device appends next: the oldest pending intent, settled. Pure, so the same state
+/// always gives the same entry and the same hash; a re-send after a restart is then a `duplicate`, not a fork.
 public enum CoinSettler {
     /// An intent is rejected as expired when it expires within this margin, because the server stamps the settlement a moment
     /// after it is decided and the reducer compares that stamp with `expires_at`.
@@ -23,7 +23,7 @@ public enum CoinSettler {
         return entry(state, decide(intentID, intent, sender: event.sender, state: state, now: now, isMember: isMember))
     }
 
-    /// An entry on top of the head; authority changes start the next epoch (PROTOCOL §6).
+    /// An entry on top of the head; authority changes start the next epoch.
     public static func entry(_ state: CoinLedgerState, _ operation: CoinWire.Operation) -> CoinWire.Entry {
         let epoch: Int64
         switch operation {
@@ -36,7 +36,7 @@ public enum CoinSettler {
     static func decide(_ id: EventID, _ intent: CoinWire.Intent, sender: UserID, state: CoinLedgerState, now: Int64,
                        isMember: (UserID) -> Bool?) -> CoinWire.Operation {
         if let expiresAt = intent.expiresAt, now + expiryMargin > expiresAt { return .reject(intent: id, reason: .expired) }
-        // Coins sent to someone who left would be stranded (Q-COIN-LEAVE, D190).
+        // Coins sent to someone who left would be stranded.
         if case .transfer(let to) = intent.action, isMember(to) == false { return .reject(intent: id, reason: .notMember) }
         guard state.balance(of: CoinAccount(sender)) >= intent.amount else { return .reject(intent: id, reason: .insufficientBalance) }
         switch intent.action {

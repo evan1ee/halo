@@ -4,8 +4,8 @@ import HaloFoundation
 import MatrixRustSDK
 import Synchronization
 
-/// `TimelinePort` over the SDK `Timeline` (SDK_INTEGRATION §6). Each session owns its upstream
-/// subscriptions and cancels them when its stream ends or it is closed (AGENTS.md §8).
+/// `TimelinePort` over the SDK `Timeline`. Each session owns its upstream subscriptions and cancels them when its stream
+/// ends or it is closed.
 public final class MatrixTimelinePort: TimelinePort {
     private let session: MatrixSessionPort
 
@@ -29,8 +29,8 @@ public final class MatrixTimelinePort: TimelinePort {
 
     public init(session: MatrixSessionPort) { self.session = session }
 
-    /// What every conversation timeline shows (D152, ADR-0027): the SDK's default events plus any `m.room.message` with a
-    /// custom `msgtype`, which the mapper shows as its fallback text (GA-31, M20-19), and Interactive Message updates
+    /// What every conversation timeline shows (ADR-0027): the SDK's default events plus any `m.room.message` with a
+    /// custom `msgtype`, which the mapper shows as its fallback text, and Interactive Message updates
     /// (ADR-0028), which have no row of their own. The patched SDK keeps its default filter for everything else, so edits,
     /// reactions and redactions stay folded into their targets.
     static func filter() -> TimelineFilter {
@@ -127,7 +127,7 @@ public final class MatrixTimelinePort: TimelinePort {
         if let ready { return MatrixTimelineSession(pinStore: pinStore, session: session, roomID: id, room: room, timeline: ready, ownUserID: own, release: release) }
         do {
             let timeline = try await room.timelineWithConfiguration(configuration: Self.liveConfiguration())
-            // Classic sync (D73) doesn't pre-fill a timeline the way sliding sync did: it starts empty and fills from the
+            // Classic sync doesn't pre-fill a timeline the way sliding sync did: it starts empty and fills from the
             // server. Like a warm timeline, the first page is put in place before the first snapshot, so history never
             // arrives above the newest row right after the opening scroll. Bounded, so a room that needs the network
             // doesn't hold the open up; the page keeps loading in the background then.
@@ -158,7 +158,7 @@ public final class MatrixTimelinePort: TimelinePort {
         }
     }
 
-    /// The SDK keeps what a focused timeline loads for the life of the client (F-FFI-26): about 0.5 KB per event, so a jump costs little.
+    /// The SDK keeps what a focused timeline loads for the life of the client: about 0.5 KB per event, so a jump costs little.
     public func openFocused(room id: RoomID, event: EventID) async throws(HaloError) -> any TimelineSession {
         let room = try await session.room(id)
         let own = try await session.ownUserID()
@@ -223,7 +223,7 @@ final class MatrixTimelineSession: TimelineSession {
     private let ownUserID: String
     /// Tells the port this session is gone; runs once, on `close` or when the session is dropped.
     private let release: Mutex<(@Sendable () -> Void)?>
-    /// The send handles of own messages that failed for an encryption reason ("send anyway", AC-SEC-2).
+    /// The send handles of own messages that failed for an encryption reason ("send anyway").
     private let sendHandles = SendHandleStore()
 
     init(pinStore: PinOverlayStore, session: MatrixSessionPort, roomID: RoomID, room: Room, timeline: Timeline, ownUserID: String, release: @escaping @Sendable () -> Void = {}) {
@@ -281,7 +281,7 @@ final class MatrixTimelineSession: TimelineSession {
     }
 
     /// The message content: mentions as `matrix.to` links in `formatted_body` plus `m.mentions`, while keeping the
-    /// plain-text `body` free of raw Markdown link syntax (`hello @Peer`, fixing GA-30 / M20-10).
+    /// plain-text `body` free of raw Markdown link syntax (`hello @Peer`).
     private static func content(_ text: String, _ mentions: [Mention]) -> RoomMessageEventContentWithoutRelation {
         let formatted = MentionFormatter.html(text, mentions: mentions)
         if !formatted.users.isEmpty {
@@ -292,7 +292,7 @@ final class MatrixTimelineSession: TimelineSession {
     }
 
     /// Upper bound on `@`-mention autocomplete candidates scanned in `members()` so a 10,000-member room doesn't
-    /// exhaust the FFI iterator on the first `@` keystroke (`ROADMAP.md` M5 performance pass).
+    /// exhaust the FFI iterator on the first `@` keystroke.
     static let maxMentionCandidates = 1_000
 
     func members() async throws(HaloError) -> [HaloDomain.RoomMember] {
@@ -566,7 +566,7 @@ final class MatrixTimelineSession: TimelineSession {
                 return updated
             }
         } catch { throw ErrorMapper.map(error) }
-        let isRoomPinned = try? await room.roomInfo().pinnedEventIds.contains(event.rawValue)  // best-effort: nil falls back to attempting room unpin below so a pinned event is never silently left pinned (audit S-6)
+        let isRoomPinned = try? await room.roomInfo().pinnedEventIds.contains(event.rawValue)  // best-effort: nil falls back to attempting room unpin below so a pinned event is never silently left pinned
         if UnpinPolicy.shouldUnpinRoom(isRoomPinned: isRoomPinned, removedPersonal: removedPersonal) {
             do {
                 _ = try await timeline.unpinEvent(eventId: event.rawValue)
@@ -593,7 +593,7 @@ final class MatrixTimelineSession: TimelineSession {
         } catch let error as HaloError {
             throw error
         } catch {
-            // Map EventNotInTimeline to `.notFound` while preserving all other SDK errors (R-27).
+            // Map EventNotInTimeline to `.notFound` while preserving all other SDK errors.
             throw ErrorMapper.mapLocalEcho(error)
         }
         // `retrySend` only unparks an unrecoverable failure; a recoverable one (offline) disabled the room's send queue and goes
@@ -684,7 +684,7 @@ final class SendHandleStore: Sendable {
     func forget(localID: String) { entries.withLock { _ = $0.removeValue(forKey: localID) } }
 }
 
-/// Decides whether `unpin` must also issue `timeline.unpinEvent` (audit S-6): when `roomInfo()` couldn't be read (`nil`),
+/// Decides whether `unpin` must also issue `timeline.unpinEvent`: when `roomInfo()` couldn't be read (`nil`),
 /// still attempt the room unpin so a room-pinned message is never silently left pinned after personal-pin removal.
 enum UnpinPolicy {
     static func shouldUnpinRoom(isRoomPinned: Bool?, removedPersonal: Bool) -> Bool {

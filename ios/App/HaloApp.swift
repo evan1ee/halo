@@ -19,7 +19,7 @@ import SwiftUI
 import UIKit
 import UserNotifications
 
-/// Composition root of the app (AGENTS.md §5: wiring only; D85 single-stack navigation).
+/// Composition root of the app (wiring only; single-stack navigation).
 @main
 struct HaloApp: App {
     @State private var shell: AppShell
@@ -44,7 +44,7 @@ struct HaloApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(root: shell.active, shell: shell)
-                .id(shell.activeIdentity)  // another account: its own screens, with its own navigation (ADR-0031)
+                .id(shell.activeIdentity)  // another account: its own screens, with its own navigation
         }
         .commands { HaloCommands() }
         .backgroundTask(.appRefresh(BackgroundRefreshScheduler.identifier())) { [shell] in
@@ -55,7 +55,7 @@ struct HaloApp: App {
     }
 }
 
-/// What the keyboard shortcuts call in the front window (D145). Set by `RootView` as a focused scene value.
+/// What the keyboard shortcuts call in the front window. Set by `RootView` as a focused scene value.
 struct ShortcutActions {
     var hasOpenRoom: Bool
     var newChat: @MainActor () -> Void
@@ -76,7 +76,7 @@ extension FocusedValues {
     }
 }
 
-/// Every keyboard shortcut of the app, in one command set (D145): ⌘N new chat, ⌘, Settings, ⌘F search, ⌘I Room info, ⌘1–⌘6
+/// Every keyboard shortcut of the app, in one command set: ⌘N new chat, ⌘, Settings, ⌘F search, ⌘I Room info, ⌘1–⌘6
 /// the chat-list filters. Shortcuts on views only fire in the focused column or while a menu is open.
 private struct HaloCommands: Commands {
     @FocusedValue(\.haloShortcuts) private var actions
@@ -117,7 +117,7 @@ private struct RootView: View {
     @State private var compactColumn: NavigationSplitViewColumn = .sidebar
     @State private var searchPresented = false
     @State private var pendingRoomSearch: RoomID?
-    /// The room whose info is docked as the trailing inspector (iPad, D91); `inspectorModel` is its view model.
+    /// The room whose info is docked as the trailing inspector on iPad; `inspectorModel` is its view model.
     @State private var inspectorRoom: RoomID?
     @State private var inspectorModel: RoomDetailsViewModel?
     @State private var searchModel: MessageSearchViewModel
@@ -128,10 +128,10 @@ private struct RootView: View {
     @State private var showingWhatsNew = false
     @State private var ownName = ""
     @State private var ownAvatar: Data?
-    /// The account switcher (ADR-0031), opened by holding the avatar.
+    /// The account switcher, opened by holding the avatar.
     @State private var showingAccounts = false
     @State private var privacyCover = false
-    /// App Lock's cover in a window of its own, so an open sheet can't stay readable above it (M20-15, D147).
+    /// App Lock's cover in a window of its own, so an open sheet can't stay readable above it.
     @State private var lockWindow = AppLockWindowPresenter()
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @AppStorage("halo.onboarding.notificationPrimingShown") private var notificationPrimingShown = false
@@ -139,7 +139,7 @@ private struct RootView: View {
     init(root: AppRoot, shell: AppShell) {
         self.root = root
         self.shell = shell
-        // The account's own navigation when it was on screen before (ADR-0031).
+        // The account's own navigation when it was on screen before.
         _router = State(initialValue: root.savedNavigation ?? ChatsRouter(replacesDetail: UIDevice.current.userInterfaceIdiom == .pad))
         _searchModel = State(initialValue: root.makeMessageSearch())
     }
@@ -150,7 +150,7 @@ private struct RootView: View {
         let auth: AuthViewModel.Screen
     }
 
-    /// The Focus filter narrows the chat list only when the user opted in; otherwise every chat shows (D104).
+    /// The Focus filter narrows the chat list only when the user opted in; otherwise every chat shows.
     private func applyFocusFilter() {
         root.roomList.setFocus(root.preferences.followFocusFilter ? root.focus.chats : nil)
     }
@@ -245,7 +245,7 @@ private struct RootView: View {
                         onPoints: Self.pointsEntry { router.push(.coin) },
                         onSelect: { room in
                             root.beginRoomOpen(chosen: room)
-                            // The room's rows are made first, then its screen is pushed with them (M19-9).
+                            // The room's rows are made first, then its screen is pushed with them.
                             root.preparedTimelines.open(room) { router.openRoom(room) }
                         }
                     ) {
@@ -268,7 +268,7 @@ private struct RootView: View {
                     }
                     .toolbar {
                         ToolbarItem(placement: .topBarLeading) {
-                            // A tap opens Settings; holding lists the accounts (ADR-0031, FR-1).
+                            // A tap opens Settings; holding lists the accounts.
                             Menu { accountsMenu } label: {
                                 AvatarCircle(
                                     name: ownName.isEmpty ? (root.signedInUserID ?? "?") : ownName,
@@ -286,7 +286,7 @@ private struct RootView: View {
                             .buttonStyle(.plain)
                             .glassEffect(.regular.interactive(), in: .circle)
                             .overlay(alignment: .topTrailing) {
-                                // Another account has chats waiting (FR-6): a dot, not a number, so the active count stays the one shown.
+                                // Another account has chats waiting: a dot, not a number, so the active count stays the one shown.
                                 if otherAccountsNeedAttention {
                                     Circle().fill(HaloColor.accent).frame(width: 10, height: 10).accessibilityHidden(true)
                                 }
@@ -312,7 +312,7 @@ private struct RootView: View {
                         Task { await root.scanBotRooms() }
                     }
                     .onChange(of: router.path, initial: true) { _, new in
-                        // A room on screen isn't prepared again behind it (M19-9).
+                        // A room on screen isn't prepared again behind it.
                         root.preparedTimelines.screensChanged(Set(new.compactMap { if case .room(let room, _) = $0 { room } else { nil } }))
                     }
                     .onChange(of: router.path) { old, new in
@@ -325,7 +325,7 @@ private struct RootView: View {
                     .sheet(item: $newChat) { NewChatView(model: $0) }
     }
 
-    /// iPad (M16, D91): the chat list as a sidebar and the router's path as the detail; narrow windows collapse to one column.
+    /// iPad: the chat list as a sidebar and the router's path as the detail; narrow windows collapse to one column.
     private var splitShell: some View {
         NavigationSplitView(preferredCompactColumn: $compactColumn) {
             roomListRoot
@@ -376,7 +376,7 @@ private struct RootView: View {
 
     private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
-    /// The chat list's Points row: debug builds only until the founder signs off the wallet's copy (D190, Q-COIN-LEGAL).
+    /// The chat list's Points row: debug builds only until founder legal sign-off on wallet copy (`docs/coin/LEGAL_COPY_DRAFT.md`).
     private static func pointsEntry(_ open: @escaping () -> Void) -> (() -> Void)? {
         #if DEBUG
         open
@@ -391,7 +391,7 @@ private struct RootView: View {
         return nil
     }
 
-    /// The hardware-keyboard actions of this window (D145): the app's command set calls them through a focused scene value, so
+    /// The hardware-keyboard actions of this window: the app's command set calls them through a focused scene value, so
     /// they work wherever the focus is, and ⌘F / ⌘I address the open chat when there is one.
     private var shortcutActions: ShortcutActions {
         ShortcutActions(
@@ -446,7 +446,7 @@ private struct RootView: View {
             }
         }
         // While locked nothing behind the lock screen can be reached; deep links, notification taps, Siri and shares still
-        // set their state and show once Halo is unlocked (M20-15, D147).
+        // set their state and show once Halo is unlocked.
         .disabled(root.appLock.isLocked)
         .accessibilityHidden(root.appLock.isLocked)
         .task {
@@ -459,7 +459,7 @@ private struct RootView: View {
         }
         .preferredColorScheme(colorScheme)
         .overlay {
-            // D61: hides the chats in the app switcher's snapshot (with App Lock on, `lockWindow` does it instead, always, D147). Only while leaving (active → inactive → background), not
+            // Hides the chats in the app switcher's snapshot (with App Lock on, `lockWindow` does it instead, always). Only while leaving (active → inactive → background), not
             // while launching or coming back, and without an icon (founder: "i can see the lock icon during the animation").
             if root.preferences.privacyBlur && !root.appLock.isEnabled && privacyCover {
                 Group {
@@ -474,8 +474,8 @@ private struct RootView: View {
                 .accessibilityHidden(true)
             }
         }
-        // M16 Siri, Shortcuts and Spotlight: open a chat by name; chat names are offered only while the setting is on (D88).
-        // M16 Focus filter (D90), only while Settings → Follow Focus filters is on (D104, default off).
+        // Siri, Shortcuts and Spotlight: open a chat by name; chat names are offered only while the setting is on.
+        // Focus filter, only while Settings → Follow Focus filters is on (default off).
         .onChange(of: root.focus.chats, initial: true) { applyFocusFilter() }
         .onChange(of: root.preferences.followFocusFilter) { applyFocusFilter() }
         .onChange(of: root.openChat.pending, initial: true) { openRequestedChat() }
@@ -498,7 +498,7 @@ private struct RootView: View {
                     ownAvatar = cached.avatar
                 }
             case .server, .credentials:
-                root.coldStart = nil  // the account's cached profile goes with its folder when it is erased (ADR-0031)
+                root.coldStart = nil  // the account's cached profile goes with its folder when it is erased
                 ownName = ""
                 ownAvatar = nil
             default:
@@ -537,8 +537,8 @@ private struct RootView: View {
             await root.chatShortcuts.update(rooms: await root.roomCoordinator.rooms, enabled: enabled)
         }
         .onOpenURL { url in Task { await root.matrixLinks.handle(url) } }
-        // A tap on a `matrix.to` link in a message stays in Halo; a web link goes to the system (M18-9).
-        // The media viewers' Save button: the Photos code is in HaloPlatform (audit F-07).
+        // A tap on a `matrix.to` link in a message stays in Halo; a web link goes to the system.
+        // The media viewers' Save button: the Photos code is in HaloPlatform.
         .environment(\.saveToPhotos, SaveToPhotosAction { url, kind in
             switch await SystemPhotoLibrary.save(fileURL: url, kind: kind == .photo ? .photo : .video) {
             case .saved: .saved
@@ -546,7 +546,7 @@ private struct RootView: View {
             case .failed: .failed
             }
         })
-        // The Gallery tab's own grid reads the library through HaloPlatform (audit F-07).
+        // The Gallery tab's own grid reads the library through HaloPlatform.
         .environment(\.photoLibrary, .system)
         .environment(\.openURL, OpenURLAction { url in
             guard MatrixLink.parse(url) != nil else { return .systemAction }
@@ -554,8 +554,8 @@ private struct RootView: View {
             return .handled
         })
         .task { root.matrixLinks.open = { room, event in router.openRoom(room, focus: event) } }
-        .onChange(of: router) { _, new in root.savedNavigation = new }  // kept while another account is on screen (ADR-0031)
-        // Room links open the full room lifecycle preview sheet (public, knock, invite-only, banned, left; M20-8).
+        .onChange(of: router) { _, new in root.savedNavigation = new }  // kept while another account is on screen
+        // Room links open the full room lifecycle preview sheet (public, knock, invite-only, banned, left).
         .onChange(of: root.matrixLinks.prompt) { _, prompt in
             if case .join(let address, let event) = prompt {
                 root.matrixLinks.cancel()
@@ -603,7 +603,7 @@ private struct RootView: View {
         ) {
             Button("OK", role: .cancel) { root.matrixLinks.dismissFailure() }
         } message: { Text(root.matrixLinks.failure ?? "") }
-        // S14 Notifications priming (AC-UX-7, UX-07): explain why Halo needs notifications before showing the system prompt.
+        // Notifications priming: explain why Halo needs notifications before showing the system prompt.
         .task(id: root.auth.screen) {
             guard root.push != nil, case .signedIn = root.auth.screen else { return }
             let settings = await UNUserNotificationCenter.current().notificationSettings()
@@ -619,7 +619,7 @@ private struct RootView: View {
                 }
             }
         }
-        // M16 share extension: what another app shared waits in the App Group inbox until the person picks a chat.
+        // Share extension: what another app shared waits in the App Group inbox until the person picks a chat.
         .task(id: root.auth.screen) {
             if case .signedIn = root.auth.screen { await root.shareHandoff.refresh() }
         }
@@ -675,7 +675,7 @@ private struct RootView: View {
             )
             .presentationDetents([.medium, .large])
         }
-        // Sync and periodic read-state auditing run only in the foreground (SYNC_ENGINE §2 rule 1, LOGGING_AND_DIAGNOSTICS §2).
+        // Sync and periodic read-state auditing run only in the foreground.
         .onChange(of: scenePhase) { old, new in
             switch new {
             case .active: privacyCover = false
@@ -686,7 +686,7 @@ private struct RootView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
             // Synchronously clear the shared foreground flag before iOS suspends or terminates the app so the NSE
-            // never sees a stale foreground state (R-08).
+            // never sees a stale foreground state.
             root.attentionCache.setForeground(false)
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willTerminateNotification)) { _ in
@@ -700,7 +700,7 @@ private struct RootView: View {
                 await root.readState.reconcile()
                 if case .signedIn = root.auth.screen { await root.shareHandoff.refresh() }
                 UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["halo.share.ready"])
-                // M16 Focus filter: the system's current filter is the truth; a change missed in the background is caught here.
+                // Focus filter: the system's current filter is the truth; a change missed in the background is caught here.
                 root.focus.chats = (try? await HaloFocusFilter.current)?.chats.domain  // best-effort: no Focus filter means all chats
                 await root.receipts.flush()
                 await root.renewForeground()
@@ -736,7 +736,7 @@ private struct RootView: View {
         await model.openSavedMessages()
     }
 
-    /// Holding the avatar: the other accounts to switch to, adding one, and the full list (ADR-0031, FR-1).
+    /// Holding the avatar: the other accounts to switch to, adding one, and the full list.
     @ViewBuilder
     private var accountsMenu: some View {
         ForEach(shell.registry.profiles.filter { $0.id != shell.registry.activeID }, id: \.id) { profile in
@@ -788,7 +788,7 @@ private struct RootView: View {
                     Label("New chat", systemImage: "square.and.pencil")
                 }
                 .accessibilityIdentifier("compose-chat")
-                // LifeShare, Cards and Points are rows above the chats, like Media Gallery (ROOM_LIST FR-9).
+                // LifeShare, Cards and Points are rows above the chats, like Media Gallery.
                 Button {
                     Task { await openSavedMessages() }
                 } label: {
@@ -817,7 +817,7 @@ private struct RootView: View {
         .accessibilityIdentifier("more-menu")
     }
 
-    /// Opens `room` directly when already joined, or opens `RoomPreviewSheet` (public, knock, invite-only, banned; M20-8).
+    /// Opens `room` directly when already joined, or opens `RoomPreviewSheet` (public, knock, invite-only, banned).
     private func openOrPreviewRoom(_ room: RoomID) {
         Task {
             let joined = await root.roomCoordinator.rooms.contains { $0.id == room && $0.membership == .joined }
@@ -890,7 +890,7 @@ private struct RootView: View {
     }
 }
 
-/// Keeps a UIKit background-task assertion alive until `end()` or iOS's expiration handler (R-22).
+/// Keeps a UIKit background-task assertion alive until `end()` or iOS's expiration handler.
 @MainActor
 private final class BackgroundTaskLease {
     private var id: UIBackgroundTaskIdentifier = .invalid
@@ -919,7 +919,7 @@ private struct TimelineScreen: View {
     @State private var stickers: StickerPanelViewModel
     @State private var klipyGIFs: KlipyPanelModel?
     @State private var klipyStickers: KlipyPanelModel?
-    /// The Share tab's LifeShare for this chat (D163), one model for the room's life on screen.
+    /// The Share tab's LifeShare for this chat, one model for the room's life on screen.
     @State private var lifeSharePanel: LifeSharePanel?
     @State private var stickerToSave: PendingStickerSave?
     @State private var title = ""
@@ -935,7 +935,7 @@ private struct TimelineScreen: View {
     private let openThreadMessage: @MainActor (EventID, EventID) -> Void
     private let openCards: @MainActor () -> Void
     private let onRoomClosed: @MainActor () -> Void
-    /// The Card Designer of this chat, opened from the attachment panel's More tab (ADR-0030).
+    /// The Card Designer of this chat, opened from the attachment panel's More tab.
     private let cardDesigner: CardDesignerPanel?
 
     init(
@@ -980,7 +980,7 @@ private struct TimelineScreen: View {
         return rows.first(where: { $0.id == room })?.avatar
     }
 
-    /// On regular-width iPad, Room info docks as a trailing third column (M16 three-column layout, D91); on iPhone and
+    /// On regular-width iPad, Room info docks as a trailing third column; on iPhone and
     /// compact Slide Over / Split View it pushes as a page on the navigation stack.
     private var usesInspector: Bool {
         RoomInfoPresentation.style(
@@ -1113,7 +1113,7 @@ private struct RoomDetailsScreen: View {
 }
 
 /// An account's last known name and photo, so the avatar button and the account switcher draw on the first frame.
-/// One file per account in its own folder (`halo/<hash>/`, ADR-0031), which removing the account deletes.
+/// One file per account in its own folder (`halo/<hash>/`), which removing the account deletes.
 struct OwnProfileCache: Codable {
     var user: String?
     var name: String?
@@ -1138,7 +1138,7 @@ struct OwnProfileCache: Codable {
     }
 }
 
-/// Focused thread timeline pushed on the single `NavigationStack` (M10 Threads, D85).
+/// Focused thread timeline pushed on the single `NavigationStack`.
 private struct ThreadScreen: View {
     @State private var model: TimelineViewModel
 
@@ -1156,24 +1156,24 @@ private struct ThreadScreen: View {
     }
 }
 
-/// Receives the APNs device token and handles notification taps (PUSH_NOTIFICATIONS §2, NOTIFICATIONS §5).
+/// Receives the APNs device token and handles notification taps.
 final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
-    /// Hands the APNs token to every account's pusher (ADR-0031).
+    /// Hands the APNs token to every account's pusher.
     @MainActor static var onDeviceToken: (@MainActor (Data) async -> Void)?
     /// Opens a room in the account on screen (set by the root view).
     @MainActor static var onNotificationTap: (@MainActor (RoomID, EventID?) -> Void)?
-    /// Opens a tapped notification's room in its account (`halo_account`, ADR-0031), switching to it first when needed.
+    /// Opens a tapped notification's room in its account (`halo_account`), switching to it first when needed.
     @MainActor static var onNotificationOpen: (@MainActor (RoomID, EventID?, String?) async -> Void)?
     @MainActor static var onBackgroundPush: (@MainActor (String?) async -> UIBackgroundFetchResult)?
     @MainActor static var onNotificationAction: (@MainActor (NotificationAction, String?) async -> Void)?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
-        NotificationActions.register()  // Reply and Mark as read (M18-7)
+        NotificationActions.register()  // Reply and Mark as read
         return true
     }
 
-    /// Portrait on an iPhone, except while a picture or video fills the screen (M21-8).
+    /// Portrait on an iPhone, except while a picture or video fills the screen.
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
         MediaOrientation.supported(for: UIDevice.current.userInterfaceIdiom)
     }
@@ -1234,7 +1234,7 @@ private struct PendingStickerSave: Identifiable {
     let filename: String
 }
 
-/// Keeps the global media gallery view model alive for the lifetime of the pushed preset room screen (D34, D83).
+/// Keeps the global media gallery view model alive for the lifetime of the pushed preset room screen.
 private struct GlobalMediaGalleryScreen: View {
     @State private var model: GlobalMediaGalleryViewModel
     @State private var stickerToSave: PendingStickerSave?
@@ -1261,7 +1261,7 @@ private struct GlobalMediaGalleryScreen: View {
     }
 }
 
-/// The Gallery tab's photo library, read through HaloPlatform (audit F-07).
+/// The Gallery tab's photo library, read through HaloPlatform.
 extension PhotoLibraryBrowser {
     static let system = PhotoLibraryBrowser(
         access: { map(SystemPhotoBrowsing.access()) },

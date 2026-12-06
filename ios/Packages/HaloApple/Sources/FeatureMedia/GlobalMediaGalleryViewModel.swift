@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// One media item in the preset Global Media Gallery entry, annotated with its source room (D34, D83).
+/// One media item in the preset Global Media Gallery entry, annotated with its source room.
 public struct GlobalMediaItem: Sendable, Equatable, Identifiable {
     public let roomID: RoomID
     public let roomName: String
@@ -19,7 +19,7 @@ public struct GlobalMediaItem: Sendable, Equatable, Identifiable {
     }
 }
 
-/// Media type filter inside the Global Media Gallery (D34, D83).
+/// Media type filter inside the Global Media Gallery.
 public enum GlobalMediaFilter: String, CaseIterable, Identifiable, Sendable {
     case all, photos, videos, files
 
@@ -48,7 +48,7 @@ public struct GlobalMediaSection: Equatable, Identifiable, Sendable {
     }
 }
 
-/// Aggregates and organizes media across joined rooms for the preset non-Matrix Global Media Gallery entry (D34, D83).
+/// Aggregates and organizes media across joined rooms for the preset non-Matrix Global Media Gallery entry.
 @MainActor @Observable
 public final class GlobalMediaGalleryViewModel: Identifiable {
     public let id = UUID()
@@ -153,7 +153,7 @@ public final class GlobalMediaGalleryViewModel: Identifiable {
         return buckets.map { GlobalMediaSection(id: $0.key, title: $0.title, items: $0.items) }
     }
 
-    /// Loads the first page of media across joined rooms with bounded concurrency (max 4 rooms in flight, paged in M19-5).
+    /// Loads the first page of media across joined rooms with bounded concurrency (max 4 rooms in flight).
     public func load(perRoomLimit: Int = 20, maxRooms: Int = 15) async {
         guard !isLoading else { return }
         isLoading = true
@@ -190,7 +190,7 @@ public final class GlobalMediaGalleryViewModel: Identifiable {
         }
     }
 
-    /// Loads the next page of media from active rooms and opens the next batch of rooms if any remain (M19-5).
+    /// Loads the next page of media from active rooms and opens the next batch of rooms if any remain.
     public func loadMore() async {
         guard !isLoading, !isLoadingMore, hasMore else { return }
         isLoadingMore = true
@@ -254,7 +254,7 @@ public final class GlobalMediaGalleryViewModel: Identifiable {
         hasMore = !activeSessions.isEmpty || !remainingRooms.isEmpty
     }
 
-    /// Releases all open room gallery timeline sessions when the screen disappears (AGENTS §8).
+    /// Releases all open room gallery timeline sessions when the screen disappears.
     public func closeSessions() async {
         let toClose = activeSessions
         activeSessions = []
@@ -341,7 +341,7 @@ public final class GlobalMediaGalleryViewModel: Identifiable {
         return try? await media.thumbnail(ref, width: size, height: size)  // best-effort: a picture that can't load shows its placeholder; nothing changes
     }
 
-    /// Loads a gallery grid thumbnail, preferring a precomputed thumbnail via the SDK file cache (M19-5).
+    /// Loads a gallery grid thumbnail, preferring a precomputed thumbnail via the SDK file cache.
     public func thumbnailData(for attachment: MediaAttachment, size: Int = 400) async -> Data? {
         guard let media else { return nil }
         if let thumb = attachment.thumbnail, let direct = try? await media.cachedContent(thumb) {  // best-effort: falls back to server thumbnail
@@ -351,7 +351,7 @@ public final class GlobalMediaGalleryViewModel: Identifiable {
         return try? await media.thumbnail(source, width: size, height: size)  // best-effort: a picture that can't load shows its placeholder; nothing changes
     }
 
-    /// Streams a gallery photo to a temporary file on disk for the full-screen viewer (M19-5), falling back to a thumbnail.
+    /// Streams a gallery photo to a temporary file on disk for the full-screen viewer, falling back to a thumbnail.
     public func fullImageFile(_ entry: GlobalMediaItem) async -> URL? {
         guard let media, let source = entry.item.attachment.source else { return nil }
         let dir = FileManager.default.temporaryDirectory
@@ -375,7 +375,7 @@ public final class GlobalMediaGalleryViewModel: Identifiable {
         }
     }
 
-    /// Streams a gallery item straight to a temporary file on disk so the user can share/export it without holding it in RAM (M19-5).
+    /// Streams a gallery item straight to a temporary file on disk so the user can share/export it without holding it in RAM.
     public func exportMediaFile(_ entry: GlobalMediaItem) async -> URL? {
         guard let media, let source = entry.item.attachment.source else { return nil }
         let dir = FileManager.default.temporaryDirectory

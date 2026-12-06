@@ -3,8 +3,8 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// `KlipyShelfPort` in `UserDefaults` (D98): the account's KLIPY favourites and recents as JSON — item metadata and
-/// URLs only, never media. Keyed by a hash of the account, so no Matrix ID is written even as a key (AGENTS §4.6).
+/// `KlipyShelfPort` in `UserDefaults`: the account's KLIPY favourites and recents as JSON — item metadata and
+/// URLs only, never media. Keyed by a hash of the account, so no Matrix ID is written even as a key.
 public struct KlipyShelfStore: KlipyShelfPort, @unchecked Sendable {
     // @unchecked: UserDefaults is documented thread-safe; the struct holds nothing else mutable.
     private let defaults: UserDefaults

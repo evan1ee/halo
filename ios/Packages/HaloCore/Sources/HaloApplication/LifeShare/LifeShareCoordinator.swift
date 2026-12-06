@@ -36,7 +36,7 @@ public enum LifeShareOutcome: Equatable, Sendable {
     case changedSinceAutomaticShare
 }
 
-/// One automatic-sharing run (LIFESHARE §3.7): what was queued and what failed, for the status line in Settings.
+/// One automatic-sharing run: what was queued and what failed, for the status line in Settings.
 public struct LifeAutomationReport: Equatable, Sendable {
     public struct Failure: Equatable, Sendable {
         public let signal: LifeSignal
@@ -51,11 +51,11 @@ public struct LifeAutomationReport: Equatable, Sendable {
     public init(ranAt: Date) { self.ranAt = ranAt }
 }
 
-/// LifeShare's use cases (docs/features/LIFESHARE.md §8): reading today's signals, the policy, manual and automatic sharing.
+/// LifeShare's use cases: reading today's signals, the policy, manual and automatic sharing.
 /// An actor: the health store, the ledger and the send queue are all reached from here only. Nothing in it depends on
 /// Interactive Messages.
 public actor LifeShareCoordinator {
-    /// Overviews younger than this are reused (LIFESHARE NFR-2); pull to refresh asks again.
+    /// Overviews younger than this are reused; pull to refresh asks again.
     public static let cacheLifetime: TimeInterval = 5 * 60
     /// A night counts as over this long after its last sleep (no sharing of a night still going on).
     public static let sleepSettleTime: TimeInterval = 30 * 60
@@ -147,7 +147,7 @@ public actor LifeShareCoordinator {
             LifeSnapshot(id: id, createdAt: moment, timeZoneID: zone.identifier, day: day, payload: policy.applied(to: payload))
         }
         let dayInterval = DateInterval(start: day.start(in: zone), end: max(day.start(in: zone), moment))
-        // One read covers last night and the earlier nights whose bedtimes Halo's sleep score compares against (D164).
+        // One read covers last night and the earlier nights whose bedtimes Halo's sleep score compares against.
         let tonight = SleepNormalizer.window(endingOn: day, in: zone)
         let sleepHistory = DateInterval(
             start: SleepNormalizer.window(endingOn: day.adding(days: -SleepScoreCalculator.historyNights), in: zone).start, end: tonight.end)
@@ -201,7 +201,7 @@ public actor LifeShareCoordinator {
 
     // MARK: Sharing
 
-    /// Shares one snapshot into one chat after the policy and the ledger agree (FR-P1…P5, PROTOCOL §6). The ledger row is
+    /// Shares one snapshot into one chat after the policy and the ledger agree. The ledger row is
     /// written before the send, so two taps or a tap racing automatic sharing send once; a failed send removes it again.
     public func share(_ snapshot: LifeSnapshot, to room: RoomID, origin: LifeShareOrigin = .manual) async throws(HaloError) -> LifeShareOutcome {
         let policy = try await policy()
@@ -233,7 +233,7 @@ public actor LifeShareCoordinator {
         return .queued(revision: revision)
     }
 
-    /// Shares a location with Halo's existing location message (LIFESHARE §3.4).
+    /// Shares a location with Halo's existing location message.
     public func shareLocation(_ location: OutgoingLocation, to room: RoomID) async throws(HaloError) {
         try location.validate()
         try await sender.sendLocation(location, to: room)
@@ -245,7 +245,7 @@ public actor LifeShareCoordinator {
 
     // MARK: Automatic sharing
 
-    /// One pass of automatic sharing (FR-A1…A6). Safe to call any time and often (app foreground, background refresh): it
+    /// One pass of automatic sharing. Safe to call any time and often (app foreground, background refresh): it
     /// shares only what is due, only into opted-in chats, each snapshot once; a failure leaves it due for the next pass.
     public func runAutomaticSharing() async -> LifeAutomationReport {
         let moment = now()

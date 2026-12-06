@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// Pure codec for per-user pinned messages in Matrix account data (`one.mbm.halo.pinned_events`, D63).
+/// Pure codec for per-user pinned messages in Matrix account data (`one.mbm.halo.pinned_events`).
 /// Used as a Matrix-synced fallback so normal room members (PL 0) can pin messages in any room where
 /// `m.room.pinned_events` state writes are restricted to moderators.
 public enum PersonalPinnedEvents {

@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// Halo Coin's wallet (M27-6): every ledger with the person's balance and its status; a ledger opens its detail.
+/// Halo Coin's wallet: every ledger with the person's balance and its status; a ledger opens its detail.
 public struct CoinWalletView: View {
     @Bindable var model: CoinWalletViewModel
     @State private var creating = false
@@ -84,7 +84,7 @@ struct CoinLedgerRow: View {
     }
 }
 
-/// A balance with its code, or "Not known" while the ledger is incomplete (D193).
+/// A balance with its code, or "Not known" while the ledger is incomplete.
 struct CoinBalanceText: View {
     let balance: Int64?
     let currency: CoinCurrency

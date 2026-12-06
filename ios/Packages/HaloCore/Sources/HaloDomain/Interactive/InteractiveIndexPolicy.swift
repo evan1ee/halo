@@ -1,6 +1,6 @@
 import Foundation
 
-/// Which interactive objects the search lanes copy into the derived index (ADR-0030). Pure; works on Linux.
+/// Which interactive objects the search lanes copy into the derived index (docs/ARCHITECTURE_RATIONALE.md, ADR-0030). Pure; works on Linux.
 public enum InteractiveIndexPolicy {
     /// Kinds whose events the index keeps for a cross-room view. Cards only for now.
     public static let indexedKinds: Set<InteractiveKind> = [.card]

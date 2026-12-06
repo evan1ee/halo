@@ -9,14 +9,14 @@ public struct ReadIntent: Sendable, Equatable {
     public let timestamp: Date
     /// The server acknowledged the receipt; until then the intent is a durable outbox entry.
     public let isSent: Bool
-    /// When the intent was created; sent intents expire 7 days later (READ_RECEIPTS §1).
+    /// When the intent was created; sent intents expire 7 days later.
     public let createdAt: Date
     /// How many sends of this intent failed, and the stable code of the last failure (`HaloError.code`). Bookkeeping
     /// for diagnosis; both reset when a newer event replaces the intent.
     public let attempts: Int
     public let lastError: String?
     /// Monotonic per-room order key assigned when timeline order proves an event is newer than the previous intent,
-    /// allowing equal or clock-skewed timestamps to advance cleanly (R-06, ADR-0020).
+    /// allowing equal or clock-skewed timestamps to advance cleanly.
     public let sequence: Int64
 
     public init(
@@ -34,7 +34,7 @@ public struct ReadIntent: Sendable, Equatable {
     }
 }
 
-/// Durable storage of read intents, one per room, moving only forward (docs/data/PERSISTENCE.md §4). Implemented by
+/// Durable storage of read intents, one per room, moving only forward. Implemented by
 /// `HaloPersistence`; faked in `HaloTestSupport`.
 public protocol ReadIntentPort: Sendable {
     /// Every stored intent.

@@ -9,7 +9,7 @@ import UIKit
 /// The width kept free at the left of a message for its check mark.
 private let selectionCheckColumn: CGFloat = 36
 
-/// Puts a check mark beside a message while several are being selected, and turns a tap anywhere on it into a tick (M20-16).
+/// Puts a check mark beside a message while several are being selected, and turns a tap anywhere on it into a tick.
 ///
 /// The row inside stays the same view in the same place, so entering selection mode doesn't rebuild the list; only a column for the
 /// check mark appears.
@@ -51,7 +51,7 @@ struct SelectableRow<Content: View>: View {
 
 }
 
-/// The bar that replaces the composer while messages are selected: Cancel, the count, and Copy, Forward and Delete (M20-16).
+/// The bar that replaces the composer while messages are selected: Cancel, the count, and Copy, Forward and Delete.
 struct SelectionBar: View {
     @Bindable var selection: TimelineSelectionModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize

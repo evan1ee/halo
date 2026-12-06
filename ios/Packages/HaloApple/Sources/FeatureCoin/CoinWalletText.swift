@@ -2,7 +2,7 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// Amounts as people type and read them: the ledger keeps integers in the currency's smallest unit (PROTOCOL §5).
+/// Amounts as people type and read them: the ledger keeps integers in the currency's smallest unit.
 public enum CoinAmountText {
     /// `"12.5"` with 2 decimals → 1250. Nil for zero, a negative, too many decimals, or more than the protocol allows.
     public static func parse(_ text: String, decimals: Int) -> Int64? {
@@ -31,7 +31,7 @@ private extension Character {
     var isASCIIDigit: Bool { ("0"..."9").contains(self) }
 }
 
-/// The wallet's words for ledger states. Every status other than `complete` is shown (ROADMAP M27-6).
+/// The wallet's words for ledger states. Every status other than `complete` is shown.
 enum CoinWalletText {
     static func status(_ status: CoinLedgerStatus) -> String {
         switch status {
@@ -56,12 +56,12 @@ enum CoinWalletText {
         }
     }
 
-    /// Draft for legal review (D190, Q-COIN-LEGAL): shown under every wallet screen until the founder signs it off.
-    /// A ledger declared in the room whose start this device can't decrypt (D193).
+    /// A ledger declared in the room whose start this device can't decrypt.
     static var declaredExplanation: String {
         String(localized: "This device can't read how these points started, so no balance is shown and nothing can be sent.", bundle: .module)
     }
 
+    /// Draft for legal review: shown under every wallet screen until the founder signs it off.
     static var noCashValue: String {
         String(localized: "Points have no cash value. They can't be bought, sold or exchanged for money, and Halo doesn't hold them for anyone.", bundle: .module)
     }

@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// "New chat": search the directory, start a direct chat or create a private room (ROOM_MANAGEMENT FR-5).
+/// "New chat": search the directory, start a direct chat or create a private room.
 @MainActor @Observable
 public final class NewChatViewModel: Identifiable {
     public private(set) var results: [UserSummary] = []
@@ -25,9 +25,8 @@ public final class NewChatViewModel: Identifiable {
         }
     }
     public var roomName = ""
-    /// Room alias (`#room:server`) or room ID (`!id:server`) for joining an existing room (ROOM_MANAGEMENT FR-5).
+    /// Room alias (`#room:server`) or room ID (`!id:server`) for joining an existing room.
     public var roomAddress = ""
-    /// Users picked for the new room.
     public private(set) var invited: [UserSummary] = []
 
     private let port: any ChatCreationPort
@@ -109,7 +108,7 @@ public final class NewChatViewModel: Identifiable {
         await run { () async throws(HaloError) -> RoomID in try await port.createRoom(name: name, invite: ids) }
     }
 
-    /// Opens the user's private encrypted Saved Messages room, creating it once if needed (M8).
+    /// Opens the user's private encrypted Saved Messages room, creating it once if needed.
     public func openSavedMessages() async {
         await run { () async throws(HaloError) -> RoomID in try await port.openOrCreateSavedRoom() }
     }

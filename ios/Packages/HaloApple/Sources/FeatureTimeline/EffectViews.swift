@@ -5,7 +5,7 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// Names and labels of effects for people (the wire names are `EffectID`s, the fallback text is English, D129).
+/// Names and labels of effects for people (the wire names are `EffectID`s, the fallback text is English).
 enum EffectText {
     static func emoji(_ effect: EffectID) -> String { EffectCatalog.descriptor(effect)?.emoji ?? "✨" }  // l10n:exempt: emoji
 
@@ -230,7 +230,6 @@ enum EffectText {
 }
 
 extension EffectIntensity {
-    /// The engine's matching level.
     var player: EffectPlayer.Intensity {
         switch self {
         case .subtle: .subtle
@@ -240,8 +239,8 @@ extension EffectIntensity {
     }
 }
 
-/// Plays one resolved effect with the reader's sound and haptics settings (D158). With Reduce Motion, particles don't run
-/// (IMQ-7); if the effect carries an optional message, a calm non-moving overlay shows it briefly before finishing.
+/// Plays one resolved effect with the reader's sound and haptics settings. With Reduce Motion, particles don't run;
+/// if the effect carries an optional message, a calm non-moving overlay shows it briefly before finishing.
 struct EffectShow: View {
     let request: EffectRequest
     let preferences: PreferencesStore?
@@ -276,10 +275,10 @@ struct EffectShow: View {
     }
 }
 
-/// A text-free floating effect emoji in the timeline (EFFECTS_ENGINE §5): the effect's emoji over a soft semantic radial
+/// A text-free floating effect emoji in the timeline: the effect's emoji over a soft semantic radial
 /// background glow with no bubble, text, play icon, or outer stroke ring. Tapping plays (or stops) the effect; when the
 /// effect carries an optional message (`root.text`), the message forms out of the effect's elements on screen instead of
-/// showing as a chat bubble. Someone else's effect offers an icon-only Liquid Glass **Send back** button beside it (D159).
+/// showing as a chat bubble. Someone else's effect offers an icon-only Liquid Glass **Send back** button beside it.
 struct EffectCardView: View {
     let root: EffectModule.Root
     let request: EffectRequest?
@@ -400,7 +399,7 @@ struct EffectCardView: View {
     }
 }
 
-/// Plays the room's current full-screen effect over the timeline (D157, D158).
+/// Plays the room's current full-screen effect over the timeline.
 struct EffectsOverlay: View {
     let model: TimelineInteractiveModel
     let preferences: PreferencesStore?

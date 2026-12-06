@@ -3,7 +3,7 @@ import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 
-/// On-demand passphrase-encrypted room history export screen (D32, R-P2-EXPORT).
+/// On-demand passphrase-encrypted room history export screen.
 public struct RoomEncryptedExportView: View {
     private let model: RoomDetailsViewModel
     @State private var passphrase = ""

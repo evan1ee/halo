@@ -374,7 +374,7 @@ private struct QuickActionGlassModifier: ViewModifier {
 
 // MARK: - Upgraded Room Callout Banner
 
-/// Conditional soft-orange banner shown when the room has been upgraded (`m.room.tombstone`, ROOM_MANAGEMENT FR-11).
+/// Conditional soft-orange banner shown when the room has been upgraded (`m.room.tombstone`).
 struct RoomUpgradedBanner: View {
     let reason: String?
     let onOpenSuccessor: (() -> Void)?

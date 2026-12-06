@@ -3,7 +3,7 @@ import HaloPlatform
 import SwiftUI
 import WidgetKit
 
-/// Halo's widgets (M16, D89): the unread count the app last evaluated. No chat names and no message text, so a locked
+/// Halo's widgets: the unread count the app last evaluated. No chat names and no message text, so a locked
 /// phone shows no more than the app icon badge does. Tapping opens the app.
 @main
 struct HaloWidgetBundle: WidgetBundle {
@@ -106,8 +106,8 @@ struct UnreadChatsEntry: TimelineEntry {
     let snapshot: UnreadChatsSnapshot
 }
 
-/// Names come from the opt-in chat list (D88, D93); with the setting off the widget only says how to turn them on. With App Lock
-/// on (M20-15, D147) a widget can't authenticate, so it shows counts only: the names aren't even read, and there are no avatars
+/// Names come from the opt-in chat list; with the setting off the widget only says how to turn them on. With App Lock
+/// on a widget can't authenticate, so it shows counts only: the names aren't even read, and there are no avatars
 /// or message text anywhere.
 struct UnreadChatsProvider: TimelineProvider {
     private func current(at date: Date = Date(), renderedAs kind: String? = nil) -> UnreadChatsEntry {

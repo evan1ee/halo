@@ -6,7 +6,7 @@ import UIKit
 #endif
 
 /// Presents an OIDC / OAuth 2.0 authorization URL in `ASWebAuthenticationSession` and returns the redirect callback URL
-/// (or `nil` if the user cancels) (AUTHENTICATION FR-3).
+/// (or `nil` if the user cancels).
 @MainActor
 public final class WebAuthSessionPresenter: NSObject {
     private var activeSession: ASWebAuthenticationSession?

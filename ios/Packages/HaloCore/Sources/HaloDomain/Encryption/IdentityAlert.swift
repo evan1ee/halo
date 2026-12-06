@@ -1,6 +1,6 @@
 import HaloFoundation
 
-/// A contact in a room whose end-to-end identity changed and has not been accepted yet (ENCRYPTION_AND_DEVICES FR-7, AC-SEC-1).
+/// A contact in a room whose end-to-end identity changed and has not been accepted yet.
 public struct IdentityAlert: Sendable, Equatable, Hashable {
     public enum Kind: Sendable, Equatable, Hashable {
         /// The contact's identity differs from the one Halo remembered.

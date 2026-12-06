@@ -41,7 +41,7 @@ public enum PhotoLibraryPick: Sendable {
 
 /// Reads the photo library for the Gallery tab's own grid (founder: the camera as the grid's first square, five per row).
 /// The design system and features only call it; the Photos code lives in `HaloPlatform` (`SystemPhotoLibrary`), and the app
-/// puts it in the environment (audit F-07, AGENTS §5).
+/// puts it in the environment.
 public struct PhotoLibraryBrowser: Sendable {
     public var access: @Sendable () -> PhotoLibraryAccess
     public var requestAccess: @Sendable () async -> PhotoLibraryAccess

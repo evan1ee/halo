@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 
 /// `SearchPort` over Halo's own index (ADR-0024). Local index hits are returned immediately by `searchLocal` for instant display, while
-/// `recheck` (and full `search`) verify stale hits against the server (`GET /event`, MESSAGE_SEARCH FR-11): deleted messages leave the
+/// `recheck` (and full `search`) verify stale hits against the server (`GET /event`): deleted messages leave the
 /// index and the page, edited ones show their new text. Ignored people and rooms that aren't joined are left out.
 public actor LocalMessageSearch: SearchPort {
     public static let pageSize = 25

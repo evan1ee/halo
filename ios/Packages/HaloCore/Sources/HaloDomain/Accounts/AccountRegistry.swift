@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// One account on this device (ADR-0031). No secrets: the session lives in the Keychain (`KeychainItem.accountSession`).
+/// One account on this device. No secrets: the session lives in the Keychain (`KeychainItem.accountSession`).
 public struct AccountProfile: Sendable, Equatable, Codable, Identifiable {
     /// Where the account's `halo.sqlite` rows live.
     public enum Database: String, Sendable, Codable {
@@ -40,8 +40,8 @@ public struct AccountProfile: Sendable, Equatable, Codable, Identifiable {
     }
 }
 
-/// The accounts on this device and the active one, kept where the app and its extensions can read it (ADR-0031). Pure:
-/// every change is a value operation; `AccountRegistryPort` stores it.
+/// The accounts on this device and the active one, kept where the app and its extensions can read it
+/// (docs/ARCHITECTURE_RATIONALE.md, ADR-0031). Pure: every change is a value operation; `AccountRegistryPort` stores it.
 public struct AccountRegistry: Sendable, Equatable, Codable {
     public private(set) var profiles: [AccountProfile]
     public private(set) var activeID: AccountID?
@@ -57,7 +57,7 @@ public struct AccountRegistry: Sendable, Equatable, Codable {
     public func profile(_ id: AccountID) -> AccountProfile? { profiles.first { $0.id == id } }
 
     /// The database a newly added account uses: the shared file when no other account uses it (the first account, and
-    /// every install from before ADR-0031), else a file of its own.
+    /// every single-account install), else a file of its own.
     public func databaseForNewAccount() -> AccountProfile.Database {
         profiles.contains { $0.database == .shared } ? .own : .shared
     }

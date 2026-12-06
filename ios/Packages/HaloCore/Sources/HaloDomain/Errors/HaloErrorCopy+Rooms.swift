@@ -19,7 +19,7 @@ extension HaloErrorCopy {
         }
     }
 
-    /// Joining, leaving and the rest of a room's life cycle (ROOM_MANAGEMENT FR-11).
+    /// Joining, leaving and the rest of a room's life cycle.
     static func roomState(_ error: HaloError, _ activity: Activity) -> String {
         let words = roomWords(activity)
         return switch error {
@@ -80,7 +80,7 @@ extension HaloErrorCopy {
         }
     }
 
-    /// Removing, banning and unbanning a member (AC-ROOM-4).
+    /// Removing, banning and unbanning a member.
     static func moderation(_ error: HaloError, _ activity: Activity) -> String {
         switch error {
         case .network:
@@ -103,7 +103,7 @@ extension HaloErrorCopy {
         }
     }
 
-    /// Reporting a message or a room to the homeserver's admin (M20-7, D141).
+    /// Reporting a message or a room to the homeserver's admin.
     static func report(_ error: HaloError, _ activity: Activity) -> String {
         let room = activity == .reportRoom
         switch error {

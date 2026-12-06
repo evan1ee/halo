@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 import MatrixRustSDK
 
-/// `StickerPrefsPort` over the account data `one.mbm.halo.sticker_prefs` (D51).
+/// `StickerPrefsPort` over the account data `one.mbm.halo.sticker_prefs`.
 public final class MatrixStickerPrefsPort: StickerPrefsPort {
     static let eventType = "one.mbm.halo.sticker_prefs"
     private let session: MatrixSessionPort
@@ -45,9 +45,9 @@ public final class MatrixHiddenRoomsPort: HiddenRoomsPort {
     }
 }
 
-/// `StickerPackPort` reading `m.room.image_pack` state over the Client-Server API (STICKERS §9, option B of V-ST-1).
-/// [VERIFIED against infra/dev] `Room.stateEvents(.roomImagePack)` returns nothing for this custom state type (option A), so
-/// the state is read with a plain authenticated GET (`ClientServerGET`).
+/// `StickerPackPort` reading `m.room.image_pack` state over the Client-Server API.
+/// `Room.stateEvents(.roomImagePack)` returns nothing for this custom state type, so the state is read with a plain
+/// authenticated GET (`ClientServerGET`).
 public final class MatrixStickerPackPort: StickerPackPort {
     public typealias Fetch = @Sendable (URLRequest) async throws -> (Data, HTTPURLResponse)
 
@@ -105,7 +105,7 @@ public final class MatrixStickerPackPort: StickerPackPort {
                 for pack in try await packsOfRoom(client, currentRoom) { add(pack) }
             } catch { failed += 1 }
         }
-        // 3. Legacy packs (V-ST-3), after the others so that a pack found in the current format wins.
+        // 3. Legacy packs, after the others so that a pack found in the current format wins.
         for ref in await listed("im.ponies.emote_rooms") where !seen.contains(ref) {
             do {
                 if let content = try await stateContent(client, room: ref.room, key: ref.stateKey, type: Self.legacyType) { add(ImagePackParser.parse(content, ref: ref, source: .legacy)) }
@@ -191,7 +191,7 @@ public final class MatrixStickerPackPort: StickerPackPort {
     private func get(_ client: Client, _ path: String) async throws -> Data? { try await ClientServerGET(fetch: fetch).get(client, path) }
 }
 
-/// When the sticker panel reads a room's whole state to find its packs (STICKERS §9). Pure.
+/// When the sticker panel reads a room's whole state to find its packs. Pure.
 enum StickerRoomState {
     /// Rooms up to this many joined members have a small enough state (roughly 1 kB per member) to read whole.
     static let wholeStateMemberLimit: UInt64 = 1_000
@@ -220,7 +220,7 @@ actor RoomPackCache {
 }
 
 /// `StickerPackCreationPort`: uploads the images, creates an unencrypted private room, writes the pack state, and lists the
-/// room in the user's account data (STICKERS FR-7, D48). Packs and their media are not encrypted (spec).
+/// room in the user's account data. Packs and their media are not encrypted (spec).
 public final class MatrixStickerPackCreationPort: StickerPackCreationPort {
     private let session: MatrixSessionPort
 

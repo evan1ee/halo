@@ -2,7 +2,7 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// What a card offers one person right now (CARDS §2 FR-C4): the buttons `CardModule.State.allowedOperations` allows them, and
+/// What a card offers one person right now: the buttons `CardModule.State.allowedOperations` allows them, and
 /// the status lines and links that go with them. Pure presentation data; every `.operation` is sent through
 /// `CardCoordinator.perform`.
 public struct CardActionPlan: Equatable, Sendable {

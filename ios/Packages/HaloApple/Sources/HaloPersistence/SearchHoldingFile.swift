@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 import Synchronization
 
-/// What was read for search while the phone was locked (D124): encrypted, readable after the first unlock, until it moves into the index.
+/// What was read for search while the phone was locked: encrypted, readable after the first unlock, until it moves into the index.
 /// A second file holds, equally encrypted, what a processing task may read next, because the index can't say while it is locked.
 final class SearchHoldingFile: Sendable {
     static let plannedWork = 200

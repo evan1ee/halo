@@ -4,7 +4,7 @@ import HaloFoundation
 import MatrixRustSDK
 import Synchronization
 
-/// `SessionPort` over the SDK `Client` (docs/matrix/SDK_INTEGRATION.md §3–4, AUTHENTICATION §7).
+/// `SessionPort` over the SDK `Client`.
 ///
 /// The persisted `StoredSession.payload` is a JSON `SessionPayload`: the SDK session, the per-login
 /// store directory and the SDK store passphrase. It lives only in the Keychain (written by the caller).
@@ -41,7 +41,7 @@ public actor MatrixSessionPort: SessionPort {
     private var client: Client?
     private var syncTask: Task<Void, Never>?
     private var stoppingTask: Task<Void, Never>?
-    /// Waiters sleeping inside `idleRest` or `offline` in `runSync`, woken immediately when device conditions improve (M19-7).
+    /// Waiters sleeping inside `idleRest` or `offline` in `runSync`, woken immediately when device conditions improve.
     private var conditionWakeups: [UUID: CheckedContinuation<Void, Never>] = [:]
     /// The background pass in progress, if any: the loop and a second pass wait for it, so two syncs never overlap.
     private var oncePass: Task<Result<Void, HaloError>, Never>?
@@ -51,12 +51,12 @@ public actor MatrixSessionPort: SessionPort {
     private var delegate: RefreshDelegate?
     /// Closed when the session is let go of; the next session's clients get a new one.
     private var keychainGate = KeychainGate()
-    /// Receives SDK-wide `M_UNKNOWN_TOKEN` notifications and turns them into `.loggedOut` / `.softLoggedOut` (R-10).
+    /// Receives SDK-wide `M_UNKNOWN_TOKEN` notifications and turns them into `.loggedOut` / `.softLoggedOut`.
     private var authDelegate: AuthDelegate?
     private var authDelegateHandle: TaskHandle?
     private var sessionGeneration: UInt64 = 0
     private var reportedAuthErrorGeneration: UInt64?
-    /// Single-flight guard for `restore(_:)` so concurrent callers never build two `Client`s on the same store (R-12).
+    /// Single-flight guard for `restore(_:)` so concurrent callers never build two `Client`s on the same store.
     private var inFlightRestore: (payload: Data, generation: UInt64, task: Task<Void, any Error>)?
     /// Set when a room's send queue reported an error (which disables that queue); the next successful sync re-enables them.
     private var sendQueueErrors: SendQueueErrors?
@@ -65,9 +65,9 @@ public actor MatrixSessionPort: SessionPort {
     nonisolated let searchHistory = SearchHistoryClients()
     /// The signed-in store's passphrase, for a second client on the same stores.
     private var passphrase: String?
-    /// Registers subscribers synchronously, so `sessionUpdates()` never misses an event (F-06).
+    /// Registers subscribers synchronously, so `sessionUpdates()` never misses an event.
     private nonisolated let events = SessionEventBroadcaster()
-    /// Pending OIDC / OAuth 2.0 login flow awaiting the redirect callback URL (AUTHENTICATION FR-3).
+    /// Pending OIDC / OAuth 2.0 login flow awaiting the redirect callback URL.
     private var pendingOAuth: (client: Client, storeID: String, passphrase: String, authData: OAuthAuthorizationData)?
 
     public static let oauthRedirectURI = "one.mbm.halo:/oauth/callback"
@@ -78,13 +78,13 @@ public actor MatrixSessionPort: SessionPort {
     ///   - holderName: this process's name for the SDK's cross-process lock ("app" or "nse").
     ///   - sendsMessages: whether this process owns the unsent-message queues (the app does; the extension must not).
     ///   - lightweightRuntime: use the SDK's lightweight runtime (the extension does).
-    ///   - enablesSlidingSync: configure native sliding sync on the SDK client. The app uses classic `/sync` (`.none`,
-    ///     D74), while the NSE calls `NotificationClient.getNotification` which runs a short-lived sliding sync first.
+    ///   - enablesSlidingSync: configure native sliding sync on the SDK client. The app uses classic `/sync` (`.none`),
+    ///     while the NSE calls `NotificationClient.getNotification` which runs a short-lived sliding sync first.
     ///   - readStoredSession: optional synchronous Keychain reader of one account's session, so
     ///     `ClientSessionDelegate.retrieveSessionFromKeychain` sees the current session before the first save in this process
-    ///     and across app/NSE token rotations (R-11). Several accounts each have their own item (ADR-0031).
+    ///     and across app/NSE token rotations. Several accounts each have their own item (ADR-0031).
     ///   - persistRefreshedSession: optional synchronous Keychain writer, called inside the SDK's refresh lock so that another
-    ///     process taking the lock next reads the new pair (AC-REL-6). Every process passes one (app, NSE, share extension). With
+    ///     process taking the lock next reads the new pair. Every process passes one (app, NSE, share extension). With
     ///     it the port emits no `.tokensRefreshed`: the coordinator would write the same pair again, later, possibly over a newer one.
     public init(
         baseDirectory: URL,
@@ -295,7 +295,7 @@ public actor MatrixSessionPort: SessionPort {
 
     /// Lets go of the client without signing out: the sync loop stops, the client is dropped, the store and the Keychain stay,
     /// so `restore` opens the same session again later. For an account that stays on the device but leaves the few kept open
-    /// (ADR-0031, Q-MA-2), and for a sign-in sheet that was cancelled.
+    /// (ADR-0031), and for a sign-in sheet that was cancelled.
     public func close() async {
         sessionGeneration &+= 1
         inFlightRestore = nil
@@ -306,7 +306,7 @@ public actor MatrixSessionPort: SessionPort {
 
     public nonisolated func sessionUpdates() -> AsyncStream<SessionEvent> { events.subscribe() }
 
-    // MARK: Classic sync (V-RS-7 / D73)
+    // MARK: Classic sync
 
     /// The rooms one sync response touched (their ids), so the room list refreshes only those.
     struct SyncChange: Sendable {
@@ -383,7 +383,7 @@ public actor MatrixSessionPort: SessionPort {
         }
     }
 
-    /// Wakes `runSync` if it is resting between empty polls or waiting for connectivity to return (M19-7).
+    /// Wakes `runSync` if it is resting between empty polls or waiting for connectivity to return.
     public func conditionsChanged() {
         let waiters = conditionWakeups
         conditionWakeups.removeAll()
@@ -416,12 +416,12 @@ public actor MatrixSessionPort: SessionPort {
         conditionWakeups.removeValue(forKey: id)?.resume()
     }
 
-    /// The server long-poll (12 s, M19-7). Cancelling the task does not interrupt the SDK call, and `client.logout()` waits for it, so
+    /// The server long-poll (12 s). Cancelling the task does not interrupt the SDK call, and `client.logout()` waits for it, so
     /// bounding it under the 15 s request timeout balances quick sign-out/recovery with fewer empty wake-ups.
     static let longPollMilliseconds: UInt64 = SyncEnergyPolicy.normalLongPollMilliseconds
 
     /// A request the server doesn't answer is given up after this long (the SDK's own is 30 s, so a half-open connection hid
-    /// new messages for 39 s: GA-29). The long poll above stays strictly below this.
+    /// new messages for 39 s). The long poll above stays strictly below this.
     static let requestTimeoutMilliseconds: UInt64 = SyncEnergyPolicy.requestTimeoutMilliseconds
     static let requestConfig = RequestConfig(retryLimit: nil, timeout: requestTimeoutMilliseconds, maxConcurrentRequests: nil, maxRetryTime: nil)
 
@@ -450,7 +450,7 @@ public actor MatrixSessionPort: SessionPort {
                 backoff = schedule.minimumBackoff
                 // A recoverable send failure (offline) disables that room's send queue until it is enabled again (SDK
                 // `EventSendState.sendingFailed`). The server answers again, so messages that failed meanwhile go out by
-                // themselves (MESSAGING FR-3, verified by the `offlineSend` contract test); at most once per sync.
+                // themselves (verified by the `offlineSend` contract test); at most once per sync.
                 let queueFailed = sendQueueErrors?.take() == true
                 if sendsMessages, recovering || queueFailed { await client.enableAllSendQueues(enable: true) }
                 recovering = false
@@ -459,7 +459,7 @@ public actor MatrixSessionPort: SessionPort {
                 let invited = Set(response.rooms.invited)
                 let left = Set(response.rooms.left)
                 publish(change: SyncChange(joined: joined, invited: invited, left: left, isCatchUp: caughtUp))
-                // Under Low Power Mode or thermal stress, rest between empty polls so idle foreground stays within NFR-15.
+                // Under Low Power Mode or thermal stress, rest between empty polls to save power.
                 // Active chats (any changed room) continue polling immediately.
                 if !caughtUp, joined.isEmpty, invited.isEmpty, left.isEmpty, schedule.idleRest > .zero {
                     await sleepInterruptibly(for: schedule.idleRest)
@@ -468,7 +468,7 @@ public actor MatrixSessionPort: SessionPort {
                 if Task.isCancelled { return }
                 let mapped = ErrorMapper.map(error)
                 if case .unauthorized(let soft) = mapped {
-                    // Revoked / soft-logged-out token (R-10): stop sync and notify `SessionCoordinator` instead of
+                    // Revoked / soft-logged-out token: stop sync and notify `SessionCoordinator` instead of
                     // publishing `.failed` (which `SyncCoordinator` would restart in an endless backoff loop).
                     syncTask = nil
                     await handleAuthError(isSoftLogout: soft, generation: generation)
@@ -562,7 +562,6 @@ public actor MatrixSessionPort: SessionPort {
     /// Whether `generation` is still the current session: a client built for an older one must not be handed out.
     func isCurrent(generation: UInt64) -> Bool { generation == sessionGeneration }
 
-    /// The SDK's encryption object for the signed-in client.
     /// The SDK's end-to-end identity of `userID`, asking the server when the device doesn't know it yet.
     func userIdentity(_ userID: String) async throws -> UserIdentity? {
         guard let client else { throw HaloError.unauthorized(soft: false) }
@@ -574,7 +573,7 @@ public actor MatrixSessionPort: SessionPort {
         return client.encryption()
     }
 
-    /// The SDK's session verification controller for SAS (emoji / decimal) verification (ENCRYPTION_AND_DEVICES FR-2).
+    /// The SDK's session verification controller for SAS (emoji / decimal) verification.
     func sessionVerificationController() async throws(HaloError) -> SessionVerificationController {
         guard let client else { throw .unauthorized(soft: false) }
         do { return try await client.getSessionVerificationController() } catch { throw ErrorMapper.map(error) }
@@ -590,9 +589,9 @@ public actor MatrixSessionPort: SessionPort {
 
     private func adopt(_ client: Client, storeID: String, passphrase: String, session: Session, generation: UInt64) async {
         // If `logout()` or a newer login/restore superseded this generation while `restoreSession` was in flight,
-        // discard the client instead of installing it behind the coordinator's back (R-12).
+        // discard the client instead of installing it behind the coordinator's back.
         guard sessionGeneration == generation else { return }
-        // Unsent messages survive an app kill and go out when the network returns (MESSAGING FR-3).
+        // Unsent messages survive an app kill and go out when the network returns.
         if sendsMessages {
             await client.enableAllSendQueues(enable: true)
             let errors = SendQueueErrors()
@@ -600,7 +599,7 @@ public actor MatrixSessionPort: SessionPort {
             sendQueueErrorsHandle = client.subscribeToSendQueueStatus(listener: errors)
             sendQueueErrors = errors
             let retention = MatrixStoragePort.sdkRetentionPolicy(for: mediaRetention())
-            try? await client.setMediaRetentionPolicy(policy: retention)  // best-effort: cache retention config must not block session restore; SDK default policy stays active (audit S-6)
+            try? await client.setMediaRetentionPolicy(policy: retention)  // best-effort: cache retention config must not block session restore; SDK default policy stays active
         }
         authDelegateHandle?.cancel()
         let auth = AuthDelegate { [weak self] isSoftLogout in
@@ -687,7 +686,7 @@ public actor MatrixSessionPort: SessionPort {
 
     /// How one session's SDK clients reach the shared Keychain: reading the stored session, and persisting a refreshed
     /// token pair and telling the app. Both end when the session is let go of: a logout still running after sign-out
-    /// (AUTHENTICATION FR-8) must not write its token back or pick up the next session's.
+    /// must not write its token back or pick up the next session's.
     func sessionKeychainAccess() -> SessionKeychainAccess {
         let gate = keychainGate
         let persist = persistRefreshedSession
@@ -696,8 +695,8 @@ public actor MatrixSessionPort: SessionPort {
             gate.whileOpen {
                 // Written here, inside the SDK's cross-process refresh lock, when the composition root gave a writer: another
                 // process that takes the lock next reads this pair from the Keychain and not the one it replaced. An event for
-                // the coordinator to write later would land after that, and could put an older pair over a newer one
-                // (AC-REL-6, M18-6). Without a writer the coordinator persists it.
+                // the coordinator to write later would land after that, and could put an older pair over a newer one.
+                // Without a writer the coordinator persists it.
                 if let persist { return persist(stored) }
                 guard let self else { return }
                 Task { await self.emit(.tokensRefreshed(stored)) }
@@ -754,7 +753,7 @@ private final class KeychainGate: Sendable {
 }
 
 /// Records that some room's send queue hit an error (the SDK then disables that room's queue). Only a flag: the callback must
-/// not block or call back into the SDK (AGENTS.md §8); the error itself is shown per message through its local echo.
+/// not block or call back into the SDK; the error itself is shown per message through its local echo.
 private final class SendQueueErrors: SendQueueRoomErrorListener {
     private let failed = Atomic(false)
     func onError(roomId: String, error: ClientError) { failed.store(true, ordering: .relaxed) }
@@ -770,14 +769,14 @@ private final class AuthDelegate: ClientDelegate, Sendable {
     }
 
     func didReceiveAuthError(isSoftLogout: Bool) {
-        // Never block the callback thread or call back into the FFI synchronously (AGENTS.md §8).
+        // Never block the callback thread or call back into the FFI synchronously.
         onAuthError(isSoftLogout)
     }
 
     func onBackgroundTaskErrorReport(taskName: String, error: BackgroundTaskFailureReason) {}
 }
 
-/// Receives token refreshes from the SDK and turns them into `SessionEvent`s (AUTHENTICATION FR-7).
+/// Receives token refreshes from the SDK and turns them into `SessionEvent`s.
 /// The SDK's own keychain callbacks are served from the last session it told us about.
 final class RefreshDelegate: ClientSessionDelegate, Sendable {
     private let storeID: String
@@ -807,7 +806,7 @@ final class RefreshDelegate: ClientSessionDelegate, Sendable {
     }
 
     func retrieveSessionFromKeychain(userId: String) throws -> Session {
-        // Prefer the shared Keychain when wired so cross-process token rotations (app ↔ NSE) are visible immediately (R-11).
+        // Prefer the shared Keychain when wired so cross-process token rotations (app ↔ NSE) are visible immediately.
         if let user = try? UserID(userId), let stored = readStoredSession?(user),
            let session = try? MatrixSessionPort.sdkSession(from: stored),
            session.userId == userId {

@@ -1,6 +1,6 @@
 import HaloFoundation
 
-/// Reads SDK/app storage sizes, clears the media cache without touching keys or unsent messages, and applies retention policy (M20-13, D55).
+/// Reads SDK/app storage sizes, clears the media cache without touching keys or unsent messages, and applies retention policy.
 public protocol StoragePort: Sendable {
     /// Current on-device byte breakdown from the SDK's `getStoreSizes()` and Halo's database.
     func storeSizes() async throws(HaloError) -> StoreSizeBreakdown

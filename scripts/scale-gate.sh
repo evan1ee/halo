@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# The scale gate (ARCHITECTURE_AUDIT §6 item 12, D139): run before a release candidate, on the dev Mac, with the M17-3 fixture
+# The scale gate: run before a release candidate, on the dev Mac, with the scale fixture
 # server up (`infra/dev/scale-fixtures.py up`). GitHub's macOS runners can't host that server, so this is not a CI job.
-#   1. sync at scale: 300 and 1,000 rooms against the budgets of scripts/scale_budgets.py (NFR-12, NFR-14);
+#   1. sync at scale: 300 and 1,000 rooms against the budgets of scripts/scale_budgets.py;
 #   2. long history: scripts/perf.py on the 20,000-event room (scroll hitches, memory over 50 cycles), against its baseline.
 # Exit status 1 when either misses. HALO_SIM picks the simulator of step 1.
 set -uo pipefail

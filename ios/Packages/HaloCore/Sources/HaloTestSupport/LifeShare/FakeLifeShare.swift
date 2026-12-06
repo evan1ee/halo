@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 import Synchronization
 
-/// Controllable in-memory `HealthDataPort` (LIFESHARE §12).
+/// Controllable in-memory `HealthDataPort`.
 public final class FakeHealthDataPort: HealthDataPort, Sendable {
     private struct State {
         var access: HealthAccess

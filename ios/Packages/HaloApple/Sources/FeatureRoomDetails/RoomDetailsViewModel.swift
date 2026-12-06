@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// The room info sheet (ROOM_MANAGEMENT FR-1…FR-4): details, the first page of members, the notification mode and leaving.
+/// The room info sheet: details, the first page of members, the notification mode and leaving.
 @MainActor @Observable
 public final class RoomDetailsViewModel: Identifiable {
     public enum Content: Equatable {
@@ -13,13 +13,11 @@ public final class RoomDetailsViewModel: Identifiable {
         case failed(String)
     }
 
-    /// How many members one page adds (FR-2); "Show more" raises the limit by this much.
+    /// How many members one page adds; "Show more" raises the limit by this much.
     public static let memberPage = 200
-    /// The number of members requested now.
     public private(set) var requestedMembers = RoomDetailsViewModel.memberPage
 
     public private(set) var content: Content = .loading
-    /// Banned members of the room (ROOM_MANAGEMENT FR-10, M20-12).
     public private(set) var bannedMembers: [RoomMemberInfo] = []
     /// User ID whose remove/ban/unban request is currently in flight (double-tap protection).
     public private(set) var moderatingUserID: String?
@@ -29,11 +27,10 @@ public final class RoomDetailsViewModel: Identifiable {
     public func dismissActionError() { actionError = nil }
     /// `true` once the user has left; the screen closes.
     public private(set) var hasLeft = false
-    /// `true` while the leave confirmation is shown.
     public var confirmsLeave = false
     /// Bytes of a photo just uploaded during this sheet visit, shown immediately before the next sync delivers a new `MediaRef`.
     public private(set) var localAvatar: Data?
-    /// Recent media items loaded for the room's Media & Files gallery (M9 Gallery + Export, paged in M19-5).
+    /// Recent media items loaded for the room's Media & Files gallery.
     public private(set) var galleryItems: [RoomMediaItem] = []
     public private(set) var isLoadingGallery = false
     public private(set) var isLoadingMoreGallery = false
@@ -41,7 +38,7 @@ public final class RoomDetailsViewModel: Identifiable {
     public private(set) var galleryError: String?
     private var gallerySession: (any RoomMediaGallerySession)?
 
-    /// Loads the first page of photos, videos, audio and files for this room (M9, M19-5).
+    /// Loads the first page of photos, videos, audio and files for this room.
     public func loadGallery(limit: Int = 30) async {
         guard !isLoadingGallery else { return }
         isLoadingGallery = true
@@ -63,7 +60,7 @@ public final class RoomDetailsViewModel: Identifiable {
         }
     }
 
-    /// Loads the next older page of media items from the open gallery session (M19-5).
+    /// Loads the next older page of media items from the open gallery session.
     public func loadMoreGallery(limit: Int = 30) async {
         guard !isLoadingGallery, !isLoadingMoreGallery, hasMoreGallery, let session = gallerySession else { return }
         isLoadingMoreGallery = true
@@ -83,7 +80,7 @@ public final class RoomDetailsViewModel: Identifiable {
         }
     }
 
-    /// Releases the open gallery timeline session when the gallery view disappears (AGENTS §8).
+    /// Releases the open gallery timeline session when the gallery view disappears.
     public func closeGallery() async {
         if let session = gallerySession {
             gallerySession = nil
@@ -91,7 +88,7 @@ public final class RoomDetailsViewModel: Identifiable {
         }
     }
 
-    /// Thumbnail bytes for a room gallery row; prefers a precomputed thumbnail via the SDK file cache (M19-5).
+    /// Thumbnail bytes for a room gallery row; prefers a precomputed thumbnail via the SDK file cache.
     public func galleryThumbnailData(for item: RoomMediaItem) async -> Data? {
         guard let media else { return nil }
         if let thumb = item.attachment.thumbnail, let direct = try? await media.cachedContent(thumb) {  // best-effort: falls back to server thumbnail
@@ -101,7 +98,7 @@ public final class RoomDetailsViewModel: Identifiable {
         return try? await media.thumbnail(source, width: 96, height: 96)  // best-effort: a picture that can't load shows its placeholder; nothing changes
     }
 
-    /// Streams a gallery item straight to a temporary file on disk so the user can share/export it without holding it in RAM (M19-5).
+    /// Streams a gallery item straight to a temporary file on disk so the user can share/export it without holding it in RAM.
     public func exportMediaFile(_ item: RoomMediaItem) async -> URL? {
         guard let media, let ref = item.attachment.source else { return nil }
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("halo-gallery-\(UUID().uuidString)", isDirectory: true)
@@ -116,7 +113,7 @@ public final class RoomDetailsViewModel: Identifiable {
         }
     }
 
-    /// Output of an on-demand encrypted room export (D32, R-P2-EXPORT).
+    /// Output of an on-demand encrypted room export.
     public struct EncryptedRoomExportResult: Sendable, Equatable {
         public let url: URL
         public let messageCount: Int
@@ -126,7 +123,7 @@ public final class RoomDetailsViewModel: Identifiable {
     public private(set) var roomExportError: String?
     public var canExportEncryptedRoom: Bool { encryptor != nil }
 
-    /// Exports recent room messages into a passphrase-encrypted `.halo-export.json` archive (D32, R-P2-EXPORT).
+    /// Exports recent room messages into a passphrase-encrypted `.halo-export.json` archive.
     public func exportEncryptedRoom(passphrase: String, limit: Int = 500) async -> EncryptedRoomExportResult? {
         guard let encryptor else {
             roomExportError = String(localized: "Encrypted export is not available.", bundle: .module)
@@ -240,7 +237,7 @@ public final class RoomDetailsViewModel: Identifiable {
         } catch { actionError = HaloErrorCopy.message(for: error, during: .changeRoom) }
     }
 
-    // MARK: Basic moderation (ROOM_MANAGEMENT FR-10, AC-ROOM-4, M20-12)
+    // MARK: Basic moderation
 
     /// Live moderation actions allowed for `member` under the room's current power levels.
     public func moderationActions(for member: RoomMemberInfo) -> RoomModerationPolicy.MemberActions {
@@ -408,7 +405,7 @@ public final class RoomDetailsViewModel: Identifiable {
         String(localized: "\(joinedMemberCount) members", bundle: .module)
     }
 
-    /// Whether leaving needs a warning: the user is the only administrator of a room with other people (FR-4).
+    /// Whether leaving needs a warning: the user is the only administrator of a room with other people.
     public var leavingStrandsRoom: Bool {
         guard case .loaded(_, let members) = content, joinedMemberCount > 1 else { return false }
         return members.filter { $0.role == .administrator && !$0.isInvited }.count == 1 && ownRole == .administrator
@@ -420,7 +417,7 @@ public final class RoomDetailsViewModel: Identifiable {
         return members.first { $0.isMe }?.role
     }
 
-    /// Saves a new name and topic (FR-7). An empty name is refused.
+    /// Saves a new name and topic. An empty name is refused.
     public func saveDetails(name: String, topic: String) async -> Bool {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines), topic = topic.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { actionError = String(localized: "The room needs a name.", bundle: .module); return false }
@@ -433,7 +430,7 @@ public final class RoomDetailsViewModel: Identifiable {
         } catch { actionError = HaloErrorCopy.message(for: error, during: .changeRoom); return false }
     }
 
-    /// Invites one person by Matrix ID (FR-5); the text must be a complete ID.
+    /// Invites one person by Matrix ID; the text must be a complete ID.
     public func invite(_ text: String) async -> Bool {
         guard let user = try? UserID(text.trimmingCharacters(in: .whitespacesAndNewlines)) else {
             actionError = String(localized: "Enter a full Matrix ID, like @name:server.", bundle: .module)
@@ -454,7 +451,7 @@ public final class RoomDetailsViewModel: Identifiable {
         } catch { actionError = HaloErrorCopy.message(for: error, during: .changeRoom) }
     }
 
-    /// Where reports go (M20-7, D141); set by the composition root. `nil` hides "Report room…".
+    /// Where reports go; set by the composition root. `nil` hides "Report room…".
     public var reportContext: ReportContext?
 
     /// A new report sheet for this room. Its "Also leave the room" switch leaves only after the report was sent.
@@ -469,7 +466,7 @@ public final class RoomDetailsViewModel: Identifiable {
         )
     }
 
-    /// Leaves the room and forgets it on the homeserver so it never lingers (M20-8).
+    /// Leaves the room and forgets it on the homeserver so it never lingers.
     public func leaveAndForget() async {
         do throws(HaloError) {
             try await port.leave(room)

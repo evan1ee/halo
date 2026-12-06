@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// Favourites and recents, stored in account data `one.mbm.halo.sticker_prefs` (D51, STICKERS §3). Pure.
+/// Favourites and recents, stored in account data `one.mbm.halo.sticker_prefs`. Pure.
 public struct StickerPrefs: Sendable, Equatable {
     public struct Recent: Sendable, Equatable {
         public let sticker: StickerRef
@@ -84,7 +84,7 @@ public struct StickerPrefs: Sendable, Equatable {
     }
 }
 
-/// Search over the visible packs (STICKERS FR-4). Pure.
+/// Search over the visible packs. Pure.
 public enum StickerSearch {
     /// Stickers whose shortcode or body contains `query` (case-insensitive), best first: favourites, then recents (newest
     /// first), then the rest in pack order. Prefix matches rank above substring matches within each group. A blank query matches nothing.

@@ -22,7 +22,7 @@ public final class MatrixInteractiveSendPort: InteractiveSendPort {
 }
 
 /// The one place that turns an `OutgoingInteractive` into Matrix content and queues it, so the wire form of the open timeline and
-/// of the collection can't diverge (IMP PROTOCOL §3).
+/// of the collection can't diverge.
 enum InteractiveSend {
     static func send(_ message: OutgoingInteractive, on timeline: MatrixRustSDK.Timeline) async throws(HaloError) {
         let object: Any

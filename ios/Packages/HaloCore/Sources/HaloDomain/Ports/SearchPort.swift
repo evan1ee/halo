@@ -43,7 +43,7 @@ public struct SearchPage: Sendable, Equatable {
     }
 }
 
-/// Searches the messages of all rooms on this device (docs/features/MESSAGE_SEARCH.md). A call answers exactly the query it was given,
+/// Searches the messages of all rooms on this device. A call answers exactly the query it was given,
 /// so a late answer can't be taken for another query's. Cancelling the task cancels the search (`.cancelled`).
 public protocol SearchPort: Sendable {
     /// `query.text` without a searchable word gives an empty page. Throws `.storage(.unavailable)` while the index can't be read.
@@ -66,7 +66,7 @@ extension SearchPort {
     }
 }
 
-/// Halo's own full-text index of one account (D123, ADR-0024). Implemented by `HaloPersistence`; derived data, never truth.
+/// Halo's own full-text index of one account (docs/ARCHITECTURE_RATIONALE.md, ADR-0024). Implemented by `HaloPersistence`; derived data, never truth.
 public protocol LocalSearchIndexPort: Sendable {
     /// Applies writes in order; each is all or nothing, except that a removed room goes in steps. While the index can't be opened (locked phone) they are kept encrypted and applied later.
     func apply(_ operations: [SearchIndexOperation]) async throws(HaloError)
@@ -93,8 +93,8 @@ public protocol LocalSearchIndexPort: Sendable {
     func clear() async throws(HaloError)
 }
 
-/// Reads decrypted messages for the index (ADR-0024). Implemented by `HaloMatrixAdapter`.
-/// One account's on-device index file as the search lifecycle manages it (D123, D124, audit F-02): opened at sign-in, closed
+/// Reads decrypted messages for the index. Implemented by `HaloMatrixAdapter`.
+/// One account's on-device index file as the search lifecycle manages it: opened at sign-in, closed
 /// while the phone is locked (the file is unreadable then), deleted at sign-out.
 public protocol AccountSearchIndexPort: LocalSearchIndexPort {
     /// Opens the file (again), so the next query doesn't pay for it.
@@ -114,13 +114,13 @@ public protocol MessageIndexSourcePort: Sendable {
     func joinedRooms() async -> Set<RoomID>?
     /// Listens to every joined room known on this device, before the room list is there.
     func followKnownRooms() async
-    /// Rooms that hold a Coin ledger: they also get listeners for intents, settlements and checkpoints (docs/coin/CLIENT.md §4).
+    /// Rooms that hold a Coin ledger: they also get listeners for intents, settlements and checkpoints.
     func followCoin(_ rooms: Set<RoomID>) async
     /// The room's newest event, from the server; `nil` when the room has none this user may see.
     func newestEvent(in room: RoomID) async throws(HaloError) -> EventID?
     /// The messages among the room's newest `limit` events, newest first; deleted ones, edits and answers to polls left out.
     func recentMessages(in room: RoomID, limit: Int) async throws(HaloError) -> [SearchRecentMessage]
-    /// The IDs of the events related to `event` with `m.reference` (a card's steps, ADR-0030), as the server has them now:
+    /// The IDs of the events related to `event` with `m.reference` (a card's steps), as the server has them now:
     /// redacted ones are left out. At most a few hundred.
     func references(to event: EventID, in room: RoomID) async throws(HaloError) -> [EventID]
     /// `event` and up to `pages` pages of what came before it, decrypted as far as keys allow.

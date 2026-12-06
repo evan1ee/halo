@@ -2,8 +2,8 @@ import HaloDomain
 import HaloFoundation
 import MatrixRustSDK
 
-/// `ReadMarkerPort` over `Room.sendSingleReceipt` and `Room.markAsFullyReadUnchecked` (docs/matrix/READ_RECEIPTS.md §1).
-/// Receipts are unthreaded, so they cover every thread (D17).
+/// `ReadMarkerPort` over `Room.sendSingleReceipt` and `Room.markAsFullyReadUnchecked`.
+/// Receipts are unthreaded, so they cover every thread.
 public final class MatrixReadMarkerPort: ReadMarkerPort {
     private let session: MatrixSessionPort
 
@@ -26,7 +26,7 @@ public final class MatrixReadMarkerPort: ReadMarkerPort {
         let sdkRoom = try await session.room(room)
         do {
             let receiptType: ReceiptType = isPrivate ? .readPrivate : .read
-            // Delegate latest-event resolution and unthreaded receipt sending to the SDK (R-20).
+            // Delegate latest-event resolution and unthreaded receipt sending to the SDK.
             try await sdkRoom.markAsRead(receiptType: receiptType)
             try await sdkRoom.markAsRead(receiptType: .fullyRead)
             if let receipt = try? await sdkRoom.loadUserReceipt(  // best-effort: both receipts were already sent above; nil return lets sync reconcile the local marker

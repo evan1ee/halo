@@ -6,7 +6,7 @@ import HaloFoundation
 import Observation
 import SwiftUI
 
-/// Drives `RoomPreviewSheet` for any room address (public, knock, knocked, invite-only, banned, left, invited, joined; M20-8).
+/// Drives `RoomPreviewSheet` for any room address (public, knock, knocked, invite-only, banned, left, invited, joined).
 @MainActor @Observable
 public final class RoomPreviewViewModel: Identifiable {
     public enum Phase: Equatable {
@@ -129,7 +129,7 @@ public final class RoomPreviewViewModel: Identifiable {
     }
 }
 
-/// Sheet showing the honest preview and allowed action for any room lifecycle state (ROADMAP M20-8, ROOM_MANAGEMENT FR-11).
+/// Sheet showing the honest preview and allowed action for any room lifecycle state.
 public struct RoomPreviewSheet: View {
     @State private var model: RoomPreviewViewModel
     private let onOpenRoom: @MainActor (RoomID, EventID?) -> Void
@@ -399,7 +399,7 @@ struct RoomPreviewCardContent: View {
     }
 }
 
-/// Manages `.knocked`, `.left`, and `.banned` rooms so no room can ever remain stuck (ROADMAP M20-8).
+/// Manages `.knocked`, `.left`, and `.banned` rooms so no room can ever remain stuck.
 @MainActor @Observable
 public final class InactiveRoomsViewModel {
     public private(set) var rooms: [RoomSummary] = []
@@ -462,7 +462,7 @@ public final class InactiveRoomsViewModel {
     }
 }
 
-/// Lists pending join requests (knocks), left rooms, and banned rooms with clear actions (M20-8: zero stuck rows).
+/// Lists pending join requests (knocks), left rooms, and banned rooms with clear actions (zero stuck rows).
 public struct InactiveRoomsView: View {
     @State private var model: InactiveRoomsViewModel
     private let onOpenRoom: @MainActor (RoomID) -> Void

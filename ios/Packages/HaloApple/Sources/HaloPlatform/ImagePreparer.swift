@@ -5,7 +5,7 @@ import ImageIO
 import UniformTypeIdentifiers
 
 /// `ImagePreparing` over ImageIO. Photos are decoded with their orientation applied, shrunk to `maximumDimension` and
-/// re-encoded, which drops EXIF/GPS metadata (AGENTS §4.6). Animated GIFs are sent as they are (re-encoding would flatten
+/// re-encoded, which drops EXIF/GPS metadata. Animated GIFs are sent as they are (re-encoding would flatten
 /// them) when small enough. Anything ImageIO can't read as an image is refused.
 public struct ImagePreparer: ImagePreparing {
     public let maximumDimension: Int
@@ -47,7 +47,7 @@ public struct ImagePreparer: ImagePreparing {
         let output: (type: UTType, mime: String, ext: String) = hasAlpha ? (.png, "image/png", "png") : (.jpeg, "image/jpeg", "jpg")
         let encoded = try encode(cgImage, type: output.type, quality: jpegQuality)
 
-        // Generate a precomputed inline thumbnail for larger photos (M19-5): cached locally by the SDK on upload and
+        // Generate a precomputed inline thumbnail for larger photos: cached locally by the SDK on upload and
         // downloaded cheaply by recipients in encrypted rooms.
         var thumbnail: OutgoingImage.Thumbnail?
         if max(cgImage.width, cgImage.height) > thumbnailDimension {

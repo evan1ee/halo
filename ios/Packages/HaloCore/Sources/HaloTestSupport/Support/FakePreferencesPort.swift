@@ -1,7 +1,7 @@
 import HaloDomain
 import Synchronization
 
-/// In-memory `PreferencesPort` fake for unit tests (TD-02).
+/// In-memory `PreferencesPort` fake for unit tests.
 public final class FakePreferencesPort: PreferencesPort, Sendable {
     private let state: Mutex<PreferencesSnapshot>
 

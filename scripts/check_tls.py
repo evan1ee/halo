@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fails when something weakens TLS verification (SECURITY §5, AGENTS.md §14/§17, M18-12).
+"""Fails when something weakens TLS verification.
 
 Usage: check_tls.py [repo-root]
 

@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 import MatrixRustSDK
 
-/// `ChatCreationPort` over `Client.searchUsers`, `getDmRoom` and `createRoom` (ROOM_MANAGEMENT FR-5, F-FFI-18).
+/// `ChatCreationPort` over `Client.searchUsers`, `getDmRoom` and `createRoom`.
 public final class MatrixChatCreationPort: ChatCreationPort {
     private let session: MatrixSessionPort
 
@@ -32,7 +32,7 @@ public final class MatrixChatCreationPort: ChatCreationPort {
         } catch let error as HaloError { throw error } catch { throw ErrorMapper.map(error) }
     }
 
-    /// Account data key storing the user's private encrypted Saved Messages room (D63 namespace `one.mbm.halo.*`, M8).
+    /// Account data key storing the user's private encrypted Saved Messages room.
     public static let savedRoomAccountDataType = "one.mbm.halo.saved_room"
 
     public func createRoom(name: String, invite: [UserID]) async throws(HaloError) -> RoomID {
@@ -53,7 +53,7 @@ public final class MatrixChatCreationPort: ChatCreationPort {
                (try? client.getRoom(roomId: known.rawValue))?.membership() == .joined {
                 return known
             }
-            // Before making a room: the one the account has recorded, if it is still in it (D120). Without an answer from the
+            // Before making a room: the one the account has recorded, if it is still in it. Without an answer from the
             // server nothing is made; it could be a second one.
             let accountData = ServerAccountData(client)
             if let recorded = roomID(try await accountData.content(Self.savedRoomAccountDataType)), try await isJoined(recorded, client) {

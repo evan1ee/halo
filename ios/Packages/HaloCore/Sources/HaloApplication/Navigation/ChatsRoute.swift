@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// Typed routes pushed onto Halo's single `NavigationStack` (`docs/design/NAVIGATION.md` §1–2, D85, ADR-0022).
+/// Typed routes pushed onto Halo's single `NavigationStack`.
 ///
 /// The room list ("Chats") is the only root; every other destination is pushed via `ChatsRoute` or presented
 /// as a short-task sheet.
@@ -17,19 +17,19 @@ public enum ChatsRoute: Hashable, Codable, Sendable {
     case lifeShare
     /// The Card Collection: cards given and received, from every chat (ADR-0030).
     case cards
-    /// Halo Coin's wallet (ADR-0032); reachable only from debug builds until the founder signs off its copy (D190).
+    /// Halo Coin's wallet (ADR-0032); reachable only from debug builds until the founder signs off its copy.
     case coin
-    /// One Coin ledger with an entry marked, from a transfer notice's "View in Wallet" (D190, amended); debug builds only.
+    /// One Coin ledger with an entry marked, from a transfer notice's "View in Wallet"; debug builds only.
     case coinLedger(EventID, seq: Int64)
 }
 
-/// Pure navigation state machine for Halo's single `NavigationStack` (`docs/design/NAVIGATION.md` §2–4, D85).
+/// Pure navigation state machine for Halo's single `NavigationStack`.
 ///
 /// Notification taps, `matrix:` / `matrix.to` links, search hits, Activity jumps, and state restoration all
 /// route through `ChatsRouter` so pushes are never duplicated and left rooms are pruned on relaunch.
 public struct ChatsRouter: Sendable, Equatable {
     public var path: [ChatsRoute]
-    /// `true` on iPad (M16, D91): the path is the detail column of a split view, so opening a room or a top-level
+    /// `true` on iPad: the path is the detail column of a split view, so opening a room or a top-level
     /// destination from the sidebar replaces the detail instead of stacking on it.
     public var replacesDetail: Bool
 
@@ -113,7 +113,7 @@ public struct ChatsRouter: Sendable, Equatable {
         }
     }
 
-    /// Removes `.room`, `.roomInfo`, and `.thread` entries whose room is no longer joined (NAVIGATION §4 state restoration).
+    /// Removes `.room`, `.roomInfo`, and `.thread` entries whose room is no longer joined (for state restoration).
     /// Non-room destinations (Settings, Stickers, Activity, Media Gallery) are preserved.
     public mutating func pruneInvalidRooms(joinedRoomIDs: Set<RoomID>) {
         path.removeAll { route in
@@ -126,7 +126,7 @@ public struct ChatsRouter: Sendable, Equatable {
         }
     }
 
-    /// Encodes `path` for `@SceneStorage` persistence (NAVIGATION §4).
+    /// Encodes `path` for `@SceneStorage` persistence.
     public func encodePath() -> Data? {
         try? JSONEncoder().encode(path)
     }

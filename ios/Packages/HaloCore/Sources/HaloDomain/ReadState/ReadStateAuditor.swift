@@ -1,9 +1,9 @@
 import Foundation
 import HaloFoundation
 
-// The read-state auditor's classifier (docs/architecture/LOGGING_AND_DIAGNOSTICS.md §2, UNREAD_STATE). Pure: it compares
+// The read-state auditor's classifier (docs/matrix/UNREAD_STATE.md). Pure: it compares
 // what the policy decided with the raw inputs (server counts, SDK counts, local intent) and says whether each
-// disagreement has a known reason. AC-U8 counts the *unexplained* ones.
+// disagreement has a known reason.
 
 public enum AuditKind: String, Sendable, Equatable, Hashable {
     case explained, unexplained
@@ -36,7 +36,7 @@ public enum ReadStateAuditor {
             if covered {
                 findings.append(AuditFinding(kind: .explained, reason: "INTENT_UNCONFIRMED"))
             } else if state.reasons.contains(.encServerOnly) {
-                // An encrypted event that isn't a message (a poll vote, a call signal): the SDK's zero wins (E3c, R-01).
+                // An encrypted event that isn't a message (a poll vote, a call signal): the SDK's zero wins (E3c).
                 findings.append(AuditFinding(kind: .explained, reason: "ENC_SERVER_ONLY"))
             } else {
                 findings.append(AuditFinding(kind: .unexplained, reason: "UNEXPLAINED_SERVER_UNREAD_HIDDEN"))
@@ -67,7 +67,7 @@ public enum ReadStateAuditor {
     }
 }
 
-/// One stored audit row: counts and codes only, the room as a short hash (LOGGING_AND_DIAGNOSTICS §2).
+/// One stored audit row: counts and codes only, the room as a short hash.
 public struct AuditEvent: Sendable, Equatable {
     public let at: Date
     public let roomHash: String
@@ -97,6 +97,6 @@ public struct AuditEvent: Sendable, Equatable {
 public protocol AuditEventPort: Sendable {
     func append(_ events: [AuditEvent]) async throws(HaloError)
     func all() async throws(HaloError) -> [AuditEvent]
-    /// How many unexplained events are stored (AC-U8).
+    /// How many unexplained events are stored.
     func unexplainedCount() async throws(HaloError) -> Int
 }

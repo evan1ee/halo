@@ -5,7 +5,7 @@ import HaloDomain
 import HaloFoundation
 import Security
 
-/// Passphrase-based AES-256-GCM room export encryptor using PBKDF2-HMAC-SHA256 (D32, D63, R-P2-EXPORT).
+/// Passphrase-based AES-256-GCM room export encryptor using PBKDF2-HMAC-SHA256.
 public struct CryptoKitRoomExportEncryptor: RoomExportEncryptor {
     public static let formatIdentifier = "one.mbm.halo.room_export.v1"
     public static let defaultIterations: UInt32 = 100_000

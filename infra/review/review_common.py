@@ -1,4 +1,4 @@
-"""Shared pieces of infra/review/seed.py and check.py (D146): the private settings file, discovery, a small Matrix client and the
+"""Shared pieces of infra/review/seed.py and check.py: the private settings file, discovery, a small Matrix client and the
 sample content. Nothing here prints a password, token or secret."""
 from __future__ import annotations
 

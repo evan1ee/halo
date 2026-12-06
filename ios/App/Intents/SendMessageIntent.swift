@@ -5,9 +5,9 @@ import HaloDomain
 import HaloFoundation
 import Synchronization
 
-/// "Send a message to <chat> in Halo" (M16, builds on D88).
+/// "Send a message to <chat> in Halo".
 /// Uses the same opt-in `ChatEntity` list as `OpenChatIntent`; asks for confirmation before sending so Siri never sends
-/// accidentally, and speaks honestly whether the message was confirmed or queued (AGENTS.md §4.4).
+/// accidentally, and speaks honestly whether the message was confirmed or queued.
 struct SendMessageIntent: AppIntent {
     static let title: LocalizedStringResource = "Send Message"
     static let description = IntentDescription("Sends a message to a chat in Halo.")
@@ -49,7 +49,7 @@ struct SendMessageIntent: AppIntent {
 }
 
 /// Wraps `SiriSendCoordinator` for `AppDependencyManager`, registered once per process: it sends from the active account,
-/// so the app sets the coordinator again when the account changes (ADR-0031).
+/// so the app sets the coordinator again when the account changes.
 final class SiriSendCoordinatorBox: Sendable {
     private let value = Mutex<SiriSendCoordinator?>(nil)
     var coordinator: SiriSendCoordinator? {

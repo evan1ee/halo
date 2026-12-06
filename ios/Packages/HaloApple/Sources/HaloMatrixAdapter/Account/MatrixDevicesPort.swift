@@ -3,9 +3,8 @@ import HaloDomain
 import HaloFoundation
 import MatrixRustSDK
 
-/// `DevicesPort` over `GET /_matrix/client/v3/devices`. The SDK has no call that lists devices, so this is one of the few
-/// direct HTTP calls (docs/adr/0018-devices-list-over-direct-http.md). The access token is read from the client for each call,
-/// sent only to the account's own homeserver, and never logged.
+/// `DevicesPort` over `GET /_matrix/client/v3/devices`. The SDK has no call that lists devices, so this is a direct HTTP call.
+/// The access token is read from the client for each call, sent only to the account's own homeserver, and never logged.
 public final class MatrixDevicesPort: DevicesPort {
     /// Sends one request and returns the body and status code. Injectable for tests.
     public typealias Transport = @Sendable (URLRequest) async throws -> (Data, Int)
@@ -66,7 +65,7 @@ public final class MatrixDevicesPort: DevicesPort {
         return sdkSession.oauthData == nil
     }
 
-    /// `POST /delete_devices` with password interactive authentication, as the password change does (ADR 0019).
+    /// `POST /delete_devices` with password interactive authentication, matching password change.
     public func signOut(devices ids: [String], password: String) async throws(HaloError) {
         guard !ids.isEmpty else { return }
         let client = try await session.signedInClient()

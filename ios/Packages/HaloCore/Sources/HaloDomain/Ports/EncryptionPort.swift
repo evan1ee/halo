@@ -1,12 +1,10 @@
 import HaloFoundation
 
-/// End-to-end encryption state, recovery and SAS (emoji / decimal) session verification
-/// (docs/matrix/PORTS_CONTRACT.md §2, docs/features/ENCRYPTION_AND_DEVICES.md).
+/// End-to-end encryption state, recovery and SAS (emoji / decimal) session verification.
 /// Implemented by `HaloMatrixAdapter`; faked in `HaloTestSupport`. Keys never cross this port: the recovery key is the
-/// user's input (`recover`) or the one-time output of `enableRecovery`, and callers must not store or log it
-/// (docs/security/SECURITY.md §3).
+/// user's input (`recover`) or the one-time output of `enableRecovery`, and callers must not store or log it.
 public protocol EncryptionPort: Sendable {
-    /// The current status, then every change. Snapshot semantics: the latest value wins (CONCURRENCY §3).
+    /// The current status, then every change. Snapshot semantics: the latest value wins.
     func statuses() -> AsyncStream<EncryptionStatus>
 
     /// Restores secrets and key backup with the user's recovery key, which verifies this device. A key that
@@ -26,7 +24,7 @@ public protocol EncryptionPort: Sendable {
 
     /// Resets the identity (new cross-signing keys, backup and recovery key deleted), makes this device verified, and
     /// creates a new recovery key, returned to be shown once. `password` is for `.password`; `.approveInBrowser` needs the
-    /// approval done first. Messages only the old backup held can no longer be restored: callers confirm first (FR-8).
+    /// approval done first. Messages only the old backup held can no longer be restored: callers confirm first.
     func resetIdentity(password: String?) async throws(HaloError) -> String
 
     /// Drops a prepared reset without doing it.
@@ -35,19 +33,19 @@ public protocol EncryptionPort: Sendable {
     /// Interactive SAS (emoji / decimal) verification phases (`SessionVerificationController`).
     func verificationPhases() -> AsyncStream<SessionVerificationPhase>
 
-    /// Requests verification of this device from the account's other signed-in devices (FR-2).
+    /// Requests verification of this device from the account's other signed-in devices.
     func requestDeviceVerification() async throws(HaloError)
 
-    /// Accepts an incoming verification request from another device and transitions into SAS verification (FR-2).
+    /// Accepts an incoming verification request from another device and transitions into SAS verification.
     func acceptVerificationRequest() async throws(HaloError)
 
-    /// Confirms that the SAS emojis or decimals match on both devices (FR-2).
+    /// Confirms that the SAS emojis or decimals match on both devices.
     func approveVerification() async throws(HaloError)
 
-    /// Rejects a mismatched SAS comparison (FR-2).
+    /// Rejects a mismatched SAS comparison.
     func declineVerification() async throws(HaloError)
 
-    /// Cancels an in-progress verification request (FR-2).
+    /// Cancels an in-progress verification request.
     func cancelVerification() async throws(HaloError)
 }
 

@@ -3,7 +3,7 @@ import HaloDesignSystem
 import SwiftUI
 
 /// The message a reply answers, drawn as a lighter card at the top of the reply's own bubble: the original sender in bold,
-/// then up to two lines of its text (TIMELINE FR-8). A tap jumps to the original.
+/// then up to two lines of its text. A tap jumps to the original.
 struct ReplyQuoteCard: View {
     let reply: TimelineRow.Reply
     let open: () -> Void

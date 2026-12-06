@@ -5,8 +5,8 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// The expression panel's Express tab (D159; moved from the attachment panel, D168): every effect in one place: a search bar holding the shelves (icons for
-/// Featured, Favorites, Recent, the seven categories and collections for occasions, D165, D166; every effect while none is chosen, D169) and a grid of effect icons. A tap opens the effect's live preview
+/// The expression panel's Express tab: every effect in one place: a search bar holding the shelves (icons for
+/// Featured, Favorites, Recent, the seven categories and collections for occasions; every effect while none is chosen) and a grid of effect icons. A tap opens the effect's live preview
 /// (`EffectPicker`) to choose an intensity, add a message and send; a long press sends at once or toggles a favourite.
 /// Collections are only lists of registered effects (`EffectCatalog.collections`), never shows of their own.
 struct ExpressTab: View {
@@ -49,7 +49,7 @@ struct ExpressTab: View {
     }
 
     /// The shelf on show: the chosen one while it exists (Favorites empties when the last favourite goes), else every effect.
-    /// All has no chip (founder, D169): it is what shows when no shelf is chosen.
+    /// All has no chip: it is what shows when no shelf is chosen.
     private var current: Shelf { shelves.contains(shelf) ? shelf : .all }
 
     private var effects: [EffectID] {
@@ -106,7 +106,7 @@ struct ExpressTab: View {
         .sensoryFeedback(.impact(weight: .light), trigger: sendTapCount)
         .sheet(item: $choice) { choice in
             EffectPicker(model: model, effect: choice.effect) { input.dismiss() }
-                .presentationDetents([.fraction(0.75)])  // three quarters of the screen (founder, D171)
+                .presentationDetents([.fraction(0.75)])
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("express-tab")
@@ -114,8 +114,8 @@ struct ExpressTab: View {
 
     // MARK: Parts
 
-    /// A filter inside the search bar (D166), its icon alone (D165), named for VoiceOver. Tapping the chosen one again goes
-    /// back to every effect (D169).
+    /// A filter inside the search bar, its icon alone, named for VoiceOver. Tapping the chosen one again goes
+    /// back to every effect.
     @ViewBuilder private func chip(_ item: Shelf) -> some View {
         let selected = item == current
         let id = "express-shelf-\(identifier(item))"
@@ -135,12 +135,12 @@ struct ExpressTab: View {
         return Button {
             choice = Choice(effect: effect)
         } label: {
-            // The icon alone (founder, D165); the name is in the preview, the long-press menu and VoiceOver.
+            // The icon alone; the name is in the preview, the long-press menu and VoiceOver.
             Text(EffectText.emoji(effect))
                 .font(.largeTitle)
                 .accessibilityHidden(true)
                 .padding(.vertical, HaloSpacing.s)
-                .frame(maxWidth: .infinity, minHeight: 56)  // no tile behind it (founder, D166)
+                .frame(maxWidth: .infinity, minHeight: 56)  // no tile behind it
             .overlay(alignment: .topTrailing) {
                 if favorite {
                     Image(systemName: "star.fill").font(.caption2).foregroundStyle(HaloColor.warning).padding(5).accessibilityHidden(true)

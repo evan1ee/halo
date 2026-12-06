@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Local checks before pushing (docs/development/CI_CD.md §2). Runs what this machine has and says
-# plainly what it skipped — a skipped step is not a passed step (AGENTS.md §0 step 5).
+# Local checks before pushing. Runs what this machine has and says
+# plainly what it skipped — a skipped step is not a passed step.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 failed=0; skipped=()

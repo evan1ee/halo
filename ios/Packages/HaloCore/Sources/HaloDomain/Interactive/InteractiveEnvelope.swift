@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// A kind of interactive object, `<category>.<type>` (docs/interactive-message/PROTOCOL.md §4, §7).
+/// A kind of interactive object, `<category>.<type>`.
 public struct InteractiveKind: RawRepresentable, Hashable, Sendable, Codable, CustomStringConvertible {
     public let rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }
@@ -12,11 +12,11 @@ public struct InteractiveKind: RawRepresentable, Hashable, Sendable, Codable, Cu
     public static let list = InteractiveKind(rawValue: "organize.list")
     public static let ledger = InteractiveKind(rawValue: "manage.ledger")
     public static let wheel = InteractiveKind(rawValue: "play.wheel")
-    /// A Halo Coin transfer notice (D190, amended): a notification about a settled transfer, never a ledger record.
+    /// A Halo Coin transfer notice: a notification about a settled transfer, never a ledger record.
     public static let coinTransfer = InteractiveKind(rawValue: "manage.coin")
 }
 
-/// How an event takes part in an interactive object (PROTOCOL §3).
+/// How an event takes part in an interactive object.
 public enum InteractiveRole: String, Sendable, Equatable, Codable {
     /// An `m.room.message` that creates the object; its event ID is the object's identity.
     case root
@@ -26,7 +26,7 @@ public enum InteractiveRole: String, Sendable, Equatable, Codable {
     case notifyUpdate
 }
 
-/// The Halo object of one event, decoded but with `data` still raw: a kind module decodes it (ARCHITECTURE §3).
+/// The Halo object of one event, decoded but with `data` still raw: a kind module decodes it.
 public struct InteractiveEnvelope: Sendable, Equatable, Codable {
     public let role: InteractiveRole
     public let kind: InteractiveKind
@@ -54,7 +54,7 @@ public struct InteractiveEnvelope: Sendable, Equatable, Codable {
 }
 
 /// One interactive event (root or operation) as it appeared in the room: the envelope plus the Matrix facts that are
-/// authoritative (PROTOCOL §4).
+/// authoritative.
 public struct InteractiveEvent: Sendable, Equatable {
     public let eventID: EventID
     public let sender: UserID
@@ -72,10 +72,10 @@ public struct InteractiveEvent: Sendable, Equatable {
     }
 }
 
-/// What Halo sends: the transport (root, update or notify-update) is chosen by `role` in the adapter (ARCHITECTURE §4).
+/// What Halo sends: the transport (root, update or notify-update) is chosen by `role` in the adapter.
 public struct OutgoingInteractive: Sendable, Equatable {
     public let role: InteractiveRole
-    /// Fallback sentence for roots and notify-updates (English, D129); unused for updates.
+    /// Fallback sentence for roots and notify-updates (English); unused for updates.
     public let body: String
     public let mentions: [UserID]
     public let relatesTo: EventID?

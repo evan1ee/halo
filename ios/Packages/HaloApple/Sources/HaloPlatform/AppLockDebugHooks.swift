@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 import Synchronization
 
-/// Test hooks for App Lock, compiled into Debug builds only (M20-15, D147; docs/testing/TEST_STRATEGY.md §7b). The simulator's
+/// Test hooks for App Lock, compiled into Debug builds only. The simulator's
 /// Face ID and passcode can't be answered by a UI test, so a launch argument scripts the answers of the device's check:
 ///
 ///     -halo.debug.authResult success            every check succeeds (the default of the scripted port)

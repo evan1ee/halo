@@ -3,8 +3,7 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Motion tokens, transitions, and `withAnimation` wrapper with Reduce Motion fallbacks
-/// (`docs/design/DESIGN_SYSTEM.md` §6, AC-MOT-2, M21-3).
+/// Motion tokens, transitions, and `withAnimation` wrapper with Reduce Motion fallbacks.
 ///
 /// Every animation in Halo goes through `HaloMotion` so Reduce Motion replaces springs,
 /// slides, scales, and smooth scrolls with calm cross-fades or instant jumps, and no
@@ -60,7 +59,7 @@ public enum HaloMotion {
         reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.35)
     }
 
-    /// System keyboard motion matching the measured iOS keyboard spring (D102),
+    /// System keyboard motion matching the measured iOS keyboard spring,
     /// or a short cross-fade under Reduce Motion.
     public static func keyboard(duration: Double, reduceMotion: Bool) -> Animation {
         guard duration > 0 else { return .linear(duration: 0) }
@@ -85,12 +84,12 @@ public enum HaloMotion {
         return try body()
     }
 
-    /// Edge-slide transition that degrades to pure cross-fade under Reduce Motion (AC-MOT-2).
+    /// Edge-slide transition that degrades to pure cross-fade under Reduce Motion.
     public static func slide(from edge: Edge, reduceMotion: Bool) -> AnyTransition {
         reduceMotion ? .opacity : .opacity.combined(with: .move(edge: edge))
     }
 
-    /// Scale-and-fade transition that degrades to pure cross-fade under Reduce Motion (AC-MOT-2).
+    /// Scale-and-fade transition that degrades to pure cross-fade under Reduce Motion.
     public static func scalePop(reduceMotion: Bool) -> AnyTransition {
         reduceMotion ? .opacity : .scale.combined(with: .opacity)
     }

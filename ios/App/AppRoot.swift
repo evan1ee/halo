@@ -14,12 +14,12 @@ import HaloPlatform
 import Synchronization
 import UIKit
 
-/// Composition root object graph (ADR-0022 step 2, TD-10).
+/// Composition root object graph.
 ///
 /// Builds platform and adapter implementations behind domain ports once at launch. Feature factories and
 /// lifecycle routines live in `App/Composition/{Session,Chats,Settings,Notifications,Bots}Assembly.swift`.
 ///
-/// One `AppRoot` is one account's scope (ADR-0031): its SDK client, coordinators, ports and view models. What the whole
+/// One `AppRoot` is one account's scope (see `docs/ARCHITECTURE_RATIONALE.md`, ADR-0031): its SDK client, coordinators, ports and view models. What the whole
 /// process shares (preferences, App Lock, logging, the Keychain, the account registry) lives in `AppServices`, reached
 /// through the forwarding properties below so the screens keep reading `root.…`.
 @MainActor
@@ -27,17 +27,17 @@ final class AppRoot {
     let services: AppServices
     var preferencesPort: any PreferencesPort { services.preferencesPort }
     var preferences: PreferencesStore { services.preferences }
-    /// App Lock (M20-15, D147): the lock screen, the delay, and the check through Face ID, Touch ID or the passcode.
+    /// App Lock: the lock screen, the delay, and the check through Face ID, Touch ID or the passcode.
     var appLock: AppLockCoordinator { services.appLock }
     let auth: AuthViewModel
     let roomList: RoomListViewModel
-    /// The "Send to…" sheet for what the share extension staged (M16).
+    /// The "Send to…" sheet for what the share extension staged.
     let shareHandoff: ShareHandoffViewModel
-    /// Chats offered to Siri, Shortcuts and Spotlight while the person allows it (M16, D88).
+    /// Chats offered to Siri, Shortcuts and Spotlight while the person allows it.
     var chatShortcuts: ChatShortcutPublisher { services.chatShortcuts }
     /// An outside request (Siri, Shortcuts, Spotlight) to open a chat; the root view consumes it.
     var openChat: OpenChatRequest { services.openChat }
-    /// The chats the active Focus allows (M16, D90).
+    /// The chats the active Focus allows.
     var focus: FocusFilterState { services.focus }
     let sync: SyncCoordinator
     let recovery: RecoveryViewModel
@@ -48,9 +48,9 @@ final class AppRoot {
     let drafts: DraftCoordinator
     let stickers: StickerLibrary
     let stickerPackManager: StickerPackManager
-    /// KLIPY GIFs and stickers (D98); unavailable when the build has no `HALO_KLIPY_API_KEY`.
+    /// KLIPY GIFs and stickers; unavailable when the build has no `HALO_KLIPY_API_KEY`.
     let klipy = KlipyCatalog(port: KlipyClient.configured())
-    /// Link previews through the homeserver, asked only while Settings → Privacy → Link previews is on (M20-17, D148).
+    /// Link previews through the homeserver, asked only while Settings → Privacy → Link previews is on.
     let linkPreviews: LinkPreviewCoordinator
     let botActivity: BotActivityCoordinator
     /// Ticks from Activity; kept for the app's life so a pending tick survives leaving the screen.
@@ -60,11 +60,11 @@ final class AppRoot {
         botSenders: { [botSendersBox] in Set(botSendersBox.current) }
     )
 
-    /// The timeline of a room chosen in the chat list, started before its screen is pushed (M19-9, D-MOT-2).
+    /// The timeline of a room chosen in the chat list, started before its screen is pushed.
     lazy var preparedTimelines = PreparedTimelines { [unowned self] room in makeTimeline(room: room) }
     private var memoryWarning: (any NSObjectProtocol)?
 
-    /// This account's unread counts in the App Group (ADR-0031); the combined view before it signed in.
+    /// This account's unread counts in the App Group; the combined view before it signed in.
     var attentionCache: AttentionCache {
         accountHash.value.map { AttentionCache(suiteName: services.suite, account: $0) } ?? services.attentionCache
     }
@@ -75,9 +75,9 @@ final class AppRoot {
     let roomListPort: MatrixRoomListPort
     let sessionCoordinator: SessionCoordinator
     let matrixSession: MatrixSessionPort
-    /// The accounts on this device and the active one (ADR-0031), in the App Group for the extensions.
+    /// The accounts on this device and the active one, in the App Group for the extensions.
     var accountRegistry: any AccountRegistryPort { services.accountRegistry }
-    /// Tracks Low Power Mode, thermal state, and network reachability for sync and background scheduling (M19-7).
+    /// Tracks Low Power Mode, thermal state, and network reachability for sync and background scheduling.
     private let deviceConditionsBox = DeviceConditionsBox()
     private var deviceConditions: DeviceConditions?
     private var conditionUpdateTask: Task<Void, Never>?
@@ -97,13 +97,13 @@ final class AppRoot {
     let storage: StorageCoordinator
     let search: MessageSearchEngine
     let roomCoordinator: RoomListCoordinator
-    /// Matrix links from taps in messages and from outside; asks before joining or starting a chat (M18-9).
+    /// Matrix links from taps in messages and from outside; asks before joining or starting a chat.
     lazy var matrixLinks = MatrixLinkCoordinator(
         isSignedIn: { [unowned self] in if case .signedIn = auth.screen { true } else { false } },
         joinedRooms: { [unowned self] in Set(await roomCoordinator.rooms.filter { $0.membership == .joined }.map(\.id)) },
         chats: chatCreation
     )
-    /// Reply and Mark as read on a notification, also when iOS starts Halo in the background for them (M18-7).
+    /// Reply and Mark as read on a notification, also when iOS starts Halo in the background for them.
     lazy var notificationActions = NotificationActionCoordinator(
         send: { [unowned self] text, room throws(HaloError) in
             try await SiriSendCoordinator(session: sessionCoordinator, timelines: timelinePort).send(text: text, to: room)
@@ -114,9 +114,9 @@ final class AppRoot {
         },
         keepDraft: { [unowned self] text, room in await drafts.save(text, for: room) }
     )
-    /// LifeShare for the signed-in account (ADR-0029); `nil` while signed out or without a database.
+    /// LifeShare for the signed-in account; `nil` while signed out or without a database.
     var lifeShare: LifeShareCoordinator?
-    /// Halo Cards for the signed-in account (ADR-0030); `nil` while signed out. Built with the account's search index.
+    /// Halo Cards for the signed-in account; `nil` while signed out. Built with the account's search index.
     var cards: CardCoordinator?
     /// The signed-in account, once the session is ready (kept out of "New chat" results).
     var signedInUser: UserID?
@@ -124,27 +124,27 @@ final class AppRoot {
     var signedInUserID: String? { signedInUser?.rawValue }
     var log: HaloLog { services.log }
     var ringLog: RingLogSink { services.ringLog }
-    /// Apple's own crash, hang and performance reports, on this device only (D114); exported with the diagnostics.
+    /// Apple's own crash, hang and performance reports, on this device only; exported with the diagnostics.
     var metricPayloads: MetricPayloadStore { services.metricPayloads }
     var webAuth: WebAuthSessionPresenter { services.webAuth }
     var auditPort: (any AuditEventPort)?
-    /// Running performance signposts (LOGGING_AND_DIAGNOSTICS §5); dropped, not ended, when the measured path didn't happen.
+    /// Running performance signposts; dropped, not ended, when the measured path didn't happen.
     var coldStart: HaloSignpost.Running?
     var roomOpen: HaloSignpost.Running?
     var roomFirstRows: HaloSignpost.Running?
     /// The room whose chat-list row was just tapped: its timing began at the tap, not when it reached the navigation path.
     var roomChosen: RoomID?
     private(set) var hasBegun = false
-    /// A scope made for the "Add account" sign-in (ADR-0031): it restores nothing and may not add an account that is already
+    /// A scope made for the "Add account" sign-in: it restores nothing and may not add an account that is already
     /// here. It becomes an ordinary scope once its session is ready.
     var isAddingAccount: Bool
     /// The shell that owns this scope; told when its session becomes ready or ends.
     weak var shell: AppShell?
-    /// The chats navigation of this account, kept while another account is on screen (ADR-0031).
+    /// The chats navigation of this account, kept while another account is on screen.
     var savedNavigation: ChatsRouter?
     var followTask: Task<Void, Never>?
     /// This account's bot allowlist (`one.mbm.halo.bot_allowlist`), mirrored from its account data. Settings edits
-    /// `Preferences.botSenders`, which holds the list of the account on screen; the shell swaps it on a switch (ADR-0031).
+    /// `Preferences.botSenders`, which holds the list of the account on screen; the shell swaps it on a switch.
     let botSendersBox = AccountBotSendersBox()
     var botSenders: [String] {
         get { shell?.active === self || shell == nil ? preferences.botSenders : botSendersBox.current }
@@ -156,8 +156,8 @@ final class AppRoot {
 
     /// - Parameters:
     ///   - services: what the process shares.
-    ///   - account: the account this scope restores; `nil` restores whoever the legacy session item holds (an install from
-    ///     before ADR-0031) or shows sign-in.
+    ///   - account: the account this scope restores; `nil` restores whoever the legacy single-account session item holds
+    ///     or shows sign-in.
     init(services: AppServices, account: AccountID?, addingAccount: Bool = false) {
         self.services = services
         isAddingAccount = addingAccount
@@ -174,7 +174,7 @@ final class AppRoot {
         let session = MatrixSessionPort(
             baseDirectory: HaloShared.storeDirectory(),
             readStoredSession: { user in sessionKeychain.read(user) },
-            // Written inside the SDK's refresh lock, so the notification extension that refreshes next reads this pair (AC-REL-6).
+            // Written inside the SDK's refresh lock, so the notification extension that refreshes next reads this pair.
             persistRefreshedSession: { refreshed in sessionKeychain.persistRefreshed(refreshed) },
             syncConditions: { conditionsBox.syncConditions },
             mediaRetention: { preferencesPort.load().mediaCacheRetention }
@@ -255,7 +255,7 @@ final class AppRoot {
             preferences: preferences, environment: MessageSearchEngine.environment(conditions: conditionsBox, log: log), log: log,
             coin: Self.coin(MatrixCoinTransport(session: session)))
         self.search = search
-        // The index file is unreadable while the phone is locked (D124): it closes before and opens again after.
+        // The index file is unreadable while the phone is locked: it closes before and opens again after.
         searchLock = ProtectedData(
             willLock: { [weak search] in Task { @MainActor in await search?.phoneWillLock() } },
             didUnlock: { [weak search] in Task { @MainActor in await search?.phoneUnlocked() } })
@@ -268,7 +268,7 @@ final class AppRoot {
 
         Task {
             await sessionCoordinator.setBeforeSignOut {
-                // Started together: offline, sign-out waits once for all of them, not once for each (FR-8).
+                // Started together: offline, sign-out waits once for all of them, not once for each.
                 async let search: Void = search.stop()
                 async let receipts: Void = receipts.flush()
                 async let stickers: Void = stickers.flush()
@@ -291,7 +291,7 @@ final class AppRoot {
         services.siriSend.coordinator = SiriSendCoordinator(session: sessionCoordinator, timelines: timelinePort)
         roomList.botSenders = { [unowned self] in Set(botSenders) }
 
-        // The adapter keeps the SDK timelines of the top rooms ready; skipped under Low Power Mode or thermal stress (M19-7, M19-9).
+        // The adapter keeps the SDK timelines of the top rooms ready; skipped under Low Power Mode or thermal stress.
         roomList.warm = { [timelinePort, conditionsBox] rooms in
             guard !SyncEnergyPolicy.schedule(for: conditionsBox.syncConditions).pauseAuxiliaryWork else { return }
             await timelinePort.warm(rooms)
@@ -313,7 +313,7 @@ final class AppRoot {
             MainActor.assumeIsolated {
                 self?.preparedTimelines.dropAll()
                 self?.linkPreviews.reset()
-                self?.media.clearCache()  // the encoded pictures; ImagePipeline's decoded ones are the system's to purge (D136)
+                self?.media.clearCache()  // the encoded pictures; ImagePipeline's decoded ones are the system's to purge
             }
         }
     }
@@ -327,7 +327,7 @@ extension AppRoot {
         roomFirstRows = HaloSignpost.begin(.roomFirstRows)
     }
 
-    /// Background refresh interval adapted to Low Power Mode and thermal state (M19-7).
+    /// Background refresh interval adapted to Low Power Mode and thermal state.
     nonisolated var backgroundRefreshInterval: TimeInterval {
         SyncEnergyPolicy.schedule(for: deviceConditionsBox.syncConditions).backgroundRefreshInterval
     }
@@ -368,14 +368,14 @@ extension AppRoot {
 }
 
 extension AppRoot {
-    /// Another account comes on screen: this one stops its sync loop and live work and keeps its client (ADR-0031).
+    /// Another account comes on screen: this one stops its sync loop and live work and keeps its client.
     func park() async {
         botSendersBox.current = preferences.botSenders  // edits made in Settings while on screen
         await setForeground(false)
         await sessionCoordinator.setMirrorsLegacy(false)
     }
 
-    /// This account comes on screen: it is the one an older build would find (Q-MA-1). The root view starts the rest.
+    /// This account comes on screen: mirrors the legacy single-account session item so an older build would find it. The root view starts the rest.
     func becomeActive() async {
         if let stored = botSendersBox.stored { preferences.botSenders = stored } else { botSendersBox.current = preferences.botSenders }
         await sessionCoordinator.setMirrorsLegacy(true)
@@ -392,7 +392,7 @@ extension AppRoot {
     }
 }
 
-/// The `AccountHash` of the account a scope has signed in (ADR-0031).
+/// The `AccountHash` of the account a scope has signed in.
 final class AccountHashBox: Sendable {
     private let state = Mutex<String?>(nil)
     var value: String? {
@@ -401,7 +401,7 @@ final class AccountHashBox: Sendable {
     }
 }
 
-/// One account's bot allowlist, kept in the app's defaults under the account's hash (ADR-0031).
+/// One account's bot allowlist, kept in the app's defaults under the account's hash.
 final class AccountBotSendersBox: Sendable {
     private struct State { var key: String?; var value: [String] = [] }
     private let state = Mutex(State())

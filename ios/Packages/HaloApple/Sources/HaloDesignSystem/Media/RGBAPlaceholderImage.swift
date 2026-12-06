@@ -5,7 +5,7 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Renders a tiny decoded RGBA8 pixel buffer (such as a BlurHash placeholder) as a scaled SwiftUI `Image` (MEDIA_ATTACHMENTS FR-1).
+/// Renders a tiny decoded RGBA8 pixel buffer (such as a BlurHash placeholder) as a scaled SwiftUI `Image`.
 public struct RGBAPlaceholderImage: View {
     private let width: Int
     private let height: Int

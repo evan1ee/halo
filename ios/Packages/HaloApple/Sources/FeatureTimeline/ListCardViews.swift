@@ -5,9 +5,9 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// A checklist or to-do list in its bubble (M23-7, ADR-0028): the title, how many are done, the first items with their ticks, and
-/// "Open list" for the rest. A tick shows as pending until its update is in the timeline; a failed one offers Retry and Discard
-/// (ARCHITECTURE §6.4). Items assigned to the reader are highlighted (IMV-7).
+/// A checklist or to-do list in its bubble (ADR-0028): the title, how many are done, the first items with their ticks, and
+/// "Open list" for the rest. A tick shows as pending until its update is in the timeline; a failed one offers Retry and Discard.
+/// Items assigned to the reader are highlighted.
 struct ListCardView: View {
     let root: EventID
     let state: ListModule.State
@@ -253,7 +253,7 @@ struct ListItemRow: View {
 
 typealias InteractiveMessageCoordinatorPending = InteractiveMessageCoordinator.PendingOperation
 
-/// Failed own operations on a list, with Retry and Discard (ARCHITECTURE §6.4).
+/// Failed own operations on a list, with Retry and Discard.
 struct ListFailures: View {
     let root: EventID
     let model: TimelineViewModel
@@ -283,7 +283,7 @@ struct ListFailures: View {
     }
 }
 
-/// The whole list (M23-7): every item, adding, removing (swipe), assigning (to-do lists), closing and reopening.
+/// The whole list: every item, adding, removing (swipe), assigning (to-do lists), closing and reopening.
 struct ListDetailSheet: View {
     let root: EventID
     let model: TimelineViewModel
@@ -367,7 +367,7 @@ struct ListDetailSheet: View {
     }
 }
 
-/// A new checklist or to-do list (M23-7), from More → Create.
+/// A new checklist or to-do list, from More → Create.
 struct ListComposer: View {
     private enum Field: Hashable { case title, item(Int) }
 

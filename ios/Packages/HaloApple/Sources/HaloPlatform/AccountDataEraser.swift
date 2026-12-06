@@ -2,7 +2,7 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// Where the app keeps one account's data on disk outside the Keychain (docs/data/PERSISTENCE.md, AC-AUTH-4, AC-SEC-4).
+/// Where the app keeps one account's data on disk outside the Keychain.
 public struct AccountDataLocations: Sendable {
     /// The SDK's stores and `halo/halo.sqlite` (records, drafts, read intents, audit, bot tasks).
     public let stores: URL
@@ -12,7 +12,7 @@ public struct AccountDataLocations: Sendable {
     public let search: URL
     /// The chats offered to Siri, Shortcuts, Spotlight and the widgets.
     public let chatShortcuts: URL
-    /// Derived receipt event-time cache (GA-28, M19-7); optional for test fixtures that construct custom locations.
+    /// Derived receipt event-time cache; optional for test fixtures that construct custom locations.
     public let eventTimeCache: URL?
 
     public init(stores: URL, shareInbox: URL, search: URL, chatShortcuts: URL, eventTimeCache: URL? = nil) {
@@ -46,7 +46,7 @@ public struct KeptAccount: Sendable, Equatable {
     }
 }
 
-/// Removes what an account left on the device, and keeps it out of backups (AC-AUTH-4, AC-SEC-4).
+/// Removes what an account left on the device, and keeps it out of backups.
 public enum AccountDataEraser {
     /// The places that still hold something.
     public static func leftovers(in locations: AccountDataLocations) -> [URL] {

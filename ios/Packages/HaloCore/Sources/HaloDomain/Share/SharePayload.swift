@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// One thing handed to Halo through the system share sheet (M16 share extension).
+/// One thing handed to Halo through the system share sheet.
 public struct SharedItem: Sendable, Equatable, Codable, Identifiable {
     public enum Kind: String, Sendable, Codable { case text, url, image, file }
 
@@ -39,7 +39,7 @@ public struct SharedItem: Sendable, Equatable, Codable, Identifiable {
 }
 
 /// Items the extension staged for the app to send once the person picks a chat. The extension never talks to the
-/// homeserver (it has no session and may not start sync, AGENTS §17); the app sends them through the normal timeline path.
+/// homeserver (it has no session and may not start sync); the app sends them through the normal timeline path.
 public struct SharePayload: Sendable, Equatable, Codable, Identifiable {
     /// Staged payloads older than this are dropped unseen (the share is stale and the person has moved on).
     public static let lifetime: TimeInterval = 7 * 24 * 60 * 60

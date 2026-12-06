@@ -2,7 +2,7 @@ import HaloDesignSystem
 import Observation
 import SwiftUI
 
-/// What Settings → Stickers → "Sticker packs" needs from the app (SETTINGS §3). Pack identity stays opaque to the screen.
+/// What Settings → Stickers → "Sticker packs" needs from the app. Pack identity stays opaque to the screen.
 public struct StickerPackSettingsActions: Sendable {
     public struct Row: Sendable, Equatable, Identifiable {
         public let id: String

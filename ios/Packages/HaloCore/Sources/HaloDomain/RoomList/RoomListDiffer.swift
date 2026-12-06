@@ -1,8 +1,8 @@
 import Foundation
 
-/// The diffs that turn one room list into the next (ROADMAP M19-3, ROOM_LIST §4): a room that changed is one `set`, a room that
+/// The diffs that turn one room list into the next: a room that changed is one `set`, a room that
 /// moved is one `remove` and one `insert`, a new or gone room is one `insert` or `remove`. Applying them in order to `old` gives
-/// `new` exactly, so the order stays the SDK's (AC-RL-2) and no room is listed twice.
+/// `new` exactly, so the order stays the SDK's and no room is listed twice.
 public enum RoomListDiffer {
     /// When the change needs more than this share of the list in operations, one `reset` is cheaper and clearer.
     static let resetShare = 0.5

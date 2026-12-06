@@ -2,10 +2,10 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// KLIPY GIFs and stickers for the composer panels and the timeline (docs/features/COMPOSER_PANELS.md §6, D98).
+/// KLIPY GIFs and stickers for the composer panels and the timeline.
 ///
 /// Results pass through in KLIPY's order (its integration rules). Favourites and recents are the signed-in account's
-/// `KlipyShelf`, attached on sign-in and dropped on sign-out (D69). Media is held only in a bounded memory cache.
+/// `KlipyShelf`, attached on sign-in and dropped on sign-out. Media is held only in a bounded memory cache.
 public actor KlipyCatalog {
     public static let mediaCacheBytes = 48 * 1024 * 1024
 

@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// Global Media Gallery screen opened from the preset non-Matrix room entry in the room list (D34, D83).
+/// Global Media Gallery screen opened from the preset non-Matrix room entry in the room list.
 public struct GlobalMediaGalleryView: View {
     @Bindable private var model: GlobalMediaGalleryViewModel
     private let onJumpToMessage: (RoomID, EventID) -> Void

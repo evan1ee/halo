@@ -171,7 +171,7 @@ public struct LuckyWheelSymbol: View {
     }
 }
 
-/// A soft-tinted continuous squircle holding a feature glyph (`DESIGN_SYSTEM.md` §7).
+/// A soft-tinted continuous squircle holding a feature glyph.
 ///
 /// Used for preset utility rows in Chats (`52 pt`) and interactive feature tiles in the composer's More panel (`36 pt` and `28 pt`).
 /// Keeping feature icons in tinted squircles separates them cleanly from circular chat/person avatars while matching `AvatarTint`'s calm weight.

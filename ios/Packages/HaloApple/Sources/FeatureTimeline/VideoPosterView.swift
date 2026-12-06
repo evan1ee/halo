@@ -3,7 +3,7 @@ import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 
-/// Inline video poster card rendered in the timeline (MEDIA_ATTACHMENTS FR-2, AC-MED-3, M20-3).
+/// Inline video poster card rendered in the timeline.
 ///
 /// Preserves the video's portrait or landscape aspect ratio (`VideoDisplayMetrics.aspectRatio`) so list scrolling never
 /// jumps when posters load. Tapping streams the video file to disk and opens the full-screen `VideoPlayerSheet`; while

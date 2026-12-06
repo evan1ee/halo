@@ -2,7 +2,7 @@
 import HaloDesignSystem
 import SwiftUI
 
-/// S14 Notifications priming screen (`docs/design/SCREEN_SPECIFICATIONS.md` S14, AC-UX-7, UX-07).
+/// Notifications priming screen.
 ///
 /// Explains why Halo needs notifications before triggering the one-time iOS system permission prompt.
 public struct NotificationPrimingView: View {

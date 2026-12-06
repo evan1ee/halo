@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measures classic sync on the M17-3 scale fixture (ROADMAP M17-4) and prints one table row per account.
+"""Measures classic sync on the scale fixture and prints one table row per account.
 
     scripts/scale-measure.py [scale300|scale1000|scalebig …]     (default: all three)
     scripts/scale-measure.py --search [scale1000|scalebig]       message search reads the full history (M19-11); prints raw JSON

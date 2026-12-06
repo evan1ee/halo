@@ -1,6 +1,6 @@
 import Foundation
 
-/// How a Lucky Wheel turns (D197), as a pure function of time so it can be drawn by a `TimelineView` and tested: at rest, spinning
+/// How a Lucky Wheel turns, as a pure function of time so it can be drawn by a `TimelineView` and tested: at rest, spinning
 /// at a steady speed while the spin is on its way to the server, then easing out onto the result with no jump in speed.
 /// Angles are degrees, clockwise; a point drawn at angle `a` (clockwise from the top) sits at `a + angle` after turning.
 public struct LuckyWheelMotion: Sendable, Equatable {

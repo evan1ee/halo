@@ -1,6 +1,6 @@
 import Foundation
 
-/// Splits text into the words message search works with (MESSAGE_SEARCH FR-5, FR-6). The index, the query and the highlighting all use
+/// Splits text into the words message search works with. The index, the query and the highlighting all use
 /// this one tokeniser: text is NFKC-normalised, lowercased and stripped of Latin diacritics; every CJK character is a word of its own,
 /// so a query of several becomes a phrase; any other run of letters, digits and marks is a word matched by its beginning.
 public enum SearchTokeniser {

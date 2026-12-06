@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// Pure navigation state machine for searching inside one room with previous (older) / next (newer) stepping (ROADMAP M20-11, MESSAGE_SEARCH FR-8).
+/// Pure navigation state machine for searching inside one room with previous (older) / next (newer) stepping.
 ///
 /// Hits arrive newest-first (`index == 0` is the newest match). In a chat timeline, older messages sit above newer ones:
 /// - **Previous (↑ / older):** moves toward higher indices (`0 → 1 → 2…`), requesting more pages when reaching the end of loaded hits.
@@ -132,7 +132,7 @@ public struct RoomSearchNavigator: Sendable, Equatable {
     }
 }
 
-/// Indexing and availability notice shown inside in-room search while the room's history is not yet completely indexed (M20-11, MESSAGE_SEARCH FR-13).
+/// Indexing and availability notice shown inside in-room search while the room's history is not yet completely indexed.
 public struct RoomSearchIndexNotice: Sendable, Equatable {
     public let text: String
     /// `true` while history indexing is actively making progress (shows a compact spinner).

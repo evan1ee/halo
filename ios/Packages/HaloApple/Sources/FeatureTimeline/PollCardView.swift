@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// Interactive MSC3381 poll card rendered inside a timeline bubble (MESSAGING FR-10, AC-M5, M20-4).
+/// Interactive MSC3381 poll card rendered inside a timeline bubble.
 ///
 /// Supports single-choice and multi-select voting, changing votes, live disclosed results, undisclosed polls
 /// (counts hidden until ended), honest pending states while waiting for server confirmation, and ending own polls.

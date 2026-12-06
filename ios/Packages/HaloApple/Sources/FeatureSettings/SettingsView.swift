@@ -4,7 +4,7 @@ import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 
-/// The account's media preview setting as the Settings screen offers it (MEDIA_ATTACHMENTS FR-7).
+/// The account's media preview setting as the Settings screen offers it.
 public enum MediaPreviewChoice: String, CaseIterable, Sendable, Identifiable {
     case always, privateRoomsOnly, never
     public var id: String { rawValue }
@@ -24,7 +24,7 @@ public enum MediaPreviewChoice: String, CaseIterable, Sendable, Identifiable {
     }
 }
 
-/// Settings v1 (docs/features/SETTINGS.md): account, privacy, about and the acknowledgements. The other sections arrive with their features.
+/// Settings screen: account, privacy, notifications, storage, about, and acknowledgements.
 /// "Verify this device" in Settings → Security: shown while the device needs the recovery key; the app supplies the screen.
 public struct VerifyDeviceAction {
     public let isNeeded: @MainActor () -> Bool
@@ -36,7 +36,7 @@ public struct VerifyDeviceAction {
     }
 }
 
-/// Configuration bundle for `SettingsView` (TD-10: replaces the 25-closure initializer with a model factory).
+/// Configuration bundle for `SettingsView`.
 public struct SettingsConfiguration {
     public let version: String
     public let build: String
@@ -61,7 +61,7 @@ public struct SettingsConfiguration {
     public let storage: StorageSettingsActions?
     public let searchIndex: SearchIndexSettingsActions?
     public let security: (@MainActor () -> [StorageSize])?
-    /// App Lock's switch and delay in Settings → Security (M20-15, D147); `nil` hides the rows.
+    /// App Lock's switch and delay in Settings → Security; `nil` hides the rows.
     public let appLock: AppLockCoordinator?
     public let setUpRecovery: (@MainActor () async -> Result<String, SettingsMessage>)?
     public let replaceRecovery: (@MainActor () async -> Result<String, SettingsMessage>)?
@@ -140,7 +140,7 @@ public struct SettingsConfiguration {
 }
 
 /// At accessibility text sizes a row's icon and title side by side leave the title a narrow column that breaks words
-/// ("Ses-sions"); the icon moves above the title instead, as in Apple's own Settings (M21-5, AX5 audit).
+/// ("Ses-sions"); the icon moves above the title instead, as in Apple's own Settings.
 struct AccessibilityStackedLabels: ViewModifier {
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -771,7 +771,7 @@ struct RecoveryKeyActions: Equatable {
 }
 
 /// A plain-text status report (versions, device, read-state audit counts) to read or share, plus manual unread reconciliation
-/// and `.zip` diagnostics archive export (ROOM_LIST FR-8, SETTINGS §3, LOGGING_AND_DIAGNOSTICS §3).
+/// and `.zip` diagnostics archive export.
 public struct DiagnosticsView: View {
     private let report: @Sendable () async -> String
     private let exportZip: (@Sendable () async -> URL?)?

@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// What the person allows to be shared, and where (LIFESHARE §3.6). Reading health data (HealthKit's permission) and sharing
+/// What the person allows to be shared, and where. Reading health data (HealthKit's permission) and sharing
 /// it into a chat (this policy) are separate: nothing is shared because Halo can read it. Manual sharing — preview, then
 /// Send — is the default; automatic sharing needs the master switch **and** a per-chat, per-signal opt-in.
 public struct LifeSharePolicy: Hashable, Sendable, Codable {
@@ -102,7 +102,7 @@ public enum LifeShareOrigin: String, Hashable, Sendable, Codable {
 }
 
 /// One snapshot revision sent (or being sent) to one chat. The ledger is Halo's own intent record, not a copy of Matrix
-/// state: it only stops Halo sending the same thing twice (AGENTS §4.1).
+/// state: it only stops Halo sending the same thing twice.
 public struct LifeShareRecord: Hashable, Sendable {
     public enum State: String, Hashable, Sendable, Codable {
         /// Written before the send; left behind only if Halo stopped mid-send, and then counts as sent (no duplicates).
@@ -131,7 +131,7 @@ public struct LifeShareRecord: Hashable, Sendable {
     }
 }
 
-/// What to do with a snapshot for one chat (PROTOCOL §6).
+/// What to do with a snapshot for one chat.
 public enum LifeSharePlan: Hashable, Sendable {
     /// Send it with this revision.
     case send(revision: Int)
@@ -154,7 +154,7 @@ public enum LifeShareLedger {
 }
 
 /// Receiving side of revisions: among the loaded LifeShare messages, which are replaced by a later revision from the same
-/// sender (PROTOCOL §6). The card of a replaced one says "Updated"; nothing is hidden or edited.
+/// sender. The card of a replaced one says "Updated"; nothing is hidden or edited.
 public enum LifeRevisionIndex {
     public struct Key: Hashable, Sendable {
         public let sender: String

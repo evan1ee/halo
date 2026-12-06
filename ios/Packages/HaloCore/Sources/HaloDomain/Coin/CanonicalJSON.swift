@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// RFC 8785 (JSON Canonicalization Scheme) restricted to the values Halo Coin uses (docs/coin/PROTOCOL.md §5, ADR-0032): objects,
+/// RFC 8785 (JSON Canonicalization Scheme) restricted to the values Halo Coin uses (docs/ARCHITECTURE_RATIONALE.md, ADR-0032): objects,
 /// arrays, strings, booleans, `null` and integers within ±(2^53 − 1), the range where an IEEE-754 double (RFC 8785's number model)
 /// and Matrix canonical JSON are exact. The parser is strict and doesn't use `JSONSerialization`, whose number types differ between
 /// Apple platforms and Linux: the same bytes must give the same value, and so the same hash, everywhere. Pure; works on Linux.
@@ -191,7 +191,7 @@ public enum CanonicalJSON {
         }
 
         mutating func string() throws(HaloError) -> String {
-            index += 1  // opening quote
+            index += 1
             var scalars = String.UnicodeScalarView()
             var raw: [UInt8] = []
             func flush() throws(HaloError) {

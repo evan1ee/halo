@@ -19,12 +19,12 @@ extension TimelineViewModel {
             lastItems = snapshot.items
             botState.update(items: snapshot.items, room: room, isFocused: isFocused)
 
-            // Single linear scan for reader profiles, sender names, poll reconciliation, message presence, and newest own event (audit P-4).
+            // Single linear scan for reader profiles, sender names, poll reconciliation, message presence, and newest own event.
             let scan = scanSnapshot(snapshot.items)
             readerProfiles = scan.profiles
             senderNames = scan.senderNames
 
-            // Single linear pass for per-row cached mapping, run grouping, and state-run collapsing (audit P-4, P-5).
+            // Single linear pass for per-row cached mapping, run grouping, and state-run collapsing.
             let rows = buildRows(snapshot.items)
             // A photo you sent changes its reference when the server confirms it: the picture on screen becomes the entry
             // for the new reference, so nothing is loaded again.
@@ -37,7 +37,7 @@ extension TimelineViewModel {
             } else if !landed, !rows.isEmpty, scan.hasMessage || (snapshot.reachedStart && !snapshot.isPaginating) {
                 landed = true
                 trackedTailID = rows.last?.id
-                // Always open at the newest message (D95); the first unread one stays marked, and the "Jump to unread" pill
+                // Always open at the newest message; the first unread one stays marked, and the "Jump to unread" pill
                 // takes the reader up to it.
                 landingRow = rows.last?.id
                 landingIsUnread = false
@@ -101,7 +101,7 @@ extension TimelineViewModel {
         var newestOwn: (id: EventID, time: Date)?
     }
 
-    /// Single linear pass over `items` collecting profiles, sender names, poll reconciliation, message presence, and newest own event (audit P-4).
+    /// Single linear pass over `items` collecting profiles, sender names, poll reconciliation, message presence, and newest own event.
     private func scanSnapshot(_ items: [TimelineItem]) -> SnapshotScan {
         var result = SnapshotScan()
         let checkPolls = !pendingPollVotes.isEmpty || !endingPolls.isEmpty
@@ -136,8 +136,8 @@ extension TimelineViewModel {
         return result
     }
 
-    /// Sending a message means the user has read up to it (MESSAGING FR-6, rule E1b): once the newest own message (in
-    /// timeline order, not by timestamp, R-06) has a server event ID it becomes the read position.
+    /// Sending a message means the user has read up to it: once the newest own message (in
+    /// timeline order, not by timestamp) has a server event ID it becomes the read position.
     func reportOwnMessage(_ items: [TimelineItem]) {
         guard isPresented, receipts != nil, room != nil else { return }
         var newest: (id: EventID, time: Date)?
@@ -189,8 +189,8 @@ extension TimelineViewModel {
         }
     }
 
-    /// Unnamed room-setting changes (creation, power levels, join rules …) show once per stretch of room events
-    /// (TIMELINE FR-2: state events grouped). Membership changes in between stay visible and don't start a new stretch,
+    /// Unnamed room-setting changes (creation, power levels, join rules …) show once per stretch of room events.
+    /// Membership changes in between stay visible and don't start a new stretch,
     /// so a new room's setup reads "The room was updated", then who joined, instead of repeating the line.
     static func collapsingStateRuns(_ rows: [TimelineRow], items: [TimelineItem]) -> [TimelineRow] {
         var result: [TimelineRow] = []
@@ -242,7 +242,7 @@ extension TimelineViewModel {
         return raw.hasPrefix("@") ? String(raw.dropFirst().prefix { $0 != ":" }) : raw
     }
 
-    /// Narrow external dependency fingerprint for one row (audit P-5): only changes that actually affect `item`
+    /// Narrow external dependency fingerprint for one row: only changes that actually affect `item`
     /// invalidate its cached row (day rollover for date dividers, bot allowlist for that sender, reader profiles for
     /// that event's readers, sender names for that event's send failure).
     private func rowContext(for item: TimelineItem, dayStart: Date) -> Int {
@@ -282,7 +282,7 @@ extension TimelineViewModel {
         }
     }
 
-    /// Single-pass cached row mapping, run grouping, and state-run collapsing (M19-2, audit P-4, P-5).
+    /// Single-pass cached row mapping, run grouping, and state-run collapsing.
     /// Produces the exact same output as `collapsingStateRuns(groupingRuns(items.map(row), items: items), items: items)`.
     func buildRows(_ items: [TimelineItem]) -> [TimelineRow] {
         var calendar = Calendar(identifier: .gregorian)
@@ -302,10 +302,10 @@ extension TimelineViewModel {
         var prevStyle: TimelineRow.Style?
 
         for item in items {
-            // Interactive Message updates have no row: their root's card shows them (ADR-0028, IMD-5). Grouping state is left
+            // Interactive Message updates have no row: their root's card shows them (ADR-0028). Grouping state is left
             // untouched, so messages on either side of a hidden update still form one run.
             if case .event(let event) = item.content, event.interactive?.role == .update { continue }
-            // Coin's ledger events are data for the wallet, not messages; the transfer notice is what the chat shows (D190).
+            // Coin's ledger events are data for the wallet, not messages; the transfer notice is what the chat shows.
             if case .event(let event) = item.content, CoinEventType.isProtocolEvent(event.eventType) { continue }
             let isSettings: Bool
             let isRoomEvent: Bool
@@ -370,7 +370,7 @@ extension TimelineViewModel {
         return rows
     }
 
-    /// The newest LifeShare revision per sender and snapshot (ADR-0029, PROTOCOL §6); `nil` when the snapshot holds no
+    /// The newest LifeShare revision per sender and snapshot (ADR-0029); `nil` when the snapshot holds no
     /// LifeShare message, so other rooms pay one pass.
     static func lifeRevisions(_ items: [TimelineItem]) -> [LifeRevisionIndex.Key: Int]? {
         var entries: [(sender: String, snapshot: LifeSnapshot)] = []
@@ -381,7 +381,7 @@ extension TimelineViewModel {
         return entries.isEmpty ? nil : LifeRevisionIndex.latest(entries)
     }
 
-    /// The interactive objects of a snapshot (ADR-0028, FR-IM-6); `nil` when it holds none, so plain rooms pay one pass.
+    /// The interactive objects of a snapshot (ADR-0028); `nil` when it holds none, so plain rooms pay one pass.
     static func interactiveState(_ items: [TimelineItem]) -> InteractiveTimelineState? {
         let events = interactiveEvents(items)
         return events.isEmpty ? nil : InteractiveTimelineState(events)
@@ -434,7 +434,7 @@ extension TimelineViewModel {
                 row.failedLocalID = Self.failedID(event)
                 row.canSendAnyway = event.sendFailure?.canSendAnyway == true && row.failedLocalID != nil
             }
-            // Read receipts appear under BOTH own and others' confirmed messages (TIMELINE FR-6, M20-9).
+            // Read receipts appear under BOTH own and others' confirmed messages.
             if [.ownMessage, .message, .notice, .emote].contains(row.style), event.sendState == .sent {
                 row.seenBy = normalizedReceipts.count
                 row.allReaders = normalizedReceipts.map { entry in
@@ -675,7 +675,7 @@ extension TimelineViewModel {
         return nil
     }
 
-    /// The status line of an own message; a refused send says why in plain words (AC-SEC-2).
+    /// The status line of an own message; a refused send says why in plain words.
     static func status(of state: SendState, failure: SendFailure?, names known: [UserID: String]) -> String? {
         guard case .failed = state, let failure else { return status(of: state) }
         func names(_ users: [UserID]) -> String {
@@ -726,12 +726,12 @@ extension TimelineViewModel {
         }
     }
 
-    /// "PDF · 1.2 MB", "0:42 · 3.4 MB": what is known about the file, without inventing the rest.
     static func aspectRatio(width: Int?, height: Int?) -> Double? {
         guard let width, let height, height > 0 else { return nil }
         return Double(width) / Double(height)
     }
 
+    /// "PDF · 1.2 MB", "0:42 · 3.4 MB": what is known about the file, without inventing the rest.
     static func fileDetail(_ attachment: MediaAttachment) -> String {
         var parts: [String] = []
         if let duration = attachment.duration, duration > 0, attachment.kind != .file {
@@ -772,7 +772,7 @@ extension TimelineViewModel {
     }
 }
 
-/// A contact's changed identity as the composer shows it (ENCRYPTION_AND_DEVICES FR-7).
+/// A contact's changed identity as the composer shows it.
 public struct IdentityNotice: Identifiable, Equatable, Sendable {
     public var id: UserID { user }
     public let user: UserID

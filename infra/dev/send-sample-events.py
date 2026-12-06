@@ -35,7 +35,7 @@ def main():
         time.sleep(1)
         fx.send(me, room, {"msgtype": "m.text", "body": "* " + text, "m.new_content": {"msgtype": "m.text", "body": text},
                            "m.relates_to": {"rel_type": "m.replace", "event_id": draft}})
-    # Messages in the formats of the bot templates (BOT_MESSAGES §3), from the peer, for the Activity screen. Add the peer under
+    # Messages in the formats of the bot templates, from the peer, for the Activity screen. Add the peer under
     # Settings → Bots to see them as cards and in Activity.
     fx.send(peer, room, {"msgtype": "m.text", "body": "Added Task #41 for me: \"Water the plants\"",
                          "format": "org.matrix.custom.html", "formatted_body": "Added Task <b>#41</b> for me: <i>\"Water the plants\"</i>"})

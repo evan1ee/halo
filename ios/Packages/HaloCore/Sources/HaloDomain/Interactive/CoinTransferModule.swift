@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// `manage.coin`: the card of a Halo Coin transfer notice (D190, amended; docs/coin/CLIENT.md §6a). The coordinator sends it after
+/// `manage.coin`: the card of a Halo Coin transfer notice. The coordinator sends it after
 /// a transfer it settled is on the verified chain; it is an IMP root (`m.text` with a mention, no relation) and only a
 /// notification. HCP never reads it: balances, validity and history come from the Coin events alone. A reader shows it as
 /// settled only after finding the same transfer in its own verified copy of the ledger (`verify`).
@@ -13,7 +13,7 @@ public enum CoinTransferModule {
     public struct Notice: Codable, Sendable, Equatable {
         /// The ledger's genesis event ID.
         public let ledger: String
-        /// The settlement's chain position: its `seq` and entry hash (PROTOCOL §6).
+        /// The settlement's chain position: its `seq` and entry hash.
         public let seq: Int64
         public let hash: String
         public let from: String
@@ -45,7 +45,7 @@ public enum CoinTransferModule {
         case settled
         /// This device hasn't read the ledger up to that entry yet (or doesn't have the ledger): nothing is claimed.
         case checking
-        /// The ledger can't be read in full here (incomplete or declared only, D193): the notice can't be checked.
+        /// The ledger can't be read in full here (incomplete or declared only): the notice can't be checked.
         case unverifiable
         /// The ledger says something else at that position, or someone other than its writer sent the notice.
         case mismatch
@@ -92,7 +92,7 @@ public enum CoinTransferModule {
         }
     }
 
-    /// What other clients show (English, D129), the text D190 first chose.
+    /// What other clients show (English).
     public static func fallback(_ notice: Notice) -> String {
         "🪙 \(notice.from) sent \(notice.to) \(CoinNotice.format(notice.amount, decimals: notice.decimals)) \(notice.code)"  // l10n:exempt: message body sent to other clients
     }

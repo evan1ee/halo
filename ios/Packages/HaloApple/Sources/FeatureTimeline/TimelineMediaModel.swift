@@ -4,22 +4,22 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// Owns media playback, thumbnail caching, hidden-preview reveals, and file/video/photo download & export for a room (audit F-08).
+/// Owns media playback, thumbnail caching, hidden-preview reveals, and file/video/photo download & export for a room.
 @MainActor @Observable
 public final class TimelineMediaModel {
-    /// A file is written to disk as it arrives (M19-5), so the limit is disk and patience, not memory.
+    /// A file is written to disk as it arrives, so the limit is disk and patience, not memory.
     public nonisolated static let openSizeLimit = 300 * 1024 * 1024
-    /// Largest sticker file the timeline plays by itself (STICKERS FR-8/FR-9; the same limit as the panel).
+    /// Largest sticker file the timeline plays by itself (the same limit as the panel).
     static let stickerAutoplayLimit = 1_000_000
 
-    /// Owns inline playback of voice messages and audio files for this room so playback survives scrolling (MEDIA_ATTACHMENTS FR-3, M20-2).
+    /// Owns inline playback of voice messages and audio files for this room so playback survives scrolling.
     public let audioPlayer: AudioPlaybackController
-    /// Pictures come from the session's `MediaLoader`, whose byte cache also answers without waiting (D136). The photo
+    /// Pictures come from the session's `MediaLoader`, whose byte cache also answers without waiting. The photo
     /// reference last seen per row carries a sent photo from its local echo to the confirmed message.
     let media: MediaLoader?
     var knownPhotoRefs: [String: MediaRef] = [:]
 
-    /// `true` when the account's media preview setting asks for a tap before photos/videos in this room are shown (FR-7).
+    /// `true` when the account's media preview setting asks for a tap before photos/videos in this room are shown.
     public internal(set) var previewsHidden = false
     var revealedPreviews: Set<MediaRef> = []
 
@@ -49,7 +49,7 @@ public final class TimelineMediaModel {
     ///
     /// A photo you send is first a local echo whose source is a local-only reference; once the server has it, the same
     /// message carries the real `mxc:` reference. The picture already on screen answers for the new reference, so
-    /// confirming a send never loads anything (docs/features/MEDIA_ATTACHMENTS.md §Sending).
+    /// confirming a send never loads anything.
     func adoptChangedPhotoReferences(rows: [TimelineRow]) {
         guard let media else { return }
         for change in Self.changedReferences(rows: rows, known: &knownPhotoRefs) {
@@ -157,7 +157,7 @@ public final class TimelineMediaModel {
         openedFile = nil
     }
 
-    // MARK: Full-screen video playback (MEDIA_ATTACHMENTS FR-2, M19-5, M20-3)
+    // MARK: Full-screen video playback
 
     public func openVideo(_ row: TimelineRow) async {
         guard let video = row.video, media != nil, openingVideoRow == nil else { return }
@@ -226,7 +226,7 @@ public final class TimelineMediaModel {
         }
     }
 
-    // MARK: Inline audio and voice playback (MEDIA_ATTACHMENTS FR-3, M20-2)
+    // MARK: Inline audio and voice playback
 
     public func toggleAudioPlayback(for row: TimelineRow) {
         guard let audio = row.audio else { return }
@@ -305,7 +305,7 @@ public final class TimelineMediaModel {
         let loaded: Data?
         if let thumbRef = image.thumbnailRef, let direct = try? await media.cachedContent(thumbRef) {  // best-effort: falls back to server thumbnail
             loaded = direct
-        } else if image.isOwn, let ownCached = try? await media.cachedContent(image.ref) {  // best-effort: SDK caches own uploads under MediaFormat::File (M19-5)
+        } else if image.isOwn, let ownCached = try? await media.cachedContent(image.ref) {  // best-effort: SDK caches own uploads under MediaFormat::File
             loaded = ownCached
         } else {
             loaded = try? await media.thumbnail(image.ref, width: Self.thumbnailPixels, height: Self.thumbnailPixels)  // best-effort: a picture that can't load shows its placeholder; nothing changes
@@ -313,7 +313,7 @@ public final class TimelineMediaModel {
         return loaded
     }
 
-    /// The picture if the loader already holds it, so a photo paints on its first frame (M19-9): the same keys
+    /// The picture if the loader already holds it, so a photo paints on its first frame: the same keys
     /// `thumbnail(for:)` loads through, in the same order.
     func cachedThumbnail(for image: TimelineRow.Image) -> Data? {
         guard let media else { return nil }

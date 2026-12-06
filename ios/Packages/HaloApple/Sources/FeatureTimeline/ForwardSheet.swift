@@ -6,10 +6,10 @@ import HaloFoundation
 import Observation
 import SwiftUI
 
-/// Drives the multi-target Forward sheet with encryption-downgrade confirmation and partial-failure retry (MESSAGING FR-8, M20-6).
+/// Drives the multi-target Forward sheet with encryption-downgrade confirmation and partial-failure retry.
 @MainActor @Observable
 public final class ForwardViewModel {
-    /// The messages being forwarded, in timeline order: one for a single message, several from multi-select (M20-16).
+    /// The messages being forwarded, in timeline order: one for a single message, several from multi-select.
     public let payloads: [ForwardPayload]
     /// The first message, which is the only one of a single forward.
     public var payload: ForwardPayload { payloads[0] }
@@ -39,7 +39,7 @@ public final class ForwardViewModel {
         self.loadTargets = loadTargets
     }
 
-    /// Several messages, forwarded in the order given (MESSAGING FR-11, M20-16). `payloads` must not be empty.
+    /// Several messages, forwarded in the order given. `payloads` must not be empty.
     public init(
         payloads: [ForwardPayload],
         forwarder: ForwardCoordinator,
@@ -180,7 +180,7 @@ extension ForwardViewModel {
     }
 }
 
-/// Searchable multi-target chat picker for forwarding a message (MESSAGING FR-8, AC-M4, M20-6).
+/// Searchable multi-target chat picker for forwarding a message.
 struct ForwardSheet: View {
     @State var model: ForwardViewModel
     let onDismiss: () -> Void
@@ -322,7 +322,7 @@ struct ForwardPreviewBanner: View {
         systemImage = payload.systemImage
     }
 
-    /// Several messages from multi-select (M20-16).
+    /// Several messages from multi-select.
     init(messageCount: Int) {
         summary = String(localized: "\(messageCount) messages", bundle: .module)
         systemImage = "text.bubble"

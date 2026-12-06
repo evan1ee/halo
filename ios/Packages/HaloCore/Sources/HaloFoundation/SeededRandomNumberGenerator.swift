@@ -1,8 +1,7 @@
 /// A deterministic random number generator (SplitMix64).
 ///
 /// Used wherever randomness must be injectable so tests are deterministic: retry jitter
-/// (ERROR_HANDLING §2 rule 4) and the seeded property tests (docs/testing/TEST_STRATEGY.md §1, which
-/// print the seed on failure). Not suitable for anything security-related.
+/// and seeded property tests. Not suitable for anything security-related.
 public struct SeededRandomNumberGenerator: RandomNumberGenerator, Sendable {
     public let seed: UInt64
     private var state: UInt64

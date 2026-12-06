@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// `organize.list`: a shared checklist or todo list (docs/interactive-message/PROTOCOL.md §6, §7). Pure; the same events give
+/// `organize.list`: a shared checklist or todo list. Pure; the same events give
 /// the same state on every client.
 public enum ListModule {
     public static let kind = InteractiveKind.list
@@ -78,7 +78,7 @@ public enum ListModule {
         return root
     }
 
-    /// The list after its operations (PROTOCOL §6 step 5). `operations` must come from `InteractiveReducer.operations`.
+    /// The list after its operations. `operations` must come from `InteractiveReducer.operations`.
     public static func reduce(_ root: Root, creator: UserID, operations: [InteractiveEvent]) -> State {
         var state = State(
             title: root.title, mode: root.mode, creator: creator,
@@ -179,13 +179,13 @@ public enum ListModule {
 
     // MARK: Writing
 
-    /// A new item ID: 6 random base-32 characters (PROTOCOL §7).
+    /// A new item ID: 6 random base-32 characters.
     public static func newItemID<Generator: RandomNumberGenerator>(using generator: inout Generator) -> String {
         let alphabet = Array("abcdefghijklmnopqrstuvwxyz234567")
         return String((0..<6).map { _ in alphabet[Int.random(in: 0..<alphabet.count, using: &generator)] })
     }
 
-    /// What other clients show for a new list (English, D129).
+    /// What other clients show for a new list (English).
     public static func fallback(_ root: Root) -> String {
         let head = root.mode == .checklist ? "☑️ Checklist: " : "📝 To-do: "  // l10n:exempt: message body sent to other clients
         return ([head + root.title] + root.items.map { "• \($0.text)" }).joined(separator: "\n")
@@ -204,7 +204,7 @@ public enum ListModule {
                             payload: try InteractiveCodec.encode(kind: kind, version: version, op: op.rawValue, opID: opID, data: data))
     }
 
-    /// Assigning someone else: a message that mentions them, so they are notified (PROTOCOL §3).
+    /// Assigning someone else: a message that mentions them, so they are notified.
     public static func outgoingAssignment(item: Item, to assignee: UserID, assigneeName: String, root: EventID, opID: String) throws(HaloError) -> OutgoingInteractive {
         struct Assign: Encodable { let item: String; let assignee: String }
         let body = "📌 assigned “\(item.text)” to \(assigneeName)"  // l10n:exempt: message body sent to other clients

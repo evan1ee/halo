@@ -1,6 +1,6 @@
-/// Matrix identifiers as validated value types (docs/data/DATA_MODELS.md §1).
+/// Matrix identifiers as validated value types.
 ///
-/// Privacy (docs/security/SECURITY.md §6): `description` and `debugDescription` never contain the
+/// Privacy: `description` and `debugDescription` never contain the
 /// raw identifier, so string interpolation into a log line can't leak it. Use `rawValue` only
 /// where the identifier is sent to the SDK or stored.
 
@@ -57,7 +57,7 @@ public struct DeviceID: MatrixIdentifier {
     }
 }
 
-/// The account a store or a session belongs to (docs/architecture/SYSTEM_DESIGN.md §4).
+/// The account a store or a session belongs to.
 public typealias AccountID = UserID
 
 public protocol MatrixIdentifier: Hashable, Sendable, Codable, CustomStringConvertible, CustomDebugStringConvertible {

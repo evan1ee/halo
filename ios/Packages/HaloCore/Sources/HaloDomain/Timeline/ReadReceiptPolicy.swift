@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// A single user's read receipt on a timeline event, with the optional server timestamp of when they read it (TIMELINE FR-6, M20-9).
+/// A single user's read receipt on a timeline event, with the optional server timestamp of when they read it.
 public struct ReadReceiptEntry: Sendable, Equatable, Hashable {
     public let userID: UserID
     public let timestamp: Date?
@@ -12,7 +12,7 @@ public struct ReadReceiptEntry: Sendable, Equatable, Hashable {
     }
 }
 
-/// Normalises read receipts for display under a message, matching Element Web's reader set and ordering (TIMELINE FR-6, M20-9):
+/// Normalises read receipts for display under a message, matching Element Web's reader set and ordering:
 /// - Never shows the signed-in user as a reader.
 /// - Never shows the message's own sender as a reader of their own message.
 /// - Deduplicates by user ID, keeping the newest timestamp when multiple receipts exist.

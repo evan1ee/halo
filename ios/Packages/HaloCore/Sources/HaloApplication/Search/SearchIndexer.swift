@@ -2,7 +2,7 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// Fills Halo's search index (MESSAGE_SEARCH FR-9, FR-10; ADR-0024): the live lane writes what each sync brings, the history lane reads
+/// Fills Halo's search index (ADR-0024): the live lane writes what each sync brings, the history lane reads
 /// every room back to its start while nothing speaks against it. One writer; the index and the rooms decide what comes next, so killing
 /// the app at any point repeats at most one slice.
 public actor SearchIndexer: CardIndexRepairPort, CoinIndexRepairPort {
@@ -43,7 +43,7 @@ public actor SearchIndexer: CardIndexRepairPort, CoinIndexRepairPort {
     private var statusAt: ContinuousClock.Instant?
     private var hasWritten = false
 
-    /// Where Coin ledgers come from and where their rows are (docs/coin/CLIENT.md §4, §5); without it Coin events are still
+    /// Where Coin ledgers come from and where their rows are; without it Coin events are still
     /// written by the lanes but never repaired.
     public struct Coin: Sendable {
         public let source: any CoinLedgerSourcePort
@@ -164,7 +164,7 @@ public actor SearchIndexer: CardIndexRepairPort, CoinIndexRepairPort {
         nudge()
     }
 
-    /// A key backup was connected or keys were imported: messages without a key are asked for again at once (AC-SRCH-1).
+    /// A key backup was connected or keys were imported: messages without a key are asked for again at once.
     public func keysArrived() async {
         try? await index.retryUndecryptableNow()  // best-effort: the index repairs itself: the next pass redoes what is missing
         nudge()
@@ -442,14 +442,14 @@ public actor SearchIndexer: CardIndexRepairPort, CoinIndexRepairPort {
 
     // MARK: Coin
 
-    /// Rooms whose ledgers the index already has get the Coin listeners (CLIENT §4).
+    /// Rooms whose ledgers the index already has get the Coin listeners.
     private func followCoinRooms() async {
         guard let coin, let ledgers = try? await coin.index.coinLedgers(in: nil) else { return }  // best-effort: a read; the live lane adds rooms as ledgers appear
         let rooms = Set(ledgers.map(\.room))
         if !rooms.isEmpty { await source.followCoin(rooms) }
     }
 
-    /// Replaces one ledger's rows with what the server and the SDK have now (`CoinIndexRepairPort`, CLIENT §5). Waits for a history
+    /// Replaces one ledger's rows with what the server and the SDK have now (`CoinIndexRepairPort`). Waits for a history
     /// slice being read, then holds the lane: one reader at a time.
     public func repairCoin(ledger: EventID, in room: RoomID) async throws(HaloError) {
         guard let coin else { return }

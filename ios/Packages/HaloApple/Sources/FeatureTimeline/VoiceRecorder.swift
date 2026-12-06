@@ -4,7 +4,7 @@ import Foundation
 import HaloDomain
 import Observation
 
-/// Records a voice message for the composer's mic button (docs/features/COMPOSER_PANELS.md §2a, D99).
+/// Records a voice message for the composer's mic button.
 ///
 /// Tap the mic to start, tap send to finish and send, or cancel. The recording is AAC in an `.m4a` file in the app's
 /// temporary directory (file protection applies), read once for sending and then deleted; it is sent through the

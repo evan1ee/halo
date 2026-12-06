@@ -6,7 +6,7 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// Money in a ledger's minor units, shown in its currency (M23-8). `Decimal` only: never a floating-point amount.
+/// Money in a ledger's minor units, shown in its currency. `Decimal` only: never a floating-point amount.
 enum LedgerMoney {
     /// The currency's minor-unit digits (EUR 2, JPY 0, BHD 3).
     static func digits(_ currency: String) -> Int {
@@ -42,7 +42,7 @@ enum LedgerMoney {
     }
 }
 
-/// A shared-expenses ledger in its bubble (M23-8): title, total, where the reader stands, and the first settle-up payments.
+/// A shared-expenses ledger in its bubble: title, total, where the reader stands, and the first settle-up payments.
 struct LedgerCardView: View {
     let root: EventID
     let state: LedgerModule.State
@@ -168,7 +168,7 @@ enum LedgerText {
     }
 }
 
-/// The whole ledger (M23-8): who pays whom, every entry (voided ones struck through, swipe to void), Add expense.
+/// The whole ledger: who pays whom, every entry (voided ones struck through, swipe to void), Add expense.
 struct LedgerSheet: View {
     let root: EventID
     let model: TimelineViewModel
@@ -298,7 +298,7 @@ struct LedgerEntryRow: View {
     }
 }
 
-/// A new expense (M23-8): amount, what for, who paid, and how it's split (equally between chosen people, or by amounts).
+/// A new expense: amount, what for, who paid, and how it's split (equally between chosen people, or by amounts).
 struct ExpenseComposer: View {
     private enum Field: Hashable { case amount, description, share(UserID) }
 
@@ -426,7 +426,7 @@ struct ExpenseComposer: View {
     }
 }
 
-/// A new shared-expenses ledger (M23-8), from More → Create. In a room that isn't encrypted it warns once (D156, IMQ-6).
+/// A new shared-expenses ledger, from More → Create. In a room that isn't encrypted it warns once.
 struct LedgerComposer: View {
     let model: TimelineViewModel
     let onSent: () -> Void

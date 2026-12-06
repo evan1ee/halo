@@ -4,7 +4,7 @@ import HaloFoundation
 import MatrixRustSDK
 import Synchronization
 
-/// `SyncPort` over the classic sync loop of `MatrixSessionPort` (D73, V-RS-7; SYNC_ENGINE §1). One status observer is kept for the port's life.
+/// `SyncPort` over the classic sync loop of `MatrixSessionPort`. One status observer is kept for the port's life.
 public final class MatrixSyncPort: SyncPort {
     private struct State {
         var status: SyncStatus = .idle

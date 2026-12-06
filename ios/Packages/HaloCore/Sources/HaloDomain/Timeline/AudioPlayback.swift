@@ -1,6 +1,6 @@
 import Foundation
 
-/// Playback speeds offered by the inline audio and voice player (MEDIA_ATTACHMENTS FR-3, M20-2).
+/// Playback speeds offered by the inline audio and voice player.
 public enum AudioPlaybackRate: Double, CaseIterable, Sendable, Equatable {
     case one = 1.0
     case onePointFive = 1.5
@@ -34,7 +34,7 @@ public enum AudioPlaybackRate: Double, CaseIterable, Sendable, Equatable {
     }
 }
 
-/// Pure helpers for MSC1767 audio waveforms and recorder metering (MEDIA_ATTACHMENTS FR-3, M20-2).
+/// Pure helpers for MSC1767 audio waveforms and recorder metering.
 public enum WaveformResampler {
     /// MSC1767 encodes waveform amplitudes as integers in `0...1024`.
     public static let msc1767Scale: Float = 1024
@@ -125,7 +125,7 @@ public enum WaveformResampler {
     }
 }
 
-/// Pure time/scrubbing/accessibility math for inline audio playback (M20-2).
+/// Pure time/scrubbing/accessibility math for inline audio playback.
 public enum AudioPlaybackMath {
     /// Default scrub increment for VoiceOver adjustable actions (seconds).
     public static let voiceOverStepSeconds: TimeInterval = 5

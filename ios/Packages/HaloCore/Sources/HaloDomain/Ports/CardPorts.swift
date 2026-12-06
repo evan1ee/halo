@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// Queues an Interactive Message into any room through the SDK's send queue (ADR-0030), with the same content as
+/// Queues an Interactive Message into any room through the SDK's send queue, with the same content as
 /// `TimelineSession.sendInteractive`: used where no timeline of the room is open (the Card Collection). Encrypted rooms stay
 /// encrypted; the message survives a restart and is retried while offline. Implemented by `MatrixInteractiveSendPort`.
 public protocol InteractiveSendPort: Sendable {
@@ -19,7 +19,7 @@ public struct CardIndexCursor: Sendable, Equatable, Codable {
     }
 }
 
-/// The cross-room card index (ADR-0030, CARDS FR-C6): card events the search lanes read, kept as derived rows in the
+/// The cross-room card index (docs/ARCHITECTURE_RATIONALE.md, ADR-0030): card events the search lanes read, kept as derived rows in the
 /// account's search index file. Never a source of truth: the caller reduces with `CardModule` each time.
 /// Implemented by `SearchIndexStore`; faked in `HaloTestSupport`.
 public protocol CardIndexPort: Sendable {
@@ -44,7 +44,7 @@ public struct CardResyncRequest: Sendable, Equatable {
     }
 }
 
-/// Repairs the card index from the server (ADR-0030 "Resync"): the server's `m.reference` children of a root are every step the
+/// Repairs the card index from the server: the server's `m.reference` children of a root are every step the
 /// card has, whatever sync left out. Steps the index misses are read and indexed through the search lanes' own path; indexed steps
 /// the server no longer relates (redacted) are checked and removed. Implemented by the search indexer, the index's only writer.
 public protocol CardIndexRepairPort: Sendable {
@@ -57,7 +57,7 @@ extension IndexedCardEvents {
     public var cursor: CardIndexCursor { CardIndexCursor(timestamp: root.timestamp, event: root.eventID) }
 }
 
-/// Schedules this device's local reminders that cards expire soon (CARDS §5). Implemented in `HaloPlatform` over
+/// Schedules this device's local reminders that cards expire soon. Implemented in `HaloPlatform` over
 /// `UNUserNotificationCenter`; replaces every card reminder it scheduled before with `reminders`.
 public protocol CardReminderPort: Sendable {
     func replaceReminders(_ reminders: [CardReminderRequest]) async

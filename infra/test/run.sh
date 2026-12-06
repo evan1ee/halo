@@ -4,11 +4,11 @@
 #   infra/test/run.sh scenarios [S04 F02 …]   # the scenario driver, with the fault cases (Linux CI and local)
 #   infra/test/run.sh faults [test …]         # the adapter's fault tests in a simulator (Mac)
 #   infra/test/run.sh interop [test …]        # the wire-level interoperability matrix in a simulator (Mac)
-#   infra/test/run.sh search [test …]         # message search against a real server (S-SRCH, Mac)
-#   infra/test/run.sh identity [test …]       # a contact's changed identity against a real server (FR-7, Mac)
-#   infra/test/run.sh store [test …]          # a damaged SDK store against a real server (AC-REL-5, Mac)
-#   infra/test/run.sh devices [test …]        # signing other sessions out against a real server (M18-13, Mac)
-#   infra/test/run.sh federation [test …]     # two homeservers that federate, with outages (V-COIN-FED-1, Mac)
+#   infra/test/run.sh search [test …]         # message search against a real server (Mac)
+#   infra/test/run.sh identity [test …]       # a contact's changed identity against a real server (Mac)
+#   infra/test/run.sh store [test …]          # a damaged SDK store against a real server (Mac)
+#   infra/test/run.sh devices [test …]        # signing other sessions out against a real server (Mac)
+#   infra/test/run.sh federation [test …]     # two homeservers that federate, with outages (Mac)
 #   HALO_TEST_KEEP=1 …                        # leave it running; `infra/test/run.sh down` removes it
 set -euo pipefail
 cd "$(dirname "$0")/../.."

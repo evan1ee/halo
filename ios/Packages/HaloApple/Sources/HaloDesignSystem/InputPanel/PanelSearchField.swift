@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// The search field at the top of a panel: a rounded field with a magnifier and a clear button. Panels with filters pass them
-/// as `filters` (D166): while the field is idle they sit inside the bar after a short "Search", scrolling sideways, as in the
+/// as `filters`: while the field is idle they sit inside the bar after a short "Search", scrolling sideways, as in the
 /// system emoji keyboard; once the person types (or focuses the field) the field takes the whole bar and the filters step aside.
 public struct PanelSearchField<Filters: View>: View {
     @Binding var text: String

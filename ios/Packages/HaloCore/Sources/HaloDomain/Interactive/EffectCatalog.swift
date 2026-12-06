@@ -1,9 +1,9 @@
 import Foundation
 import HaloFoundation
 
-/// The name of a celebration effect on the wire (`express.effect` root `effect`, docs/interactive-message/PROTOCOL.md §7).
+/// The name of a celebration effect on the wire (`express.effect` root `effect`).
 /// Open-ended: a name this client doesn't know still decodes as a string, and `EffectModule.decode` then turns the root into
-/// its fallback text, so a newer Halo can add effects without breaking older ones (Halo Effects Engine, D158).
+/// its fallback text, so a newer Halo can add effects without breaking older ones.
 public struct EffectID: RawRepresentable, Hashable, Sendable, Codable, CustomStringConvertible {
     public let rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }
@@ -17,12 +17,12 @@ public struct EffectID: RawRepresentable, Hashable, Sendable, Codable, CustomStr
 
     public var description: String { rawValue }
 
-    // The first four (M23-4/M23-5, D157) keep their names and their shows.
+    // The original four effects keep their names and their shows.
     public static let heart = EffectID("heart")
     public static let celebration = EffectID("celebration")
     public static let fireworks = EffectID("fireworks")
     public static let firecrackers = EffectID("firecrackers")
-    // Added with the engine (D158).
+    // Engine effects.
     public static let heartRain = EffectID("heart_rain")
     public static let hug = EffectID("hug")
     public static let starShower = EffectID("star_shower")
@@ -30,7 +30,7 @@ public struct EffectID: RawRepresentable, Hashable, Sendable, Codable, CustomStr
     public static let balloons = EffectID("balloons")
     public static let snow = EffectID("snow")
     public static let sparkles = EffectID("sparkles")
-    // Added with Express (D159).
+    // Express effects.
     public static let champagne = EffectID("champagne")
     public static let goldenRain = EffectID("golden_rain")
     public static let victory = EffectID("victory")
@@ -97,7 +97,7 @@ public enum EffectCategory: String, Sendable, CaseIterable, Equatable {
     case celebrate, love, fun, mood, nature, magic, support
 }
 
-/// A curated set of effects for an occasion (Express, D159): only IDs of registered effects, so a collection never needs its
+/// A curated set of effects for an occasion: only IDs of registered effects, so a collection never needs its
 /// own show. Local only, never on the wire.
 public struct EffectCollection: Sendable, Equatable, Identifiable {
     public let id: String
@@ -106,7 +106,7 @@ public struct EffectCollection: Sendable, Equatable, Identifiable {
 }
 
 /// How big the show is: more or fewer particles, a softer or fuller sound. On the wire as the root's optional `intensity`
-/// (1, 2 or 3; absent means normal, so a normal effect's payload is the same as before D158).
+/// (1, 2 or 3; absent means normal, so a normal effect's payload stays compatible with older clients).
 public enum EffectIntensity: Int, Sendable, CaseIterable, Comparable, Codable {
     case subtle = 1
     case normal = 2
@@ -121,7 +121,7 @@ public enum EffectIntensity: Int, Sendable, CaseIterable, Comparable, Codable {
     }
 }
 
-/// What the protocol knows about one effect: its emoji and default sentence for the fallback text (English, D129), its group
+/// What the protocol knows about one effect: its emoji and default sentence for the fallback text (English), its group
 /// in the picker, and where it plays. Its picture, sound and buzz live in `HaloDesignSystem.EffectRegistry` under the same ID.
 public struct EffectDescriptor: Sendable, Equatable, Identifiable {
     public let id: EffectID
@@ -131,10 +131,10 @@ public struct EffectDescriptor: Sendable, Equatable, Identifiable {
     public let presentation: EffectPresentation
 }
 
-/// Every effect this client can send and play, in picker order (D158). Adding one: a descriptor here, a choreography in
+/// Every effect this client can send and play, in picker order. Adding one: a descriptor here, a choreography in
 /// `HaloDesignSystem/Components/Effects/Library` registered in `EffectRegistry`, and its name in FeatureTimeline.
 public enum EffectCatalog {
-    /// The four effects the More tab offers when there are no favourites (and the effects every Halo since M23 knows).
+    /// The four effects the More tab offers when there are no favourites (and the original four effects every Halo version knows).
     public static let classics: [EffectID] = [.heart, .celebration, .fireworks, .firecrackers]
 
     public static let all: [EffectDescriptor] = [
@@ -216,10 +216,10 @@ public enum EffectCatalog {
 
     public static func effects(in category: EffectCategory) -> [EffectDescriptor] { all.filter { $0.category == category } }
 
-    /// Express's showcase: the signature effects (D159).
+    /// Express's showcase: the signature effects.
     public static let featured: [EffectID] = [.hug, .heartbeat, .starShower, .lightning, .cherryBlossom, .champagne, .aurora, .highFive]
 
-    /// Effects for occasions (D159), in Express order.
+    /// Effects for occasions, in Express order.
     public static let collections: [EffectCollection] = [
         .init(id: "birthday", emoji: "🎂", effects: [.birthdayCake, .balloons, .celebration, .champagne, .fireworks, .discoBall]),
         .init(id: "congratulations", emoji: "🏆", effects: [.victory, .graduationCaps, .standingOvation, .champagne, .goldenRain, .youGotThis]),
@@ -233,8 +233,8 @@ public enum EffectCatalog {
     ]
 }
 
-/// One effect to play, worked out from a root and its event: everything every client needs to give the same show (D157,
-/// D158). The `id` is the event's, so a show is never queued twice.
+/// One effect to play, worked out from a root and its event: everything every client needs to give the same show.
+/// The `id` is the event's, so a show is never queued twice.
 public struct EffectRequest: Sendable, Equatable, Identifiable {
     public let id: EventID
     public let effect: EffectID
@@ -255,7 +255,7 @@ public struct EffectRequest: Sendable, Equatable, Identifiable {
     }
 }
 
-/// Root + event → the show to play (D158): the catalog entry, the shared seed (`EffectModule.seed(of:eventID:)`) and the
+/// Root + event → the show to play: the catalog entry, the shared seed (`EffectModule.seed(of:eventID:)`) and the
 /// clamped intensity. `nil` for an effect this client doesn't know (its card shows the fallback text instead).
 public enum EffectResolver {
     public static func resolve(_ root: EffectModule.Root, eventID: EventID) -> EffectRequest? {

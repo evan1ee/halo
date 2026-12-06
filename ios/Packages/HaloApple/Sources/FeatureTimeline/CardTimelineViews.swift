@@ -12,7 +12,7 @@ extension TimelineViewModel {
     var cardNowMilliseconds: Int64 { Int64((now().timeIntervalSince1970 * 1000).rounded()) }
 }
 
-/// A card in its message row (CARDS FR-C4): the face, then the buttons for the signed-in person only. Everyone else in the chat
+/// A card in its message row: the face, then the buttons for the signed-in person only. Everyone else in the chat
 /// sees the face and its status.
 struct CardTimelineView: View {
     let state: CardModule.State
@@ -58,7 +58,7 @@ struct CardStepRow: View {
     }
 }
 
-/// The history of one card: the card and every applied step (CARDS FR-C5).
+/// The history of one card: the card and every applied step.
 struct CardHistorySheet: View {
     let root: EventID
     let model: TimelineViewModel

@@ -3,7 +3,7 @@ import HaloApplication
 import HaloDesignSystem
 import SwiftUI
 
-/// Reports another person's message (M20-7, D141): the design system's form over `ReportModel`.
+/// Reports another person's message: the design system's form over `ReportModel`.
 struct ReportSheet: View {
     @Bindable var model: ReportModel
     @Environment(\.dismiss) private var dismiss

@@ -4,8 +4,8 @@ import HaloFoundation
 import MatrixRustSDK
 
 /// `NotificationFetchPort` over the SDK's `NotificationClient` in `MultipleProcesses` mode, for the notification
-/// extension (docs/matrix/PUSH_NOTIFICATIONS.md §3). It fetches the event the push points at, decrypts it through the
-/// shared crypto store, and maps it to text. It never starts a sync loop.
+/// extension. It fetches the event the push points at, decrypts it through the shared crypto store, and maps it to
+/// text. It never starts a sync loop.
 public final class MatrixNotificationPort: NotificationFetchPort {
     private let session: MatrixSessionPort
 
@@ -74,14 +74,14 @@ enum NotificationMapper {
             isMention: item.hasMention ?? false, mode: mode)
     }
 
-    /// The event's `origin_server_ts`, from the SDK event or (as a fallback) from `rawEvent` JSON (R-02).
+    /// The event's `origin_server_ts`, from the SDK event or (as a fallback) from `rawEvent` JSON.
     static func eventTimestamp(_ event: MatrixRustSDK.TimelineEvent, rawEvent: String) -> Date? {
         let ms = event.timestamp()
         if ms > 0 { return Date(timeIntervalSince1970: Double(ms) / 1000) }
         return rawEventTimestamp(rawEvent)
     }
 
-    /// Parses `origin_server_ts` (milliseconds since epoch) from a raw Matrix event JSON string (R-02).
+    /// Parses `origin_server_ts` (milliseconds since epoch) from a raw Matrix event JSON string.
     static func rawEventTimestamp(_ rawEvent: String) -> Date? {
         guard let data = rawEvent.data(using: .utf8),
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -96,7 +96,7 @@ enum NotificationMapper {
 
     static func text(of type: MessageType) -> String {
         switch type {
-        case .text(let content): KlipyLink.summary(of: content.body) ?? content.body  // a GIF or sticker, not its link (D174)
+        case .text(let content): KlipyLink.summary(of: content.body) ?? content.body  // a GIF or sticker, not its link
         case .notice(let content): content.body
         case .emote(let content): "* \(content.body)"
         case .image: String(localized: "Image", bundle: .module)

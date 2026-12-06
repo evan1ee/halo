@@ -2,7 +2,7 @@
 """Rust licence inventory and gate for the matrix-sdk-ffi build Halo ships.
 
 Walks the normal + build dependencies of `matrix-sdk-ffi` for `aarch64-apple-ios`, with the feature
-set the upstream Swift build uses (`sentry`, docs/SOURCES.md F-LIC-2), and checks every crate's
+set the upstream Swift build uses (`sentry`), and checks every crate's
 licence expression against the allowlist in docs/security/LICENSE_COMPLIANCE.md §4.
 
 Usage:

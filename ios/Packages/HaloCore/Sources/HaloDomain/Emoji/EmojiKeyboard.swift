@@ -1,6 +1,6 @@
 import Foundation
 
-/// The full emoji set shown by the composer's emoji panel (docs/features/COMPOSER_PANELS.md §4, D97).
+/// The full emoji set shown by the composer's emoji panel.
 ///
 /// Derived from Unicode properties instead of a hand-kept list, so the panel offers every emoji the runtime knows:
 /// each section is a list of code-point ranges, and only scalars with default emoji presentation are kept (unassigned

@@ -2,7 +2,7 @@
 import HaloDesignSystem
 import SwiftUI
 
-/// "What's New" sheet shown once per marketing version (ROADMAP M15, SR-05).
+/// "What's New" sheet shown once per marketing version.
 public struct WhatsNewView: View {
     private let version: String
     private let onContinue: () -> Void
@@ -80,7 +80,7 @@ public struct WhatsNewView: View {
     }
 }
 
-/// In-app feedback sheet with optional, opt-in diagnostics archive attachment (M15, SR-05, PRIVACY §1).
+/// In-app feedback sheet with optional, opt-in diagnostics archive attachment.
 struct FeedbackSheetView: View {
     let version: String
     let build: String

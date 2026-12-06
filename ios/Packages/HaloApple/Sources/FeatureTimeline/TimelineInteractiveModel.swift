@@ -4,8 +4,8 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// Interactive messages in the open room (ADR-0028, M23-4): sending dice and effects through `InteractiveMessageCoordinator`,
-/// and handing effects to `EffectPlaybackCoordinator`, which decides when each plays (D157, D158): by itself once per device
+/// Interactive messages in the open room (ADR-0028): sending dice and effects through `InteractiveMessageCoordinator`,
+/// and handing effects to `EffectPlaybackCoordinator`, which decides when each plays: by itself once per device
 /// (live, or the first time its card is seen within a day), again on a tap. The view skips them with Reduce Motion.
 @MainActor @Observable
 public final class TimelineInteractiveModel {
@@ -24,7 +24,7 @@ public final class TimelineInteractiveModel {
         }
     }
 
-    /// Which effect plays when (Halo Effects Engine, D158).
+    /// Which effect plays when.
     public let effects: EffectPlaybackCoordinator
     /// The full-screen effect playing now, if any; the overlay calls `finished(_:)` when it is done.
     public var playing: EffectRequest? { effects.playing }
@@ -35,12 +35,12 @@ public final class TimelineInteractiveModel {
 
     let messages: InteractiveMessageCoordinator
     private let now: @Sendable () -> Date
-    /// The device preferences: effect sound, haptics, favourites and recents (D158). `nil` in tests and previews.
+    /// The device preferences: effect sound, haptics, favourites and recents. `nil` in tests and previews.
     @ObservationIgnored public var preferences: PreferencesStore?
 
-    /// The signed-in account (set by the app): who "me" is for taking an item and for highlighting own assignments (IMV-7).
+    /// The signed-in account (set by the app): who "me" is for taking an item and for highlighting own assignments.
     public var ownUserID: UserID?
-    /// Own list operations not yet in the timeline, by list; failed ones carry their error (ARCHITECTURE §6.4).
+    /// Own list operations not yet in the timeline, by list; failed ones carry their error.
     public private(set) var pending: [EventID: [InteractiveMessageCoordinator.PendingOperation]] = [:]
     /// Why the last operation on a list failed, by list, for its card or sheet.
     public private(set) var listError: [EventID: String] = [:]
@@ -89,7 +89,7 @@ public final class TimelineInteractiveModel {
         await send { () async throws(HaloError) in try await self.messages.rollDice(count: count, sides: sides) }
     }
 
-    /// Sends `effect`; on success it becomes the most recent in the picker (D158).
+    /// Sends `effect`; on success it becomes the most recent in the picker.
     public func sendEffect(_ effect: EffectID, text: String? = nil, intensity: EffectIntensity = .normal) async -> Bool {
         let sent = await send { () async throws(HaloError) in try await self.messages.sendEffect(effect, text: text, intensity: intensity) }
         if sent { preferences?.recordRecentEffect(effect.rawValue) }
@@ -107,7 +107,7 @@ public final class TimelineInteractiveModel {
         }
     }
 
-    // MARK: Lists (M23-7)
+    // MARK: Lists
 
     /// Sends a new list; `false` with `sendError` set when it couldn't.
     public func createList(title: String, mode: ListModule.Mode, items: [String]) async -> Bool {
@@ -138,7 +138,7 @@ public final class TimelineInteractiveModel {
         await operate(on: root) { () async throws(HaloError) in try await self.messages.setClosed(closed, list: root) }
     }
 
-    // MARK: Ledgers (M23-8)
+    // MARK: Ledgers
 
     public func createLedger(title: String, currency: String) async -> Bool {
         await send { () async throws(HaloError) in try await self.messages.createLedger(title: title, currency: currency) }
@@ -162,7 +162,7 @@ public final class TimelineInteractiveModel {
         await operate(on: root) { () async throws(HaloError) in try await self.messages.void(entry, in: root) }
     }
 
-    // MARK: Lucky Wheel (D197)
+    // MARK: Lucky Wheel
 
     public func createWheel(title: String, description: String?, items: [(label: String, weight: Int, lose: Bool)], maxPlays: Int?) async -> Bool {
         await send { () async throws(HaloError) in

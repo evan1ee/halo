@@ -7,7 +7,7 @@ import VisionKit
 #endif
 
 /// Native `UIScrollView`-backed pinch-to-zoom, double-tap-to-zoom, and VisionKit Live Text / Subject Lift / Visual Look Up
-/// image viewer (MEDIA_ATTACHMENTS FR-1). Plays nicely inside a paged `TabView`: horizontal swipes pass through whenever
+/// image viewer. Plays nicely inside a paged `TabView`: horizontal swipes pass through whenever
 /// `zoomScale == minimumZoomScale`.
 public struct ZoomableImageView: UIViewRepresentable {
     private let image: UIImage

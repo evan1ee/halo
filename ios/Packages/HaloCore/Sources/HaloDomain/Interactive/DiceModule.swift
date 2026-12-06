@@ -1,7 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// `play.dice`: an immutable roll made by the sender's client (docs/interactive-message/PROTOCOL.md §7; no fairness claim, IMQ-9).
+/// `play.dice`: an immutable roll made by the sender's client (no fairness claim).
 public enum DiceModule {
     public static let kind = InteractiveKind.dice
     public static let version = 1
@@ -33,7 +33,7 @@ public enum DiceModule {
         return Roll(sides: sides, values: (0..<count).map { _ in Int.random(in: 1...sides, using: &generator) })
     }
 
-    /// What other clients show (English, D129).
+    /// What other clients show (English).
     public static func fallback(_ roll: Roll) -> String {
         let dice = roll.values.count == 1 ? "1 die" : "\(roll.values.count) dice"  // l10n:exempt: message body sent to other clients
         let shape = roll.sides == 6 ? "" : ", d\(roll.sides)"

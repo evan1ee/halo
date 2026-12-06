@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Every user-facing string comes from a String Catalog (AC-UX-10, ROADMAP M21-6).
+"""Every user-facing string comes from a String Catalog.
 
 Reads the Swift sources, so it runs anywhere Python does. It fails when:
 

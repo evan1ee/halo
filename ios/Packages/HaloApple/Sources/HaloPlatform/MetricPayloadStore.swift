@@ -2,7 +2,7 @@ import Foundation
 import Synchronization
 
 /// What iOS measured about Halo itself (MetricKit: crashes, hangs, launch, CPU, memory, disk), kept on the device until the user exports
-/// it with the diagnostics (D59, D114, LOGGING_AND_DIAGNOSTICS §4). Never uploaded. Bounded in age, count and size.
+/// it with the diagnostics. Never uploaded. Bounded in age, count and size.
 public final class MetricPayloadStore: Sendable {
     public enum Kind: String, Sendable, CaseIterable { case metrics, diagnostics }
 
@@ -91,7 +91,7 @@ public final class MetricPayloadStore: Sendable {
     }
 }
 
-/// Removes what a payload could carry beyond code locations and numbers (SECURITY §6): an exception's message may quote app data, so only
+/// Removes what a payload could carry beyond code locations and numbers: an exception's message may quote app data, so only
 /// its type and name stay, and any text that looks like a Matrix identifier or a link is blanked wherever it stands.
 enum MetricPayloadRedaction {
     static let placeholder = "<redacted>"

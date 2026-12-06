@@ -1,8 +1,7 @@
 import Foundation
 
-/// Cross-process Darwin notification signal for shared database changes (`one.mbm.halo.db.changed`,
-/// docs/data/PERSISTENCE.md §4, D63). Used by the notification extension to wake the app after writing
-/// `notification_record` rows to `halo.sqlite`.
+/// Cross-process Darwin notification signal for shared database changes (`one.mbm.halo.db.changed`).
+/// Used by the notification extension to wake the app after writing `notification_record` rows to `halo.sqlite`.
 public struct DarwinSignal: Sendable {
     public let name: String
 

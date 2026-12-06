@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// Where a report goes and who to write to when that admin does nothing (M20-7, D141).
+/// Where a report goes and who to write to when that admin does nothing.
 public struct ReportContext: Sendable, Equatable {
     /// The host of the user's own homeserver, whose admin receives every report.
     public let homeserverHost: String

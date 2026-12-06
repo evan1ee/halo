@@ -1,8 +1,8 @@
 import Foundation
 
-/// What the home-screen and lock-screen widget shows (M16, D89): the app's last evaluated unread counts, not a new
+/// What the home-screen and lock-screen widget shows: the app's last evaluated unread counts, not a new
 /// evaluation. `counts` is the `AttentionCache` the app writes after `ReadStatePolicy` / `BadgeCalculator`; the widget
-/// only adds them up the way the app icon badge does (D82) and never reads room names or messages.
+/// only adds them up the way the app icon badge does and never reads room names or messages.
 public struct UnreadWidgetSnapshot: Sendable, Equatable {
     public let totalUnread: Int
     public let chatCount: Int

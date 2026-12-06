@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 
 /// Registers the device's APNs token as a pusher once there is both a token and a ready session, and again when
-/// either changes (docs/matrix/PUSH_NOTIFICATIONS.md §2). A failed registration is retried on the next trigger
+/// either changes. A failed registration is retried on the next trigger
 /// (token refresh, new session, `retry()`); it is never an error the user must handle.
 public actor PushCoordinator {
     private let port: any PushPort

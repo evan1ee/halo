@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// System accessibility settings helpers for Reduce Transparency, Increase Contrast,
-/// and Bold Text (`docs/design/DESIGN_SYSTEM.md` §1, §6, §9; ROADMAP M21-3).
+/// System accessibility settings helpers for Reduce Transparency, Increase Contrast, and Bold Text.
 public enum HaloAccessibility {
     /// Effective Reduce Transparency value honoring test/preview overrides when present.
     public static func reduceTransparency(environment: Bool, override: Bool?) -> Bool {

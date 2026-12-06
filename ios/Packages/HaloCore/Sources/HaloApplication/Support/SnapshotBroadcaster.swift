@@ -5,7 +5,7 @@ struct SnapshotBroadcaster<Value: Sendable> {
     private var nextID = 0
 
     /// A stream that starts with `current` and then receives every published value. Single-value
-    /// snapshot stream, so `.bufferingNewest(1)` is allowed (CONCURRENCY §3).
+    /// snapshot stream, so `.bufferingNewest(1)` is allowed.
     mutating func subscribe(current: Value) -> AsyncStream<Value> {
         let (stream, continuation) = AsyncStream<Value>.makeStream(bufferingPolicy: .bufferingNewest(1))
         continuation.yield(current)

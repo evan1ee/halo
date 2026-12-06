@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// App-level haptic events mapped to SwiftUI's native `.sensoryFeedback` (`docs/design/DESIGN_SYSTEM.md` §11).
+/// App-level haptic events mapped to SwiftUI's native `.sensoryFeedback`.
 ///
 /// System haptics settings (e.g. Sound & Haptics → System Haptics off) are respected automatically by SwiftUI.
 public enum HaloFeedbackEvent: Sendable, Equatable {

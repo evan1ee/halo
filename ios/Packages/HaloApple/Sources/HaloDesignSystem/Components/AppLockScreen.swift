@@ -1,17 +1,17 @@
 import SwiftUI
 
-/// What covers Halo while App Lock is on (M20-15, D147, builds on the app-switcher cover of D61 and D105).
+/// What covers Halo while App Lock is on.
 public enum AppLockCover: Equatable, Sendable {
     /// Nothing: Halo is open.
     case none
-    /// Halo is leaving the screen with App Lock on: the content is hidden in the app switcher's picture, with no icon (D105).
+    /// Halo is leaving the screen with App Lock on: the content is hidden in the app switcher's picture, with no icon.
     case privacy
     /// The lock screen. `message` is one sentence about the last failed check, if any; `showsUnlock` whether its button shows.
     case locked(message: String?, showsUnlock: Bool)
 }
 
 /// The lock screen: it names nothing of the app's content (no chat names, no avatars), only that Halo is locked and the one
-/// button that asks the device to check (M20-15, D147).
+/// button that asks the device to check.
 public struct AppLockScreen: View {
     private let title: String
     private let message: String?
@@ -111,7 +111,7 @@ private struct AppLockWindowContent: View {
         case .none:
             Color.clear.allowsHitTesting(false)
         case .privacy:
-            // The same cover as D61/D105: a light blur, or the plain background under Reduce Transparency; no icon.
+            // A light blur, or the plain background under Reduce Transparency; no icon.
             Group {
                 if reduceTransparency { HaloColor.bgPrimary } else { Rectangle().fill(.ultraThinMaterial) }
             }
@@ -125,7 +125,7 @@ private struct AppLockWindowContent: View {
 }
 
 /// Shows App Lock's cover in a window of its own above everything in the app, sheets and menus included: a cover inside the
-/// root view would leave an open sheet readable on top of it (M20-15, D147). It appears at once (the app switcher takes its
+/// root view would leave an open sheet readable on top of it. It appears at once (the app switcher takes its
 /// picture right after the phase change) and fades out when Halo opens (`HaloMotion`).
 @MainActor
 public final class AppLockWindowPresenter {

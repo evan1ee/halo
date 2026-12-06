@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seed the App Review account and sample rooms on an existing Synapse (D146, M22-8). Safe to run again: accounts and rooms that
+"""Seed the App Review account and sample rooms on an existing Synapse. Safe to run again: accounts and rooms that
 exist are reused, only missing events are sent.
 
     infra/review/seed.py [--dry-run]

@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// State of the "Send to…" sheet that follows a share from another app (M16). It shows the oldest staged payload; the
+/// State of the "Send to…" sheet that follows a share from another app. It shows the oldest staged payload; the
 /// person picks a chat, or dismisses it. Sending itself is `ShareCoordinator`'s.
 @MainActor @Observable
 public final class ShareHandoffViewModel {
@@ -54,7 +54,6 @@ public final class ShareHandoffViewModel {
         }
     }
 
-    /// Drops the payload without sending it.
     public func discard() async {
         guard let payload = current, !isSending else { return }
         await coordinator.dismiss(payload)

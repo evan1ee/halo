@@ -2,7 +2,7 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// Keeps the unsent text of each room (MESSAGING FR-5). The text lives in memory at once and is written to the store as
+/// Keeps the unsent text of each room. The text lives in memory at once and is written to the store as
 /// soon as one is attached (the database is per account, so it only exists after sign-in). Storage errors never block typing.
 public actor DraftCoordinator {
     private var store: (any DraftPort)?

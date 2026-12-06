@@ -5,8 +5,8 @@ import UserNotifications
 import WidgetKit
 
 /// `BadgePort` over the system badge, plus a small cache of per-room unread badge counts in the App Group so the
-/// notification extension can recompute the badge without evaluating every room (UNREAD_STATE §8: only a fallback
-/// value; the app's recomputation always overwrites it, D9, D82).
+/// notification extension can recompute the badge without evaluating every room (docs/matrix/UNREAD_STATE.md: only
+/// a fallback value; the app's recomputation always overwrites it).
 public struct SystemBadge: BadgePort {
     private let suite: String
     private let account: @Sendable () -> String?
@@ -38,7 +38,7 @@ public struct SystemBadge: BadgePort {
         let attention = AttentionCache(suiteName: suite, account: account)
         let changed = attention.roomCounts() != snapshot.attentionCounts || attention.updatedAt() == nil
         attention.store(snapshot)
-        // The widgets show these counts (D89). Asked for when a widget shows something else, not on every write: iOS gives
+        // The widgets show these counts. Asked for when a widget shows something else, not on every write: iOS gives
         // widgets a daily reload budget, and one spent on an unchanged count is missing for the next message.
         if changed {
             WidgetCenter.shared.reloadAllTimelines()
@@ -50,7 +50,7 @@ public struct SystemBadge: BadgePort {
         var failure: String?
         let total = attention.combinedTotal()  // every account's (ADR-0031); this account's is `snapshot.total`
         do { try await center.setBadgeCount(total) } catch { failure = "\(error)" }
-        // Notifications of rooms that no longer need attention are removed from Notification Center (read here, PUSH §5).
+        // Notifications of rooms that no longer need attention are removed from Notification Center.
         // Another account's rooms keep theirs: only rooms no account counts are cleared.
         let keep = Set(AttentionCache(suiteName: suite).counts().keys).union(snapshot.attentionCounts.keys.map(\.rawValue))
         let stale = await center.deliveredNotifications().map(\.request).filter { !$0.content.threadIdentifier.isEmpty && !keep.contains($0.content.threadIdentifier) }
@@ -66,7 +66,7 @@ public struct SystemBadge: BadgePort {
     }
 }
 
-/// What the app, the notification extension and the widgets share through the App Group (D82): the unread counts shown now
+/// What the app, the notification extension and the widgets share through the App Group: the unread counts shown now
 /// (widgets, and the icon), and the app's last evaluation, which the extension adds the pushes since to.
 ///
 /// With several accounts (ADR-0031) each account's values live under keys of their own, suffixed by its `AccountHash`: one
@@ -95,7 +95,7 @@ public struct AttentionCache: Sendable {
         let counts: [String: Int]
         let evaluatedAt: Date
         let syncedThrough: [String: Date]
-        /// Low-priority rooms at that evaluation (M20-18); absent in a baseline written by an older build.
+        /// Low-priority rooms at that evaluation; absent in a baseline written by an older build.
         let lowPriority: [String]?
     }
 
@@ -106,7 +106,7 @@ public struct AttentionCache: Sendable {
     }
 
     /// One account's values. The first account to get keys of its own takes over the values written before there were
-    /// several accounts: there was only one account then (MIGRATIONS §4).
+    /// several accounts: there was only one account then.
     public init(suiteName: String, account: String) {
         self.suiteName = suiteName
         self.account = account
@@ -245,7 +245,7 @@ public struct AttentionCache: Sendable {
             lowPriority: Set((stored.lowPriority ?? []).compactMap { try? RoomID($0) }))
     }
 
-    /// Records whether the app shows this account in the foreground, so the extension leaves its badge to the app (R-08).
+    /// Records whether the app shows this account in the foreground, so the extension leaves its badge to the app.
     /// Renewed every `foregroundRenewal` while it is; ends by itself after `foregroundLease`. An account parked behind
     /// another is not in the foreground: the extension counts its pushes.
     public func setForeground(_ active: Bool, at date: Date = Date()) {

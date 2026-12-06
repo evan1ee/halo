@@ -9,8 +9,8 @@ public struct ContractViolation: Error, CustomStringConvertible {
 }
 
 /// Behaviour every `SessionPort` implementation must show. Run against the fake (here) and against
-/// the real adapter on the dev homeserver (M0b), so the fake can't drift from reality
-/// (docs/testing/INTEGRATION_TESTS.md §3). The caller provides a server with an existing account.
+/// the real adapter on the dev homeserver, so the fake can't drift from reality.
+/// The caller provides a server with an existing account.
 public enum SessionPortContract {
     public static func verify(
         _ port: any SessionPort, server: String, account: FakeSessionPort.Account
@@ -156,7 +156,7 @@ public enum TimelinePortContract {
         throw ContractViolation("the sent message never reached .sent")
     }
 
-    /// React, un-react, edit and delete on the user's own just-sent message (MESSAGING FR-2, TIMELINE FR-7).
+    /// React, un-react, edit and delete on the user's own just-sent message.
     public static func verifyInteractions(_ port: any TimelinePort, room: RoomID, text: String, maxDiffs: Int = 2_000) async throws {
         let session = try await port.open(room: room)
         let pagination = Task { for _ in 0..<5 { if (try? await session.paginateBackwards(count: 20)) == true { break } } }  // best-effort: test harness
@@ -225,7 +225,7 @@ public enum TimelinePortContract {
         try await session.edit(event: id, newText: edited)
         _ = try await wait("the edit", body: edited) { event in if case .text(_, let isEdited) = event.kind { isEdited } else { false } }
 
-        // The edit history lists the original text first and the edit last (TIMELINE FR-9).
+        // The edit history lists the original text first and the edit last.
         // (The SDK reads its event cache, which holds the edit a moment after the timeline shows it.)
         var history = try await session.editHistory(of: id)
         for _ in 0..<20 where history.count < 2 {
