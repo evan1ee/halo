@@ -24,6 +24,7 @@ public struct HaloBadgeShelf: Sendable, Equatable {
     public let pastMembership: [HaloBadgeGrant]
 
     public var count: Int { current.count }
+    public static let empty = HaloBadgeShelf(current: [], pastMembership: [])
 }
 
 /// Why a member can or can't be picked for an award.

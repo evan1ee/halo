@@ -54,6 +54,7 @@ extension AppRoot {
                     await receipts.restore(from: ReadIntentStore(database: database, account: user))
                     await drafts.attach(DraftStore(database: database, account: user, cipher: fieldCipher))
                     attachLifeShare(database: database, account: user)
+                    attachHaloBadges(database: database, account: user, cipher: fieldCipher)
                     await klipy.attach(KlipyShelfStore(account: user))
                     await botActivity.attach(BotTaskStore(database: database, account: user, cipher: fieldCipher))
                     #if DEBUG
@@ -179,6 +180,7 @@ extension AppRoot {
         activeRecords.current = nil
         await drafts.reset()
         detachLifeShare()
+        detachHaloBadges()
         detachCards()
         await botActivity.reset()
         await stickers.reset()

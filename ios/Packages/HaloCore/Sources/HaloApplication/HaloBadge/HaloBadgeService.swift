@@ -9,6 +9,8 @@ public struct HaloBadgeRoomSnapshot: Sendable, Equatable {
     public let members: Set<UserID>
     /// Whether this user may run "Set up Badges" (raise the anchor's power level).
     public let canSetUp: Bool
+    /// Whether only power level 100 may anchor (set up done); nil when unknown.
+    public let restrictedToAdmins: Bool?
     /// This device's writes still on their way: shown as "Issuing…", never as done (Invariant 3).
     public let inFlight: [HaloBadgeOutboxEntry]
 
@@ -57,9 +59,10 @@ public actor HaloBadgeService {
         let members = try await transport.members(of: room)
         let isAdmin = await transport.canAdminister(in: room)
         let canSetUp = await transport.canSetUp(in: room)
+        let anchorLevel = await transport.anchorLevel(in: room)
         let inFlight = ((try? await outbox.badgeOutbox()) ?? []).filter { $0.room == room }  // best-effort: a locked outbox shows nothing in flight
         return HaloBadgeRoomSnapshot(state: HaloBadgeReducer.reduce(read), viewer: HaloBadgeViewer(user: me, isAdmin: isAdmin), members: members,
-                                     canSetUp: canSetUp, inFlight: inFlight)
+                                     canSetUp: canSetUp, restrictedToAdmins: anchorLevel.map { $0 >= HaloBadgeProtocol.adminLevel }, inFlight: inFlight)
     }
 
     // MARK: Administration

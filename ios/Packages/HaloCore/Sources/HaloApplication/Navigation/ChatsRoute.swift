@@ -8,6 +8,8 @@ import HaloFoundation
 public enum ChatsRoute: Hashable, Codable, Sendable {
     case room(RoomID, focus: EventID? = nil)
     case roomInfo(RoomID)
+    /// A room's Badges page, from Room info (ADR-0033).
+    case roomBadges(RoomID)
     case thread(RoomID, rootEvent: EventID, focus: EventID? = nil)
     case settings
     case stickerLibrary
@@ -85,6 +87,9 @@ public struct ChatsRouter: Sendable, Equatable {
             openRoom(room, focus: focus)
         case .roomInfo(let room):
             openRoomInfo(room)
+        case .roomBadges:
+            guard path.last != route else { return }
+            path.append(route)
         case .thread(let room, let rootEvent, let focus):
             openThread(room: room, rootEvent: rootEvent, focus: focus)
         case .settings, .stickerLibrary, .activity, .globalMediaGallery, .lifeShare, .cards, .coin, .coinLedger:
@@ -105,7 +110,7 @@ public struct ChatsRouter: Sendable, Equatable {
     public mutating func removeRoom(_ room: RoomID) {
         path.removeAll { route in
             switch route {
-            case .room(let id, _), .roomInfo(let id), .thread(let id, _, _):
+            case .room(let id, _), .roomInfo(let id), .roomBadges(let id), .thread(let id, _, _):
                 return id == room
             case .settings, .stickerLibrary, .activity, .globalMediaGallery, .lifeShare, .cards, .coin, .coinLedger:
                 return false
@@ -118,7 +123,7 @@ public struct ChatsRouter: Sendable, Equatable {
     public mutating func pruneInvalidRooms(joinedRoomIDs: Set<RoomID>) {
         path.removeAll { route in
             switch route {
-            case .room(let room, _), .roomInfo(let room), .thread(let room, _, _):
+            case .room(let room, _), .roomInfo(let room), .roomBadges(let room), .thread(let room, _, _):
                 return !joinedRoomIDs.contains(room)
             case .settings, .stickerLibrary, .activity, .globalMediaGallery, .lifeShare, .cards, .coin, .coinLedger:
                 return false

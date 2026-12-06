@@ -118,6 +118,8 @@ final class AppRoot {
     var lifeShare: LifeShareCoordinator?
     /// Halo Cards for the signed-in account; `nil` while signed out. Built with the account's search index.
     var cards: CardCoordinator?
+    /// Halo Badge for the signed-in account; `nil` while signed out or without a database.
+    var haloBadges: HaloBadgeService?
     /// The signed-in account, once the session is ready (kept out of "New chat" results).
     var signedInUser: UserID?
     /// The signed-in Matrix ID, for the avatar's initial before the display name is known.

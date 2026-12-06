@@ -130,6 +130,7 @@ public final class FakeHaloBadgeTransport: HaloBadgeTransportPort {
     }
 
     public func canSetUp(in room: RoomID) async -> Bool { server.level(of: user, in: room).user >= 100 }
+    public func anchorLevel(in room: RoomID) async -> Int64? { server.anchorLevel(in: room) }
     public func members(of room: RoomID) async throws(HaloError) -> Set<UserID> { server.members(room) }
 
     public func send(_ event: HaloBadgeOutgoing, in room: RoomID) async throws(HaloError) -> EventID {

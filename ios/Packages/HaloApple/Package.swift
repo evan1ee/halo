@@ -16,6 +16,7 @@ let package = Package(
         .library(name: "HaloBotRendering", targets: ["HaloBotRendering"]),
         .library(name: "HaloLifeRendering", targets: ["HaloLifeRendering"]),
         .library(name: "HaloCardRendering", targets: ["HaloCardRendering"]),
+        .library(name: "HaloBadgeRendering", targets: ["HaloBadgeRendering"]),
         .library(name: "FeatureOnboarding", targets: ["FeatureOnboarding"]),
         .library(name: "FeatureRoomList", targets: ["FeatureRoomList"]),
         .library(name: "FeatureTimeline", targets: ["FeatureTimeline"]),
@@ -29,6 +30,7 @@ let package = Package(
         .library(name: "FeatureLifeShare", targets: ["FeatureLifeShare"]),
         .library(name: "FeatureCards", targets: ["FeatureCards"]),
         .library(name: "FeatureCoin", targets: ["FeatureCoin"]),
+        .library(name: "FeatureHaloBadges", targets: ["FeatureHaloBadges"]),
     ],
     dependencies: [
         .package(path: "../HaloCore"),
@@ -147,6 +149,25 @@ let package = Package(
                 .product(name: "HaloDomain", package: "HaloCore"),
                 .product(name: "HaloFoundation", package: "HaloCore"),
                 .product(name: "HaloTestSupport", package: "HaloCore"),
+            ]
+        ),
+
+        // Halo Badge (ADR-0033): the medal, its materials and built-in templates; no business logic.
+        .target(
+            name: "HaloBadgeRendering",
+            dependencies: [
+                "HaloDesignSystem",
+                .product(name: "HaloDomain", package: "HaloCore"),
+                .product(name: "HaloFoundation", package: "HaloCore"),
+            ],
+            resources: [.process("Resources")]
+        ),
+        .testTarget(
+            name: "HaloBadgeRenderingTests",
+            dependencies: [
+                "HaloBadgeRendering",
+                .product(name: "HaloDomain", package: "HaloCore"),
+                .product(name: "HaloFoundation", package: "HaloCore"),
             ]
         ),
 
@@ -385,6 +406,30 @@ let package = Package(
             name: "FeatureCoinTests",
             dependencies: [
                 "FeatureCoin",
+                .product(name: "HaloTestSupport", package: "HaloCore"),
+            ]
+        ),
+
+        // Halo Badge (ADR-0033): a room's collection, pending awards, management, awarding and history.
+        .target(
+            name: "FeatureHaloBadges",
+            dependencies: [
+                "HaloDesignSystem",
+                "HaloBadgeRendering",
+                .product(name: "HaloApplication", package: "HaloCore"),
+                .product(name: "HaloDomain", package: "HaloCore"),
+                .product(name: "HaloFoundation", package: "HaloCore"),
+            ],
+            resources: [.process("Resources")]
+        ),
+        .testTarget(
+            name: "FeatureHaloBadgesTests",
+            dependencies: [
+                "FeatureHaloBadges",
+                "HaloBadgeRendering",
+                .product(name: "HaloApplication", package: "HaloCore"),
+                .product(name: "HaloDomain", package: "HaloCore"),
+                .product(name: "HaloFoundation", package: "HaloCore"),
                 .product(name: "HaloTestSupport", package: "HaloCore"),
             ]
         ),

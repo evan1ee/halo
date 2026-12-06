@@ -16,7 +16,7 @@ public struct HaloBadgeNotice: Sendable, Equatable {
     }
 
     public static func awarded(_ award: EventID, to recipients: [UserID]) -> HaloBadgeNotice {
-        HaloBadgeNotice(body: coreString("You've been awarded a badge in this room. Open Halo to see it."), recipients: recipients, award: award)
+        HaloBadgeNotice(body: coreString("A badge was awarded in this room. Open Halo to see it."), recipients: recipients, award: award)
     }
 
     public var contentJSON: Data {
@@ -36,6 +36,8 @@ public protocol HaloBadgeTransportPort: Sendable {
     func canAdminister(in room: RoomID) async -> Bool
     /// Whether this user may raise the anchor's power level ("Set up Badges").
     func canSetUp(in room: RoomID) async -> Bool
+    /// The power level the room requires for anchors now; nil when it can't be read. 100 once "Set up Badges" ran.
+    func anchorLevel(in room: RoomID) async -> Int64?
     /// Joined members now.
     func members(of room: RoomID) async throws(HaloError) -> Set<UserID>
     /// Sends one badge event (encrypted in an encrypted room) and returns its event ID once the server accepted it.
@@ -92,4 +94,28 @@ public protocol HaloBadgeOutboxPort: Sendable {
     /// Inserts or replaces by `id`.
     func record(_ entry: HaloBadgeOutboxEntry) async throws(HaloError)
     func removeBadgeOutbox(id: String) async throws(HaloError)
+}
+
+/// A badge notice as a chat timeline reads it: which award it points at and whom it mentions. A hint only (Invariant 2): anyone
+/// in the room can send one, so the timeline checks the award against the room's anchored records before calling it real.
+public struct HaloBadgeNoticeRef: Sendable, Equatable, Hashable {
+    public let award: EventID
+    public let recipients: [UserID]
+
+    public init(award: EventID, recipients: [UserID]) {
+        self.award = award
+        self.recipients = recipients
+    }
+
+    /// From a whole event's JSON (`content` inside); nil unless it carries the notify key with a valid award event ID.
+    public static func decode(eventJSON: Data) -> HaloBadgeNoticeRef? {
+        // best-effort: anything that isn't valid JSON isn't a notice
+        guard case .object(let event)? = try? CanonicalJSON.parse(eventJSON), case .object(let content)? = event["content"],
+              let raw = content[HaloBadgeEventType.notifyKey]?["award"]?.string,
+              let award = try? EventID(raw)  // best-effort: a malformed ID isn't a notice
+        else { return nil }
+        let mentioned = content["m.mentions"]?["user_ids"]?.array?.compactMap(\.string) ?? []
+        let recipients = mentioned.prefix(HaloBadgeProtocol.maximumRecipients).compactMap { try? UserID($0) }  // best-effort: invalid IDs dropped
+        return HaloBadgeNoticeRef(award: award, recipients: Array(recipients))
+    }
 }

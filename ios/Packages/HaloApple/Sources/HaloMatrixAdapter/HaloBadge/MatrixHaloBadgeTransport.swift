@@ -47,14 +47,25 @@ public final class MatrixHaloBadgeTransport: HaloBadgeTransportPort {
         return MatrixRoomPort.powerLevel(member.powerLevel) >= .level(HaloBadgeProtocol.adminLevel)
     }
 
-    public func requireAnchorLevel(_ level: Int64, in room: RoomID) async throws(HaloError) {
+    public func anchorLevel(in room: RoomID) async -> Int64? {
+        guard let content = try? await powerLevelsContent(in: room) else { return nil }  // best-effort: unknown shows the set-up choice again
+        let events = content["events"] as? [String: Any]
+        return (events?[HaloBadgeEventType.anchor] as? NSNumber)?.int64Value ?? (content["state_default"] as? NSNumber)?.int64Value ?? 50
+    }
+
+    private func powerLevelsContent(in room: RoomID) async throws -> [String: Any] {
         let client = try await session.signedInClient()
-        let matrixRoom = try await session.room(room)
         let path = "rooms/\(ClientServerGET.escape(room.rawValue))/state/m.room.power_levels/"
+        guard let data = try await ClientServerGET(fetch: fetch).get(client, path),
+              let content = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw HaloError.notFound }
+        return content
+    }
+
+    public func requireAnchorLevel(_ level: Int64, in room: RoomID) async throws(HaloError) {
+        let matrixRoom = try await session.room(room)
         do {
             // Read the whole current content and change one key, so no other field (users, notifications, unknown keys) is lost.
-            guard let data = try await ClientServerGET(fetch: fetch).get(client, path),
-                  var content = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw HaloError.notFound }
+            var content = try await powerLevelsContent(in: room)
             var events = content["events"] as? [String: Any] ?? [:]
             events[HaloBadgeEventType.anchor] = level
             content["events"] = events

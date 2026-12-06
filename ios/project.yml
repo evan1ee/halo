@@ -71,6 +71,8 @@ targets:
       - package: HaloApple
         product: FeatureCoin
       - package: HaloApple
+        product: FeatureHaloBadges
+      - package: HaloApple
         product: HaloCardRendering
       - target: HaloNotificationService
         embed: true

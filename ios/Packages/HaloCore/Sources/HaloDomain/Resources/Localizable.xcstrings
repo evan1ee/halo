@@ -327,6 +327,16 @@
         }
       }
     },
+    "A badge was awarded in this room. Open Halo to see it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A badge was awarded in this room. Open Halo to see it."
+          }
+        }
+      }
+    },
     "A card needs a title (80 characters at most) and a description of 500 at most." : {
       "localizations" : {
         "en" : {
@@ -413,6 +423,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Audio"
+          }
+        }
+      }
+    },
+    "Badges can only go to members of this room." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Badges can only go to members of this room."
           }
         }
       }
@@ -1107,6 +1127,16 @@
         }
       }
     },
+    "Give the badge a name." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give the badge a name."
+          }
+        }
+      }
+    },
     "Give the ledger a name and a three-letter currency." : {
       "localizations" : {
         "en" : {
@@ -1397,6 +1427,16 @@
         }
       }
     },
+    "Only room admins can create, award or revoke badges." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only room admins can create, award or revoke badges."
+          }
+        }
+      }
+    },
     "Open Halo to see your unread chats." : {
       "localizations" : {
         "en" : {
@@ -1603,6 +1643,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Some of these points' history can't be read yet, so nothing can be sent until it can."
+          }
+        }
+      }
+    },
+    "Someone you picked already has this badge, or it's on its way to them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone you picked already has this badge, or it's on its way to them."
           }
         }
       }
@@ -1853,6 +1903,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "That room wasn't found."
+          }
+        }
+      }
+    },
+    "That text is too long. Shorten it and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That text is too long. Shorten it and try again."
           }
         }
       }
@@ -2207,6 +2267,26 @@
         }
       }
     },
+    "This badge is archived and can't be awarded any more." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This badge is archived and can't be awarded any more."
+          }
+        }
+      }
+    },
+    "This badge isn't in this room any more." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This badge isn't in this room any more."
+          }
+        }
+      }
+    },
     "This chat already has its points. A chat can have only one kind." : {
       "localizations" : {
         "en" : {
@@ -2393,6 +2473,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You can only change your own messages."
+          }
+        }
+      }
+    },
+    "You can't award a badge to yourself." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can't award a badge to yourself."
           }
         }
       }
@@ -2623,16 +2713,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You're forwarding from an encrypted chat to %1$lld unencrypted chats (%2$@%3$@). Messages there can be read by the server."
-          }
-        }
-      }
-    },
-    "You've been awarded a badge in this room. Open Halo to see it." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You've been awarded a badge in this room. Open Halo to see it."
           }
         }
       }
