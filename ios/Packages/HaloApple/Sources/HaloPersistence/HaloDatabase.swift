@@ -87,6 +87,7 @@ public struct HaloDatabase: Sendable {
     /// Every table that holds one account's rows (each has `account` as its first key column).
     static let accountTables = [
         "read_intent", "draft", "audit_event", "bot_task", "notification_record", "bot_action", "life_share_policy", "life_share_record",
+        "halo_badge_outbox",
     ]
 
     /// Deletes one account's rows and leaves the other accounts' rows (removing one of several accounts, ADR-0031).
@@ -202,6 +203,24 @@ public struct HaloDatabase: Sendable {
                 )
                 """)
             try db.execute(sql: "CREATE INDEX life_share_record_sent ON life_share_record(account, sent_at)")
+        }
+        migrator.registerMigration("v11-halo-badge-outbox") { db in
+            // Halo Badge (ADR-0033): writes this device started and hasn't finished (send → anchor → notify). Local intents,
+            // never Matrix state; `content` is encrypted with the account's field cipher when one is configured.
+            try db.execute(sql: """
+                CREATE TABLE halo_badge_outbox (
+                  account TEXT NOT NULL, id TEXT NOT NULL, room_id TEXT NOT NULL, type TEXT NOT NULL, content TEXT NOT NULL,
+                  anchor_key TEXT, notify TEXT NOT NULL, step TEXT NOT NULL CHECK (step IN ('send','anchor','notify')),
+                  event_id TEXT, attempted_at INTEGER NOT NULL,
+                  PRIMARY KEY (account, id)
+                )
+                """)
+        }
+        migrator.registerMigration("v12-halo-badge-outbox-attempts") { db in
+            // A write that keeps failing is given up after enough tries over enough time (HaloBadgeOutboxEntry.isExhausted).
+            try db.execute(sql: "ALTER TABLE halo_badge_outbox ADD COLUMN failures INTEGER NOT NULL DEFAULT 0")
+            try db.execute(sql: "ALTER TABLE halo_badge_outbox ADD COLUMN created_at INTEGER")
+            try db.execute(sql: "UPDATE halo_badge_outbox SET created_at = attempted_at")
         }
         return migrator
     }

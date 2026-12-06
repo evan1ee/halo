@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ awarded you a badge. Open it to accept or decline." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ awarded you a badge. Open it to accept or decline."
+          }
+        }
+      }
+    },
     "%@ invited you" : {
       "localizations" : {
         "en" : {

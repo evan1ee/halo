@@ -159,6 +159,10 @@ struct RowView: View {
                                         .haloContrastBorder(cornerRadius: HaloRadius.bubble)
                                 }
                             }
+                            if let notice = row.badgeNotice {
+                                BadgeNoticeRow(row: row, notice: notice, model: model)
+                                    .opacity(row.status == nil ? 1 : 0.6)
+                            }
                             if let step = row.cardStep {
                                 CardStepRow(step: step, model: model)
                                     .opacity(row.status == nil ? 1 : 0.6)

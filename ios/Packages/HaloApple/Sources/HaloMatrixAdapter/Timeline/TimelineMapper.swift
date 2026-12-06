@@ -72,7 +72,8 @@ enum TimelineMapper {
             eventType: event.eventTypeRaw,
             sendFailure: failure(of: event, localID: localID, handles: handles),
             interactive: InteractiveEventExtractor.envelope(of: event),
-            life: LifeEventExtractor.content(of: event))
+            life: LifeEventExtractor.content(of: event),
+            badgeNotice: HaloBadgeNoticeExtractor.notice(of: event))
     }
 
     /// The HTML body of a text, notice or emote message, if the sender gave one in the standard format.

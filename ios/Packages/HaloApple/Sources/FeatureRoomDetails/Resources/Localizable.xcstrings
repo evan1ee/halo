@@ -133,6 +133,16 @@
         }
       }
     },
+    "Badges" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Badges"
+          }
+        }
+      }
+    },
     "Ban" : {
       "localizations" : {
         "en" : {

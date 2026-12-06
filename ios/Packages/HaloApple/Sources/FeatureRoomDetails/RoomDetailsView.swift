@@ -28,6 +28,7 @@ public struct RoomDetailsView: View {
     private let onLeft: (@MainActor () -> Void)?
     private let onOpenSuccessor: (@MainActor (RoomID) -> Void)?
     private let onSearchInRoom: (@MainActor () -> Void)?
+    private let onOpenBadges: (@MainActor () -> Void)?
     private let onRenamed: @MainActor (String) -> Void
     private let profileSheet: (@MainActor (RoomMemberInfo, @escaping @MainActor () -> Void) -> AnyView?)?
     @State private var shownMember: RoomMemberInfo?
@@ -36,6 +37,7 @@ public struct RoomDetailsView: View {
     /// `onLeft` runs after the user left the room (the caller pops the room and info pages from the stack).
     /// `onOpenSuccessor` opens or previews the replacement room when this room was upgraded.
     /// `onSearchInRoom` opens in-room message search for this room.
+    /// `onOpenBadges` opens the room's Badges page; nil hides the row.
     /// `onRenamed` runs when the user saves a new room name so the caller can update its navigation title at once.
     /// `profileSheet` builds the profile view for a tapped member (wired by the composition root so features don't import each other).
     public init(
@@ -44,6 +46,7 @@ public struct RoomDetailsView: View {
         onRenamed: @escaping @MainActor (String) -> Void = { _ in },
         onOpenSuccessor: (@MainActor (RoomID) -> Void)? = nil,
         onSearchInRoom: (@MainActor () -> Void)? = nil,
+        onOpenBadges: (@MainActor () -> Void)? = nil,
         onLeft: (@MainActor () -> Void)? = nil
     ) {
         _model = State(initialValue: model)
@@ -51,6 +54,7 @@ public struct RoomDetailsView: View {
         self.onRenamed = onRenamed
         self.onOpenSuccessor = onOpenSuccessor
         self.onSearchInRoom = onSearchInRoom
+        self.onOpenBadges = onOpenBadges
         self.onLeft = onLeft
     }
 
@@ -153,6 +157,17 @@ public struct RoomDetailsView: View {
                     )
                 }
                 .accessibilityIdentifier("roomMediaGallery")
+
+                if let onOpenBadges {
+                    Button { onOpenBadges() } label: {
+                        HStack {
+                            RoomDetailsRow(systemImage: "rosette", tone: .amber, title: String(localized: "Badges", bundle: .module))
+                            Image(systemName: "chevron.forward").font(HaloTypography.captionEmphasis).foregroundStyle(HaloColor.textSecondary)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("roomBadges")
+                }
 
                 Picker(
                     selection: Binding(

@@ -369,6 +369,7 @@ private struct RootView: View {
                 },
                 onOpenSuccessor: { openOrPreviewRoom($0) },
                 onSearchInRoom: { pendingRoomSearch = room },
+                onOpenBadges: { router.push(.roomBadges(room)) },
                 onLeft: { inspectorRoom = nil; router.removeRoom(room) }
             )
         }
@@ -845,6 +846,7 @@ private struct RootView: View {
                 openThreadMessage: { router.openThread(room: room, rootEvent: $0, focus: $1) },
                 openCards: { router.push(.cards) },
                 openWallet: { ledger, seq in router.push(.coinLedger(ledger, seq: seq)) },
+                openBadges: { router.push(.roomBadges(room)) },
                 onRoomClosed: { router.removeRoom(room) }
             )
             // On iPad another chat replaces the room in place, and a screen keeps its `@State` view models while its identity
@@ -859,8 +861,11 @@ private struct RootView: View {
                     if case .roomInfo(room) = router.path.last { router.path.removeLast() }
                     pendingRoomSearch = room
                 },
+                onOpenBadges: { router.push(.roomBadges(room)) },
                 onLeft: { router.removeRoom(room) }
             )
+        case .roomBadges(let room):
+            HaloBadgeScreen(root: root, room: room)
         case .thread(let room, let rootEvent, let focus):
             ThreadScreen(root: root, room: room, rootEvent: rootEvent, jumpTo: focus)
                 .id(route)
@@ -950,6 +955,7 @@ private struct TimelineScreen: View {
         openThreadMessage: @escaping @MainActor (EventID, EventID) -> Void = { _, _ in },
         openCards: @escaping @MainActor () -> Void = {},
         openWallet: @escaping @MainActor (EventID, Int64) -> Void = { _, _ in },
+        openBadges: @escaping @MainActor () -> Void = {},
         onRoomClosed: @escaping @MainActor () -> Void = {}
     ) {
         self.openCards = openCards
@@ -966,6 +972,7 @@ private struct TimelineScreen: View {
         let timeline = root.makeRoomTimeline(room: room, jumpTo: jumpTo)
         root.configureCards(timeline, room: room)
         root.configureCoin(timeline, room: room, openWallet: openWallet)
+        root.configureHaloBadges(timeline, room: room, openBadges: openBadges)
         _model = State(initialValue: timeline)
         _roomSearch = State(initialValue: root.makeRoomSearch(room: room, timeline: timeline))
         _lifeSharePanel = State(initialValue: root.makeLifeSharePanel(room: room))
@@ -1080,6 +1087,7 @@ private struct RoomDetailsScreen: View {
     private let root: AppRoot
     private let openRoom: @MainActor (RoomID) -> Void
     private let onSearchInRoom: @MainActor () -> Void
+    private let onOpenBadges: @MainActor () -> Void
     private let onLeft: @MainActor () -> Void
 
     init(
@@ -1087,8 +1095,10 @@ private struct RoomDetailsScreen: View {
         room: RoomID,
         openRoom: @escaping @MainActor (RoomID) -> Void,
         onSearchInRoom: @escaping @MainActor () -> Void = {},
+        onOpenBadges: @escaping @MainActor () -> Void = {},
         onLeft: @escaping @MainActor () -> Void
     ) {
+        self.onOpenBadges = onOpenBadges
         self.root = root
         self.openRoom = openRoom
         self.onSearchInRoom = onSearchInRoom
@@ -1107,6 +1117,7 @@ private struct RoomDetailsScreen: View {
             },
             onOpenSuccessor: { successor in openRoom(successor) },
             onSearchInRoom: onSearchInRoom,
+            onOpenBadges: onOpenBadges,
             onLeft: onLeft
         )
     }

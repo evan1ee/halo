@@ -24,6 +24,7 @@ public final class TimelineViewModel {
     public let cards = TimelineCardModel()
     /// Halo Coin transfer notices and what the account's ledger says about them.
     public let coin = TimelineCoinModel()
+    public let badges = TimelineBadgeModel()
     public let composer = TimelineComposerModel()
     public let mediaState: TimelineMediaModel
     /// Selecting several messages to copy, forward or delete together.
