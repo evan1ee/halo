@@ -1,0 +1,95 @@
+import Foundation
+import HaloFoundation
+
+/// The notify `m.text` sent after an award is anchored: mentions the recipients so they get a push through normal push rules
+/// (a hint, never truth: Invariant 2) and every Matrix client shows a readable line. It names neither the badge nor the message,
+/// so it never carries more than the room already shows.
+public struct HaloBadgeNotice: Sendable, Equatable {
+    public let body: String
+    public let recipients: [UserID]
+    public let award: EventID
+
+    public init(body: String, recipients: [UserID], award: EventID) {
+        self.body = body
+        self.recipients = recipients
+        self.award = award
+    }
+
+    public static func awarded(_ award: EventID, to recipients: [UserID]) -> HaloBadgeNotice {
+        HaloBadgeNotice(body: coreString("You've been awarded a badge in this room. Open Halo to see it."), recipients: recipients, award: award)
+    }
+
+    public var contentJSON: Data {
+        CanonicalJSON.encode(.object([
+            "msgtype": .string("m.text"), "body": .string(body),
+            "m.mentions": .object(["user_ids": .array(recipients.map { .string($0.rawValue) })]),
+            HaloBadgeEventType.notifyKey: .object(["award": .string(award.rawValue)]),
+        ]))
+    }
+}
+
+/// Badge reads and writes over Matrix. Implemented by `MatrixHaloBadgeTransport`.
+public protocol HaloBadgeTransportPort: Sendable {
+    /// This session's user; nil while signed out.
+    func me() async -> UserID?
+    /// Whether this user may send `one.mbm.halo.badge.anchor` in `room` now. False when it can't be told (fail-closed).
+    func canAdminister(in room: RoomID) async -> Bool
+    /// Whether this user may raise the anchor's power level ("Set up Badges").
+    func canSetUp(in room: RoomID) async -> Bool
+    /// Joined members now.
+    func members(of room: RoomID) async throws(HaloError) -> Set<UserID>
+    /// Sends one badge event (encrypted in an encrypted room) and returns its event ID once the server accepted it.
+    func send(_ event: HaloBadgeOutgoing, in room: RoomID) async throws(HaloError) -> EventID
+    /// Writes the anchor state event. Throws `.forbidden` when the power level doesn't allow it (enforced by the homeserver).
+    func anchor(_ key: HaloBadgeAnchor.Key, event: EventID, hash: String, in room: RoomID) async throws(HaloError)
+    func notify(_ notice: HaloBadgeNotice, in room: RoomID) async throws(HaloError)
+    /// Sets `events["one.mbm.halo.badge.anchor"]` in `m.room.power_levels` to `level`, keeping every other field.
+    func requireAnchorLevel(_ level: Int64, in room: RoomID) async throws(HaloError)
+    /// Anchors from the device's copy of room state, every anchored event, and every response or revocation related to an award.
+    func read(room: RoomID) async throws(HaloError) -> HaloBadgeRoomRead
+}
+
+/// One badge write this device started and hasn't finished: send → anchor → notify. Kept with its exact content, so a retry after
+/// a crash or while offline sends the same record (same IDs, same hash). A resend after a lost reply creates a second event with
+/// the same IDs; only the one the anchor names counts, so the retry is harmless.
+public struct HaloBadgeOutboxEntry: Sendable, Equatable, Identifiable {
+    public enum Step: String, Sendable, Equatable {
+        case send, anchor, notify
+    }
+
+    public let room: RoomID
+    public let outgoing: HaloBadgeOutgoing
+    /// Nil for a response, which needs no anchor.
+    public let anchorKey: HaloBadgeAnchor.Key?
+    /// Recipients to mention once anchored; empty for no notice.
+    public let notify: [UserID]
+    public var step: Step
+    public var eventID: EventID?
+    /// Milliseconds since 1970 of the last attempt.
+    public var attemptedAt: Int64
+
+    public init(room: RoomID, outgoing: HaloBadgeOutgoing, anchorKey: HaloBadgeAnchor.Key?, notify: [UserID], step: Step = .send,
+                eventID: EventID? = nil, attemptedAt: Int64) {
+        self.room = room
+        self.outgoing = outgoing
+        self.anchorKey = anchorKey
+        self.notify = notify
+        self.step = step
+        self.eventID = eventID
+        self.attemptedAt = attemptedAt
+    }
+
+    /// Unique per write: the anchor's state key, or the response's op ID.
+    public var id: String {
+        "\(room.rawValue)|\(anchorKey?.stateKey ?? "response:" + (outgoing.content["op_id"]?.string ?? ""))"
+    }
+}
+
+/// Where outbox entries are kept: `halo_badge_outbox` in the account's search index file, faked in `HaloTestSupport`.
+/// An explicit local intent (Invariant 1), never Matrix state.
+public protocol HaloBadgeOutboxPort: Sendable {
+    func badgeOutbox() async throws(HaloError) -> [HaloBadgeOutboxEntry]
+    /// Inserts or replaces by `id`.
+    func record(_ entry: HaloBadgeOutboxEntry) async throws(HaloError)
+    func removeBadgeOutbox(id: String) async throws(HaloError)
+}

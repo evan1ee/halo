@@ -2627,6 +2627,16 @@
         }
       }
     },
+    "You've been awarded a badge in this room. Open Halo to see it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You've been awarded a badge in this room. Open Halo to see it."
+          }
+        }
+      }
+    },
     "You: " : {
       "localizations" : {
         "en" : {
