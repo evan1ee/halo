@@ -1,0 +1,68 @@
+import { useEffect, useState } from 'react';
+import { avatarColorFor, cn, initialsFor } from '@/lib/utils';
+import { haloMatrix } from '@/matrix/client';
+
+interface HaloAvatarProps {
+  name: string;
+  seed?: string;
+  mxcUrl?: string | null;
+  size?: 'xs' | 'sm' | 'md' | 'lg';
+  className?: string;
+}
+
+const SIZE_CLASSES = {
+  xs: 'h-6 w-6 text-[10px]',
+  sm: 'h-8 w-8 text-xs',
+  md: 'h-10 w-10 text-sm',
+  lg: 'h-12 w-12 text-base',
+};
+
+export function HaloAvatar({ name, seed, mxcUrl, size = 'md', className }: HaloAvatarProps) {
+  const [imgUrl, setImgUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!mxcUrl) return;
+    void haloMatrix.fetchAuthenticatedMedia(mxcUrl).then((url) => {
+      if (!cancelled) setImgUrl(url);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [mxcUrl]);
+
+  const effectiveImgUrl = mxcUrl ? imgUrl : null;
+  const tint = avatarColorFor(seed || name);
+
+  if (effectiveImgUrl) {
+    return (
+      <img
+        src={effectiveImgUrl}
+        alt={name}
+        className={cn(
+          'shrink-0 rounded-full object-cover border border-[var(--halo-border)]',
+          SIZE_CLASSES[size],
+          className,
+        )}
+      />
+    );
+  }
+
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        'shrink-0 rounded-full flex items-center justify-center font-semibold select-none',
+        SIZE_CLASSES[size],
+        className,
+      )}
+      style={{
+        backgroundColor: `${tint.light}22`,
+        color: tint.light,
+        border: `1px solid ${tint.light}38`,
+      }}
+    >
+      {initialsFor(name)}
+    </div>
+  );
+}

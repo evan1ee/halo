@@ -1,0 +1,23 @@
+# Halo iOS ↔ Web Feature & Protocol Compatibility Matrix
+
+| Feature | Wire Protocol / Event Type | Halo iOS | Halo Web | Notes |
+|---|---|---|---|---|
+| **Matrix Auth & Sessions** | `m.login.password`, `.well-known` | Full | Full | Multi-session IndexedDB metadata + local Synapse quick-fill |
+| **E2EE & Crypto** | Olm/Megolm (Rust `matrix-sdk-crypto`) | Full | Full | Identical Rust crypto core via `@matrix-org/matrix-sdk-crypto-wasm` |
+| **Device Verification & Backup** | SAS / Cross-Signing / Recovery Key | Full | Supported | Self-verification trigger + recovery key backup restore |
+| **Read State & Badge Policy** | `ReadStatePolicy` (`E0`–`E6`), `BadgeCalculator`, `m.read` (unthreaded) | Full | Full | Exact deterministic port; `serverZero` never advances `readPosTs` |
+| **Core Messaging** | `m.room.message`, replies, `m.replace` edits, `m.reaction`, redactions, typing | Full | Full | Never reacts to `organize.list` messages (AGENTS.md §3) |
+| **Media Sharing** | `m.image`, `m.video`, `m.audio`, `m.file` | Full | Full | Authenticated `mxc://` fetch + image lightbox |
+| **Client-Side Search** | Derived local index (`searchIndex` in IndexedDB) | Full (FTS5) | Full | Indexes decrypted messages locally; `⌘K` / `Ctrl+K` modal |
+| **Polls** | MSC3381 (`m.poll.start` / `response` / `end`) | Full | Full | Disclosed & undisclosed polls, multi-select, end poll |
+| **Shared Todo / Checklist** | IMP v1 `organize.list` | Full | Full | Tombstones, creator/item permissions, close/reopen |
+| **Shared Expenses** | IMP v1 `manage.ledger` | Full | Full | Pure integer minor units, deterministic remainder split, greedy `settleUp` |
+| **Lucky Wheel** | IMP v1 `play.wheel` | Full | Full | Exact SHA-256 `halo.wheel.v1` draw, weighted slices, `max_plays` |
+| **Coin Flip** | IMP v1 `play.wheel` (2-slice Heads/Tails preset) | Renders natively as Wheel | Full | Uses standard `play.wheel` — zero undocumented protocol extensions |
+| **Dice** | IMP v1 `play.dice` | Full | Full | 1–5 dice, 4–100 sides |
+| **Express Effects** | IMP v1 `express.effect` | Full (63 effects) | Full (63 effects) | Exact 63-effect catalog + FNV-1a 64-bit seed derivation |
+| **Halo Cards** | IMP v1 `give.card` | Full | Full | Pre-dedup anti-spoofing filter, full lifecycle + cross-room collection |
+| **Halo Coin** | HCP v1 `one.mbm.halo.coin.*` + `manage.coin` | Full | Full | Encrypted chain, coordinator device pinning, fork freezing, mint/transfer/settle |
+| **Halo Badges (Honors)** | `one.mbm.halo.badge.*` + `one.mbm.halo.badge.anchor` | Full | Full | Parametric SVG medals (4 shapes × 9 materials), salted anchor verification |
+| **LifeShare** | `one.mbm.halo.life.{sleep,activity,workout,recap}` | Full (HealthKit capture + render) | Render | Displays snapshots sent from Halo iOS (HealthKit is iOS-only) |
+| **Push Notifications / Widgets** | APNs / NSE / iOS Widgets | iOS-only | N/A | Web updates tab badge title `(n) Halo` via `BadgeCalculator` |

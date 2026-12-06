@@ -1,0 +1,157 @@
+/*
+ * Halo Design System Tokens — Parity with iOS HaloDesignSystem
+ * Light, Dark, High-Contrast, Reduce Transparency, and Reduce Motion variants.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Semantic Colors (Light) */
+  --halo-bg-primary: #ffffff;
+  --halo-bg-secondary: #f4f5f7;
+  --halo-bg-elevated: #ffffff;
+  --halo-text-primary: #111317;
+  --halo-text-secondary: #5b616e;
+  --halo-accent: #007aff;
+  --halo-on-accent: #ffffff;
+  --halo-attention: #c2410c;
+  --halo-on-attention: #ffffff;
+  --halo-mention: #d6336c;
+  --halo-on-mention: #ffffff;
+  --halo-success: #237a35;
+  --halo-warning: #8a6100;
+  --halo-danger: #c92a2a;
+
+  /* Message Bubbles */
+  --halo-bubble-own: rgba(91, 75, 219, 0.14);
+  --halo-bubble-other: #f4f5f7;
+  --halo-bubble-quote: rgba(255, 255, 255, 0.8);
+
+  /* Media Overlays */
+  --halo-media-backdrop: #000000;
+  --halo-media-overlay-bg: rgba(0, 0, 0, 0.62);
+  --halo-media-overlay-fg: #ffffff;
+
+  /* Glass & Hairlines */
+  --halo-glass-bg: rgba(255, 255, 255, 0.86);
+  --halo-glass-border: rgba(17, 19, 23, 0.09);
+  --halo-glass-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  --halo-secondary-bg: rgba(17, 19, 23, 0.055);
+  --halo-secondary-border: rgba(17, 19, 23, 0.07);
+  --halo-border: rgba(17, 19, 23, 0.09);
+  --halo-border-strong: rgba(17, 19, 23, 0.16);
+  --halo-stroke-width: 1px;
+
+  /* Spacing (HaloSpacing) */
+  --halo-space-xxs: 2px;
+  --halo-space-xs: 4px;
+  --halo-space-s: 8px;
+  --halo-space-m: 12px;
+  --halo-space-l: 16px;
+  --halo-space-xl: 24px;
+  --halo-space-xxl: 32px;
+
+  /* Radii (HaloRadius) */
+  --halo-radius-small: 6px;
+  --halo-radius-medium: 12px;
+  --halo-radius-bubble: 18px;
+  --halo-radius-sheet: 24px;
+
+  /* Motion (HaloMotion) */
+  --halo-motion-snappy: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --halo-motion-standard: 280ms cubic-bezier(0.2, 0.85, 0.25, 1);
+  --halo-motion-gentle: 250ms ease-out;
+}
+
+:root.dark {
+  color-scheme: dark;
+
+  /* Semantic Colors (Dark) */
+  --halo-bg-primary: #0e0f12;
+  --halo-bg-secondary: #17191e;
+  --halo-bg-elevated: #1e2128;
+  --halo-text-primary: #f2f3f5;
+  --halo-text-secondary: #a3a9b6;
+  --halo-accent: #0a84ff;
+  --halo-on-accent: #111317;
+  --halo-attention: #ff7a33;
+  --halo-on-attention: #111317;
+  --halo-mention: #f06595;
+  --halo-on-mention: #111317;
+  --halo-success: #51cf66;
+  --halo-warning: #fcc419;
+  --halo-danger: #ff6b6b;
+
+  /* Message Bubbles */
+  --halo-bubble-own: rgba(140, 127, 240, 0.28);
+  --halo-bubble-other: #17191e;
+  --halo-bubble-quote: rgba(255, 255, 255, 0.1);
+
+  /* Glass & Hairlines */
+  --halo-glass-bg: rgba(30, 33, 40, 0.78);
+  --halo-glass-border: rgba(242, 243, 245, 0.14);
+  --halo-glass-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --halo-secondary-bg: rgba(242, 243, 245, 0.08);
+  --halo-secondary-border: rgba(242, 243, 245, 0.1);
+  --halo-border: rgba(242, 243, 245, 0.1);
+  --halo-border-strong: rgba(242, 243, 245, 0.2);
+}
+
+/* High Contrast Accessibility Support */
+@media (prefers-contrast: more) {
+  :root {
+    --halo-bg-secondary: #ecedf0;
+    --halo-text-primary: #000000;
+    --halo-text-secondary: #3f4450;
+    --halo-accent: #0040dd;
+    --halo-attention: #9a3208;
+    --halo-mention: #ad2253;
+    --halo-success: #1a6029;
+    --halo-warning: #6b4b00;
+    --halo-danger: #a31d1d;
+    --halo-bubble-own: rgba(66, 51, 186, 0.2);
+    --halo-bubble-other: #ecedf0;
+    --halo-bubble-quote: rgba(255, 255, 255, 0.95);
+    --halo-glass-bg: #ffffff;
+    --halo-glass-border: rgba(0, 0, 0, 0.55);
+    --halo-glass-shadow: none;
+    --halo-stroke-width: 1.5px;
+  }
+
+  :root.dark {
+    --halo-bg-primary: #000000;
+    --halo-bg-secondary: #121418;
+    --halo-bg-elevated: #181a20;
+    --halo-text-primary: #ffffff;
+    --halo-text-secondary: #c7cdd9;
+    --halo-accent: #409cff;
+    --halo-attention: #ff9457;
+    --halo-mention: #f785ad;
+    --halo-success: #73de84;
+    --halo-warning: #ffd44d;
+    --halo-danger: #ff8f8f;
+    --halo-bubble-own: rgba(167, 157, 246, 0.36);
+    --halo-bubble-other: #121418;
+    --halo-bubble-quote: rgba(255, 255, 255, 0.14);
+    --halo-glass-bg: #181a20;
+    --halo-glass-border: rgba(255, 255, 255, 0.55);
+    --halo-glass-shadow: none;
+    --halo-stroke-width: 1.5px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  :root.dark {
+    --halo-glass-bg: var(--halo-bg-elevated);
+    --halo-glass-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --halo-motion-snappy: 0ms linear;
+    --halo-motion-standard: 120ms linear;
+    --halo-motion-gentle: 120ms linear;
+  }
+}

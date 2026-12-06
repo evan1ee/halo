@@ -1,0 +1,394 @@
+import { useMemo, useRef, useState } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
+import {
+  Check,
+  CreditCard,
+  Lock,
+  Plus,
+  Search,
+  Settings,
+  X,
+} from 'lucide-react';
+import { HaloAvatar } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { UnreadIndicator } from '@/components/ui/unread-indicator';
+import { cn, formatRelativeTime } from '@/lib/utils';
+import { haloMatrix } from '@/matrix/client';
+import { useAuthStore } from '@/stores/authStore';
+import { useMatrixStore, type RoomFilterTab, type RoomSummary } from '@/stores/matrixStore';
+
+interface RoomSidebarProps {
+  onOpenSearch: () => void;
+  onOpenCards: () => void;
+  onOpenSettings: () => void;
+}
+
+const FILTER_TABS: Array<{ id: RoomFilterTab; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'unread', label: 'Unread' },
+  { id: 'dm', label: 'DMs' },
+  { id: 'groups', label: 'Groups' },
+  { id: 'invites', label: 'Invites' },
+];
+
+export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomSidebarProps) {
+  const { session, syncState } = useAuthStore();
+  const {
+    rooms,
+    activeRoomId,
+    roomFilter,
+    roomQuery,
+    setRoomFilter,
+    setRoomQuery,
+    selectRoom,
+    refreshRooms,
+  } = useMatrixStore();
+
+  const [showNewRoom, setShowNewRoom] = useState(false);
+  const [newRoomName, setNewRoomName] = useState('');
+  const [newRoomInvite, setNewRoomInvite] = useState('');
+  const [newRoomIsDm, setNewRoomIsDm] = useState(false);
+  const [newRoomEncrypted, setNewRoomEncrypted] = useState(true);
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const filteredRooms = useMemo(() => {
+    const q = roomQuery.trim().toLowerCase();
+    return rooms.filter((r) => {
+      if (roomFilter === 'unread' && !r.readState.attention && !r.readState.hasUnread) return false;
+      if (roomFilter === 'dm' && !r.isDirect) return false;
+      if (roomFilter === 'groups' && (r.isDirect || r.membership === 'invited')) return false;
+      if (roomFilter === 'invites' && r.membership !== 'invited') return false;
+      if (q && !r.name.toLowerCase().includes(q) && !r.roomId.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [rooms, roomFilter, roomQuery]);
+
+  const rowVirtualizer = useVirtualizer({
+    count: filteredRooms.length,
+    getScrollElement: () => listRef.current,
+    estimateSize: () => 70,
+    overscan: 10,
+  });
+
+  async function handleCreateRoom() {
+    setCreateError(null);
+    setCreating(true);
+    try {
+      const invites = newRoomInvite
+        .split(/[,\s]+/)
+        .map((s) => s.trim())
+        .filter((s) => s.startsWith('@'));
+      const roomId = await haloMatrix.createRoom({
+        name: newRoomIsDm ? undefined : newRoomName.trim() || 'New Room',
+        invite: invites.length > 0 ? invites : undefined,
+        isDirect: newRoomIsDm,
+        encrypted: newRoomEncrypted,
+      });
+      setShowNewRoom(false);
+      setNewRoomName('');
+      setNewRoomInvite('');
+      await refreshRooms();
+      await selectRoom(roomId);
+    } catch (err) {
+      setCreateError(err instanceof Error ? err.message : 'Failed to create room');
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleAcceptInvite(roomId: string) {
+    await haloMatrix.joinRoom(roomId);
+    await refreshRooms();
+    await selectRoom(roomId);
+  }
+
+  async function handleDeclineInvite(roomId: string) {
+    await haloMatrix.leaveRoom(roomId);
+    await refreshRooms();
+  }
+
+  const inviteCount = rooms.filter((r) => r.membership === 'invited').length;
+
+  return (
+    <aside className="flex h-full w-full flex-col border-r border-[var(--halo-border)] bg-[var(--halo-bg-secondary)]">
+      {/* Top Bar */}
+      <div className="flex items-center justify-between px-4 pt-3.5 pb-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <img src="/halo-mark.svg" alt="Halo" className="h-7 w-7 rounded-lg shrink-0" />
+          <div className="min-w-0">
+            <div className="font-semibold text-sm leading-tight truncate">Halo</div>
+            <div className="text-[11px] text-[var(--halo-text-secondary)] truncate flex items-center gap-1">
+              <span
+                className={cn(
+                  'inline-block h-1.5 w-1.5 rounded-full',
+                  syncState === 'syncing'
+                    ? 'bg-[var(--halo-success)]'
+                    : syncState === 'reconnecting'
+                      ? 'bg-[var(--halo-warning)]'
+                      : 'bg-[var(--halo-danger)]',
+                )}
+              />
+              {session?.userId}
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="iconSm" onClick={onOpenSearch} title="Search messages (⌘K)">
+            <Search className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="iconSm" onClick={onOpenCards} title="Halo Cards Collection">
+            <CreditCard className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="iconSm" onClick={() => setShowNewRoom(true)} title="New Chat">
+            <Plus className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="iconSm" onClick={onOpenSettings} title="Settings & Security">
+            <Settings className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+
+      {/* Room filter search */}
+      <div className="px-3 pb-2">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--halo-text-secondary)]" />
+          <Input
+            value={roomQuery}
+            onChange={(e) => setRoomQuery(e.target.value)}
+            placeholder="Filter rooms…"
+            className="h-8 pl-8 text-xs bg-[var(--halo-bg-primary)]"
+          />
+        </div>
+      </div>
+
+      {/* Filter pills */}
+      <div className="flex items-center gap-1 px-3 pb-2.5 overflow-x-auto no-scrollbar">
+        {FILTER_TABS.map((tab) => {
+          const active = roomFilter === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setRoomFilter(tab.id)}
+              className={cn(
+                'px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
+                active
+                  ? 'bg-[var(--halo-accent)] text-[var(--halo-on-accent)]'
+                  : 'bg-[var(--halo-secondary-bg)] text-[var(--halo-text-secondary)] hover:text-[var(--halo-text-primary)]',
+              )}
+            >
+              {tab.label}
+              {tab.id === 'invites' && inviteCount > 0 && ` (${inviteCount})`}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Virtualized Room List */}
+      <div ref={listRef} className="flex-1 overflow-y-auto px-2 pb-3">
+        {filteredRooms.length === 0 ? (
+          <div className="py-12 px-4 text-center text-xs text-[var(--halo-text-secondary)]">
+            No rooms match this filter.
+          </div>
+        ) : (
+          <div
+            style={{
+              height: `${rowVirtualizer.getTotalSize()}px`,
+              width: '100%',
+              position: 'relative',
+            }}
+          >
+            {rowVirtualizer.getVirtualItems().map((vRow) => {
+              const room = filteredRooms[vRow.index]!;
+              return (
+                <div
+                  key={room.roomId}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    height: `${vRow.size}px`,
+                    transform: `translateY(${vRow.start}px)`,
+                  }}
+                >
+                  <RoomRow
+                    room={room}
+                    selected={room.roomId === activeRoomId}
+                    onSelect={() => void selectRoom(room.roomId)}
+                    onAcceptInvite={() => void handleAcceptInvite(room.roomId)}
+                    onDeclineInvite={() => void handleDeclineInvite(room.roomId)}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* New Chat / Room Dialog */}
+      <Dialog open={showNewRoom} onOpenChange={setShowNewRoom}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>New Conversation</DialogTitle>
+            <DialogDescription>
+              Create an encrypted direct message or group room on your Matrix homeserver.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                size="compact"
+                variant={!newRoomIsDm ? 'accent' : 'secondary'}
+                onClick={() => setNewRoomIsDm(false)}
+              >
+                Group Room
+              </Button>
+              <Button
+                type="button"
+                size="compact"
+                variant={newRoomIsDm ? 'accent' : 'secondary'}
+                onClick={() => setNewRoomIsDm(true)}
+              >
+                Direct Message
+              </Button>
+            </div>
+
+            {!newRoomIsDm && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-[var(--halo-text-secondary)]">Room Name</label>
+                <Input
+                  value={newRoomName}
+                  onChange={(e) => setNewRoomName(e.target.value)}
+                  placeholder="Design Team, Weekend Trip…"
+                />
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-[var(--halo-text-secondary)]">
+                Invite Matrix IDs (comma or space separated)
+              </label>
+              <Input
+                value={newRoomInvite}
+                onChange={(e) => setNewRoomInvite(e.target.value)}
+                placeholder="@bob:halo.localhost"
+              />
+            </div>
+
+            <label className="flex items-center gap-2 text-xs text-[var(--halo-text-primary)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={newRoomEncrypted}
+                onChange={(e) => setNewRoomEncrypted(e.target.checked)}
+                className="rounded accent-[var(--halo-accent)]"
+              />
+              Enable End-to-End Encryption (required for Halo Coin)
+            </label>
+
+            {createError && (
+              <p className="text-xs text-[var(--halo-danger)]">{createError}</p>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="secondary" size="compact" onClick={() => setShowNewRoom(false)}>
+                Cancel
+              </Button>
+              <Button variant="accent" size="compact" onClick={() => void handleCreateRoom()} disabled={creating}>
+                {creating ? 'Creating…' : 'Create'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </aside>
+  );
+}
+
+function RoomRow({
+  room,
+  selected,
+  onSelect,
+  onAcceptInvite,
+  onDeclineInvite,
+}: {
+  room: RoomSummary;
+  selected: boolean;
+  onSelect: () => void;
+  onAcceptInvite: () => void;
+  onDeclineInvite: () => void;
+}) {
+  const isInvite = room.membership === 'invited';
+
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={onSelect}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect();
+        }
+      }}
+      className={cn(
+        'flex items-center gap-3 rounded-[var(--halo-radius-medium)] px-2.5 py-2 transition-colors cursor-pointer select-none',
+        selected
+          ? 'bg-[var(--halo-bg-elevated)] shadow-xs border border-[var(--halo-border)]'
+          : 'hover:bg-[var(--halo-bg-primary)]/70 border border-transparent',
+      )}
+    >
+      <HaloAvatar name={room.name} seed={room.roomId} mxcUrl={room.avatarMxc} size="md" />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <span
+            className={cn(
+              'truncate text-sm flex items-center gap-1',
+              room.readState.hasUnread ? 'font-semibold text-[var(--halo-text-primary)]' : 'font-medium text-[var(--halo-text-primary)]',
+            )}
+          >
+            {room.isEncrypted && (
+              <Lock className="h-3 w-3 shrink-0 text-[var(--halo-text-secondary)]" aria-label="Encrypted" />
+            )}
+            <span className="truncate">{room.name}</span>
+          </span>
+          <span className="shrink-0 text-[11px] text-[var(--halo-text-secondary)]">
+            {formatRelativeTime(room.lastEventTs)}
+          </span>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 mt-0.5">
+          {isInvite ? (
+            <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+              <Button size="small" variant="accent" onClick={onAcceptInvite} className="h-6 px-2 text-[11px]">
+                <Check className="h-3 w-3" /> Accept
+              </Button>
+              <Button size="small" variant="secondary" onClick={onDeclineInvite} className="h-6 px-2 text-[11px]">
+                <X className="h-3 w-3" /> Decline
+              </Button>
+            </div>
+          ) : (
+            <p className="truncate text-xs text-[var(--halo-text-secondary)]">
+              {room.typingUsers.length > 0 ? (
+                <span className="text-[var(--halo-accent)] font-medium">
+                  {room.typingUsers.join(', ')} typing…
+                </span>
+              ) : (
+                room.lastMessagePreview || 'No messages yet'
+              )}
+            </p>
+          )}
+          <UnreadIndicator display={room.readState.display} confidence={room.readState.confidence} />
+        </div>
+      </div>
+    </div>
+  );
+}
