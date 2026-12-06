@@ -219,19 +219,6 @@ def check_agents_sections() -> None:
                     fail(f"{f.relative_to(ROOT)}: reference to missing AGENTS.md §{num}")
 
 
-def check_handoff() -> None:
-    """HANDOFF.md structure (AGENTS.md §18), shared with the pre-push hook and handoff.yml."""
-    if not (ROOT / "HANDOFF.md").exists():
-        return
-    import importlib.util
-    sys.dont_write_bytecode = True  # never leave a __pycache__ in the repository
-    spec = importlib.util.spec_from_file_location("check_handoff", ROOT / "scripts" / "check_handoff.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    for problem in module.structure():
-        fail(problem)
-
-
 def check_roadmap_budget() -> None:
     """docs/ROADMAP.md stays short enough to read whole (AGENTS.md §18, doc_budgets.py)."""
     if not (DOCS / "ROADMAP.md").exists():
@@ -265,7 +252,6 @@ def main() -> int:
     check_labels_and_stale()
     check_decision_labels()
     check_agents_sections()
-    check_handoff()
     check_roadmap_budget()
     check_agents_budget()
     if failures:

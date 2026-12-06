@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
-"""Size budgets for HANDOFF.md and docs/ROADMAP.md (AGENTS.md §18 "Keeping HANDOFF and ROADMAP small").
+"""Size budgets for AGENTS.md (and optional HANDOFF.md / ROADMAP.md).
 
-Both files are read at the start of every session, so they stay short enough to read whole: status, what is open and
-links. Build detail lives in git log, the specs, DECISION_LOG and docs/development/ROADMAP_NOTES.md. Pure functions over
-the text, used by check_handoff.py (HANDOFF) and validate_docs.py (ROADMAP); tests in test_doc_budgets.py.
+Pure functions over text, used by validate_docs.py; tests in test_doc_budgets.py.
 """
 from __future__ import annotations
 
