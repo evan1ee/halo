@@ -11,9 +11,9 @@ of copyleft sources (ADR-0013). That's risk reduction, not a guarantee.
 
 | Mode | In Halo | Obligations triggered |
 |---|---|---|
-| Depend on a library, unmodified | GRDB (SwiftPM), MatrixRustSDK prebuilt package | Licence + notices in the distribution |
-| Link statically / dynamically into the app binary | All Rust crates inside `MatrixSDKFFI.xcframework` (dynamic framework); GRDB (static) | Same as distributing those works in binary form → notices for **all transitive crates** |
-| Fork and modify | Not planned (D44) | Apache-2.0: state changes (§4b); MPL-2.0: publish the modified MPL files |
+| Depend on a library, unmodified | `GRDB.swift` (`7.12.0`), `swift-crypto` (`5.2.0`) (`scripts/allowed-deps.json`) | Licence + notices in the distribution |
+| Link statically / dynamically into the app binary | All Rust crates inside `MatrixSDKFFI.xcframework` (dynamic framework); GRDB & `swift-crypto` (static) | Same as distributing those works in binary form → notices for **all transitive crates** |
+| Patch upstream source | Bindings-only patch on `matrix-sdk-ffi` (`ios/SDKPatches/0001-*.patch`, `ios/SDKVERSION.md`, ADR-0027) | Apache-2.0 §4(b): carry prominent modification notices in patched files (included in patch); MPL-2.0 crates remain unmodified |
 | Copy source | Not allowed for copyleft code; permissive snippets only with a header and a notices entry (CONTRIBUTING) | Licence of the copied code applies to that code |
 | Distribute binaries | TestFlight (yes, it's distribution), App Store | Notices reach users (Acknowledgements screen) |
 | Run server software | Synapse, MAS (AGPL), Sygnal (Apache) on the founder's server | Not distribution; AGPL §13 only for *modified* versions offered over a network. Never affects the client's licence |
@@ -35,7 +35,7 @@ of copyleft sources (ADR-0013). That's risk reduction, not a guarantee.
 Don't assume an SDK's licence covers its dependencies: the inventory checks **every** transitive crate (F-LIC-2).
 
 ## 4. Process
-1. **Gate:** every dependency change runs the licence check (`cargo deny` when building the SDK from source or for `core/`; for the prebuilt package, the inventory script diff against the matching SDK rev; for Swift packages, the reviewed list in DEPENDENCY_INVENTORY.md).
+1. **Gate:** every dependency change runs the licence check (`cargo deny` when building the SDK from source or for `core/`; for the shipped SDK binary, `scripts/rust-license-inventory.py` against `ios/SDKVERSION.md`; for Swift packages, the reviewed allowlist in `scripts/allowed-deps.json`).
 2. **Allowlist** (Rust): MIT, Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, Unicode-3.0, MPL-2.0, CC0-1.0, 0BSD, Unlicense, BSL-1.0, BlueOak-1.0.0, MIT-0, OpenSSL. Anything else → manual review recorded in the inventory.
 3. **Notices:** a script generates `THIRD_PARTY_NOTICES` (full licence texts + copyright lines + Apache NOTICE contents) from the inventory; the app shows it under Settings → About → Acknowledgements (D39).
 4. **Per release:** regenerate the inventory for the exact shipped SDK version; diff; record in the release notes.
@@ -44,13 +44,13 @@ Don't assume an SDK's licence covers its dependencies: the inventory checks **ev
 - [x] Proprietary LICENSE in the repository.
 - [x] Clean-room policy (CONTRIBUTING.md, ADR-0013).
 - [x] Rust inventory for the SDK at the pinned rev (with the sentry feature) — no GPL/LGPL/AGPL.
-- [x] Map the prebuilt package version → SDK commit and confirm the prebuilt feature set — V-SDK-1: `26.11.17` ← `b93751e`, `sentry` included (`ios/SDKVERSION.md`); re-checked at every bump by `licenses.yml`.
-- [ ] Notices generator + Acknowledgements screen (M5).
+- [x] Map the shipped SDK package version → SDK commit and confirm the feature set — V-SDK-1: `26.11.17-halo.2` (based on `26.11.17` ← `b93751e`), `sentry` included (`ios/SDKVERSION.md`); re-checked at every bump by `licenses.yml`.
+- [x] Acknowledgements screen & generated CSV (`FeatureSettings/Acknowledgements.swift`, `acknowledgements.csv`, `AcknowledgementsTests`).
 - [ ] Apache NOTICE files collected (crates that ship `NOTICE`).
 - [ ] MPL source pointers listed.
 - [ ] ⚖️ Export compliance (non-exempt encryption; `ITSAppUsesNonExemptEncryption`, possible BIS self-classification) — before external TestFlight.
 - [ ] ⚖️ Trademarks: product name and icon must not suggest affiliation with Element or the Matrix.org Foundation; "for Matrix" only descriptively.
 - [ ] ⚖️ Legal review of this whole strategy before public release, including the founder's earlier exposure to Element X source (ADR-0013 §Context).
 
-## 6. Risks
-See ../RISK_REGISTER.md L1–L7.
+## 6. Release tracking
+Open legal sign-off items (`V-LEGAL`, `M22-4`) are tracked in [SHIP_CHECKLIST.md](../release/SHIP_CHECKLIST.md); automated Rust licence checks run in `.github/workflows/licenses.yml`.

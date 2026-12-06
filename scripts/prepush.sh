@@ -7,6 +7,7 @@ failed=0; skipped=()
 step() { echo "== $1"; shift; "$@" || failed=1; }
 
 step "docs" scripts/validate-docs.sh
+step "docs validator unit tests" python3 -I scripts/test_validate_docs.py
 step "doc size budget unit tests" python3 -I scripts/test_doc_budgets.py
 step "boundaries" scripts/check-boundaries.sh
 step "boundaries unit tests" python3 scripts/test_check_boundaries.py
@@ -35,7 +36,7 @@ fi
 
 # Apple-only package (not Linux-buildable). Built and tested for the iOS Simulator because the
 # prebuilt MatrixRustSDK has no macOS slice; adapter contract tests are skipped unless HALO_DEV_*
-# is exported as TEST_RUNNER_HALO_DEV_* (docs/testing/INTEGRATION_TESTS.md).
+# is exported as TEST_RUNNER_HALO_DEV_* (see infra/dev/README.md).
 if [[ "$(uname)" == Darwin ]] && command -v xcodebuild >/dev/null; then
   sim="${HALO_SIM:-iPhone 17}"
   step "xcodebuild test HaloApple-Package (iOS Simulator)" bash -c \

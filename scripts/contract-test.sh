@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs HaloMatrixAdapter contract tests against infra/dev (docs/development/AUTONOMOUS_LOOP.md §6).
+# Runs HaloMatrixAdapter contract tests against infra/dev (see infra/dev/README.md).
 #
 #   scripts/contract-test.sh                  # the whole AdapterContractTests suite
 #   scripts/contract-test.sh stickers createPack
@@ -12,7 +12,7 @@ set -euo pipefail
 
 env_file="${HALO_CONTRACT_ENV:-$HOME/.config/halo-dev/contract.env}"
 if [[ ! -f "$env_file" ]]; then
-  echo "contract-test: $env_file not found (see docs/development/AUTONOMOUS_LOOP.md §6)" >&2
+  echo "contract-test: $env_file not found (see infra/dev/README.md)" >&2
   exit 2
 fi
 

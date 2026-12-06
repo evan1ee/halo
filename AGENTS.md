@@ -9,6 +9,11 @@ Architecture boundaries, Swift 6 strict concurrency, typed `HaloError` ports, Vi
 4. **Matrix interoperability:** Use standard Matrix spec events first; Halo-specific extensions live under `one.mbm.halo.*` and must degrade cleanly in non-Halo clients.
 5. **Clean-room legal rule:** Halo is proprietary. Never read, copy, or paste Element X (AGPL-3.0) or other copyleft code, assets, strings, or layouts.
 6. **Tests & verification:** Add regression tests (with injected clocks, no sleeps) for every behavior change or bug fix. Run `swift test --package-path ios/Packages/HaloCore -Xswiftc -warnings-as-errors`, `scripts/check-boundaries.sh`, and `swiftlint --strict`, and report actual results.
+7. **Code comment principles:** **Code explains What. Comments explain Why. Tests prove What must remain true.** Comment non-obvious security, privacy, protocol, SDK-limit, and concurrency invariants; omit obvious narration and dead doc IDs.
 
-## Domain Spec
+## Authoritative Docs (Read On Demand)
 - Read-state policy invariants: [UNREAD_STATE.md](docs/matrix/UNREAD_STATE.md)
+- Architecture rationale (search, SDK patch, IMP, LifeShare, Cards, multi-account, Coin): [ARCHITECTURE_RATIONALE.md](docs/ARCHITECTURE_RATIONALE.md)
+- Pinned Matrix SDK & upgrade checklist: [SDKVERSION.md](ios/SDKVERSION.md)
+- Release readiness, privacy flows & licences: [SHIP_CHECKLIST.md](docs/release/SHIP_CHECKLIST.md), [APP_STORE_METADATA.md](docs/release/APP_STORE_METADATA.md), [LICENSE_COMPLIANCE.md](docs/security/LICENSE_COMPLIANCE.md)
+- Local dev, App Review & Sygnal runbooks: [infra/dev](infra/dev/README.md), [infra/review](infra/review/README.md), [infra/sygnal](infra/sygnal/README.md)

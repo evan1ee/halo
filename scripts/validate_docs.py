@@ -8,6 +8,8 @@ Exit code 0 = all checks passed, 1 = failures (printed).
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import pathlib
 import re
 import sys
@@ -48,8 +50,11 @@ def fail(msg: str) -> None:
 
 def md_files() -> list[pathlib.Path]:
     files = [p for p in DOCS.rglob("*.md")]
-    files += [ROOT / n for n in ("AGENTS.md", "README.md", "CONTRIBUTING.md", "CLAUDE.md", "HANDOFF.md")]
-    return [f for f in files if f.exists()]
+    files += [ROOT / n for n in ("AGENTS.md", "README.md", "CONTRIBUTING.md", "CLAUDE.md", "HANDOFF.md", "SECURITY.md", "ios/SDKVERSION.md")]
+    infra_dir = ROOT / "infra"
+    if infra_dir.exists():
+        files += [p for p in infra_dir.rglob("*.md")]
+    return sorted({f for f in files if f.exists()})
 
 
 def text_without_code(text: str) -> str:
@@ -98,6 +103,11 @@ def check_adrs() -> None:
 
 
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
+MD_LINK_FULL_RE = re.compile(r"\[[^\]]*\]\([^)]+\)")
+URL_RE = re.compile(r"https?://\S+")
+GIT_HISTORY_REF_RE = re.compile(r"\b[0-9a-f]{7,40}:[^\s`'\"),;]+")
+GIT_HISTORY_CMD_RE = re.compile(r"\bgit\s+(?:show|diff|log)\b")
+PLAIN_DOC_REF_RE = re.compile(r"(?<![A-Za-z0-9_/:.-])((?:\.\./|\./|[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\.md)\b")
 
 
 def check_links() -> None:
@@ -110,6 +120,38 @@ def check_links() -> None:
                 continue
             if not (f.parent / path).resolve().exists():
                 fail(f"{f.relative_to(ROOT)}: broken link -> {target}")
+
+
+def find_dangling_plain_text_doc_refs(file_path: pathlib.Path, text: str, root: pathlib.Path = ROOT) -> list[str]:
+    """Detect dangling plain-text `.md` references while ignoring code fences, URLs, markdown links, and Git-history refs."""
+    problems: list[str] = []
+    in_fence = False
+    try:
+        rel = file_path.relative_to(root)
+    except ValueError:
+        rel = file_path
+    for line_no, raw_line in enumerate(text.splitlines(), start=1):
+        stripped = raw_line.strip()
+        if stripped.startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence or GIT_HISTORY_CMD_RE.search(raw_line):
+            continue
+        cleaned = URL_RE.sub("", raw_line)
+        cleaned = MD_LINK_FULL_RE.sub("", cleaned)
+        cleaned = GIT_HISTORY_REF_RE.sub("", cleaned)
+        for m in PLAIN_DOC_REF_RE.finditer(cleaned):
+            ref = m.group(1)
+            if (file_path.parent / ref).resolve().exists() or (root / ref).resolve().exists():
+                continue
+            problems.append(f"{rel}:{line_no}: dangling document reference -> {ref}")
+    return problems
+
+
+def check_plain_text_doc_refs() -> None:
+    for f in md_files():
+        for problem in find_dangling_plain_text_doc_refs(f, f.read_text(), ROOT):
+            fail(problem)
 
 
 def collect(pattern: str, files: list[pathlib.Path]) -> set[str]:
@@ -230,6 +272,49 @@ def check_roadmap_budget() -> None:
         fail(problem)
 
 
+def validate_sdkversion_metadata(root: pathlib.Path = ROOT) -> list[str]:
+    """Deterministically verify ios/SDKVERSION.md patch file, SHA-256, and pin parity with scripts/allowed-deps.json."""
+    sdk_file = root / "ios" / "SDKVERSION.md"
+    if not sdk_file.exists():
+        return []
+    problems: list[str] = []
+    meta: dict[str, str] = {}
+    for line in sdk_file.read_text().splitlines():
+        if ":" in line and not line.startswith("#") and not line.startswith(" "):
+            key, _, val = line.partition(":")
+            if re.fullmatch(r"[a-z0-9_]+", key.strip()):
+                meta[key.strip()] = val.strip()
+    patch_rel = meta.get("sdk_patch")
+    patch_sha = meta.get("sdk_patch_sha256")
+    if patch_rel:
+        patch_path = root / patch_rel
+        if not patch_path.exists():
+            problems.append(f"ios/SDKVERSION.md: sdk_patch file not found -> {patch_rel}")
+        elif patch_sha:
+            actual = hashlib.sha256(patch_path.read_bytes()).hexdigest()
+            if actual != patch_sha:
+                problems.append(
+                    f"ios/SDKVERSION.md: sdk_patch_sha256 mismatch for {patch_rel} (doc={patch_sha}, actual={actual})"
+                )
+    pkg_version = meta.get("package_version")
+    allowed_path = root / "scripts" / "allowed-deps.json"
+    if pkg_version and allowed_path.exists():
+        data = json.loads(allowed_path.read_text())
+        for url, spec in data.get("swift_packages", {}).items():
+            if "matrix-rust-components-swift" in url:
+                allowed_exact = spec.get("exact")
+                if allowed_exact and allowed_exact != pkg_version:
+                    problems.append(
+                        f"ios/SDKVERSION.md: package_version ({pkg_version}) != scripts/allowed-deps.json ({allowed_exact})"
+                    )
+    return problems
+
+
+def check_sdkversion_metadata() -> None:
+    for problem in validate_sdkversion_metadata(ROOT):
+        fail(problem)
+
+
 def check_agents_budget() -> None:
     """Root AGENTS.md stays within its byte budget (doc_budgets.py)."""
     agents_path = ROOT / "AGENTS.md"
@@ -247,6 +332,7 @@ def main() -> int:
     check_feature_specs()
     check_adrs()
     check_links()
+    check_plain_text_doc_refs()
     check_ids()
     check_scenarios()
     check_labels_and_stale()
@@ -254,6 +340,7 @@ def main() -> int:
     check_agents_sections()
     check_roadmap_budget()
     check_agents_budget()
+    check_sdkversion_metadata()
     if failures:
         print(f"validate-docs: {len(failures)} problem(s)")
         for msg in failures:

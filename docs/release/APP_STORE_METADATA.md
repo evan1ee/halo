@@ -13,7 +13,7 @@ Draft metadata for App Store Connect (`Q-APPSTORE`, D115). Replace bracketed `[.
 - **Privacy Policy URL:** `[https://YOUR_DOMAIN/privacy]` (source: [PRIVACY_POLICY.md](PRIVACY_POLICY.md))
 
 ## 2. Store Copy
-Check every claim against the build before submission: voting in polls (ROADMAP M20-4) and in-app voice playback (M20-2) don't exist yet.
+Check every store claim against the release candidate before submission (in-app voice playback, poll voting, and content reporting are implemented in code; confirm on-device behavior before 1.0).
 - **Promotional Text (≤ 170 chars):**
   > End-to-end encrypted Matrix messaging for iPhone and iPad — built natively for iOS 26 with rock-solid unread counts, custom sticker packs, and zero tracking.
 - **Description:**
@@ -30,17 +30,37 @@ Check every claim against the build before submission: voting in polls (ROADMAP 
   > matrix,chat,messaging,encrypted,e2ee,stickers,privacy,messenger,synapse,federated
 
 ## 3. Age Rating & Export Compliance
-- **Age Rating:** Complete Apple's User-Generated Content questionnaire (Matrix is a federated messaging protocol; users choose their own homeserver and rooms; Halo includes user-ignore / room-leave controls; reporting is required before submission, ROADMAP M20-7). **Review access:** server, account and sample rooms per Q-REVIEW.
+- **Age Rating:** Complete Apple's User-Generated Content questionnaire (Matrix is a federated messaging protocol; users choose their own homeserver and rooms; Halo includes user-ignore, room-leave, and content-reporting controls). **Review access:** server, account and sample rooms per `infra/review/README.md`.
 - **Export Compliance (`V-LEGAL`):** Uses standard HTTPS/TLS and Matrix E2EE (`matrix-rust-sdk` Olm/Megolm) + iOS `CryptoKit` AES-256-GCM for local field encryption. Complete Apple's encryption compliance questionnaire and legal review (D38) before external TestFlight.
 
-## 4. Privacy Nutrition Labels (grounded in ../security/PRIVACY.md)
-- **Tracking:** None (`NSPrivacyTracking = false` in all `PrivacyInfo.xcprivacy` manifests).
+## 4. Privacy Data Flows & Nutrition Labels
+
+### 4.1 Data Flow Inventory
+
+**Stored locally on device only (never transmitted unless the user explicitly exports or opts in):**
+- Message search index (`search-index.sqlite`, iOS `complete` file protection, excluded from backups; encrypted holding file while locked). Searching sends no query over the network; displaying a hit may verify the event ID against the user's homeserver to detect redactions.
+- Local read intents, notification delivery records, read-state auditor findings (`halo.sqlite`), and redacted MetricKit payloads (leave the device only inside a user-initiated diagnostics export).
+- Siri & Spotlight chat index (off by default): when enabled, writes names and room IDs of up to 100 joined chats to the App Group and Spotlight (no message text, previews, or avatars); cleared when disabled or on sign-out, and hidden when App Lock is enabled.
+
+**Transmitted through Matrix infrastructure (user's chosen homeserver, push gateway, APNs):**
+- **End-to-end encrypted rooms:** messages, media, optional `m.location` / `m.audio` (temporary voice recording deleted after send), LifeShare cards, Halo Cards, and Halo Coin events are encrypted for room members' devices.
+- **Unencrypted Matrix surfaces (visible to the homeserver operator):** messages/media in unencrypted rooms, MSC2545 image packs and sticker media, room state events, `one.mbm.halo.*` account data (e.g., sticker preferences, bot allowlist), read receipts (public to room members or private to own devices), and typing notices (toggleable in Settings).
+- **Link previews (off by default; separate opt-in for encrypted chats):** when enabled, requests `GET /_matrix/client/v1/media/preview_url` from the user's homeserver. The homeserver operator learns the previewed URL (including in encrypted chats if opted in); the target website sees only the homeserver, never the user's device IP.
+- **Push notifications:** Synapse → Sygnal push gateway → Apple APNs carries routing metadata only (`room_id`, `event_id`, and server counts stripped by Halo's pushkin); no message plaintext.
+
+**Transmitted to third parties:**
+- **KLIPY (`api.klipy.com`, `static*.klipy.com`) — only when GIF/sticker search is used (or when a recipient with media previews enabled loads a KLIPY link):** receives search text (`q`), region (`locale`), a random per-install UUID (`customer_id`, `halo.klipy.customerID` — never a Matrix user ID or access token, enforced at `KlipyClient`), share events (`registerShare`), and the device's IP address on direct API/CDN requests. The sent chat message containing the KLIPY URL remains E2EE inside encrypted rooms.
+- **Dormant Sentry crates (zero transmission):** Halo ships a custom build of `matrix-rust-sdk` (`ios/SDKVERSION.md`) compiled with upstream's `sentry` feature, so dormant `sentry` crates are linked into `MatrixSDKFFI.xcframework`. Halo passes `sentry_config = nil` at startup and never initializes Sentry or transmits crash/telemetry data.
+- **No analytics, advertising, or third-party crash SDKs.** Halo never transmits data to bots or AI services automatically; bot interactions occur only in rooms the user explicitly participates in.
+
+### 4.2 App Store Nutrition Label Declarations
+- **Tracking:** None (`NSPrivacyTracking = false`, `NSPrivacyTrackingDomains = []` in all four `PrivacyInfo.xcprivacy` manifests).
 - **Analytics / Advertising:** Data Not Collected.
-- **Data Linked to You:** Only what the user voluntarily transmits to their chosen Matrix homeserver (User ID, messages, media, optional location/voice messages when explicitly sent).
-- **Health & Fitness (LifeShare, D161):** declare **Health** and **Fitness** as *Data Linked to You*, purpose **App Functionality**, not used for tracking. Only summaries the person chooses to share (sleep, activity, workouts, daily recap) leave the device, as chat messages to their homeserver; in unencrypted chats that server can read them. Declared in the app's `PrivacyInfo.xcprivacy`. Clinical health records are not requested.
-- **KLIPY search:** decide whether the search text, region and per-install ID count as collected (PRIVACY §5, ROADMAP M22-3).
-- **App Review Note (dormant Sentry crates, `PRIVACY.md` §2b):**
-  > Halo consumes the upstream prebuilt `MatrixRustSDK` binary (`26.11.17`, D113), which links dormant `sentry` crates. Halo passes `sentry_config = nil` at startup and never initializes or transmits data to Sentry.
+- **Data Linked to You (Matrix):** Only content the user voluntarily transmits to their chosen Matrix homeserver (User ID, messages, media, optional location/voice messages when sent). Final questionnaire review tracked under `V-LEGAL` in [SHIP_CHECKLIST.md](SHIP_CHECKLIST.md).
+- **Health & Fitness (LifeShare, `NSPrivacyCollectedDataTypeHealth` + `NSPrivacyCollectedDataTypeFitness`):** declared in `ios/App/Resources/PrivacyInfo.xcprivacy` as *Data Linked to You*, purpose **App Functionality**, not used for tracking. Reading HealthKit never auto-shares; only summaries the user explicitly shares (or explicitly opts in per chat/signal for future summaries) leave the device as chat messages to their homeserver (readable by the server operator in unencrypted chats). Clinical health records are not requested.
+- **KLIPY search (open declaration decision — `GA-26` / `M22-3`):** not yet declared in `PrivacyInfo.xcprivacy`; before submission, confirm with legal review whether KLIPY search queries, region, per-install `customer_id`, and device IP require a *Search History* / *Identifiers* App Store label (tracked in [SHIP_CHECKLIST.md](SHIP_CHECKLIST.md)).
+- **App Review Note (dormant Sentry crates):**
+  > Halo links `MatrixSDKFFI.xcframework` (built from `matrix-rust-sdk` with upstream's `sentry` feature; see `ios/SDKVERSION.md`), which includes dormant `sentry` crates. Halo passes `sentry_config = nil` at startup and never initializes Sentry or transmits any data to Sentry.
 
 ## 5. Screenshot Matrix (ROADMAP M22-8)
 Generate in Light & Dark modes on **6.9"** and **6.3"** iPhone displays (and 13" iPad if publishing iPad screenshots):

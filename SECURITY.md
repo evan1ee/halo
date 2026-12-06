@@ -48,7 +48,7 @@ Out of scope here:
 
 ## How we handle dependencies
 
-Dependencies are pinned to exact versions. Before each release, and whenever the Matrix SDK is bumped, we check the
-pinned versions against public security advisories with `scripts/advisory-check.sh`
-(docs/security/SECURITY.md section 9). The engineering rules on logging, storage and
-network security are in docs/security/SECURITY.md.
+Dependencies are pinned to exact versions (`scripts/allowed-deps.json`, `ios/SDKVERSION.md`). Before each release, and
+whenever the Matrix SDK is bumped, we check the pinned versions against public security advisories with
+`scripts/advisory-check.sh`. Engineering rules on logging privacy, storage, TLS, and network boundaries are enforced by
+`scripts/check-boundaries.sh`, `scripts/check-tls.sh`, `scripts/log-scan.py`, and `.swiftlint.yml`.

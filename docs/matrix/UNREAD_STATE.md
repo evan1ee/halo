@@ -2,8 +2,8 @@
 
 Owner modules: `HaloDomain/ReadState` (pure policy), `HaloApplication/ReadStateCoordinator`,
 `HaloPersistence` (intents, notification records, audit). Decisions: D5, D6, D9, D11, D17, D47, ADR-0007.
-Related: READ_RECEIPTS.md, PUSH_NOTIFICATIONS.md,
-tests: ../testing/UNREAD_REGRESSION_TESTS.md.
+Related code & tests: `HaloApplication/ReadState/ReadReceiptCoordinator.swift`,
+`HaloApplication/Notifications/NotificationProcessor.swift`, `ReadStatePropertyTests`, `ReadStateScenarioTests`.
 
 ## 1. Purpose
 Make every unread indicator (room list, timeline, notifications, app badge) correct, consistent and
@@ -14,7 +14,7 @@ self-healing, and make that correctness **testable**.
 | State | Defined by | Stored where | Halo uses it for |
 |---|---|---|---|
 | **Read receipt** (`m.read`, `m.read.private`) | Spec v1.4+ **[VERIFIED F-SPEC-1]**: "user has read up to event E"; shared across the user's devices | Server; SDK replica | The authoritative read position |
-| **Threaded receipt** | `thread_id` on the receipt | Server | Not used until M10; Halo sends **unthreaded** receipts (D17), which cover threads |
+| **Threaded receipt** | `thread_id` on the receipt | Server | Not used; Halo sends **unthreaded** receipts (D17, `MatrixReadMarkerPort`), which cover threads |
 | **Fully-read marker** (`m.fully_read`) | Room account data **[VERIFIED F-SPEC-4]** | Server | Position of the "new messages" line in the timeline only — never counts |
 | **Marked unread** (`m.marked_unread`) | Room account data, spec v1.12 **[VERIFIED F-SPEC-2]** | Server; `RoomInfo.is_marked_unread` **[VERIFIED F-FFI-7]** | Forces attention |
 | **Server notification counts** | `notification_count`, `highlight_count` computed by the homeserver from push rules for events after the latest receipt | `RoomInfo.notification_count/highlight_count` **[VERIFIED F-FFI-7]** | Authoritative in unencrypted rooms; "read elsewhere" signal everywhere |
@@ -23,11 +23,11 @@ self-healing, and make that correctness **testable**.
 | **Local read intent** | Halo: a read position the user reached here that the server hasn't confirmed | `read_intent` table | Optimistic, instant clearing; durable outbox |
 | **Notification delivery state** | Halo: notifications delivered to Notification Center | `notification_record` table | De-duplication, clearing, NSE↔app consistency |
 | **Room attention** | Halo derived: should the room count towards the badge? | not stored (recomputed) | Room-list indicator, badge |
-| **App badge** | Halo derived: number of rooms with attention (D5) | last value cached for the NSE fallback | Icon badge |
+| **App badge** | Halo derived: sum of per-room unread badge counts for rooms with attention (D82, ADR-0021; see §4) | last value cached for the NSE fallback | Icon badge |
 
 **Pushes are hints (D65).** No row above is ever taken from a push payload. A `notification_record` is written only after the
-NSE has fetched (and decrypted) the event from the homeserver through the SDK's `NotificationClient` (`NotificationStatus.Event`,
-PUSH_NOTIFICATIONS.md §3), so E4 rests on Matrix state the SDK retrieved, not on the payload; it is provisional
+NSE has fetched (and decrypted) the event from the homeserver through the SDK's `NotificationClient` (`NotificationStatus.Event`
+in `NotificationProcessor`), so E4 rests on Matrix state the SDK retrieved, not on the payload; it is provisional
 and is superseded as soon as sync delivers the event.
 
 ## 3. Why indicators go wrong (root causes the design addresses)
@@ -78,7 +78,7 @@ Two positions are derived, and they must not be confused **[DECISION D47]**:
 
 | Position | Meaning | Maximum of | Used for |
 |---|---|---|---|
-| **`readPosTs`** | The user has *read* everything up to this event timestamp | `localIntent.eventTs`; the event timestamp of `ownReceipt.eventId` **if** the adapter can resolve it cheaply (open timeline) — optional | Receipt monotonicity (READ_RECEIPTS.md §1), `hasUnread` |
+| **`readPosTs`** | The user has *read* everything up to this event timestamp | `localIntent.eventTs`; the event timestamp of `ownReceipt.eventId` **if** the adapter can resolve it cheaply (open timeline) — optional | Receipt monotonicity (`ReadReceiptCoordinator`), `hasUnread` |
 | **`notifiedThroughTs`** | No *notifying* event up to this timestamp is unread | `readPosTs`; `latestEvent.ts` **if** `serverZero` holds for this snapshot | Clearing delivered notifications, pruning `notification_record`, NSE "already read" suppression, `unconfirmedNotified` |
 
 Server zero says nothing about events that don't notify (quiet messages in mentions-only rooms, notices suppressed by push
@@ -179,7 +179,7 @@ Implemented in `HaloApplication/ReadState/ReadStateCoordinator.swift` (single ev
 6. Audit: compare each state with raw inputs (`ReadStateAuditor`) and record disagreements with hashed room IDs and counts only.
 
 ## 8. Persistence
-In `halo.sqlite` (schema in ../data/DATA_MODELS.md §3; multi-process rules in ../data/PERSISTENCE.md §4):
+In `halo.sqlite` (schema and multi-process rules in `HaloPersistence/HaloDatabase.swift`):
 - `read_intent` (migrations v1, v8): at most one row per room, ordered monotonically by `timeline_order` + `event_ts` (D80, ADR-0020).
 - `notification_record` (migration v7, R-13): account-scoped, PK `(account, event_id)` (de-duplication AC-U7), atomic `INSERT OR IGNORE` / `DELETE`, 7-day retention on `delivered_at`, Darwin notification `one.mbm.halo.db.changed`.
 - `audit_event` (migration v2): read-state auditor findings (counts and reason codes only).
@@ -201,11 +201,10 @@ In `halo.sqlite` (schema in ../data/DATA_MODELS.md §3; multi-process rules in .
 | Default mode for group rooms is mentions/keywords (NOTIFICATIONS FR-8) | **Trade-off.** Most encrypted group rooms therefore run on E2x — SDK counts only, no server cross-check, approximate confidence for mentions. This is the weakest path of the policy and the one most rooms use; the auditor reports `SERVER_BLIND` for it, and G-UNREAD must be judged with this default in place (S07, S21, S22) |
 
 ## 10. Acceptance criteria
-AC-U1 … AC-U8 in ../REQUIREMENTS.md. Gate **G-UNREAD** (M3): all scenario tests in
-../testing/UNREAD_REGRESSION_TESTS.md green against a real Synapse.
+Gate **G-UNREAD**: all `ReadStateScenarioTests` (S01–S29) and `ServerReadStateScenarioTests` green against a real Synapse (`infra/test/run.sh scenarios`).
 
 ## 11. Test requirements (summary)
-- Unit: one test per rule row, per mode, per reason code.
-- Property: P1–P10 (../testing/UNREAD_REGRESSION_TESTS.md §2).
-- Integration: scenarios S01–S22 against Synapse.
+- Unit: one test per rule row, per mode, per reason code (`ReadStatePolicyTests`).
+- Property: P1–P12 (`ReadStatePropertyTests`).
+- Integration: scenarios S01–S29 against Synapse (`ReadStateScenarioTests`, `ServerReadStateScenarioTests`).
 - Regression: every bug → a recorded input trace as a fixture.

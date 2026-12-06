@@ -28,10 +28,39 @@ Since 2026-12-02 the app uses Halo's own build of the same SDK commit, features 
 of `sdk_commit` with the patch applied, and published as tag `package_version` of the private repository
 `evan1ee/matrix-rust-components-swift` (Q-SDK-HOST). The XCFramework is committed there (GitHub serves private release
 assets only through its API, which SwiftPM can't use); SwiftPM clones it over SSH with the developer's own GitHub access.
-`package_checksum` is the SwiftPM checksum of the zipped XCFramework, also attached to release `26.11.17-halo.1`.
+`package_checksum` is the SwiftPM checksum of the zipped XCFramework for `package_version`.
 `base_package_version` is the Element release the build corresponds to (used by the advisory check).
 
-## Bump checklist
-Follow docs/development/BUILD_AND_RELEASE.md §3: update all lines above from the new release commit, then run
-`scripts/rust-license-inventory.py --sdk <checkout at sdk_commit> --write docs/security/inventory/rust-deps-matrix-sdk-ffi.csv`
-and review the diff.
+## Upgrade checklist
+1. **Branch:** create `chore/sdk-<version>`.
+2. **Apply Halo's FFI patch (`matrix-rust-sdk`, outside this repo):**
+   - Check out the new `sdk_commit` named by Element's release commit on branch `halo/<short-sha>-patch`.
+   - Run `git am <halo>/ios/SDKPatches/0001-*.patch`. Resolve conflicts **only inside `bindings/matrix-sdk-ffi/`** (drop the patch if upstream ships equivalent `TimelineFilter::IncludeCustom` and `Timeline::send_raw_queued`).
+   - Verify with `cargo test -p matrix-sdk-ffi`, `cargo clippy`, and `cargo fmt --check`.
+   - Re-export with `git format-patch -1` into `ios/SDKPatches/` and record `shasum -a 256` in `sdk_patch_sha256`.
+3. **Build the XCFramework (~20 min, ~40 GB free):**
+   ```bash
+   unset SDKROOT
+   cargo xtask swift build-framework --release --target aarch64-apple-ios --target aarch64-apple-ios-sim
+   ```
+   (`unset SDKROOT` prevents Xcode's iOS SDK environment from breaking host Rust build scripts.)
+4. **Sync & publish `evan1ee/matrix-rust-components-swift` (branch `halo`):**
+   - Merge Element's matching release commit.
+   - Sync generated Swift bindings: `rsync -a --delete <sdk>/bindings/apple/generated/swift/ Sources/MatrixRustSDK/`.
+   - Replace `MatrixSDKFFI.xcframework`, zip it, and compute `swift package compute-checksum <zip>`.
+   - Update `version` and `checksum` in `Package.swift`.
+   - Diff `Sources/MatrixRustSDK/` against Element's release tag: **only Halo's patch API may differ**.
+   - Commit, tag `<element-version>-halo.<n>`, and push branch and tag.
+5. **Pin & resolve in Halo:**
+   - Update the tag in `ios/Packages/HaloApple/Package.swift` and all metadata lines at the top of `ios/SDKVERSION.md`.
+   - Run `swift package --package-path ios/Packages/HaloApple resolve` and `xcodebuild -project ios/Halo.xcodeproj -resolvePackageDependencies`.
+6. **Licences, changelogs & security advisories:**
+   - Regenerate and review the transitive Rust licence CSV:
+     ```bash
+     scripts/rust-license-inventory.py --sdk <checkout at sdk_commit> --write docs/security/inventory/rust-deps-matrix-sdk-ffi.csv
+     ```
+   - Run `scripts/advisory-check.sh` against the new `base_package_version` and inspect upstream changelogs for `matrix-sdk-ffi`, `matrix-sdk-ui`, and `matrix-sdk-crypto` (breaking changes and security fixes).
+7. **Adapt & verify:**
+   - Fix any compile changes **only inside `HaloMatrixAdapter`**.
+   - Run `scripts/prepush.sh`, `scripts/contract-test.sh`, `infra/test/run.sh interop`, `infra/test/run.sh faults`, `infra/test/run.sh scenarios`, and re-verify NSE memory footprint on a physical device.
+8. **Rollback note:** SDK stores are forward-only; never roll back an app build to an older `matrix-rust-sdk` version over an existing user store (ship a fix-forward build instead).

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the PublicServerContractTests against the real public server (matrix.org) with two real test accounts.
-# By hand only: prepush and CI never run it (docs/development/AUTONOMOUS_LOOP.md §6).
+# By hand only: prepush and CI never run it (see infra/dev/README.md).
 #
 #   scripts/public-test.sh                       # the whole suite
 #   scripts/public-test.sh signInSyncSignOut     # named tests of PublicServerContractTests
@@ -12,7 +12,7 @@ set -euo pipefail
 
 env_file="${HALO_CONTRACT_ENV:-$HOME/.config/halo-dev/contract.env}"
 if [[ ! -f "$env_file" ]]; then
-  echo "public-test: $env_file not found (see docs/development/AUTONOMOUS_LOOP.md §6)" >&2
+  echo "public-test: $env_file not found (see infra/dev/README.md)" >&2
   exit 2
 fi
 set -a

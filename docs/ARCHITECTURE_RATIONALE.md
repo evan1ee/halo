@@ -1,0 +1,51 @@
+# Halo — Architecture Rationale (Non-Obvious Decisions)
+
+Preserves only the *why* and rejected alternatives that cannot be inferred from code, tests, or CI.
+
+## ADR-0024 — Halo-Owned FTS5 Search Index (`search-index.sqlite`)
+1. **Decision:** Maintain a derived GRDB/SQLite FTS5 index (`SearchIndexStore`) populated by a dedicated history client; disable and delete the SDK's Tantivy index.
+2. **Reason:** On 1,000 rooms, the SDK's Tantivy index slowed first sync ~3.5× (`42.1 s` vs `11.8 s`), catch-up 13–20×, burned 25 s CPU/idle minute, and lacked CJK substring search and filters; `runSearchBackfill` cannot be tuned independently.
+3. **Rejected:** Tuning the SDK Tantivy index (benchmarks unchanged), server-side search (cannot read E2EE rooms), SQLCipher (extra SQLite/licence).
+4. **Consequence of changing:** Re-enabling the SDK index reintroduces the 3.5× sync/CPU regression; reading history inside the app's main client leaks ~20–25 KB per timeline into uncollected SDK caches.
+
+## ADR-0025 — Composer Stays Inside `FeatureTimeline`
+1. **Decision:** Keep the composer in `FeatureTimeline` and retire `FeatureComposer`.
+2. **Reason:** Drafts, mentions, replies, edits, and keyboard/panel inset transitions are tightly coupled to `TimelineCoordinator` and timeline scroll state.
+3. **Rejected:** Extracting a separate `FeatureComposer` module (feature modules cannot import each other, forcing boilerplate indirection through `HaloApplication`).
+4. **Consequence of changing:** Re-extracting `FeatureComposer` adds cross-module glue without user benefit and splits tightly coupled state; split `TimelineViewModel` into child models inside `FeatureTimeline` instead.
+
+## ADR-0027 — Bindings-Only Patched Matrix Rust SDK (`ios/SDKVERSION.md`)
+1. **Decision:** Patch `bindings/matrix-sdk-ffi` only (`TimelineFilter::IncludeCustom` and `Timeline::send_raw_queued`) while keeping all upstream Rust SDK crates unmodified.
+2. **Reason:** `matrix-sdk` and `matrix-sdk-ui` already support custom timeline filters and queued raw sends, but upstream FFI drops custom types and bypasses the send queue.
+3. **Rejected:** Waiting for upstream PRs (no ETA), writing a Halo-owned FFI crate (months of maintenance), sending IMP updates as `m.notice` (pollutes unreads, room previews, and other clients).
+4. **Consequence of changing:** Dropping the patch without upstream equivalents breaks silent IMP updates, custom LifeShare/Coin timelines, and queued custom sends; modifying crates below `matrix-sdk-ffi` forks audited crypto/sync code.
+
+## ADR-0028 — Interactive Message Protocol (IMP v1)
+1. **Decision:** Use standard `m.room.message`/`m.text` roots carrying `one.mbm.halo.interactive` plus silent `one.mbm.halo.interactive.update` events linked by `m.reference`, reduced deterministically by `(origin_server_ts, event_id)` and `op_id`.
+2. **Reason:** `m.text` roots degrade cleanly in every Matrix client; custom update types stay silent (no unread/preview/push noise); `m.reference` stays cleartext in E2EE rooms so server relations work.
+3. **Rejected:** Custom msgtypes for roots (dropped by Element X), `m.replace` edits (sender-only, loses concurrent updates), room state (needs elevated power levels), CRDT/backend service.
+4. **Consequence of changing:** Switching roots away from `m.text` makes them invisible in Element X; switching updates to `m.notice` causes every interaction to trigger unreads and previews.
+
+## ADR-0029 — LifeShare Custom `m.room.message` Msgtypes
+1. **Decision:** Send immutable snapshots as `m.room.message` with `msgtype: one.mbm.halo.life.*` via `sendRawQueued` (keeping Location on `m.location`), decoupled from IMP.
+2. **Reason:** Keeps standard message semantics (E2EE, previews, replies, reactions, receipts) with explicit per-signal types and revision-based immutability without coupling to IMP's reducer.
+3. **Rejected:** IMP roots (couples immutable snapshots to mutable reducer), custom event types (invisible everywhere, no preview/unread), editing old messages.
+4. **Consequence of changing:** Element X's default filter drops unknown msgtypes (accepted trade-off; Element Web shows `body`). If Element X visibility becomes mandatory, migrate to `m.text` + namespaced object.
+
+## ADR-0030 — Halo Cards on IMP `give.card` + Derived Search Table
+1. **Decision:** Implement Cards as IMP kind `give.card` where every lifecycle step is a notify-update (`m.text` + `m.reference` + `m.mentions`), indexed cross-room in `search-index.sqlite` (`card_event`).
+2. **Reason:** Reuses IMP's reducer and search's existing live/history lanes; notify-updates alert the counterparty, render as readable sentences in Element, and avoid scanning every room timeline on open.
+3. **Rejected:** Parallel `one.mbm.halo.card` protocol, silent updates (no notification, invisible in Element), mutable account data/room state (second source of truth).
+4. **Consequence of changing:** Making steps silent breaks counterparty notifications and cross-client readability; moving the collection into account data breaks single-source-of-truth invariants.
+
+## ADR-0031 — Multi-Account Isolation (`AccountScope`, `append: true`)
+1. **Decision:** One `AccountScope`, SDK store, Keychain item, `halo.sqlite`, and pusher (`append: true`, `halo_account` tag) per account; only the active account sync-loops, with up to 3 warm clients.
+2. **Reason:** Reuses SDK per-store crypto isolation, enables instant account switching without cold restores, and keeps background pushes active for inactive accounts.
+3. **Rejected:** Single process-wide client swapped on switch (breaks inactive pushes and instant switching), all accounts looping concurrently (battery/memory growth).
+4. **Consequence of changing:** Setting pusher `append: false` deletes other accounts' pushers on the same homeserver; sharing stores or erasers risks cross-account leaks or wiping sibling accounts on sign-out.
+
+## ADR-0032 — Halo Coin Encrypted Timeline Chain
+1. **Decision:** Represent Coin ledgers (`one.mbm.halo.coin.{config,intent,settlement,checkpoint}`) exclusively as encrypted timeline events in encrypted rooms, with authority and ordering pinned in the chain to one coordinator device (fork ⇒ frozen).
+2. **Reason:** Matrix room state events are unencrypted without MSC4362 and lack state-at-event queries; encrypted timeline events protect balances/config from homeservers and carry authenticated sender-device identity.
+3. **Rejected:** Room state for config (cleartext, last-writer-wins), IMP kind (LWW is too weak for ledger invariants), centralized settlement backend.
+4. **Consequence of changing:** Moving config to Matrix room state leaks ledger parameters in cleartext to homeserver operators and breaks history-consistent authority verification; enabling MSC4268 in production strips `sender_device` on bundle-decrypted events and breaks unverified-device E2EE sends.
