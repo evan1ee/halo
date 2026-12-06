@@ -19,10 +19,36 @@ struct HaloBadgeArt: View {
 /// A badge in a collection grid: medal, name, and when it was awarded.
 struct HaloBadgeTile: View {
     let grant: HaloBadgeGrant
+    /// Just accepted: the medal drops into its place with a glow, once.
+    var welcome = false
+    var welcomed: () -> Void = {}
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var landed = true
+    /// Grows with Dynamic Type so the medal keeps its weight next to larger names.
+    @ScaledMetric(relativeTo: .caption) private var medalSize: CGFloat = 84
 
     var body: some View {
         VStack(spacing: HaloSpacing.s) {
-            HaloBadgeArt(definition: grant.definition.definition, size: 84)
+            HaloBadgeArt(definition: grant.definition.definition, size: min(medalSize, 140))
+                .background {
+                    Circle()
+                        .fill(HaloColor.warning.opacity(0.35))
+                        .blur(radius: 14)
+                        .scaleEffect(1.3)
+                        .opacity(welcome && landed ? 1 : 0)
+                        .accessibilityHidden(true)
+                }
+                .scaleEffect(landed || reduceMotion ? 1 : 1.6)
+                .offset(y: landed || reduceMotion ? 0 : -60)
+                .opacity(landed ? 1 : 0)
+                .task(id: welcome) {
+                    guard welcome else { return }
+                    landed = false
+                    try? await Task.sleep(for: .milliseconds(350))  // best-effort: a cancelled wait just lands
+                    HaloMotion.animate(HaloMotion.honorCollect(reduceMotion: reduceMotion)) { landed = true }
+                    try? await Task.sleep(for: .seconds(2))  // best-effort: as above
+                    HaloMotion.animate(HaloMotion.gentle(reduceMotion: reduceMotion)) { welcomed() }
+                }
             Text(grant.definition.definition.name)
                 .font(HaloTypography.captionEmphasis)
                 .foregroundStyle(HaloColor.textPrimary)

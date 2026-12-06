@@ -36,11 +36,12 @@ public struct HaloBadgeOutboxStore: HaloBadgeOutboxPort {
         try await write { db in
             try db.execute(
                 sql: """
-                    INSERT OR REPLACE INTO halo_badge_outbox (account, id, room_id, type, content, anchor_key, notify, step, event_id, attempted_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    INSERT OR REPLACE INTO halo_badge_outbox
+                      (account, id, room_id, type, content, anchor_key, notify, step, event_id, attempted_at, failures, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                 arguments: [account, entry.id, entry.room.rawValue, entry.outgoing.type.rawValue, content, entry.anchorKey?.stateKey, notify,
-                            entry.step.rawValue, entry.eventID?.rawValue, entry.attemptedAt])
+                            entry.step.rawValue, entry.eventID?.rawValue, entry.attemptedAt, entry.failures, entry.createdAt])
         }
     }
 
@@ -65,7 +66,7 @@ public struct HaloBadgeOutboxStore: HaloBadgeOutboxPort {
         let notify = (row["notify"] as String).split(separator: "\n").compactMap { try? UserID(String($0)) }
         let eventID = (row["event_id"] as String?).flatMap { try? EventID($0) }
         return HaloBadgeOutboxEntry(room: room, outgoing: outgoing, anchorKey: anchorKey, notify: notify, step: step, eventID: eventID,
-                                    attemptedAt: row["attempted_at"])
+                                    attemptedAt: row["attempted_at"], failures: row["failures"], createdAt: row["created_at"])
     }
 
     private func read<T: Sendable>(_ body: @escaping @Sendable (Database) throws -> T) async throws(HaloError) -> T {

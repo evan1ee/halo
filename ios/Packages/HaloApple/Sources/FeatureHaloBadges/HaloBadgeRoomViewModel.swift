@@ -47,6 +47,11 @@ public final class HaloBadgeRoomViewModel {
     public private(set) var isWorking = false
     /// The last action's problem; nil once it went out.
     public var actionError: String?
+    /// How the person's collection is ordered, and which badge it shows (nil: all).
+    public var sort = HaloBadgeSort.newest
+    public var badgeFilter: String?
+    /// The badge the person just accepted: the collection welcomes it once, then clears this.
+    public var recentlyCollected: HaloBadgeGrant.ID?
 
     let service: HaloBadgeService
     let environment: HaloBadgeRoomEnvironment
@@ -63,7 +68,24 @@ public final class HaloBadgeRoomViewModel {
     public var isAdmin: Bool { snapshot?.viewer.isAdmin ?? false }
     /// "Set up Badges" is offered to a room creator (power 100) while any moderator could still anchor.
     public var canOfferSetUp: Bool { snapshot.map { $0.canSetUp && $0.restrictedToAdmins == false } ?? false }
-    public var shelf: HaloBadgeShelf { snapshot?.shelf ?? HaloBadgeShelf.empty }
+    public var shelf: HaloBadgeShelf {
+        guard let snapshot else { return HaloBadgeShelf.empty }
+        return HaloBadgeCollection.shelf(of: snapshot.viewer.user, in: snapshot.visibleGrants, isMember: snapshot.members.contains(snapshot.viewer.user),
+                                         sort: sort, badge: badgeFilter)
+    }
+
+    /// The badges the person holds here, for the collection's filter: one entry per badge, by name.
+    public var heldBadges: [HaloBadgeRecord] {
+        guard let snapshot else { return [] }
+        let held = Set(HaloBadgeCollection.shelf(of: snapshot.viewer.user, in: snapshot.visibleGrants, isMember: true).current.map(\.badgeID))
+        return badges.filter { held.contains($0.badgeID) }
+    }
+
+    /// Whether the badge was edited after this award: the award keeps the look and words it was given with.
+    public func hasChanged(since grant: HaloBadgeGrant) -> Bool {
+        guard let current = badge(grant.badgeID)?.current else { return false }
+        return current.eventID != grant.definition.eventID
+    }
     public var pending: [HaloBadgeGrant] { snapshot?.pending ?? [] }
     public var badges: [HaloBadgeRecord] { snapshot.map { HaloBadgeCollection.managed($0.state) } ?? [] }
     public var activeBadges: [HaloBadgeRecord] { badges.filter { !$0.isArchived } }
@@ -178,7 +200,9 @@ public final class HaloBadgeRoomViewModel {
 
     @discardableResult
     public func respond(_ answer: HaloBadgeAnswer, to grant: HaloBadgeGrant) async -> Bool {
-        await perform { model throws(HaloError) in try await model.service.respond(answer, to: grant) }
+        let sent = await perform { model throws(HaloError) in try await model.service.respond(answer, to: grant) }
+        if sent, answer == .accept { recentlyCollected = grant.id }
+        return sent
     }
 
     private func perform(_ action: (HaloBadgeRoomViewModel) async throws(HaloError) -> Void) async -> Bool {

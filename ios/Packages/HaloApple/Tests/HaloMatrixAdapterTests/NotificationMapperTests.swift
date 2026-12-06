@@ -33,4 +33,13 @@ struct NotificationMapperTests {
         #expect(NotificationMapper.rawEventTimestamp(#"{"type":"m.room.encrypted"}"#) == nil)
         #expect(NotificationMapper.rawEventTimestamp("not json") == nil)
     }
+
+    @Test("a Halo Badge notice is a text message carrying the notify key; other messages and types aren't")
+    func badgeNotice() {
+        let text = MessageType.text(content: TextMessageContent(body: "A badge was awarded in this room.", formatted: nil))
+        let notice = #"{"type":"m.room.message","content":{"msgtype":"m.text","one.mbm.halo.badge.notify":{"award":"$a"}}}"#
+        #expect(NotificationMapper.isBadgeNotice(text, rawEvent: notice))
+        #expect(!NotificationMapper.isBadgeNotice(text, rawEvent: #"{"type":"m.room.message","content":{"msgtype":"m.text"}}"#))
+        #expect(!NotificationMapper.isBadgeNotice(.notice(content: NoticeMessageContent(body: "x", formatted: nil)), rawEvent: notice))
+    }
 }

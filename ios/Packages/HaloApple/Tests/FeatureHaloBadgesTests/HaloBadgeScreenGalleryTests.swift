@@ -95,6 +95,11 @@ struct HaloBadgeScreenGalleryTests {
                 try data.write(to: URL(fileURLWithPath: directory).appendingPathComponent("badge-\(name)-\(suffix).png"))
             }
         }
+        // Largest accessibility text size: nothing may clip or overlap.
+        for (name, view) in shots where ["1-collection", "2-detail", "3-pending", "7-award"].contains(name) {
+            let data = try await snapshot(AnyView(view.environment(\.dynamicTypeSize, .accessibility3)), style: .light)
+            try data.write(to: URL(fileURLWithPath: directory).appendingPathComponent("badge-\(name)-ax.png"))
+        }
     }
 
     private func snapshot(_ view: AnyView, style: UIUserInterfaceStyle) async throws -> Data {
@@ -103,7 +108,7 @@ struct HaloBadgeScreenGalleryTests {
         let host = UIHostingController(rootView: view)
         window.rootViewController = host
         window.makeKeyAndVisible()
-        try await Task.sleep(for: .milliseconds(900))
+        try await Task.sleep(for: .milliseconds(2_200))
         host.view.layoutIfNeeded()
         let image = UIGraphicsImageRenderer(bounds: window.bounds).image { context in
             window.layer.render(in: context.cgContext)

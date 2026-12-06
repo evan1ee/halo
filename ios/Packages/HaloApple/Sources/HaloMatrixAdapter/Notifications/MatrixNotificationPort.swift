@@ -59,6 +59,10 @@ enum NotificationMapper {
             case .roomEncrypted:
                 return .encrypted(roomName: item.roomInfo.displayName, timestamp: eventTimestamp(event, rawEvent: item.rawEvent), mode: mode)
             case .roomMessage(let type, _):
+                if isBadgeNotice(type, rawEvent: item.rawEvent), item.hasMention == true {
+                    let body = String(localized: "\(sender) awarded you a badge. Open it to accept or decline.", bundle: .module)
+                    return .display(stamped(NotificationDisplay(title: item.roomInfo.displayName, body: body), event: event, item: item, mode: mode))
+                }
                 return .display(stamped(shape(sender: sender, room: item.roomInfo.displayName, isDirect: item.roomInfo.isDirect, text: text(of: type)), event: event, item: item, mode: mode))
             case .sticker:
                 return .display(stamped(shape(sender: sender, room: item.roomInfo.displayName, isDirect: item.roomInfo.isDirect, text: String(localized: "Sticker", bundle: .module)), event: event, item: item, mode: mode))
@@ -72,6 +76,13 @@ enum NotificationMapper {
         NotificationDisplay(
             title: display.title, body: display.body, timestamp: eventTimestamp(event, rawEvent: item.rawEvent),
             isMention: item.hasMention ?? false, mode: mode)
+    }
+
+    /// A Halo Badge notice (ADR-0033) the push's raw event shows: an `m.text` carrying the notify key. In an encrypted room the
+    /// raw event may be the ciphertext; the notice then shows its plain body, which reads well on its own.
+    static func isBadgeNotice(_ type: MessageType, rawEvent: String) -> Bool {
+        guard case .text = type else { return false }
+        return rawEvent.contains(HaloBadgeEventType.notifyKey)
     }
 
     /// The event's `origin_server_ts`, from the SDK event or (as a fallback) from `rawEvent` JSON.

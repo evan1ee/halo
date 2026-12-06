@@ -261,6 +261,63 @@ struct HaloBadgeServiceIntegrityTests {
         #expect(outbox.entries.isEmpty)
     }
 
+    @Test func aChatNoticeIsCheckedAgainstAnchoredAwardsOnly() async throws {
+        let world = World()
+        let alice = world.device(W.alice)
+        let badge = try await alice.createBadge(name: "Helper", description: "", artwork: W.artwork, in: W.room)
+        try await alice.award(badge, to: [W.bob], message: nil, in: W.room)
+        let bob = world.device(W.bob)
+        let real = try #require(try await bob.snapshot(of: W.room).pending.first).awardEventID
+        #expect(await bob.isAward(real, in: W.room) == true)
+
+        // Eve (no power) sends an award event and its notice herself: never an anchored award.
+        let definition = try #require(try await alice.snapshot(of: W.room).state.badges[badge]?.current.eventID)
+        let forged = try world.server.rawSend(try HaloBadgeWire.award(HaloBadgeAward(awardID: "award_forged", badgeID: badge, definition: definition,
+                                                                                     recipients: [W.bob], message: nil), salt: "salt_forged_1"),
+                                              as: W.eve, in: W.room)
+        #expect(await bob.isAward(forged, in: W.room) == false)
+
+        world.server.setOffline(W.bob, true)
+        #expect(await bob.isAward(real, in: W.room) == true)  // already known
+        #expect(await bob.isAward(forged, in: W.room) == nil)  // can't tell offline
+    }
+
+    @Test func aWriteThatKeepsFailingIsGivenUpOnlyAfterEnoughTriesAndTime() async throws {
+        let world = World()
+        let outbox = FakeHaloBadgeOutbox()
+        let clock = Mutex<Int64>(1_000)
+        let bob = HaloBadgeService(transport: FakeHaloBadgeTransport(server: world.server, user: W.bob), outbox: outbox,
+                                   now: { clock.withLock { $0 } }, newID: { "stuck_response_id" })
+        let alice = world.device(W.alice)
+        let badge = try await alice.createBadge(name: "Helper", description: "", artwork: W.artwork, in: W.room)
+        try await alice.award(badge, to: [W.bob], message: nil, in: W.room)
+        let grant = try #require(try await bob.snapshot(of: W.room).pending.first)
+
+        world.server.setOffline(W.bob, true)
+        try await bob.respond(.accept, to: grant)  // kept for later, not an error
+        #expect(outbox.entries.first?.failures == 1)
+
+        // Many tries in a short time: a long outage, not a dead write.
+        for _ in 0..<(HaloBadgeOutboxEntry.maximumAttempts + 5) { await bob.resume() }
+        #expect(outbox.entries.count == 1)
+
+        // Still failing days later: given up, so it stops showing as "Sending…".
+        clock.withLock { $0 += HaloBadgeOutboxEntry.maximumAge }
+        await bob.resume()
+        #expect(outbox.entries.isEmpty)
+    }
+
+    @Test func aRetriedWriteKeepsWhenItStarted() throws {
+        let outgoing = try #require(HaloBadgeOutgoing(type: .response, contentJSON: Data("{}".utf8)))
+        var entry = HaloBadgeOutboxEntry(room: W.room, outgoing: outgoing, anchorKey: nil,
+                                         notify: [], attemptedAt: 10)
+        entry.attemptedAt = 99
+        entry.failures = HaloBadgeOutboxEntry.maximumAttempts
+        #expect(entry.createdAt == 10)
+        #expect(!entry.isExhausted(at: 10 + HaloBadgeOutboxEntry.maximumAge - 1))
+        #expect(entry.isExhausted(at: 10 + HaloBadgeOutboxEntry.maximumAge))
+    }
+
     @Test func lostPowerBeforeAnchoringDropsTheWrite() async throws {
         let world = World()
         let outbox = FakeHaloBadgeOutbox()

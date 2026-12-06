@@ -54,6 +54,12 @@ struct HaloBadgeMaterialStyle: Sendable {
         HaloBadgeMaterialStyle(rim: rim, fieldTop: top, fieldBottom: bottom, engraving: rim.light, engravingLight: rim.highlight, isEnamel: true)
     }
 
+    /// The colour of the halo behind a revealed medal: its field for enamel, its rim for metal.
+    static func glow(_ material: HaloBadgeMaterial) -> Color {
+        let style = of(material)
+        return style.isEnamel ? style.fieldTop : style.rim.light
+    }
+
     static func hex(_ value: UInt32) -> Color {
         Color(red: Double((value >> 16) & 0xFF) / 255, green: Double((value >> 8) & 0xFF) / 255, blue: Double(value & 0xFF) / 255)
     }

@@ -81,6 +81,26 @@
         }
       }
     },
+    "%@ awarded a badge" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ awarded a badge"
+          }
+        }
+      }
+    },
+    "%@ awarded you a badge" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ awarded you a badge"
+          }
+        }
+      }
+    },
     "%@ each" : {
       "localizations" : {
         "en" : {
@@ -1063,6 +1083,16 @@
         }
       }
     },
+    "Badge notice" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Badge notice"
+          }
+        }
+      }
+    },
     "Balloons" : {
       "localizations" : {
         "en" : {
@@ -1389,6 +1419,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Checking the ledger…"
+          }
+        }
+      }
+    },
+    "Checking…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking…"
           }
         }
       }
@@ -3995,6 +4035,16 @@
         }
       }
     },
+    "Opens this room's badges" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens this room's badges"
+          }
+        }
+      }
+    },
     "Original message unavailable" : {
       "localizations" : {
         "en" : {
@@ -4513,6 +4563,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recently used"
+          }
+        }
+      }
+    },
+    "Recognized in this room" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recognized in this room"
           }
         }
       }
@@ -5677,6 +5737,16 @@
         }
       }
     },
+    "Tap to see it and accept or decline." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to see it and accept or decline."
+          }
+        }
+      }
+    },
     "Tap to show photo" : {
       "localizations" : {
         "en" : {
@@ -5813,6 +5883,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The server can read the amounts, names and descriptions in this ledger. Use an encrypted chat to keep them private."
+          }
+        }
+      }
+    },
+    "This award couldn't be verified." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This award couldn't be verified."
           }
         }
       }
@@ -6475,6 +6555,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You Got This"
+          }
+        }
+      }
+    },
+    "You awarded a badge" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You awarded a badge"
           }
         }
       }

@@ -69,9 +69,17 @@ public struct HaloBadgeOutboxEntry: Sendable, Equatable, Identifiable {
     public var eventID: EventID?
     /// Milliseconds since 1970 of the last attempt.
     public var attemptedAt: Int64
+    /// Failed attempts so far (each a retryable failure); the outbox gives up after `HaloBadgeOutboxEntry.maximumAttempts`.
+    public var failures: Int
+    /// Milliseconds since 1970 when the person started this write.
+    public let createdAt: Int64
+
+    /// A write still failing after this many tries and this long is dropped rather than shown as "Sending…" forever.
+    public static let maximumAttempts = 20
+    public static let maximumAge: Int64 = 3 * 24 * 60 * 60 * 1000
 
     public init(room: RoomID, outgoing: HaloBadgeOutgoing, anchorKey: HaloBadgeAnchor.Key?, notify: [UserID], step: Step = .send,
-                eventID: EventID? = nil, attemptedAt: Int64) {
+                eventID: EventID? = nil, attemptedAt: Int64, failures: Int = 0, createdAt: Int64? = nil) {
         self.room = room
         self.outgoing = outgoing
         self.anchorKey = anchorKey
@@ -79,6 +87,13 @@ public struct HaloBadgeOutboxEntry: Sendable, Equatable, Identifiable {
         self.step = step
         self.eventID = eventID
         self.attemptedAt = attemptedAt
+        self.failures = failures
+        self.createdAt = createdAt ?? attemptedAt
+    }
+
+    /// Whether a write that just failed again should be given up: tried often enough, and long enough, that it isn't a blip.
+    public func isExhausted(at now: Int64) -> Bool {
+        failures >= Self.maximumAttempts && now - createdAt >= Self.maximumAge
     }
 
     /// Unique per write: the anchor's state key, or the response's op ID.

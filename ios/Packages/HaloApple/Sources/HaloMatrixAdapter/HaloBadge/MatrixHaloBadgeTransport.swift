@@ -11,12 +11,19 @@ import Synchronization
 /// until every anchored event was seen. Responses and revocations always come after their award, so once the oldest anchored
 /// event is reached nothing related to it is missing — no `/relations` request is needed, and the read works offline from the
 /// SDK's event cache.
+///
+/// Scale: the timeline of the last few rooms read stays open, so a refresh costs only what arrived since, and each read pages
+/// back at most `maximumPages` more. An award older than that (a very busy chat) shows as `missing` at first and resolves as
+/// later reads reach it; nothing is ever counted without its anchored event.
 public final class MatrixHaloBadgeTransport: HaloBadgeTransportPort {
-    /// A read stops after this many pages of 100 events; anchors further back are reported `missing`.
+    /// One read pages back at most this many pages of 100 events; the next read continues from there.
     static let maximumPages = 50
+    /// Rooms whose badge timeline stays open between reads.
+    static let openTimelines = 4
 
     private let session: MatrixSessionPort
     private let fetch: ClientServerGET.Fetch
+    private let timelines = Mutex<[RoomID: OpenBadgeTimeline]>([:])
 
     public convenience init(session: MatrixSessionPort) { self.init(session: session, fetch: ClientServerGET.urlSessionFetch) }
 
@@ -145,22 +152,79 @@ public final class MatrixHaloBadgeTransport: HaloBadgeTransportPort {
     }
 
     private func timelineEvents(in room: Room, room id: RoomID, until wanted: Set<EventID>) async throws -> [HaloBadgeEvent] {
+        let open = try await openTimeline(in: room, room: id)
+        do {
+            var pages = 0
+            while !open.reachedStart && pages < Self.maximumPages && !wanted.isSubset(of: open.mirror.eventIDs) {
+                try Task.checkCancellation()
+                let seen = open.mirror.updates
+                if try await open.timeline.paginateBackwards(numEvents: 100) { open.reachedStart = true }
+                await open.mirror.settle(after: seen)
+                pages += 1
+            }
+            return try open.mirror.events()
+        } catch {
+            close(id)  // a timeline that failed is opened afresh next time
+            throw error
+        }
+    }
+
+    private func openTimeline(in room: Room, room id: RoomID) async throws -> OpenBadgeTimeline {
+        if let open = timelines.withLock({ $0[id] }) {
+            open.lastUsed = .now
+            return open
+        }
         let timeline = try await room.timelineWithConfiguration(configuration: TimelineConfiguration(
             focus: .live(hideThreadedEvents: false), filter: HaloBadgeEventExtractor.filter(), internalIdPrefix: "badge", dateDividerMode: .monthly,
             trackReadReceipts: .disabled, reportUtds: false))
         let mirror = HaloBadgeTimelineMirror(room: id)
         let handle = await timeline.addListener(listener: mirror)
-        defer { handle.cancel() }
         await mirror.settle(after: 0)
-        var reachedStart = false, pages = 0
-        while !reachedStart && pages < Self.maximumPages && !wanted.isSubset(of: mirror.eventIDs) {
-            try Task.checkCancellation()
-            let seen = mirror.updates
-            reachedStart = try await timeline.paginateBackwards(numEvents: 100)
-            await mirror.settle(after: seen)
-            pages += 1
+        let open = OpenBadgeTimeline(timeline: timeline, mirror: mirror, handle: handle)
+        let evicted = timelines.withLock { timelines -> [OpenBadgeTimeline] in
+            var evicted: [OpenBadgeTimeline] = []
+            if let raced = timelines[id] { evicted.append(raced) }
+            timelines[id] = open
+            while timelines.count > Self.openTimelines, let oldest = timelines.min(by: { $0.value.lastUsed < $1.value.lastUsed }) {
+                evicted.append(oldest.value)
+                timelines.removeValue(forKey: oldest.key)
+            }
+            return evicted
         }
-        return try mirror.events()
+        for old in evicted { old.handle.cancel() }
+        return open
+    }
+
+    private func close(_ room: RoomID) {
+        timelines.withLock { $0.removeValue(forKey: room) }?.handle.cancel()
+    }
+
+    deinit {
+        for open in timelines.withLock({ Array($0.values) }) { open.handle.cancel() }
+    }
+}
+
+/// A room's badge timeline kept open between reads, with how far back it has been paged.
+private final class OpenBadgeTimeline: Sendable {
+    let timeline: Timeline
+    let mirror: HaloBadgeTimelineMirror
+    let handle: TaskHandle
+    private let lock = Mutex<(reachedStart: Bool, lastUsed: ContinuousClock.Instant)>((false, .now))
+
+    init(timeline: Timeline, mirror: HaloBadgeTimelineMirror, handle: TaskHandle) {
+        self.timeline = timeline
+        self.mirror = mirror
+        self.handle = handle
+    }
+
+    var reachedStart: Bool {
+        get { lock.withLock { $0.reachedStart } }
+        set { lock.withLock { $0.reachedStart = newValue } }
+    }
+
+    var lastUsed: ContinuousClock.Instant {
+        get { lock.withLock { $0.lastUsed } }
+        set { lock.withLock { $0.lastUsed = newValue } }
     }
 }
 

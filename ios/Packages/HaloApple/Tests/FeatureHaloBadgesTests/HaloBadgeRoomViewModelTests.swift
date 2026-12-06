@@ -133,3 +133,27 @@ struct HaloBadgeRoomViewModelTests {
         #expect(alice.actionError != nil)
     }
 }
+
+@MainActor
+@Suite("HaloBadge collect")
+struct HaloBadgeCollectTests {
+    @Test func acceptingMarksTheBadgeForItsWelcomeAndDecliningDoesNot() async throws {
+        let room = Room()
+        let alice = room.model(Room.alice)
+        await alice.load()
+        await alice.create(name: "Spark", description: "", template: HaloBadgeCatalog.entries[2].template)
+        await alice.create(name: "Star", description: "", template: HaloBadgeCatalog.entries[4].template)
+        for badge in alice.activeBadges { await alice.award(badge.badgeID, to: [Room.bob], message: "") }
+
+        let bob = room.model(Room.bob)
+        await bob.load()
+        #expect(bob.pending.count == 2)
+        let declined = try #require(bob.pending.first)
+        await bob.respond(.decline, to: declined)
+        #expect(bob.recentlyCollected == nil)
+        let accepted = try #require(bob.pending.first)
+        await bob.respond(.accept, to: accepted)
+        #expect(bob.recentlyCollected == accepted.id)
+        #expect(bob.shelf.current.map(\.id) == [accepted.id])
+    }
+}

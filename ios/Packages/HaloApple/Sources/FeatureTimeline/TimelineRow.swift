@@ -107,6 +107,8 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     public var life: LifeTimelineContent?
     /// A snapshot draws its card instead of the text; a newer schema keeps the text and adds the "update Halo" hint.
     public var showsLifeCard: Bool { if case .snapshot = life { true } else { false } }
+    /// A Halo Badge notice (ADR-0033): the view draws a compact badge chip instead of `text`, which stays the body other apps show.
+    public var badgeNotice: HaloBadgeNoticeRef?
     /// A later revision of the same snapshot from the same sender is loaded: the card says "Updated".
     public var lifeSuperseded = false
     /// The sender's profile picture, for someone else's message; the view shows their initial until it loads.
@@ -246,7 +248,7 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
 
     /// Whether the row shows its `text` in a bubble. A sticker never does, nor does a file tile, audio bubble, video poster, poll card or location card, and neither does an image whose
     /// body is just its file name ("photo.jpg", which clients put in `body` when there is no caption); a real caption is shown.
-    public var showsText: Bool { !isSticker && file == nil && audio == nil && video == nil && location == nil && poll == nil && !showsInteractiveCard && cardStep == nil && !showsLifeCard && !(image != nil && Self.looksLikeFilename(text)) }
+    public var showsText: Bool { !isSticker && file == nil && audio == nil && video == nil && location == nil && poll == nil && !showsInteractiveCard && cardStep == nil && !showsLifeCard && badgeNotice == nil && !(image != nil && Self.looksLikeFilename(text)) }
 
     /// Dice, effects, lists, ledgers, cards, Coin transfer notices and Lucky Wheels
     /// draw a card instead of their fallback text; other kinds show the text.

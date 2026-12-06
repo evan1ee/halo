@@ -19,8 +19,7 @@ public struct HaloBadgeManageView: View {
             }
             Section {
                 if model.badges.isEmpty {
-                    Text("No badges yet. A badge recognizes something that matters in this room: helping out, a great idea, being there from the start.",
-                         bundle: .module)
+                    Text("No badges yet. A badge recognizes something that matters in this room: helping out, a great idea, being there from the start.", bundle: .module)
                         .font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
                 }
                 ForEach(model.badges) { record in
@@ -179,8 +178,7 @@ struct HaloBadgeAdminView: View {
                 Text(record.current.definition.description).font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
                     .multilineTextAlignment(.center)
             }
-            Text("Created by \(model.name(of: record.createdBy)) on \(record.createdAt.badgeDate.formatted(date: .abbreviated, time: .omitted))",
-                 bundle: .module)
+            Text("Created by \(model.name(of: record.createdBy)) on \(record.createdAt.badgeDate.formatted(date: .abbreviated, time: .omitted))", bundle: .module)
                 .font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary)
             if record.isArchived {
                 Text("Archived", bundle: .module).font(HaloTypography.captionEmphasis).foregroundStyle(HaloColor.textSecondary)
@@ -245,8 +243,7 @@ struct HaloBadgeRevokeSheet: View {
                         .accessibilityIdentifier("badge-revoke-reason")
                 } footer: {
                     HStack(alignment: .top) {
-                        Text("\(model.name(of: grant.recipient)) and room admins see the reason. The badge leaves their collection; its history stays.",
-                             bundle: .module)
+                        Text("\(model.name(of: grant.recipient)) and room admins see the reason. The badge leaves their collection; its history stays.", bundle: .module)
                         Spacer()
                         HaloBadgeCounter(text: reason, limit: HaloBadgeLimits.reason)
                     }

@@ -44,6 +44,24 @@ public enum HaloMotion {
         reduceMotion ? .easeInOut(duration: 0.2) : .easeOut(duration: 0.4)
     }
 
+    /// A Halo Badge medal turning in on its reveal: a slow, settling spring; a fade under Reduce Motion.
+    public static func honorReveal(reduceMotion: Bool) -> Animation {
+        reduceMotion ? .easeInOut(duration: 0.3) : .spring(response: 0.9, dampingFraction: 0.72)
+    }
+
+    /// The light sweeping across a revealed medal; nil under Reduce Motion (the light stays put).
+    public static func honorSweep(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : .easeInOut(duration: 1.1)
+    }
+
+    /// An accepted medal settling into the collection; a fade under Reduce Motion.
+    public static func honorCollect(reduceMotion: Bool) -> Animation {
+        reduceMotion ? .easeInOut(duration: 0.25) : .spring(response: 0.55, dampingFraction: 0.8)
+    }
+
+    /// The medal following the device's tilt: short, so it tracks the hand without lag. Never used under Reduce Motion.
+    public static let honorTilt: Animation = .interactiveSpring(response: 0.3, dampingFraction: 0.85)
+
     /// Badge appearance and count change animation (0.15 s).
     public static func badge(reduceMotion: Bool) -> Animation {
         reduceMotion ? .linear(duration: 0.1) : .easeInOut(duration: 0.15)

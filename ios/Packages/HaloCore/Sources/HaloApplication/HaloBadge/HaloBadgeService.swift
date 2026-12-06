@@ -65,6 +65,18 @@ public actor HaloBadgeService {
                                      canSetUp: canSetUp, restrictedToAdmins: anchorLevel.map { $0 >= HaloBadgeProtocol.adminLevel }, inFlight: inFlight)
     }
 
+    /// Whether `award` is an anchored award of `room`: what a chat notice is checked against. Nil when the room can't be read now.
+    /// Awards never stop being awards (a revoked one is still in history), so one read answers every notice it lists.
+    public func isAward(_ award: EventID, in room: RoomID) async -> Bool? {
+        if knownAwards[room]?.contains(award) == true { return true }
+        guard let state = try? await snapshot(of: room).state else { return nil }  // best-effort: the notice stays "checking"
+        let awards = Set(state.grants.map(\.awardEventID))
+        knownAwards[room] = awards
+        return awards.contains(award)
+    }
+
+    private var knownAwards: [RoomID: Set<EventID>] = [:]
+
     // MARK: Administration
 
     /// "Set up Badges": only power level 100 may anchor from now on.
@@ -196,8 +208,12 @@ public actor HaloBadgeService {
             }
         } catch let error as HaloError {
             if case .network(retryable: true) = error {
-                try? await outbox.record(entry)  // best-effort: the last recorded step is retried
-                return
+                entry.failures += 1
+                if !entry.isExhausted(at: now()) {
+                    try? await outbox.record(entry)  // best-effort: the last recorded step is retried
+                    return
+                }
+                log?.info("badge: a queued write kept failing and was given up", error: error)
             }
             try? await outbox.removeBadgeOutbox(id: entry.id)  // best-effort: a stale entry is dropped again on the next resume
             throw error

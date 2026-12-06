@@ -216,6 +216,12 @@ public struct HaloDatabase: Sendable {
                 )
                 """)
         }
+        migrator.registerMigration("v12-halo-badge-outbox-attempts") { db in
+            // A write that keeps failing is given up after enough tries over enough time (HaloBadgeOutboxEntry.isExhausted).
+            try db.execute(sql: "ALTER TABLE halo_badge_outbox ADD COLUMN failures INTEGER NOT NULL DEFAULT 0")
+            try db.execute(sql: "ALTER TABLE halo_badge_outbox ADD COLUMN created_at INTEGER")
+            try db.execute(sql: "UPDATE halo_badge_outbox SET created_at = attempted_at")
+        }
         return migrator
     }
 }

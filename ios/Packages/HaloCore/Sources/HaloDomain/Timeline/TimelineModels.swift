@@ -58,16 +58,19 @@ public struct TimelineEvent: Sendable, Equatable {
     /// The LifeShare snapshot of a `one.mbm.halo.life.*` message (ADR-0029); `nil` for everything else, and for a malformed one,
     /// which shows its body.
     public let life: LifeTimelineContent?
+    /// A Halo Badge notice (an `m.text` with `one.mbm.halo.badge.notify`, ADR-0033); `nil` for everything else.
+    public let badgeNotice: HaloBadgeNoticeRef?
 
     public init(
         eventID: EventID?, sender: UserID?, senderName: String?, timestamp: Date, isOwn: Bool, kind: TimelineEventKind,
         sendState: SendState = .sent, reactions: [ReactionSummary] = [], replyTo: ReplyPreview? = nil, formattedBody: String? = nil,
         localID: String? = nil, senderAvatar: MediaRef? = nil, readBy: [UserID] = [], readReceipts: [ReadReceiptEntry] = [],
         eventType: String? = nil, sendFailure: SendFailure? = nil, interactive: InteractiveEnvelope? = nil,
-        life: LifeTimelineContent? = nil
+        life: LifeTimelineContent? = nil, badgeNotice: HaloBadgeNoticeRef? = nil
     ) {
         self.interactive = interactive
         self.life = life
+        self.badgeNotice = badgeNotice
         self.sendFailure = sendFailure
         if !readReceipts.isEmpty {
             self.readReceipts = readReceipts

@@ -345,6 +345,7 @@ extension TimelineViewModel {
 
             if let interactive, let id = currentEvent?.eventID { built.interactive = interactive[id] }
             if let event = currentEvent, let step = Self.cardStep(of: event, in: interactive) { built.cardStep = step }
+            if let notice = currentEvent?.badgeNotice { built.badgeNotice = notice }
             if let event = currentEvent, let life = event.life {
                 built.life = life
                 if let lifeRevisions, case .snapshot(let snapshot) = life, let sender = event.sender?.rawValue {

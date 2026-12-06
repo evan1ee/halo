@@ -10,7 +10,11 @@ public struct HaloBadgeRoomView: View {
 
     public init(model: HaloBadgeRoomViewModel) { self.model = model }
 
-    private let columns = [GridItem(.adaptive(minimum: 104), spacing: HaloSpacing.m)]
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Fewer, wider columns at accessibility text sizes, so medals and names never crowd.
+    private var columns: [GridItem] {
+        [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 160 : 104), spacing: HaloSpacing.m)]
+    }
 
     public var body: some View {
         ScrollView {
@@ -54,7 +58,15 @@ public struct HaloBadgeRoomView: View {
         }
 
         VStack(alignment: .leading, spacing: HaloSpacing.s) {
-            sectionTitle(Text("Your badges in \(model.roomName ?? String(localized: "this room", bundle: .module))", bundle: .module))
+            HStack(alignment: .firstTextBaseline) {
+                sectionTitle(Text("Your badges in \(model.roomName ?? String(localized: "this room", bundle: .module))", bundle: .module))
+                if model.shelf.count > 0 {
+                    Text(verbatim: "\(model.shelf.count)").font(HaloTypography.meta.monospacedDigit()).foregroundStyle(HaloColor.textSecondary)
+                        .accessibilityHidden(true)
+                }
+                Spacer()
+                if model.heldBadges.count > 1 || model.badgeFilter != nil { HaloBadgeShelfMenu(model: model) }
+            }
             if model.shelf.current.isEmpty {
                 Group {
                     if model.isAdmin {
@@ -71,7 +83,9 @@ public struct HaloBadgeRoomView: View {
             } else {
                 LazyVGrid(columns: columns, spacing: HaloSpacing.m) {
                     ForEach(model.shelf.current) { grant in
-                        NavigationLink { HaloBadgeDetailView(model: model, grantID: grant.id) } label: { HaloBadgeTile(grant: grant) }
+                        NavigationLink { HaloBadgeDetailView(model: model, grantID: grant.id) } label: {
+                            HaloBadgeTile(grant: grant, welcome: grant.id == model.recentlyCollected) { model.recentlyCollected = nil }
+                        }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("badge-tile-\(grant.badgeID)")
                     }
@@ -100,29 +114,74 @@ public struct HaloBadgeRoomView: View {
     }
 }
 
+/// Sort and filter for the collection.
+struct HaloBadgeShelfMenu: View {
+    @Bindable var model: HaloBadgeRoomViewModel
+
+    var body: some View {
+        Menu {
+            Picker(selection: $model.sort) {
+                Text("Newest first", bundle: .module).tag(HaloBadgeSort.newest)
+                Text("Oldest first", bundle: .module).tag(HaloBadgeSort.oldest)
+            } label: { Text("Sort", bundle: .module) }
+            Picker(selection: $model.badgeFilter) {
+                Text("All badges", bundle: .module).tag(String?.none)
+                ForEach(model.heldBadges) { record in Text(record.name).tag(String?.some(record.badgeID)) }
+            } label: { Text("Show", bundle: .module) }
+        } label: {
+            Image(systemName: model.badgeFilter == nil ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                .font(HaloTypography.headline)
+                .frame(minWidth: 44, minHeight: 44)
+        }
+        .accessibilityLabel(Text("Sort and filter", bundle: .module))
+        .accessibilityIdentifier("badge-shelf-menu")
+    }
+}
+
 /// An award waiting for the person's answer, as a row on the Badges page.
 struct HaloBadgePendingRow: View {
     let model: HaloBadgeRoomViewModel
     let grant: HaloBadgeGrant
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(spacing: HaloSpacing.m) {
-            HaloBadgeArt(definition: grant.definition.definition, size: 48)
-            VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
-                Text(grant.name).font(HaloTypography.bodyEmphasis).foregroundStyle(HaloColor.textPrimary)
-                Text("From \(model.name(of: grant.issuer))", bundle: .module).font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                // Large text: medal and button over the words, so the badge's name keeps the full width.
+                VStack(alignment: .leading, spacing: HaloSpacing.s) {
+                    HStack { HaloBadgeArt(definition: grant.definition.definition, size: 48); Spacer(minLength: 0); openLabel }
+                    words
+                }
+            } else {
+                HStack(spacing: HaloSpacing.m) {
+                    HaloBadgeArt(definition: grant.definition.definition, size: 48)
+                    words
+                    Spacer(minLength: 0)
+                    openLabel
+                }
             }
-            Spacer(minLength: 0)
-            Text("Open", bundle: .module)
-                .font(HaloTypography.captionEmphasis)
-                .foregroundStyle(HaloColor.onAccent)
-                .padding(.horizontal, HaloSpacing.m)
-                .padding(.vertical, HaloSpacing.xs)
-                .background(HaloColor.accent, in: Capsule())
         }
         .padding(HaloSpacing.m)
         .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.medium))
         .accessibilityElement(children: .combine)
+    }
+}
+
+extension HaloBadgePendingRow {
+    private var words: some View {
+        VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
+            Text(grant.name).font(HaloTypography.bodyEmphasis).foregroundStyle(HaloColor.textPrimary)
+            Text("From \(model.name(of: grant.issuer))", bundle: .module).font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
+        }
+    }
+
+    private var openLabel: some View {
+        Text("Open", bundle: .module)
+            .font(HaloTypography.captionEmphasis)
+            .foregroundStyle(HaloColor.onAccent)
+            .padding(.horizontal, HaloSpacing.m)
+            .padding(.vertical, HaloSpacing.xs)
+            .background(HaloColor.accent, in: Capsule())
     }
 }
 

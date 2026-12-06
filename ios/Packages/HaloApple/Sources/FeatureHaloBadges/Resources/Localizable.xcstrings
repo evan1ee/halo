@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ added to your badges" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ added to your badges"
+          }
+        }
+      }
+    },
     "%@ and room admins see the reason. The badge leaves their collection; its history stays." : {
       "localizations" : {
         "en" : {
@@ -57,6 +67,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accepted on"
+          }
+        }
+      }
+    },
+    "Added to your badges" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added to your badges"
+          }
+        }
+      }
+    },
+    "All badges" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All badges"
           }
         }
       }
@@ -511,6 +541,16 @@
         }
       }
     },
+    "Newest first" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Newest first"
+          }
+        }
+      }
+    },
     "No badges yet. A badge recognizes something that matters in this room: helping out, a great idea, being there from the start." : {
       "localizations" : {
         "en" : {
@@ -537,6 +577,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No badges yet. Room admins award them for what matters here."
+          }
+        }
+      }
+    },
+    "No longer awarded in this room" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No longer awarded in this room"
           }
         }
       }
@@ -577,6 +627,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not on this device yet"
+          }
+        }
+      }
+    },
+    "Oldest first" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oldest first"
           }
         }
       }
@@ -791,6 +851,36 @@
         }
       }
     },
+    "Show" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show"
+          }
+        }
+      }
+    },
+    "Sort" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sort"
+          }
+        }
+      }
+    },
+    "Sort and filter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sort and filter"
+          }
+        }
+      }
+    },
     "Start from" : {
       "localizations" : {
         "en" : {
@@ -837,6 +927,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This badge isn't here any more"
+          }
+        }
+      }
+    },
+    "This badge was changed after it was awarded. You see it as it was given." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This badge was changed after it was awarded. You see it as it was given."
           }
         }
       }

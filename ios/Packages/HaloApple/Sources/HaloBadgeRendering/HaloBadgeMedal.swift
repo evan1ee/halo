@@ -7,7 +7,7 @@ import SwiftUI
 /// size; below 56 pt the fine detail (knurling, brushing) is dropped so the silhouette and symbol still read at 24 pt.
 ///
 /// Decorative to VoiceOver: callers label the badge with its name and meaning (`HaloBadgeAccessibility`).
-public struct HaloBadgeMedal: View {
+public struct HaloBadgeMedal: View, Animatable {
     public enum Content: Sendable {
         case symbol(String)
         case image(Image)
@@ -23,7 +23,12 @@ public struct HaloBadgeMedal: View {
     let size: CGFloat
     let treatment: Treatment
     /// Where the sheen sits across the medal, 0 (top left) … 1 (bottom right). Animated by reveals and device tilt.
-    let sheen: CGFloat
+    var sheen: CGFloat
+
+    nonisolated public var animatableData: CGFloat {
+        get { sheen }
+        set { sheen = newValue }
+    }
 
     @Environment(\.colorScheme) private var colorScheme
 
