@@ -690,7 +690,7 @@ struct LocationTab: View {
                         if center == nil { center = location.coordinate }
                     }
                 }
-            } catch {}
+            } catch { /* best-effort: location stream ends on cancellation or denial */ }
         }
     }
 

@@ -33,7 +33,7 @@ Check every claim against the build before submission: voting in polls (ROADMAP 
 - **Age Rating:** Complete Apple's User-Generated Content questionnaire (Matrix is a federated messaging protocol; users choose their own homeserver and rooms; Halo includes user-ignore / room-leave controls; reporting is required before submission, ROADMAP M20-7). **Review access:** server, account and sample rooms per Q-REVIEW.
 - **Export Compliance (`V-LEGAL`):** Uses standard HTTPS/TLS and Matrix E2EE (`matrix-rust-sdk` Olm/Megolm) + iOS `CryptoKit` AES-256-GCM for local field encryption. Complete Apple's encryption compliance questionnaire and legal review (D38) before external TestFlight.
 
-## 4. Privacy Nutrition Labels (grounded in [../security/PRIVACY.md](../security/PRIVACY.md))
+## 4. Privacy Nutrition Labels (grounded in ../security/PRIVACY.md)
 - **Tracking:** None (`NSPrivacyTracking = false` in all `PrivacyInfo.xcprivacy` manifests).
 - **Analytics / Advertising:** Data Not Collected.
 - **Data Linked to You:** Only what the user voluntarily transmits to their chosen Matrix homeserver (User ID, messages, media, optional location/voice messages when explicitly sent).

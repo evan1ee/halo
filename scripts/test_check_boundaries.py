@@ -117,5 +117,120 @@ class CheckBoundariesNamingTests(unittest.TestCase):
             self.assertNotEqual(res.returncode, 0)
             self.assertIn("imports Crypto", res.stdout)
 
+    def test_port_untyped_throws_fails_and_typed_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ports = root / "ios" / "Packages" / "HaloCore" / "Sources" / "HaloDomain" / "Ports"
+            ports.mkdir(parents=True)
+            (ports / "GoodPort.swift").write_text("public protocol GoodPort { func run() async throws(HaloError) }\n")
+            self.assertEqual(self._run(root).returncode, 0)
+            (ports / "BadPort.swift").write_text("public protocol BadPort { func run() async throws }\n")
+            res = self._run(root)
+            self.assertEqual(res.returncode, 1, res.stdout)
+            self.assertIn("untyped throws", res.stdout)
+
+    def test_nse_forbidden_symbols_fail(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "ios" / "Packages").mkdir(parents=True)
+            nse = root / "ios" / "NotificationService"
+            nse.mkdir(parents=True)
+            (nse / "NotificationService.swift").write_text("func f(p: ReadMarkerPort) async { _ = p.sendReceipt }\n")
+            res = self._run(root)
+            self.assertEqual(res.returncode, 1, res.stdout)
+            self.assertIn("NSE references forbidden symbol", res.stdout)
+
+    def test_badge_set_outside_system_badge_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            feat = root / "ios" / "Packages" / "HaloApple" / "Sources" / "FeatureRoomList"
+            feat.mkdir(parents=True)
+            (feat / "Bad.swift").write_text("func f() { center.setBadgeCount(3) }\n")
+            res = self._run(root)
+            self.assertEqual(res.returncode, 1, res.stdout)
+            self.assertIn("sets OS badge outside HaloPlatform/SystemBadge.swift", res.stdout)
+
+    def test_push_payload_count_read_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "ios" / "Packages").mkdir(parents=True)
+            nse = root / "ios" / "NotificationService"
+            nse.mkdir(parents=True)
+            (nse / "Push.swift").write_text('let n = info["unread_count"] as? Int\n')
+            res = self._run(root)
+            self.assertEqual(res.returncode, 1, res.stdout)
+            self.assertIn("reads push payload unread/badge count", res.stdout)
+
+    def test_viewmodel_invariants(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            feat = root / "ios" / "Packages" / "HaloApple" / "Sources" / "FeatureDemo"
+            feat.mkdir(parents=True)
+            (feat / "DemoViewModel.swift").write_text(
+                "import SwiftUI\npublic class DemoViewModel {}\n"
+            )
+            res = self._run(root)
+            self.assertEqual(res.returncode, 1, res.stdout)
+            self.assertIn("ViewModel imports SwiftUI", res.stdout)
+            self.assertIn("DemoViewModel missing @MainActor, @Observable, final", res.stdout)
+
+            (feat / "DemoViewModel.swift").write_text(
+                "import Observation\n@MainActor @Observable\npublic final class DemoViewModel {}\n"
+            )
+            res = self._run(root)
+            self.assertEqual(res.returncode, 0, res.stdout)
+
+    def test_concurrency_and_keychain_rules(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            plat = root / "ios" / "Packages" / "HaloApple" / "Sources" / "HaloPlatform"
+            plat.mkdir(parents=True)
+            (plat / "Bad.swift").write_text(
+                "import Combine\n"
+                "let s = DispatchSemaphore(value: 0)\n"
+                "struct Box: @unchecked Sendable {}\n"
+                "let a = kSecAttrAccessibleAlways\n"
+                "let q: [String: Any] = [kSecAttrSynchronizable as String: true]\n"
+                "do { try work() } catch {}\n"
+            )
+            res = self._run(root)
+            self.assertEqual(res.returncode, 1, res.stdout)
+            self.assertIn("import Combine", res.stdout)
+            self.assertIn("DispatchSemaphore", res.stdout)
+            self.assertIn("@unchecked Sendable", res.stdout)
+            self.assertIn("weak Keychain accessibility", res.stdout)
+            self.assertIn("kSecAttrSynchronizable must be false", res.stdout)
+            self.assertIn("empty `catch {}`", res.stdout)
+
+    def test_dependency_pinning_and_allowlist(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pkg = root / "ios" / "Packages" / "HaloCore"
+            (pkg / "Sources" / "HaloFoundation").mkdir(parents=True)
+            (root / "scripts").mkdir(parents=True)
+            (root / "scripts" / "allowed-deps.json").write_text(
+                '{"allowed_licenses": ["MIT"], "forbidden_licenses": ["AGPL"], '
+                '"swift_packages": {"https://example.com/ok.git": {"exact": "1.0.0", "license": "MIT"}}}\n'
+            )
+            (pkg / "Package.swift").write_text(
+                'let p = Package(dependencies: [.package(url: "https://example.com/ok.git", from: "1.0.0")])\n'
+            )
+            res = self._run(root)
+            self.assertEqual(res.returncode, 1, res.stdout)
+            self.assertIn("must pin an `exact:` version", res.stdout)
+
+            (pkg / "Package.swift").write_text(
+                'let p = Package(dependencies: [.package(url: "https://example.com/unapproved.git", exact: "1.0.0")])\n'
+            )
+            res = self._run(root)
+            self.assertEqual(res.returncode, 1, res.stdout)
+            self.assertIn("not approved in scripts/allowed-deps.json", res.stdout)
+
+            (pkg / "Package.swift").write_text(
+                'let p = Package(dependencies: [.package(url: "https://example.com/ok.git", exact: "1.0.0")])\n'
+            )
+            res = self._run(root)
+            self.assertEqual(res.returncode, 0, res.stdout)
+
 if __name__ == "__main__":
     unittest.main()

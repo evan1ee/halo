@@ -42,6 +42,16 @@ custom_rules:
     regex: 'Task\.detached'
     message: "Task.detached is forbidden without written justification (AGENTS.md §9)."
     severity: error
+  no_dispatch_semaphore:
+    name: "No DispatchSemaphore"
+    regex: '\bDispatchSemaphore\b'
+    message: "DispatchSemaphore is forbidden in production Swift; use Swift concurrency (async/await, actors, AsyncStream)."
+    severity: error
+  no_combine:
+    name: "No Combine in new code"
+    regex: '^\s*import\s+Combine(?![^\n]*//\s*combine-bridge:)'
+    message: "Do not import Combine in production code; use async/await and AsyncStream. If bridging an Apple API, end with `// combine-bridge: <reason>`."
+    severity: error
   no_silent_try:
     name: "No unexplained try? await"
     regex: 'try\? await(?! Task\.sleep)(?![^\n]*[sS]leep)(?![^\n]*//\s*best-effort:)'

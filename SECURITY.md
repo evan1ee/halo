@@ -50,5 +50,5 @@ Out of scope here:
 
 Dependencies are pinned to exact versions. Before each release, and whenever the Matrix SDK is bumped, we check the
 pinned versions against public security advisories with `scripts/advisory-check.sh`
-([docs/security/SECURITY.md](docs/security/SECURITY.md) section 9). The engineering rules on logging, storage and
-network security are in [docs/security/SECURITY.md](docs/security/SECURITY.md).
+(docs/security/SECURITY.md section 9). The engineering rules on logging, storage and
+network security are in docs/security/SECURITY.md.

@@ -485,6 +485,7 @@ public final class FakeTimelinePort: TimelinePort {
         func edit(event: EventID, newText: String) async throws(HaloError) {
             let trimmed = newText.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { throw .invalidInput("EMPTY_MESSAGE") }
+            // Written synchronously inside `modify`'s lock closure before being read below.
             nonisolated(unsafe) var original = ""
             try modify(event) { e in
                 guard e.isOwn else { return nil }

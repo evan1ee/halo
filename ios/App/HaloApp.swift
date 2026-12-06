@@ -1213,6 +1213,7 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
                 kind: response.actionIdentifier == NotificationActions.reply ? .reply : .markRead,
                 room: room, text: (response as? UNTextInputNotificationResponse)?.userText,
                 notification: response.notification.request.identifier, date: response.notification.date)
+            // `completionHandler` isn't Sendable in UserNotifications; invoked once after handling on MainActor.
             nonisolated(unsafe) let completionHandler = completionHandler
             Task { @MainActor in
                 await Self.onNotificationAction?(action, tag)

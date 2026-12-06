@@ -1,4 +1,10 @@
 #!/usr/bin/env bash
-# Session Handoff Rule (AGENTS.md §18): the tip commit of every pushed branch must update HANDOFF.md.
+# Fast mechanical pre-push guard (boundaries, doc budgets/links, TLS, design tokens, localisation).
 # Installed by scripts/install-hooks.sh (git config core.hooksPath scripts/hooks).
-exec python3 "$(git rev-parse --show-toplevel)/scripts/check_handoff.py" pre-push "$1"
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+"$root/scripts/validate-docs.sh"
+"$root/scripts/check-boundaries.sh"
+"$root/scripts/check-tls.sh"
+"$root/scripts/check-design-tokens.sh"
+python3 "$root/scripts/check_localisation.py"

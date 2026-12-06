@@ -176,4 +176,16 @@ struct ReadStatePropertyTests {
             #expect(ra.reasons.contains(.intentCovers) == rb.reasons.contains(.intentCovers), Comment(rawValue: "seed 7 case \(n)"))
         }
     }
+
+    @Test("P12: any room needing attention has hasUnread == true and badgeCount >= 1; non-attention rooms have badgeCount == 0")
+    func p12() {
+        forAll(seed: 12) { _, state, label in
+            if state.attention {
+                #expect(state.hasUnread, Comment(rawValue: label))
+                #expect(state.badgeCount >= 1, Comment(rawValue: label))
+            } else {
+                #expect(state.badgeCount == 0, Comment(rawValue: label))
+            }
+        }
+    }
 }

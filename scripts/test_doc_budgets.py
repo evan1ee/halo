@@ -76,9 +76,16 @@ class RoadmapBudgetTests(unittest.TestCase):
 
 
 class RepositoryTests(unittest.TestCase):
+    def test_agents_budget_rejects_bloat(self):
+        self.assertEqual(budgets.agents("# AGENTS.md\n"), [])
+        self.assertTrue(any("bytes, over" in p for p in budgets.agents("x" * (budgets.AGENTS_MAX_BYTES + 1))))
+
     def test_the_repository_files_are_within_budget(self):
-        self.assertEqual(budgets.handoff((ROOT / "HANDOFF.md").read_text()), [])
-        self.assertEqual(budgets.roadmap((ROOT / "docs" / "ROADMAP.md").read_text()), [])
+        self.assertEqual(budgets.agents((ROOT / "AGENTS.md").read_text()), [])
+        if (ROOT / "HANDOFF.md").exists():
+            self.assertEqual(budgets.handoff((ROOT / "HANDOFF.md").read_text()), [])
+        if (ROOT / "docs" / "ROADMAP.md").exists():
+            self.assertEqual(budgets.roadmap((ROOT / "docs" / "ROADMAP.md").read_text()), [])
 
 
 if __name__ == "__main__":
