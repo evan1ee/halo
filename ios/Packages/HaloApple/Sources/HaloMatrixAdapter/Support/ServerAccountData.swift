@@ -11,17 +11,21 @@ struct ClientServerGET: Sendable {
 
     let fetch: Fetch
 
-    /// No disk cache for authenticated responses (they hold room state), no cookies.
-    private static let urlSession: URLSession = {
+    /// No disk cache for authenticated responses (they hold room state), no cookies, no credential storage.
+    static let urlSession: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         configuration.urlCache = nil
+        configuration.httpCookieStorage = nil
         configuration.httpShouldSetCookies = false
+        configuration.urlCredentialStorage = nil
         return URLSession(configuration: configuration)
     }()
 
     static let urlSessionFetch: Fetch = { request in
-        let (data, response) = try await urlSession.data(for: request)
+        var isolated = request
+        isolated.httpShouldHandleCookies = false
+        let (data, response) = try await urlSession.data(for: isolated)
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         return (data, http)
     }

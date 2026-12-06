@@ -25,8 +25,11 @@ public actor MatrixSessionPort: SessionPort {
     private let sendsMessages: Bool
     /// Measurements switch automatic back-pagination off to see its cost; the app always has it.
     private let backPaginates: Bool
-    /// MSC4268 history sharing on invite (experimental in the SDK). Off in the app; contract tests turn it on to measure
-    /// V-COIN-E2EE-1 before the founder decides (D192). Only the internal initialiser takes it; the public one never sets it.
+    /// MSC4268 history sharing on invite (experimental in the SDK). Strictly test-only (`#if DEBUG`); never enabled in
+    /// production because enabling it breaks encrypted sends from unverified devices (`SendingFromUnverifiedDevice`),
+    /// silently drops bundles for non-cross-signed devices or join-before-invite races, returns empty
+    /// `EncryptionInfo.sender_device` on bundle-decrypted events (breaking Coin coordinator checks), and lacks
+    /// interrupted-download retry in the pinned SDK.
     let sharesHistoryOnInvite: Bool
     private let lightweightRuntime: Bool
     private let enablesSlidingSync: Bool
@@ -119,7 +122,11 @@ public actor MatrixSessionPort: SessionPort {
         self.holderName = holderName
         self.sendsMessages = sendsMessages
         self.backPaginates = sendsMessages && backPaginates
+        #if DEBUG
         self.sharesHistoryOnInvite = sharesHistoryOnInvite
+        #else
+        self.sharesHistoryOnInvite = false
+        #endif
         self.lightweightRuntime = lightweightRuntime
         self.enablesSlidingSync = enablesSlidingSync
         self.readStoredSession = readStoredSession
@@ -340,6 +347,8 @@ public actor MatrixSessionPort: SessionPort {
             await previous?.value
             do {
                 let signpost = HaloSignpost.begin(.syncCatchUp)
+                // The pinned SDK's `SyncSettingsV2` exposes no sync filter, so classic `/sync` cannot filter
+                // event types server-side; do not assume server-side filtering without an SDK upgrade.
                 let response = try await client.syncOnceV2(settings: SyncSettingsV2(timeoutMs: 0, fullState: false))
                 signpost.end()  // a failed sync records nothing
                 await self?.publish(change: SyncChange(
@@ -667,10 +676,12 @@ public actor MatrixSessionPort: SessionPort {
             .crossProcessLockConfig(crossProcessLockConfig: .multiProcess(holderName: holderName))
             .setSessionDelegate(sessionDelegate: delegate)
             .requestConfig(config: Self.requestConfig)
-        // The SDK's own search index (until M19-11); Halo searches its own (D123).
+        // Remove any legacy SDK search index; Halo maintains its own.
         try? FileManager.default.removeItem(at: baseDirectory.appendingPathComponent(storeID, isDirectory: true).appendingPathComponent("search-index"))
         if backPaginates { builder = builder.enableAutomaticBackPagination(enableAutomaticBackPagination: true) }
+        #if DEBUG
         if sharesHistoryOnInvite { builder = builder.enableShareHistoryOnInvite(enableShareHistoryOnInvite: true) }
+        #endif
         return try await builder.build()
     }
 

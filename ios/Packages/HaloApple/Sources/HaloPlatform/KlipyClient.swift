@@ -50,9 +50,87 @@ public struct KlipyClient: KlipyPort {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.urlCache = nil
         configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        configuration.urlCredentialStorage = nil
+        configuration.httpAdditionalHeaders = nil
         configuration.timeoutIntervalForRequest = 15
         configuration.timeoutIntervalForResource = 120
         return URLSession(configuration: configuration)
+    }
+
+    private static let allowedAPIQueryNames: Set<String> = ["page", "per_page", "customer_id", "content_filter", "q", "locale"]
+    private static let forbiddenTokenMarkers = ["bearer ", "syt_", "syr_", "mat_"]
+
+    private static func containsForbiddenToken(_ value: String) -> Bool {
+        let lowered = value.lowercased()
+        return forbiddenTokenMarkers.contains { lowered.contains($0) }
+    }
+
+    private static func looksLikeMatrixUserID(_ value: String) -> Bool {
+        value.hasPrefix("@") && value.contains(":")
+    }
+
+    /// Enforces a default-deny security boundary on every outgoing KLIPY request before it reaches the network:
+    /// - HTTPS to `api.klipy.com` or an approved KLIPY media host only.
+    /// - Zero `session.configuration.httpAdditionalHeaders`.
+    /// - Default-deny request headers: none on `GET` (`trending`, `search`, `media`); only `Content-Type: application/json`
+    ///   on `POST` (`registerShare`). Any other header (auth, cookies, or arbitrary caller headers) is rejected.
+    /// - Default-deny query parameter names on `api.klipy.com`, plus rejection of Matrix user IDs and token markers.
+    static func validateOutgoing(_ request: URLRequest, session: URLSession) throws(HaloError) -> URLRequest {
+        guard let url = request.url, url.scheme?.lowercased() == "https" else {
+            throw .invalidInput("KLIPY_FORBIDDEN_URL")
+        }
+        let host = url.host?.lowercased() ?? ""
+        let isAPIHost = host == "api.klipy.com"
+        let isAllowedHost = isAPIHost || KlipyLink.mediaURL(in: url.absoluteString) != nil
+        guard isAllowedHost else { throw .invalidInput("KLIPY_FORBIDDEN_URL") }
+
+        if let additionalHeaders = session.configuration.httpAdditionalHeaders, !additionalHeaders.isEmpty {
+            throw .invalidInput("KLIPY_FORBIDDEN_HEADER")
+        }
+
+        let method = (request.httpMethod ?? "GET").uppercased()
+        if let headers = request.allHTTPHeaderFields {
+            for (rawKey, value) in headers {
+                let key = rawKey.lowercased()
+                let isAllowedPostContentType = method == "POST"
+                    && key == "content-type"
+                    && value.lowercased() == "application/json"
+                if !isAllowedPostContentType {
+                    throw .invalidInput("KLIPY_FORBIDDEN_HEADER")
+                }
+            }
+        }
+
+        if let components = URLComponents(url: url, resolvingAgainstBaseURL: false), let items = components.queryItems {
+            for item in items {
+                let name = item.name.lowercased()
+                let value = item.value ?? ""
+                if isAPIHost && !allowedAPIQueryNames.contains(name) {
+                    throw .invalidInput("KLIPY_FORBIDDEN_QUERY")
+                }
+                if containsForbiddenToken(value) {
+                    throw .invalidInput("KLIPY_FORBIDDEN_CREDENTIALS")
+                }
+                if name == "customer_id" && looksLikeMatrixUserID(value) {
+                    throw .invalidInput("KLIPY_FORBIDDEN_CREDENTIALS")
+                }
+            }
+        }
+        if let body = request.httpBody, let text = String(data: body, encoding: .utf8) {
+            if containsForbiddenToken(text) {
+                throw .invalidInput("KLIPY_FORBIDDEN_CREDENTIALS")
+            }
+            if let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
+               let cid = json["customer_id"] as? String,
+               looksLikeMatrixUserID(cid) {
+                throw .invalidInput("KLIPY_FORBIDDEN_CREDENTIALS")
+            }
+        }
+
+        var sanitized = request
+        sanitized.httpShouldHandleCookies = false
+        return sanitized
     }
 
     // MARK: KlipyPort
@@ -108,10 +186,11 @@ public struct KlipyClient: KlipyPort {
     private func get(_ url: URL) async throws(HaloError) -> Data { try await send(URLRequest(url: url)) }
 
     private func send(_ request: URLRequest) async throws(HaloError) -> Data {
+        let safeRequest = try Self.validateOutgoing(request, session: session)
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await session.data(for: request)
+            (data, response) = try await session.data(for: safeRequest)
         } catch is CancellationError {
             throw .cancelled
         } catch let error as URLError where error.code == .cancelled {

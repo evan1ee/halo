@@ -280,6 +280,20 @@ VM_DECL_RE = re.compile(
     r"[^\S\n]*(?:(?:public|package|internal|private|fileprivate|final)\s+)*class\s+(\w+ViewModel)\b[^\n{]*)"
 )
 EXT_PKG_RE = re.compile(r'\.package\(\s*url:\s*"([^"]+)"\s*,\s*([^)]+)\)')
+MSC4268_TEST_ONLY_FILE = Path("ios/Packages/HaloApple/Sources/HaloMatrixAdapter/Session/MatrixSessionPort.swift")
+MSC4268_ENABLE_CALL_RE = re.compile(r"\benableShareHistoryOnInvite\b")
+MSC4268_TRUE_ARG_RE = re.compile(r"\bsharesHistoryOnInvite\s*:\s*true\b")
+DIRECT_HTTP_RE = re.compile(
+    r"\b(URLSession|URLSessionConfiguration|NSURLConnection|CFHTTPMessage|CFReadStreamCreateForHTTPRequest)\b"
+)
+DIRECT_HTTP_ALLOWLIST = frozenset({
+    Path("ios/Packages/HaloApple/Sources/HaloMatrixAdapter/Account/MatrixDevicesPort.swift"),
+    Path("ios/Packages/HaloApple/Sources/HaloMatrixAdapter/Support/ServerAccountData.swift"),
+    Path("ios/Packages/HaloApple/Sources/HaloPlatform/KlipyClient.swift"),
+})
+KLIPY_FORBIDDEN_AUTH_RE = re.compile(
+    r"\b(MatrixSessionPort|SessionPort|KeychainPort|StoredSession|accessToken|refreshToken|oauthData)\b"
+)
 
 
 _COMMENT_OR_STRING_RE = re.compile(
@@ -417,6 +431,80 @@ def check_production_invariants() -> None:
                         )
 
 
+def check_msc4268_guard() -> None:
+    """MSC4268 history sharing on invite must never be enabled in production builds."""
+    for path in _prod_swift_files():
+        rel = path.relative_to(ROOT)
+        raw = path.read_text(errors="replace")
+        code = strip_comments_and_strings(raw)
+
+        if MSC4268_TRUE_ARG_RE.search(code):
+            violations.append(
+                f"{rel}: production code passes `sharesHistoryOnInvite: true` — MSC4268 history sharing is test-only"
+            )
+        if rel != MSC4268_TEST_ONLY_FILE and MSC4268_ENABLE_CALL_RE.search(code):
+            violations.append(
+                f"{rel}: calls `enableShareHistoryOnInvite` outside the `#if DEBUG` test-only hook in {MSC4268_TEST_ONLY_FILE}"
+            )
+        if rel == MSC4268_TEST_ONLY_FILE:
+            # Ensure no public initializer or property exposes sharesHistoryOnInvite.
+            for m in re.finditer(r"^\s*public\s+(?:init|func|var|let)\b[^{]*", code, flags=re.M | re.S):
+                if "sharesHistoryOnInvite" in m.group(0):
+                    violations.append(
+                        f"{rel}: public API exposes `sharesHistoryOnInvite` — keep MSC4268 strictly internal/#if DEBUG test-only"
+                    )
+            # Every enableShareHistoryOnInvite call must reside inside an `#if DEBUG` branch (not `#else`).
+            debug_stack: list[bool] = []
+            for idx, line in enumerate(raw.splitlines(), 1):
+                stripped = line.split("//", 1)[0].strip()
+                if re.match(r"^#if\b", stripped):
+                    debug_stack.append(bool(re.match(r"^#if\s+DEBUG\s*$", stripped)))
+                elif re.match(r"^#elseif\b", stripped):
+                    if debug_stack:
+                        debug_stack[-1] = bool(re.match(r"^#elseif\s+DEBUG\s*$", stripped))
+                elif re.match(r"^#else\b", stripped):
+                    if debug_stack:
+                        debug_stack[-1] = False
+                elif re.match(r"^#endif\b", stripped):
+                    if debug_stack:
+                        debug_stack.pop()
+                elif MSC4268_ENABLE_CALL_RE.search(stripped):
+                    if not any(debug_stack):
+                        violations.append(
+                            f"{rel}:{idx}: `enableShareHistoryOnInvite` must be guarded by `#if DEBUG` so Release/Beta cannot enable MSC4268"
+                        )
+
+
+def check_direct_http_allowlist() -> None:
+    """Closed allowlist for direct URLSession/HTTP networking in production Swift."""
+    for path in _prod_swift_files():
+        rel = path.relative_to(ROOT)
+        if rel in DIRECT_HTTP_ALLOWLIST:
+            continue
+        code = strip_comments_and_strings(path.read_text(errors="replace"))
+        found = sorted(set(DIRECT_HTTP_RE.findall(code)))
+        if found:
+            violations.append(
+                f"{rel}: unauthorized direct HTTP usage ({', '.join(found)}) — route through Matrix SDK or obtain explicit allowlist approval"
+            )
+
+
+def check_klipy_isolation() -> None:
+    """KLIPY production code must never touch Matrix session/auth credentials."""
+    for path in _prod_swift_files():
+        if "klipy" not in path.name.lower():
+            continue
+        rel = path.relative_to(ROOT)
+        code = strip_comments_and_strings(path.read_text(errors="replace"))
+        imports = set(IMPORT_RE.findall(code))
+        for bad_imp in sorted(imports & {"HaloMatrixAdapter", "MatrixRustSDK"}):
+            violations.append(f"{rel}: KLIPY code must not import {bad_imp}")
+        for m in KLIPY_FORBIDDEN_AUTH_RE.finditer(code):
+            violations.append(
+                f"{rel}: KLIPY code references forbidden credential/session symbol `{m.group(1)}`"
+            )
+
+
 def check_dependency_pins() -> None:
     """Every external SwiftPM dependency must pin an exact version and appear in scripts/allowed-deps.json."""
     allow_file = ROOT / "scripts" / "allowed-deps.json"
@@ -471,6 +559,9 @@ def main() -> int:
     check_nse_rules()
     check_viewmodel_rules()
     check_production_invariants()
+    check_msc4268_guard()
+    check_direct_http_allowlist()
+    check_klipy_isolation()
     check_adapter_public_api()
     check_composition_roots()
     if violations:

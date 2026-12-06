@@ -18,8 +18,22 @@ public final class MatrixDevicesPort: DevicesPort {
         self.transport = transport
     }
 
+    /// Ephemeral session for authenticated Matrix Client-Server calls (devices, password change, push rules):
+    /// disables disk URLCache (prevents caching device lists/IPs or keywords to `Cache.db`), cookies, and credential storage.
+    static let ephemeralSession: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.urlCache = nil
+        configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        configuration.urlCredentialStorage = nil
+        return URLSession(configuration: configuration)
+    }()
+
     public static let urlSession: Transport = { request in
-        let (data, response) = try await URLSession.shared.data(for: request)
+        var isolated = request
+        isolated.httpShouldHandleCookies = false
+        let (data, response) = try await ephemeralSession.data(for: isolated)
         return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
     }
 

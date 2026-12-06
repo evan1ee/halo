@@ -232,5 +232,106 @@ class CheckBoundariesNamingTests(unittest.TestCase):
             res = self._run(root)
             self.assertEqual(res.returncode, 0, res.stdout)
 
+    def test_msc4268_guard_blocks_production_and_allows_debug_test_hook(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sess_dir = root / "ios" / "Packages" / "HaloApple" / "Sources" / "HaloMatrixAdapter" / "Session"
+            sess_dir.mkdir(parents=True)
+            tests_dir = root / "ios" / "Packages" / "HaloApple" / "Tests" / "HaloMatrixAdapterTests"
+            tests_dir.mkdir(parents=True)
+
+            # Valid: guarded by #if DEBUG in MatrixSessionPort.swift; test passes sharesHistoryOnInvite: true
+            (sess_dir / "MatrixSessionPort.swift").write_text(
+                "public actor MatrixSessionPort {\n"
+                "    public init() {}\n"
+                "    init(sharesHistoryOnInvite: Bool = false) {}\n"
+                "    func build() {\n"
+                "        #if DEBUG\n"
+                "        if sharesHistoryOnInvite { _ = builder.enableShareHistoryOnInvite(enableShareHistoryOnInvite: true) }\n"
+                "        #endif\n"
+                "    }\n"
+                "}\n"
+            )
+            (tests_dir / "CoinHistoryShareTests.swift").write_text(
+                "let s = MatrixSessionPort(sharesHistoryOnInvite: true)\n"
+            )
+            res = self._run(root)
+            self.assertEqual(res.returncode, 0, res.stdout)
+
+            # Invalid 1: unguarded enableShareHistoryOnInvite outside #if DEBUG
+            (sess_dir / "MatrixSessionPort.swift").write_text(
+                "public actor MatrixSessionPort {\n"
+                "    func build() { _ = builder.enableShareHistoryOnInvite(enableShareHistoryOnInvite: true) }\n"
+                "}\n"
+            )
+            res = self._run(root)
+            self.assertEqual(res.returncode, 1, res.stdout)
+            self.assertIn("must be guarded by `#if DEBUG`", res.stdout)
+
+            # Invalid 2: public init exposes sharesHistoryOnInvite
+            (sess_dir / "MatrixSessionPort.swift").write_text(
+                "public actor MatrixSessionPort {\n"
+                "    public init(sharesHistoryOnInvite: Bool = false) {}\n"
+                "}\n"
+            )
+            res = self._run(root)
+            self.assertEqual(res.returncode, 1, res.stdout)
+            self.assertIn("public API exposes `sharesHistoryOnInvite`", res.stdout)
+
+            # Invalid 3: another production file passes sharesHistoryOnInvite: true
+            (sess_dir / "MatrixSessionPort.swift").write_text("public actor MatrixSessionPort {}\n")
+            app_dir = root / "ios" / "App"
+            app_dir.mkdir(parents=True)
+            (app_dir / "AppRoot.swift").write_text(
+                "func make() { _ = MatrixSessionPort(sharesHistoryOnInvite: true) }\n"
+            )
+            res = self._run(root)
+            self.assertEqual(res.returncode, 1, res.stdout)
+            self.assertIn("production code passes `sharesHistoryOnInvite: true`", res.stdout)
+
+    def test_direct_http_allowlist_blocks_unauthorized_and_ignores_comments_and_tests(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # Approved allowlisted file passes
+            klipy_dir = root / "ios" / "Packages" / "HaloApple" / "Sources" / "HaloPlatform"
+            klipy_dir.mkdir(parents=True)
+            (klipy_dir / "KlipyClient.swift").write_text(
+                "import Foundation\nlet s = URLSession(configuration: .ephemeral)\n"
+            )
+            # Comment/string mention in non-allowlisted file must NOT false-positive
+            feat_dir = root / "ios" / "Packages" / "HaloApple" / "Sources" / "FeatureTimeline"
+            feat_dir.mkdir(parents=True)
+            (feat_dir / "Safe.swift").write_text(
+                "// Never call URLSession directly here\nlet label = \"URLSession\"\n"
+            )
+            # Test file using URLSession passes
+            test_dir = root / "ios" / "Packages" / "HaloApple" / "Tests" / "HaloPlatformTests"
+            test_dir.mkdir(parents=True)
+            (test_dir / "KlipyTests.swift").write_text(
+                "import Foundation\nlet s = URLSession(configuration: .ephemeral)\n"
+            )
+            res = self._run(root)
+            self.assertEqual(res.returncode, 0, res.stdout)
+
+            # Unauthorized production file using URLSession fails
+            (feat_dir / "RogueHTTP.swift").write_text(
+                "import Foundation\nfunc fetch(_ r: URLRequest) async throws { _ = try await URLSession.shared.data(for: r) }\n"
+            )
+            res = self._run(root)
+            self.assertEqual(res.returncode, 1, res.stdout)
+            self.assertIn("unauthorized direct HTTP usage (URLSession)", res.stdout)
+
+    def test_klipy_isolation_blocks_matrix_credentials(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            plat = root / "ios" / "Packages" / "HaloApple" / "Sources" / "HaloPlatform"
+            plat.mkdir(parents=True)
+            (plat / "KlipyClient.swift").write_text(
+                "func send(session: SessionPort, token: String) { let accessToken = token; _ = (session, accessToken) }\n"
+            )
+            res = self._run(root)
+            self.assertEqual(res.returncode, 1, res.stdout)
+            self.assertIn("KLIPY code references forbidden credential/session symbol", res.stdout)
+
 if __name__ == "__main__":
     unittest.main()

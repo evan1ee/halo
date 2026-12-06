@@ -59,4 +59,14 @@ struct ServerAccountDataTests {
         await #expect(throws: URLError.self) { try await server.accountData.update(type) { PackRegistry.enabling(ref, in: $0) } }
         #expect(server.writes.withLock { $0 } == 0)
     }
+
+    @Test("direct Client-Server GET session is ephemeral with no disk cache, cookies, or credential storage")
+    func clientServerSessionIsolation() {
+        let config = ClientServerGET.urlSession.configuration
+        #expect(config.urlCache == nil)
+        #expect(config.requestCachePolicy == .reloadIgnoringLocalCacheData)
+        #expect(config.httpCookieStorage == nil)
+        #expect(config.httpShouldSetCookies == false)
+        #expect(config.urlCredentialStorage == nil)
+    }
 }

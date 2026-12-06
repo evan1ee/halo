@@ -5,11 +5,15 @@ import HaloDomain
 import HaloFoundation
 import Synchronization
 
-/// `LocalSearchIndexPort` over `search-index.sqlite` (DATA_MODELS §3b, D123, D124): one file per account in the app's private folder, with
+/// `LocalSearchIndexPort` over `search-index.sqlite`: one file per account in the app's private folder, with
 /// `complete` protection and no backup. It is derived data: a damaged file or one of another version is deleted and filled again.
 /// While the phone is locked the file can't be opened; writes then go, encrypted, to the holding file and move over at the next opening.
+///
+/// Rationale (ADR-0024): Halo maintains its own FTS5 index instead of enabling `matrix-rust-sdk`'s built-in Tantivy index
+/// because 1,000-room benchmarks measured `42.1 s` first sync with the SDK index vs `11.8 s` without it, and the SDK's
+/// `runSearchBackfill` cannot be throttled independently of sync. Do not switch back without re-measuring at scale.
 public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, CoinIndexPort, CoinOutboxPort {
-    /// Any other version is deleted (MIGRATIONS §1b).
+    /// Any other version is deleted.
     static let schemaVersion = 4
 
     private struct State {
