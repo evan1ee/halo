@@ -26,9 +26,6 @@ public struct HaloBadgeRoomSnapshot: Sendable, Equatable {
 /// Matrix events with `HaloBadgeReducer`. Writes go through a persisted outbox (send → anchor → notify) so they survive a crash or
 /// going offline, and `resume()` finishes them.
 public actor HaloBadgeService {
-    /// The power level "Set up Badges" requires for anchors: room admins.
-    public static let adminLevel: Int64 = 100
-
     private let transport: any HaloBadgeTransportPort
     private let outbox: any HaloBadgeOutboxPort
     private let now: @Sendable () -> Int64
@@ -70,7 +67,7 @@ public actor HaloBadgeService {
     /// "Set up Badges": only power level 100 may anchor from now on.
     public func setUp(in room: RoomID) async throws(HaloError) {
         guard await transport.canSetUp(in: room) else { throw .forbidden }
-        try await transport.requireAnchorLevel(Self.adminLevel, in: room)
+        try await transport.requireAnchorLevel(HaloBadgeProtocol.adminLevel, in: room)
     }
 
     /// Returns the new badge's ID.

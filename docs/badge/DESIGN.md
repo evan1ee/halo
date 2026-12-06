@@ -104,8 +104,8 @@ Self-award: an admin *can* award themselves through any client; the homeserver a
 
 - **Discovery:** `stateEvents("one.mbm.halo.badge.anchor")` from the device's room state (as Coin markers do) lists every administrative event, so no timeline scan. Unknown event IDs are fetched with `loadOrFetchEvent`; responses/revokes come from `/relations` of each award plus a live timeline lane with `IncludeCustom`.
 - **Pending never disappears:** anchors are cleartext room state, so a fresh device knows every record exists before its keys arrive and shows it as *"Waiting for keys"* (honest UI) in award history; the recipient sees the award once key backup or a key share decrypts it. Anchors deliberately do not name recipients, so a device without keys cannot yet tell whom an award is for.
-- **Two-step issue:** send award (queued) → on remote echo, send anchor → then notify. The pending step lives in a `HaloBadgeOutbox` in `halo.sqlite` (an explicit local intent, Invariant 1) and is re-driven on launch. Until the anchor lands, the issuer sees *"Issuing…"*, never "awarded".
-- **Derived index:** `halo_badge_event` / `halo_badge_state` tables in `search-index.sqlite`, rebuildable from Matrix at any time; never a second source of truth.
+- **Two-step issue:** send the award with `Room.sendRaw` (encrypted in E2EE rooms; returns the event ID the anchor needs) → anchor → notify. Each step is recorded in `halo_badge_outbox` in `halo.sqlite` (an explicit local intent, Invariant 1; content encrypted with the account's `FieldCipher`) and `HaloBadgeService.resume()` finishes it after a crash or offline. A write the SDK fails without a Matrix error is retried; a refusal from the server (`M_FORBIDDEN`) drops it. Until the anchor lands, the issuer sees *"Issuing…"*, never "awarded".
+- **No stored index (implemented, diverges from the first draft):** a room read pages one live timeline back until every anchored event was seen. Responses and revocations always follow their award, so they are covered too, without `/relations`, and the read works offline from the SDK's event cache. A derived table in `search-index.sqlite` would have forced every account's search index to rebuild; it can be added later if reads prove slow.
 - **Responses** go straight through the SDK send queue; two devices accepting at once produce two events, and the first-wins rule makes that harmless.
 
 ## 6. Membership and room lifecycle
@@ -145,10 +145,10 @@ No new third-party dependencies.
 
 | Layer | New | Integration |
 |---|---|---|
-| HaloDomain | `HaloBadge/`: models, `HaloBadgeWire` (codec), `HaloBadgeReducer`, `HaloBadgeAuthority` (anchor checks), `HaloBadgeCollection` (sort/filter, past membership); ports `HaloBadgeTransportPort`, `HaloBadgeSourcePort`, `HaloBadgeIndexPort` | `CanonicalJSON`, `HaloSHA256` |
+| HaloDomain | `HaloBadge/`: models, `HaloBadgeWire` (codec, hash), `HaloBadgeReducer` (anchor checks and lifecycle), `HaloBadgeCollection` (sort/filter, past membership, visibility, eligibility); ports `HaloBadgeTransportPort`, `HaloBadgeOutboxPort` | `CanonicalJSON`, `HaloSHA256` |
 | HaloApplication | `HaloBadgeService` actor: set up, define, edit, archive, award, accept, decline, revoke; outbox driver; queries | room routes, notification routing |
 | HaloMatrixAdapter | `MatrixHaloBadgeTransport`, `HaloBadgeEventExtractor`, live timeline lane | `sendRawQueued`, `sendStateEventRaw`, `stateEvents`, `ClientServerGET` |
-| HaloPersistence | `halo_badge_*` index tables, `HaloBadgeOutbox` store | search-index migrations |
+| HaloPersistence | `HaloBadgeOutboxStore` (`halo_badge_outbox`) | `halo.sqlite` migration `v11-halo-badge-outbox` |
 | HaloBadgeRendering | Medal renderer (shapes × materials × engraving), custom-artwork frame, light/dark material palettes, small-size simplification | design tokens |
 | FeatureHaloBadges | Screens in §10 | — |
 | FeatureRoomDetails / FeatureProfile / FeatureTimeline | Entry rows, member indicator, profile section, notify-row rendering | via HaloApplication routes (features never import each other) |

@@ -12,6 +12,8 @@ public enum HaloBadgeProtocol {
     public static let maximumMessageLength = 1_000
     public static let maximumReasonLength = 500
     public static let maximumRecipients = 50
+    /// The power level "Set up Badges" requires for anchors: room admins.
+    public static let adminLevel: Int64 = 100
     /// Random IDs and salts: 8–64 of `A-Z a-z 0-9 _ -`.
     static let identifierLength = 8...64
 }
