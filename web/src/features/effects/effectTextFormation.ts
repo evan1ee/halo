@@ -108,6 +108,13 @@ export function textFormationProfile(effect: string): TextFormationProfile {
     case 'hug':
     case 'flying_kisses':
     case 'love_letter':
+    case 'cupid_arrow':
+    case 'blush':
+    case 'red_thread':
+    case 'love_lock':
+    case 'cuddle_bear':
+    case 'starry_kiss':
+    case 'forever_infinity':
       return {
         shape: 'heart',
         spawn: 'swirl',
@@ -124,6 +131,11 @@ export function textFormationProfile(effect: string): TextFormationProfile {
       };
     case 'cherry_blossom':
     case 'flower_bouquet':
+    case 'tropical_bloom':
+    case 'zen_lotus':
+    case 'wedding_bells':
+    case 'sakura_night':
+    case 'housewarming':
       return {
         shape: 'petal',
         spawn: 'windLeft',
@@ -170,6 +182,7 @@ export function textFormationProfile(effect: string): TextFormationProfile {
       };
     case 'lucky_clovers':
     case 'make_it_rain':
+    case 'spring_sprout':
       return {
         shape: 'leaf',
         spawn: 'top',
@@ -187,6 +200,8 @@ export function textFormationProfile(effect: string): TextFormationProfile {
     case 'snow':
     case 'freeze':
     case 'dandelion_wishes':
+    case 'brain_freeze':
+    case 'alpine_gust':
       return {
         shape: 'flake',
         spawn: 'top',
@@ -198,6 +213,10 @@ export function textFormationProfile(effect: string): TextFormationProfile {
       };
     case 'love_bubbles':
     case 'ocean_wave':
+    case 'jellyfish':
+    case 'bubble_tea':
+    case 'coral_reef':
+    case 'duck_parade':
       return {
         shape: 'bubble',
         spawn: 'bottom',
@@ -232,6 +251,15 @@ export function textFormationProfile(effect: string): TextFormationProfile {
     case 'magic_wand':
     case 'standing_ovation':
     case 'sleepy_zzz':
+    case 'full_moon':
+    case 'slow_dance':
+    case 'chefs_kiss':
+    case 'gold_star':
+    case 'time_warp':
+    case 'crown_royalty':
+    case 'first_place':
+    case 'new_journey':
+    case 'solar_eclipse':
       return {
         shape: 'star',
         spawn: 'swirl',
@@ -244,6 +272,8 @@ export function textFormationProfile(effect: string): TextFormationProfile {
     case 'fireflies':
     case 'sky_lanterns':
     case 'holiday_lights':
+    case 'diwali_lamps':
+    case 'sunset_glow':
       return {
         shape: 'firefly',
         spawn: 'random',
@@ -263,6 +293,11 @@ export function textFormationProfile(effect: string): TextFormationProfile {
     case 'sunshine':
     case 'cozy_steam':
     case 'popcorn_pop':
+    case 'cheers':
+    case 'warm_bowl':
+    case 'fist_bump':
+    case 'spotlight':
+    case 'pizza_party':
       return {
         shape: 'spark',
         spawn: 'top',
@@ -277,6 +312,12 @@ export function textFormationProfile(effect: string): TextFormationProfile {
     case 'mind_blown':
     case 'steam_puff':
     case 'spooky_bats':
+    case 'volcano':
+    case 'phoenix':
+    case 'red_alert':
+    case 'rocket_launch':
+    case 'campfire':
+    case 'ribbon_cut':
       return {
         shape: 'spark',
         spawn: 'burst',
@@ -290,6 +331,14 @@ export function textFormationProfile(effect: string): TextFormationProfile {
     case 'crystal_aura':
     case 'ghost_boo':
     case 'disco_ball':
+    case 'portal':
+    case 'music_vibe':
+    case 'mic_drop':
+    case 'ninja_vanish':
+    case 'level_up':
+    case 'spellbook':
+    case 'black_hole':
+    case 'prism_beam':
       return {
         shape: 'spark',
         spawn: 'burst',
@@ -303,6 +352,10 @@ export function textFormationProfile(effect: string): TextFormationProfile {
     case 'ufo_beam':
     case 'get_well_soon':
     case 'rainbow':
+    case 'recharge':
+    case 'glitch_rain':
+    case 'dragon_flight':
+    case 'shield_up':
       return {
         shape: 'firefly',
         spawn: 'windLeft',

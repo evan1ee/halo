@@ -101,6 +101,7 @@ export function buildEffectScript(params: {
   for (const p of script.front) maxEnd = Math.max(maxEnd, p.delay + p.life);
   for (const tp of script.textParticles) maxEnd = Math.max(maxEnd, tp.delay + tp.life);
   for (const f of script.flashes) maxEnd = Math.max(maxEnd, f.time + f.life);
+  for (const s of script.shakes) maxEnd = Math.max(maxEnd, s.time + s.life);
   for (const c of script.cues) maxEnd = Math.max(maxEnd, c.time + 0.6);
 
   script.duration = Math.min(maxEnd, EFFECT_MAX_DURATION);

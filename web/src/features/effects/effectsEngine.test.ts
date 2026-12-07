@@ -19,10 +19,10 @@ import {
 import { SplitMix } from './splitMix';
 
 describe('Halo Effects Engine parity with iOS', () => {
-  it('registers all 63 catalog effects 1:1 with EffectRegistry', () => {
+  it('registers all 119 catalog effects 1:1 with EffectRegistry', () => {
     const catalogIds = new Set(EFFECT_CATALOG.map((e) => e.id));
     const registryIds = new Set(EFFECT_REGISTRY_IDS);
-    expect(catalogIds.size).toBe(63);
+    expect(catalogIds.size).toBe(119);
     expect(registryIds).toEqual(catalogIds);
   });
 
@@ -94,6 +94,38 @@ describe('Halo Effects Engine parity with iOS', () => {
     }
     expect(maxAbs).toBeGreaterThan(0.01);
     expect(maxAbs).toBeLessThanOrEqual(0.8001);
+  });
+
+  it('synthesizes audible clink, siren, drumroll and arcade cues and scales screen shake by intensity', () => {
+    for (const kind of ['clink', 'siren', 'drumroll', 'arcade'] as const) {
+      const { left } = renderEffectAudioChannels(
+        [{ time: 0, kind, intensity: 1, pan: 0, variation: 5n }],
+        1.2,
+      );
+      let peak = 0;
+      for (let i = 0; i < left.length; i += 19) peak = Math.max(peak, Math.abs(left[i]!));
+      expect(peak, `${kind} peak`).toBeGreaterThan(0.01);
+      expect(peak, `${kind} bounded`).toBeLessThanOrEqual(0.8001);
+    }
+
+    for (const effect of [
+      'mic_drop',
+      'volcano',
+      'fist_bump',
+      'pinata',
+      'red_alert',
+      'slap',
+      'drumroll',
+      'dragon_flight',
+      'black_hole',
+    ]) {
+      const subtle = buildEffectScript({ effect, seed: 7n, width: 390, height: 844, intensity: 'subtle' });
+      const normal = buildEffectScript({ effect, seed: 7n, width: 390, height: 844, intensity: 'normal' });
+      const epic = buildEffectScript({ effect, seed: 7n, width: 390, height: 844, intensity: 'epic' });
+      expect(normal.shakes.length, `${effect} shakes`).toBeGreaterThan(0);
+      expect(subtle.shakes[0]!.amplitude).toBeLessThan(normal.shakes[0]!.amplitude);
+      expect(normal.shakes[0]!.amplitude).toBeLessThan(epic.shakes[0]!.amplitude);
+    }
   });
 
   it('encodes wire payload with UInt32 seed, defaultSentence fallback, and forces fullScreen for sparkles with text', () => {

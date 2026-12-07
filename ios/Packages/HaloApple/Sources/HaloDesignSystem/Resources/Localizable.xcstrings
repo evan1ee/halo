@@ -11,16 +11,6 @@
         }
       }
     },
-    "@%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "@%@"
-          }
-        }
-      }
-    },
     "%lld mentions" : {
       "localizations" : {
         "en" : {
@@ -81,6 +71,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "10:42"
+          }
+        }
+      }
+    },
+    "@%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "@%@"
           }
         }
       }
@@ -156,7 +156,6 @@
       }
     },
     "Choose from Files" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -366,16 +365,6 @@
         }
       }
     },
-    "last message %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "last message %@"
-          }
-        }
-      }
-    },
     "Latest message preview placeholder text" : {
       "localizations" : {
         "en" : {
@@ -477,7 +466,6 @@
       }
     },
     "My location" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -498,7 +486,6 @@
       }
     },
     "Pinned place" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -659,7 +646,6 @@
       }
     },
     "See results" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -769,16 +755,6 @@
         }
       }
     },
-    "unread messages" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "unread messages"
-          }
-        }
-      }
-    },
     "Why are you reporting this message?" : {
       "localizations" : {
         "en" : {
@@ -805,6 +781,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your report goes to the admin of %@. Halo doesn't see reports."
+          }
+        }
+      }
+    },
+    "last message %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "last message %@"
+          }
+        }
+      }
+    },
+    "unread messages" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unread messages"
           }
         }
       }

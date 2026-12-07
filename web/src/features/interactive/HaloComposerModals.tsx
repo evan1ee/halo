@@ -6,6 +6,7 @@ import { buildDiceRootContent, rollDice } from '@/domain/interactive/dice';
 import {
   buildEffectRootContent,
   EFFECT_BY_ID,
+  EFFECT_CATALOG,
   EFFECT_CATEGORY_LABELS,
   EFFECT_CATEGORY_ORDER,
   EFFECT_PICKER_MAX_MESSAGE_LENGTH,
@@ -430,7 +431,7 @@ export function HaloComposerModals({
                   : 'Express Effect'}
               </DialogTitle>
               <DialogDescription>
-                {selectedEffectEntry?.summary ?? 'Send one of 63 Halo Express effects.'}
+                {selectedEffectEntry?.summary ?? `Send one of ${EFFECT_CATALOG.length} Halo Express effects.`}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
@@ -506,7 +507,7 @@ export function HaloComposerModals({
               <Input
                 value={effectSearch}
                 onChange={(e) => setEffectSearch(e.target.value)}
-                placeholder="Search 63 effects…"
+                placeholder={`Search ${EFFECT_CATALOG.length} effects…`}
               />
               <div className="flex gap-1 overflow-x-auto pb-1">
                 <button

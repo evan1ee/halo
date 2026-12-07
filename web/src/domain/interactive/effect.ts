@@ -127,6 +127,54 @@ export const EFFECT_COLLECTIONS: readonly EffectCollection[] = [
     emoji: '💝',
     effects: ['love_letter', 'flying_kisses', 'heart_rain', 'rose_petals', 'heartbeat', 'hug'],
   },
+  {
+    id: 'hangout',
+    label: 'Hangout',
+    emoji: '🍻',
+    effects: ['cheers', 'popcorn_pop', 'music_vibe', 'disco_ball', 'lol', 'warm_bowl'],
+  },
+  {
+    id: 'hype',
+    label: 'Hype & Launch',
+    emoji: '🚀',
+    effects: ['rocket_launch', 'mic_drop', 'fist_bump', 'fired_up', 'victory', 'gold_star'],
+  },
+  {
+    id: 'chill',
+    label: 'Chill & Reset',
+    emoji: '🪷',
+    effects: ['zen_lotus', 'sunset_glow', 'cozy_steam', 'jellyfish', 'rain', 'recharge'],
+  },
+  {
+    id: 'festivals',
+    label: 'Festivals',
+    emoji: '🪔',
+    effects: ['diwali_lamps', 'full_moon', 'sky_lanterns', 'red_envelopes', 'fireworks', 'holiday_lights'],
+  },
+  {
+    id: 'gaming',
+    label: 'Gaming & Wins',
+    emoji: '🎮',
+    effects: ['level_up', 'first_place', 'crown_royalty', 'drumroll', 'mic_drop', 'victory'],
+  },
+  {
+    id: 'cozy',
+    label: 'Cozy & Treats',
+    emoji: '🧋',
+    effects: ['bubble_tea', 'pizza_party', 'campfire', 'warm_bowl', 'cozy_steam', 'cuddle_bear'],
+  },
+  {
+    id: 'cosmos',
+    label: 'Cosmos & Myth',
+    emoji: '🐉',
+    effects: ['dragon_flight', 'solar_eclipse', 'black_hole', 'phoenix', 'portal', 'prism_beam'],
+  },
+  {
+    id: 'milestones',
+    label: 'Milestones',
+    emoji: '🎀',
+    effects: ['ribbon_cut', 'wedding_bells', 'housewarming', 'new_journey', 'graduation_caps', 'rocket_launch'],
+  },
 ];
 
 function toneFor(id: string, category: EffectCategory): EffectTone {
@@ -205,7 +253,7 @@ function entry(
 }
 
 /**
- * Exact 63-effect catalog matching iOS `HaloDomain.EffectCatalog` & `FeatureTimeline.EffectText`.
+ * Exact 119-effect catalog matching iOS `HaloDomain.EffectCatalog` & `FeatureTimeline.EffectText`.
  */
 export const EFFECT_CATALOG: readonly EffectCatalogEntry[] = [
   entry('fireworks', 'Fireworks', '🎆', 'sent fireworks', 'Rockets, whistles and booming shells', 'celebrate'),
@@ -272,6 +320,76 @@ export const EFFECT_CATALOG: readonly EffectCatalogEntry[] = [
   entry('flower_bouquet', 'Flower Bouquet', '💐', 'sent a flower bouquet', 'Assorted blossoms and petals bursting up together', 'support'),
   entry('get_well_soon', 'Get Well Soon', '🩹', 'wishes you well soon', 'A soothing mint glow with gentle floating hearts', 'support'),
   entry('graduation_caps', 'Graduation Caps', '🎓', 'tossed graduation caps', 'Mortarboards tossing high with gold confetti', 'support'),
+  // Expanded Pack 2 — Celebrate
+  entry('cheers', 'Cheers', '🍻', 'raised a glass', 'Two mugs clink together in a burst of golden fizz', 'celebrate'),
+  entry('pinata', 'Piñata', '🪅', 'smashed a piñata', 'A swinging piñata bursts open into candy and confetti', 'celebrate'),
+  entry('diwali_lamps', 'Diwali Lamps', '🪔', 'lit festival lamps', 'Warm festival lamps glowing with flickering golden sparks', 'celebrate'),
+  entry('full_moon', 'Full Moon', '🌕', 'sent a harvest moon', 'A luminous harvest moon rising behind soft night clouds', 'celebrate'),
+  // Expanded Pack 2 — Love & Romance
+  entry('cupid_arrow', "Cupid's Arrow", '💘', "shot Cupid's arrow", 'A golden arrow pierces a heart into a shower of love', 'love'),
+  entry('blush', 'Blush', '😊', 'is blushing', 'Soft rosy cheek glows with shy floating hearts', 'love'),
+  entry('red_thread', 'Red Thread', '🪢', 'sent a thread of fate', 'Twin crimson ribbons weave together in a warm spark', 'love'),
+  entry('slow_dance', 'Slow Dance', '💃', 'asked for a slow dance', 'Soft spotlights and starry orbs waltzing in orbit', 'love'),
+  // Expanded Pack 2 — Fun
+  entry('mic_drop', 'Mic Drop', '🎤', 'dropped the mic', 'A mic drops with a bass shockwave and screen shake', 'fun'),
+  entry('chefs_kiss', "Chef's Kiss", '🤌', "gave a chef's kiss", 'A crisp flourish of golden stars and rosy hearts', 'fun'),
+  entry('ninja_vanish', 'Ninja Vanish', '🥷', 'vanished in a puff of smoke', 'A sudden smoke bomb with silver glints before vanishing', 'fun'),
+  entry('red_alert', 'Red Alert', '🚨', 'sounded the alarm', 'Sweeping crimson beacon rays, alarm flashes and a siren', 'fun'),
+  // Expanded Pack 2 — Mood
+  entry('music_vibe', 'Music Vibe', '🎵', 'is vibing to music', 'Neon musical notes floating up with pulsing beat rings', 'mood'),
+  entry('zen_lotus', 'Zen Lotus', '🪷', 'sent calm vibes', 'A serene lotus blooming over expanding water ripples', 'mood'),
+  entry('recharge', 'Recharge', '🔋', 'is recharging', 'Electric green energy charging up to a full-power flash', 'mood'),
+  entry('sunset_glow', 'Sunset Glow', '🌅', 'sent a sunset', 'Warm coral twilight rays and drifting golden embers', 'mood'),
+  // Expanded Pack 2 — Nature & Seasons
+  entry('jellyfish', 'Jellyfish', '🪼', 'sent glowing jellyfish', 'Bioluminescent jellyfish pulsing upward with ocean bubbles', 'nature'),
+  entry('tropical_bloom', 'Tropical Bloom', '🌺', 'sent tropical vibes', 'Hibiscus blossoms and palms sweeping in on an island breeze', 'nature'),
+  entry('spring_sprout', 'Spring Sprout', '🌱', 'sent fresh spring energy', 'A quick rain shower followed by fresh sprouts and sunbeams', 'nature'),
+  entry('volcano', 'Volcano', '🌋', 'erupted', 'Magma embers erupting upward with a deep shaking rumble', 'nature'),
+  // Expanded Pack 2 — Magic
+  entry('portal', 'Portal', '🌀', 'opened a portal', 'Swirling violet and cyan rings pulling sparks into a rift', 'magic'),
+  entry('phoenix', 'Phoenix', '🐦‍🔥', 'summoned a phoenix', 'Fiery wings rising in a blaze of golden embers', 'magic'),
+  entry('time_warp', 'Time Warp', '⏳', 'bent time', 'Golden hourglass sands cascading through silver time rings', 'magic'),
+  entry('glitch_rain', 'Glitch Rain', '👾', 'entered the matrix', 'Vertical emerald digital rain with brief cyan flashes', 'magic'),
+  // Expanded Pack 2 — Support
+  entry('fist_bump', 'Fist Bump', '👊', 'sent a fist bump', 'Two fists collide in a radial shockwave of sparks', 'support'),
+  entry('rocket_launch', 'Rocket Launch', '🚀', 'launched a rocket', 'A rocket blasts through clouds and bursts into stars', 'support'),
+  entry('warm_bowl', 'Warm Bowl', '🍜', 'sent a warm meal', 'A cozy amber glow with curling steam and floating hearts', 'support'),
+  entry('gold_star', 'Gold Star', '⭐', 'gave you a gold star', 'A gleaming gold star stamps in with halo rays and fanfare', 'support'),
+  // Expanded Pack 3 — Celebrate
+  entry('wedding_bells', 'Wedding Bells', '🔔', 'rang wedding bells', 'Golden bells chime in stereo with drifting pearl petals', 'celebrate'),
+  entry('ribbon_cut', 'Ribbon Cut', '🎀', 'cut the ribbon', 'A crimson ribbon snaps open into a burst of gold confetti', 'celebrate'),
+  entry('pizza_party', 'Pizza Party', '🍕', 'started a pizza party', 'Spinning pizza slices and party streamers bursting out', 'celebrate'),
+  entry('crown_royalty', 'Crown Royalty', '👑', 'crowned you royalty', 'A gleaming gold crown descends with halo rays and fanfare', 'celebrate'),
+  // Expanded Pack 3 — Love & Romance
+  entry('love_lock', 'Love Lock', '🔒', 'locked in love', 'A golden padlock clicks shut in a shower of hearts', 'love'),
+  entry('cuddle_bear', 'Cuddle Bear', '🧸', 'sent a cuddle bear', 'A warm plush bear pulsing gently among clouds and hearts', 'love'),
+  entry('starry_kiss', 'Starry Kiss', '😘', 'blew a starry kiss', 'A starry kiss launches a swirling galaxy of rose hearts', 'love'),
+  entry('forever_infinity', 'Forever Infinity', '♾️', 'sent endless love', 'Orbiting rose and gold stardust framing an endless loop', 'love'),
+  // Expanded Pack 3 — Fun
+  entry('drumroll', 'Drumroll', '🥁', 'started a drumroll', 'Rapid snare rolls build to a cymbal flash and confetti', 'fun'),
+  entry('level_up', 'Level Up', '🎮', 'leveled up!', 'Neon arcade sparks rising with an 8-bit level-up fanfare', 'fun'),
+  entry('facepalm', 'Facepalm', '🤦', 'facepalmed', 'A comic drop with a wobble shake, sweat drops and stars', 'fun'),
+  entry('duck_parade', 'Duck Parade', '🦆', 'sent a duck parade', 'Bouncing ducks marching past in a stream of soap bubbles', 'fun'),
+  // Expanded Pack 3 — Mood
+  entry('brain_freeze', 'Brain Freeze', '🥶', 'got brain freeze', 'Frosty cyan bolts and snowflakes rushing in with a shiver', 'mood'),
+  entry('spotlight', 'Spotlight', '🎭', 'stepped into the spotlight', 'Dramatic theater spotlights locking onto center with applause', 'mood'),
+  entry('bubble_tea', 'Bubble Tea', '🧋', 'sent bubble tea', 'Warm milk-tea glow with rising tapioca pearls and bubbles', 'mood'),
+  entry('campfire', 'Campfire', '🏕️', 'lit a campfire', 'Crackling orange embers rising under a starry night sky', 'mood'),
+  // Expanded Pack 3 — Nature & Seasons
+  entry('solar_eclipse', 'Solar Eclipse', '🌑', 'sent a solar eclipse', 'A golden corona flaring around an eclipsed sun', 'nature'),
+  entry('sakura_night', 'Sakura Night', '🎋', 'sent a moonlit breeze', 'Moonlit bamboo and lantern-lit petals on a cool night breeze', 'nature'),
+  entry('coral_reef', 'Coral Reef', '🐠', 'dove into a coral reef', 'Tropical fish darting through sunlit turquoise water and bubbles', 'nature'),
+  entry('alpine_gust', 'Alpine Gust', '🏔️', 'sent a mountain snowstorm', 'Diagonal mountain snow gusts and silver wind ribbons', 'nature'),
+  // Expanded Pack 3 — Magic
+  entry('dragon_flight', 'Dragon Flight', '🐉', 'summoned a dragon', 'An emerald dragon weaving through jade embers and lightning', 'magic'),
+  entry('prism_beam', 'Prism Beam', '💎', 'refracted a prism beam', 'A faceted crystal splitting light into sweeping rainbow beams', 'magic'),
+  entry('spellbook', 'Spellbook', '📖', 'opened a spellbook', 'An arcane grimoire lifting violet rings and electric sparks', 'magic'),
+  entry('black_hole', 'Black Hole', '🕳️', 'opened a black hole', 'A cosmic vortex pulling starlight in before a supernova ring', 'magic'),
+  // Expanded Pack 3 — Support
+  entry('shield_up', 'Shield Up', '🛡️', 'has your back', 'An azure energy shield blooming with protective shockwaves', 'support'),
+  entry('housewarming', 'Housewarming', '🏡', 'wished you a warm home', 'A warm hearth glow with chimney smoke and blossoms', 'support'),
+  entry('first_place', 'First Place', '🥇', 'awarded first place', 'A gold medal swinging in with halo rays and applause', 'support'),
+  entry('new_journey', 'New Journey', '🧭', 'wished you bon voyage', 'A spinning golden compass with sweeping wind ribbons and stars', 'support'),
 ];
 
 export const EFFECT_BY_ID = new Map<string, EffectCatalogEntry>(

@@ -298,6 +298,65 @@ function synthesizeVoice(cue: Cue, noise: SplitMix): Float32Array {
         return sum * 0.13 * level;
       });
     }
+    case 'clink': {
+      const fundamental = 2_200 + noise.nextMod(500);
+      return samples(0.65, (time) => {
+        const tap = time < 0.005 ? highPass(white()) * (1 - time / 0.005) * 0.45 : 0;
+        const attack = Math.min(1, time / 0.002);
+        const ring1 = Math.sin(2 * Math.PI * fundamental * time) * Math.exp(-time * 8.5);
+        const ring2 = 0.55 * Math.sin(2 * Math.PI * fundamental * 2.76 * time) * Math.exp(-time * 16);
+        const ring3 = 0.25 * Math.sin(2 * Math.PI * fundamental * 5.4 * time) * Math.exp(-time * 28);
+        return (tap + (ring1 + ring2 + ring3) * attack * 0.26) * level;
+      });
+    }
+    case 'siren': {
+      let phase = 0;
+      return samples(1.15, (time) => {
+        const freq = 750 + 210 * Math.sin(2 * Math.PI * 2.4 * time);
+        phase += (2 * Math.PI * freq) / SAMPLE_RATE;
+        const envelope = Math.min(1, time / 0.04) * Math.min(1, Math.max(0, (1.15 - time) / 0.18));
+        return (Math.sin(phase) + 0.18 * Math.sin(phase * 2)) * envelope * 0.24 * level;
+      });
+    }
+    case 'drumroll': {
+      const hitCount = 14;
+      const output = new Float32Array(Math.trunc(1.1 * SAMPLE_RATE));
+      const hitLen = Math.trunc(0.08 * SAMPLE_RATE);
+      for (let hit = 0; hit < hitCount; hit++) {
+        const frac = hit / (hitCount - 1);
+        const startIdx = Math.trunc(0.96 * Math.pow(frac, 0.88) * SAMPLE_RATE);
+        const gain = (0.45 + 0.55 * frac) * level;
+        for (let offset = 0; offset < hitLen && startIdx + offset < output.length; offset++) {
+          const age = offset / SAMPLE_RATE;
+          const snare = highPass(white()) * Math.exp(-age * 110) * 0.55;
+          const body = Math.sin(2 * Math.PI * 185 * age) * Math.exp(-age * 45) * 0.35;
+          output[startIdx + offset] = output[startIdx + offset]! + (snare + body) * gain;
+        }
+      }
+      return output;
+    }
+    case 'arcade': {
+      const notes = [
+        { start: 0.0, freq: 523.25, length: 0.1 },
+        { start: 0.095, freq: 659.25, length: 0.1 },
+        { start: 0.19, freq: 783.99, length: 0.1 },
+        { start: 0.285, freq: 1_046.5, length: 0.42 },
+      ];
+      return samples(0.85, (time) => {
+        let sum = 0;
+        for (const note of notes) {
+          if (time < note.start) continue;
+          const age = time - note.start;
+          const env =
+            Math.min(1, age / 0.004) *
+            (age < note.length ? 1 : Math.exp(-(age - note.length) * 14));
+          const sine = Math.sin(2 * Math.PI * note.freq * age);
+          const square = sine >= 0 ? 1 : -1;
+          sum += (0.62 * sine + 0.22 * square) * env;
+        }
+        return sum * 0.24 * level;
+      });
+    }
   }
 }
 

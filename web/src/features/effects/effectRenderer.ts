@@ -735,6 +735,24 @@ export function drawEffectScript(
     ctx.fillRect(0, 0, width, height);
   }
 
+  let shakeX = 0;
+  let shakeY = 0;
+  for (const shake of script.shakes) {
+    const age = time - shake.time;
+    if (age < 0 || age >= shake.life) continue;
+    const decay = Math.pow(1 - age / shake.life, 2);
+    const amp = shake.amplitude * decay;
+    const angle = age * shake.frequency * 2 * Math.PI + shake.phase;
+    shakeX += Math.cos(angle) * amp;
+    shakeY += Math.sin(angle * 1.37 + 1.1) * amp * 0.75;
+  }
+
+  const hasShake = shakeX !== 0 || shakeY !== 0;
+  if (hasShake) {
+    ctx.save();
+    ctx.translate(shakeX, shakeY);
+  }
+
   for (const particle of script.back) {
     drawBack(particle, time, ctx, width);
   }
@@ -756,6 +774,10 @@ export function drawEffectScript(
     for (const tp of script.textParticles) {
       drawTextParticle(tp, time, ctx);
     }
+    ctx.restore();
+  }
+
+  if (hasShake) {
     ctx.restore();
   }
 }

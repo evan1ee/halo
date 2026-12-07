@@ -750,6 +750,7 @@ function slap(stage: EffectStage): void {
       size: 190 * scale,
     }),
   );
+  stage.shake(hit, 10, 0.32, 32);
   // Fast in (with drag it eases to a stop in the middle as it lands).
   stage.front(
     makeParticle({

@@ -124,6 +124,14 @@ export interface Flash {
   life: number;
 }
 
+export interface Shake {
+  time: number;
+  amplitude: number;
+  life: number;
+  frequency: number;
+  phase: number;
+}
+
 export type CueKind =
   | 'launch'
   | 'whistle'
@@ -145,7 +153,11 @@ export type CueKind =
   | 'boing'
   | 'fanfare'
   | 'rain'
-  | 'lullaby';
+  | 'lullaby'
+  | 'clink'
+  | 'siren'
+  | 'drumroll'
+  | 'arcade';
 
 export interface Cue {
   time: number;
@@ -289,6 +301,7 @@ export interface EffectScript {
   textParticles: TextParticle[];
   textAdditive: boolean;
   flashes: Flash[];
+  shakes: Shake[];
   cues: Cue[];
   glyphs: string[];
   backdrop: number;
@@ -304,6 +317,7 @@ export function createEmptyScript(): EffectScript {
     textParticles: [],
     textAdditive: false,
     flashes: [],
+    shakes: [],
     cues: [],
     glyphs: [],
     backdrop: 0,
@@ -398,6 +412,18 @@ export class EffectStage {
 
   flash(time: number, color: RGBA, strength: number, life: number): void {
     this.script.flashes.push({ time, color, strength, life });
+  }
+
+  shake(time: number, amplitude: number, life: number, frequency = 28): void {
+    const factor =
+      this.intensity === 'subtle' ? 0.55 : this.intensity === 'epic' ? 1.25 : 1;
+    this.script.shakes.push({
+      time,
+      amplitude: amplitude * this.scale * factor,
+      life,
+      frequency,
+      phase: this.range(0, 6.28),
+    });
   }
 
   confetti(
