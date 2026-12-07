@@ -783,16 +783,16 @@ function popcornPop(stage: EffectStage): void {
       makeParticle({
         kind: 'glyph',
         color: COLOR_YELLOW,
-        origin: { x, y: height + 20 * scale },
+        origin: { x, y: height * 0.89 },
         velocity: { dx: stage.range(-110, 110) * scale, dy: -height * stage.range(0.72, 1.12) },
         gravity: height * 1.18,
-        drag: 0.5,
         delay: popTime,
         life: stage.range(1.6, 2.3),
         size: stage.range(34, 58) * scale,
         trail: 0,
         spin: stage.range(-5, 5),
         phase: stage.range(0, 6.28),
+        motion: { kind: 'bounce', floorY: height * 0.9, restitution: 0.54 },
       }),
     );
   }

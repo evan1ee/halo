@@ -9,7 +9,18 @@ import {
 import { decodeInteractiveEvent } from '@/domain/interactive/envelope';
 import { buildEffectScript } from './buildScript';
 import { renderEffectAudioChannels } from './effectAudio';
-import { EFFECT_MAX_DURATION, type EffectPlayerIntensity } from './effectScript';
+import {
+  EFFECT_MAX_DURATION,
+  particlePosition,
+  textParticleState,
+  type EffectPlayerIntensity,
+  type TextDisperse,
+  type TextHold,
+  type TextParticle,
+  type TextShape,
+  type TextSpawn,
+} from './effectScript';
+import { explicitTextFormationProfile, textFormationProfile } from './effectTextFormation';
 import { EFFECT_REGISTRY_IDS } from './library/registry';
 import {
   EffectPlaybackCoordinator,
@@ -156,6 +167,136 @@ describe('Halo Effects Engine parity with iOS', () => {
     expect(state?.presentation).toBe('fullScreen');
     expect(state?.seed).toBe(99n);
     expect(state?.intensity).toBe(3);
+  });
+
+  it('gives all 119 effects explicit text-formation profiles and evaluates every behavior model finitely', () => {
+    const allShapes: TextShape[] = [
+      'spark', 'firefly', 'balloon', 'confetti', 'heart', 'petal', 'leaf', 'flake', 'star',
+      'bubble', 'butterfly', 'drop', 'crystal', 'pixel', 'ember', 'wisp', 'coin', 'wing',
+    ];
+    const allSpawns: TextSpawn[] = [
+      'burst', 'bottom', 'corners', 'swirl', 'windLeft', 'top', 'random',
+      'fountain', 'sidesMeet', 'vortexIn', 'beamDown', 'matrixDrop', 'edgeFreeze', 'popIn',
+    ];
+    const allHolds: TextHold[] = [
+      'gentleBob', 'heartbeat', 'shimmer', 'wave', 'heatRise', 'freezeLock', 'glitchJitter', 'vortexHum',
+    ];
+    const allDisperses: TextDisperse[] = [
+      'gravity', 'floatUp', 'windRight', 'flutterDown', 'crackle', 'wander',
+      'implode', 'shatter', 'steamDissipate', 'waveWash', 'glitchOut', 'popBurst', 'emberAscend',
+    ];
+
+    const usedShapes = new Set<TextShape>();
+    const usedSpawns = new Set<TextSpawn>();
+    const usedHolds = new Set<TextHold>();
+    const usedDisperses = new Set<TextDisperse>();
+
+    for (const id of EFFECT_REGISTRY_IDS) {
+      const profile = explicitTextFormationProfile(id);
+      expect(profile, `${id} explicit profile`).not.toBeNull();
+      if (profile) {
+        usedShapes.add(profile.shape);
+        usedSpawns.add(profile.spawn);
+        usedHolds.add(profile.hold);
+        usedDisperses.add(profile.disperse);
+      }
+    }
+
+    expect(usedShapes).toEqual(new Set(allShapes));
+    expect(usedSpawns).toEqual(new Set(allSpawns));
+    expect(usedHolds).toEqual(new Set(allHolds));
+    expect(usedDisperses).toEqual(new Set(allDisperses));
+
+    const blackHole = textFormationProfile('black_hole');
+    expect(blackHole.spawn).toBe('vortexIn');
+    expect(blackHole.hold).toBe('vortexHum');
+    expect(blackHole.disperse).toBe('implode');
+
+    const glitch = textFormationProfile('glitch_rain');
+    expect(glitch.shape).toBe('pixel');
+    expect(glitch.spawn).toBe('matrixDrop');
+    expect(glitch.hold).toBe('glitchJitter');
+    expect(glitch.disperse).toBe('glitchOut');
+
+    for (const spawn of allSpawns) {
+      for (const hold of allHolds) {
+        for (const disperse of allDisperses) {
+          const particle: TextParticle = {
+            shape: 'crystal',
+            spawn,
+            hold,
+            disperse,
+            color: { r: 1, g: 1, b: 1, a: 1 },
+            origin: { x: 20, y: 40 },
+            target: { x: 195, y: 360 },
+            center: { x: 195, y: 360 },
+            delay: 0.1,
+            assembleDuration: 0.7,
+            holdEnd: 3.35,
+            life: 4.5,
+            size: 4,
+            arcHeight: 60,
+            phase: 1.2,
+            spin: 2.1,
+            twinkleRate: 12,
+            disperseVelocity: { dx: 120, dy: -90 },
+          };
+          for (const t of [0.3, 0.75, 1.8, 3.6, 4.3]) {
+            const st = textParticleState(particle, t);
+            expect(st).not.toBeNull();
+            if (st) {
+              expect(Number.isFinite(st.position.x)).toBe(true);
+              expect(Number.isFinite(st.position.y)).toBe(true);
+              expect(st.alpha).toBeGreaterThanOrEqual(0);
+              expect(st.alpha).toBeLessThanOrEqual(1.0001);
+              expect(st.scale).toBeGreaterThan(0);
+              expect(Number.isFinite(st.scale)).toBe(true);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('evaluates closed-form orbital, homing, and bounce particle motion modes accurately', () => {
+    const blackHole = buildEffectScript({ effect: 'black_hole', seed: 7n, width: 390, height: 844 });
+    const orbitalSparks = blackHole.light.filter((p) => p.motion?.kind === 'orbital');
+    expect(orbitalSparks.length).toBeGreaterThan(0);
+    for (const spark of orbitalSparks) {
+      if (spark.motion?.kind === 'orbital') {
+        const { center, startRadius } = spark.motion;
+        const p0 = particlePosition(spark, 0);
+        const pEnd = particlePosition(spark, spark.life);
+        expect(Math.hypot(p0.x - center.x, p0.y - center.y)).toBeCloseTo(startRadius, 2);
+        expect(Math.hypot(pEnd.x - center.x, pEnd.y - center.y)).toBeLessThan(startRadius);
+      }
+    }
+
+    const redThread = buildEffectScript({ effect: 'red_thread', seed: 7n, width: 390, height: 844 });
+    const homingSparks = redThread.light.filter((p) => p.motion?.kind === 'homing');
+    expect(homingSparks.length).toBeGreaterThan(0);
+    for (const spark of homingSparks) {
+      if (spark.motion?.kind === 'homing') {
+        const p0 = particlePosition(spark, 0);
+        const pEnd = particlePosition(spark, spark.life);
+        expect(Math.hypot(p0.x - spark.origin.x, p0.y - spark.origin.y)).toBeLessThan(0.01);
+        expect(Math.hypot(pEnd.x - spark.motion.target.x, pEnd.y - spark.motion.target.y)).toBeLessThan(0.01);
+      }
+    }
+
+    const popcorn = buildEffectScript({ effect: 'popcorn_pop', seed: 7n, width: 390, height: 844 });
+    const bouncing = popcorn.front.filter((p) => p.motion?.kind === 'bounce');
+    expect(bouncing.length).toBeGreaterThan(0);
+    for (const kernel of bouncing) {
+      if (kernel.motion?.kind === 'bounce') {
+        for (let step = 0; step <= 20; step++) {
+          const pos = particlePosition(kernel, (kernel.life * step) / 20);
+          expect(Number.isFinite(pos.x)).toBe(true);
+          expect(Number.isFinite(pos.y)).toBe(true);
+          expect(pos.y).toBeLessThanOrEqual(kernel.motion.floorY + 0.01);
+        }
+      }
+    }
   });
 });
 

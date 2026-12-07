@@ -58,6 +58,18 @@ export type ParticleKind =
   | 'ray'
   | 'ribbon';
 
+export type ParticleMotion =
+  | { kind: 'ballistic' }
+  | {
+      kind: 'orbital';
+      center: Point;
+      startRadius: number;
+      radialVelocity: number;
+      angularVelocity: number;
+    }
+  | { kind: 'homing'; target: Point; arcHeight: number }
+  | { kind: 'bounce'; floorY: number; restitution: number };
+
 export interface Particle {
   kind: ParticleKind;
   color: RGBA;
@@ -78,6 +90,7 @@ export interface Particle {
   beats: number[];
   bob: number;
   points: Point[];
+  motion?: ParticleMotion;
 }
 
 export function makeParticle(
@@ -104,13 +117,54 @@ export function makeParticle(
 export function particlePosition(p: Particle, age: number): Point {
   let x: number;
   let y: number;
-  if (p.drag < 0.001) {
-    x = p.origin.x + p.velocity.dx * age;
-    y = p.origin.y + p.velocity.dy * age + 0.5 * p.gravity * age * age;
+  const motion = p.motion;
+  if (!motion || motion.kind === 'ballistic') {
+    if (p.drag < 0.001) {
+      x = p.origin.x + p.velocity.dx * age;
+      y = p.origin.y + p.velocity.dy * age + 0.5 * p.gravity * age * age;
+    } else {
+      const reach = (1 - Math.exp(-p.drag * age)) / p.drag;
+      x = p.origin.x + p.velocity.dx * reach;
+      y = p.origin.y + (p.velocity.dy - p.gravity / p.drag) * reach + (p.gravity / p.drag) * age;
+    }
+  } else if (motion.kind === 'orbital') {
+    const radius = Math.max(0, motion.startRadius + motion.radialVelocity * age);
+    const angle = p.phase + motion.angularVelocity * age;
+    x = motion.center.x + Math.cos(angle) * radius;
+    y = motion.center.y + Math.sin(angle) * radius;
+  } else if (motion.kind === 'homing') {
+    const t = Math.min(1, Math.max(0, age / Math.max(0.001, p.life)));
+    const u = 1 - Math.pow(1 - t, 3);
+    x = p.origin.x + (motion.target.x - p.origin.x) * u;
+    y = p.origin.y + (motion.target.y - p.origin.y) * u - Math.sin(u * Math.PI) * motion.arcHeight;
   } else {
-    const reach = (1 - Math.exp(-p.drag * age)) / p.drag;
-    x = p.origin.x + p.velocity.dx * reach;
-    y = p.origin.y + (p.velocity.dy - p.gravity / p.drag) * reach + (p.gravity / p.drag) * age;
+    // bounce
+    x = p.origin.x + p.velocity.dx * age;
+    if (p.gravity <= 0.001) {
+      y = p.origin.y + p.velocity.dy * age;
+    } else {
+      const y0 = Math.min(p.origin.y, motion.floorY);
+      const disc = Math.max(0, p.velocity.dy * p.velocity.dy - 2 * p.gravity * (y0 - motion.floorY));
+      const t0 = (-p.velocity.dy + Math.sqrt(disc)) / p.gravity;
+      if (age <= t0) {
+        y = y0 + p.velocity.dy * age + 0.5 * p.gravity * age * age;
+      } else {
+        const r = Math.min(0.92, Math.max(0, motion.restitution));
+        let v = Math.abs(p.velocity.dy + p.gravity * t0) * r;
+        let rem = age - t0;
+        y = motion.floorY;
+        for (let b = 0; b < 6; b++) {
+          const dur = (2 * v) / p.gravity;
+          if (dur < 0.02) break;
+          if (rem <= dur) {
+            y = motion.floorY - v * rem + 0.5 * p.gravity * rem * rem;
+            break;
+          }
+          rem -= dur;
+          v *= r;
+        }
+      }
+    }
   }
   if (p.sway !== 0) x += p.sway * Math.sin(p.swayRate * age + p.phase);
   if (p.bob !== 0) y += p.bob * Math.cos(p.swayRate * 0.73 * age + p.phase);
@@ -179,9 +233,39 @@ export type TextShape =
   | 'star'
   | 'bubble'
   | 'butterfly'
-  | 'drop';
+  | 'drop'
+  | 'crystal'
+  | 'pixel'
+  | 'ember'
+  | 'wisp'
+  | 'coin'
+  | 'wing';
 
-export type TextSpawn = 'burst' | 'bottom' | 'corners' | 'swirl' | 'windLeft' | 'top' | 'random';
+export type TextSpawn =
+  | 'burst'
+  | 'bottom'
+  | 'corners'
+  | 'swirl'
+  | 'windLeft'
+  | 'top'
+  | 'random'
+  | 'fountain'
+  | 'sidesMeet'
+  | 'vortexIn'
+  | 'beamDown'
+  | 'matrixDrop'
+  | 'edgeFreeze'
+  | 'popIn';
+
+export type TextHold =
+  | 'gentleBob'
+  | 'heartbeat'
+  | 'shimmer'
+  | 'wave'
+  | 'heatRise'
+  | 'freezeLock'
+  | 'glitchJitter'
+  | 'vortexHum';
 
 export type TextDisperse =
   | 'gravity'
@@ -189,14 +273,24 @@ export type TextDisperse =
   | 'windRight'
   | 'flutterDown'
   | 'crackle'
-  | 'wander';
+  | 'wander'
+  | 'implode'
+  | 'shatter'
+  | 'steamDissipate'
+  | 'waveWash'
+  | 'glitchOut'
+  | 'popBurst'
+  | 'emberAscend';
 
 export interface TextParticle {
   shape: TextShape;
+  spawn: TextSpawn;
+  hold: TextHold;
   disperse: TextDisperse;
   color: RGBA;
   origin: Point;
   target: Point;
+  center: Point;
   delay: number;
   assembleDuration: number;
   holdEnd: number;
@@ -209,7 +303,133 @@ export interface TextParticle {
   disperseVelocity: Vector;
 }
 
-function dispersedPosition(p: TextParticle, dt: number): Point {
+function assembledPosition(p: TextParticle, age: number): Point {
+  const t = Math.min(1, Math.max(0, age / Math.max(0.001, p.assembleDuration)));
+  const u = 1 - Math.pow(1 - t, 3);
+  if (p.spawn === 'vortexIn') {
+    const dx = p.origin.x - p.target.x;
+    const dy = p.origin.y - p.target.y;
+    const rem = 1 - u;
+    const theta = rem * 2.4;
+    const cosT = Math.cos(theta);
+    const sinT = Math.sin(theta);
+    return {
+      x: p.target.x + (dx * cosT - dy * sinT) * rem,
+      y: p.target.y + (dx * sinT + dy * cosT) * rem,
+    };
+  }
+  const arc = p.arcHeight > 0 ? -Math.sin(u * Math.PI) * p.arcHeight : 0;
+  return {
+    x: p.origin.x + (p.target.x - p.origin.x) * u,
+    y: p.origin.y + (p.target.y - p.origin.y) * u + arc,
+  };
+}
+
+function holdState(
+  p: TextParticle,
+  time: number,
+): { position: Point; previous: Point; alpha: number; scale: number } {
+  switch (p.hold) {
+    case 'gentleBob': {
+      const bobAmp = p.shape === 'balloon' ? 1.3 : p.shape === 'firefly' || p.shape === 'wisp' ? 1.1 : 0.55;
+      const point = {
+        x: p.target.x + Math.cos(time * 3.1 + p.phase) * bobAmp * 0.7,
+        y: p.target.y + Math.sin(time * 3.6 + p.phase) * bobAmp,
+      };
+      const alpha =
+        p.shape === 'spark' || p.shape === 'firefly'
+          ? 0.7 + 0.3 * Math.sin(time * p.twinkleRate + p.phase)
+          : 1.0;
+      return { position: point, previous: point, alpha, scale: 1.0 };
+    }
+    case 'heartbeat': {
+      const cycle = (time * 1.14) % 1.0;
+      const beat1 = Math.exp(-Math.pow((cycle - 0.14) / 0.055, 2));
+      const beat2 = 0.72 * Math.exp(-Math.pow((cycle - 0.3) / 0.055, 2));
+      const pulse = Math.min(1, beat1 + beat2);
+      const point = {
+        x: p.target.x + (p.target.x - p.center.x) * pulse * 0.035,
+        y: p.target.y + (p.target.y - p.center.y) * pulse * 0.035,
+      };
+      return { position: point, previous: point, alpha: Math.min(1, 0.88 + 0.12 * pulse), scale: 1.0 + pulse * 0.18 };
+    }
+    case 'shimmer': {
+      const point = {
+        x: p.target.x + Math.cos(time * 2.4 + p.phase) * 0.45,
+        y: p.target.y + Math.sin(time * 2.8 + p.phase) * 0.45,
+      };
+      const tw = 0.55 + 0.45 * Math.sin(time * p.twinkleRate + p.phase);
+      return { position: point, previous: point, alpha: tw, scale: 0.88 + 0.24 * tw };
+    }
+    case 'wave': {
+      const wavePhase = p.target.x * 0.032 - time * 5.2;
+      const point = {
+        x: p.target.x + Math.cos(wavePhase + p.phase * 0.2) * 1.2,
+        y: p.target.y + Math.sin(wavePhase) * 3.6,
+      };
+      return {
+        position: point,
+        previous: point,
+        alpha: 0.84 + 0.16 * Math.sin(wavePhase + 1.0),
+        scale: 0.94 + 0.1 * Math.sin(wavePhase),
+      };
+    }
+    case 'heatRise': {
+      const point = {
+        x: p.target.x + Math.sin(time * 9.5 + p.phase) * 1.1,
+        y: p.target.y - Math.abs(Math.sin(time * 6.0 + p.phase)) * 1.8,
+      };
+      return {
+        position: point,
+        previous: point,
+        alpha: 0.76 + 0.24 * Math.sin(time * (p.twinkleRate * 0.8) + p.phase),
+        scale: 0.92 + 0.16 * Math.sin(time * 7.5 + p.phase),
+      };
+    }
+    case 'freezeLock': {
+      const glint = Math.pow(Math.max(0, Math.sin((p.target.x + p.target.y) * 0.018 - time * 4.2)), 6);
+      return { position: p.target, previous: p.target, alpha: 0.86 + 0.14 * glint, scale: 1.0 + 0.14 * glint };
+    }
+    case 'glitchJitter': {
+      const tick = Math.floor(time * 14);
+      const raw = Math.sin(tick * 12.9898 + p.phase * 78.233) * 43_758.5453;
+      const frac = raw - Math.floor(raw);
+      if (frac > 0.82) {
+        const point = {
+          x: p.target.x + (frac - 0.91) * 46,
+          y: p.target.y + Math.sin(tick + p.phase) * 1.5,
+        };
+        return {
+          position: point,
+          previous: point,
+          alpha: 0.45 + 0.55 * Math.abs(Math.sin(tick * 3 + p.phase)),
+          scale: 1.0,
+        };
+      }
+      return { position: p.target, previous: p.target, alpha: 0.95, scale: 1.0 };
+    }
+    case 'vortexHum': {
+      const dx = p.target.x - p.center.x;
+      const dy = p.target.y - p.center.y;
+      const swirl = 0.028 * Math.sin(time * 3.4);
+      const breathe = 1.0 + 0.025 * Math.sin(time * 2.8 + p.phase * 0.15);
+      const cosS = Math.cos(swirl);
+      const sinS = Math.sin(swirl);
+      const point = {
+        x: p.center.x + (dx * cosS - dy * sinS) * breathe,
+        y: p.center.y + (dx * sinS + dy * cosS) * breathe,
+      };
+      return {
+        position: point,
+        previous: point,
+        alpha: 0.82 + 0.18 * Math.sin(time * 5.0 + p.phase),
+        scale: 0.94 + 0.12 * Math.sin(time * 4.2 + p.phase),
+      };
+    }
+  }
+}
+
+function dispersedPosition(p: TextParticle, dt: number, span: number): Point {
   switch (p.disperse) {
     case 'gravity':
       return {
@@ -241,6 +461,51 @@ function dispersedPosition(p: TextParticle, dt: number): Point {
         x: p.target.x + p.disperseVelocity.dx * dt + Math.cos(p.phase + dt * 2.5) * 24,
         y: p.target.y + p.disperseVelocity.dy * dt + Math.sin(p.phase + dt * 2.1) * 24,
       };
+    case 'implode': {
+      const pull = Math.min(1, Math.pow(dt / span, 1.45));
+      const dx = p.target.x - p.center.x;
+      const dy = p.target.y - p.center.y;
+      const angle = pull * 4.2;
+      const rem = 1 - pull;
+      return {
+        x: p.center.x + (dx * Math.cos(angle) - dy * Math.sin(angle)) * rem,
+        y: p.center.y + (dx * Math.sin(angle) + dy * Math.cos(angle)) * rem,
+      };
+    }
+    case 'shatter':
+      return {
+        x: p.target.x + p.disperseVelocity.dx * dt,
+        y: p.target.y + p.disperseVelocity.dy * dt + 260 * dt * dt,
+      };
+    case 'steamDissipate':
+      return {
+        x: p.target.x + p.disperseVelocity.dx * dt + Math.sin(dt * 3.2 + p.phase) * 22,
+        y: p.target.y + p.disperseVelocity.dy * dt,
+      };
+    case 'waveWash':
+      return {
+        x: p.target.x + p.disperseVelocity.dx * dt,
+        y: p.target.y + p.disperseVelocity.dy * dt + Math.sin(p.target.x * 0.025 + dt * 7.0) * 24,
+      };
+    case 'glitchOut': {
+      const step = Math.floor(dt * 18) / 18;
+      return {
+        x: p.target.x + p.disperseVelocity.dx * step,
+        y: p.target.y + p.disperseVelocity.dy * step,
+      };
+    }
+    case 'popBurst': {
+      const reach = (1 - Math.exp(-4.5 * dt)) * 0.35;
+      return {
+        x: p.target.x + p.disperseVelocity.dx * reach,
+        y: p.target.y + p.disperseVelocity.dy * reach,
+      };
+    }
+    case 'emberAscend':
+      return {
+        x: p.target.x + p.disperseVelocity.dx * dt + Math.sin(dt * 7.5 + p.phase) * 18,
+        y: p.target.y + p.disperseVelocity.dy * dt - 120 * dt * dt,
+      };
   }
 }
 
@@ -253,45 +518,52 @@ export function textParticleState(
 
   const holdLocalEnd = p.holdEnd - p.delay;
   if (age < p.assembleDuration) {
-    const u = 1 - Math.pow(1 - age / p.assembleDuration, 3);
-    const prevAge = Math.max(0, age - 0.04);
-    const pu = 1 - Math.pow(1 - prevAge / p.assembleDuration, 3);
-    const arc = p.arcHeight > 0 ? -Math.sin(u * Math.PI) * p.arcHeight : 0;
-    const prevArc = p.arcHeight > 0 ? -Math.sin(pu * Math.PI) * p.arcHeight : 0;
-    const x = p.origin.x + (p.target.x - p.origin.x) * u;
-    const y = p.origin.y + (p.target.y - p.origin.y) * u + arc;
-    const px = p.origin.x + (p.target.x - p.origin.x) * pu;
-    const py = p.origin.y + (p.target.y - p.origin.y) * pu + prevArc;
+    const pos = assembledPosition(p, age);
+    const prev = assembledPosition(p, Math.max(0, age - 0.04));
+    const t = Math.min(1, age / Math.max(0.001, p.assembleDuration));
+    const u = 1 - Math.pow(1 - t, 3);
+    const scale =
+      p.spawn === 'popIn'
+        ? t < 0.7
+          ? 0.12 + 1.13 * (t / 0.7)
+          : 1.25 - 0.25 * ((t - 0.7) / 0.3)
+        : 0.65 + 0.35 * u;
     return {
-      position: { x, y },
-      previous: { x: px, y: py },
+      position: pos,
+      previous: prev,
       alpha: Math.min(1, age / 0.14),
-      scale: 0.65 + 0.35 * u,
+      scale,
     };
   }
   if (age < holdLocalEnd) {
-    const bobAmp = p.shape === 'balloon' ? 1.3 : p.shape === 'firefly' ? 1.1 : 0.55;
-    const x = p.target.x + Math.cos(time * 3.1 + p.phase) * bobAmp * 0.7;
-    const y = p.target.y + Math.sin(time * 3.6 + p.phase) * bobAmp;
-    let alpha = 1.0;
-    if (p.shape === 'spark' || p.shape === 'firefly') {
-      alpha = 0.7 + 0.3 * Math.sin(time * p.twinkleRate + p.phase);
-    }
-    const point = { x, y };
-    return { position: point, previous: point, alpha, scale: 1.0 };
+    return holdState(p, time);
   }
 
   const dt = Math.max(0, age - holdLocalEnd);
   const pdt = Math.max(0, dt - 0.04);
   const disperseSpan = Math.max(0.2, p.life - holdLocalEnd);
   const prog = Math.min(1, dt / disperseSpan);
-  const pos = dispersedPosition(p, dt);
-  const prev = dispersedPosition(p, pdt);
+  const pos = dispersedPosition(p, dt, disperseSpan);
+  const prev = dispersedPosition(p, pdt, disperseSpan);
   let alpha = Math.max(0, 1 - Math.pow(prog, 1.35));
-  if (p.shape === 'spark') {
-    alpha *= 0.45 + 0.55 * Math.sin(time * 26 + p.phase);
+  if (p.shape === 'spark' || p.shape === 'ember') {
+    alpha *= Math.max(0, 0.45 + 0.55 * Math.sin(time * 26 + p.phase));
   }
-  return { position: pos, previous: prev, alpha, scale: Math.max(0.3, 1 - prog * 0.35) };
+  if (p.disperse === 'glitchOut') {
+    alpha *= Math.sin(time * 38 + p.phase) > -0.25 ? 1.0 : 0.15;
+  }
+  alpha = Math.min(1, Math.max(0, alpha));
+  let scale: number;
+  if (p.disperse === 'implode') {
+    scale = Math.max(0.12, 1 - prog * 0.85);
+  } else if (p.disperse === 'steamDissipate') {
+    scale = 1.0 + prog * 0.75;
+  } else if (p.disperse === 'popBurst') {
+    scale = 1.0 + prog * 0.55;
+  } else {
+    scale = Math.max(0.3, 1 - prog * 0.35);
+  }
+  return { position: pos, previous: prev, alpha, scale };
 }
 
 export interface EffectScript {

@@ -528,19 +528,27 @@ function blackHole(stage: EffectStage): void {
   for (let i = 0; i < stage.count(64); i++) {
     const angle = stage.range(0, 2 * Math.PI);
     const radius = stage.range(110, 240) * scale;
+    const life = stage.range(0.65, 1.05);
     const start = { x: center.x + Math.cos(angle) * radius, y: center.y + Math.sin(angle) * radius };
     stage.light(
       makeParticle({
         kind: 'spark',
         color: stage.pick(voidColors),
         origin: start,
-        velocity: { dx: (center.x - start.x) * 1.4, dy: (center.y - start.y) * 1.4 },
-        drag: 1.1,
+        velocity: { dx: 0, dy: 0 },
         delay: stage.range(0, collapse - 0.1),
-        life: stage.range(0.65, 1.05),
+        life,
         size: stage.range(2, 3.8) * scale,
         trail: 0.08,
         twinkle: true,
+        phase: angle,
+        motion: {
+          kind: 'orbital',
+          center,
+          startRadius: radius,
+          radialVelocity: -radius / life,
+          angularVelocity: stage.range(4.2, 6.8),
+        },
       }),
     );
   }

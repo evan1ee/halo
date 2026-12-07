@@ -169,14 +169,14 @@ function pinata(stage: EffectStage): void {
         color: WHITE,
         origin: center,
         velocity: { dx: Math.cos(angle) * speed, dy: Math.sin(angle) * speed - 120 * scale },
-        gravity: height * 0.55,
-        drag: 1.2,
+        gravity: height * 0.85,
         delay: smash + stage.range(0, 0.12),
         life: stage.range(1.6, 2.3),
         size: stage.range(26, 40) * scale,
         trail: stage.chance(0.5) ? 1 : 2,
         spin: stage.range(-5, 5),
         phase: stage.range(0, 6.28),
+        motion: { kind: 'bounce', floorY: height * 0.88, restitution: 0.5 },
       }),
     );
   }
@@ -582,18 +582,23 @@ function redThread(stage: EffectStage): void {
     }),
   );
   for (let i = 0; i < stage.count(44); i++) {
+    const fromLeft = stage.chance(0.5);
+    const start = {
+      x: fromLeft ? -stage.range(10, 45) * scale : width + stage.range(10, 45) * scale,
+      y: center.y + stage.range(-95, 95) * scale,
+    };
     stage.light(
       makeParticle({
         kind: 'spark',
         color: stage.pick(crimson),
-        origin: { x: width * stage.range(0.08, 0.92), y: center.y + stage.range(-70, 70) * scale },
-        velocity: { dx: stage.range(-25, 25) * scale, dy: -stage.range(40, 110) * scale },
-        drag: 1.0,
-        delay: stage.range(0.15, 2.0),
-        life: stage.range(0.9, 1.5),
+        origin: start,
+        velocity: { dx: 0, dy: 0 },
+        delay: stage.range(0.05, meet - 0.12),
+        life: stage.range(0.75, 1.25),
         size: stage.range(2, 3.6) * scale,
-        trail: 0.06,
+        trail: 0.08,
         twinkle: true,
+        motion: { kind: 'homing', target: center, arcHeight: stage.range(-55, 55) * scale },
       }),
     );
   }

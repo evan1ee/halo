@@ -708,6 +708,106 @@ function drawTextParticle(p: TextParticle, time: number, ctx: CanvasRenderingCon
       ctx.stroke();
       break;
     }
+
+    case 'crystal': {
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+      ctx.globalAlpha = alpha;
+      ctx.rotate(p.spin * 0.18 * age + p.phase * 0.35);
+      ctx.beginPath();
+      ctx.moveTo(0, -side * 1.15);
+      ctx.lineTo(side * 0.68, 0);
+      ctx.lineTo(0, side * 1.15);
+      ctx.lineTo(-side * 0.68, 0);
+      ctx.closePath();
+      ctx.fillStyle = rgbaCss(p.color, 0.88);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+      ctx.restore();
+      break;
+    }
+
+    case 'pixel': {
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = rgbaCss(p.color);
+      ctx.fillRect(-side * 0.62, -side * 0.62, side * 1.24, side * 1.24);
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.fillRect(-side * 0.3, -side * 0.3, side * 0.6, side * 0.32);
+      ctx.restore();
+      break;
+    }
+
+    case 'ember': {
+      const glowRadius = side * 1.8;
+      const grad = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, glowRadius);
+      grad.addColorStop(0, rgbaCss(WHITE, alpha * 0.9));
+      grad.addColorStop(0.5, rgbaCss(p.color, alpha * 0.55));
+      grad.addColorStop(1, rgbaCss(p.color, 0));
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, glowRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y - side * 1.15);
+      ctx.quadraticCurveTo(pos.x + side * 0.72, pos.y + side * 0.15, pos.x, pos.y + side * 0.85);
+      ctx.quadraticCurveTo(pos.x - side * 0.72, pos.y + side * 0.15, pos.x, pos.y - side * 1.15);
+      ctx.fillStyle = rgbaCss(p.color, alpha);
+      ctx.fill();
+      break;
+    }
+
+    case 'wisp': {
+      const radius = side * 1.55;
+      const grad = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, radius);
+      grad.addColorStop(0, rgbaCss(p.color, alpha * 0.78));
+      grad.addColorStop(0.5, rgbaCss(p.color, alpha * 0.28));
+      grad.addColorStop(1, rgbaCss(p.color, 0));
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'coin': {
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+      ctx.globalAlpha = alpha;
+      const flip = Math.max(0.22, Math.abs(Math.cos(time * 5.5 + p.phase)));
+      ctx.scale(flip, 1);
+      ctx.beginPath();
+      ctx.arc(0, 0, side * 0.82, 0, Math.PI * 2);
+      ctx.fillStyle = rgbaCss(p.color);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      ctx.restore();
+      break;
+    }
+
+    case 'wing': {
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+      ctx.globalAlpha = alpha;
+      const flap = Math.sin(time * 10 + p.phase) * side * 0.55;
+      ctx.beginPath();
+      ctx.moveTo(-side * 1.05, -flap);
+      ctx.quadraticCurveTo(-side * 0.45, -side * 0.65 - flap * 0.4, 0, 0);
+      ctx.quadraticCurveTo(side * 0.45, -side * 0.65 - flap * 0.4, side * 1.05, -flap);
+      ctx.strokeStyle = rgbaCss(p.color);
+      ctx.lineWidth = Math.max(1.3, side * 0.34);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.restore();
+      break;
+    }
   }
 }
 

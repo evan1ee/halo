@@ -5,6 +5,7 @@ import {
   type Point,
   type RGBA,
   type TextDisperse,
+  type TextHold,
   type TextParticle,
   type TextShape,
   type TextSpawn,
@@ -14,6 +15,7 @@ import { SplitMix } from './splitMix';
 export interface TextFormationProfile {
   shape: TextShape;
   spawn: TextSpawn;
+  hold: TextHold;
   disperse: TextDisperse;
   additive: boolean;
   colors: readonly RGBA[];
@@ -30,13 +32,30 @@ export interface TextFormationResult {
 
 const WHITE = white(1);
 
+export const DEFAULT_TEXT_FORMATION_PROFILE: TextFormationProfile = {
+  shape: 'confetti',
+  spawn: 'popIn',
+  hold: 'gentleBob',
+  disperse: 'flutterDown',
+  additive: false,
+  colors: [rgb(1, 0.38, 0.48), rgb(0.98, 0.8, 0.12), rgb(0.28, 0.76, 0.98), rgb(0.66, 0.54, 0.98)],
+  minBackdrop: 0.5,
+  backdropColor: rgb(0.05, 0.06, 0.11),
+};
+
 export function textFormationProfile(effect: string): TextFormationProfile {
+  return explicitTextFormationProfile(effect) ?? DEFAULT_TEXT_FORMATION_PROFILE;
+}
+
+export function explicitTextFormationProfile(effect: string): TextFormationProfile | null {
   switch (effect) {
+    // Fireworks & celestial bursts
     case 'fireworks':
     case 'comet':
       return {
         shape: 'spark',
         spawn: 'burst',
+        hold: 'shimmer',
         disperse: 'gravity',
         additive: true,
         colors: [
@@ -50,28 +69,83 @@ export function textFormationProfile(effect: string): TextFormationProfile {
         backdropColor: rgb(0.02, 0.03, 0.1),
       };
     case 'firecrackers':
-    case 'red_envelopes':
       return {
         shape: 'spark',
         spawn: 'burst',
+        hold: 'glitchJitter',
         disperse: 'crackle',
         additive: true,
-        colors: [
-          rgb(0.96, 0.25, 0.22),
-          rgb(0.99, 0.52, 0.12),
-          rgb(0.98, 0.8, 0.08),
-          rgb(1, 0.94, 0.58),
-        ],
+        colors: [rgb(0.96, 0.25, 0.22), rgb(0.99, 0.52, 0.12), rgb(0.98, 0.8, 0.08), rgb(1, 0.94, 0.58)],
         minBackdrop: 0.58,
         backdropColor: rgb(0.1, 0.02, 0.02),
       };
+    // Festive coins, cash & champagne
+    case 'red_envelopes':
+      return {
+        shape: 'coin',
+        spawn: 'matrixDrop',
+        hold: 'shimmer',
+        disperse: 'flutterDown',
+        additive: false,
+        colors: [rgb(0.92, 0.18, 0.18), rgb(1, 0.82, 0.24), rgb(1, 0.5, 0.18), rgb(1, 0.93, 0.58)],
+        minBackdrop: 0.54,
+        backdropColor: rgb(0.12, 0.02, 0.02),
+      };
+    case 'make_it_rain':
+      return {
+        shape: 'coin',
+        spawn: 'matrixDrop',
+        hold: 'shimmer',
+        disperse: 'flutterDown',
+        additive: false,
+        colors: [rgb(0.16, 0.78, 0.38), rgb(0.38, 0.9, 0.52), rgb(1, 0.84, 0.26), rgb(0.12, 0.64, 0.3)],
+        minBackdrop: 0.5,
+        backdropColor: rgb(0.03, 0.09, 0.05),
+      };
+    case 'golden_rain':
+      return {
+        shape: 'coin',
+        spawn: 'matrixDrop',
+        hold: 'shimmer',
+        disperse: 'gravity',
+        additive: false,
+        colors: [rgb(1, 0.86, 0.34), rgb(0.98, 0.72, 0.16), rgb(1, 0.95, 0.68), WHITE],
+        minBackdrop: 0.56,
+        backdropColor: rgb(0.08, 0.05, 0.02),
+      };
+    case 'champagne':
+    case 'cheers':
+      return {
+        shape: 'coin',
+        spawn: 'fountain',
+        hold: 'shimmer',
+        disperse: 'popBurst',
+        additive: false,
+        colors: [rgb(1, 0.86, 0.4), rgb(0.98, 0.74, 0.2), rgb(1, 0.95, 0.74), WHITE],
+        minBackdrop: 0.54,
+        backdropColor: rgb(0.08, 0.05, 0.02),
+      };
+    case 'victory':
+    case 'first_place':
+    case 'gold_star':
+    case 'standing_ovation':
+      return {
+        shape: 'coin',
+        spawn: 'corners',
+        hold: 'shimmer',
+        disperse: 'gravity',
+        additive: false,
+        colors: [rgb(1, 0.84, 0.28), rgb(1, 0.94, 0.62), rgb(0.96, 0.66, 0.14), WHITE],
+        minBackdrop: 0.56,
+        backdropColor: rgb(0.07, 0.05, 0.02),
+      };
+    // Confetti, party & comic pop
     case 'celebration':
-    case 'birthday_cake':
-    case 'silly_honk':
     case 'graduation_caps':
       return {
         shape: 'confetti',
         spawn: 'corners',
+        hold: 'gentleBob',
         disperse: 'flutterDown',
         additive: false,
         colors: [
@@ -85,10 +159,50 @@ export function textFormationProfile(effect: string): TextFormationProfile {
         minBackdrop: 0.48,
         backdropColor: rgb(0.05, 0.06, 0.11),
       };
+    case 'birthday_cake':
+      return {
+        shape: 'ember',
+        spawn: 'fountain',
+        hold: 'heatRise',
+        disperse: 'popBurst',
+        additive: true,
+        colors: [rgb(1, 0.85, 0.35), rgb(1, 0.52, 0.28), rgb(1, 0.45, 0.68), rgb(0.42, 0.86, 1)],
+        minBackdrop: 0.54,
+        backdropColor: rgb(0.08, 0.04, 0.12),
+      };
+    case 'popcorn_pop':
+    case 'pizza_party':
+      return {
+        shape: 'confetti',
+        spawn: 'fountain',
+        hold: 'gentleBob',
+        disperse: 'popBurst',
+        additive: false,
+        colors: [rgb(1, 0.88, 0.36), rgb(0.98, 0.42, 0.22), rgb(1, 0.96, 0.76), rgb(0.96, 0.64, 0.18)],
+        minBackdrop: 0.48,
+        backdropColor: rgb(0.09, 0.05, 0.03),
+      };
+    case 'lol':
+    case 'silly_honk':
+    case 'facepalm':
+    case 'drumroll':
+    case 'pinata':
+    case 'chefs_kiss':
+      return {
+        shape: 'confetti',
+        spawn: 'popIn',
+        hold: 'gentleBob',
+        disperse: 'popBurst',
+        additive: false,
+        colors: [rgb(1, 0.36, 0.48), rgb(1, 0.82, 0.16), rgb(0.24, 0.78, 0.98), rgb(0.68, 0.48, 0.98)],
+        minBackdrop: 0.5,
+        backdropColor: rgb(0.05, 0.06, 0.12),
+      };
     case 'balloons':
       return {
         shape: 'balloon',
         spawn: 'bottom',
+        hold: 'gentleBob',
         disperse: 'floatUp',
         additive: false,
         colors: [
@@ -102,66 +216,96 @@ export function textFormationProfile(effect: string): TextFormationProfile {
         minBackdrop: 0.44,
         backdropColor: rgb(0.05, 0.06, 0.13),
       };
+    // Love & warmth
     case 'heart':
     case 'heart_rain':
     case 'heartbeat':
-    case 'hug':
-    case 'flying_kisses':
-    case 'love_letter':
-    case 'cupid_arrow':
     case 'blush':
-    case 'red_thread':
+      return {
+        shape: 'heart',
+        spawn: 'swirl',
+        hold: 'heartbeat',
+        disperse: 'floatUp',
+        additive: false,
+        colors: [rgb(1, 0.18, 0.39), rgb(1, 0.42, 0.62), rgb(1, 0.62, 0.73), rgb(0.96, 0.25, 0.37)],
+        minBackdrop: 0.52,
+        backdropColor: rgb(0.11, 0.03, 0.07),
+      };
+    case 'hug':
     case 'love_lock':
     case 'cuddle_bear':
+      return {
+        shape: 'heart',
+        spawn: 'sidesMeet',
+        hold: 'heartbeat',
+        disperse: 'floatUp',
+        additive: false,
+        colors: [rgb(1, 0.42, 0.52), rgb(1, 0.68, 0.42), rgb(1, 0.76, 0.8), rgb(0.96, 0.34, 0.46)],
+        minBackdrop: 0.5,
+        backdropColor: rgb(0.11, 0.04, 0.06),
+      };
+    case 'flying_kisses':
+    case 'love_letter':
     case 'starry_kiss':
     case 'forever_infinity':
       return {
         shape: 'heart',
         spawn: 'swirl',
+        hold: 'shimmer',
         disperse: 'floatUp',
         additive: false,
-        colors: [
-          rgb(1, 0.18, 0.39),
-          rgb(1, 0.42, 0.62),
-          rgb(1, 0.62, 0.73),
-          rgb(0.96, 0.25, 0.37),
-        ],
-        minBackdrop: 0.52,
-        backdropColor: rgb(0.11, 0.03, 0.07),
+        colors: [rgb(1, 0.26, 0.52), rgb(1, 0.58, 0.76), rgb(1, 0.84, 0.46), WHITE],
+        minBackdrop: 0.54,
+        backdropColor: rgb(0.1, 0.03, 0.08),
       };
+    case 'cupid_arrow':
+    case 'red_thread':
+      return {
+        shape: 'heart',
+        spawn: 'sidesMeet',
+        hold: 'wave',
+        disperse: 'wander',
+        additive: false,
+        colors: [rgb(0.96, 0.14, 0.3), rgb(1, 0.42, 0.56), rgb(1, 0.76, 0.82), rgb(1, 0.84, 0.4)],
+        minBackdrop: 0.52,
+        backdropColor: rgb(0.11, 0.02, 0.05),
+      };
+    // Petals & botanicals
     case 'cherry_blossom':
+    case 'sakura_night':
+      return {
+        shape: 'petal',
+        spawn: 'windLeft',
+        hold: 'gentleBob',
+        disperse: 'windRight',
+        additive: false,
+        colors: [rgb(1, 0.72, 0.84), rgb(1, 0.56, 0.72), rgb(1, 0.84, 0.91), rgb(1, 0.94, 0.96)],
+        minBackdrop: 0.5,
+        backdropColor: rgb(0.09, 0.04, 0.09),
+      };
     case 'flower_bouquet':
     case 'tropical_bloom':
     case 'zen_lotus':
     case 'wedding_bells':
-    case 'sakura_night':
     case 'housewarming':
       return {
         shape: 'petal',
-        spawn: 'windLeft',
-        disperse: 'windRight',
+        spawn: 'bottom',
+        hold: 'gentleBob',
+        disperse: 'floatUp',
         additive: false,
-        colors: [
-          rgb(1, 0.72, 0.84),
-          rgb(1, 0.56, 0.72),
-          rgb(1, 0.84, 0.91),
-          rgb(1, 0.94, 0.96),
-        ],
+        colors: [rgb(1, 0.62, 0.78), rgb(1, 0.84, 0.42), rgb(0.62, 0.9, 0.74), rgb(1, 0.94, 0.96)],
         minBackdrop: 0.48,
-        backdropColor: rgb(0.1, 0.05, 0.09),
+        backdropColor: rgb(0.08, 0.05, 0.08),
       };
     case 'rose_petals':
       return {
         shape: 'petal',
         spawn: 'top',
+        hold: 'gentleBob',
         disperse: 'flutterDown',
         additive: false,
-        colors: [
-          rgb(0.86, 0.11, 0.25),
-          rgb(0.95, 0.24, 0.37),
-          rgb(0.72, 0.08, 0.2),
-          rgb(1, 0.45, 0.55),
-        ],
+        colors: [rgb(0.86, 0.11, 0.25), rgb(0.95, 0.24, 0.37), rgb(0.72, 0.08, 0.2), rgb(1, 0.45, 0.55)],
         minBackdrop: 0.52,
         backdropColor: rgb(0.1, 0.02, 0.05),
       };
@@ -169,233 +313,409 @@ export function textFormationProfile(effect: string): TextFormationProfile {
       return {
         shape: 'leaf',
         spawn: 'windLeft',
+        hold: 'gentleBob',
         disperse: 'flutterDown',
         additive: false,
-        colors: [
-          rgb(0.92, 0.42, 0.12),
-          rgb(0.84, 0.24, 0.14),
-          rgb(0.96, 0.68, 0.14),
-          rgb(0.76, 0.32, 0.1),
-        ],
+        colors: [rgb(0.92, 0.42, 0.12), rgb(0.84, 0.24, 0.14), rgb(0.96, 0.68, 0.14), rgb(0.76, 0.32, 0.1)],
         minBackdrop: 0.48,
         backdropColor: rgb(0.09, 0.05, 0.03),
       };
     case 'lucky_clovers':
-    case 'make_it_rain':
     case 'spring_sprout':
       return {
         shape: 'leaf',
         spawn: 'top',
+        hold: 'gentleBob',
         disperse: 'flutterDown',
         additive: false,
-        colors: [
-          rgb(0.16, 0.78, 0.38),
-          rgb(0.38, 0.9, 0.52),
-          rgb(1, 0.86, 0.32),
-          rgb(0.1, 0.62, 0.28),
-        ],
+        colors: [rgb(0.16, 0.78, 0.38), rgb(0.38, 0.9, 0.52), rgb(0.72, 0.96, 0.48), rgb(0.1, 0.62, 0.28)],
         minBackdrop: 0.5,
         backdropColor: rgb(0.03, 0.09, 0.05),
       };
+    // Snow, ice & crystals
     case 'snow':
-    case 'freeze':
-    case 'dandelion_wishes':
-    case 'brain_freeze':
     case 'alpine_gust':
       return {
         shape: 'flake',
         spawn: 'top',
-        disperse: 'windRight',
+        hold: 'freezeLock',
+        disperse: 'waveWash',
         additive: false,
         colors: [WHITE, rgb(0.88, 0.95, 1), rgb(0.73, 0.9, 0.99)],
         minBackdrop: 0.56,
         backdropColor: rgb(0.04, 0.08, 0.16),
       };
+    case 'freeze':
+    case 'brain_freeze':
+      return {
+        shape: 'crystal',
+        spawn: 'edgeFreeze',
+        hold: 'freezeLock',
+        disperse: 'shatter',
+        additive: false,
+        colors: [rgb(0.68, 0.94, 1), rgb(0.42, 0.82, 1), WHITE, rgb(0.82, 0.96, 1)],
+        minBackdrop: 0.58,
+        backdropColor: rgb(0.03, 0.08, 0.18),
+      };
+    case 'shield_up':
+      return {
+        shape: 'crystal',
+        spawn: 'edgeFreeze',
+        hold: 'freezeLock',
+        disperse: 'shatter',
+        additive: true,
+        colors: [rgb(0.28, 0.78, 1), rgb(0.46, 0.92, 1), rgb(0.36, 0.56, 1), WHITE],
+        minBackdrop: 0.6,
+        backdropColor: rgb(0.02, 0.06, 0.14),
+      };
+    case 'crown_royalty':
+    case 'ring_sparkle':
+      return {
+        shape: 'crystal',
+        spawn: 'beamDown',
+        hold: 'shimmer',
+        disperse: 'wander',
+        additive: true,
+        colors: [WHITE, rgb(1, 0.88, 0.44), rgb(0.8, 0.94, 1), rgb(1, 0.78, 0.88)],
+        minBackdrop: 0.6,
+        backdropColor: rgb(0.04, 0.04, 0.12),
+      };
+    case 'crystal_aura':
+    case 'prism_beam':
+    case 'magic_wand':
+    case 'spellbook':
+      return {
+        shape: 'crystal',
+        spawn: 'vortexIn',
+        hold: 'shimmer',
+        disperse: 'wander',
+        additive: true,
+        colors: [rgb(0.68, 0.46, 1), rgb(0.36, 0.88, 1), rgb(1, 0.48, 0.86), WHITE],
+        minBackdrop: 0.64,
+        backdropColor: rgb(0.04, 0.03, 0.12),
+      };
+    // Water, bubbles & waves
     case 'love_bubbles':
-    case 'ocean_wave':
-    case 'jellyfish':
     case 'bubble_tea':
-    case 'coral_reef':
-    case 'duck_parade':
       return {
         shape: 'bubble',
         spawn: 'bottom',
-        disperse: 'floatUp',
+        hold: 'gentleBob',
+        disperse: 'popBurst',
         additive: false,
-        colors: [rgb(0.44, 0.88, 0.98), rgb(0.7, 0.94, 1), rgb(1, 0.64, 0.82), WHITE],
+        colors: [rgb(1, 0.64, 0.82), rgb(0.74, 0.92, 1), rgb(0.92, 0.78, 0.58), WHITE],
         minBackdrop: 0.5,
-        backdropColor: rgb(0.04, 0.08, 0.14),
+        backdropColor: rgb(0.06, 0.06, 0.12),
       };
-    case 'butterflies':
+    case 'ocean_wave':
+    case 'jellyfish':
+    case 'coral_reef':
       return {
-        shape: 'butterfly',
-        spawn: 'bottom',
-        disperse: 'floatUp',
-        additive: false,
-        colors: [
-          rgb(0.98, 0.68, 0.24),
-          rgb(0.65, 0.55, 0.98),
-          rgb(0.22, 0.78, 0.94),
-          rgb(0.98, 0.46, 0.72),
-        ],
-        minBackdrop: 0.48,
-        backdropColor: rgb(0.04, 0.07, 0.1),
-      };
-    case 'star_shower':
-    case 'sparkles':
-    case 'good_night':
-    case 'victory':
-    case 'thank_you':
-    case 'you_got_this':
-    case 'ring_sparkle':
-    case 'magic_wand':
-    case 'standing_ovation':
-    case 'sleepy_zzz':
-    case 'full_moon':
-    case 'slow_dance':
-    case 'chefs_kiss':
-    case 'gold_star':
-    case 'time_warp':
-    case 'crown_royalty':
-    case 'first_place':
-    case 'new_journey':
-    case 'solar_eclipse':
-      return {
-        shape: 'star',
-        spawn: 'swirl',
-        disperse: 'wander',
-        additive: true,
-        colors: [rgb(1, 0.9, 0.48), rgb(1, 0.78, 0.22), WHITE, rgb(0.76, 0.88, 1)],
-        minBackdrop: 0.62,
-        backdropColor: rgb(0.03, 0.04, 0.12),
-      };
-    case 'fireflies':
-    case 'sky_lanterns':
-    case 'holiday_lights':
-    case 'diwali_lamps':
-    case 'sunset_glow':
-      return {
-        shape: 'firefly',
-        spawn: 'random',
-        disperse: 'wander',
-        additive: true,
-        colors: [
-          rgb(0.99, 0.94, 0.54),
-          rgb(0.98, 0.76, 0.24),
-          rgb(1, 0.48, 0.3),
-          rgb(0.75, 0.95, 0.46),
-        ],
-        minBackdrop: 0.64,
-        backdropColor: rgb(0.03, 0.05, 0.08),
-      };
-    case 'golden_rain':
-    case 'champagne':
-    case 'sunshine':
-    case 'cozy_steam':
-    case 'popcorn_pop':
-    case 'cheers':
-    case 'warm_bowl':
-    case 'fist_bump':
-    case 'spotlight':
-    case 'pizza_party':
-      return {
-        shape: 'spark',
-        spawn: 'top',
-        disperse: 'gravity',
-        additive: true,
-        colors: [rgb(1, 0.86, 0.38), rgb(0.98, 0.74, 0.16), rgb(1, 0.95, 0.72), WHITE],
-        minBackdrop: 0.58,
-        backdropColor: rgb(0.07, 0.05, 0.02),
-      };
-    case 'fired_up':
-    case 'boom':
-    case 'mind_blown':
-    case 'steam_puff':
-    case 'spooky_bats':
-    case 'volcano':
-    case 'phoenix':
-    case 'red_alert':
-    case 'rocket_launch':
-    case 'campfire':
-    case 'ribbon_cut':
-      return {
-        shape: 'spark',
-        spawn: 'burst',
-        disperse: 'crackle',
-        additive: true,
-        colors: [rgb(1, 0.34, 0.14), rgb(1, 0.62, 0.12), rgb(1, 0.88, 0.34), WHITE],
-        minBackdrop: 0.6,
-        backdropColor: rgb(0.1, 0.03, 0.02),
-      };
-    case 'lightning':
-    case 'crystal_aura':
-    case 'ghost_boo':
-    case 'disco_ball':
-    case 'portal':
-    case 'music_vibe':
-    case 'mic_drop':
-    case 'ninja_vanish':
-    case 'level_up':
-    case 'spellbook':
-    case 'black_hole':
-    case 'prism_beam':
-      return {
-        shape: 'spark',
-        spawn: 'burst',
-        disperse: 'crackle',
-        additive: true,
-        colors: [rgb(0.66, 0.44, 1), rgb(0.38, 0.86, 1), rgb(1, 0.42, 0.84), WHITE],
-        minBackdrop: 0.66,
-        backdropColor: rgb(0.03, 0.04, 0.11),
-      };
-    case 'aurora':
-    case 'ufo_beam':
-    case 'get_well_soon':
-    case 'rainbow':
-    case 'recharge':
-    case 'glitch_rain':
-    case 'dragon_flight':
-    case 'shield_up':
-      return {
-        shape: 'firefly',
+        shape: 'bubble',
         spawn: 'windLeft',
-        disperse: 'windRight',
-        additive: true,
-        colors: [
-          rgb(0.2, 0.92, 0.72),
-          rgb(0.34, 0.78, 0.98),
-          rgb(0.68, 0.48, 0.98),
-          rgb(0.98, 0.84, 0.32),
-        ],
-        minBackdrop: 0.64,
-        backdropColor: rgb(0.02, 0.05, 0.1),
+        hold: 'wave',
+        disperse: 'waveWash',
+        additive: false,
+        colors: [rgb(0.24, 0.84, 0.98), rgb(0.48, 0.96, 0.92), rgb(0.66, 0.62, 1), WHITE],
+        minBackdrop: 0.54,
+        backdropColor: rgb(0.02, 0.07, 0.15),
       };
     case 'rain':
-    case 'wind_gust':
       return {
         shape: 'drop',
-        spawn: 'top',
+        spawn: 'matrixDrop',
+        hold: 'wave',
         disperse: 'gravity',
         additive: false,
         colors: [rgb(0.68, 0.85, 0.98), rgb(0.52, 0.74, 0.95), WHITE],
         minBackdrop: 0.54,
         backdropColor: rgb(0.04, 0.07, 0.13),
       };
-    default:
+    // Winged creatures & flight
+    case 'butterflies':
       return {
-        shape: 'confetti',
-        spawn: 'burst',
-        disperse: 'flutterDown',
+        shape: 'butterfly',
+        spawn: 'bottom',
+        hold: 'gentleBob',
+        disperse: 'floatUp',
         additive: false,
-        colors: [
-          rgb(1, 0.38, 0.48),
-          rgb(0.98, 0.8, 0.12),
-          rgb(0.28, 0.76, 0.98),
-          rgb(0.66, 0.54, 0.98),
-        ],
-        minBackdrop: 0.5,
-        backdropColor: rgb(0.05, 0.06, 0.11),
+        colors: [rgb(0.98, 0.68, 0.24), rgb(0.65, 0.55, 0.98), rgb(0.22, 0.78, 0.94), rgb(0.98, 0.46, 0.72)],
+        minBackdrop: 0.48,
+        backdropColor: rgb(0.04, 0.07, 0.1),
       };
+    case 'spooky_bats':
+      return {
+        shape: 'wing',
+        spawn: 'edgeFreeze',
+        hold: 'vortexHum',
+        disperse: 'wander',
+        additive: false,
+        colors: [rgb(0.68, 0.42, 0.98), rgb(0.96, 0.54, 0.18), rgb(0.46, 0.28, 0.78), rgb(0.86, 0.78, 1)],
+        minBackdrop: 0.64,
+        backdropColor: rgb(0.05, 0.02, 0.09),
+      };
+    case 'duck_parade':
+      return {
+        shape: 'wing',
+        spawn: 'popIn',
+        hold: 'wave',
+        disperse: 'waveWash',
+        additive: false,
+        colors: [rgb(1, 0.84, 0.22), rgb(1, 0.62, 0.18), rgb(0.42, 0.84, 0.98), WHITE],
+        minBackdrop: 0.48,
+        backdropColor: rgb(0.04, 0.09, 0.14),
+      };
+    // Stars, night & warm encouragement
+    case 'star_shower':
+    case 'sparkles':
+    case 'good_night':
+    case 'full_moon':
+      return {
+        shape: 'star',
+        spawn: 'swirl',
+        hold: 'shimmer',
+        disperse: 'wander',
+        additive: true,
+        colors: [rgb(1, 0.9, 0.48), rgb(1, 0.78, 0.22), WHITE, rgb(0.76, 0.88, 1)],
+        minBackdrop: 0.62,
+        backdropColor: rgb(0.03, 0.04, 0.12),
+      };
+    case 'thank_you':
+    case 'you_got_this':
+    case 'new_journey':
+    case 'slow_dance':
+    case 'get_well_soon':
+      return {
+        shape: 'star',
+        spawn: 'swirl',
+        hold: 'gentleBob',
+        disperse: 'floatUp',
+        additive: true,
+        colors: [rgb(1, 0.86, 0.48), rgb(0.56, 0.9, 0.82), rgb(1, 0.68, 0.78), WHITE],
+        minBackdrop: 0.56,
+        backdropColor: rgb(0.04, 0.05, 0.11),
+      };
+    case 'sunshine':
+    case 'spotlight':
+      return {
+        shape: 'spark',
+        spawn: 'beamDown',
+        hold: 'shimmer',
+        disperse: 'wander',
+        additive: true,
+        colors: [rgb(1, 0.88, 0.36), rgb(1, 0.74, 0.18), rgb(1, 0.96, 0.76), WHITE],
+        minBackdrop: 0.56,
+        backdropColor: rgb(0.08, 0.06, 0.02),
+      };
+    // Fireflies & warm lanterns
+    case 'fireflies':
+    case 'holiday_lights':
+    case 'sunset_glow':
+      return {
+        shape: 'firefly',
+        spawn: 'random',
+        hold: 'shimmer',
+        disperse: 'wander',
+        additive: true,
+        colors: [rgb(0.99, 0.94, 0.54), rgb(0.98, 0.76, 0.24), rgb(1, 0.48, 0.3), rgb(0.75, 0.95, 0.46)],
+        minBackdrop: 0.64,
+        backdropColor: rgb(0.03, 0.05, 0.08),
+      };
+    case 'sky_lanterns':
+    case 'diwali_lamps':
+      return {
+        shape: 'ember',
+        spawn: 'bottom',
+        hold: 'heatRise',
+        disperse: 'emberAscend',
+        additive: true,
+        colors: [rgb(1, 0.76, 0.26), rgb(1, 0.52, 0.18), rgb(1, 0.9, 0.54), WHITE],
+        minBackdrop: 0.62,
+        backdropColor: rgb(0.05, 0.04, 0.1),
+      };
+    // Fire, embers & volcanic eruption
+    case 'fired_up':
+    case 'campfire':
+    case 'volcano':
+    case 'phoenix':
+    case 'rocket_launch':
+      return {
+        shape: 'ember',
+        spawn: 'fountain',
+        hold: 'heatRise',
+        disperse: 'emberAscend',
+        additive: true,
+        colors: [rgb(1, 0.34, 0.14), rgb(1, 0.62, 0.12), rgb(1, 0.88, 0.34), WHITE],
+        minBackdrop: 0.6,
+        backdropColor: rgb(0.1, 0.03, 0.02),
+      };
+    case 'dragon_flight':
+      return {
+        shape: 'ember',
+        spawn: 'vortexIn',
+        hold: 'vortexHum',
+        disperse: 'emberAscend',
+        additive: true,
+        colors: [rgb(1, 0.26, 0.18), rgb(1, 0.76, 0.2), rgb(1, 0.92, 0.5), WHITE],
+        minBackdrop: 0.62,
+        backdropColor: rgb(0.09, 0.02, 0.03),
+      };
+    // Steam, mist & breeze
+    case 'cozy_steam':
+    case 'warm_bowl':
+    case 'steam_puff':
+    case 'sleepy_zzz':
+      return {
+        shape: 'wisp',
+        spawn: 'bottom',
+        hold: 'heatRise',
+        disperse: 'steamDissipate',
+        additive: false,
+        colors: [rgb(1, 0.94, 0.86), rgb(0.96, 0.84, 0.7), rgb(0.88, 0.84, 0.96), WHITE],
+        minBackdrop: 0.52,
+        backdropColor: rgb(0.07, 0.05, 0.06),
+      };
+    case 'dandelion_wishes':
+    case 'wind_gust':
+      return {
+        shape: 'wisp',
+        spawn: 'windLeft',
+        hold: 'wave',
+        disperse: 'waveWash',
+        additive: false,
+        colors: [WHITE, rgb(0.86, 0.95, 1), rgb(0.95, 0.98, 0.86)],
+        minBackdrop: 0.5,
+        backdropColor: rgb(0.04, 0.08, 0.12),
+      };
+    case 'ghost_boo':
+    case 'ninja_vanish':
+      return {
+        shape: 'wisp',
+        spawn: 'edgeFreeze',
+        hold: 'vortexHum',
+        disperse: 'steamDissipate',
+        additive: false,
+        colors: [rgb(0.82, 0.86, 1), rgb(0.62, 0.54, 0.96), WHITE, rgb(0.46, 0.86, 0.92)],
+        minBackdrop: 0.62,
+        backdropColor: rgb(0.04, 0.03, 0.09),
+      };
+    // Impacts & collisions
+    case 'boom':
+    case 'mind_blown':
+    case 'mic_drop':
+      return {
+        shape: 'spark',
+        spawn: 'burst',
+        hold: 'glitchJitter',
+        disperse: 'shatter',
+        additive: true,
+        colors: [rgb(1, 0.42, 0.16), rgb(1, 0.84, 0.24), rgb(1, 0.26, 0.42), WHITE],
+        minBackdrop: 0.6,
+        backdropColor: rgb(0.09, 0.03, 0.04),
+      };
+    case 'slap':
+    case 'high_five':
+    case 'fist_bump':
+    case 'ribbon_cut':
+      return {
+        shape: 'spark',
+        spawn: 'sidesMeet',
+        hold: 'shimmer',
+        disperse: 'shatter',
+        additive: true,
+        colors: [rgb(1, 0.82, 0.28), rgb(1, 0.44, 0.34), rgb(0.42, 0.86, 1), WHITE],
+        minBackdrop: 0.56,
+        backdropColor: rgb(0.07, 0.04, 0.08),
+      };
+    // Electric, digital & neon
+    case 'lightning':
+      return {
+        shape: 'spark',
+        spawn: 'beamDown',
+        hold: 'glitchJitter',
+        disperse: 'glitchOut',
+        additive: true,
+        colors: [rgb(0.56, 0.86, 1), rgb(0.72, 0.54, 1), WHITE],
+        minBackdrop: 0.66,
+        backdropColor: rgb(0.02, 0.04, 0.12),
+      };
+    case 'red_alert':
+      return {
+        shape: 'pixel',
+        spawn: 'beamDown',
+        hold: 'glitchJitter',
+        disperse: 'glitchOut',
+        additive: true,
+        colors: [rgb(1, 0.18, 0.22), rgb(1, 0.48, 0.16), rgb(1, 0.84, 0.26), WHITE],
+        minBackdrop: 0.64,
+        backdropColor: rgb(0.14, 0.02, 0.02),
+      };
+    case 'glitch_rain':
+    case 'level_up':
+      return {
+        shape: 'pixel',
+        spawn: 'matrixDrop',
+        hold: 'glitchJitter',
+        disperse: 'glitchOut',
+        additive: true,
+        colors: [rgb(0.16, 0.96, 0.56), rgb(0.28, 0.86, 1), rgb(0.96, 0.32, 0.84), WHITE],
+        minBackdrop: 0.66,
+        backdropColor: rgb(0.02, 0.06, 0.05),
+      };
+    case 'ufo_beam':
+      return {
+        shape: 'pixel',
+        spawn: 'beamDown',
+        hold: 'glitchJitter',
+        disperse: 'glitchOut',
+        additive: true,
+        colors: [rgb(0.24, 0.98, 0.68), rgb(0.42, 0.92, 1), rgb(0.76, 1, 0.52), WHITE],
+        minBackdrop: 0.66,
+        backdropColor: rgb(0.02, 0.07, 0.08),
+      };
+    case 'disco_ball':
+    case 'music_vibe':
+      return {
+        shape: 'pixel',
+        spawn: 'burst',
+        hold: 'wave',
+        disperse: 'glitchOut',
+        additive: true,
+        colors: [rgb(1, 0.28, 0.76), rgb(0.24, 0.88, 1), rgb(1, 0.86, 0.24), rgb(0.68, 0.4, 1)],
+        minBackdrop: 0.64,
+        backdropColor: rgb(0.04, 0.02, 0.12),
+      };
+    // Cosmic vortices & singularities
+    case 'black_hole':
+    case 'portal':
+    case 'time_warp':
+    case 'solar_eclipse':
+      return {
+        shape: 'spark',
+        spawn: 'vortexIn',
+        hold: 'vortexHum',
+        disperse: 'implode',
+        additive: true,
+        colors: [rgb(0.68, 0.36, 1), rgb(0.28, 0.84, 1), rgb(1, 0.64, 0.26), WHITE],
+        minBackdrop: 0.68,
+        backdropColor: rgb(0.02, 0.01, 0.07),
+      };
+    // Aurora, rainbow & energy waves
+    case 'aurora':
+    case 'rainbow':
+    case 'recharge':
+      return {
+        shape: 'firefly',
+        spawn: 'windLeft',
+        hold: 'wave',
+        disperse: 'waveWash',
+        additive: true,
+        colors: [rgb(0.2, 0.92, 0.72), rgb(0.34, 0.78, 0.98), rgb(0.68, 0.48, 0.98), rgb(0.98, 0.84, 0.32)],
+        minBackdrop: 0.64,
+        backdropColor: rgb(0.02, 0.05, 0.1),
+      };
+    default:
+      return null;
   }
 }
 
@@ -514,11 +834,16 @@ export function sampleTextPoints(
   const baseCap =
     shape === 'balloon'
       ? 320
-      : shape === 'butterfly'
+      : shape === 'butterfly' || shape === 'wing'
         ? 240
-        : shape === 'heart' || shape === 'petal' || shape === 'leaf' || shape === 'bubble'
+        : shape === 'heart' ||
+            shape === 'petal' ||
+            shape === 'leaf' ||
+            shape === 'bubble' ||
+            shape === 'wisp' ||
+            shape === 'coin'
           ? 460
-          : shape === 'confetti'
+          : shape === 'confetti' || shape === 'crystal'
             ? 520
             : 640;
   const cap = Math.max(
@@ -535,7 +860,12 @@ export function sampleTextPoints(
   const minStride =
     shape === 'balloon'
       ? 4
-      : shape === 'heart' || shape === 'petal' || shape === 'leaf' || shape === 'butterfly'
+      : shape === 'heart' ||
+          shape === 'petal' ||
+          shape === 'leaf' ||
+          shape === 'butterfly' ||
+          shape === 'wing' ||
+          shape === 'wisp'
         ? 3
         : 2;
   const idealStride = Math.ceil(Math.sqrt(litCount / cap));
@@ -615,13 +945,25 @@ export function buildTextFormation(params: {
 
   let minX = Infinity;
   let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
   for (const pt of targetPoints) {
     if (pt.x < minX) minX = pt.x;
     if (pt.x > maxX) maxX = pt.x;
+    if (pt.y < minY) minY = pt.y;
+    if (pt.y > maxY) maxY = pt.y;
   }
   const spanX = Math.max(1, maxX - minX);
+  const textCenter: Point = { x: (minX + maxX) * 0.5, y: (minY + maxY) * 0.5 };
 
-  const assembleDuration = profile.spawn === 'burst' ? 0.72 : 0.82;
+  const assembleDuration =
+    profile.spawn === 'burst'
+      ? 0.72
+      : profile.spawn === 'popIn'
+        ? 0.52
+        : profile.spawn === 'vortexIn' || profile.spawn === 'sidesMeet'
+          ? 0.88
+          : 0.82;
   const holdEnd = 3.35;
   const disperseDuration = 1.25;
   const totalLife = holdEnd + disperseDuration;
@@ -666,9 +1008,65 @@ export function buildTextFormation(params: {
       case 'random':
         origin = { x: rng.range(0, width), y: rng.range(0, height) };
         break;
+      case 'fountain':
+        origin = { x: width * 0.5 + rng.range(-28, 28), y: height + rng.range(12, 64) };
+        break;
+      case 'sidesMeet': {
+        const fromLeft = point.x < textCenter.x;
+        origin = {
+          x: fromLeft ? -rng.range(28, 120) : width + rng.range(28, 120),
+          y: point.y + rng.range(-36, 36),
+        };
+        break;
+      }
+      case 'vortexIn': {
+        const angle = Math.atan2(point.y - textCenter.y, point.x - textCenter.x);
+        const radius = Math.max(width, height) * 0.52 + rng.range(20, 110);
+        origin = {
+          x: textCenter.x + Math.cos(angle) * radius,
+          y: textCenter.y + Math.sin(angle) * radius,
+        };
+        break;
+      }
+      case 'beamDown':
+        origin = { x: width * 0.5 + rng.range(-26, 26), y: -rng.range(24, 130) };
+        break;
+      case 'matrixDrop': {
+        const col = Math.floor(point.x / 14) * 14 + 7;
+        origin = { x: col, y: -rng.range(20, 170) };
+        break;
+      }
+      case 'edgeFreeze': {
+        const dLeft = point.x;
+        const dRight = width - point.x;
+        const dTop = point.y;
+        const dBottom = height - point.y;
+        const m = Math.min(dLeft, dRight, dTop, dBottom);
+        if (m === dLeft) {
+          origin = { x: -rng.range(16, 60), y: point.y + rng.range(-28, 28) };
+        } else if (m === dRight) {
+          origin = { x: width + rng.range(16, 60), y: point.y + rng.range(-28, 28) };
+        } else if (m === dTop) {
+          origin = { x: point.x + rng.range(-28, 28), y: -rng.range(16, 60) };
+        } else {
+          origin = { x: point.x + rng.range(-28, 28), y: height + rng.range(16, 60) };
+        }
+        break;
+      }
+      case 'popIn':
+        origin = { x: point.x + rng.range(-18, 18), y: point.y + rng.range(-18, 18) };
+        break;
     }
 
-    const delay = profile.spawn === 'burst' ? rng.range(0.26, 0.44) : rng.range(0.06, 0.34);
+    const delay =
+      profile.spawn === 'burst'
+        ? rng.range(0.26, 0.44)
+        : profile.spawn === 'matrixDrop'
+          ? 0.04 + ((point.x - minX) / spanX) * 0.22 + rng.range(0, 0.14)
+          : profile.spawn === 'popIn'
+            ? 0.06 + ((point.x - minX) / spanX) * 0.24 + rng.range(0, 0.08)
+            : rng.range(0.06, 0.34);
+
     let baseSize: number;
     switch (profile.shape) {
       case 'balloon':
@@ -705,8 +1103,29 @@ export function buildTextFormation(params: {
       case 'spark':
         baseSize = rng.range(1.7, 2.9) * sizeScale;
         break;
+      case 'crystal':
+        baseSize = rng.range(3.0, 4.8) * sizeScale;
+        break;
+      case 'pixel':
+        baseSize = rng.range(2.6, 4.0) * sizeScale;
+        break;
+      case 'ember':
+        baseSize = rng.range(2.0, 3.4) * sizeScale;
+        break;
+      case 'wisp':
+        baseSize = rng.range(3.2, 5.2) * sizeScale;
+        break;
+      case 'coin':
+        baseSize = rng.range(3.2, 5.0) * sizeScale;
+        break;
+      case 'wing':
+        baseSize = rng.range(3.4, 5.4) * sizeScale;
+        break;
     }
 
+    const outDx = point.x - textCenter.x;
+    const outDy = point.y - textCenter.y;
+    const outLen = Math.max(1, Math.hypot(outDx, outDy));
     let disperseVelocity: { dx: number; dy: number };
     switch (profile.disperse) {
       case 'gravity':
@@ -730,20 +1149,63 @@ export function buildTextFormation(params: {
         disperseVelocity = { dx: Math.cos(angle) * speed, dy: Math.sin(angle) * speed - 35 };
         break;
       }
+      case 'implode':
+        disperseVelocity = { dx: 0, dy: 0 };
+        break;
+      case 'shatter': {
+        const speed = rng.range(130, 260);
+        disperseVelocity = {
+          dx: (outDx / outLen) * speed + rng.range(-35, 35),
+          dy: (outDy / outLen) * speed - rng.range(30, 90),
+        };
+        break;
+      }
+      case 'steamDissipate':
+        disperseVelocity = { dx: rng.range(-24, 24), dy: -rng.range(75, 145) };
+        break;
+      case 'waveWash':
+        disperseVelocity = { dx: rng.range(150, 260), dy: -rng.range(30, 85) };
+        break;
+      case 'glitchOut': {
+        const dir = rng.unit() < 0.5 ? -1 : 1;
+        disperseVelocity = { dx: dir * rng.range(140, 290), dy: rng.range(-18, 18) };
+        break;
+      }
+      case 'popBurst': {
+        const speed = rng.range(90, 210);
+        disperseVelocity = {
+          dx: (outDx / outLen) * speed + rng.range(-30, 30),
+          dy: (outDy / outLen) * speed + rng.range(-30, 30),
+        };
+        break;
+      }
+      case 'emberAscend':
+        disperseVelocity = { dx: rng.range(-36, 36), dy: -rng.range(80, 160) };
+        break;
     }
+
+    const arcHeight =
+      profile.spawn === 'corners'
+        ? rng.range(65, 115) * sizeScale
+        : profile.spawn === 'fountain'
+          ? rng.range(40, 90) * sizeScale
+          : 0;
 
     particles.push({
       shape: profile.shape,
+      spawn: profile.spawn,
+      hold: profile.hold,
       disperse: profile.disperse,
       color,
       origin,
       target: { x: point.x + rng.range(-0.35, 0.35), y: point.y + rng.range(-0.35, 0.35) },
+      center: textCenter,
       delay,
       assembleDuration,
       holdEnd,
       life: Math.max(0.8, totalLife - delay),
       size: baseSize,
-      arcHeight: profile.spawn === 'corners' ? rng.range(65, 115) * sizeScale : 0,
+      arcHeight,
       phase: rng.range(0, Math.PI * 2),
       spin: rng.range(-4.5, 4.5),
       twinkleRate: rng.range(9, 20),

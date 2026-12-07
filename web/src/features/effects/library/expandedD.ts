@@ -341,19 +341,27 @@ function portal(stage: EffectStage): void {
   for (let i = 0; i < stage.count(60); i++) {
     const angle = stage.range(0, 2 * Math.PI);
     const radius = stage.range(90, 210) * scale;
+    const life = stage.range(0.55, 0.95);
     const start = { x: center.x + Math.cos(angle) * radius, y: center.y + Math.sin(angle) * radius };
     stage.light(
       makeParticle({
         kind: 'spark',
         color: stage.pick(rift),
         origin: start,
-        velocity: { dx: (center.x - start.x) * 1.6, dy: (center.y - start.y) * 1.6 },
-        drag: 1.4,
+        velocity: { dx: 0, dy: 0 },
         delay: stage.range(0, open),
-        life: stage.range(0.55, 0.95),
+        life,
         size: stage.range(2, 3.8) * scale,
         trail: 0.08,
         twinkle: true,
+        phase: angle,
+        motion: {
+          kind: 'orbital',
+          center,
+          startRadius: radius,
+          radialVelocity: (-radius * 0.9) / life,
+          angularVelocity: stage.range(3.8, 6.2),
+        },
       }),
     );
   }
@@ -590,12 +598,12 @@ function fistBump(stage: EffectStage): void {
       kind: 'glyph',
       color: WHITE,
       origin: { x: -50 * scale, y: center.y },
-      velocity: { dx: (center.x + 25 * scale) * 5.2, dy: 0 },
-      drag: 5.2,
+      velocity: { dx: 0, dy: 0 },
       delay: 0,
       life: hit + 0.1,
       size: 92 * scale,
       trail: 0,
+      motion: { kind: 'homing', target: { x: center.x - 24 * scale, y: center.y }, arcHeight: 16 * scale },
     }),
   );
   stage.front(
@@ -603,12 +611,12 @@ function fistBump(stage: EffectStage): void {
       kind: 'glyph',
       color: WHITE,
       origin: { x: width + 50 * scale, y: center.y },
-      velocity: { dx: -(center.x + 25 * scale) * 5.2, dy: 0 },
-      drag: 5.2,
+      velocity: { dx: 0, dy: 0 },
       delay: 0,
       life: hit + 0.1,
       size: 92 * scale,
       trail: 1,
+      motion: { kind: 'homing', target: { x: center.x + 24 * scale, y: center.y }, arcHeight: 16 * scale },
     }),
   );
   stage.front(
