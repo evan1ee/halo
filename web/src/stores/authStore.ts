@@ -48,6 +48,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     theme: 'system',
     compactMode: false,
     sendOnEnter: true,
+    effectSound: true,
   },
 
   async bootstrap() {

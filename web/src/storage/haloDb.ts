@@ -58,6 +58,7 @@ export interface UiPreferences {
   theme: 'system' | 'light' | 'dark';
   compactMode: boolean;
   sendOnEnter: boolean;
+  effectSound: boolean;
 }
 
 interface HaloDerivedSchema extends DBSchema {
@@ -214,14 +215,13 @@ export const HaloStorage = {
   async getPreferences(): Promise<UiPreferences> {
     const db = await getHaloDb();
     const prefs = await db.get('preferences', 'default');
-    return (
-      prefs ?? {
-        id: 'default',
-        theme: 'system',
-        compactMode: false,
-        sendOnEnter: true,
-      }
-    );
+    return {
+      id: 'default',
+      theme: prefs?.theme ?? 'system',
+      compactMode: prefs?.compactMode ?? false,
+      sendOnEnter: prefs?.sendOnEnter ?? true,
+      effectSound: prefs?.effectSound ?? true,
+    };
   },
 
   async savePreferences(prefs: UiPreferences): Promise<void> {

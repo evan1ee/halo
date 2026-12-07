@@ -110,6 +110,14 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
               />
               Press Enter to send (Shift+Enter for new line)
             </label>
+            <label className="flex items-center gap-2 text-xs pt-1 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={preferences.effectSound}
+                onChange={(e) => void updatePreferences({ effectSound: e.target.checked })}
+              />
+              Play Express Effect sound effects
+            </label>
           </section>
 
           {/* E2EE & Device Verification */}

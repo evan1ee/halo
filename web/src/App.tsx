@@ -3,7 +3,8 @@ import { BrowserRouter, Navigate, Route, Routes, useNavigate, useParams } from '
 import { LoginView } from '@/features/auth/LoginView';
 import { RoomSidebar } from '@/features/rooms/RoomSidebar';
 import { TimelineView } from '@/features/timeline/TimelineView';
-import { EffectOverlay } from '@/features/interactive/InteractiveCards';
+import { EffectPlayer } from '@/features/effects/EffectPlayer';
+import { wireIntensityToPlayer } from '@/features/effects/effectScript';
 import { GlobalSearchModal } from '@/features/search/GlobalSearchModal';
 import { CardsCollectionModal } from '@/features/cards/CardsCollectionModal';
 import { SettingsModal } from '@/features/settings/SettingsModal';
@@ -14,8 +15,8 @@ import { useMatrixStore } from '@/stores/matrixStore';
 function WorkspaceShell() {
   const { roomId } = useParams<{ roomId?: string }>();
   const navigate = useNavigate();
-  const { session } = useAuthStore();
-  const { activeRoomId, selectRoom, bindClient, activeEffect, clearEffect } = useMatrixStore();
+  const { session, preferences } = useAuthStore();
+  const { activeRoomId, selectRoom, bindClient, playingEffect, finishEffect } = useMatrixStore();
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [cardsOpen, setCardsOpen] = useState(false);
@@ -89,7 +90,17 @@ function WorkspaceShell() {
       <GlobalSearchModal open={searchOpen} onOpenChange={setSearchOpen} />
       <CardsCollectionModal open={cardsOpen} onOpenChange={setCardsOpen} />
       <SettingsModal open={settingsOpen} onOpenChange={setSettingsOpen} />
-      {activeEffect && <EffectOverlay effect={activeEffect.state} onDone={clearEffect} />}
+      {playingEffect && (
+        <EffectPlayer
+          key={playingEffect.eventId}
+          effect={playingEffect.effect.id}
+          seed={playingEffect.seed}
+          intensity={wireIntensityToPlayer(playingEffect.intensity)}
+          message={playingEffect.text}
+          sound={preferences.effectSound}
+          onFinished={() => finishEffect(playingEffect)}
+        />
+      )}
     </div>
   );
 }

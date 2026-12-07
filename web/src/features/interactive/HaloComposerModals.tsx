@@ -1,9 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { buildDiceRootContent, rollDice } from '@/domain/interactive/dice';
-import { buildEffectRootContent, EFFECT_CATALOG } from '@/domain/interactive/effect';
+import {
+  buildEffectRootContent,
+  EFFECT_BY_ID,
+  EFFECT_CATEGORY_LABELS,
+  EFFECT_CATEGORY_ORDER,
+  EFFECT_PICKER_MAX_MESSAGE_LENGTH,
+  searchEffects,
+  type EffectCategory,
+} from '@/domain/interactive/effect';
+import { EffectPlayer } from '@/features/effects/EffectPlayer';
+import { wireIntensityToPlayer } from '@/features/effects/effectScript';
 import { buildListRootContent, type ListMode } from '@/domain/interactive/list';
 import { buildLedgerRootContent } from '@/domain/interactive/ledger';
 import { buildCoinFlipRootContent, buildWheelRootContent } from '@/domain/interactive/wheel';
@@ -64,8 +74,27 @@ export function HaloComposerModals({
 
   // Effect state
   const [effectSearch, setEffectSearch] = useState('');
+  const [effectCategory, setEffectCategory] = useState<EffectCategory | 'all'>('all');
   const [selectedEffect, setSelectedEffect] = useState('fireworks');
+  const [effectIntensity, setEffectIntensity] = useState<1 | 2 | 3>(2);
   const [effectText, setEffectText] = useState('');
+  const [previewRun, setPreviewRun] = useState(0);
+  const [previewMessage, setPreviewMessage] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    const trimmed = effectText.trim();
+    const timer = window.setTimeout(
+      () => {
+        setPreviewMessage(
+          trimmed
+            ? Array.from(trimmed).slice(0, EFFECT_PICKER_MAX_MESSAGE_LENGTH).join('')
+            : undefined,
+        );
+      },
+      trimmed ? 250 : 0,
+    );
+    return () => window.clearTimeout(timer);
+  }, [effectText]);
 
   // Card state
   const [cardTitle, setCardTitle] = useState('');
@@ -166,14 +195,18 @@ export function HaloComposerModals({
   }
 
   async function submitEffect() {
+    const trimmed = effectText.trim();
+    if (Array.from(trimmed).length > EFFECT_PICKER_MAX_MESSAGE_LENGTH) return;
     setBusy(true);
     try {
       const content = buildEffectRootContent({
         effectId: selectedEffect,
-        text: effectText.trim() || undefined,
+        text: trimmed || undefined,
+        intensity: effectIntensity,
       });
       await haloMatrix.sendCustomEvent(roomId, 'm.room.message', content);
       setEffectText('');
+      setPreviewMessage(undefined);
       onClose();
     } finally {
       setBusy(false);
@@ -203,12 +236,14 @@ export function HaloComposerModals({
     }
   }
 
-  const filteredEffects = EFFECT_CATALOG.filter(
-    (e) =>
-      !effectSearch.trim() ||
-      e.label.toLowerCase().includes(effectSearch.toLowerCase()) ||
-      e.id.includes(effectSearch.toLowerCase()),
+  const filteredEffects = searchEffects(effectSearch).filter(
+    (e) => effectCategory === 'all' || e.category === effectCategory,
   );
+  const selectedEffectEntry = EFFECT_BY_ID.get(selectedEffect);
+  const effectTextLen = Array.from(effectText.trim()).length;
+  const effectTextValid = effectTextLen <= EFFECT_PICKER_MAX_MESSAGE_LENGTH;
+  const previewSeed = (BigInt(previewRun) * 0x9e37_79b9n + 1n) & 0xffff_ffff_ffff_ffffn;
+  const previewKey = `${selectedEffect}-${effectIntensity}-${previewMessage ?? ''}-${previewRun}`;
 
   return (
     <Dialog open={activeModal !== null} onOpenChange={(open) => !open && onClose()}>
@@ -389,25 +424,131 @@ export function HaloComposerModals({
         {activeModal === 'effect' && (
           <>
             <DialogHeader>
-              <DialogTitle>Express Effect</DialogTitle>
-              <DialogDescription>Send one of 63 Halo Express effects (`express.effect`).</DialogDescription>
+              <DialogTitle>
+                {selectedEffectEntry
+                  ? `${selectedEffectEntry.emoji} ${selectedEffectEntry.label}`
+                  : 'Express Effect'}
+              </DialogTitle>
+              <DialogDescription>
+                {selectedEffectEntry?.summary ?? 'Send one of 63 Halo Express effects.'}
+              </DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
+              {/* Live looping silent preview on night sky (matches iOS EffectPicker) */}
+              <div
+                className="relative h-44 w-full overflow-hidden rounded-[var(--halo-radius-bubble)]"
+                style={{
+                  background: 'linear-gradient(180deg, rgb(13,15,41) 0%, rgb(31,26,61) 100%)',
+                }}
+                data-testid="effect-preview"
+              >
+                <EffectPlayer
+                  key={previewKey}
+                  effect={selectedEffect}
+                  seed={previewSeed}
+                  intensity={wireIntensityToPlayer(effectIntensity)}
+                  message={previewMessage}
+                  sound={false}
+                  onFinished={() => setPreviewRun((r) => r + 1)}
+                  className="pointer-events-none absolute inset-0 overflow-hidden"
+                />
+                <div className="pointer-events-none absolute inset-x-3 bottom-2 flex items-center justify-between text-xs font-semibold text-white/95 drop-shadow">
+                  <span>
+                    {selectedEffectEntry?.emoji} {selectedEffectEntry?.label}
+                  </span>
+                </div>
+              </div>
+
+              {/* Intensity segmented picker */}
+              <div className="grid grid-cols-3 gap-1 rounded-[var(--halo-radius-medium)] bg-[var(--halo-bg-secondary)] p-1">
+                {([
+                  [1, 'Subtle'],
+                  [2, 'Normal'],
+                  [3, 'Epic'],
+                ] as const).map(([level, label]) => (
+                  <button
+                    key={level}
+                    type="button"
+                    onClick={() => {
+                      setEffectIntensity(level);
+                      setPreviewRun(0);
+                    }}
+                    className={`rounded-md py-1 text-xs font-medium transition cursor-pointer ${
+                      effectIntensity === level
+                        ? 'bg-[var(--halo-bg-elevated)] text-[var(--halo-text-primary)] shadow-sm'
+                        : 'text-[var(--halo-text-secondary)] hover:text-[var(--halo-text-primary)]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Optional message (formed out of effect particles, <= 30 chars UI cap) */}
+              <div className="space-y-1">
+                <Input
+                  value={effectText}
+                  onChange={(e) => setEffectText(e.target.value)}
+                  placeholder="Add a message (optional, formed in particles)…"
+                />
+                {effectTextLen > 0 && (
+                  <div
+                    className={`text-[11px] ${
+                      effectTextValid ? 'text-[var(--halo-text-secondary)]' : 'text-[var(--halo-danger)]'
+                    }`}
+                  >
+                    {effectTextLen} of {EFFECT_PICKER_MAX_MESSAGE_LENGTH}
+                  </div>
+                )}
+              </div>
+
+              {/* Search & category strip */}
               <Input
                 value={effectSearch}
                 onChange={(e) => setEffectSearch(e.target.value)}
                 placeholder="Search 63 effects…"
               />
-              <div className="grid grid-cols-3 gap-1.5 max-h-48 overflow-y-auto pr-1">
+              <div className="flex gap-1 overflow-x-auto pb-1">
+                <button
+                  type="button"
+                  onClick={() => setEffectCategory('all')}
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
+                    effectCategory === 'all'
+                      ? 'bg-[var(--halo-accent)] text-white'
+                      : 'bg-[var(--halo-bg-secondary)] text-[var(--halo-text-secondary)]'
+                  }`}
+                >
+                  All
+                </button>
+                {EFFECT_CATEGORY_ORDER.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setEffectCategory(cat)}
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
+                      effectCategory === cat
+                        ? 'bg-[var(--halo-accent)] text-white'
+                        : 'bg-[var(--halo-bg-secondary)] text-[var(--halo-text-secondary)]'
+                    }`}
+                  >
+                    {EFFECT_CATEGORY_LABELS[cat]}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5 max-h-40 overflow-y-auto pr-1">
                 {filteredEffects.map((ef) => (
                   <button
                     key={ef.id}
                     type="button"
-                    onClick={() => setSelectedEffect(ef.id)}
+                    onClick={() => {
+                      setSelectedEffect(ef.id);
+                      setPreviewRun(0);
+                    }}
                     className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs text-left cursor-pointer ${
                       selectedEffect === ef.id
                         ? 'border-[var(--halo-accent)] bg-[var(--halo-accent)]/10 font-medium'
-                        : 'border-[var(--halo-border)] hover:bg-[var(--halo-secondary-bg)]'
+                        : 'border-[var(--halo-border)] hover:bg-[var(--halo-bg-secondary)]'
                     }`}
                   >
                     <span>{ef.emoji}</span>
@@ -415,14 +556,15 @@ export function HaloComposerModals({
                   </button>
                 ))}
               </div>
-              <Input
-                value={effectText}
-                onChange={(e) => setEffectText(e.target.value)}
-                placeholder="Optional message banner…"
-              />
+
               <div className="flex justify-end gap-2">
                 <Button variant="secondary" size="compact" onClick={onClose}>Cancel</Button>
-                <Button variant="accent" size="compact" disabled={busy} onClick={() => void submitEffect()}>
+                <Button
+                  variant="accent"
+                  size="compact"
+                  disabled={busy || !effectTextValid}
+                  onClick={() => void submitEffect()}
+                >
                   Send Effect
                 </Button>
               </div>

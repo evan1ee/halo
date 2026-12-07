@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -9,14 +9,12 @@ import {
   RotateCw,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { HaloPill } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import type { DiceState } from '@/domain/interactive/dice';
-import type { EffectState } from '@/domain/interactive/effect';
 import { buildListOp, type ListState } from '@/domain/interactive/list';
 import { buildLedgerOp, formatMinorAmount, type LedgerState } from '@/domain/interactive/ledger';
 import { buildWheelSpinOp, type WheelState } from '@/domain/interactive/wheel';
@@ -629,105 +627,6 @@ export function DiceCard({ dice }: { dice: DiceState }) {
         {dice.values.length > 1 && <div className="font-semibold text-[var(--halo-text-primary)]">= {dice.total}</div>}
         <div>d{dice.sides}</div>
       </div>
-    </div>
-  );
-}
-
-// ───────────────────────────────────────────────────────────────
-// 6. Express Effect Card & Overlay (`express.effect`)
-// ───────────────────────────────────────────────────────────────
-export function EffectCard({
-  effect,
-  onReplay,
-}: {
-  effect: EffectState;
-  onReplay: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onReplay}
-      className="flex items-center gap-2.5 rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] px-3.5 py-2.5 text-left hover:border-[var(--halo-accent)] transition-colors cursor-pointer"
-    >
-      <span className="text-2xl leading-none">{effect.effect.emoji}</span>
-      <div>
-        <div className="text-sm font-semibold">{effect.text || effect.effect.label}</div>
-        <div className="text-[11px] text-[var(--halo-text-secondary)] flex items-center gap-1">
-          <Sparkles className="h-3 w-3 text-[var(--halo-accent)]" /> Tap to replay effect
-        </div>
-      </div>
-    </button>
-  );
-}
-
-export function EffectOverlay({
-  effect,
-  onDone,
-}: {
-  effect: EffectState;
-  onDone: () => void;
-}) {
-  useEffect(() => {
-    const timer = setTimeout(onDone, 2400);
-    return () => clearTimeout(timer);
-  }, [onDone]);
-
-  const count = effect.intensity === 3 ? 28 : effect.intensity === 1 ? 10 : 18;
-  const particles = useMemo(() => {
-    let s = Number(effect.seed & 0xffffffffn) || 42;
-    const list: Array<{ id: number; left: string; delay: string; duration: string; size: string }> = [];
-    for (let idx = 0; idx < count; idx++) {
-      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-      const r1 = s / 0xffffffff;
-      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-      const r2 = s / 0xffffffff;
-      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-      const r3 = s / 0xffffffff;
-      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-      const r4 = s / 0xffffffff;
-      list.push({
-        id: idx,
-        left: `${Math.round(r1 * 92 + 4)}%`,
-        delay: `${(r2 * 0.7).toFixed(2)}s`,
-        duration: `${(1.4 + r3 * 0.9).toFixed(2)}s`,
-        size: `${Math.round(24 + r4 * 24)}px`,
-      });
-    }
-    return list;
-  }, [count, effect.seed]);
-
-  const animName =
-    effect.effect.motion === 'fallDown'
-      ? 'halo-fall-down'
-      : effect.effect.motion === 'burst'
-        ? 'halo-burst'
-        : 'halo-float-up';
-
-  return (
-    <div
-      aria-live="polite"
-      onClick={onDone}
-      className="fixed inset-0 z-50 pointer-events-none overflow-hidden flex items-center justify-center"
-    >
-      {particles.map((p) => (
-        <span
-          key={p.id}
-          style={{
-            position: 'absolute',
-            left: p.left,
-            top: effect.effect.motion === 'burst' ? '45%' : 0,
-            fontSize: p.size,
-            animation: `${animName} ${p.duration} ease-out ${p.delay} forwards`,
-          }}
-        >
-          {effect.effect.emoji}
-        </span>
-      ))}
-      {effect.text && (
-        <div className="halo-glass rounded-full px-5 py-2.5 text-base font-semibold shadow-xl">
-          {effect.effect.emoji} {effect.text}
-        </div>
-      )}
     </div>
   );
 }

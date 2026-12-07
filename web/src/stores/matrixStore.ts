@@ -20,6 +20,7 @@ import { LEDGER_KIND, reduceLedger, type LedgerState } from '@/domain/interactiv
 import { WHEEL_KIND, reduceWheel, type WheelState } from '@/domain/interactive/wheel';
 import { DICE_KIND, decodeDice, type DiceState } from '@/domain/interactive/dice';
 import { EFFECT_KIND, decodeEffect, type EffectState } from '@/domain/interactive/effect';
+import { deviceEffectCoordinator } from '@/features/effects/playbackCoordinator';
 import { COIN_NOTICE_KIND, decodeCoinNotice, type CoinNotice } from '@/domain/interactive/coinNotice';
 import {
   isPollEndEvent,
@@ -116,7 +117,8 @@ interface MatrixStoreState {
   canPaginateOlder: boolean;
   replyingTo: TimelineItem | null;
   editingItem: TimelineItem | null;
-  activeEffect: ActiveEffectPlayback | null;
+  playingEffect: EffectState | null;
+  playingInlineEffects: Record<string, EffectState>;
   firstSyncComplete: boolean;
 
   bindClient: (client: MatrixClient) => () => void;
@@ -129,8 +131,10 @@ interface MatrixStoreState {
   setRoomQuery: (q: string) => void;
   setReplyingTo: (item: TimelineItem | null) => void;
   setEditingItem: (item: TimelineItem | null) => void;
-  triggerEffect: (state: EffectState) => void;
-  clearEffect: () => void;
+  effectCardAppeared: (state: EffectState, sentMs?: number) => void;
+  toggleEffect: (state: EffectState) => void;
+  finishEffect: (state: EffectState) => void;
+  cancelAllEffects: () => void;
 }
 
 function getDirectRoomIds(client: MatrixClient): Set<string> {
@@ -229,7 +233,8 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
   canPaginateOlder: false,
   replyingTo: null,
   editingItem: null,
-  activeEffect: null,
+  playingEffect: null,
+  playingInlineEffects: {},
   firstSyncComplete: false,
 
   bindClient(client: MatrixClient) {
@@ -269,11 +274,45 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       }
     };
 
+    const unsubscribeEffects = deviceEffectCoordinator.subscribe((snap) => {
+      set({ playingEffect: snap.playing, playingInlineEffects: snap.playingInline });
+    });
+
+    const onVisibilityChange = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        deviceEffectCoordinator.cancelAll();
+      }
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibilityChange);
+    }
+
+    const notifyLiveEffect = (event: MatrixEvent, roomId: string | undefined) => {
+      if (!roomId || roomId !== get().activeRoomId || event.isRedacted()) return;
+      const id = event.getId();
+      if (!id) return;
+      const imp = decodeInteractiveEvent({
+        eventId: id,
+        type: event.getType(),
+        sender: event.getSender() ?? '',
+        originServerTs: event.getTs() || 0,
+        content: event.getContent() as Record<string, unknown>,
+        isRedacted: false,
+      });
+      if (imp && imp.role === 'root' && imp.envelope.kind === EFFECT_KIND) {
+        const effectState = decodeEffect(imp);
+        if (effectState) {
+          deviceEffectCoordinator.arrived(effectState, event.getTs() || undefined);
+        }
+      }
+    };
+
     const onTimeline = (event: MatrixEvent, room: Room | undefined) => {
       if (!room) return;
       scheduleRoomRefresh();
       if (room.roomId === get().activeRoomId) {
         scheduleTimelineRefresh(room.roomId);
+        notifyLiveEffect(event, room.roomId);
       }
 
       // Background index decrypted message for client-side search
@@ -314,14 +353,21 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       scheduleTimelineRefresh(room.roomId);
     });
     client.on(sdk.RoomMemberEvent.Typing, onTyping);
-    client.on(sdk.MatrixEventEvent.Decrypted, (ev) => {
+    const onDecrypted = (ev: MatrixEvent) => {
+      notifyLiveEffect(ev, ev.getRoomId());
       scheduleRoomRefresh();
       scheduleTimelineRefresh(ev.getRoomId());
-    });
+    };
+    client.on(sdk.MatrixEventEvent.Decrypted, onDecrypted);
 
     void get().refreshRooms();
 
     return () => {
+      unsubscribeEffects();
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+      }
+      deviceEffectCoordinator.cancelAll();
       if (roomRefreshTimer) clearTimeout(roomRefreshTimer);
       if (timelineRefreshTimer) clearTimeout(timelineRefreshTimer);
       client.off(sdk.ClientEvent.Sync, onSync);
@@ -331,6 +377,7 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       client.off(sdk.RoomEvent.Name, onRoomChange);
       client.off(sdk.RoomEvent.MyMembership, onRoomChange);
       client.off(sdk.RoomMemberEvent.Typing, onTyping);
+      client.off(sdk.MatrixEventEvent.Decrypted, onDecrypted);
     };
   },
 
@@ -443,6 +490,7 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
   },
 
   async selectRoom(roomId) {
+    deviceEffectCoordinator.cancelAll();
     set({
       activeRoomId: roomId,
       replyingTo: null,
@@ -842,6 +890,8 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
   setRoomQuery: (roomQuery) => set({ roomQuery }),
   setReplyingTo: (replyingTo) => set({ replyingTo, editingItem: null }),
   setEditingItem: (editingItem) => set({ editingItem, replyingTo: null }),
-  triggerEffect: (state) => set({ activeEffect: { id: `${Date.now()}`, state } }),
-  clearEffect: () => set({ activeEffect: null }),
+  effectCardAppeared: (state, sentMs) => deviceEffectCoordinator.cardAppeared(state, sentMs),
+  toggleEffect: (state) => deviceEffectCoordinator.toggle(state),
+  finishEffect: (state) => deviceEffectCoordinator.finished(state),
+  cancelAllEffects: () => deviceEffectCoordinator.cancelAll(),
 }));
