@@ -15,13 +15,13 @@ Tags: **[V]** verified from code, **[R]** recommendation, **[U]** unverified.
 | **P0** | Module contract, baked tracks, cost budget | All (foundation) | **Built [V]:** `Modules/EffectCapabilityModule.swift`, `Modules/EffectBudget.swift` |
 | **P0** | Field & Flow (curl, vortex, attractor, wind) | B, E, F, I; parts of A, D | **Built [V]:** `Modules/FlowFieldModule.swift`; no shipped effect uses it yet |
 | **P0** | Rename `EffectModule` → `EffectCapabilityModule` (clash with `HaloDomain.EffectModule`) | — | Done in this branch |
-| **P1** | Choreography: timeline acts, beats, curves, time remap | A, E, H; all sequencing | Missing |
-| **P1** | `EffectNoise` shared service (extract from Field & Flow; Metal twin) | B, D, F, I + all passes | Partial (inside Field & Flow) |
-| **P1** | Quality service: tier resolution, identity, degrade order | All | Missing |
-| **P1** | Light & Surface passes on the effect layer (distort, threshold, color, volume) | A, B, C, D, E, F, I | Missing (no shader code [V]) |
-| **P2** | Shape & Growth: ring/disc SDF, branch, fragments, morph | A, C, E, G; parts of D, F | Missing (`boltPath` and text formation are starting points [V]) |
-| **P2** | Host hook: timeline distortion (Tier 2) | A, F, H (bending the chat) | Missing |
-| **P2** | Environment: accumulation, frost, sky ramps | I; parts of D | Missing |
+| **P1** | Choreography: timeline acts, beats, curves, time remap | A, E, H; all sequencing | **Built [V]:** `Modules/EffectChoreography.swift` |
+| **P1** | `EffectNoise` shared service (extract from Field & Flow; Metal twin) | B, D, F, I + all passes | **Built [V]:** `Modules/EffectNoise.swift` (Metal twin in `Shaders/EffectPasses.metal`) |
+| **P1** | Quality service: tier resolution, identity, degrade order | All | **Built [V]:** `Modules/EffectQuality.swift` |
+| **P1** | Light & Surface passes on the effect layer (distort, threshold, color, volume) | A, B, C, D, E, F, I | **Built, inert [V]:** shaders compile only with the Metal Toolchain installed; substitutes play meanwhile |
+| **P2** | Shape & Growth: ring/disc SDF, branch, fragments, morph | A, C, E, G; parts of D, F | **Built [V]:** `Modules/ShapeGrowthModule.swift` |
+| **P2** | Host hook: timeline distortion (Tier 2) | A, F, H (bending the chat) | API built, not wired (UIKit-backed `List`) |
+| **P2** | Environment: accumulation, frost, sky ramps | I; parts of D | **Built [V]:** `Modules/EnvironmentModule.swift` |
 | **P3** | Native grid fluid (CPU bake; compute only if measured necessary) | D (ink, liquid vortex), B (volumetric smoke) | Missing |
 | **P3** | Bloom (two-pass) and instancing | Tier-3 polish | Missing |
 

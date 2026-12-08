@@ -170,10 +170,17 @@ Numbers marked *target* are proposals; none is measured on device.
 | `EffectCapabilityModule` contract (renamed from `EffectModule`, which `HaloDomain` already uses) and `EffectStage.compose(_:_:budget:)` | Built | same |
 | `EffectCost` / `EffectBudget` (peak particles, peak soft fill, track samples); refuses an over-budget block | Built; `standard` budget passes all 175 effects | `Modules/EffectBudget.swift` |
 | **Field & Flow** module: curl noise, Rankine vortices with inflow, attractors, wind; spawns like any recipe layer; recipe key `fields` | Built, not yet used by a shipped effect | `Modules/FlowFieldModule.swift` |
-| Shape & Growth, Light & Surface, Environment, Choreography | Not started | — |
+| **Choreography**: `EffectTimeline` (acts, beats, time remap), `EffectTimeRef`, `EffectCurve` eases, `EffectParam` (number / curve / ref); recipe key `timeline` | Built | `Modules/EffectChoreography.swift` |
+| Shared noise (`value`, `fbm`, `derive` for side streams that never shift visual draws) | Built | `Modules/EffectNoise.swift` |
+| **Quality tiers** (mobile / high / experimental) from GPU family, heat and Low Power; tier-scaled budgets; no show at critical heat | Built | `Modules/EffectQuality.swift` |
+| **Shape & Growth**: branch, fragments (sweep release + field bake), morph (stroke → target), helix, ring; recipe key `shapes` | Built, not yet used by a shipped effect | `Modules/ShapeGrowthModule.swift` |
+| **Environment**: accumulate (settle on ground), frost (edge growth), sky; recipe key `environment` | Built, not yet used by a shipped effect | `Modules/EnvironmentModule.swift` |
+| **Light & Surface**: 10 pass kinds as stitchable Metal shaders, fixed modifier slots, tier fitting with identity-first and ring substitutes; recipe key `passes` | Built; **inert until the Metal Toolchain is installed** (`.metal` excluded from the build, passes fall back to substitutes) | `Modules/LightSurfaceModule.swift`, `Engine/EffectPassLayer.swift`, `Shaders/EffectPasses.metal` |
+| Host hook (`effectScreenPasses`, timeline-target passes) | API built, not wired: the timeline `List` is UIKit-backed; needs device verification | `Engine/EffectPassLayer.swift` |
+| Reference compositions (portal, explosion, black hole, disintegration) | Test-only book, validated on every tier | `Tests/HaloDesignSystemTests/EffectCinematicTests.swift` |
 | Web twin of tracks and Field & Flow | Deferred: iOS-first until 500 effects (the bake is pure maths, so the port is a transcription) | — |
 
-Golden rule kept: the new `Motion.track` case and the recipe `fields` key are additive, so every existing script, recipe and golden is unchanged.
+Golden rule kept: the new `Motion.track` case and the recipe keys (`fields`, and under `schema: 2` `timeline`, `shapes`, `environment`, `passes`) are additive, so every existing script, recipe and golden is unchanged.
 
 ## 3. Refactors needed in the existing engine
 
