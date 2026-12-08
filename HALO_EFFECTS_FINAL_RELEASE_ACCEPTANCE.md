@@ -97,25 +97,15 @@ All 8 representative effects synthesized cleanly at `44.1 kHz` stereo with **0 c
 
 ## D. Documentation Hygiene & Disposition Table
 
-All permanent supporting reports were consolidated under [`docs/effects/`](docs/effects/) and superseded intermediate trackers were removed from the repo root. Verified with `scripts/validate-docs.sh` (0 broken links).
+Only permanent, non-redundant engineering records are retained under [`docs/effects/`](docs/effects/); working audit logs and superseded intermediate trackers were pruned (preserved in git history at `7abe1893`). Verified with `scripts/validate-docs.sh` (0 broken links).
 
-| Original Root File | Disposition | Final Location / Rationale |
+| Original File | Disposition | Final Location / Rationale |
 |---|---|---|
-| `EFFECT_VISUAL_AUDIT.md` | **Moved (Retained)** | [`docs/effects/EFFECT_VISUAL_AUDIT.md`](docs/effects/EFFECT_VISUAL_AUDIT.md) — Complete 119-effect audit inventory |
-| `EFFECT_SIMILARITY_MATRIX.md` | **Moved (Retained)** | [`docs/effects/EFFECT_SIMILARITY_MATRIX.md`](docs/effects/EFFECT_SIMILARITY_MATRIX.md) — Clone detection & differentiation matrix |
-| `EFFECT_REFINEMENT_BLUEPRINTS.md` | **Moved (Retained)** | [`docs/effects/EFFECT_REFINEMENT_BLUEPRINTS.md`](docs/effects/EFFECT_REFINEMENT_BLUEPRINTS.md) — Per-effect creative & sensory blueprints |
-| `EFFECT_QUALITY_SCORECARD.md` | **Moved (Retained)** | [`docs/effects/EFFECT_QUALITY_SCORECARD.md`](docs/effects/EFFECT_QUALITY_SCORECARD.md) — Before/after quality scorecard |
-| `EFFECT_BLIND_RECOGNITION_REPORT.md` | **Moved (Retained)** | [`docs/effects/EFFECT_BLIND_RECOGNITION_REPORT.md`](docs/effects/EFFECT_BLIND_RECOGNITION_REPORT.md) — Preliminary internal blind test logs |
-| `EFFECT_SENSORY_QA_REPORT.md` | **Moved (Retained)** | [`docs/effects/EFFECT_SENSORY_QA_REPORT.md`](docs/effects/EFFECT_SENSORY_QA_REPORT.md) — Audio, haptic, and theme QA matrix |
-| `OPEN_SOURCE_EFFECTS_RESEARCH.md` | **Moved (Retained)** | [`docs/effects/OPEN_SOURCE_EFFECTS_RESEARCH.md`](docs/effects/OPEN_SOURCE_EFFECTS_RESEARCH.md) — Sparkle, Vortex & Gnist source/license audit |
-| `HALO_EFFECTS_CAPABILITY_GAP_ANALYSIS.md` | **Moved (Retained)** | [`docs/effects/HALO_EFFECTS_CAPABILITY_GAP_ANALYSIS.md`](docs/effects/HALO_EFFECTS_CAPABILITY_GAP_ANALYSIS.md) — Engine capability comparison matrix |
-| `HALO_EFFECTS_PROTOTYPE_REPORT.md` | **Moved (Retained)** | [`docs/effects/HALO_EFFECTS_PROTOTYPE_REPORT.md`](docs/effects/HALO_EFFECTS_PROTOTYPE_REPORT.md) — Isolated prototypes & rejection records |
-| `HALO_EFFECTS_INTEGRATION_REPORT.md` | **Moved (Retained)** | [`docs/effects/HALO_EFFECTS_INTEGRATION_REPORT.md`](docs/effects/HALO_EFFECTS_INTEGRATION_REPORT.md) — Evidence-backed production decision records |
-| `EFFECT_PRIORITY_ROADMAP.md` | **Removed (Superseded)** | All 4 execution phases completed; outcomes captured in `EFFECT_QUALITY_SCORECARD.md` |
-| `EFFECT_REFINEMENT_PROGRESS.md` | **Removed (Superseded)** | Intermediate phase progress log superseded by this final report |
-| `EFFECT_FINAL_ACCEPTANCE_REPORT.md` | **Removed (Superseded)** | Superseded by this authoritative `HALO_EFFECTS_FINAL_RELEASE_ACCEPTANCE.md` |
-| `HALO_EFFECTS_FINAL_VALIDATION.md` | **Removed (Superseded)** | Superseded by this authoritative `HALO_EFFECTS_FINAL_RELEASE_ACCEPTANCE.md` |
-| `HALO_EFFECTS_FINAL_RELEASE_ACCEPTANCE.md` | **Created (Authoritative)** | Repo root — single authoritative final release acceptance report |
+| `HALO_EFFECTS_FINAL_RELEASE_ACCEPTANCE.md` | **Kept (Authoritative)** | Repo root — single authoritative final release acceptance report |
+| `OPEN_SOURCE_EFFECTS_RESEARCH.md` | **Kept (Retained)** | [`docs/effects/OPEN_SOURCE_EFFECTS_RESEARCH.md`](docs/effects/OPEN_SOURCE_EFFECTS_RESEARCH.md) — Sparkle, Vortex & Gnist source/license & clean-room audit |
+| `HALO_EFFECTS_INTEGRATION_REPORT.md` | **Kept (Retained)** | [`docs/effects/HALO_EFFECTS_INTEGRATION_REPORT.md`](docs/effects/HALO_EFFECTS_INTEGRATION_REPORT.md) — Evidence-backed production ADR for adapted & rejected techniques |
+| `EFFECT_VISUAL_AUDIT.md`, `EFFECT_REFINEMENT_BLUEPRINTS.md`, `EFFECT_SIMILARITY_MATRIX.md`, `EFFECT_QUALITY_SCORECARD.md`, `EFFECT_BLIND_RECOGNITION_REPORT.md`, `EFFECT_SENSORY_QA_REPORT.md`, `HALO_EFFECTS_CAPABILITY_GAP_ANALYSIS.md`, `HALO_EFFECTS_PROTOTYPE_REPORT.md` | **Pruned (Archived in git)** | ~277 KB of working audit/prototype logs; outcomes implemented in code/tests and preserved in git history (`7abe1893`) |
+| `EFFECT_PRIORITY_ROADMAP.md`, `EFFECT_REFINEMENT_PROGRESS.md`, `EFFECT_FINAL_ACCEPTANCE_REPORT.md`, `HALO_EFFECTS_FINAL_VALIDATION.md` | **Removed (Superseded)** | Intermediate trackers superseded by this authoritative final report |
 
 ---
 
