@@ -53,6 +53,61 @@ function drawBack(
     return;
   }
 
+  if (p.kind === 'beam') {
+    const alpha = 0.42 * Math.pow(Math.sin(progress * Math.PI), 0.65);
+    if (alpha <= 0.01) return;
+    const baseAngle =
+      p.velocity.dx === 0 && p.velocity.dy === 0
+        ? p.sway === 0
+          ? p.phase
+          : Math.PI / 2
+        : Math.atan2(p.velocity.dy, p.velocity.dx);
+    const angle =
+      baseAngle + p.spin * age + (p.sway !== 0 ? p.sway * Math.sin(p.swayRate * age + p.phase) : 0);
+    const spread = p.trail > 0 ? p.trail : 0.22;
+    const len = p.size;
+    const p1 = { x: center.x + Math.cos(angle - spread) * len, y: center.y + Math.sin(angle - spread) * len };
+    const p2 = { x: center.x + Math.cos(angle + spread) * len, y: center.y + Math.sin(angle + spread) * len };
+    const tip = { x: center.x + Math.cos(angle) * len, y: center.y + Math.sin(angle) * len };
+    ctx.beginPath();
+    ctx.moveTo(center.x, center.y);
+    ctx.lineTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.closePath();
+    const grad = ctx.createLinearGradient(center.x, center.y, tip.x, tip.y);
+    grad.addColorStop(0, rgbaCss(p.color, alpha));
+    grad.addColorStop(0.55, rgbaCss(p.color, alpha * 0.45));
+    grad.addColorStop(1, rgbaCss(p.color, 0));
+    ctx.fillStyle = grad;
+    ctx.fill();
+    return;
+  }
+
+  if (p.kind === 'arc') {
+    const alpha = 0.72 * Math.pow(Math.sin(progress * Math.PI), 0.75);
+    if (alpha <= 0.01) return;
+    const radius = p.size * (0.9 + 0.1 * Math.sin(progress * Math.PI));
+    const isThicknessRatio = p.trail > 0 && p.trail < 0.5;
+    const span = isThicknessRatio ? Math.PI * 0.85 : p.trail > 0 ? p.trail : Math.PI;
+    const centerAngle = (isThicknessRatio ? -Math.PI / 2 : 0) + p.phase + p.spin * age;
+    const startAngle = centerAngle - span / 2;
+    const endAngle = startAngle + span;
+    const thickness = Math.max(
+      2,
+      p.sway > 0 ? p.sway : isThicknessRatio ? radius * p.trail * 0.35 : radius * 0.08,
+    );
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(center.x, center.y, radius, startAngle, endAngle, false);
+    ctx.strokeStyle = rgbaCss(p.color, alpha * 0.35);
+    ctx.lineWidth = thickness * 2.2;
+    ctx.stroke();
+    ctx.strokeStyle = rgbaCss(p.color, alpha);
+    ctx.lineWidth = thickness;
+    ctx.stroke();
+    return;
+  }
+
   if (p.kind === 'ribbon') {
     const alpha = 0.6 * Math.pow(Math.sin(progress * Math.PI), 1.2);
     if (alpha <= 0.01) return;
@@ -268,13 +323,39 @@ function drawFront(
 
     case 'flake': {
       ctx.globalAlpha = Math.min(1, age / 0.4) * (progress < 0.75 ? 1 : (1 - progress) / 0.25);
-      ctx.beginPath();
-      ctx.arc(0, 0, side, 0, Math.PI * 2);
-      ctx.fillStyle = rgbaCss(p.color, 0.92);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(128,158,209,0.55)';
-      ctx.lineWidth = 0.8;
-      ctx.stroke();
+      if (p.twinkle) {
+        ctx.rotate(p.spin * age + p.phase);
+        ctx.beginPath();
+        for (let arm = 0; arm < 6; arm++) {
+          const angle = (arm * Math.PI) / 3;
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(angle) * side, Math.sin(angle) * side);
+          const mx = Math.cos(angle) * side * 0.58;
+          const my = Math.sin(angle) * side * 0.58;
+          const bLen = side * 0.32;
+          for (const bSide of [-1, 1]) {
+            const bAngle = angle + bSide * 0.62;
+            ctx.moveTo(mx, my);
+            ctx.lineTo(mx + Math.cos(bAngle) * bLen, my + Math.sin(bAngle) * bLen);
+          }
+        }
+        ctx.strokeStyle = rgbaCss(p.color, 0.95);
+        ctx.lineWidth = Math.max(0.9, side * 0.14);
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, side * 0.18, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, side, 0, Math.PI * 2);
+        ctx.fillStyle = rgbaCss(p.color, 0.92);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(128,158,209,0.55)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
       break;
     }
 
@@ -442,6 +523,70 @@ function drawFront(
       break;
     }
 
+    case 'shard': {
+      const glint = p.twinkle ? 0.65 + 0.35 * Math.sin(age * 14 + p.phase) : 1.0;
+      ctx.globalAlpha = Math.min(1, age / 0.16) * (progress < 0.75 ? 1 : (1 - progress) / 0.25) * glint;
+      ctx.rotate(p.spin * age + p.phase);
+      ctx.beginPath();
+      ctx.moveTo(0, -side);
+      ctx.lineTo(side * 0.56, 0);
+      ctx.lineTo(0, side);
+      ctx.lineTo(-side * 0.56, 0);
+      ctx.closePath();
+      const grad = ctx.createLinearGradient(0, -side, 0, side);
+      grad.addColorStop(0, 'rgba(255,255,255,0.9)');
+      grad.addColorStop(0.5, rgbaCss(p.color, 1));
+      grad.addColorStop(1, rgbaCss(p.color, 0.65));
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = Math.max(0.7, side * 0.08);
+      ctx.stroke();
+      break;
+    }
+
+    case 'flame': {
+      const flicker = 0.88 + 0.16 * Math.sin(age * 19 + p.phase);
+      const swell = Math.min(1, age / 0.12) * (1 - progress * 0.45);
+      ctx.globalAlpha = Math.min(1, age / 0.1) * (progress < 0.65 ? 1 : (1 - progress) / 0.35);
+      ctx.rotate(0.14 * Math.sin(age * 11 + p.phase));
+      ctx.scale(swell * (2 - flicker), swell * flicker);
+      ctx.beginPath();
+      ctx.moveTo(0, -side * 1.2);
+      ctx.quadraticCurveTo(side * 0.9, side * 0.25, 0, side * 0.75);
+      ctx.quadraticCurveTo(-side * 0.9, side * 0.25, 0, -side * 1.2);
+      ctx.closePath();
+      const grad = ctx.createLinearGradient(0, -side, 0, side * 0.6);
+      grad.addColorStop(0, rgbaCss(p.color, 0.95));
+      grad.addColorStop(1, 'rgba(255,235,115,0.95)');
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, side * 0.15, side * 0.28, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.fill();
+      break;
+    }
+
+    case 'note': {
+      ctx.globalAlpha = Math.min(1, age / 0.18) * (progress < 0.75 ? 1 : (1 - progress) / 0.25);
+      ctx.rotate(0.18 * Math.sin(p.swayRate * age + p.phase));
+      ctx.fillStyle = rgbaCss(p.color);
+      ctx.beginPath();
+      ctx.ellipse(-side * 0.14, side * 0.32, side * 0.31, side * 0.22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = rgbaCss(p.color);
+      ctx.lineWidth = Math.max(1.4, side * 0.13);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(side * 0.12, side * 0.28);
+      ctx.lineTo(side * 0.12, -side * 0.78);
+      ctx.quadraticCurveTo(side * 0.62, -side * 0.62, side * 0.56, -side * 0.22);
+      ctx.stroke();
+      break;
+    }
+
     default: {
       // confetti / petal / leaf
       const turn = Math.cos(p.flip * age * 2 * Math.PI + p.phase);
@@ -477,6 +622,43 @@ function drawFront(
         ctx.lineTo(0, side * 1.25);
         ctx.strokeStyle = 'rgba(0,0,0,0.22)';
         ctx.lineWidth = Math.max(0.6, side * 0.08);
+        ctx.stroke();
+      } else if (shapeId === 5) {
+        // Four-leaf clover
+        for (let lobe = 0; lobe < 4; lobe++) {
+          const angle = (lobe * Math.PI) / 2 + Math.PI / 4;
+          ctx.beginPath();
+          ctx.arc(Math.cos(angle) * side * 0.42, Math.sin(angle) * side * 0.42, side * 0.44, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(-side * 0.15, side * 0.7, side * 0.2, side * 1.15);
+        ctx.strokeStyle = rgbaCss(p.color, 0.85);
+        ctx.lineWidth = Math.max(1, side * 0.14);
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      } else if (shapeId === 6) {
+        // Metallic coin disc
+        ctx.beginPath();
+        ctx.arc(0, 0, side * 0.78, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+        ctx.lineWidth = Math.max(0.8, side * 0.12);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(-side * 0.2, -side * 0.2, side * 0.22, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        ctx.fill();
+      } else if (shapeId === 7) {
+        // Fluttering banknote / envelope
+        ctx.beginPath();
+        ctx.roundRect(-side * 1.1, -side * 0.62, side * 2.2, side * 1.24, side * 0.14);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.roundRect(-side * 0.92, -side * 0.46, side * 1.84, side * 0.92, side * 0.06);
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+        ctx.lineWidth = Math.max(0.7, side * 0.08);
         ctx.stroke();
       } else {
         ctx.fillRect(-side / 2, -side * 0.75, side, side * 1.5);

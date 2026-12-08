@@ -383,22 +383,22 @@
         }
       }
     },
-    "OK" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        }
-      }
-    },
     "Off in iOS Settings" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Off in iOS Settings"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
           }
         }
       }
@@ -474,6 +474,7 @@
       }
     },
     "Points aren't ready yet" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -683,6 +684,16 @@
         }
       }
     },
+    "Show only" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show only"
+          }
+        }
+      }
+    },
     "Show People only" : {
       "localizations" : {
         "en" : {
@@ -709,16 +720,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show Unread only"
-          }
-        }
-      }
-    },
-    "Show only" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show only"
           }
         }
       }

@@ -18,6 +18,7 @@ function echo(samples: Float32Array, delays: readonly number[], gains: readonly 
 
 function synthesizeVoice(cue: Cue, noise: SplitMix): Float32Array {
   const level = cue.intensity;
+  const pitch = Math.max(0.4, Math.min(2.4, cue.pitch ?? 1));
   const white = (): number => noise.unit() * 2 - 1;
   let low = 0;
   let high = 0;
@@ -337,10 +338,10 @@ function synthesizeVoice(cue: Cue, noise: SplitMix): Float32Array {
     }
     case 'arcade': {
       const notes = [
-        { start: 0.0, freq: 523.25, length: 0.1 },
-        { start: 0.095, freq: 659.25, length: 0.1 },
-        { start: 0.19, freq: 783.99, length: 0.1 },
-        { start: 0.285, freq: 1_046.5, length: 0.42 },
+        { start: 0.0, freq: 523.25 * pitch, length: 0.1 },
+        { start: 0.095, freq: 659.25 * pitch, length: 0.1 },
+        { start: 0.19, freq: 783.99 * pitch, length: 0.1 },
+        { start: 0.285, freq: 1_046.5 * pitch, length: 0.42 },
       ];
       return samples(0.85, (time) => {
         let sum = 0;
@@ -356,6 +357,207 @@ function synthesizeVoice(cue: Cue, noise: SplitMix): Float32Array {
         }
         return sum * 0.24 * level;
       });
+    }
+    case 'bell': {
+      const fundamental = 587.33 * pitch;
+      const partials = [
+        { ratio: 0.5, amp: 0.35, decay: 1.4 },
+        { ratio: 1.0, amp: 1.0, decay: 2.1 },
+        { ratio: 1.183, amp: 0.55, decay: 2.8 },
+        { ratio: 1.506, amp: 0.42, decay: 3.6 },
+        { ratio: 2.0, amp: 0.48, decay: 4.5 },
+        { ratio: 2.514, amp: 0.25, decay: 6.2 },
+      ];
+      return samples(1.9, (time) => {
+        const strike = time < 0.008 ? highPass(white()) * (1 - time / 0.008) * 0.35 : 0;
+        const attack = Math.min(1, time / 0.003);
+        let sum = 0;
+        for (const partial of partials) {
+          sum +=
+            partial.amp *
+            Math.sin(2 * Math.PI * fundamental * partial.ratio * time) *
+            Math.exp(-time * partial.decay);
+        }
+        return (strike + sum * attack * 0.14) * level;
+      });
+    }
+    case 'harp': {
+      const notes = [523.25, 587.33, 659.25, 783.99, 880, 1_046.5, 1_174.66, 1_318.51, 1_567.98].map(
+        (n) => n * pitch,
+      );
+      return samples(1.75, (time) => {
+        let sum = 0;
+        for (let i = 0; i < notes.length; i++) {
+          const start = i * 0.055;
+          if (time < start) continue;
+          const age = time - start;
+          const freq = notes[i]!;
+          const env = Math.min(1, age / 0.004) * Math.exp(-age * 2.8);
+          sum +=
+            (Math.sin(2 * Math.PI * freq * age) +
+              0.32 * Math.sin(2 * Math.PI * freq * 2 * age) * Math.exp(-age * 4)) *
+            env;
+        }
+        return sum * 0.085 * level;
+      });
+    }
+    case 'splash':
+      return samples(1.5, (time) => {
+        const swell = Math.min(1, time / 0.18) * Math.exp(-Math.max(0, time - 0.18) * 2.4);
+        const wash = lowPass(white(), 0.06 + 0.22 * Math.exp(-time * 2.5)) * swell * 1.4;
+        const spray = highPass(white()) * Math.min(1, time / 0.08) * Math.exp(-time * 3.8) * 0.38;
+        return (wash + spray) * level;
+      });
+    case 'fire': {
+      const output = samples(1.6, (time) => {
+        const env = Math.min(1, time / 0.2) * Math.min(1, Math.max(0, (1.6 - time) / 0.45));
+        return lowPass(white(), 0.045) * env * 1.8 * level;
+      });
+      for (let i = 0; i < 28; i++) {
+        const at = noise.nextMod(Math.max(1, output.length - 300));
+        const gain = (0.2 + (0.45 * noise.nextMod(1000)) / 1000) * level;
+        for (let offset = 0; offset < 110 && at + offset < output.length; offset++) {
+          output[at + offset] = output[at + offset]! + highPass(white()) * gain * Math.exp(-offset / 16);
+        }
+      }
+      return output;
+    }
+    case 'ice': {
+      const output = new Float32Array(Math.trunc(1.25 * SAMPLE_RATE));
+      const grainLen = Math.trunc(0.28 * SAMPLE_RATE);
+      for (let idx = 0; idx < 12; idx++) {
+        const at = Math.trunc((idx * 0.045 + noise.nextMod(40) / 1000) * SAMPLE_RATE);
+        const freq = (2_400 + noise.nextMod(2_600)) * pitch;
+        for (let offset = 0; offset < grainLen && at + offset < output.length; offset++) {
+          const age = offset / SAMPLE_RATE;
+          const ping =
+            (Math.sin(2 * Math.PI * freq * age) + 0.4 * Math.sin(2 * Math.PI * freq * 2.71 * age)) *
+            Math.exp(-age * 16) *
+            Math.min(1, age / 0.0015);
+          output[at + offset] = output[at + offset]! + ping * 0.09 * level;
+        }
+      }
+      return output;
+    }
+    case 'vortex': {
+      let phase1 = 0;
+      let phase2 = 0;
+      return samples(1.6, (time) => {
+        const prog = Math.min(1, time / 1.6);
+        const freq = (95 + 165 * Math.sin(prog * Math.PI)) * pitch;
+        phase1 += (2 * Math.PI * freq) / SAMPLE_RATE;
+        phase2 += (2 * Math.PI * freq * 1.498) / SAMPLE_RATE;
+        const env = Math.sin(prog * Math.PI);
+        const whoosh = lowPass(white(), 0.03 + 0.1 * env) * env * 1.1;
+        const hum = (Math.sin(phase1) * 0.55 + Math.sin(phase2) * 0.25) * env * 0.38;
+        return (hum + whoosh) * level;
+      });
+    }
+    case 'applause': {
+      const output = new Float32Array(Math.trunc(1.8 * SAMPLE_RATE));
+      for (let i = 0; i < 48; i++) {
+        const at = noise.nextMod(Math.max(1, output.length - 2_000));
+        const prog = at / output.length;
+        const env = Math.sin(prog * Math.PI) * level;
+        const gain = (0.18 + (0.32 * noise.nextMod(1000)) / 1000) * env;
+        for (let offset = 0; offset < 900 && at + offset < output.length; offset++) {
+          const age = offset / SAMPLE_RATE;
+          const snap = highPass(lowPass(white(), 0.42)) * Math.exp(-age * 75);
+          output[at + offset] = output[at + offset]! + snap * gain;
+        }
+      }
+      return output;
+    }
+    case 'bubblePop': {
+      let phase = 0;
+      const startFreq = (320 + noise.nextMod(240)) * pitch;
+      return samples(0.18, (time) => {
+        const freq = startFreq * (1 + 2.6 * Math.min(1, time / 0.08));
+        phase += (2 * Math.PI * freq) / SAMPLE_RATE;
+        const env = Math.min(1, time / 0.004) * Math.exp(-time * 28);
+        return Math.sin(phase) * env * 0.52 * level;
+      });
+    }
+    case 'sparklePing': {
+      const freq = (1_760 + noise.nextMod(600)) * pitch;
+      return samples(0.65, (time) => {
+        const env = Math.min(1, time / 0.002) * Math.exp(-time * 7.5);
+        const tone =
+          Math.sin(2 * Math.PI * freq * time) +
+          0.35 * Math.sin(2 * Math.PI * freq * 2 * time) * Math.exp(-time * 6);
+        return tone * env * 0.22 * level;
+      });
+    }
+    case 'honk': {
+      let phase = 0;
+      const base = 310 * pitch;
+      return samples(0.42, (time) => {
+        const freq = base * (1 + 0.08 * Math.sin(2 * Math.PI * 9 * time));
+        phase += (2 * Math.PI * freq) / SAMPLE_RATE;
+        const env = Math.min(1, time / 0.015) * (time < 0.28 ? 1 : Math.exp(-(time - 0.28) * 18));
+        const raw =
+          Math.sin(phase) +
+          0.65 * Math.sin(phase * 2) +
+          0.45 * Math.sin(phase * 3) +
+          0.25 * Math.sin(phase * 4);
+        return raw * env * 0.16 * level;
+      });
+    }
+    case 'glitch': {
+      let phase = 0;
+      const seedStep = noise.nextMod(7);
+      return samples(0.55, (time) => {
+        const step = Math.floor(time * 28);
+        const freq = (240 + ((step % 5) + seedStep) * 190) * pitch;
+        phase += (2 * Math.PI * freq) / SAMPLE_RATE;
+        const env = Math.min(1, time / 0.005) * (1 - time / 0.55);
+        const bit = Math.sin(phase) >= 0 ? 0.65 : -0.65;
+        const tick = highPass(white()) * Math.exp(-time * 18) * 0.22;
+        return (bit * env * 0.24 + tick) * level;
+      });
+    }
+    case 'gong': {
+      const fundamental = 220 * pitch;
+      return samples(2.4, (time) => {
+        const attack = Math.min(1, time / 0.04);
+        const decay = Math.exp(-time * 1.35);
+        const beat = 1 + 0.14 * Math.sin(2 * Math.PI * 2.2 * time);
+        const sum =
+          Math.sin(2 * Math.PI * fundamental * time) * beat +
+          0.42 * Math.sin(2 * Math.PI * fundamental * 2.756 * time) * Math.exp(-time * 2) +
+          0.18 * Math.sin(2 * Math.PI * fundamental * 5.404 * time) * Math.exp(-time * 3.5);
+        return sum * attack * decay * 0.24 * level;
+      });
+    }
+    case 'bassDrop': {
+      let phase = 0;
+      return samples(1.1, (time) => {
+        const freq = (32 + 128 * Math.exp(-time * 9.5)) * pitch;
+        phase += (2 * Math.PI * freq) / SAMPLE_RATE;
+        const attack = Math.min(1, time / 0.004);
+        const body = Math.sin(phase) * Math.exp(-time * 3.2) * 0.95;
+        const punch = time < 0.025 ? lowPass(white(), 0.18) * (1 - time / 0.025) * 0.9 : 0;
+        return (body * attack + punch) * level;
+      });
+    }
+    case 'windChime': {
+      const notes = [1_318.51, 1_567.98, 1_760, 2_093, 2_349.32, 2_637.02].map((n) => n * pitch);
+      const output = new Float32Array(Math.trunc(1.85 * SAMPLE_RATE));
+      const maxStart = Math.trunc(0.95 * SAMPLE_RATE);
+      const grainLen = Math.trunc(0.75 * SAMPLE_RATE);
+      for (let i = 0; i < 8; i++) {
+        const at = noise.nextMod(maxStart);
+        const freq = notes[noise.nextMod(notes.length)]!;
+        for (let offset = 0; offset < grainLen && at + offset < output.length; offset++) {
+          const age = offset / SAMPLE_RATE;
+          const tone =
+            (Math.sin(2 * Math.PI * freq * age) + 0.25 * Math.sin(2 * Math.PI * freq * 2.02 * age)) *
+            Math.exp(-age * 5.2) *
+            Math.min(1, age / 0.003);
+          output[at + offset] = output[at + offset]! + tone * 0.075 * level;
+        }
+      }
+      return output;
     }
   }
 }

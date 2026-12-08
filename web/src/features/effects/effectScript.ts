@@ -54,9 +54,14 @@ export type ParticleKind =
   | 'drop'
   | 'ring'
   | 'burst'
+  | 'shard'
+  | 'flame'
+  | 'note'
   | 'bolt'
   | 'ray'
-  | 'ribbon';
+  | 'ribbon'
+  | 'beam'
+  | 'arc';
 
 export type ParticleMotion =
   | { kind: 'ballistic' }
@@ -68,7 +73,11 @@ export type ParticleMotion =
       angularVelocity: number;
     }
   | { kind: 'homing'; target: Point; arcHeight: number }
-  | { kind: 'bounce'; floorY: number; restitution: number };
+  | { kind: 'bounce'; floorY: number; restitution: number }
+  | { kind: 'spring'; target: Point; stiffness: number; damping: number }
+  | { kind: 'figureEight'; center: Point; radiusX: number; radiusY: number; rate: number }
+  | { kind: 'bezier'; control1: Point; control2: Point; target: Point }
+  | { kind: 'wave'; amplitude: number; frequency: number };
 
 export interface Particle {
   kind: ParticleKind;
@@ -137,7 +146,7 @@ export function particlePosition(p: Particle, age: number): Point {
     const u = 1 - Math.pow(1 - t, 3);
     x = p.origin.x + (motion.target.x - p.origin.x) * u;
     y = p.origin.y + (motion.target.y - p.origin.y) * u - Math.sin(u * Math.PI) * motion.arcHeight;
-  } else {
+  } else if (motion.kind === 'bounce') {
     // bounce
     x = p.origin.x + p.velocity.dx * age;
     if (p.gravity <= 0.001) {
@@ -165,6 +174,48 @@ export function particlePosition(p: Particle, age: number): Point {
         }
       }
     }
+  } else if (motion.kind === 'spring') {
+    const w = Math.max(0.5, motion.stiffness);
+    const z = Math.max(0.5, motion.damping);
+    const decay = Math.exp(-z * age);
+    const factor = 1 - decay * (Math.cos(w * age) + (z / w) * Math.sin(w * age));
+    x = p.origin.x + (motion.target.x - p.origin.x) * factor;
+    y = p.origin.y + (motion.target.y - p.origin.y) * factor;
+  } else if (motion.kind === 'figureEight') {
+    const theta = p.phase + motion.rate * age;
+    x = motion.center.x + motion.radiusX * Math.sin(theta);
+    y = motion.center.y + motion.radiusY * Math.sin(2 * theta) * 0.5;
+  } else if (motion.kind === 'bezier') {
+    const t = Math.min(1, Math.max(0, age / Math.max(0.001, p.life)));
+    const mt = 1 - t;
+    const mt2 = mt * mt;
+    const t2 = t * t;
+    x =
+      mt2 * mt * p.origin.x +
+      3 * mt2 * t * motion.control1.x +
+      3 * mt * t2 * motion.control2.x +
+      t2 * t * motion.target.x;
+    y =
+      mt2 * mt * p.origin.y +
+      3 * mt2 * t * motion.control1.y +
+      3 * mt * t2 * motion.control2.y +
+      t2 * t * motion.target.y;
+  } else {
+    // wave
+    if (p.drag < 0.001) {
+      x = p.origin.x + p.velocity.dx * age;
+      y = p.origin.y + p.velocity.dy * age + 0.5 * p.gravity * age * age;
+    } else {
+      const reach = (1 - Math.exp(-p.drag * age)) / p.drag;
+      x = p.origin.x + p.velocity.dx * reach;
+      y = p.origin.y + (p.velocity.dy - p.gravity / p.drag) * reach + (p.gravity / p.drag) * age;
+    }
+    const speed = Math.hypot(p.velocity.dx, p.velocity.dy);
+    const perpX = speed > 0.001 ? -p.velocity.dy / speed : 0;
+    const perpY = speed > 0.001 ? p.velocity.dx / speed : 1;
+    const offset = motion.amplitude * Math.sin(motion.frequency * age + p.phase);
+    x += perpX * offset;
+    y += perpY * offset;
   }
   if (p.sway !== 0) x += p.sway * Math.sin(p.swayRate * age + p.phase);
   if (p.bob !== 0) y += p.bob * Math.cos(p.swayRate * 0.73 * age + p.phase);
@@ -211,7 +262,21 @@ export type CueKind =
   | 'clink'
   | 'siren'
   | 'drumroll'
-  | 'arcade';
+  | 'arcade'
+  | 'bell'
+  | 'harp'
+  | 'splash'
+  | 'fire'
+  | 'ice'
+  | 'vortex'
+  | 'applause'
+  | 'bubblePop'
+  | 'sparklePing'
+  | 'honk'
+  | 'glitch'
+  | 'gong'
+  | 'bassDrop'
+  | 'windChime';
 
 export interface Cue {
   time: number;
@@ -219,6 +284,7 @@ export interface Cue {
   intensity: number;
   pan: number;
   variation: bigint;
+  pitch?: number;
 }
 
 export type TextShape =
@@ -659,7 +725,7 @@ export class EffectStage {
     return Math.min(Math.max((x / this.width) * 2 - 1, -1), 1);
   }
 
-  cue(kind: CueKind, time: number, intensity: number, x: number): void {
+  cue(kind: CueKind, time: number, intensity: number, x: number, pitch = 1): void {
     const level = intensity * intensityLoudness(this.intensity);
     this.script.cues.push({
       time,
@@ -667,6 +733,7 @@ export class EffectStage {
       intensity: Math.min(Math.max(level, 0), 1),
       pan: this.pan(x),
       variation: this.random.next(),
+      pitch: Math.max(0.4, Math.min(2.4, pitch)),
     });
   }
 

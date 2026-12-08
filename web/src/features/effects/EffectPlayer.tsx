@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { buildEffectScript } from './buildScript';
 import { createEffectAudio, type EffectAudioHandle } from './effectAudio';
+import { createEffectHaptics, type EffectHapticsHandle } from './effectHaptics';
 import { drawEffectScript } from './effectRenderer';
 import type { EffectPlayerIntensity } from './effectScript';
 
@@ -10,6 +11,7 @@ export interface EffectPlayerProps {
   intensity?: EffectPlayerIntensity;
   message?: string;
   sound?: boolean;
+  haptics?: boolean;
   onFinished: () => void;
   className?: string;
 }
@@ -35,6 +37,7 @@ export function EffectPlayer({
   intensity = 'normal',
   message,
   sound = true,
+  haptics = true,
   onFinished,
   className,
 }: EffectPlayerProps) {
@@ -94,6 +97,11 @@ export function EffectPlayer({
       audio = createEffectAudio(script);
       audio?.play();
     }
+    let buzz: EffectHapticsHandle | null = null;
+    if (haptics) {
+      buzz = createEffectHaptics(script);
+      buzz?.play();
+    }
 
     let rafId = 0;
     let finished = false;
@@ -128,13 +136,14 @@ export function EffectPlayer({
     return () => {
       finished = true;
       if (rafId) window.cancelAnimationFrame(rafId);
+      buzz?.stop();
       if (audio) {
         // Let the last echo ring out briefly when finishing naturally, or stop immediately on cancel.
         const handle = audio;
         window.setTimeout(() => handle.stop(), 600);
       }
     };
-  }, [effect, seed, intensity, message, sound, reducedMotion]);
+  }, [effect, seed, intensity, message, sound, haptics, reducedMotion]);
 
   if (reducedMotion) {
     const trimmed = message?.trim();

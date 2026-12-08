@@ -9,10 +9,12 @@ import {
 import { decodeInteractiveEvent } from '@/domain/interactive/envelope';
 import { buildEffectScript } from './buildScript';
 import { renderEffectAudioChannels } from './effectAudio';
+import { buildHapticPulses, buildVibrationPattern } from './effectHaptics';
 import {
   EFFECT_MAX_DURATION,
   particlePosition,
   textParticleState,
+  type CueKind,
   type EffectPlayerIntensity,
   type TextDisperse,
   type TextHold,
@@ -296,6 +298,92 @@ describe('Halo Effects Engine parity with iOS', () => {
           expect(pos.y).toBeLessThanOrEqual(kernel.motion.floorY + 0.01);
         }
       }
+    }
+  });
+
+  it('evaluates spring, figureEight, bezier, and wave motion modes finitely and accurately', () => {
+    const cheers = buildEffectScript({ effect: 'cheers', seed: 7n, width: 390, height: 844 });
+    const springs = cheers.front.filter((p) => p.motion?.kind === 'spring');
+    expect(springs.length).toBeGreaterThan(0);
+    for (const p of springs) {
+      if (p.motion?.kind === 'spring') {
+        const start = particlePosition(p, 0);
+        expect(Math.hypot(start.x - p.origin.x, start.y - p.origin.y)).toBeLessThan(0.01);
+        const settled = particlePosition(p, 3.0);
+        expect(Math.hypot(settled.x - p.motion.target.x, settled.y - p.motion.target.y)).toBeLessThan(1.0);
+      }
+    }
+
+    const infinity = buildEffectScript({ effect: 'forever_infinity', seed: 7n, width: 390, height: 844 });
+    const figs = infinity.light.filter((p) => p.motion?.kind === 'figureEight');
+    expect(figs.length).toBeGreaterThan(0);
+    for (const p of figs) {
+      if (p.motion?.kind === 'figureEight') {
+        const pos = particlePosition(p, 0.5);
+        expect(Math.abs(pos.x - p.motion.center.x)).toBeLessThanOrEqual(p.motion.radiusX + 0.01);
+        expect(Math.abs(pos.y - p.motion.center.y)).toBeLessThanOrEqual(p.motion.radiusY + 0.01);
+      }
+    }
+
+    const cupid = buildEffectScript({ effect: 'cupid_arrow', seed: 7n, width: 390, height: 844 });
+    const beziers = cupid.light.filter((p) => p.motion?.kind === 'bezier');
+    expect(beziers.length).toBeGreaterThan(0);
+    for (const p of beziers) {
+      if (p.motion?.kind === 'bezier') {
+        const p0 = particlePosition(p, 0);
+        const pEnd = particlePosition(p, p.life);
+        expect(Math.hypot(p0.x - p.origin.x, p0.y - p.origin.y)).toBeLessThan(0.01);
+        expect(Math.hypot(pEnd.x - p.motion.target.x, pEnd.y - p.motion.target.y)).toBeLessThan(0.01);
+      }
+    }
+
+    const jellyfish = buildEffectScript({ effect: 'jellyfish', seed: 7n, width: 390, height: 844 });
+    const waves = jellyfish.front.filter((p) => p.motion?.kind === 'wave');
+    expect(waves.length).toBeGreaterThan(0);
+    for (const p of waves) {
+      const pos = particlePosition(p, 0.8);
+      expect(Number.isFinite(pos.x)).toBe(true);
+      expect(Number.isFinite(pos.y)).toBe(true);
+    }
+  });
+
+  it('synthesizes all 39 audio cue voices cleanly without clipping', () => {
+    const allKinds: CueKind[] = [
+      'launch', 'whistle', 'boom', 'bang', 'pop', 'cannon', 'clink', 'shimmer', 'chime',
+      'heartbeat', 'squeeze', 'swoosh', 'breeze', 'crackle', 'clap', 'fanfare',
+      'thunder', 'zap', 'fizz', 'rain', 'boing', 'lullaby', 'siren', 'drumroll', 'arcade',
+      'bell', 'harp', 'splash', 'fire', 'ice', 'vortex', 'applause', 'bubblePop',
+      'sparklePing', 'honk', 'glitch', 'gong', 'bassDrop', 'windChime',
+    ];
+    for (const kind of allKinds) {
+      const { left, right } = renderEffectAudioChannels(
+        [{ time: 0, kind, intensity: 1, pan: 0, variation: 5n, pitch: 1.0 }],
+        1.2,
+      );
+      let peak = 0;
+      for (let i = 0; i < left.length; i += 17) {
+        peak = Math.max(peak, Math.abs(left[i]!), Math.abs(right[i]!));
+      }
+      expect(peak, `${kind} audible`).toBeGreaterThan(0.01);
+      expect(peak, `${kind} bounded`).toBeLessThanOrEqual(0.8001);
+    }
+  });
+
+  it('maps tactile cues to spaced Web haptic patterns and keeps still ambient effects silent', () => {
+    const fireworks = buildEffectScript({ effect: 'fireworks', seed: 7n, width: 390, height: 844 });
+    const pulses = buildHapticPulses(fireworks.cues);
+    expect(pulses.length).toBeGreaterThan(0);
+    expect(pulses.length).toBeLessThanOrEqual(24);
+    for (let i = 1; i < pulses.length; i++) {
+      expect(pulses[i]!.time - pulses[i - 1]!.time).toBeGreaterThanOrEqual(0.059);
+    }
+    const pattern = buildVibrationPattern(fireworks.cues);
+    expect(pattern.length).toBeGreaterThan(0);
+
+    for (const stillEffect of ['snow', 'cherry_blossom', 'zen_lotus', 'forever_infinity', 'campfire']) {
+      const script = buildEffectScript({ effect: stillEffect, seed: 5n, width: 390, height: 844 });
+      expect(buildHapticPulses(script.cues), `${stillEffect} still haptics`).toEqual([]);
+      expect(buildVibrationPattern(script.cues), `${stillEffect} empty pattern`).toEqual([]);
     }
   });
 });
