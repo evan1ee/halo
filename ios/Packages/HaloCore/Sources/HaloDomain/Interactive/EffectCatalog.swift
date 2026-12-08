@@ -152,6 +152,53 @@ public struct EffectID: RawRepresentable, Hashable, Sendable, Codable, CustomStr
     public static let lighthouse = EffectID("lighthouse")
     public static let umbrella = EffectID("umbrella")
     public static let puzzlePiece = EffectID("puzzle_piece")
+    public static let kiteFestival = EffectID("kite_festival")
+    public static let promotion = EffectID("promotion")
+    public static let retirement = EffectID("retirement")
+    public static let cheerSquad = EffectID("cheer_squad")
+    public static let firstDay = EffectID("first_day")
+    public static let goldenTicket = EffectID("golden_ticket")
+    public static let missYou = EffectID("miss_you")
+    public static let lovebirds = EffectID("lovebirds")
+    public static let lovePotion = EffectID("love_potion")
+    public static let loveSong = EffectID("love_song")
+    public static let chocolateBox = EffectID("chocolate_box")
+    public static let jarOfHearts = EffectID("jar_of_hearts")
+    public static let honeyDrip = EffectID("honey_drip")
+    public static let plotTwist = EffectID("plot_twist")
+    public static let paperPlanes = EffectID("paper_planes")
+    public static let dinoStomp = EffectID("dino_stomp")
+    public static let bullseye = EffectID("bullseye")
+    public static let peekaboo = EffectID("peekaboo")
+    public static let bananaSlip = EffectID("banana_slip")
+    public static let frogHop = EffectID("frog_hop")
+    public static let jackpot = EffectID("jackpot")
+    public static let rainyWindow = EffectID("rainy_window")
+    public static let nightOwl = EffectID("night_owl")
+    public static let stormy = EffectID("stormy")
+    public static let daydream = EffectID("daydream")
+    public static let inTheZone = EffectID("in_the_zone")
+    public static let slowSunday = EffectID("slow_sunday")
+    public static let brewCalm = EffectID("brew_calm")
+    public static let thunderstorm = EffectID("thunderstorm")
+    public static let goldenFields = EffectID("golden_fields")
+    public static let glowForest = EffectID("glow_forest")
+    public static let beeBuzz = EffectID("bee_buzz")
+    public static let whaleSong = EffectID("whale_song")
+    public static let desertHeat = EffectID("desert_heat")
+    public static let waterfall = EffectID("waterfall")
+    public static let fairyDust = EffectID("fairy_dust")
+    public static let constellation = EffectID("constellation")
+    public static let planetRings = EffectID("planet_rings")
+    public static let unicornDash = EffectID("unicorn_dash")
+    public static let magicMirror = EffectID("magic_mirror")
+    public static let levitation = EffectID("levitation")
+    public static let moonPhases = EffectID("moon_phases")
+    public static let proudOfYou = EffectID("proud_of_you")
+    public static let carePackage = EffectID("care_package")
+    public static let finishLine = EffectID("finish_line")
+    public static let studyBuddy = EffectID("study_buddy")
+    public static let summit = EffectID("summit")
 }
 
 /// Where the effect plays: over the whole timeline, or inside its own card.
@@ -356,6 +403,53 @@ public enum EffectCatalog {
         .init(id: .lighthouse, emoji: "🗼", defaultSentence: "is a light for you", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
         .init(id: .umbrella, emoji: "☂️", defaultSentence: "has you covered", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
         .init(id: .puzzlePiece, emoji: "🧩", defaultSentence: "is your missing piece", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .kiteFestival, emoji: "🪁", defaultSentence: "flew kites with you", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .promotion, emoji: "💼", defaultSentence: "got the promotion", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .retirement, emoji: "🎣", defaultSentence: "started retirement", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .cheerSquad, emoji: "📣", defaultSentence: "is cheering you on", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .firstDay, emoji: "🎒", defaultSentence: "is starting something new", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .goldenTicket, emoji: "🎫", defaultSentence: "got the golden ticket", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .missYou, emoji: "🥺", defaultSentence: "misses you", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .lovebirds, emoji: "🕊️", defaultSentence: "sent lovebirds", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .lovePotion, emoji: "🧪", defaultSentence: "brewed a love potion", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .loveSong, emoji: "🎻", defaultSentence: "serenaded you", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .chocolateBox, emoji: "🍫", defaultSentence: "sent chocolates", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .jarOfHearts, emoji: "🫙", defaultSentence: "filled a jar with love", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .honeyDrip, emoji: "🍯", defaultSentence: "calls you honey", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .plotTwist, emoji: "😱", defaultSentence: "didn't see that coming", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .paperPlanes, emoji: "✈️", defaultSentence: "sent paper planes", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .dinoStomp, emoji: "🦖", defaultSentence: "stomped in", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .bullseye, emoji: "🎯", defaultSentence: "nailed it", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .peekaboo, emoji: "🙈", defaultSentence: "is peeking at you", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .bananaSlip, emoji: "🍌", defaultSentence: "slipped on a banana", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .frogHop, emoji: "🐸", defaultSentence: "hopped in", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .jackpot, emoji: "🎰", defaultSentence: "hit the jackpot", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .rainyWindow, emoji: "🪟", defaultSentence: "is watching the rain", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .nightOwl, emoji: "🦉", defaultSentence: "is up late", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .stormy, emoji: "🌩️", defaultSentence: "is feeling stormy", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .daydream, emoji: "💭", defaultSentence: "is daydreaming", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .inTheZone, emoji: "🧠", defaultSentence: "is in the zone", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .slowSunday, emoji: "🛋️", defaultSentence: "is having a lazy day", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .brewCalm, emoji: "🫖", defaultSentence: "is brewing some calm", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .thunderstorm, emoji: "⛈️", defaultSentence: "brought the storm", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .goldenFields, emoji: "🌾", defaultSentence: "sent golden fields", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .glowForest, emoji: "🍄", defaultSentence: "found a glowing forest", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .beeBuzz, emoji: "🐝", defaultSentence: "is busy as a bee", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .whaleSong, emoji: "🐋", defaultSentence: "sent a whale song", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .desertHeat, emoji: "🌵", defaultSentence: "sent desert heat", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .waterfall, emoji: "🏞️", defaultSentence: "sent a waterfall", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .fairyDust, emoji: "🧚", defaultSentence: "sprinkled fairy dust", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .constellation, emoji: "🔭", defaultSentence: "wrote in the stars", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .planetRings, emoji: "🪐", defaultSentence: "sent you into orbit", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .unicornDash, emoji: "🦄", defaultSentence: "galloped by on a unicorn", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .magicMirror, emoji: "🪞", defaultSentence: "showed you a magic mirror", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .levitation, emoji: "🪶", defaultSentence: "made everything float", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .moonPhases, emoji: "🌗", defaultSentence: "turned the moon", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .proudOfYou, emoji: "🏅", defaultSentence: "is so proud of you", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .carePackage, emoji: "📦", defaultSentence: "sent a care package", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .finishLine, emoji: "🏁", defaultSentence: "says you're almost there", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .studyBuddy, emoji: "📚", defaultSentence: "is cheering on your studies", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .summit, emoji: "⛰️", defaultSentence: "says you reached the top", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
     ]
 
     private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })

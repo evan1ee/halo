@@ -175,7 +175,7 @@ The "Reuses" column names the existing engine technique each effect builds on:
 | Wave | Effects | Contents | Extra work |
 |---|---|---|---|
 | A | 9 | 🕯️ 🦢 🌫️ 🗼 🧞 🌤️ ☂️ 🍼 🧩 | iOS census harness (rule 3); new `ExpandedG.swift` |
-| B | 47 | The remaining non-seasons effects in §3 | None beyond Wave A |
+| B | 47 | The remaining non-seasons effects in §3 | Swift recipe interpreter (`EffectRecipe.swift`) |
 | C | 25 | `seasons` | New `EffectCategory` case, tone, l10n strings, picker tab, collections (iOS) |
 
 Cost of each new effect (iOS only):
@@ -215,6 +215,79 @@ All 9 are under both ceilings.
 Still to do:
 
 - **Physical device: PENDING.** Run a p95 frame-time check on a real iPhone.
+- **Web:** frozen at 119, per the platform order above.
+
+### Wave B status (2026-12-08): built on iOS as recipes
+
+All 47 effects are JSON recipes in `HaloDesignSystem/Resources/EffectRecipes.json`, interpreted by `EffectRecipe.swift` and registered after Wave A. No Wave B effect has hand-written Swift choreography.
+
+- **Interpreter contract:** each recipe particle draws exactly 20 random numbers in a fixed order (x, y, vx, vy, speed, angle, delay, life, size, trail, spin, flip, sway, swayRate, phase, wave amplitude, wave frequency, radius, spinRate, colour). The order holds whether or not a field is used, so a Web port that keeps it reproduces iOS.
+- **Self-validation:** `EffectRecipe.problems` checks every name (kind, layer, material, cue, haptic, space) and shape. It also checks that each particle kind is drawn on the layer it names. The book leaves out any recipe with problems, and `EffectRecipeTests` fails on it.
+- **Goldens:** `EffectExpansionTests.waveB` pins all 47 effects at seed 7. A registry-order test keeps them after Wave A. The sensory test covers both waves: flash strength stays at or below 0.2, and calm effects have no flashes or shakes.
+- **Renderer change:** glyphs that aren't emoji (the `!?` in `plot_twist` and the `100` in `bullseye`) draw in heavy, rounded, warm gold, so they read in both themes. Emoji glyphs are unchanged.
+- **Evidence:** [Dark](evidence/wave_b_dark.jpg) and [Light](evidence/wave_b_light.jpg) contact sheets, frames at 0.5 s, 1.2 s, 2.0 s and 2.9 s.
+- **Design changes from review:**
+  - Billow smoke is replaced by plain smoke wherever it read as a grey smudge in Light: `love_potion`, `brew_calm` and `waterfall`.
+  - Orbs that rendered with moon craters became glows: the suns in `desert_heat` and `retirement`.
+  - `planet_rings` moved up and gained a violet sky, because its first version was too close to `time_warp` (Dark 0.923).
+
+Similarity census, nearest neighbour for each Wave B effect (Dark ceiling 0.914, Light ceiling 0.989):
+
+| Effect | Dark nearest | Dark | Light nearest | Light |
+|---|---|---|---|---|
+| `kite_festival` | `cherry_blossom` | 0.739 | `whale_song` | 0.860 |
+| `promotion` | `thank_you` | 0.850 | `silly_honk` | 0.778 |
+| `retirement` | `sunset_glow` | 0.737 | `firecrackers` | 0.886 |
+| `cheer_squad` | `golden_ticket` | 0.770 | `cheers` | 0.680 |
+| `first_day` | `sun_after_rain` | 0.702 | `flower_bouquet` | 0.719 |
+| `golden_ticket` | `thank_you` | 0.864 | `golden_rain` | 0.915 |
+| `miss_you` | `crystal_aura` | 0.758 | `magic_wand` | 0.919 |
+| `lovebirds` | `promotion` | 0.791 | `heart` | 0.774 |
+| `love_potion` | `jar_of_hearts` | 0.813 | `jar_of_hearts` | 0.616 |
+| `love_song` | `retirement` | 0.533 | `golden_rain` | 0.715 |
+| `chocolate_box` | `jar_of_hearts` | 0.791 | `jar_of_hearts` | 0.787 |
+| `jar_of_hearts` | `care_package` | 0.828 | `chocolate_box` | 0.787 |
+| `honey_drip` | `sun_after_rain` | 0.504 | `sun_after_rain` | 0.429 |
+| `plot_twist` | `birthday_cake` | 0.712 | `paper_cranes` | 0.724 |
+| `paper_planes` | `first_day` | 0.431 | `snow` | 0.281 |
+| `dino_stomp` | `waterfall` | 0.565 | `duck_parade` | 0.614 |
+| `bullseye` | `drumroll` | 0.607 | `first_day` | 0.624 |
+| `peekaboo` | `flower_bouquet` | 0.788 | `retirement` | 0.636 |
+| `banana_slip` | `study_buddy` | 0.721 | `care_package` | 0.703 |
+| `frog_hop` | `banana_slip` | 0.400 | `study_buddy` | 0.394 |
+| `jackpot` | `magic_mirror` | 0.856 | `cuddle_bear` | 0.825 |
+| `rainy_window` | `mic_drop` | 0.408 | `rocket_launch` | 0.922 |
+| `night_owl` | `cherry_blossom` | 0.621 | `magic_wand` | 0.899 |
+| `stormy` | `full_moon` | 0.712 | `morning_fog` | 0.873 |
+| `daydream` | `celebration` | 0.592 | `high_five` | 0.357 |
+| `in_the_zone` | `magic_mirror` | 0.854 | `steam_puff` | 0.431 |
+| `slow_sunday` | `boom` | 0.447 | `golden_ticket` | 0.791 |
+| `brew_calm` | `chocolate_box` | 0.499 | `chocolate_box` | 0.460 |
+| `thunderstorm` | `snow` | 0.564 | `star_shower` | 0.885 |
+| `golden_fields` | `fired_up` | 0.472 | `fired_up` | 0.479 |
+| `glow_forest` | `waterfall` | 0.634 | `comet` | 0.908 |
+| `bee_buzz` | `flower_bouquet` | 0.834 | `warm_bowl` | 0.577 |
+| `whale_song` | `jellyfish` | 0.662 | `alpine_gust` | 0.975 |
+| `desert_heat` | `heart_rain` | 0.588 | `phoenix` | 0.539 |
+| `waterfall` | `glow_forest` | 0.634 | `comet` | 0.876 |
+| `fairy_dust` | `brain_freeze` | 0.620 | `magic_wand` | 0.972 |
+| `constellation` | `moon_phases` | 0.625 | `star_shower` | 0.979 |
+| `planet_rings` | `full_moon` | 0.835 | `slow_dance` | 0.922 |
+| `unicorn_dash` | `bubble_tea` | 0.486 | `cuddle_bear` | 0.437 |
+| `magic_mirror` | `birthday_cake` | 0.886 | `new_journey` | 0.867 |
+| `levitation` | `glow_forest` | 0.223 | `sun_after_rain` | 0.286 |
+| `moon_phases` | `ninja_vanish` | 0.832 | `constellation` | 0.961 |
+| `proud_of_you` | `care_package` | 0.613 | `victory` | 0.515 |
+| `care_package` | `study_buddy` | 0.856 | `study_buddy` | 0.805 |
+| `finish_line` | `rainbow` | 0.258 | `rainbow` | 0.261 |
+| `study_buddy` | `care_package` | 0.856 | `care_package` | 0.805 |
+| `summit` | `planet_rings` | 0.411 | `popcorn_pop` | 0.340 |
+
+All 47 are under both ceilings.
+
+Still to do:
+
+- **Physical device: PENDING.** Run a p95 frame-time check and a haptics and audio pass on a real iPhone.
 - **Web:** frozen at 119, per the platform order above.
 
 ## 5. Path to 500 — what has to change
@@ -257,7 +330,7 @@ Decided 2026-12-08:
 
 - **Platform:** iOS first; Web port after 500 effects and iOS polish.
 - **Categories:** `seasons` becomes the 8th category in M1, giving 8 × 25 = 200.
-- **Authoring:** recipe format. Wave A is hand-written in Swift; the Swift recipe interpreter lands before Wave B.
+- **Authoring:** recipe format. Wave A is hand-written in Swift; Wave B onward are recipes run by the Swift interpreter.
 
 Still open:
 
