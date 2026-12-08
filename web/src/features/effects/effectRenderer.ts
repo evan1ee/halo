@@ -6,6 +6,7 @@ import {
   type EffectScript,
   type Particle,
   type Point,
+  type RGBA,
   type TextParticle,
 } from './effectScript';
 
@@ -139,6 +140,41 @@ function drawBack(
     for (let i = top.length - 1; i >= 0; i--) ctx.lineTo(top[i]!.x, top[i]!.y + depth);
     ctx.closePath();
     const minimum = base.y - wave * 1.4;
+    if (p.twinkle) {
+      // Vertical shimmering polar aurora curtain rays (only when twinkle is set, leaving ocean_wave & sunset_glow intact).
+      const wash = ctx.createLinearGradient(0, minimum, 0, minimum + depth + wave * 2.8);
+      wash.addColorStop(0, rgbaCss(p.color, 0));
+      wash.addColorStop(0.33, rgbaCss(p.color, alpha * 0.24));
+      wash.addColorStop(0.66, rgbaCss(p.color, alpha * 0.08));
+      wash.addColorStop(1, rgbaCss(p.color, 0));
+      ctx.fillStyle = wash;
+      ctx.fill();
+
+      const rayCols = 44;
+      const colW = (width * 1.12) / rayCols;
+      const upperViolet: RGBA = { r: 0.42, g: 0.14, b: 0.88, a: 1 };
+      for (let idx = 0; idx < rayCols; idx++) {
+        const rx = -width * 0.06 + idx * colW;
+        const w1 = Math.sin((rx / width) * 5.5 + age * rate + p.phase);
+        const w2 = Math.sin((rx / width) * 13 - age * rate * 1.6);
+        const fold = 0.5 + 0.5 * Math.sin(idx * 0.58 + age * rate * 1.25 + p.phase * 1.7);
+        const fine = 0.65 + 0.35 * Math.sin(idx * 1.85 - age * rate * 2.1 + p.phase);
+        const env = Math.sin(((idx + 0.5) / rayCols) * Math.PI);
+        const rayA = alpha * (0.2 + 0.72 * fold * fine) * (0.35 + 0.65 * env);
+        if (rayA <= 0.015) continue;
+        const ryBase = base.y + wave * w1 + wave * 0.4 * w2 + depth * 0.52;
+        const rayH = depth * (1.15 + 0.55 * fold);
+        const rGrad = ctx.createLinearGradient(0, ryBase + depth * 0.1, 0, ryBase - rayH);
+        rGrad.addColorStop(0, rgbaCss(p.color, 0));
+        rGrad.addColorStop(0.1, `rgba(255,255,255,${(rayA * 0.42).toFixed(3)})`);
+        rGrad.addColorStop(0.28, rgbaCss(p.color, rayA * 0.72));
+        rGrad.addColorStop(0.72, rgbaCss(upperViolet, rayA * 0.28));
+        rGrad.addColorStop(1, rgbaCss(upperViolet, 0));
+        ctx.fillStyle = rGrad;
+        ctx.fillRect(rx - colW * 0.26, ryBase - rayH, colW * 1.54, rayH + depth * 0.1);
+      }
+      return;
+    }
     const grad = ctx.createLinearGradient(0, minimum, 0, minimum + depth + wave * 2.8);
     grad.addColorStop(0, rgbaCss(p.color, 0));
     grad.addColorStop(0.33, rgbaCss(p.color, alpha));
@@ -310,8 +346,9 @@ function drawLight(
     const hash = (Math.imul(index >>> 0, 0x9e3779b1) ^ Math.imul(tick, 0x85ebca77)) >>> 0;
     if (((hash >>> 7) & 3) === 0) alpha *= 0.12;
   }
-  const hot = age < 0.07;
-  const color = hot ? WHITE : p.color;
+  // Smooth incandescent cooling ramp over the first 18% of spark life instead of a hard 0.07s snap.
+  const heat = Math.max(0, 1 - progress / 0.18);
+  const cool = heat * heat;
 
   if (p.trail > 0) {
     const tail = particlePosition(p, Math.max(0, age - p.trail));
@@ -332,10 +369,17 @@ function drawLight(
     ctx.stroke();
   }
 
-  ctx.fillStyle = rgbaCss(color, alpha);
+  const headRadius = p.size * (1 + 0.7 * cool);
+  ctx.fillStyle = rgbaCss(p.color, alpha);
   ctx.beginPath();
-  ctx.arc(head.x, head.y, p.size * (hot ? 1.7 : 1), 0, Math.PI * 2);
+  ctx.arc(head.x, head.y, headRadius, 0, Math.PI * 2);
   ctx.fill();
+  if (cool > 0.02) {
+    ctx.fillStyle = `rgba(255,255,255,${(alpha * cool).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(head.x, head.y, headRadius * (0.65 + 0.35 * cool), 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   if (p.kind === 'comet') {
     ctx.fillStyle = rgbaCss(p.color, alpha * 0.22);
@@ -1082,17 +1126,72 @@ function drawFront(
         ctx.quadraticCurveTo(-side * 0.75, -side * 0.1, 0, -side * 0.7);
         ctx.fill();
       } else if (shapeId === 4) {
-        ctx.beginPath();
-        ctx.moveTo(0, -side);
-        ctx.quadraticCurveTo(side * 0.8, -side * 0.1, 0, side);
-        ctx.quadraticCurveTo(-side * 0.8, side * 0.1, 0, -side);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(0, -side * 0.85);
-        ctx.lineTo(0, side * 1.25);
-        ctx.strokeStyle = 'rgba(0,0,0,0.22)';
-        ctx.lineWidth = Math.max(0.6, side * 0.08);
-        ctx.stroke();
+        // Three deterministic botanical leaf species (maple, veined broadleaf, pointed birch) keyed by phase.
+        const species = Math.floor(Math.abs(p.phase * 100)) % 3;
+        if (species === 0) {
+          ctx.beginPath();
+          ctx.moveTo(0, -side * 1.12);
+          ctx.lineTo(side * 0.24, -side * 0.52);
+          ctx.lineTo(side * 0.88, -side * 0.56);
+          ctx.lineTo(side * 0.54, -side * 0.06);
+          ctx.lineTo(side * 0.96, side * 0.22);
+          ctx.lineTo(side * 0.46, side * 0.44);
+          ctx.lineTo(side * 0.52, side * 0.72);
+          ctx.lineTo(0, side * 0.56);
+          ctx.lineTo(-side * 0.52, side * 0.72);
+          ctx.lineTo(-side * 0.46, side * 0.44);
+          ctx.lineTo(-side * 0.96, side * 0.22);
+          ctx.lineTo(-side * 0.54, -side * 0.06);
+          ctx.lineTo(-side * 0.88, -side * 0.56);
+          ctx.lineTo(-side * 0.24, -side * 0.52);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+          ctx.lineWidth = Math.max(0.55, side * 0.065);
+          ctx.beginPath();
+          ctx.moveTo(0, side * 1.18);
+          ctx.lineTo(0, -side * 0.82);
+          ctx.moveTo(0, side * 0.22);
+          ctx.lineTo(side * 0.62, -side * 0.34);
+          ctx.moveTo(0, side * 0.22);
+          ctx.lineTo(-side * 0.62, -side * 0.34);
+          ctx.moveTo(0, side * 0.42);
+          ctx.lineTo(side * 0.66, side * 0.18);
+          ctx.moveTo(0, side * 0.42);
+          ctx.lineTo(-side * 0.66, side * 0.18);
+          ctx.stroke();
+        } else if (species === 1) {
+          ctx.beginPath();
+          ctx.moveTo(0, -side);
+          ctx.bezierCurveTo(side * 0.85, -side * 0.45, side * 0.75, side * 0.5, 0, side);
+          ctx.bezierCurveTo(-side * 0.75, side * 0.5, -side * 0.85, -side * 0.45, 0, -side);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(0,0,0,0.20)';
+          ctx.lineWidth = Math.max(0.55, side * 0.065);
+          ctx.beginPath();
+          ctx.moveTo(0, -side * 0.8);
+          ctx.lineTo(0, side * 1.2);
+          for (const off of [-0.32, 0.02, 0.34]) {
+            const py = side * off;
+            ctx.moveTo(0, py);
+            ctx.quadraticCurveTo(side * 0.32, py - side * 0.12, side * 0.48, py - side * 0.22);
+            ctx.moveTo(0, py);
+            ctx.quadraticCurveTo(-side * 0.32, py - side * 0.12, -side * 0.48, py - side * 0.22);
+          }
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(0, -side * 1.08);
+          ctx.quadraticCurveTo(side * 0.72, -side * 0.12, 0, side * 1.02);
+          ctx.quadraticCurveTo(-side * 0.72, -side * 0.12, 0, -side * 1.08);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(0,0,0,0.20)';
+          ctx.lineWidth = Math.max(0.55, side * 0.065);
+          ctx.beginPath();
+          ctx.moveTo(0, -side * 0.82);
+          ctx.lineTo(0, side * 1.22);
+          ctx.stroke();
+        }
       } else if (shapeId === 5) {
         // Four-leaf clover
         for (let lobe = 0; lobe < 4; lobe++) {
@@ -1834,6 +1933,7 @@ export function drawEffectScript(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
+  lightMode = false,
 ): void {
   ctx.clearRect(0, 0, width, height);
 
@@ -1845,8 +1945,22 @@ export function drawEffectScript(
       const fadeOut = Math.min(1, Math.max(0, holdEnd - time) / 0.6);
       const strength = script.backdrop * Math.min(fadeIn, fadeOut);
       if (strength > 0.002) {
-        ctx.fillStyle = rgbaCss(script.backdropColor, strength);
-        ctx.fillRect(0, 0, width, height);
+        if (lightMode) {
+          // Soft radial night window in Light Mode preserves glow contrast without darkening outer chat chrome.
+          const cx = width * 0.5;
+          const cy = height * 0.42;
+          const radius = Math.hypot(width, height) * 0.62;
+          const grad = ctx.createRadialGradient(cx, cy, radius * 0.08, cx, cy, radius);
+          grad.addColorStop(0, rgbaCss(script.backdropColor, strength * 0.92));
+          grad.addColorStop(0.55, rgbaCss(script.backdropColor, strength * 0.64));
+          grad.addColorStop(0.88, rgbaCss(script.backdropColor, strength * 0.22));
+          grad.addColorStop(1, rgbaCss(script.backdropColor, strength * 0.08));
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, width, height);
+        } else {
+          ctx.fillStyle = rgbaCss(script.backdropColor, strength);
+          ctx.fillRect(0, 0, width, height);
+        }
       }
     }
   }

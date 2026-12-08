@@ -1,6 +1,6 @@
 # Halo Effects — Concrete Refinement Blueprints
 
-> **Execution Status (2026-12-08):** **100% Implemented across iOS & Web.** All 6 shared engine primitives (P0.1–P0.6), all 18 Tier-D critical redesigns, all 26 Tier-B upgrades, all 64 Tier-C craft refinements, and Round-2 blind-test visual polish have been shipped with 100% iOS/Web structural parity while preserving the 11 Tier-A benchmarks. See [`EFFECT_REFINEMENT_PROGRESS.md`](EFFECT_REFINEMENT_PROGRESS.md) and [`EFFECT_FINAL_ACCEPTANCE_REPORT.md`](EFFECT_FINAL_ACCEPTANCE_REPORT.md).
+> **Execution Status (2026-12-08):** **100% Implemented across iOS & Web.** All 6 shared engine primitives (P0.1–P0.6), all 18 Tier-D critical redesigns, all 26 Tier-B upgrades, all 64 Tier-C craft refinements, and Round-2 blind-test visual polish have been shipped with 100% iOS/Web structural parity while preserving the 11 Tier-A benchmarks. See [`EFFECT_QUALITY_SCORECARD.md`](EFFECT_QUALITY_SCORECARD.md) and [`../../HALO_EFFECTS_FINAL_RELEASE_ACCEPTANCE.md`](../../HALO_EFFECTS_FINAL_RELEASE_ACCEPTANCE.md).
 
 **Audit Date:** 2026-12-08  
 **Scope:** Actionable redesign blueprints for **6 shared engine primitives** and all **108 effects requiring refinement** (18 Critical Tier-D + 26 Tier-B + 64 Tier-C), plus explicit preservation rules for the **11 Tier-A benchmark effects**.  

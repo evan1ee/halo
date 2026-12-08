@@ -22,6 +22,11 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }
 
+function isLightTheme(): boolean {
+  if (typeof document === 'undefined') return false;
+  return !document.documentElement.classList.contains('dark');
+}
+
 /**
  * Plays one show of the Halo Effects Engine on an HTML5 `<canvas>` (full-screen or inline/preview).
  * Matches iOS `EffectPlayer.swift` & `EffectShow`:
@@ -126,7 +131,7 @@ export function EffectPlayer({
       }
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawEffectScript(script, elapsed, ctx, width, height);
+      drawEffectScript(script, elapsed, ctx, width, height, isLightTheme());
       ctx.restore();
       rafId = window.requestAnimationFrame(frame);
     };

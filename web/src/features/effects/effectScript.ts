@@ -143,10 +143,20 @@ export function particlePosition(p: Particle, age: number): Point {
       y = p.origin.y + (p.velocity.dy - p.gravity / p.drag) * reach + (p.gravity / p.drag) * age;
     }
   } else if (motion.kind === 'orbital') {
-    const radius = Math.max(0, motion.startRadius + motion.radialVelocity * age);
-    const angle = p.phase + motion.angularVelocity * age;
-    x = motion.center.x + Math.cos(angle) * radius;
-    y = motion.center.y + Math.sin(angle) * radius;
+    if (motion.radialVelocity < -25 && motion.startRadius > 4) {
+      // Exponential infall with analytical angular-momentum spin-up so inward vortexes tighten smoothly.
+      const k = Math.min(2.2, Math.abs(motion.radialVelocity) / motion.startRadius);
+      const radius = motion.startRadius * Math.exp(-k * age);
+      const spinIntegral = (Math.exp(0.65 * k * age) - 1) / (0.65 * k);
+      const angle = p.phase + motion.angularVelocity * spinIntegral;
+      x = motion.center.x + Math.cos(angle) * radius;
+      y = motion.center.y + Math.sin(angle) * radius;
+    } else {
+      const radius = Math.max(0, motion.startRadius + motion.radialVelocity * age);
+      const angle = p.phase + motion.angularVelocity * age;
+      x = motion.center.x + Math.cos(angle) * radius;
+      y = motion.center.y + Math.sin(angle) * radius;
+    }
   } else if (motion.kind === 'homing') {
     const t = Math.min(1, Math.max(0, age / Math.max(0.001, p.life)));
     const u = 1 - Math.pow(1 - t, 3);
@@ -223,8 +233,20 @@ export function particlePosition(p: Particle, age: number): Point {
     x += perpX * offset;
     y += perpY * offset;
   }
-  if (p.sway !== 0) x += p.sway * Math.sin(p.swayRate * age + p.phase);
-  if (p.bob !== 0) y += p.bob * Math.cos(p.swayRate * 0.73 * age + p.phase);
+  if (p.sway !== 0) {
+    // Dual-harmonic incommensurate sway avoids pendulum regularity while staying closed-form O(1).
+    const harmonic =
+      0.74 * Math.sin(p.swayRate * age + p.phase) +
+      0.26 * Math.sin(p.swayRate * 1.87 * age + p.phase * 1.63 + 1.1);
+    x += p.sway * harmonic;
+  }
+  if (p.bob !== 0) {
+    const rate = p.swayRate * 0.73;
+    const harmonic =
+      0.76 * Math.cos(rate * age + p.phase) +
+      0.24 * Math.cos(rate * 1.79 * age + p.phase * 1.41 + 0.7);
+    y += p.bob * harmonic;
+  }
   return { x, y };
 }
 

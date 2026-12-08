@@ -4,6 +4,7 @@ import {
   particlePosition,
   rgb,
   white,
+  type Particle,
   type Point,
   type RGBA,
 } from '../effectScript';
@@ -1458,6 +1459,7 @@ function aurora(s: EffectStage): void {
       delay: 0.06 + index * 0.22,
       life: s.range(3.1, 3.65),
       size: s.height * s.range(0.24, 0.36),
+      twinkle: true,
       sway: s.range(22, 42) * s.scale,
       swayRate: s.range(0.55, 1.1) * dir,
       phase: s.range(0, 6.28),

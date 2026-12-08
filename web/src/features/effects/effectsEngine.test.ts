@@ -477,6 +477,53 @@ describe('Halo Effects Engine parity with iOS', () => {
       for (const p of script.front) expect(frontSupported.has(p.kind), `${id} front:${p.kind}`).toBe(true);
     }
   });
+
+  it('enforces Keplerian inward vortex spin-up, non-periodic dual-harmonic sway, and aurora-only curtain gating', () => {
+    const blackHole = buildEffectScript({ effect: 'black_hole', seed: 7n, width: 390, height: 844 });
+    const inwardOrbital = blackHole.light.find((p) => p.motion?.kind === 'orbital' && p.motion.radialVelocity < -25);
+    expect(inwardOrbital).toBeDefined();
+    if (inwardOrbital && inwardOrbital.motion?.kind === 'orbital') {
+      const { center } = inwardOrbital.motion;
+      const p0 = particlePosition(inwardOrbital, 0);
+      const p1 = particlePosition(inwardOrbital, 0.5);
+      const p2 = particlePosition(inwardOrbital, 1.0);
+      const r0 = Math.hypot(p0.x - center.x, p0.y - center.y);
+      const r1 = Math.hypot(p1.x - center.x, p1.y - center.y);
+      const r2 = Math.hypot(p2.x - center.x, p2.y - center.y);
+      expect(r0).toBeGreaterThan(r1);
+      expect(r1).toBeGreaterThan(r2);
+      expect(r2).toBeGreaterThan(0);
+    }
+
+    const snow = buildEffectScript({ effect: 'snow', seed: 7n, width: 390, height: 844 });
+    const swaying = snow.front.find((p) => p.sway !== 0 && p.swayRate > 0.5);
+    expect(swaying).toBeDefined();
+    if (swaying) {
+      const staticSway = {
+        ...swaying,
+        velocity: { dx: 0, dy: 0 },
+        gravity: 0,
+        drag: 0,
+        sway: 20,
+        swayRate: 2.0,
+        phase: 0.0,
+      };
+      const period = (2 * Math.PI) / staticSway.swayRate;
+      expect(Math.abs(particlePosition(staticSway, period).x - particlePosition(staticSway, 0).x)).toBeGreaterThan(1.0);
+    }
+
+    const aurora = buildEffectScript({ effect: 'aurora', seed: 7n, width: 390, height: 844 });
+    const auroraRibbons = [...aurora.back, ...aurora.light].filter((p) => p.kind === 'ribbon');
+    expect(auroraRibbons.length).toBeGreaterThan(0);
+    expect(auroraRibbons.every((p) => p.twinkle)).toBe(true);
+
+    for (const preserved of ['ocean_wave', 'sunset_glow']) {
+      const s = buildEffectScript({ effect: preserved, seed: 7n, width: 390, height: 844 });
+      const ribbons = [...s.back, ...s.light].filter((p) => p.kind === 'ribbon');
+      expect(ribbons.length).toBeGreaterThan(0);
+      expect(ribbons.every((p) => !p.twinkle)).toBe(true);
+    }
+  });
 });
 
 describe('EffectPlaybackCoordinator', () => {
