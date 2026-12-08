@@ -38,7 +38,7 @@ Run on the iOS 27.0 Simulator (a private simulator created for the audit, in an 
 | Sound & haptics | Cue count, first four cue kinds, haptic events, acoustic space | Verified |
 | Recipe tier | **A** expressible with today's recipe fields; **B** needs a recipe extension (motions the interpreter lacks: homing, bezier, bounce, figureEight, gust; or computed path geometry); **C** keep native: headline effect whose quality depends on engine code or measured cost. Rationale per effect in [Recipe Recommendations §3](HALO_RECIPE_ARCHITECTURE_RECOMMENDATIONS.md) | Recommendation |
 
-**Performance:** frame cost per effect was **not measured** in this audit. "Peak live" is the best available proxy. Measured Web-headless frame times exist for 14 effects in the [perf report](../advanced/HALO_ADVANCED_EFFECTS_PERFORMANCE_REPORT.md); iOS device numbers are PENDING project-wide.
+**Performance:** per-effect frame cost on an iPhone 16 (offscreen raster, 3×, p50/p95/max for Dark and Light) is in [`evidence/device_perf_iphone16.json`](evidence/device_perf_iphone16.json) and summarised in [Scalability Plan §1.1](HALO_500_EFFECT_SCALABILITY_PLAN.md). "Peak live" is **not** a cost proxy (correlation 0.05 with frame time).
 
 ### 1.3 Visual families
 

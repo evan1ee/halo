@@ -13,8 +13,35 @@ Labels: **[V]** verified in source or measured; **[O]** observation; **[R]** rec
 | Hand-written choreography | 128 functions, ~7,000 lines Swift; Web twin ~12,500 lines TS for 119 | `Library/**`, `web/src/features/effects/library/**` [V] |
 | Recipe effects | 47, 19,241 lines of JSON (≈ 410 lines per effect) | `Resources/EffectRecipes.json` [V] |
 | Engine core | ~4,800 lines Swift; Web twin ~6,900 lines TS | [V] |
-| Frame budget evidence | Web headless only, 14 effects; iOS device **PENDING** | [perf report](../advanced/HALO_ADVANCED_EFFECTS_PERFORMANCE_REPORT.md) [V] |
+| Frame budget evidence | Web headless, 14 effects ([perf report](../advanced/HALO_ADVANCED_EFFECTS_PERFORMANCE_REPORT.md)); **iPhone 16 offscreen raster, all 175 effects (this audit, §1.1)** | [V] |
 | Census | opt-in iOS test, 175×175 matrix, both themes | `EffectSimilarityCensusTests` [V] |
+
+## 1.1 Device measurement: iPhone 16, all 175 effects [V]
+
+**Setup.** iPhone 16 (iOS 27.2.1, build 24B156), Release build with testability, run through a throwaway host app (`one.mbm.audit.effectperf`, uninstalled afterwards). For every effect and theme: 24 frames evenly spaced over the show, each rendered by the production `EffectRenderer` into a SwiftUI `Canvas` → `ImageRenderer` at 3× (393×852 pt), timed until the pixels exist (`cgImage.dataProvider.data`), minus the median cost of an empty frame (Dark 2.25 ms, Light 4.57 ms). Benchmark source: [`evidence/EffectDevicePerfBenchmark.swift.txt`](evidence/EffectDevicePerfBenchmark.swift.txt); raw results: [`evidence/device_perf_iphone16.json`](evidence/device_perf_iphone16.json).
+
+**What it is and isn't.** It is the CPU cost of recording and rasterising one frame with Core Graphics, single-threaded, offscreen. It is **not** on-screen frame pacing: the live `EffectPlayer` draws through `TimelineView` + `Canvas`, which SwiftUI may rasterise differently, and it competes with the timeline underneath. Treat these as relative costs and an approximate CPU ceiling, not as hitch counts. Audio synthesis and haptics are not included.
+
+| | Dark | Light |
+|---|---:|---:|
+| Median effect, p50 / p95 per frame (net of empty frame) | 4.01 / 4.72 ms | 2.29 / 2.92 ms |
+| Effects with p95 > 4 ms | 130 | 35 |
+| Effects with p95 > 8 ms | 8 | 4 |
+| Effects with p95 > 16.7 ms (one 60 Hz frame) | 0 | 0 |
+| Original 119: median / max p95 | 4.64 / 8.88 ms | 3.01 / 9.74 ms |
+| Wave A: median / max p95 | 4.69 / **11.56** ms | 3.12 / 8.64 ms |
+| Wave B: median / max p95 | 4.89 / 9.41 ms | 2.57 / 7.53 ms |
+
+Heaviest effects (Dark p95, ms): `genie_lamp` 11.56, `lighthouse` 10.60, `morning_fog` 10.47, `thunderstorm` 9.41, `volcano` 8.88, `ninja_vanish` 8.81, `aurora` 8.69 (also the Light maximum, 9.74), `coral_reef` 8.01.
+
+**What drives cost.** Not particle count: correlation between peak live particles and Dark p95 is **0.05** across 175 effects. `fireworks` (469 live particles) is at 4.72 ms, the median. The heavy effects share large soft fills: billow and plain smoke (`genie_lamp` 34 smoke puffs, `ninja_vanish` 34, `morning_fog` 30), lit beams with dust (`lighthouse`, `morning_fog`, `coral_reef`), defocus layers (`thunderstorm`) and full-height ribbons (`aurora`). Effects with ≥ 5 smoke particles have median p95 5.97 ms vs 4.59 ms for the rest. Three of the top three are Wave A, all built with the new smoke/light materials.
+
+**Consequences for the plan.**
+
+- No effect exceeds a 60 Hz frame on its own, so there is no emergency. Eight effects (Dark) are above the 8 ms target proposed in [Multi-Engine §2.5](HALO_MULTI_ENGINE_ARCHITECTURE.md), which leaves little room for the timeline underneath on a 120 Hz display (8.3 ms).
+- A particle-count budget would not catch the expensive effects. Budget **soft-fill area** (smoke, fog, beam, defocus, ribbon: count × drawn area) instead; see the updated budget table.
+- The future Field & Flow and Environment modules will add exactly this kind of soft volume, so the bake-at-build design must also cap per-frame soft-fill area, or render volumes at reduced resolution.
+- Still open: on-screen frame pacing and hitches with `XCTHitchMetric` (the existing `HaloPerformanceTests.test7*` do this, but they need a signed-in account and send an effect to a room, so this audit did not run them).
 
 ## 2. Strengths to keep [O]
 
@@ -33,7 +60,7 @@ Labels: **[V]** verified in source or measured; **[O]** observation; **[R]** rec
 | T3 | Recipe format is a flat particle list: no version field, no timeline, no reuse/inheritance; motion subset only (no homing, bezier, bounce, figureEight, gust) | `EffectRecipe.swift` [V] | Recipes either become huge (≈ 410 lines each) or all look alike |
 | T4 | Only simulation model is closed-form independent particles | `EffectScript.Particle.position` [V] | Perceptual convergence (see Similarity Report) |
 | T5 | Census averages time away; Light gate 0.989 | test source [V] | Motion-only duplicates pass |
-| T6 | No device performance numbers | perf report [V] | Unknown headroom; `aurora` is already near 16.7 ms on Web |
+| T6 | Only offscreen device numbers (§1.1); no on-screen pacing data | §1.1 [V] | 8 effects above 8 ms per frame on iPhone 16; cost grows with soft-fill area, which new modules add |
 | T7 | `EffectRenderer.swift` 1,584 lines, all kinds in one file | [V] | Merge conflicts, review fatigue |
 | T8 | Localisation: 3 strings × each effect × each language | expansion plan §5.6 [V] | ~1,500 strings per language at 500 |
 | T9 | Picker is a grid of 7–8 categories | expansion plan §5.4 [V] | 500 items are not browsable |
@@ -48,14 +75,15 @@ Ordering principle: incremental, golden-protected refactors; no effect ID, show 
 
 The catalogue crossed 150 in Wave B without these. They are now overdue and are folded into §4.2 as first items:
 
-- Physical-device p95 for the heaviest 10 effects (by alive-count peak in the [catalogue](HALO_EFFECT_CATALOG_119.md)) — T6.
+- Physical-device p95 — **done for offscreen raster on iPhone 16 (§1.1)**; on-screen hitch measurement still open — T6.
 - Diversity guidelines applied retroactively to Wave B (see [Similarity Report §3](HALO_VISUAL_SIMILARITY_REPORT.md)).
 
 ### 4.2 Required before 200 effects (i.e. before the 25 `seasons` effects ship)
 
 | # | Change | Fixes | Size | Safety net |
 |---|---|---|---|---|
-| 1 | Device perf run (real iPhone) for top-10 heaviest + all of Wave B; record in perf report | T6 | S | — |
+| 1 | On-screen hitch run (`XCTHitchMetric`) for the 8 effects above 8 ms in §1.1, on a test account | T6 | S | — |
+| 1b | Soft-fill budget in the recipe validator and a cheaper fog/smoke path for `genie_lamp`, `lighthouse`, `morning_fog` | T6 | M | Goldens; device re-run |
 | 2 | Named `Shape` enum; map legacy `(kind, trail)` → shape in the builder | T1 | M | All goldens unchanged |
 | 3 | Recipe `schema: 1` field, required; interpreter rejects unknown versions | T3 | S | Recipe tests |
 | 4 | Recipe gains the five missing motions (homing, bezier, bounce, figureEight, gust) and named shapes | T3 | M | Draw-order contract: new fields consume *new* draws appended after the 20, keeping old recipes bit-identical |

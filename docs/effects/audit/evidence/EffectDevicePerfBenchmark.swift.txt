@@ -1,0 +1,51 @@
+#if canImport(UIKit)
+import SwiftUI
+import Testing
+@testable import HaloDesignSystem
+
+/// TEMPORARY audit benchmark: full cost of producing one frame of each effect (SwiftUI Canvas command recording plus
+/// Core Graphics rasterisation) offscreen at native 3× scale, minus the cost of an empty frame. One `PERF` line per effect.
+@Suite("Effect device perf", .serialized)
+@MainActor
+struct EffectDevicePerfTests {
+    static let size = CGSize(width: 393, height: 852)
+
+    static func renderMs(_ script: EffectScript?, at t: Double, light: Bool) -> Double {
+        autoreleasepool {
+            let canvas = Canvas { context, canvasSize in
+                if let script { EffectRenderer.draw(script, at: t, in: &context, size: canvasSize, lightMode: light) }
+            }
+            .frame(width: size.width, height: size.height)
+            .background(light ? Color.white : Color.black)
+            let renderer = ImageRenderer(content: canvas)
+            renderer.scale = 3
+            let start = DispatchTime.now().uptimeNanoseconds
+            let image = renderer.cgImage
+            let bytes = image?.dataProvider?.data.map { CFDataGetLength($0) } ?? 0  // forces the pixels
+            precondition(bytes > 0)
+            return Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000
+        }
+    }
+
+    @Test("frame cost per effect")
+    func frameCost() throws {
+        let frames = 24
+        let filter = ProcessInfo.processInfo.environment["HALO_PERF_THEMES"] ?? "dark,light"
+        for light in [false, true] where filter.contains(light ? "light" : "dark") {
+            for _ in 0..<5 { _ = Self.renderMs(nil, at: 0, light: light) }
+            let empty = (0..<20).map { _ in Self.renderMs(nil, at: 0, light: light) }.sorted()[10]
+            print(String(format: "PERF %@ _empty_ p50=%.2f", light ? "light" : "dark", empty))
+            for id in EffectRegistry.ids {
+                let script = EffectScript(effect: id, seed: 42, size: Self.size)
+                _ = Self.renderMs(script, at: script.duration * 0.5, light: light)  // warm-up
+                let samples = (0..<frames).map { k in
+                    max(0, Self.renderMs(script, at: (Double(k) + 0.5) / Double(frames) * script.duration, light: light) - empty)
+                }.sorted()
+                func q(_ p: Double) -> Double { samples[min(samples.count - 1, Int(Double(samples.count) * p))] }
+                print(String(format: "PERF %@ %@ n=%d p50=%.2f p95=%.2f max=%.2f particles=%d",
+                             light ? "light" : "dark", id, samples.count, q(0.5), q(0.95), samples.last ?? 0, script.particleCount))
+            }
+        }
+    }
+}
+#endif

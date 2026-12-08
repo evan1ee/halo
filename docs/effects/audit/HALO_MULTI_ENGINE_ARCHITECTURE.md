@@ -99,7 +99,7 @@ The brief lists ten candidate engines. Building ten engines would be wrong for a
 
 1. **Determinism and scrubbability must survive.** Census, goldens, evidence renders and iOS/Web parity (≤ 4/255 mean difference) all depend on `frame = f(script, t)`.
 2. **Web parity.** Every module needs a line-for-line TypeScript twin, as `EffectAdvanced.swift` already has in `web/src/features/effects/effectAdvanced.ts`.
-3. **Budget.** Frame cost is Canvas fills. Existing measured p95 (Web headless) runs 1.0–9.8 ms per effect; `aurora` is already at 15.7–17.3 ms p95 ([perf report](../advanced/HALO_ADVANCED_EFFECTS_PERFORMANCE_REPORT.md)). iOS device numbers: **unverified (PENDING)**.
+3. **Budget.** Frame cost is Canvas fills. On an iPhone 16 (offscreen raster at 3×, all 175 effects) the median effect costs 4.7 ms p95 in Dark and the heaviest 11.6 ms (`genie_lamp`); cost tracks soft-fill area, not particle count (correlation 0.05) ([Scalability Plan §1.1](HALO_500_EFFECT_SCALABILITY_PLAN.md)). On-screen pacing is still unmeasured.
 4. **Five seconds.** No module may assume longer runs.
 
 ### 2.2 How non-closed-form simulation fits a scrubbable engine [R]
@@ -140,7 +140,7 @@ protocol EffectModule {
     static func cost(_ block: ModuleBlock) -> EffectCost
 }
 
-struct EffectCost { var particles: Int; var trackSamples: Int; var postPasses: Int; var buildMillis: Double }
+struct EffectCost { var particles: Int; var softFillArea: Double; var trackSamples: Int; var postPasses: Int; var buildMillis: Double }
 
 /// Baked motion the renderer interpolates. Stored compactly (Float16 or quantised Int16 per axis).
 struct ParticleTrack: Sendable { var start: Double; var step: Double; var points: [SIMD2<Float>] }
@@ -155,9 +155,10 @@ Numbers marked *target* are proposals; none is measured on device.
 
 | Budget | Target | Enforcement |
 |---|---|---|
-| Frame p95, iPhone 13-class device | ≤ 8 ms render (half a 60 Hz frame; leaves room for the timeline under it) | `HaloPerformanceTests` + device run before each wave (currently PENDING) |
+| Frame p95, offscreen raster, iPhone 16 at 3× | ≤ 8 ms (today: 167 of 175 pass in Dark; failing: `genie_lamp`, `lighthouse`, `morning_fog`, `thunderstorm`, `volcano`, `ninja_vanish`, `aurora`, `coral_reef`) | Device benchmark ([evidence](evidence/EffectDevicePerfBenchmark.swift.txt)) before each wave; on-screen `XCTHitchMetric` for the heaviest |
 | Script build | ≤ 80 ms off main thread, including baked simulation | measured in a unit test with an injected clock |
-| Live particles at any instant | ≤ 500 at normal intensity (highest today: `fireworks`, 469 live of 686 total; see catalogue) | `EffectCost` check in the recipe validator |
+| Soft-fill area at any instant | Cap on Σ(drawn area) of `smoke`, `glow`, `beam`, `ribbon`, `bokeh`, defocus particles, calibrated on the device numbers (the 8 effects above 8 ms define the ceiling) | `EffectCost` check in the recipe validator |
+| Live particles at any instant | ≤ 500 at normal intensity (highest today: `fireworks`, 469 live, at a median 4.7 ms: particles alone are cheap) | `EffectCost` check |
 | Post passes | ≤ 1 full-screen pass per show; 0 under Low Power | validator |
 | Track memory | ≤ 1.5 MB per script | validator |
 

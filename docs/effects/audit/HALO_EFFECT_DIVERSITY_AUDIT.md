@@ -33,7 +33,7 @@ The brief describes 119 effects and 81 to come. The repository holds **175 on iO
 | Rendered contact sheets (production `EffectRenderer`, 4 frames each) | 175 × Dark, 175 × Light; every Dark sheet inspected by eye, Light spot-checked (30 effects) | [V] renders; [O] descriptions |
 | Rendered similarity census (`EffectSimilarityCensusTests`) | 175 × 175, both themes | [V] |
 | Structural similarity (cosine over script features) | 175 × 175 | [V] |
-| Performance | **not measured** by this audit; existing Web-headless numbers cited (14 effects); iOS device numbers do not exist anywhere in the repo | **Unverified** |
+| Performance | iPhone 16, all 175 effects × 2 themes, 24 frames each, offscreen raster at 3× ([Scalability Plan §1.1](HALO_500_EFFECT_SCALABILITY_PLAN.md)). On-screen pacing/hitches not measured | [V] offscreen; **unverified** on-screen |
 | Audio and haptics quality | cue/haptic *schedules* read from scripts; nothing was listened to or felt | **Unverified** |
 | Motion quality between frames | inferred from 4 frames per effect plus motion models; no video review | Partly verified |
 
@@ -67,7 +67,7 @@ Labels used throughout: **[V] verified**, **[O] observation**, **[R] recommendat
 | 1 | **Template lock-in through recipes** | v1 recipes make the halo template the cheapest thing to author; at 500 the catalogue would be majority halo | Named shapes, timeline, fragments (schema v2); balance rules in the guidelines |
 | 2 | **No simulation beyond closed-form particles** | Caps the number of *genuinely* different effects that can exist | Bake-at-build modules (Field & Flow, Shape & Growth, Environment, Light & Surface) |
 | 3 | **Identity gate blind to motion and weak in Light** | Lets motion-only and veil-only duplicates through | Temporal (Gate B) and structural (Gate C) fingerprints, human A/B (Gate D) |
-| 4 | **No device performance data** | The engine is CPU Canvas; `aurora` already measures near a full 60 Hz frame on Web | Device p95 for the heaviest effects before Wave C |
+| 4 | **Soft fills are the cost, and the new modules add soft fills** | iPhone 16: 8 effects above 8 ms per frame (max `genie_lamp` 11.6 ms), driven by smoke/fog/beam/ribbon area, not particle count (r = 0.05); three of the top three are Wave A | Soft-fill budget in the validator; cheaper fog/smoke path; on-screen hitch run for the 8 |
 | 5 | **Double implementation for Web** | 2× cost and drift risk per hand-written effect | Recipe-first authoring; migrate tier A/B at the Web port rather than hand-porting TS |
 | 6 | **Hidden `trail` shape codes** | Unportable, undiscoverable, blocks recipe heroes | `Shape` enum + registry, legacy mapping keeps goldens |
 
@@ -86,7 +86,7 @@ The [roadmap](HALO_EFFECT_ROADMAP_120_200.md) turns the 25 remaining `seasons` s
 
 ## 6. Recommended next actions (in order)
 
-1. **Device performance run** for the ten heaviest effects and all of Wave B; record p95 (closes the largest unverified gap).
+1. **On-screen hitch run** (`XCTHitchMetric`, test account) for the 8 effects above 8 ms on the iPhone 16, and a **soft-fill budget** in the recipe validator. (Offscreen device numbers are done: §1.1 of the Scalability Plan.)
 2. **Check `thunderstorm`/`stormy`** for the disc artefact on device.
 3. **Adopt the guidelines**: add Gate C (structural) to every PR, and Gate B (temporal census) to the opt-in census; use the PR checklist from Wave C on.
 4. **Schema v2 groundwork**: `schema` field, named shapes (legacy `trail` mapped, goldens unchanged), timeline/beats, the five missing motions.
@@ -109,7 +109,7 @@ The [roadmap](HALO_EFFECT_ROADMAP_120_200.md) turns the 25 remaining `seasons` s
 
 ### Not verified (explicitly)
 
-- Any frame-time, memory or battery number on iOS devices.
+- On-screen frame pacing and hitches, memory and battery on device (offscreen raster cost on iPhone 16 *is* measured).
 - Audio and haptic quality (only their schedules were read).
 - Whether the `thunderstorm`/`stormy` discs are bugs.
 - In-between-frame motion quality (4 frames per effect were inspected, not video).
