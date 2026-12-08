@@ -130,6 +130,15 @@ enum EffectText {
         case .housewarming: String(localized: "Housewarming", bundle: .module)
         case .firstPlace: String(localized: "First Place", bundle: .module)
         case .newJourney: String(localized: "New Journey", bundle: .module)
+        case .blowCandles: String(localized: "Make a Wish", bundle: .module)
+        case .babyArrival: String(localized: "Baby Arrival", bundle: .module)
+        case .paperCranes: String(localized: "Paper Cranes", bundle: .module)
+        case .sunAfterRain: String(localized: "Sun After Rain", bundle: .module)
+        case .morningFog: String(localized: "Morning Fog", bundle: .module)
+        case .genieLamp: String(localized: "Genie Lamp", bundle: .module)
+        case .lighthouse: String(localized: "Lighthouse", bundle: .module)
+        case .umbrella: String(localized: "Umbrella", bundle: .module)
+        case .puzzlePiece: String(localized: "Missing Piece", bundle: .module)
         default: String(localized: "Effect", bundle: .module)
         }
     }
@@ -256,6 +265,15 @@ enum EffectText {
         case .housewarming: String(localized: "A warm hearth glow with chimney smoke and blossoms", bundle: .module)
         case .firstPlace: String(localized: "A gold medal swinging in with halo rays and applause", bundle: .module)
         case .newJourney: String(localized: "A spinning golden compass with sweeping wind ribbons and stars", bundle: .module)
+        case .blowCandles: String(localized: "A row of candle flames blown out one by one, each leaving a curl of smoke", bundle: .module)
+        case .babyArrival: String(localized: "Pastel balloons rising as tiny footprints patter across", bundle: .module)
+        case .paperCranes: String(localized: "Folded paper cranes gliding and see-sawing gently down", bundle: .module)
+        case .sunAfterRain: String(localized: "Rain easing to drips as warm sunbeams break through the clouds", bundle: .module)
+        case .morningFog: String(localized: "Soft fog rolling in, then thinning to reveal the morning sun", bundle: .module)
+        case .genieLamp: String(localized: "A golden lamp pouring out swirling smoke and a burst of wishes", bundle: .module)
+        case .lighthouse: String(localized: "A turning lighthouse beam sweeping through the mist", bundle: .module)
+        case .umbrella: String(localized: "An umbrella opening as the rain slides off around it", bundle: .module)
+        case .puzzlePiece: String(localized: "Two puzzle pieces snapping together with a golden shine", bundle: .module)
         default: ""
         }
     }

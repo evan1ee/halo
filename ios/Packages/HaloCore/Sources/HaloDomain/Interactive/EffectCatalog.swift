@@ -142,6 +142,16 @@ public struct EffectID: RawRepresentable, Hashable, Sendable, Codable, CustomStr
     public static let housewarming = EffectID("housewarming")
     public static let firstPlace = EffectID("first_place")
     public static let newJourney = EffectID("new_journey")
+    // iOS-first expansion, Wave A (docs/effects/expansion/HALO_EFFECTS_EXPANSION_PLAN.md).
+    public static let blowCandles = EffectID("blow_candles")
+    public static let babyArrival = EffectID("baby_arrival")
+    public static let paperCranes = EffectID("paper_cranes")
+    public static let sunAfterRain = EffectID("sun_after_rain")
+    public static let morningFog = EffectID("morning_fog")
+    public static let genieLamp = EffectID("genie_lamp")
+    public static let lighthouse = EffectID("lighthouse")
+    public static let umbrella = EffectID("umbrella")
+    public static let puzzlePiece = EffectID("puzzle_piece")
 }
 
 /// Where the effect plays: over the whole timeline, or inside its own card.
@@ -336,6 +346,16 @@ public enum EffectCatalog {
         .init(id: .housewarming, emoji: "🏡", defaultSentence: "wished you a warm home", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
         .init(id: .firstPlace, emoji: "🥇", defaultSentence: "awarded first place", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
         .init(id: .newJourney, emoji: "🧭", defaultSentence: "wished you bon voyage", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // iOS-first expansion, Wave A.
+        .init(id: .blowCandles, emoji: "🕯️", defaultSentence: "made a wish", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .babyArrival, emoji: "🍼", defaultSentence: "welcomed a little one", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .paperCranes, emoji: "🦢", defaultSentence: "folded you paper cranes", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .sunAfterRain, emoji: "🌤️", defaultSentence: "is feeling brighter", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .morningFog, emoji: "🌫️", defaultSentence: "sent a misty morning", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .genieLamp, emoji: "🧞", defaultSentence: "granted your wish", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .lighthouse, emoji: "🗼", defaultSentence: "is a light for you", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .umbrella, emoji: "☂️", defaultSentence: "has you covered", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .puzzlePiece, emoji: "🧩", defaultSentence: "is your missing piece", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
     ]
 
     private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })

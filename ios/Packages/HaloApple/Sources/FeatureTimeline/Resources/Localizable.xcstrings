@@ -773,6 +773,16 @@
         }
       }
     },
+    "A golden lamp pouring out swirling smoke and a burst of wishes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A golden lamp pouring out swirling smoke and a burst of wishes"
+          }
+        }
+      }
+    },
     "A golden padlock clicks shut in a shower of hearts" : {
       "localizations" : {
         "en" : {
@@ -883,6 +893,16 @@
         }
       }
     },
+    "A row of candle flames blown out one by one, each leaving a curl of smoke" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A row of candle flames blown out one by one, each leaving a curl of smoke"
+          }
+        }
+      }
+    },
     "A sealed envelope glides in and opens into hearts" : {
       "localizations" : {
         "en" : {
@@ -969,6 +989,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A swinging piñata bursts open into candy and confetti"
+          }
+        }
+      }
+    },
+    "A turning lighthouse beam sweeping through the mist" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A turning lighthouse beam sweeping through the mist"
           }
         }
       }
@@ -1183,6 +1213,16 @@
         }
       }
     },
+    "An umbrella opening as the rain slides off around it" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An umbrella opening as the rain slides off around it"
+          }
+        }
+      }
+    },
     "Answer %lld" : {
       "localizations" : {
         "en" : {
@@ -1339,6 +1379,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "BOOM"
+          }
+        }
+      }
+    },
+    "Baby Arrival" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baby Arrival"
           }
         }
       }
@@ -2963,6 +3013,16 @@
         }
       }
     },
+    "Folded paper cranes gliding and see-sawing gently down" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folded paper cranes gliding and see-sawing gently down"
+          }
+        }
+      }
+    },
     "Forever Infinity" : {
       "localizations" : {
         "en" : {
@@ -3169,6 +3229,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gaming & Wins"
+          }
+        }
+      }
+    },
+    "Genie Lamp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genie Lamp"
           }
         }
       }
@@ -3653,6 +3723,16 @@
         }
       }
     },
+    "Lighthouse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lighthouse"
+          }
+        }
+      }
+    },
     "Lightning" : {
       "localizations" : {
         "en" : {
@@ -3945,6 +4025,16 @@
         }
       }
     },
+    "Make a Wish" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make a Wish"
+          }
+        }
+      }
+    },
     "Make equal" : {
       "localizations" : {
         "en" : {
@@ -4085,6 +4175,16 @@
         }
       }
     },
+    "Missing Piece" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missing Piece"
+          }
+        }
+      }
+    },
     "Mode" : {
       "localizations" : {
         "en" : {
@@ -4151,6 +4251,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "More reactions"
+          }
+        }
+      }
+    },
+    "Morning Fog" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morning Fog"
           }
         }
       }
@@ -4885,6 +4995,26 @@
         }
       }
     },
+    "Paper Cranes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paper Cranes"
+          }
+        }
+      }
+    },
+    "Pastel balloons rising as tiny footprints patter across" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pastel balloons rising as tiny footprints patter across"
+          }
+        }
+      }
+    },
     "Pause %@" : {
       "localizations" : {
         "en" : {
@@ -5281,6 +5411,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quote"
+          }
+        }
+      }
+    },
+    "Rain easing to drips as warm sunbeams break through the clouds" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rain easing to drips as warm sunbeams break through the clouds"
           }
         }
       }
@@ -6357,6 +6497,16 @@
         }
       }
     },
+    "Soft fog rolling in, then thinning to reveal the morning sun" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soft fog rolling in, then thinning to reveal the morning sun"
+          }
+        }
+      }
+    },
     "Soft rosy cheek glows with shy floating hearts" : {
       "localizations" : {
         "en" : {
@@ -6673,6 +6823,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subtle"
+          }
+        }
+      }
+    },
+    "Sun After Rain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sun After Rain"
           }
         }
       }
@@ -7247,6 +7407,16 @@
         }
       }
     },
+    "Two puzzle pieces snapping together with a golden shine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two puzzle pieces snapping together with a golden shine"
+          }
+        }
+      }
+    },
     "Type" : {
       "localizations" : {
         "en" : {
@@ -7263,6 +7433,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "UFO Beam"
+          }
+        }
+      }
+    },
+    "Umbrella" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umbrella"
           }
         }
       }
