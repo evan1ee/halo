@@ -146,3 +146,38 @@ describe('Phase 2 advanced effect primitives', () => {
     }
   });
 });
+
+describe('disco_ball iOS/Web parity', () => {
+  // Golden values shared verbatim with EffectAdvancedTests.swift (seed 42, 390×844). The spark loop must draw its
+  // origin before its colour on both platforms, or every floor dot lands somewhere else.
+  it('places the spark and shard dots at the same seeded positions as iOS', () => {
+    const script = buildEffectScript({ effect: 'disco_ball', seed: 42n, width: 390, height: 844 });
+    const sparks = script.light.filter((p) => p.kind === 'spark');
+    const shards = script.light.filter((p) => p.kind === 'shard');
+    expect(sparks).toHaveLength(92);
+    expect(shards).toHaveLength(30);
+    const golden: [typeof sparks[number], number, number, number, number, number][] = [
+      [sparks[0]!, 62.36505322199884, 272.0912379237432, -60.05607808976799, 13.256210755675163, 0.6195711664811964],
+      [sparks[1]!, 241.20800587889258, 217.9753170532049, 1.7414951218794243, 0.7204787857166473, 1.5800927332193573],
+      [sparks[45]!, 165.4945904059077, 209.19729783911959, -60.91226310846471, -7.9959236769116515, 0.5185997703956361],
+      [sparks[91]!, 45.200013193215824, 563.3895506215705, -54.54851360832316, -1.0223389176968496, 1.3797105264013019],
+      [shards[0]!, 43.40759829585742, 366.2790801336121, 0, 0, 0.5800707424172893],
+      [shards[29]!, 321.85359678048513, 137.56556473077228, 0, 0, 0.3568839079286861],
+    ];
+    for (const [p, x, y, dx, dy, delay] of golden) {
+      expect(p.origin.x).toBeCloseTo(x, 9);
+      expect(p.origin.y).toBeCloseTo(y, 9);
+      expect(p.velocity.dx).toBeCloseTo(dx, 9);
+      expect(p.velocity.dy).toBeCloseTo(dy, 9);
+      expect(p.delay).toBeCloseTo(delay, 9);
+    }
+    expect(sparks[0]!.color).toEqual(rgb(1, 1, 1));
+    expect(sparks[1]!.color).toEqual(rgb(0.22, 0.88, 1));
+    const moving = particlePosition(sparks[0]!, 0.5);
+    expect(moving.x).toBeCloseTo(32.337014177114845, 9);
+    expect(moving.y).toBeCloseTo(278.7193433015808, 9);
+    const late = particlePosition(sparks[91]!, 0.9);
+    expect(late.x).toBeCloseTo(-3.8936490542750235, 9);
+    expect(late.y).toBeCloseTo(562.4694455956434, 9);
+  });
+});

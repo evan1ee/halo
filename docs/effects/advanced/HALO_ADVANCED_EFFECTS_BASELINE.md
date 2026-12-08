@@ -64,7 +64,7 @@ On inspection, the differences come from the following:
 
 | Effect | Difference | Assessment |
 |---|---|---|
-| disco_ball | Floating sparkle/confetti dots sit at **different positions** on iOS and Web (balls, beams and timing match) | Real, pre-existing parity gap in that effect's dot layer. Not touched by Phase 2 — baseline and current agree within each platform. Out of scope here; worth a separate fix. `evidence/platform_disco_ball_dark.png` |
+| disco_ball | Floating sparkle dots sat at **different positions** on iOS and Web (ball, beams and timing matched) | **Fixed.** The Web spark loop drew `pick(colour)` before the origin's `unit()`/`range()`, while Swift draws the origin first, so every spark's seeded values shifted by one draw. The Web loop now uses the Swift order. Golden positions (seed 42, 390×844) are locked in `effectAdvanced.test.ts` and `EffectAdvancedTests.discoBallParity`. Mean iOS↔Web difference fell from 2.1–2.9/255 to 0.9–1.0/255 (anti-aliasing only). `evidence/platform_disco_ball_dark.png` (before), `evidence/platform_disco_ball_dark_fixed.png` (columns: iOS, Web fixed, Web old; rows: t = 0.8 / 1.6 / 2.4 s) |
 | volcano | iOS backdrop glow is stronger at the top/bottom edges; the late ash plume is slightly fainter and softer | Renderer backdrop/blur differences (SwiftUI gradient vs Canvas 2D). Cosmetic. `evidence/platform_volcano_dark.png` |
 | spotlight, ufo_beam, prism_beam | Soft cone edges and emoji glyph raster differ slightly (≈2–3/255) | Anti-aliasing and Apple Color Emoji rasterisation; not a design difference |
 | campfire, fired_up, snow, rain, autumn_leaves, wind_gust | Visually indistinguishable (≤ 2.5/255) | — |

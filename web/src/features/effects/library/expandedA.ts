@@ -494,11 +494,14 @@ function discoBall(stage: EffectStage): void {
 
   const sparkCount = stage.count(92);
   for (let i = 0; i < sparkCount; i++) {
+    // Draw order is part of the iOS/Web parity contract: Swift draws the origin before the colour here.
+    const x = width * stage.unit();
+    const y = height * stage.range(0.08, 0.95);
     stage.light(
       makeParticle({
         kind: 'spark',
         color: stage.pick(disco),
-        origin: { x: width * stage.unit(), y: height * stage.range(0.08, 0.95) },
+        origin: { x, y },
         velocity: { dx: stage.range(-65, 65) * scale, dy: stage.range(-18, 18) * scale },
         delay: stage.range(0.15, 2.3),
         life: stage.range(0.8, 1.5),
