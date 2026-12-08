@@ -57,6 +57,11 @@ export type ParticleKind =
   | 'shard'
   | 'flame'
   | 'note'
+  | 'stroke'
+  | 'orb'
+  | 'bokeh'
+  | 'pixel'
+  | 'hex'
   | 'bolt'
   | 'ray'
   | 'ribbon'
@@ -99,6 +104,7 @@ export interface Particle {
   beats: number[];
   bob: number;
   points: Point[];
+  orientToPath?: boolean;
   motion?: ParticleMotion;
 }
 
@@ -237,6 +243,25 @@ export interface Shake {
   phase: number;
 }
 
+export interface Vignette {
+  time: number;
+  color: RGBA;
+  strength: number;
+  life: number;
+}
+
+export type AcousticSpace = 'intimate' | 'studio' | 'outdoor' | 'cathedral';
+
+export type HapticKind = 'tap' | 'thud' | 'swell' | 'flutter' | 'pulse';
+
+export interface HapticEvent {
+  time: number;
+  kind: HapticKind;
+  intensity: number;
+  sharpness: number;
+  duration: number;
+}
+
 export type CueKind =
   | 'launch'
   | 'whistle'
@@ -276,7 +301,20 @@ export type CueKind =
   | 'glitch'
   | 'gong'
   | 'bassDrop'
-  | 'windChime';
+  | 'windChime'
+  | 'notePluck'
+  | 'padSwell'
+  | 'kissPop'
+  | 'snip'
+  | 'lockClick'
+  | 'steamHiss'
+  | 'corkPop'
+  | 'laughChime'
+  | 'roar'
+  | 'flutter'
+  | 'discoBeat'
+  | 'cameraSnap'
+  | 'crystalChoir';
 
 export interface Cue {
   time: number;
@@ -640,10 +678,16 @@ export interface EffectScript {
   textAdditive: boolean;
   flashes: Flash[];
   shakes: Shake[];
+  vignettes: Vignette[];
   cues: Cue[];
+  haptics: HapticEvent[];
   glyphs: string[];
   backdrop: number;
   backdropColor: RGBA;
+  backdropDelay: number;
+  backdropFadeIn: number;
+  backdropHoldEnd?: number;
+  acousticSpace: AcousticSpace;
   duration: number;
 }
 
@@ -656,10 +700,15 @@ export function createEmptyScript(): EffectScript {
     textAdditive: false,
     flashes: [],
     shakes: [],
+    vignettes: [],
     cues: [],
+    haptics: [],
     glyphs: [],
     backdrop: 0,
     backdropColor: rgb(0.02, 0.03, 0.1),
+    backdropDelay: 0,
+    backdropFadeIn: 0.35,
+    acousticSpace: 'outdoor',
     duration: 0,
   };
 }
@@ -733,8 +782,97 @@ export class EffectStage {
       intensity: Math.min(Math.max(level, 0), 1),
       pan: this.pan(x),
       variation: this.random.next(),
-      pitch: Math.max(0.4, Math.min(2.4, pitch)),
+      pitch: Math.max(0.25, Math.min(4.0, pitch)),
     });
+  }
+
+  motif(
+    notes: readonly (readonly [number, number, number])[],
+    kind: CueKind = 'notePluck',
+    x?: number,
+  ): void {
+    const count = Math.max(1, notes.length - 1);
+    for (let idx = 0; idx < notes.length; idx++) {
+      const [time, pitch, intensity] = notes[idx]!;
+      const pos = x ?? this.width * (0.25 + (0.5 * idx) / count);
+      this.cue(kind, time, intensity, pos, pitch);
+    }
+  }
+
+  haptic(
+    kind: HapticKind,
+    time: number,
+    intensity: number,
+    sharpness = 0.5,
+    duration = 0.08,
+  ): void {
+    const level = Math.min(Math.max(intensity * intensityLoudness(this.intensity), 0.04), 1);
+    this.script.haptics.push({
+      time,
+      kind,
+      intensity: level,
+      sharpness: Math.min(Math.max(sharpness, 0), 1),
+      duration: Math.max(0.02, duration),
+    });
+  }
+
+  vignette(time: number, color: RGBA, strength: number, life: number): void {
+    this.script.vignettes.push({ time, color, strength, life });
+  }
+
+  petal(
+    origin: Point,
+    velocity: Vector,
+    time: number,
+    palette: readonly RGBA[],
+    gravity: number,
+    drag: number,
+  ): void {
+    this.front(
+      makeParticle({
+        kind: 'confetti',
+        color: this.pick(palette),
+        origin,
+        velocity,
+        gravity,
+        drag,
+        delay: time,
+        life: this.range(2.3, 3.2),
+        size: this.range(6, 10) * this.scale,
+        trail: 3,
+        spin: this.range(-4.5, 4.5),
+        flip: this.range(1.0, 2.6),
+        sway: this.range(10, 26) * this.scale,
+        swayRate: this.range(1.8, 3.8),
+        phase: this.range(0, 6.28),
+      }),
+    );
+  }
+
+  stroke(
+    points: Point[],
+    color: RGBA,
+    delay: number,
+    life: number,
+    width: number,
+    segment = 0,
+    twinkle = true,
+    additive = true,
+  ): void {
+    const particle = makeParticle({
+      kind: 'stroke',
+      color,
+      origin: { x: 0, y: 0 },
+      velocity: { dx: 0, dy: 0 },
+      delay,
+      life,
+      size: width,
+      trail: segment,
+      twinkle,
+      points,
+    });
+    if (additive) this.light(particle);
+    else this.front(particle);
   }
 
   light(particle: Particle): void {

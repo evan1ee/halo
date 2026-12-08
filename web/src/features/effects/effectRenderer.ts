@@ -141,19 +141,62 @@ function drawBack(
     return;
   }
 
-  const radius = p.kind === 'glow' ? p.size * (0.8 + 0.2 * progress) : p.size * (0.4 + 1.2 * progress);
-  const alpha =
-    p.kind === 'glow'
-      ? 0.55 * Math.pow(Math.sin(progress * Math.PI), 0.8)
-      : 0.3 * (1 - progress) * Math.min(1, age / 0.1);
+  if (p.kind === 'bokeh') {
+    drawBokeh(p, age, progress, center, ctx);
+    return;
+  }
+
+  if (p.kind === 'orb') {
+    ctx.save();
+    ctx.translate(center.x, center.y);
+    drawOrb(p, age, progress, ctx);
+    ctx.restore();
+    return;
+  }
+
+  if (p.kind === 'stroke') {
+    drawStroke(p, age, progress, ctx);
+    return;
+  }
+
+  if (p.kind === 'glow') {
+    const radius = p.size * (0.8 + 0.2 * progress);
+    const alpha = 0.55 * Math.pow(Math.sin(progress * Math.PI), 0.8);
+    if (radius <= 0.01 || alpha <= 0.001) return;
+    const grad = ctx.createRadialGradient(center.x, center.y, 0, center.x, center.y, radius);
+    grad.addColorStop(0, rgbaCss(p.color, alpha));
+    grad.addColorStop(0.5, rgbaCss(p.color, alpha * 0.35));
+    grad.addColorStop(1, rgbaCss(p.color, 0));
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(center.x, center.y, radius, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+
+  // Soft volumetric multi-lobe smoke puff
+  const radius = p.size * (0.42 + 1.18 * progress);
+  const alpha = 0.28 * (1 - progress) * Math.min(1, age / 0.1);
   if (radius <= 0.01 || alpha <= 0.001) return;
-  const grad = ctx.createRadialGradient(center.x, center.y, 0, center.x, center.y, radius);
-  grad.addColorStop(0, rgbaCss(p.color, alpha));
-  grad.addColorStop(1, rgbaCss(p.color, 0));
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.arc(center.x, center.y, radius, 0, Math.PI * 2);
-  ctx.fill();
+  const drift = radius * 0.24;
+  const a = p.phase + age * 0.6;
+  const lobes: Point[] = [
+    center,
+    { x: center.x + Math.cos(a) * drift, y: center.y + Math.sin(a) * drift * 0.7 },
+    { x: center.x - Math.cos(a + 1.1) * drift * 0.85, y: center.y - Math.sin(a + 1.1) * drift * 0.6 },
+  ];
+  for (let idx = 0; idx < lobes.length; idx++) {
+    const lobe = lobes[idx]!;
+    const r = radius * (idx === 0 ? 1.0 : 0.76);
+    const la = alpha * (idx === 0 ? 0.75 : 0.45);
+    const grad = ctx.createRadialGradient(lobe.x, lobe.y, 0, lobe.x, lobe.y, r);
+    grad.addColorStop(0, rgbaCss(p.color, la));
+    grad.addColorStop(1, rgbaCss(p.color, 0));
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(lobe.x, lobe.y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 function drawLight(
@@ -161,11 +204,38 @@ function drawLight(
   index: number,
   time: number,
   ctx: CanvasRenderingContext2D,
+  width: number,
 ): void {
   const age = time - p.delay;
   if (age < 0 || age > p.life) return;
   const progress = age / p.life;
   const head = particlePosition(p, age);
+
+  if (
+    p.kind === 'stroke' ||
+    p.kind === 'ray' ||
+    p.kind === 'beam' ||
+    p.kind === 'arc' ||
+    p.kind === 'ribbon' ||
+    p.kind === 'bokeh'
+  ) {
+    drawBack(p, time, ctx, width);
+    return;
+  }
+  if (
+    p.kind === 'flame' ||
+    p.kind === 'shard' ||
+    p.kind === 'note' ||
+    p.kind === 'star' ||
+    p.kind === 'heart' ||
+    p.kind === 'ring' ||
+    p.kind === 'orb' ||
+    p.kind === 'pixel' ||
+    p.kind === 'hex'
+  ) {
+    drawFront(p, [], time, ctx);
+    return;
+  }
 
   if (p.kind === 'bolt' && p.points.length > 1) {
     const flicker =
@@ -257,10 +327,27 @@ function drawFront(
   if (age < 0 || age > p.life) return;
   const progress = age / p.life;
   const point = particlePosition(p, age);
+  if (p.kind === 'stroke') {
+    drawStroke(p, age, progress, ctx);
+    return;
+  }
+  if (p.kind === 'bokeh') {
+    drawBokeh(p, age, progress, point, ctx);
+    return;
+  }
   const side = p.size;
 
   ctx.save();
   ctx.translate(point.x, point.y);
+  if (p.orientToPath) {
+    const nextPt = particlePosition(p, Math.min(p.life, age + 0.012));
+    const prevPt = particlePosition(p, Math.max(0, age - 0.012));
+    const dx = nextPt.x - prevPt.x;
+    const dy = nextPt.y - prevPt.y;
+    if (dx * dx + dy * dy > 0.0001) {
+      ctx.rotate(Math.atan2(dy, dx) + p.phase);
+    }
+  }
 
   switch (p.kind) {
     case 'glyph': {
@@ -273,8 +360,8 @@ function drawFront(
         if (since >= 0 && since < 0.2) scale *= 1 + 0.2 * Math.sin((since / 0.2) * Math.PI);
       }
       ctx.globalAlpha = progress < 0.7 ? 1 : (1 - progress) / 0.3;
-      if (p.spin !== 0) ctx.rotate(p.spin * age + p.phase);
-      ctx.scale(scale, scale);
+      if (!p.orientToPath && p.spin !== 0) ctx.rotate(p.spin * age + p.phase);
+      ctx.scale(p.flip < 0 ? -scale : scale, scale);
       ctx.font = '64px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -365,10 +452,17 @@ function drawFront(
       ctx.rotate(p.spin * age + p.phase);
       const s = 0.4 + 0.6 * swell;
       ctx.scale(s, s);
+      const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, side * 1.15);
+      halo.addColorStop(0, rgbaCss(p.color, 0.35));
+      halo.addColorStop(1, rgbaCss(p.color, 0));
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, side * 1.15, 0, Math.PI * 2);
+      ctx.fill();
       ctx.beginPath();
       for (let corner = 0; corner < 8; corner++) {
         const angle = (corner * Math.PI) / 4 - Math.PI / 2;
-        const reach = corner % 2 === 0 ? side : side * 0.28;
+        const reach = corner % 2 === 0 ? side : side * 0.24;
         const vx = Math.cos(angle) * reach;
         const vy = Math.sin(angle) * reach;
         if (corner === 0) ctx.moveTo(vx, vy);
@@ -378,8 +472,8 @@ function drawFront(
       ctx.fillStyle = rgbaCss(p.color);
       ctx.fill();
       ctx.beginPath();
-      ctx.arc(0, 0, side * 0.16, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.arc(0, 0, side * 0.2, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
       ctx.fill();
       break;
     }
@@ -417,57 +511,196 @@ function drawFront(
     }
 
     case 'bubble': {
-      const popping = Math.max(0, progress - 0.9) / 0.1;
-      ctx.globalAlpha = Math.min(1, progress / 0.08) * (1 - popping);
-      const s = 1 + popping * 0.5;
+      const popping = Math.max(0, progress - 0.88) / 0.12;
+      ctx.globalAlpha = Math.min(1, progress / 0.08) * (1 - popping * 0.92);
+      const s = 1 + popping * 0.45;
       ctx.scale(s, s);
+      const bGrad = ctx.createRadialGradient(-side * 0.2, -side * 0.2, 0, 0, 0, side);
+      bGrad.addColorStop(0, rgbaCss(p.color, 0.04));
+      bGrad.addColorStop(0.65, rgbaCss(p.color, 0.14));
+      bGrad.addColorStop(1, rgbaCss(p.color, 0.32));
       ctx.beginPath();
       ctx.arc(0, 0, side, 0, Math.PI * 2);
-      ctx.fillStyle = rgbaCss(p.color, 0.1);
+      ctx.fillStyle = bGrad;
       ctx.fill();
-      ctx.strokeStyle = rgbaCss(p.color, 0.65);
-      ctx.lineWidth = Math.max(1, side * 0.07);
+      ctx.strokeStyle = rgbaCss(p.color, 0.75);
+      ctx.lineWidth = Math.max(1, side * 0.075);
       ctx.stroke();
       ctx.beginPath();
-      ctx.ellipse(-side * 0.35, -side * 0.47, side * 0.2, side * 0.13, 0, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.ellipse(-side * 0.35, -side * 0.49, side * 0.21, side * 0.13, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.82)';
       ctx.fill();
+      ctx.beginPath();
+      ctx.arc(side * 0.36, side * 0.36, side * 0.11, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.fill();
+      if (popping > 0.08) {
+        for (let dot = 0; dot < 6; dot++) {
+          const a = (dot * Math.PI) / 3 + p.phase;
+          const dist = side * (1.05 + popping * 0.65);
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * dist, Math.sin(a) * dist, Math.max(0.9, side * 0.11 * (1 - popping)), 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255,255,255,${(0.75 * (1 - popping)).toFixed(3)})`;
+          ctx.fill();
+        }
+      }
       break;
     }
 
     case 'butterfly': {
-      ctx.globalAlpha = Math.min(1, age / 0.3) * (progress < 0.8 ? 1 : (1 - progress) / 0.2);
-      ctx.rotate(p.spin * Math.sin(p.swayRate * age + p.phase));
-      const flap = 0.22 + 0.78 * Math.abs(Math.sin(p.flip * Math.PI * age + p.phase));
-      ctx.save();
-      ctx.scale(flap, 1);
-      for (const dir of [-1, 1]) {
-        const ux = dir < 0 ? -side * 0.55 : side * 0.55;
+      ctx.globalAlpha = Math.min(1, age / 0.25) * (progress < 0.8 ? 1 : (1 - progress) / 0.2);
+      if (!p.orientToPath) ctx.rotate(p.spin * Math.sin(p.swayRate * age + p.phase));
+      const style = Math.trunc(p.trail);
+      if (style === 1) {
+        // Gothic flapping bat
+        const flap = Math.sin(p.flip * Math.PI * age + p.phase) * side * 0.55;
         ctx.beginPath();
-        ctx.ellipse(ux, -side * 0.425, side * 0.5, side * 0.425, 0, 0, Math.PI * 2);
+        ctx.moveTo(0, -side * 0.22);
+        ctx.lineTo(-side * 0.18, -side * 0.48);
+        ctx.lineTo(-side * 0.28, -side * 0.18);
+        ctx.quadraticCurveTo(-side * 0.75, -side * 0.65 + flap * 0.6, -side * 1.35, -side * 0.35 + flap);
+        ctx.quadraticCurveTo(-side * 0.95, side * 0.15 + flap * 0.5, -side * 0.65, side * 0.22 + flap * 0.3);
+        ctx.quadraticCurveTo(-side * 0.3, side * 0.08, 0, side * 0.32);
+        ctx.quadraticCurveTo(side * 0.3, side * 0.08, side * 0.65, side * 0.22 + flap * 0.3);
+        ctx.quadraticCurveTo(side * 0.95, side * 0.15 + flap * 0.5, side * 1.35, -side * 0.35 + flap);
+        ctx.quadraticCurveTo(side * 0.75, -side * 0.65 + flap * 0.6, side * 0.28, -side * 0.18);
+        ctx.lineTo(side * 0.18, -side * 0.48);
+        ctx.closePath();
         ctx.fillStyle = rgbaCss(p.color);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(0,0,0,0.3)';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(255,158,51,0.45)';
+        ctx.lineWidth = 0.9;
         ctx.stroke();
-
-        const lx = dir < 0 ? -side * 0.44 : side * 0.44;
+      } else if (style === 2) {
+        // Fiery phoenix feather plume
+        const sway = Math.sin(age * 6 + p.phase) * side * 0.16;
         ctx.beginPath();
-        ctx.ellipse(lx, side * 0.3, side * 0.36, side * 0.35, 0, 0, Math.PI * 2);
-        ctx.fillStyle = rgbaCss(p.color, 0.85);
+        ctx.moveTo(0, -side * 1.35);
+        ctx.quadraticCurveTo(side * 0.72, -side * 0.1, sway, side * 1.25);
+        ctx.quadraticCurveTo(-side * 0.52, side * 0.2, 0, -side * 1.35);
+        const fGrad = ctx.createLinearGradient(0, -side * 1.3, 0, side * 1.2);
+        fGrad.addColorStop(0, 'rgba(255,255,255,0.95)');
+        fGrad.addColorStop(0.5, rgbaCss(p.color, 1));
+        fGrad.addColorStop(1, 'rgba(255,56,20,0.8)');
+        ctx.fillStyle = fGrad;
         ctx.fill();
-        ctx.stroke();
-
         ctx.beginPath();
-        ctx.arc(dir * side * 0.55, -side * 0.45, side * 0.14, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.moveTo(0, -side * 1.15);
+        ctx.quadraticCurveTo(side * 0.1, 0, sway, side * 1.35);
+        ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+        ctx.lineWidth = Math.max(0.9, side * 0.08);
+        ctx.stroke();
+      } else if (style === 3) {
+        // Dandelion parachute seed pappus
+        ctx.beginPath();
+        for (let f = 0; f < 7; f++) {
+          const angle = -Math.PI * 0.85 + (f / 6) * (Math.PI * 0.7);
+          ctx.moveTo(0, -side * 0.25);
+          ctx.lineTo(Math.cos(angle) * side * 0.95, -side * 0.25 + Math.sin(angle) * side * 0.85);
+        }
+        ctx.moveTo(0, -side * 0.25);
+        ctx.lineTo(0, side * 0.82);
+        ctx.strokeStyle = rgbaCss(p.color, 0.88);
+        ctx.lineWidth = Math.max(0.8, side * 0.08);
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(0, side * 0.88, side * 0.12, side * 0.18, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgb(245,219,158)';
+        ctx.fill();
+        const puff = ctx.createRadialGradient(0, -side * 0.55, 0, 0, -side * 0.55, side * 0.42);
+        puff.addColorStop(0, 'rgba(255,255,255,0.45)');
+        puff.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = puff;
+        ctx.beginPath();
+        ctx.arc(0, -side * 0.55, side * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const flap = 0.22 + 0.78 * Math.abs(Math.sin(p.flip * Math.PI * age + p.phase));
+        ctx.save();
+        ctx.scale(flap, 1);
+        for (const dir of [-1, 1]) {
+          const ux = dir < 0 ? -side * 0.55 : side * 0.55;
+          ctx.beginPath();
+          ctx.ellipse(ux, -side * 0.425, side * 0.5, side * 0.425, 0, 0, Math.PI * 2);
+          ctx.fillStyle = rgbaCss(p.color);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          const lx = dir < 0 ? -side * 0.44 : side * 0.44;
+          ctx.beginPath();
+          ctx.ellipse(lx, side * 0.3, side * 0.36, side * 0.35, 0, 0, Math.PI * 2);
+          ctx.fillStyle = rgbaCss(p.color, 0.85);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(dir * side * 0.55, -side * 0.45, side * 0.14, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,255,255,0.65)';
+          ctx.fill();
+        }
+        ctx.restore();
+        ctx.fillStyle = 'rgb(38,38,38)';
+        ctx.beginPath();
+        ctx.roundRect(-side * 0.08, -side * 0.7, side * 0.16, side * 1.3, side * 0.08);
         ctx.fill();
       }
-      ctx.restore();
-      ctx.fillStyle = 'rgb(38,38,38)';
+      break;
+    }
+
+    case 'orb': {
+      drawOrb(p, age, progress, ctx);
+      break;
+    }
+
+    case 'pixel': {
+      ctx.globalAlpha = Math.min(1, age / 0.12) * (progress < 0.78 ? 1 : (1 - progress) / 0.22);
+      if (Math.trunc(p.trail) === 1) {
+        ctx.beginPath();
+        ctx.moveTo(-side, side * 0.45);
+        ctx.lineTo(0, -side * 0.55);
+        ctx.lineTo(side, side * 0.45);
+        ctx.strokeStyle = rgbaCss(p.color);
+        ctx.lineWidth = Math.max(2, side * 0.32);
+        ctx.lineCap = 'square';
+        ctx.lineJoin = 'miter';
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+        ctx.lineWidth = Math.max(1, side * 0.12);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = rgbaCss(p.color);
+        ctx.fillRect(-side * 0.5, -side * 0.5, side, side);
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        ctx.fillRect(-side * 0.3, -side * 0.35, side * 0.6, side * 0.22);
+      }
+      break;
+    }
+
+    case 'hex': {
+      const alpha = Math.min(1, age / 0.16) * (progress < 0.74 ? 1 : (1 - progress) / 0.26);
+      if (alpha <= 0.004) break;
+      ctx.globalAlpha = alpha;
+      ctx.rotate(p.spin * age + p.phase);
       ctx.beginPath();
-      ctx.roundRect(-side * 0.08, -side * 0.7, side * 0.16, side * 1.3, side * 0.08);
+      for (let corner = 0; corner < 6; corner++) {
+        const a = (corner * Math.PI) / 3 - Math.PI / 6;
+        const hx = Math.cos(a) * side;
+        const hy = Math.sin(a) * side;
+        if (corner === 0) ctx.moveTo(hx, hy);
+        else ctx.lineTo(hx, hy);
+      }
+      ctx.closePath();
+      ctx.fillStyle = rgbaCss(p.color, 0.24);
       ctx.fill();
+      ctx.strokeStyle = rgbaCss(p.color, 0.92);
+      ctx.lineWidth = Math.max(1.2, side * 0.09);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.lineWidth = Math.max(0.6, side * 0.035);
+      ctx.stroke();
       break;
     }
 
@@ -475,10 +708,17 @@ function drawFront(
       const eased = 1 - Math.pow(1 - progress, 3);
       const radius = side * (0.15 + 0.85 * eased);
       if (p.flip > 0) ctx.scale(1, p.flip);
+      const lineW = Math.max(1, side * 0.048 * (1 - progress) + 1);
       ctx.beginPath();
       ctx.arc(0, 0, radius, 0, Math.PI * 2);
-      ctx.strokeStyle = rgbaCss(p.color, 0.85 * (1 - progress));
-      ctx.lineWidth = Math.max(1, side * 0.05 * (1 - progress) + 1);
+      ctx.strokeStyle = rgbaCss(p.color, 0.32 * (1 - progress));
+      ctx.lineWidth = lineW * 2.6;
+      ctx.stroke();
+      ctx.strokeStyle = rgbaCss(p.color, 0.9 * (1 - progress));
+      ctx.lineWidth = lineW;
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(255,255,255,${(0.45 * (1 - progress)).toFixed(3)})`;
+      ctx.lineWidth = Math.max(0.6, lineW * 0.35);
       ctx.stroke();
       break;
     }
@@ -659,6 +899,45 @@ function drawFront(
         ctx.roundRect(-side * 0.92, -side * 0.46, side * 1.84, side * 0.92, side * 0.06);
         ctx.strokeStyle = 'rgba(255,255,255,0.55)';
         ctx.lineWidth = Math.max(0.7, side * 0.08);
+        ctx.stroke();
+      } else if (shapeId === 8) {
+        // Wrapped candy
+        ctx.fillStyle = rgbaCss(p.color, 0.82);
+        ctx.beginPath();
+        ctx.moveTo(-side * 0.65, 0);
+        ctx.lineTo(-side * 1.25, -side * 0.48);
+        ctx.lineTo(-side * 1.25, side * 0.48);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(side * 0.65, 0);
+        ctx.lineTo(side * 1.25, -side * 0.48);
+        ctx.lineTo(side * 1.25, side * 0.48);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = rgbaCss(p.color);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, side * 0.72, side * 0.52, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        ctx.beginPath();
+        ctx.ellipse(-side * 0.14, -side * 0.23, side * 0.26, side * 0.11, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (shapeId === 9) {
+        // Mini heart confetti
+        traceHeartPath(ctx, side * 1.4);
+        ctx.fill();
+      } else if (shapeId === 10) {
+        // Diamond confetti glint
+        ctx.beginPath();
+        ctx.moveTo(0, -side);
+        ctx.lineTo(side * 0.7, 0);
+        ctx.lineTo(0, side);
+        ctx.lineTo(-side * 0.7, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+        ctx.lineWidth = 0.7;
         ctx.stroke();
       } else {
         ctx.fillRect(-side / 2, -side * 0.75, side, side * 1.5);
@@ -993,6 +1272,248 @@ function drawTextParticle(p: TextParticle, time: number, ctx: CanvasRenderingCon
   }
 }
 
+function drawStroke(p: Particle, age: number, progress: number, ctx: CanvasRenderingContext2D): void {
+  const pts = p.points;
+  if (pts.length < 2) return;
+  const alpha = Math.min(1, age / 0.1) * (progress < 0.78 ? 1 : (1 - progress) / 0.22);
+  if (alpha <= 0.005) return;
+  const headFrac = p.trail > 0.01 ? Math.min(1, progress / (1 - p.trail * 0.45)) : Math.min(1, progress / 0.42);
+  const tailFrac = p.trail > 0.01 ? Math.max(0, headFrac - p.trail) : 0;
+  if (headFrac <= tailFrac + 0.002) return;
+  const segs = pts.length - 1;
+  const sample = (frac: number): Point => {
+    const scaled = Math.max(0, Math.min(segs, frac * segs));
+    const i0 = Math.min(pts.length - 2, Math.floor(scaled));
+    const t = scaled - i0;
+    const p0 = pts[i0]!;
+    const p1 = pts[i0 + 1]!;
+    return { x: p0.x + (p1.x - p0.x) * t, y: p0.y + (p1.y - p0.y) * t };
+  };
+  const startIdx = Math.ceil(tailFrac * segs);
+  const endIdx = Math.floor(headFrac * segs);
+  const startPt = sample(tailFrac);
+  const endPt = sample(headFrac);
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(startPt.x, startPt.y);
+  for (let idx = startIdx; idx <= endIdx; idx++) {
+    if (idx >= 0 && idx < pts.length) ctx.lineTo(pts[idx]!.x, pts[idx]!.y);
+  }
+  ctx.lineTo(endPt.x, endPt.y);
+  const w = Math.max(1, p.size);
+  ctx.strokeStyle = rgbaCss(p.color, alpha * 0.28);
+  ctx.lineWidth = w * 3.2;
+  ctx.stroke();
+  ctx.strokeStyle = rgbaCss(p.color, alpha * 0.92);
+  ctx.lineWidth = w;
+  ctx.stroke();
+  ctx.strokeStyle = `rgba(255,255,255,${(alpha * 0.65).toFixed(4)})`;
+  ctx.lineWidth = Math.max(0.8, w * 0.35);
+  ctx.stroke();
+  if (p.twinkle && headFrac < 0.995) {
+    const grad = ctx.createRadialGradient(endPt.x, endPt.y, 0, endPt.x, endPt.y, w * 2.2);
+    grad.addColorStop(0, `rgba(255,255,255,${alpha.toFixed(4)})`);
+    grad.addColorStop(0.5, rgbaCss(p.color, alpha * 0.55));
+    grad.addColorStop(1, rgbaCss(p.color, 0));
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(endPt.x, endPt.y, w * 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawBokeh(
+  p: Particle,
+  age: number,
+  progress: number,
+  center: Point,
+  ctx: CanvasRenderingContext2D,
+): void {
+  const shimmer = p.twinkle ? 0.7 + 0.3 * Math.sin(age * 4.5 + p.phase) : 1.0;
+  const alpha = 0.42 * Math.pow(Math.sin(progress * Math.PI), 0.7) * shimmer;
+  if (alpha <= 0.004) return;
+  const r = p.size * (0.9 + 0.12 * Math.sin(age * 2.2 + p.phase));
+  const grad = ctx.createRadialGradient(center.x, center.y, 0, center.x, center.y, r);
+  grad.addColorStop(0, rgbaCss(p.color, alpha * 0.28));
+  grad.addColorStop(0.65, rgbaCss(p.color, alpha * 0.55));
+  grad.addColorStop(1, rgbaCss(p.color, alpha * 0.95));
+  ctx.beginPath();
+  ctx.arc(center.x, center.y, r, 0, Math.PI * 2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.strokeStyle = `rgba(255,255,255,${(alpha * 0.45).toFixed(4)})`;
+  ctx.lineWidth = Math.max(0.8, r * 0.06);
+  ctx.stroke();
+}
+
+function drawOrb(p: Particle, age: number, progress: number, ctx: CanvasRenderingContext2D): void {
+  const r = p.size;
+  const alpha = Math.min(1, age / 0.2) * (progress < 0.8 ? 1 : (1 - progress) / 0.2);
+  if (alpha <= 0.005) return;
+  ctx.globalAlpha = alpha;
+  for (const beat of p.beats) {
+    const since = age - beat;
+    if (since >= 0 && since < 0.24) {
+      const pulse = 1 + 0.14 * Math.sin((since / 0.24) * Math.PI);
+      ctx.scale(pulse, pulse);
+    }
+  }
+  const style = Math.trunc(p.trail);
+  if (style === 1) {
+    const grad = ctx.createRadialGradient(-r * 0.28, -r * 0.28, 0, 0, 0, r);
+    grad.addColorStop(0, 'rgb(97,56,31)');
+    grad.addColorStop(0.6, 'rgb(36,18,10)');
+    grad.addColorStop(1, 'rgb(15,8,5)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.62)';
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.26, -r * 0.4, r * 0.19, r * 0.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (style === 2) {
+    const halo = ctx.createRadialGradient(0, 0, r * 0.72, 0, 0, r * 2.1);
+    halo.addColorStop(0, rgbaCss(p.color, 0.95));
+    halo.addColorStop(0.45, rgbaCss(p.color, 0.35));
+    halo.addColorStop(1, rgbaCss(p.color, 0));
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 2.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = Math.max(1.5, r * 0.07);
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.98, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = rgbaCss(p.color, 0.75);
+    ctx.lineWidth = Math.max(2, r * 0.1);
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
+    ctx.stroke();
+  } else if (style === 3) {
+    const corona = ctx.createRadialGradient(0, 0, r * 0.85, 0, 0, r * 1.65);
+    corona.addColorStop(0, rgbaCss(p.color, 0.9));
+    corona.addColorStop(0.5, rgbaCss(p.color, 0.35));
+    corona.addColorStop(1, rgbaCss(p.color, 0));
+    ctx.fillStyle = corona;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.65, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgb(5,5,13)';
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = rgbaCss(p.color, 0.9);
+    ctx.lineWidth = Math.max(1.4, r * 0.055);
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.02, 0, Math.PI * 2);
+    ctx.stroke();
+  } else if (style === 4) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 6);
+    ctx.lineTo(0, -r);
+    ctx.stroke();
+    const glow = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 1.4);
+    glow.addColorStop(0, rgbaCss(p.color, 0.35));
+    glow.addColorStop(1, rgbaCss(p.color, 0));
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.4, 0, Math.PI * 2);
+    ctx.fill();
+    const ball = ctx.createRadialGradient(-r * 0.25, -r * 0.25, 0, 0, 0, r);
+    ball.addColorStop(0, '#fff');
+    ball.addColorStop(0.55, 'rgb(184,184,184)');
+    ball.addColorStop(1, 'rgb(71,71,71)');
+    ctx.fillStyle = ball;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    const rot = age * Math.max(0.8, Math.abs(p.spin));
+    for (let row = -2; row <= 2; row++) {
+      const y = row * r * 0.34;
+      const rowW = Math.sqrt(Math.max(0, r * r - y * y)) * 0.88;
+      for (let col = 0; col < 5; col++) {
+        const phase = (col / 5) * Math.PI + rot;
+        const x = Math.cos(phase) * rowW;
+        const glint = Math.pow(Math.max(0, Math.sin(phase * 2 + row)), 3);
+        const tileW = r * 0.22 * Math.max(0.25, Math.abs(Math.sin(phase)));
+        ctx.fillStyle = `rgba(255,255,255,${(0.22 + 0.72 * glint).toFixed(3)})`;
+        ctx.fillRect(x - tileW / 2, y - r * 0.12, tileW, r * 0.24);
+      }
+    }
+  } else if (style === 5) {
+    const flicker = 0.85 + 0.15 * Math.sin(age * 14 + p.phase);
+    const h = r * 1.35;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.65, -h * 0.5);
+    ctx.quadraticCurveTo(0, -h * 0.68, r * 0.65, -h * 0.5);
+    ctx.quadraticCurveTo(r * 0.85, 0, r * 0.42, h * 0.45);
+    ctx.lineTo(-r * 0.42, h * 0.45);
+    ctx.quadraticCurveTo(-r * 0.85, 0, -r * 0.65, -h * 0.5);
+    ctx.closePath();
+    const lGrad = ctx.createRadialGradient(0, h * 0.22, 0, 0, h * 0.22, h * 0.82);
+    lGrad.addColorStop(0, `rgba(255,255,255,${(0.95 * flicker).toFixed(3)})`);
+    lGrad.addColorStop(0.5, 'rgb(255,214,89)');
+    lGrad.addColorStop(1, rgbaCss(p.color, 1));
+    ctx.fillStyle = lGrad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(184,71,20,0.45)';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.beginPath();
+    ctx.arc(0, h * 0.36, r * 0.16 * flicker, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (style === 6) {
+    const sun = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.9);
+    sun.addColorStop(0, '#fff');
+    sun.addColorStop(0.35, rgbaCss(p.color, 0.9));
+    sun.addColorStop(0.7, rgbaCss(p.color, 0.3));
+    sun.addColorStop(1, rgbaCss(p.color, 0));
+    ctx.fillStyle = sun;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.9, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    const aura = ctx.createRadialGradient(0, 0, r * 0.65, 0, 0, r * 1.6);
+    aura.addColorStop(0, rgbaCss(p.color, 0.55));
+    aura.addColorStop(1, rgbaCss(p.color, 0));
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.6, 0, Math.PI * 2);
+    ctx.fill();
+    const moon = ctx.createRadialGradient(-r * 0.22, -r * 0.22, 0, 0, 0, r);
+    moon.addColorStop(0, '#fff');
+    moon.addColorStop(0.6, rgbaCss(p.color, 1));
+    moon.addColorStop(1, rgbaCss(p.color, 0.82));
+    ctx.fillStyle = moon;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(173,158,128,0.18)';
+    for (const [cx, cy, cr] of [
+      [-0.28, -0.15, 0.22],
+      [0.24, 0.18, 0.26],
+      [0.12, -0.34, 0.14],
+      [-0.12, 0.32, 0.16],
+    ] as const) {
+      ctx.beginPath();
+      ctx.arc(cx * r, cy * r, cr * r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
 export function drawEffectScript(
   script: EffectScript,
   time: number,
@@ -1003,10 +1524,17 @@ export function drawEffectScript(
   ctx.clearRect(0, 0, width, height);
 
   if (script.backdrop > 0 && script.duration > 0) {
-    const fadeIn = Math.min(1, time / 0.35);
-    const fadeOut = Math.min(1, Math.max(0, script.duration - time) / 0.6);
-    ctx.fillStyle = rgbaCss(script.backdropColor, script.backdrop * Math.min(fadeIn, fadeOut));
-    ctx.fillRect(0, 0, width, height);
+    const bAge = time - (script.backdropDelay ?? 0);
+    if (bAge > 0) {
+      const fadeIn = Math.min(1, bAge / Math.max(0.05, script.backdropFadeIn ?? 0.35));
+      const holdEnd = script.backdropHoldEnd ?? script.duration;
+      const fadeOut = Math.min(1, Math.max(0, holdEnd - time) / 0.6);
+      const strength = script.backdrop * Math.min(fadeIn, fadeOut);
+      if (strength > 0.002) {
+        ctx.fillStyle = rgbaCss(script.backdropColor, strength);
+        ctx.fillRect(0, 0, width, height);
+      }
+    }
   }
 
   for (const flash of script.flashes) {
@@ -1042,12 +1570,29 @@ export function drawEffectScript(
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (let index = 0; index < script.light.length; index++) {
-    drawLight(script.light[index]!, index, time, ctx);
+    drawLight(script.light[index]!, index, time, ctx, width);
   }
   ctx.restore();
 
   for (const particle of script.front) {
     drawFront(particle, script.glyphs, time, ctx);
+  }
+
+  for (const vignette of script.vignettes) {
+    const age = time - vignette.time;
+    if (age < 0 || age >= vignette.life) continue;
+    const progress = age / vignette.life;
+    const alpha = vignette.strength * Math.pow(Math.sin(progress * Math.PI), 0.75);
+    if (alpha <= 0.003) continue;
+    const cx = width / 2;
+    const cy = height / 2;
+    const radius = Math.hypot(width, height) * 0.56;
+    const grad = ctx.createRadialGradient(cx, cy, radius * 0.42, cx, cy, radius);
+    grad.addColorStop(0, rgbaCss(vignette.color, 0));
+    grad.addColorStop(0.65, rgbaCss(vignette.color, alpha * 0.32));
+    grad.addColorStop(1, rgbaCss(vignette.color, alpha));
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
   }
 
   if (script.textParticles.length > 0) {

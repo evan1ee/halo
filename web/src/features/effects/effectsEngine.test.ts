@@ -9,13 +9,21 @@ import {
 import { decodeInteractiveEvent } from '@/domain/interactive/envelope';
 import { buildEffectScript } from './buildScript';
 import { renderEffectAudioChannels } from './effectAudio';
-import { buildHapticPulses, buildVibrationPattern } from './effectHaptics';
+import {
+  buildHapticPulses,
+  buildHapticPulsesForScript,
+  buildVibrationPattern,
+  HAPTIC_FAST_SPACING_SEC,
+  HAPTIC_MAX_TAPS,
+} from './effectHaptics';
 import {
   EFFECT_MAX_DURATION,
   particlePosition,
   textParticleState,
+  type AcousticSpace,
   type CueKind,
   type EffectPlayerIntensity,
+  type ParticleKind,
   type TextDisperse,
   type TextHold,
   type TextParticle,
@@ -347,44 +355,107 @@ describe('Halo Effects Engine parity with iOS', () => {
     }
   });
 
-  it('synthesizes all 39 audio cue voices cleanly without clipping', () => {
-    const allKinds: CueKind[] = [
-      'launch', 'whistle', 'boom', 'bang', 'pop', 'cannon', 'clink', 'shimmer', 'chime',
-      'heartbeat', 'squeeze', 'swoosh', 'breeze', 'crackle', 'clap', 'fanfare',
-      'thunder', 'zap', 'fizz', 'rain', 'boing', 'lullaby', 'siren', 'drumroll', 'arcade',
-      'bell', 'harp', 'splash', 'fire', 'ice', 'vortex', 'applause', 'bubblePop',
-      'sparklePing', 'honk', 'glitch', 'gong', 'bassDrop', 'windChime',
-    ];
-    for (const kind of allKinds) {
-      const { left, right } = renderEffectAudioChannels(
-        [{ time: 0, kind, intensity: 1, pan: 0, variation: 5n, pitch: 1.0 }],
-        1.2,
-      );
-      let peak = 0;
-      for (let i = 0; i < left.length; i += 17) {
-        peak = Math.max(peak, Math.abs(left[i]!), Math.abs(right[i]!));
+  it(
+    'synthesizes all 52 audio cue voices cleanly without clipping and responds to pitch',
+    () => {
+      const allKinds: CueKind[] = [
+        'launch', 'whistle', 'boom', 'bang', 'pop', 'cannon', 'clink', 'shimmer', 'chime',
+        'heartbeat', 'squeeze', 'swoosh', 'breeze', 'crackle', 'clap', 'fanfare',
+        'thunder', 'zap', 'fizz', 'rain', 'boing', 'lullaby', 'siren', 'drumroll', 'arcade',
+        'bell', 'harp', 'splash', 'fire', 'ice', 'vortex', 'applause', 'bubblePop',
+        'sparklePing', 'honk', 'glitch', 'gong', 'bassDrop', 'windChime',
+        'notePluck', 'padSwell', 'kissPop', 'snip', 'lockClick', 'steamHiss', 'corkPop',
+        'laughChime', 'roar', 'flutter', 'discoBeat', 'cameraSnap', 'crystalChoir',
+      ];
+      for (const kind of allKinds) {
+        const low = renderEffectAudioChannels(
+          [{ time: 0, kind, intensity: 1, pan: 0, variation: 5n, pitch: 0.7 }],
+          0.9,
+        );
+        const high = renderEffectAudioChannels(
+          [{ time: 0, kind, intensity: 1, pan: 0, variation: 5n, pitch: 1.5 }],
+          0.9,
+        );
+        let lowPeak = 0;
+        let highPeak = 0;
+        let maxDiff = 0;
+        for (let i = 0; i < low.left.length; i += 17) {
+          lowPeak = Math.max(lowPeak, Math.abs(low.left[i]!), Math.abs(low.right[i]!));
+          highPeak = Math.max(highPeak, Math.abs(high.left[i]!), Math.abs(high.right[i]!));
+          maxDiff = Math.max(maxDiff, Math.abs(low.left[i]! - high.left[i]!));
+        }
+        expect(lowPeak, `${kind} low audible`).toBeGreaterThan(0.01);
+        expect(lowPeak, `${kind} low bounded`).toBeLessThanOrEqual(0.8001);
+        expect(highPeak, `${kind} high audible`).toBeGreaterThan(0.01);
+        expect(highPeak, `${kind} high bounded`).toBeLessThanOrEqual(0.8001);
+        expect(maxDiff, `${kind} pitch responsive`).toBeGreaterThan(0.005);
       }
-      expect(peak, `${kind} audible`).toBeGreaterThan(0.01);
-      expect(peak, `${kind} bounded`).toBeLessThanOrEqual(0.8001);
+    },
+    15_000,
+  );
+
+  it('produces bespoke synchronized Web haptic patterns for all 119 effects within spacing and cap limits', () => {
+    for (const id of EFFECT_REGISTRY_IDS) {
+      const script = buildEffectScript({ effect: id, seed: 5n, width: 390, height: 844 });
+      const pulses = buildHapticPulsesForScript(script);
+      expect(pulses.length, `${id} haptics non-empty`).toBeGreaterThan(0);
+      expect(pulses.length, `${id} haptics capped`).toBeLessThanOrEqual(HAPTIC_MAX_TAPS);
+      for (let i = 1; i < pulses.length; i++) {
+        expect(pulses[i]!.time - pulses[i - 1]!.time, `${id} haptic spacing`).toBeGreaterThanOrEqual(
+          HAPTIC_FAST_SPACING_SEC - 0.001,
+        );
+      }
+      const pattern = buildVibrationPattern(script.cues, script.haptics);
+      expect(pattern.length, `${id} vibration pattern`).toBeGreaterThan(0);
     }
+
+    const fireworks = buildEffectScript({ effect: 'fireworks', seed: 7n, width: 390, height: 844 });
+    expect(buildHapticPulses(fireworks.cues).length).toBeGreaterThan(0);
   });
 
-  it('maps tactile cues to spaced Web haptic patterns and keeps still ambient effects silent', () => {
-    const fireworks = buildEffectScript({ effect: 'fireworks', seed: 7n, width: 390, height: 844 });
-    const pulses = buildHapticPulses(fireworks.cues);
-    expect(pulses.length).toBeGreaterThan(0);
-    expect(pulses.length).toBeLessThanOrEqual(24);
-    for (let i = 1; i < pulses.length; i++) {
-      expect(pulses[i]!.time - pulses[i - 1]!.time).toBeGreaterThanOrEqual(0.059);
-    }
-    const pattern = buildVibrationPattern(fireworks.cues);
-    expect(pattern.length).toBeGreaterThan(0);
+  it('enforces handcrafted quality invariants across all 119 effects', () => {
+    const usedKinds = new Set<ParticleKind>();
+    const usedSpaces = new Set<AcousticSpace>();
+    let vignetteEffects = 0;
 
-    for (const stillEffect of ['snow', 'cherry_blossom', 'zen_lotus', 'forever_infinity', 'campfire']) {
-      const script = buildEffectScript({ effect: stillEffect, seed: 5n, width: 390, height: 844 });
-      expect(buildHapticPulses(script.cues), `${stillEffect} still haptics`).toEqual([]);
-      expect(buildVibrationPattern(script.cues), `${stillEffect} empty pattern`).toEqual([]);
+    for (const id of EFFECT_REGISTRY_IDS) {
+      const script = buildEffectScript({ effect: id, seed: 7n, width: 390, height: 844 });
+      usedSpaces.add(script.acousticSpace);
+      if (script.vignettes.length > 0) vignetteEffects++;
+      for (const p of [...script.back, ...script.light, ...script.front]) {
+        usedKinds.add(p.kind);
+        if (p.motion?.kind === 'spring') {
+          expect(p.motion.stiffness, `${id} smooth spring stiffness`).toBeLessThanOrEqual(15);
+          expect(p.motion.damping, `${id} spring damping`).toBeGreaterThanOrEqual(2.0);
+        }
+      }
     }
+
+    for (const kind of ['stroke', 'orb', 'bokeh', 'pixel', 'hex'] as const) {
+      expect(usedKinds.has(kind), `uses primitive ${kind}`).toBe(true);
+    }
+    expect(usedSpaces).toEqual(new Set(['intimate', 'studio', 'outdoor', 'cathedral']));
+    expect(vignetteEffects).toBeGreaterThan(40);
+
+    const ducks = buildEffectScript({ effect: 'duck_parade', seed: 7n, width: 390, height: 844 });
+    expect(ducks.front.filter((p) => p.kind === 'glyph').every((p) => p.flip < 0)).toBe(true);
+    const dragon = buildEffectScript({ effect: 'dragon_flight', seed: 7n, width: 390, height: 844 });
+    expect(dragon.front.filter((p) => p.kind === 'glyph').every((p) => p.flip < 0)).toBe(true);
+    const reef = buildEffectScript({ effect: 'coral_reef', seed: 7n, width: 390, height: 844 });
+    const rightFish = reef.front.filter((p) => p.kind === 'glyph' && p.velocity.dx > 0);
+    expect(rightFish.length).toBeGreaterThan(0);
+    expect(rightFish.every((p) => p.flip < 0)).toBe(true);
+
+    const eclipse = buildEffectScript({ effect: 'solar_eclipse', seed: 7n, width: 390, height: 844 });
+    expect(eclipse.front.filter((p) => p.kind === 'orb').length).toBe(2);
+    const blackHole = buildEffectScript({ effect: 'black_hole', seed: 7n, width: 390, height: 844 });
+    expect(blackHole.front.some((p) => p.kind === 'orb' && p.trail === 2)).toBe(true);
+    const loveLock = buildEffectScript({ effect: 'love_lock', seed: 7n, width: 390, height: 844 });
+    expect(loveLock.glyphs.length).toBe(2);
+    const rocket = buildEffectScript({ effect: 'rocket_launch', seed: 7n, width: 390, height: 844 });
+    expect(rocket.front.some((p) => p.kind === 'glyph' && p.orientToPath)).toBe(true);
+    const rainbow = buildEffectScript({ effect: 'rainbow', seed: 7n, width: 390, height: 844 });
+    expect(rainbow.light.filter((p) => p.kind === 'stroke').length).toBe(6);
   });
 });
 

@@ -18,6 +18,8 @@ const THINNABLE_KINDS = new Set<ParticleKind>([
   'star',
   'drop',
   'bubble',
+  'bokeh',
+  'pixel',
 ]);
 
 const THIN_MULT = 0x9e37_79b9_7f4a_7c15n;
@@ -64,6 +66,7 @@ export function buildEffectScript(params: {
 
   const script = stage.script;
   script.cues.sort((a, b) => a.time - b.time);
+  script.haptics.sort((a, b) => a.time - b.time);
 
   const limit = EFFECT_MAX_DURATION - 0.05;
   fitParticles(script.back, limit);
@@ -102,7 +105,9 @@ export function buildEffectScript(params: {
   for (const tp of script.textParticles) maxEnd = Math.max(maxEnd, tp.delay + tp.life);
   for (const f of script.flashes) maxEnd = Math.max(maxEnd, f.time + f.life);
   for (const s of script.shakes) maxEnd = Math.max(maxEnd, s.time + s.life);
+  for (const v of script.vignettes) maxEnd = Math.max(maxEnd, v.time + v.life);
   for (const c of script.cues) maxEnd = Math.max(maxEnd, c.time + 0.6);
+  for (const h of script.haptics) maxEnd = Math.max(maxEnd, h.time + h.duration);
 
   script.duration = Math.min(maxEnd, EFFECT_MAX_DURATION);
   return script;
