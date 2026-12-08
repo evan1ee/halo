@@ -1,5 +1,7 @@
 import {
+  assignSheetMaterials,
   EffectStage,
+  fallingPlate,
   makeParticle,
   particlePosition,
   rgb,
@@ -565,6 +567,8 @@ function celebration(s: EffectStage): void {
   s.cue('applause', 0.56, 0.62, s.width / 2, 1.05);
   s.cue('shimmer', 1.05, 0.46, s.width * s.range(0.3, 0.7), 1.18);
   s.haptic('flutter', 0.55, 0.36, 0.82, 0.32);
+  // Phase 2 materials: gold/silver sheets flash like foil as they flip; coloured sheets shade like paper.
+  assignSheetMaterials(s.script);
 }
 
 const BALLOON_COLORS: readonly RGBA[] = [
@@ -1148,7 +1152,7 @@ function cherryBlossom(s: EffectStage): void {
     const size = (layer === 0 ? s.range(5.2, 7.6) : layer === 1 ? s.range(8.2, 11.4) : s.range(11.8, 15.2)) * s.scale;
     const fall = s.height * (layer === 0 ? s.range(0.11, 0.17) : layer === 1 ? s.range(0.16, 0.23) : s.range(0.21, 0.29));
     s.front(
-      makeParticle({
+      fallingPlate(makeParticle({
         kind: 'confetti',
         color: s.pick(BLOSSOM_COLORS),
         origin: { x: s.width * s.range(-0.18, 1.18) - wind * (gust2 ? 1.1 : 0.78), y: s.height * s.range(-0.14, 0.36) },
@@ -1163,7 +1167,7 @@ function cherryBlossom(s: EffectStage): void {
         swayRate: s.range(1.3, 2.7),
         phase: s.range(0, 6.28),
         motion: { kind: 'wave', amplitude: s.range(14, 30) * s.scale, frequency: s.range(1.8, 3.4) },
-      }),
+      }), index % 3 !== 0, 'petal'),
     );
   }
   s.cue('breeze', 0, 0.48, s.width * (dir > 0 ? 0.3 : 0.7), 1.08);
@@ -1207,24 +1211,29 @@ function snow(s: EffectStage): void {
     const earlyEntry = index < earlyCap;
     const spawnY = earlyEntry ? s.height * s.range(-0.02, 0.42) : s.height * s.range(-0.14, 0.04);
     const delay = earlyEntry ? s.range(0, 0.22) : s.range(0.08, 1.35);
-    const tint = isCrystal ? rgb(0.76, 0.88, 0.99) : rgb(0.8, 0.9, 0.99);
-    s.front(
-      makeParticle({
-        kind: 'flake',
-        color: tint,
-        origin: { x: s.width * s.range(-0.1, 1.1), y: spawnY },
-        velocity: { dx: gust * (0.65 + 0.35 * layer) + s.range(-10, 10) * s.scale, dy: fall },
-        delay,
-        life: s.range(2.4, 2.85),
-        size: size * s.scale,
-        trail: index % 3,
-        twinkle: isCrystal,
-        spin: isCrystal ? s.range(-0.95, 0.95) : 0,
-        sway: s.range(9, 24) * s.scale,
-        swayRate: s.range(0.55, 1.65),
-        phase: s.range(0, 6.28),
-      }),
-    );
+    // Far flakes are fainter (aerial perspective); the near crystal layer stays crisp.
+    const tint = isCrystal ? rgb(0.76, 0.88, 0.99) : rgb(0.8, 0.9, 0.99, layer === 0 ? 0.62 : 1);
+    const flake = makeParticle({
+      kind: 'flake',
+      color: tint,
+      origin: { x: s.width * s.range(-0.1, 1.1), y: spawnY },
+      velocity: { dx: gust * (0.65 + 0.35 * layer) + s.range(-10, 10) * s.scale, dy: fall },
+      delay,
+      life: s.range(2.4, 2.85),
+      size: size * s.scale,
+      trail: index % 3,
+      twinkle: isCrystal,
+      spin: isCrystal ? s.range(-0.95, 0.95) : 0,
+      sway: s.range(9, 24) * s.scale,
+      swayRate: s.range(0.55, 1.65),
+      phase: s.range(0, 6.28),
+    });
+    // One shared gust front sweeps the whole field (near layers ride it harder: parallax), replacing most of the
+    // per-flake sway, and crystal plates tumble in 3D. Derived from values already drawn, so the stream is unchanged.
+    flake.motion = { kind: 'gust', strength: Math.sign(gust || 1) * 46 * (0.45 + 0.4 * layer) * s.scale, rate: 1.25, lag: 0.006 / s.scale };
+    flake.sway *= 0.45;
+    if (isCrystal) flake.flip = 0.25 + 0.05 * (index % 7);
+    s.front(flake);
   }
   for (let i = 0; i < s.count(10); i++) {
     s.front(
@@ -1253,6 +1262,24 @@ function snow(s: EffectStage): void {
     'windChime',
   );
   s.haptic('swell', 0.45, 0.08, 0.06, 0.65);
+  // Near-lens flakes: a few large defocused blurs crossing fast in front of everything give the scene depth.
+  // Drawn last from the seeded stream so every earlier particle, cue and haptic is unchanged.
+  for (let i = 0; i < s.count(8); i++) {
+    s.front(
+      makeParticle({
+        kind: 'flake',
+        color: rgb(0.9, 0.95, 1),
+        origin: { x: s.width * s.range(0, 1), y: s.height * s.range(-0.3, 0.35) },
+        velocity: { dx: gust * 1.4, dy: s.height * s.range(0.36, 0.48) },
+        delay: s.range(0, 1.7),
+        life: s.range(1.8, 2.4),
+        size: s.range(15, 24) * s.scale,
+        phase: s.range(0, 6.28),
+        material: 'defocus',
+        motion: { kind: 'gust', strength: Math.sign(gust || 1) * 80 * s.scale, rate: 1.25, lag: 0.006 / s.scale },
+      }),
+    );
+  }
 }
 
 export const CLASSICS_CHOREOGRAPHIES: Record<string, (stage: EffectStage) => void> = {

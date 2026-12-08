@@ -1,5 +1,9 @@
 import {
+  assignSheetMaterials,
+  assignMaterial,
+  isWarmEmber,
   EffectStage,
+  fallingPlate,
   makeParticle,
   particlePosition,
   rgb,
@@ -148,6 +152,8 @@ function champagne(s: EffectStage): void {
       }),
     );
   }
+  // Phase 2 materials: gold/silver sheets flash like foil as they flip; coloured sheets shade like paper.
+  assignSheetMaterials(s.script);
 }
 
 function goldenRain(s: EffectStage): void {
@@ -246,6 +252,8 @@ function goldenRain(s: EffectStage): void {
   s.haptic('flutter', 0.35, 0.18, 0.86, 0.28);
   s.haptic('flutter', 1.35, 0.24, 0.92, 0.36);
   s.haptic('tap', 1.76, 0.22, 0.94, 0.03);
+  // Phase 2 materials: gold/silver sheets flash like foil as they flip; coloured sheets shade like paper.
+  assignSheetMaterials(s.script);
 }
 
 function victory(s: EffectStage): void {
@@ -326,6 +334,8 @@ function victory(s: EffectStage): void {
   }
   s.cue('applause', finale + 0.14, 0.78, s.width / 2, 1.04);
   s.cue('shimmer', finale + 0.42, 0.52, s.width / 2, 1.15);
+  // Phase 2 materials: gold/silver sheets flash like foil as they flip; coloured sheets shade like paper.
+  assignSheetMaterials(s.script);
 }
 
 function heartbeat(s: EffectStage): void {
@@ -1097,6 +1107,9 @@ function firedUp(s: EffectStage): void {
   s.haptic('thud', 0.32, 0.88, 0.3, 0.26);
   s.haptic('flutter', 1.15, 0.32, 0.45, 0.55);
   s.cue('fire', 1.32, 0.72, s.width * 0.6, 1.08);
+  // Phase 2 materials: layered combustion tongues, black-body cooling embers.
+  assignMaterial(s.script, ['flame'], 'combustion');
+  assignMaterial(s.script, ['spark'], 'ember', (p) => isWarmEmber(p.color));
 }
 
 function mindBlown(s: EffectStage): void {
@@ -1198,7 +1211,7 @@ function autumnLeaves(s: EffectStage): void {
   for (const gust of gusts) {
     for (let i = 0; i < s.count(42); i++) {
       s.front(
-        makeParticle({
+        fallingPlate(makeParticle({
           kind: 'confetti',
           color: s.pick(leaves),
           origin: { x: s.width * s.range(-0.2, 1.2) - wind, y: s.height * s.range(-0.15, 0.35) },
@@ -1213,7 +1226,7 @@ function autumnLeaves(s: EffectStage): void {
           swayRate: s.range(1.2, 2.4),
           phase: s.range(0, 6.28),
           motion: { kind: 'wave', amplitude: s.range(14, 30) * s.scale, frequency: s.range(1.8, 3.2) },
-        }),
+        }), i % 2 === 0),
       );
     }
     s.cue('breeze', gust, gust < 0.5 ? 0.65 : 0.52, dir > 0 ? s.width * 0.2 : s.width * 0.8, gust < 0.5 ? 0.92 : 1.08);

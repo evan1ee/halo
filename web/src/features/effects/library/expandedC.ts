@@ -1397,6 +1397,8 @@ function redAlert(stage: EffectStage): void {
   stage.cue('zap', 0.15, 0.7, center.x, 1.15);
   stage.cue('bang', 0.85, 0.66, center.x, 0.95);
   stage.cue('siren', 1.3, 0.78, center.x, 1.22);
+  // Third alarm beat (flash + thud at 1.55) gets the same accent as the first two.
+  stage.cue('zap', 1.55, 0.6, center.x, 1.05);
 }
 
 // MARK: - Mood (4)

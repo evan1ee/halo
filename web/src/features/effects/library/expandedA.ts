@@ -1,4 +1,5 @@
 import {
+  assignSheetMaterials,
   type EffectStage,
   type Point,
   type RGBA,
@@ -1219,6 +1220,8 @@ function makeItRain(stage: EffectStage): void {
   stage.haptic('flutter', 0.04, 0.48, 0.78, 0.42);
   stage.haptic('thud', 0.14, 0.72, 0.35, 0.16);
   stage.haptic('flutter', 0.62, 0.42, 0.82, 0.38);
+  // Phase 2 materials: gold/silver sheets flash like foil as they flip; coloured sheets shade like paper.
+  assignSheetMaterials(stage.script);
 }
 
 /** `silly_honk`: comedic circus timing — deadpan pause -> double pitch-stepped clown honk -> wild rainbow

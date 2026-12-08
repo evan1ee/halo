@@ -1,4 +1,6 @@
 import {
+  assignMaterial,
+  isWarmEmber,
   type EffectStage,
   type Point,
   type Vector,
@@ -1332,6 +1334,13 @@ function spotlight(stage: EffectStage): void {
   );
   stage.haptic('tap', snap, 0.78, 0.95, 0.04);
   stage.haptic('flutter', snap + 0.22, 0.28, 0.75, 0.38);
+  // Volumetric light: the motes are dust in the air, so they only show where a beam passes through them.
+  const beamOrigins = [
+    { origin: { x: width * 0.14, y: -12 * scale }, angle: 1.18, spin: 0.1, start: 0.05, life: 3.15 },
+    { origin: { x: width * 0.86, y: -12 * scale }, angle: 1.96, spin: -0.1, start: 0.12, life: 3.05 },
+  ];
+  for (const b of beamOrigins) stage.script.lights.push({ ...b, spread: 0.28, reach: height * 0.95 });
+  assignMaterial(stage.script, ['spark'], 'dust');
 }
 
 function bubbleTea(stage: EffectStage): void {
@@ -1558,6 +1567,10 @@ function campfire(stage: EffectStage): void {
   stage.cue('breeze', 0.4, 0.24, width / 2, 0.82);
   stage.haptic('flutter', 0.16, 0.18, 0.74, 0.36);
   stage.haptic('flutter', 1.18, 0.16, 0.7, 0.38);
+  // Phase 2 materials: layered combustion tongues, black-body cooling embers, billowing smoke.
+  assignMaterial(stage.script, ['flame'], 'combustion');
+  assignMaterial(stage.script, ['spark'], 'ember', (p) => isWarmEmber(p.color));
+  assignMaterial(stage.script, ['smoke'], 'billow');
 }
 
 export const EXPANDED_E_CHOREOGRAPHIES: Record<string, EffectChoreography> = {

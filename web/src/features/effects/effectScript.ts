@@ -82,7 +82,31 @@ export type ParticleMotion =
   | { kind: 'spring'; target: Point; stiffness: number; damping: number }
   | { kind: 'figureEight'; center: Point; radiusX: number; radiusY: number; rate: number }
   | { kind: 'bezier'; control1: Point; control2: Point; target: Point }
-  | { kind: 'wave'; amplitude: number; frequency: number };
+  | { kind: 'wave'; amplitude: number; frequency: number }
+  /** Falling-plate glide on top of ballistic drift: a lateral swing with descent fastest at the swing centre. */
+  | { kind: 'glide'; amplitude: number; rate: number; lift: number }
+  /** A shared wind gust front on top of ballistic drift: one-sided push sin²(ωt − kx) integrated in closed form. */
+  | { kind: 'gust'; strength: number; rate: number; lag: number };
+
+/**
+ * Opt-in material for a particle. Unset keeps the original look, so shared kinds (spark, smoke, confetti) only change
+ * in the effects that ask for it. combustion: layered flame. ember: black-body cooling spark. billow: rolling smoke.
+ * paper / foil: flip-angle shading (foil adds a specular glint). dust: lit only inside the script's light cones.
+ * defocus: a near-lens snowflake drawn as a soft disc.
+ */
+export type ParticleMaterial = 'combustion' | 'ember' | 'billow' | 'paper' | 'foil' | 'dust' | 'defocus';
+
+/** A volumetric light cone dust can be lit by (`material: 'dust'`). Angles are radians, screen space. */
+export interface LightCone {
+  origin: Point;
+  angle: number;
+  /** Sweep rate (rad/s), matching the beam particle's `spin`, so the lit region follows a moving beam. */
+  spin: number;
+  spread: number;
+  reach: number;
+  start: number;
+  life: number;
+}
 
 export interface Particle {
   kind: ParticleKind;
@@ -106,6 +130,7 @@ export interface Particle {
   points: Point[];
   orientToPath?: boolean;
   motion?: ParticleMotion;
+  material?: ParticleMaterial;
 }
 
 export function makeParticle(
@@ -216,6 +241,27 @@ export function particlePosition(p: Particle, age: number): Point {
       3 * mt2 * t * motion.control1.y +
       3 * mt * t2 * motion.control2.y +
       t2 * t * motion.target.y;
+  } else if (motion.kind === 'glide' || motion.kind === 'gust') {
+    if (p.drag < 0.001) {
+      x = p.origin.x + p.velocity.dx * age;
+      y = p.origin.y + p.velocity.dy * age + 0.5 * p.gravity * age * age;
+    } else {
+      const reach = (1 - Math.exp(-p.drag * age)) / p.drag;
+      x = p.origin.x + p.velocity.dx * reach;
+      y = p.origin.y + (p.velocity.dy - p.gravity / p.drag) * reach + (p.gravity / p.drag) * age;
+    }
+    if (motion.kind === 'glide') {
+      // vy = v0 + lift·cos 2θ: fastest through the bottom of the swing, near-stall (or a small climb) at each end.
+      const w = Math.max(0.05, motion.rate);
+      const theta = w * age + p.phase;
+      x += motion.amplitude * (Math.sin(theta) - Math.sin(p.phase));
+      y += (motion.lift / (2 * w)) * (Math.sin(2 * theta) - Math.sin(2 * p.phase));
+    } else {
+      // ∫ sin²(ωs + φ) ds = s/2 − sin(2(ωs + φ))/(4ω): wind only ever pushes one way, with lulls between gusts.
+      const w = Math.max(0.05, motion.rate);
+      const phi = -motion.lag * p.origin.x;
+      x += motion.strength * (age / 2 - (Math.sin(2 * (w * age + phi)) - Math.sin(2 * phi)) / (4 * w));
+    }
   } else {
     // wave
     if (p.drag < 0.001) {
@@ -692,6 +738,69 @@ export function textParticleState(
   return { position: pos, previous: prev, alpha, scale };
 }
 
+/**
+ * Re-cast a wave-drifting leaf or petal as a falling plate, using only values it already drew (the seeded stream is
+ * untouched). Fluttering plates swing side to side and glide (descending fastest through the bottom of each swing);
+ * tumbling plates keep their spin and wave. Mixing both regimes is what real leaf fall looks like.
+ */
+export function fallingPlate(p: Particle, flutter: boolean, plate: 'leaf' | 'petal' = 'leaf'): Particle {
+  if (!flutter || p.motion?.kind !== 'wave') return p;
+  const { amplitude, frequency } = p.motion;
+  // A leaf is heavier and broader: slow, wide swings with deep stalls. A petal is light: quick, shallow, hovering swings.
+  const [ampK, rateK, liftK] = plate === 'leaf' ? [1.35, 0.65, 0.9] : [0.8, 1.0, 0.5];
+  p.motion = { kind: 'glide', amplitude: amplitude * ampK, rate: frequency * rateK, lift: amplitude * frequency * liftK };
+  p.spin *= 0.12;
+  p.sway *= 0.5;
+  return p;
+}
+
+/** Warm incandescent colours (red/orange/yellow, not white stars or cool sparks): the sparks that should cool as embers. */
+export function isWarmEmber(color: RGBA): boolean {
+  return color.r > 0.85 && color.b < 0.5 && color.r - color.b > 0.45;
+}
+
+/** Gold and silver tones: the confetti colours that should read as metal foil rather than paper. */
+export function isMetallic(color: RGBA): boolean {
+  const max = Math.max(color.r, color.g, color.b);
+  const min = Math.min(color.r, color.g, color.b);
+  const gold = color.r > 0.9 && color.g > 0.6 && color.b < 0.65 && color.r - color.b > 0.3;
+  const silver = min > 0.72 && max - min < 0.12;
+  return gold || silver;
+}
+
+/**
+ * Flat-sheet confetti shapes (rectangle, disc, streamer, coin, banknote) that flip like foil or paper. Shapes with their
+ * own drawn gradient (stars, sakura, hibiscus) keep it.
+ */
+const SHEET_SHAPES = new Set([0, 1, 2, 6, 7]);
+
+/** Foil for metallic sheets, paper for the rest; petals, leaves and other drawn shapes keep their own look. */
+export function assignSheetMaterials(script: { back: Particle[]; light: Particle[]; front: Particle[] }): void {
+  assignMaterial(script, ['confetti'], 'foil', (p) => SHEET_SHAPES.has(Math.trunc(p.trail)) && isMetallic(p.color));
+  assignMaterial(script, ['confetti'], 'paper', (p) => SHEET_SHAPES.has(Math.trunc(p.trail)) && !isMetallic(p.color));
+}
+
+/**
+ * Opt a choreography's finished particles of the given kinds into a material. A post-pass, so it draws nothing from
+ * the seeded stream and every position, cue and haptic stays exactly where the original choreography put it.
+ */
+export function assignMaterial(
+  script: { back: Particle[]; light: Particle[]; front: Particle[] },
+  kinds: readonly ParticleKind[],
+  material: ParticleMaterial,
+  filter: (p: Particle) => boolean = () => true,
+): void {
+  for (const layer of [script.back, script.light, script.front]) {
+    for (const p of layer) if (kinds.includes(p.kind) && filter(p)) p.material = material;
+  }
+}
+
+/** Bank angle of a gliding particle: it leans into the direction of its lateral swing (0 for other motions). */
+export function glideTilt(p: Particle, age: number): number {
+  if (p.motion?.kind !== 'glide') return 0;
+  return 0.85 * Math.cos(p.motion.rate * age + p.phase);
+}
+
 export interface EffectScript {
   back: Particle[];
   light: Particle[];
@@ -711,6 +820,7 @@ export interface EffectScript {
   backdropHoldEnd?: number;
   acousticSpace: AcousticSpace;
   duration: number;
+  lights: LightCone[];
 }
 
 export function createEmptyScript(): EffectScript {
@@ -732,6 +842,7 @@ export function createEmptyScript(): EffectScript {
     backdropFadeIn: 0.35,
     acousticSpace: 'outdoor',
     duration: 0,
+    lights: [],
   };
 }
 

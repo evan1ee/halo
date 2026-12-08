@@ -1,0 +1,18 @@
+# Halo Advanced Effects — Innovation Roadmap
+
+Derived from the rendered deficiencies in the [Baseline](HALO_ADVANCED_EFFECTS_BASELINE.md). Ranked by expected user-visible impact, not novelty. Every item must stay closed-form (O(1) evaluation at any `t`), seeded, and implementable identically in Swift `Canvas` and Canvas 2D.
+
+| Rank | Area | Deficiency (confirmed in frames) | Technique (hypothesis) | Halo targets | Compat. | Perf risk | Prototype |
+|---:|---|---|---|---|---|---|---|
+| 1 | Fire & Smoke | Fire = cluster of teardrop stickers; white-clipped cores | **Layered combustion tongue**: translucent outer envelope (normal blend) + additive mid flame + base-anchored hot core; flicker from 3 incommensurate harmonics (value-noise free); tongue tip pinches (necking) and sheds | 10 flame users (campfire, fired_up, volcano first) | Renderer-only, closed-form | +1 path/flame | `fire` |
+| 2 | Fire & Smoke | Smoke invisible on dark / featureless disc | **Billow plume**: 5 deterministic lobes with seeded radii, upward shear (top lobes lead and grow), √t expansion, density-weighted core, theme-aware tone (lit grey on dark, ink grey on light) | 17 smoke users | Renderer-only | +2 gradients/puff | `smoke` |
+| 3 | Fire & Smoke | Embers never cool | **Blackbody cooling ramp** on spark kind for ember-tagged colours: white→yellow→orange→deep red→dark, size shrink, over the whole life | campfire, fired_up, volcano, phoenix, firecrackers | Needs opt-in flag (sparks are shared by 64 effects) | none | `fire` |
+| 4 | Snow & Weather | Flat snow, no depth, no shared wind | **Depth-of-field layers** (far: small/dim/slow; mid: crystals; near: large defocused discs), **coherent gust field** (shared closed-form wind integral with per-layer parallax), **3D tumble** (foreshortening of crystals) | snow, alpine_gust (freeze/brain_freeze reviewed) | New `drift` behaviour must be closed-form | small | `snow` |
+| 5 | Organic motion | Leaves sway without glide | **Pendulum glide** (falling-paper model): x = A sin ωt, vy = v₀ + B cos 2ωt (fast at swing centre, near-stall at extremes), tilt follows lateral velocity | autumn_leaves, cherry_blossom, rose_petals | New closed-form `Motion` case | none | `leaf` |
+| 6 | Volumetric light | Motes as bright outside beams as inside | **Beam-lit dust**: motes carry illumination from their cone (angular Gaussian × distance falloff); unlit motes nearly vanish → light visibly occupies space | spotlight, ufo_beam (others reviewed) | Analytical; needs beam geometry on the particle | per-mote ~10 flops | `light` |
+| 7 | Materials | Foil/paper/coin share a flat fill | **Flip-angle shading**: paper = Lambert-like `0.62+0.38·|cos φ|`; foil = + specular glint `pow(cos(φ-φL),18)`; one `sheen` scalar, no material engine | confetti users with metallic palettes (celebration, gold_star, make_it_rain, champagne…) | Small descriptor field | none | `material` |
+| 8 | Sensory | No check that peaks have transients | **Peak-alignment audit** + fixes where a visual impact lacks a transient/haptic; regression test over all 119 | 19 flagged peaks (see Sensory Report) | Uses existing shared timeline | none | `sensory` |
+
+**Explicitly not pursued:** stateful fluid solvers (break scrubbing/determinism), full-screen heat-distortion (no Canvas 2D displacement path at acceptable cost; investigated as a local shimmer only), a general material engine, any new runtime dependency.
+
+**Protection list:** aurora, prism_beam, disco_ball, black_hole, rain, wind_gust, ocean_wave (Tier-A); changes to shared primitives (`spark`, `smoke`, `confetti`) must be opt-in or verified across every user in the census.

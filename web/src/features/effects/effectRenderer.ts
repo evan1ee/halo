@@ -1,4 +1,14 @@
 import {
+  beamIllumination,
+  drawBillowSmoke,
+  drawCombustionFlame,
+  drawDefocusFlake,
+  emberColor,
+  emberHeat,
+  flipShade,
+} from './effectAdvanced';
+import {
+  glideTilt,
   particlePosition,
   rgbaCss,
   textParticleState,
@@ -8,6 +18,7 @@ import {
   type Point,
   type RGBA,
   type TextParticle,
+  type LightCone,
 } from './effectScript';
 
 const WHITE = white(1);
@@ -21,6 +32,13 @@ function traceHeartPath(ctx: CanvasRenderingContext2D, size: number): void {
   ctx.bezierCurveTo(s * 0.15, -s * 0.95, s, -s * 0.85, s, -s * 0.15);
   ctx.bezierCurveTo(s, s * 0.3, s * 0.25, s * 0.65, 0, s * 0.95);
   ctx.closePath();
+}
+
+// Per-frame context for opt-in materials. Drawing is synchronous, so this is set once at the top of drawEffectScript.
+const frame: { lightMode: boolean; lights: readonly LightCone[]; time: number } = { lightMode: false, lights: [], time: 0 };
+
+function dustLight(p: Particle, point: { x: number; y: number }): number {
+  return p.material === 'dust' ? beamIllumination(frame.lights, point.x, point.y, frame.time) : 1;
 }
 
 function drawBack(
@@ -209,7 +227,8 @@ function drawBack(
   }
 
   if (p.kind === 'smoke') {
-    drawSmokePuff(p, age, progress, center, ctx);
+    if (p.material === 'billow') drawBillowSmoke(ctx, p, age, progress, center, frame.lightMode);
+    else drawSmokePuff(p, age, progress, center, ctx);
   }
 }
 
@@ -341,6 +360,19 @@ function drawLight(
   }
 
   let alpha = progress < 0.6 ? 1 : (1 - progress) / 0.4;
+  let color = p.color;
+  let sizeScale = 1;
+  if (p.material === 'ember') {
+    // Black-body cooling over the whole life: white-hot → yellow → orange → dull red, shrinking as it burns out.
+    const heat = emberHeat(progress);
+    color = emberColor(heat);
+    sizeScale = 0.5 + 0.5 * heat;
+    alpha = Math.min(alpha, 0.35 + 0.65 * Math.sqrt(heat));
+  } else if (p.material === 'dust') {
+    const lit = dustLight(p, head);
+    alpha *= 0.08 + 0.92 * lit;
+    sizeScale = 0.75 + 0.45 * lit;
+  }
   if (p.twinkle && progress > 0.4) {
     const tick = Math.trunc(time * 22) >>> 0;
     const hash = (Math.imul(index >>> 0, 0x9e3779b1) ^ Math.imul(tick, 0x85ebca77)) >>> 0;
@@ -348,7 +380,7 @@ function drawLight(
   }
   // Smooth incandescent cooling ramp over the first 18% of spark life instead of a hard 0.07s snap.
   const heat = Math.max(0, 1 - progress / 0.18);
-  const cool = heat * heat;
+  const cool = p.material === 'ember' ? 0 : heat * heat;
 
   if (p.trail > 0) {
     const tail = particlePosition(p, Math.max(0, age - p.trail));
@@ -357,20 +389,20 @@ function drawLight(
     ctx.beginPath();
     ctx.moveTo(tail.x, tail.y);
     ctx.lineTo(middle.x, middle.y);
-    ctx.strokeStyle = rgbaCss(p.color, alpha * 0.28);
-    ctx.lineWidth = p.size * 1.1;
+    ctx.strokeStyle = rgbaCss(color, alpha * 0.28);
+    ctx.lineWidth = p.size * sizeScale * 1.1;
     ctx.stroke();
 
     ctx.beginPath();
     ctx.moveTo(middle.x, middle.y);
     ctx.lineTo(head.x, head.y);
-    ctx.strokeStyle = rgbaCss(p.color, alpha * 0.65);
-    ctx.lineWidth = p.size * 1.5;
+    ctx.strokeStyle = rgbaCss(color, alpha * 0.65);
+    ctx.lineWidth = p.size * sizeScale * 1.5;
     ctx.stroke();
   }
 
-  const headRadius = p.size * (1 + 0.7 * cool);
-  ctx.fillStyle = rgbaCss(p.color, alpha);
+  const headRadius = p.size * sizeScale * (1 + 0.7 * cool);
+  ctx.fillStyle = rgbaCss(color, alpha);
   ctx.beginPath();
   ctx.arc(head.x, head.y, headRadius, 0, Math.PI * 2);
   ctx.fill();
@@ -382,7 +414,7 @@ function drawLight(
   }
 
   if (p.kind === 'comet') {
-    ctx.fillStyle = rgbaCss(p.color, alpha * 0.22);
+    ctx.fillStyle = rgbaCss(color, alpha * 0.22);
     ctx.beginPath();
     ctx.arc(head.x, head.y, p.size * 3.4, 0, Math.PI * 2);
     ctx.fill();
@@ -408,7 +440,8 @@ function drawFront(
     return;
   }
   if (p.kind === 'smoke') {
-    drawSmokePuff(p, age, progress, point, ctx);
+    if (p.material === 'billow') drawBillowSmoke(ctx, p, age, progress, point, frame.lightMode);
+    else drawSmokePuff(p, age, progress, point, ctx);
     return;
   }
   if (p.kind === 'glow') {
@@ -509,8 +542,16 @@ function drawFront(
 
     case 'flake': {
       ctx.globalAlpha = Math.min(1, age / 0.4) * (progress < 0.75 ? 1 : (1 - progress) / 0.25);
+      if (p.material === 'defocus') {
+        drawDefocusFlake(ctx, p, frame.lightMode);
+        break;
+      }
       if (p.twinkle) {
         ctx.rotate(p.spin * age + p.phase);
+        if (p.flip !== 0) {
+          // 3D tumble: the crystal plate turns about an in-plane axis, so it foreshortens instead of only spinning flat.
+          ctx.scale(1, Math.max(0.28, Math.abs(Math.cos(p.flip * age * 2 * Math.PI + p.phase))));
+        }
         const haloR = side * 1.25;
         const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, haloR);
         halo.addColorStop(0, 'rgba(92,133,189,0.38)');
@@ -623,7 +664,7 @@ function drawFront(
 
     case 'star': {
       const swell = Math.sin(progress * Math.PI);
-      ctx.globalAlpha = Math.max(0, swell);
+      ctx.globalAlpha = Math.max(0, swell) * (p.material === 'dust' ? 0.08 + 0.92 * dustLight(p, point) : 1);
       ctx.rotate(p.spin * age + p.phase);
       const s = 0.4 + 0.6 * swell;
       ctx.scale(s, s);
@@ -1014,6 +1055,10 @@ function drawFront(
     }
 
     case 'flame': {
+      if (p.material === 'combustion') {
+        drawCombustionFlame(ctx, p, age, progress);
+        break;
+      }
       const flicker = 0.86 + 0.18 * Math.sin(age * 19 + p.phase);
       const swell = Math.min(1, age / 0.12) * (1 - progress * 0.42);
       ctx.globalAlpha = Math.min(1, age / 0.1) * (progress < 0.65 ? 1 : (1 - progress) / 0.35);
@@ -1103,14 +1148,21 @@ function drawFront(
 
     default: {
       // confetti / petal / leaf
-      const turn = Math.cos(p.flip * age * 2 * Math.PI + p.phase);
-      ctx.rotate(p.spin * age + p.phase);
-      ctx.scale(1, Math.max(Math.abs(turn), 0.12));
+      const glide = p.motion?.kind === 'glide' ? p.motion : undefined;
+      // A gliding leaf banks into its swing and foreshortens at each end, where it pitches up and stalls.
+      const turn = glide
+        ? Math.sin(glide.rate * age + p.phase)
+        : Math.cos(p.flip * age * 2 * Math.PI + p.phase);
+      ctx.rotate(p.spin * age + p.phase + (glide ? glideTilt(p, age) : 0));
+      ctx.scale(1, Math.max(Math.abs(turn), glide ? 0.3 : 0.12));
       const shapeId = Math.trunc(p.trail);
       const fadeIn = shapeId >= 3 ? Math.min(1, age / 0.4) : 1;
       ctx.globalAlpha =
         fadeIn * (progress < 0.75 ? 1 : (1 - progress) / 0.25) * (turn < 0 ? 0.7 : 1);
-      ctx.fillStyle = rgbaCss(p.color);
+      ctx.fillStyle =
+        p.material === 'paper' || p.material === 'foil'
+          ? rgbaCss(flipShade(p.color, turn, p.material))
+          : rgbaCss(p.color);
       if (shapeId === 1) {
         ctx.beginPath();
         ctx.arc(0, 0, side / 2, 0, Math.PI * 2);
@@ -1936,6 +1988,9 @@ export function drawEffectScript(
   lightMode = false,
 ): void {
   ctx.clearRect(0, 0, width, height);
+  frame.lightMode = lightMode;
+  frame.lights = script.lights ?? [];
+  frame.time = time;
 
   if (script.backdrop > 0 && script.duration > 0) {
     const bAge = time - (script.backdropDelay ?? 0);

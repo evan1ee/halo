@@ -1,4 +1,6 @@
 import {
+  assignMaterial,
+  isWarmEmber,
   type EffectStage,
   type Point,
   type RGBA,
@@ -437,6 +439,12 @@ function volcano(stage: EffectStage): void {
   stage.cue('thunder', erupt + 0.32, 0.78, vent.x, 0.88);
   stage.haptic('thud', erupt, 1.0, 0.35, 0.32);
   stage.haptic('thud', erupt + 0.62, 0.68, 0.28, 0.24);
+  // Phase 2 materials: layered combustion tongues and black-body cooling embers. (Billowing ash was rejected here: the
+  // eruption's huge puffs are fill-rate bound and five lobes doubled p95 frame time for a marginal visual gain.)
+  assignMaterial(stage.script, ['flame'], 'combustion');
+  assignMaterial(stage.script, ['spark'], 'ember', (p) => isWarmEmber(p.color));
+  // The aftershock (shake + thud at erupt + 0.62) needs its own low rumble, or the hand feels a hit the ear never hears.
+  stage.cue('bassDrop', erupt + 0.62, 0.52, vent.x, 0.78);
 }
 
 // MARK: - Magic (4)
@@ -902,7 +910,8 @@ function glitchRain(stage: EffectStage): void {
   stage.shake(0.45, 5.5, 0.16, 40);
   stage.shake(1.25, 5.5, 0.16, 40);
   stage.cue('glitch', 0.12, 0.78, width * 0.35, 1.0);
-  stage.cue('zap', 0.55, 0.66, width / 2, 0.88);
+  // The zap is the accent of the 0.45 s glitch hit (flash, shake, tap); at 0.55 it trailed the picture by 100 ms.
+  stage.cue('zap', 0.45, 0.66, width / 2, 0.88);
   stage.cue('glitch', 1.25, 0.74, width * 0.65, 1.35);
   stage.haptic('flutter', 0.12, 0.45, 0.98, 0.28);
   stage.haptic('tap', 0.45, 0.65, 0.98, 0.03);
