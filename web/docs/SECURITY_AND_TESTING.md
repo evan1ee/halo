@@ -1,0 +1,45 @@
+# Security, Privacy, Licensing & Testing
+
+## 1. Security & Privacy Guarantees
+
+- **End-to-End Encryption:** Powered by `@matrix-org/matrix-sdk-crypto-wasm` (Rust `matrix-sdk-crypto`). Room keys remain in browser-isolated IndexedDB crypto storage and are never sent to any third-party service.
+- **No Extra Backend:** Halo Web talks directly to the user's Matrix homeserver.
+- **Halo Coin Authority:** Only encrypted timeline events in encrypted rooms are accepted (`isEncrypted === true`). Coordinator ops are pinned to `(coordinator.user, coordinator.device)`; unresolved forks freeze the ledger.
+- **Halo Badge Authority:** Admin definitions, awards, and revocations are verified against cleartext power-level-gated `one.mbm.halo.badge.anchor` state events using salted RFC 8785 Canonical JSON SHA-256 hashes.
+- **Account Isolation & Clean Sign-Out:** Signing out calls `client.logout(true)`, `client.clearStores()`, deletes the session record, and clears only that user's derived IndexedDB rows (`readIntents`, `searchIndex`, `cardIndex`).
+- **Clean-Room & License Compliance:** All runtime dependencies are permissive (`MIT`, `Apache-2.0`, `ISC`, `BSD`). Zero AGPL/GPL/LGPL code or assets are used.
+
+## 2. Testing Strategy
+
+### Unit & Component Tests (Vitest + Testing Library + `fake-indexeddb`)
+```bash
+cd web
+npm test
+```
+Covers:
+- `src/domain/__tests__/readState.test.ts` — `ReadStatePolicy` (`E0`–`E6`), `serverZero` `readPosTs` invariant, `INTENT_STALE`, encrypted `SERVER_BLIND` / `ENC_SERVER_OVERCOUNT` / `ENC_SERVER_ONLY`, `BadgeCalculator` low-priority exclusion.
+- `src/domain/__tests__/interactive.test.ts` — `play.dice`, `express.effect`, `organize.list` (tombstones & permissions), `manage.ledger` (remainder splits & `settleUp`), `play.wheel` (deterministic SHA-256 draw + Coin Flip preset), `give.card` (anti-spoofing & expiry), MSC3381 Polls.
+- `src/domain/__tests__/coin.test.ts` — Halo Coin encrypted chain walk, device pinning, mint + transfer intent settlement, fork freezing.
+- `src/domain/__tests__/badge.test.ts` — Halo Badge salted anchor verification, accept flow, non-admin visibility stripping.
+- `src/storage/__tests__/haloDb.test.ts` — Monotonic read intents, account isolation on clear, client-side message search.
+- `src/features/auth/__tests__/LoginView.test.tsx` — Homeserver presets and form validation.
+
+### End-to-End Tests (Playwright)
+```bash
+cd web
+npm run build
+npm run test:e2e
+```
+Runs against the built production preview server across Desktop Chrome and Mobile Chrome (`Pixel 7`).
+
+### Live Interoperability Testing with Local Synapse + Halo iOS
+1. Start the repo's local Synapse stack:
+   ```bash
+   docker compose -f infra/dev/docker-compose.yml up -d
+   infra/dev/create-user.sh alice
+   ```
+2. Start Halo Web:
+   ```bash
+   cd web && npm run dev
+   ```
+3. On the sign-in screen, click **Local Synapse (:8008)** and log in as `@alice:halo.localhost` to test real-time E2EE messaging, IMP widgets, Halo Coin, and Halo Badges directly against Halo iOS.

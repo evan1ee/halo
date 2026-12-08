@@ -14,72 +14,96 @@ extension EffectStage {
         return points
     }
 
-    /// `lightning`: a storm darkens the screen; bolts fork down with a crack and a flash, and the thunder rolls in after each.
+    /// `lightning`: visceral rolling thunderstorm — dark storm clouds, forked electric bolts, double strobe flashes,
+    /// electric cyan vignette, razor-sharp crack haptics followed by deep rolling thunder rumble.
     mutating func lightning() {
-        script.backdrop = 0.58
-        script.backdropColor = Color(red: 0.05, green: 0.05, blue: 0.14)
-        let electric = Color(red: 0.65, green: 0.75, blue: 1)
-        // Storm clouds rolling along the top.
+        script.acousticSpace = .outdoor
+        script.backdrop = 0.62
+        script.backdropColor = Color(red: 0.04, green: 0.05, blue: 0.14)
+        let electric = Color(red: 0.65, green: 0.78, blue: 1)
         for _ in 0..<count(16) {
-            back(.init(kind: .smoke, color: Color(red: 0.2, green: 0.22, blue: 0.3), origin: CGPoint(x: width * range(-0.1, 1.1), y: height * range(-0.04, 0.1)),
-                       velocity: CGVector(dx: range(-12, 12) * scale, dy: 0), delay: range(0, 0.6), life: range(3.0, 3.6), size: range(70, 120) * scale))
+            back(.init(kind: .smoke, color: Color(red: 0.18, green: 0.2, blue: 0.3), origin: CGPoint(x: width * range(-0.1, 1.1), y: height * range(-0.04, 0.1)),
+                       velocity: CGVector(dx: range(-12, 12) * scale, dy: 0), delay: range(0, 0.4), life: range(2.4, 2.8), size: range(72, 122) * scale))
         }
-        var strikes = [0.35, 1.55]
-        if intensity == .epic || chance(0.5) { strikes.append(2.45) }
+        var strikes = [0.28, 1.38]
+        if intensity == .epic || chance(0.5) { strikes.append(2.15) }
         for (index, time) in strikes.enumerated() {
             let start = CGPoint(x: width * range(0.2, 0.8), y: -10 * scale)
             let end = CGPoint(x: start.x + width * range(-0.25, 0.25), y: height * range(0.55, 0.85))
             let path = boltPath(from: start, to: end, kinks: 9, jitter: 38 * scale)
-            light(.init(kind: .bolt, color: electric, origin: start, velocity: .zero, delay: time, life: 0.5, size: 2.2 * scale,
+            light(.init(kind: .bolt, color: electric, origin: start, velocity: .zero, delay: time, life: 0.50, size: 2.3 * scale,
                         phase: range(0, 6.28), points: path))
-            // A fork or two off the main bolt.
-            for _ in 0..<(index == 0 ? 2 : 1) {
+            for _ in 0..<(index == 0 ? 3 : 2) {
                 let from = path[Int(random.next() % UInt64(path.count - 3)) + 1]
-                let to = CGPoint(x: from.x + range(-120, 120) * scale, y: from.y + range(80, 200) * scale)
-                light(.init(kind: .bolt, color: electric, origin: from, velocity: .zero, delay: time + 0.03, life: 0.35, size: 1.3 * scale,
+                let to = CGPoint(x: from.x + range(-125, 125) * scale, y: from.y + range(75, 195) * scale)
+                light(.init(kind: .bolt, color: electric, origin: from, velocity: .zero, delay: time + 0.03, life: 0.34, size: 1.2 * scale,
                             phase: range(0, 6.28), points: boltPath(from: from, to: to, kinks: 5, jitter: 22 * scale)))
             }
-            script.flashes.append(.init(time: time, color: Color(red: 0.85, green: 0.9, blue: 1), strength: 0.55, life: 0.22))
-            script.flashes.append(.init(time: time + 0.12, color: Color(red: 0.85, green: 0.9, blue: 1), strength: 0.3, life: 0.15))
-            cue(.zap, at: time, intensity: 0.9, x: start.x)
-            cue(.thunder, at: time + 0.15, intensity: index == 0 ? 0.95 : 0.8, x: end.x)
-            for _ in 0..<count(18) {
-                let angle = range(-.pi, 0), speed = range(80, 220) * scale
+            light(.init(kind: .ring, color: electric, origin: end, velocity: .zero, delay: time + 0.02, life: 0.42, size: 95 * scale, flip: 0.35))
+            vignette(at: time, color: electric, strength: 0.34, life: 0.48)
+            script.flashes.append(.init(time: time, color: Color(red: 0.86, green: 0.92, blue: 1), strength: 0.56, life: 0.22))
+            script.flashes.append(.init(time: time + 0.12, color: Color(red: 0.86, green: 0.92, blue: 1), strength: 0.32, life: 0.15))
+            shake(at: time + 0.03, amplitude: index == 0 ? 8.5 : 6.0, life: 0.32, frequency: 30)
+            cue(.zap, at: time, intensity: 0.94, x: start.x, pitch: index == 0 ? 0.96 : 1.16)
+            haptic(.tap, at: time, intensity: 0.95, sharpness: 0.98, duration: 0.04)
+            cue(.thunder, at: time + 0.15, intensity: index == 0 ? 0.96 : 0.82, x: end.x, pitch: index == 0 ? 0.88 : 1.05)
+            haptic(.thud, at: time + 0.16, intensity: index == 0 ? 0.86 : 0.68, sharpness: 0.16, duration: 0.42)
+            for _ in 0..<count(20) {
+                let angle = range(-.pi, 0), speed = range(80, 240) * scale
                 light(.init(kind: .spark, color: electric, origin: end, velocity: CGVector(dx: cos(angle) * speed, dy: sin(angle) * speed),
-                            gravity: 300 * scale, drag: 2, delay: time + 0.02, life: range(0.3, 0.6), size: range(1, 1.8) * scale, twinkle: true))
+                            gravity: 300 * scale, drag: 2, delay: time + 0.02, life: range(0.3, 0.62), size: range(1.1, 1.9) * scale, twinkle: true))
             }
         }
-        // A light rain through the storm.
-        for _ in 0..<count(45) {
-            let speed = height * range(1.2, 1.5)
+        // Subtle distant sheet-lightning glow near the storm's close so there is zero dead tail.
+        script.flashes.append(.init(time: 2.35, color: Color(red: 0.72, green: 0.84, blue: 1), strength: 0.22, life: 0.18))
+        for _ in 0..<count(48) {
+            let speed = height * range(1.2, 1.52)
             front(.init(kind: .drop, color: electric.opacity(0.45), origin: CGPoint(x: width * range(-0.1, 1.1), y: -height * range(0.02, 0.2)),
-                        velocity: CGVector(dx: -speed * 0.1, dy: speed), delay: range(0.3, 3.2), life: range(0.6, 0.9),
+                        velocity: CGVector(dx: -speed * 0.1, dy: speed), delay: range(0.2, 2.35), life: range(0.55, 0.82),
                         size: range(0.8, 1.3) * scale, trail: 0.04))
         }
     }
 
-    /// `aurora`: the sky goes dark and curtains of green, teal and violet light ripple across it among the stars.
+    /// `aurora`: silent Arctic wonder — six tall, silky overlapping emerald, polar-teal, and ultraviolet curtains
+    /// undulating in complementary phases across a crisp starry polar night (zero geometric triangle beam cones),
+    /// cathedral harmonic choir, and a barely-there cosmic breath haptic.
     mutating func aurora() {
-        script.backdrop = 0.72
-        script.backdropColor = Color(red: 0.01, green: 0.03, blue: 0.1)
-        let curtains = [Color(red: 0.25, green: 1, blue: 0.6), Color(red: 0.2, green: 0.85, blue: 0.9), Color(red: 0.65, green: 0.4, blue: 1),
-                        Color(red: 0.4, green: 1, blue: 0.75)]
-        for index in 0..<4 {
-            back(.init(kind: .ribbon, color: curtains[index], origin: CGPoint(x: 0, y: height * (0.1 + 0.08 * Double(index)) + range(-20, 20) * scale),
-                       velocity: CGVector(dx: 0, dy: range(-6, 6) * scale), delay: 0.1 + Double(index) * 0.35, life: range(3.0, 3.6),
-                       size: height * range(0.22, 0.32), sway: range(18, 34) * scale, swayRate: range(0.5, 1.1), phase: range(0, 6.28)))
+        script.acousticSpace = .cathedral
+        script.backdrop = 0.78
+        script.backdropColor = Color(red: 0.01, green: 0.025, blue: 0.09)
+        let curtains = [
+            Color(red: 0.14, green: 0.96, blue: 0.58),
+            Color(red: 0.16, green: 0.84, blue: 0.92),
+            Color(red: 0.62, green: 0.34, blue: 0.98),
+            Color(red: 0.32, green: 1.0, blue: 0.72),
+            Color(red: 0.22, green: 0.68, blue: 1.0),
+            Color(red: 0.74, green: 0.36, blue: 0.92),
+        ]
+        vignette(at: 0.2, color: curtains[0], strength: 0.18, life: 3.7)
+        for index in 0..<6 {
+            let dir = index % 2 == 0 ? 1.0 : -1.0
+            let ribbon = EffectScript.Particle(
+                kind: .ribbon, color: curtains[index],
+                origin: CGPoint(x: 0, y: height * (0.06 + 0.055 * Double(index)) + range(-14, 14) * scale),
+                velocity: CGVector(dx: 0, dy: range(-5, 5) * scale),
+                delay: 0.06 + Double(index) * 0.22, life: range(3.1, 3.65),
+                size: height * range(0.24, 0.36), twinkle: true, sway: range(22, 42) * scale,
+                swayRate: range(0.55, 1.1) * dir, phase: range(0, 6.28)
+            )
+            if index < 4 { back(ribbon) } else { light(ribbon) }
         }
-        for _ in 0..<count(70) {
-            light(.init(kind: .spark, color: .white, origin: CGPoint(x: width * unit(), y: height * range(0, 0.8)), velocity: .zero,
-                        delay: range(0, 0.8), life: range(3.2, 3.9), size: range(0.6, 1.5) * scale, twinkle: true))
+        for _ in 0..<count(76) {
+            light(.init(kind: .spark, color: .white, origin: CGPoint(x: width * unit(), y: height * range(0, 0.82)), velocity: .zero,
+                        delay: range(0, 0.75), life: range(3.2, 3.9), size: range(0.6, 1.65) * scale, twinkle: true))
         }
         for _ in 0..<count(10) {
-            front(.init(kind: .star, color: pick(curtains), origin: CGPoint(x: width * range(0.05, 0.95), y: height * range(0.1, 0.6)), velocity: .zero,
-                        delay: range(0.6, 3.0), life: range(0.7, 1.1), size: range(4, 7) * scale, spin: range(-1, 1), phase: range(0, 6.28)))
+            light(.init(kind: .star, color: pick(curtains), origin: CGPoint(x: width * range(0.06, 0.94), y: height * range(0.1, 0.56)), velocity: .zero,
+                        delay: range(0.45, 2.8), life: range(0.7, 1.1), size: range(3.6, 6.8) * scale, spin: range(-0.8, 0.8), phase: range(0, 6.28)))
         }
-        cue(.breeze, at: 0, intensity: 0.45, x: width / 2)
-        cue(.shimmer, at: 0.6, intensity: 0.45, x: width * 0.3)
-        cue(.shimmer, at: 1.9, intensity: 0.4, x: width * 0.7)
-        cue(.chime, at: 1.2, intensity: 0.35, x: width / 2)
+        cue(.breeze, at: 0, intensity: 0.28, x: width / 2, pitch: 0.84)
+        cue(.padSwell, at: 0.16, intensity: 0.54, x: width * 0.38, pitch: 0.72)
+        cue(.crystalChoir, at: 0.92, intensity: 0.48, x: width * 0.62, pitch: 0.96)
+        cue(.padSwell, at: 1.75, intensity: 0.44, x: width / 2, pitch: 0.96)
+        haptic(.swell, at: 0.35, intensity: 0.09, sharpness: 0.06, duration: 0.85)
     }
 }

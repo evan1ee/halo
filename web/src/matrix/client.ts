@@ -1,0 +1,535 @@
+import * as sdk from 'matrix-js-sdk';
+import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk';
+import {
+  BADGE_EVENT_TYPES,
+  BadgeAnchorKey,
+  buildBadgeAnchorContent,
+  computeBadgeAnchorHash,
+} from '@/domain/badge/protocol';
+import {
+  buildCoinLedgerMarkerContent,
+  COIN_EVENT_TYPES,
+} from '@/domain/coin/protocol';
+import type { StoredSession } from '@/storage/haloDb';
+
+export interface LoginCredentials {
+  homeserverUrl: string;
+  username: string;
+  password: string;
+  deviceDisplayName?: string;
+}
+
+export interface DiscoveredHomeserver {
+  baseUrl: string;
+  serverName: string;
+}
+
+export interface VerificationEmoji {
+  symbol: string;
+  name: string;
+}
+
+export interface ActiveVerification {
+  requestId: string;
+  otherUserId: string;
+  otherDeviceId?: string;
+  phase: 'requested' | 'ready' | 'started' | 'showing_sas' | 'done' | 'cancelled';
+  emojis?: VerificationEmoji[];
+  confirm: () => Promise<void>;
+  cancel: () => Promise<void>;
+}
+
+/**
+ * Normalizes a homeserver URL or server name and performs `.well-known/matrix/client` discovery.
+ */
+export async function discoverHomeserver(input: string): Promise<DiscoveredHomeserver> {
+  const trimmed = input.trim().replace(/\/+$/, '');
+  if (!trimmed) {
+    throw new Error('Please enter a Matrix homeserver URL or domain.');
+  }
+  const hasScheme = /^https?:\/\//i.test(trimmed);
+  const candidate = hasScheme ? trimmed : `https://${trimmed}`;
+
+  try {
+    const url = new URL(candidate);
+    // Try .well-known discovery on standard HTTPS domains (skip for raw localhost/IP)
+    const isLocal =
+      url.hostname === 'localhost' ||
+      url.hostname === '127.0.0.1' ||
+      /^\d+\.\d+\.\d+\.\d+$/.test(url.hostname);
+    if (!isLocal) {
+      const wkResp = await fetch(`${url.origin}/.well-known/matrix/client`, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      }).catch(() => null);
+      if (wkResp && wkResp.ok) {
+        const json = (await wkResp.json()) as { 'm.homeserver'?: { base_url?: string } };
+        const discovered = json?.['m.homeserver']?.base_url?.replace(/\/+$/, '');
+        if (discovered) {
+          return { baseUrl: discovered, serverName: url.hostname };
+        }
+      }
+    }
+    return { baseUrl: candidate, serverName: url.hostname };
+  } catch {
+    throw new Error(`Invalid homeserver URL: ${input}`);
+  }
+}
+
+export async function loginWithPassword(creds: LoginCredentials): Promise<StoredSession> {
+  const { baseUrl } = await discoverHomeserver(creds.homeserverUrl);
+  const tempClient = sdk.createClient({ baseUrl });
+
+  const identifier = creds.username.trim().startsWith('@')
+    ? { type: 'm.id.user', user: creds.username.trim() }
+    : { type: 'm.id.user', user: creds.username.trim() };
+
+  const resp = await tempClient.login('m.login.password', {
+    identifier,
+    password: creds.password,
+    initial_device_display_name: creds.deviceDisplayName ?? 'Halo Web',
+  });
+
+  if (!resp.access_token || !resp.user_id || !resp.device_id) {
+    throw new Error('Homeserver did not return a valid Matrix session.');
+  }
+
+  return {
+    userId: resp.user_id,
+    homeserverUrl: baseUrl,
+    accessToken: resp.access_token,
+    deviceId: resp.device_id,
+    createdAt: Date.now(),
+  };
+}
+
+export class HaloMatrixService {
+  private client: MatrixClient | null = null;
+  private cryptoReady = false;
+  private mediaCache = new Map<string, string>();
+  private session: StoredSession | null = null;
+
+  getClient(): MatrixClient | null {
+    return this.client;
+  }
+
+  getSession(): StoredSession | null {
+    return this.session;
+  }
+
+  isCryptoReady(): boolean {
+    return this.cryptoReady;
+  }
+
+  async startSession(session: StoredSession): Promise<MatrixClient> {
+    await this.stop();
+    this.session = session;
+
+    const safePrefix = `halo_${session.userId.replace(/[^a-zA-Z0-9]/g, '_')}`;
+    let store: Parameters<typeof sdk.createClient>[0]['store'];
+    try {
+      if (typeof indexedDB !== 'undefined') {
+        const idbStore = new sdk.IndexedDBStore({
+          indexedDB,
+          dbName: `${safePrefix}_sync`,
+        });
+        await idbStore.startup();
+        store = idbStore;
+      }
+    } catch {
+      // Fallback to in-memory store if IndexedDB is restricted (e.g. private browsing)
+      store = new sdk.MemoryStore();
+    }
+
+    const client = sdk.createClient({
+      baseUrl: session.homeserverUrl,
+      accessToken: session.accessToken,
+      userId: session.userId,
+      deviceId: session.deviceId,
+      store,
+      timelineSupport: true,
+    });
+
+    // Initialize Rust Crypto WASM (identical audited crypto engine to Halo iOS)
+    try {
+      await client.initRustCrypto({
+        useIndexedDB: typeof indexedDB !== 'undefined',
+      });
+      this.cryptoReady = true;
+    } catch (err) {
+      console.warn('[HaloMatrix] Rust crypto init failed, continuing without E2EE:', err);
+      this.cryptoReady = false;
+    }
+
+    this.client = client;
+    await client.startClient({ initialSyncLimit: 30 });
+    return client;
+  }
+
+  async stop(): Promise<void> {
+    if (this.client) {
+      try {
+        this.client.stopClient();
+      } catch {
+        // ignore stop errors
+      }
+      this.client = null;
+    }
+    for (const url of this.mediaCache.values()) {
+      URL.revokeObjectURL(url);
+    }
+    this.mediaCache.clear();
+    this.cryptoReady = false;
+    this.session = null;
+  }
+
+  async logout(): Promise<void> {
+    if (this.client) {
+      try {
+        await this.client.logout(true);
+      } catch {
+        // Session may already be invalidated on server
+      }
+      try {
+        await this.client.clearStores();
+      } catch {
+        // ignore store cleanup errors
+      }
+    }
+    await this.stop();
+  }
+
+  async sendTextMessage(
+    roomId: string,
+    body: string,
+    options?: { replyToEventId?: string; mentions?: string[] },
+  ): Promise<string> {
+    const client = this.requireClient();
+    const content: Record<string, unknown> = {
+      msgtype: 'm.text',
+      body,
+    };
+    if (options?.replyToEventId) {
+      content['m.relates_to'] = {
+        'm.in_reply_to': { event_id: options.replyToEventId },
+      };
+    }
+    if (options?.mentions && options.mentions.length > 0) {
+      content['m.mentions'] = { user_ids: options.mentions };
+    }
+    const resp = await client.sendEvent(roomId, 'm.room.message' as never, content as never);
+    return resp.event_id;
+  }
+
+  async editTextMessage(roomId: string, targetEventId: string, newBody: string): Promise<string> {
+    const client = this.requireClient();
+    const content = {
+      msgtype: 'm.text',
+      body: `* ${newBody}`,
+      'm.new_content': {
+        msgtype: 'm.text',
+        body: newBody,
+      },
+      'm.relates_to': {
+        rel_type: 'm.replace',
+        event_id: targetEventId,
+      },
+    };
+    const resp = await client.sendEvent(roomId, 'm.room.message' as never, content as never);
+    return resp.event_id;
+  }
+
+  async sendReaction(roomId: string, targetEventId: string, key: string): Promise<string> {
+    const client = this.requireClient();
+    const content = {
+      'm.relates_to': {
+        rel_type: 'm.annotation',
+        event_id: targetEventId,
+        key,
+      },
+    };
+    const resp = await client.sendEvent(roomId, 'm.reaction' as never, content as never);
+    return resp.event_id;
+  }
+
+  async redactEvent(roomId: string, eventId: string, reason?: string): Promise<void> {
+    const client = this.requireClient();
+    await client.redactEvent(roomId, eventId, undefined, reason ? { reason } : undefined);
+  }
+
+  async sendMediaFile(roomId: string, file: File): Promise<string> {
+    const client = this.requireClient();
+    const upload = await client.uploadContent(file, {
+      name: file.name,
+      type: file.type || 'application/octet-stream',
+    });
+    const mxcUrl = upload.content_uri;
+    const isImage = file.type.startsWith('image/');
+    const isVideo = file.type.startsWith('video/');
+    const isAudio = file.type.startsWith('audio/');
+    const msgtype = isImage ? 'm.image' : isVideo ? 'm.video' : isAudio ? 'm.audio' : 'm.file';
+
+    const content: Record<string, unknown> = {
+      msgtype,
+      body: file.name,
+      url: mxcUrl,
+      info: {
+        mimetype: file.type || 'application/octet-stream',
+        size: file.size,
+      },
+    };
+
+    const resp = await client.sendEvent(roomId, 'm.room.message' as never, content as never);
+    return resp.event_id;
+  }
+
+  async sendCustomEvent(
+    roomId: string,
+    eventType: string,
+    content: Record<string, unknown>,
+  ): Promise<string> {
+    const client = this.requireClient();
+    const resp = await client.sendEvent(roomId, eventType as never, content as never);
+    return resp.event_id;
+  }
+
+  async sendStateEvent(
+    roomId: string,
+    eventType: string,
+    content: Record<string, unknown>,
+    stateKey = '',
+  ): Promise<string> {
+    const client = this.requireClient();
+    const resp = await client.sendStateEvent(roomId, eventType as never, content as never, stateKey);
+    return resp.event_id;
+  }
+
+  /**
+   * Sends a Halo Badge admin event (definition / award / revoke) AND its required
+   * cleartext power-level-gated anchor state event (`one.mbm.halo.badge.anchor`).
+   */
+  async sendAnchoredBadgeEvent(params: {
+    roomId: string;
+    eventType: string;
+    content: Record<string, unknown>;
+    anchorStateKey: string;
+  }): Promise<string> {
+    const client = this.requireClient();
+    const sender = client.getUserId();
+    if (!sender) throw new Error('Not signed in');
+
+    const eventId = await this.sendCustomEvent(params.roomId, params.eventType, params.content);
+    const hash = await computeBadgeAnchorHash({
+      roomId: params.roomId,
+      sender,
+      eventType: params.eventType,
+      content: params.content,
+    });
+    await this.sendStateEvent(
+      params.roomId,
+      BADGE_EVENT_TYPES.anchor,
+      buildBadgeAnchorContent(eventId, hash),
+      params.anchorStateKey,
+    );
+    return eventId;
+  }
+
+  /**
+   * Creates a Halo Coin genesis event + cleartext discovery marker (`one.mbm.halo.coin.ledger`).
+   */
+  async createCoinLedger(roomId: string, genesisContent: Record<string, unknown>): Promise<string> {
+    const genesisEventId = await this.sendCustomEvent(
+      roomId,
+      COIN_EVENT_TYPES.config,
+      genesisContent,
+    );
+    await this.sendStateEvent(
+      roomId,
+      COIN_EVENT_TYPES.ledgerMarker,
+      buildCoinLedgerMarkerContent(genesisEventId),
+      genesisEventId,
+    );
+    return genesisEventId;
+  }
+
+  async sendTyping(roomId: string, isTyping: boolean, timeoutMs = 15_000): Promise<void> {
+    if (!this.client) return;
+    await this.client.sendTyping(roomId, isTyping, timeoutMs).catch(() => {});
+  }
+
+  /**
+   * Sends an unthreaded read receipt (matching Halo iOS D17).
+   */
+  async sendReadReceipt(event: MatrixEvent): Promise<void> {
+    if (!this.client) return;
+    await this.client.sendReadReceipt(event, undefined, false).catch(() => {});
+  }
+
+  async setRoomMarkedUnread(roomId: string, unread: boolean): Promise<void> {
+    const client = this.requireClient();
+    await client.setRoomAccountData(roomId, 'm.marked_unread' as never, { unread } as never);
+  }
+
+  async joinRoom(roomIdOrAlias: string): Promise<string> {
+    const client = this.requireClient();
+    const room = await client.joinRoom(roomIdOrAlias);
+    return room.roomId;
+  }
+
+  async leaveRoom(roomId: string): Promise<void> {
+    const client = this.requireClient();
+    await client.leave(roomId);
+  }
+
+  async createRoom(params: {
+    name?: string;
+    topic?: string;
+    invite?: string[];
+    isDirect?: boolean;
+    encrypted?: boolean;
+  }): Promise<string> {
+    const client = this.requireClient();
+    const initialState: Array<{ type: string; state_key: string; content: Record<string, unknown> }> = [];
+    if (params.encrypted !== false) {
+      initialState.push({
+        type: 'm.room.encryption',
+        state_key: '',
+        content: { algorithm: 'm.megolm.v1.aes-sha2' },
+      });
+    }
+    const resp = await client.createRoom({
+      name: params.name,
+      topic: params.topic,
+      invite: params.invite,
+      is_direct: params.isDirect,
+      preset: params.isDirect ? sdk.Preset.TrustedPrivateChat : sdk.Preset.PrivateChat,
+      initial_state: initialState,
+    });
+    return resp.room_id;
+  }
+
+  async paginateRoom(room: Room, limit = 30): Promise<boolean> {
+    const client = this.requireClient();
+    const liveTimeline = room.getLiveTimeline();
+    const token = liveTimeline.getPaginationToken(sdk.EventTimeline.BACKWARDS);
+    if (!token) return false;
+    await client.scrollback(room, limit);
+    return true;
+  }
+
+  mxcToHttpUrl(mxcUrl: string | null | undefined, width?: number, height?: number): string | null {
+    if (!mxcUrl || !this.client || !mxcUrl.startsWith('mxc://')) return null;
+    return this.client.mxcUrlToHttp(
+      mxcUrl,
+      width,
+      height,
+      width && height ? 'crop' : undefined,
+      false,
+      true,
+      true,
+    );
+  }
+
+  async fetchAuthenticatedMedia(mxcUrl: string): Promise<string | null> {
+    const cached = this.mediaCache.get(mxcUrl);
+    if (cached) return cached;
+    const httpUrl = this.mxcToHttpUrl(mxcUrl);
+    const token = this.session?.accessToken;
+    if (!httpUrl || !token) return null;
+
+    try {
+      const resp = await fetch(httpUrl, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!resp.ok) return null;
+      const blob = await resp.blob();
+      const objUrl = URL.createObjectURL(blob);
+      this.mediaCache.set(mxcUrl, objUrl);
+      return objUrl;
+    } catch {
+      return null;
+    }
+  }
+
+  async getDeviceSecurityInfo(): Promise<{
+    deviceId: string;
+    userId: string;
+    cryptoReady: boolean;
+    crossSigningReady: boolean;
+    keyBackupActive: boolean;
+    devices: Array<{ deviceId: string; displayName: string; verified: boolean }>;
+  }> {
+    const client = this.requireClient();
+    const userId = client.getUserId() ?? '';
+    const deviceId = client.getDeviceId() ?? '';
+    const crypto = client.getCrypto();
+    let crossSigningReady = false;
+    let keyBackupActive = false;
+    const devices: Array<{ deviceId: string; displayName: string; verified: boolean }> = [];
+
+    if (crypto) {
+      try {
+        crossSigningReady = await crypto.isCrossSigningReady();
+      } catch {
+        crossSigningReady = false;
+      }
+      try {
+        const backup = await crypto.checkKeyBackupAndEnable();
+        keyBackupActive = Boolean(backup);
+      } catch {
+        keyBackupActive = false;
+      }
+      try {
+        const userDevicesMap = await crypto.getUserDeviceInfo([userId]);
+        const myDevices = userDevicesMap.get(userId);
+        if (myDevices) {
+          for (const [devId, dev] of myDevices) {
+            const status = await crypto.getDeviceVerificationStatus(userId, devId).catch(() => null);
+            devices.push({
+              deviceId: devId,
+              displayName: dev.displayName ?? devId,
+              verified: Boolean(status?.isVerified()),
+            });
+          }
+        }
+      } catch {
+        // ignore device enumeration failure
+      }
+    }
+
+    return {
+      deviceId,
+      userId,
+      cryptoReady: this.cryptoReady,
+      crossSigningReady,
+      keyBackupActive,
+      devices,
+    };
+  }
+
+  async requestSelfVerification(): Promise<void> {
+    const client = this.requireClient();
+    const crypto = client.getCrypto();
+    if (!crypto) throw new Error('E2EE crypto is not initialized on this session.');
+    await crypto.requestOwnUserVerification();
+  }
+
+  async restoreBackupWithRecoveryKey(recoveryKey: string): Promise<{ imported: number; total: number }> {
+    const client = this.requireClient();
+    const crypto = client.getCrypto();
+    if (!crypto) throw new Error('E2EE crypto is not initialized.');
+    const backupInfo = await crypto.getKeyBackupInfo();
+    if (!backupInfo) throw new Error('No key backup found on this homeserver.');
+    const res = await crypto.restoreKeyBackupWithPassphrase(recoveryKey);
+    return { imported: res.imported, total: res.total };
+  }
+
+  private requireClient(): MatrixClient {
+    if (!this.client) throw new Error('Matrix client is not connected.');
+    return this.client;
+  }
+}
+
+export const haloMatrix = new HaloMatrixService();
+
+export { BadgeAnchorKey };

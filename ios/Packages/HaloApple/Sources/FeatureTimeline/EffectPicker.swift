@@ -160,6 +160,7 @@ struct EffectPicker: View {
             .padding(.horizontal, HaloSpacing.m)
             .padding(.vertical, HaloSpacing.xs)
         }
+        .frame(maxWidth: .infinity)
         .frame(height: editing ? 196 : 250)
         .clipShape(RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
         .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: editing)

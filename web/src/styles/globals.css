@@ -1,0 +1,105 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--halo-bg-primary);
+    color: var(--halo-text-primary);
+    font-family:
+      -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto,
+      "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  * {
+    border-color: var(--halo-border);
+  }
+}
+
+/* Liquid Glass surface utility matching Halo iOS */
+.halo-glass {
+  background: var(--halo-glass-bg);
+  border: var(--halo-stroke-width) solid var(--halo-glass-border);
+  box-shadow: var(--halo-glass-shadow);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .halo-glass {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--halo-border-strong);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--halo-text-secondary);
+}
+
+/* Effect full-screen overlay keyframes */
+@keyframes halo-float-up {
+  0% {
+    transform: translateY(110vh) scale(0.75) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-15vh) scale(1.15) rotate(25deg);
+    opacity: 0;
+  }
+}
+
+@keyframes halo-fall-down {
+  0% {
+    transform: translateY(-12vh) scale(0.8) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(112vh) scale(1.05) rotate(220deg);
+    opacity: 0;
+  }
+}
+
+@keyframes halo-burst {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  25% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}

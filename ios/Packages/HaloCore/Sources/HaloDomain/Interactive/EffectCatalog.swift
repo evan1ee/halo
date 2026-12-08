@@ -84,6 +84,64 @@ public struct EffectID: RawRepresentable, Hashable, Sendable, Codable, CustomStr
     public static let flowerBouquet = EffectID("flower_bouquet")
     public static let getWellSoon = EffectID("get_well_soon")
     public static let graduationCaps = EffectID("graduation_caps")
+    // Expanded Express pack 2 (28 effects across all 7 categories).
+    public static let cheers = EffectID("cheers")
+    public static let pinata = EffectID("pinata")
+    public static let diwaliLamps = EffectID("diwali_lamps")
+    public static let fullMoon = EffectID("full_moon")
+    public static let cupidArrow = EffectID("cupid_arrow")
+    public static let blush = EffectID("blush")
+    public static let redThread = EffectID("red_thread")
+    public static let slowDance = EffectID("slow_dance")
+    public static let micDrop = EffectID("mic_drop")
+    public static let chefsKiss = EffectID("chefs_kiss")
+    public static let ninjaVanish = EffectID("ninja_vanish")
+    public static let redAlert = EffectID("red_alert")
+    public static let musicVibe = EffectID("music_vibe")
+    public static let zenLotus = EffectID("zen_lotus")
+    public static let recharge = EffectID("recharge")
+    public static let sunsetGlow = EffectID("sunset_glow")
+    public static let jellyfish = EffectID("jellyfish")
+    public static let tropicalBloom = EffectID("tropical_bloom")
+    public static let springSprout = EffectID("spring_sprout")
+    public static let volcano = EffectID("volcano")
+    public static let portal = EffectID("portal")
+    public static let phoenix = EffectID("phoenix")
+    public static let timeWarp = EffectID("time_warp")
+    public static let glitchRain = EffectID("glitch_rain")
+    public static let fistBump = EffectID("fist_bump")
+    public static let rocketLaunch = EffectID("rocket_launch")
+    public static let warmBowl = EffectID("warm_bowl")
+    public static let goldStar = EffectID("gold_star")
+    // Expanded Express pack 3 (28 effects across all 7 categories).
+    public static let weddingBells = EffectID("wedding_bells")
+    public static let ribbonCut = EffectID("ribbon_cut")
+    public static let pizzaParty = EffectID("pizza_party")
+    public static let crownRoyalty = EffectID("crown_royalty")
+    public static let loveLock = EffectID("love_lock")
+    public static let cuddleBear = EffectID("cuddle_bear")
+    public static let starryKiss = EffectID("starry_kiss")
+    public static let foreverInfinity = EffectID("forever_infinity")
+    public static let drumroll = EffectID("drumroll")
+    public static let levelUp = EffectID("level_up")
+    public static let facepalm = EffectID("facepalm")
+    public static let duckParade = EffectID("duck_parade")
+    public static let brainFreeze = EffectID("brain_freeze")
+    public static let spotlight = EffectID("spotlight")
+    public static let bubbleTea = EffectID("bubble_tea")
+    public static let campfire = EffectID("campfire")
+    public static let solarEclipse = EffectID("solar_eclipse")
+    public static let sakuraNight = EffectID("sakura_night")
+    public static let coralReef = EffectID("coral_reef")
+    public static let alpineGust = EffectID("alpine_gust")
+    public static let dragonFlight = EffectID("dragon_flight")
+    public static let prismBeam = EffectID("prism_beam")
+    public static let spellbook = EffectID("spellbook")
+    public static let blackHole = EffectID("black_hole")
+    public static let shieldUp = EffectID("shield_up")
+    public static let housewarming = EffectID("housewarming")
+    public static let firstPlace = EffectID("first_place")
+    public static let newJourney = EffectID("new_journey")
 }
 
 /// Where the effect plays: over the whole timeline, or inside its own card.
@@ -208,6 +266,76 @@ public enum EffectCatalog {
         .init(id: .flowerBouquet, emoji: "💐", defaultSentence: "sent a flower bouquet", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
         .init(id: .getWellSoon, emoji: "🩹", defaultSentence: "wishes you well soon", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
         .init(id: .graduationCaps, emoji: "🎓", defaultSentence: "tossed graduation caps", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // Expanded Pack 2 — Celebrate
+        .init(id: .cheers, emoji: "🍻", defaultSentence: "raised a glass", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .pinata, emoji: "🪅", defaultSentence: "smashed a piñata", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .diwaliLamps, emoji: "🪔", defaultSentence: "lit festival lamps", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .fullMoon, emoji: "🌕", defaultSentence: "sent a harvest moon", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // Expanded Pack 2 — Love & Romance
+        .init(id: .cupidArrow, emoji: "💘", defaultSentence: "shot Cupid's arrow", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .blush, emoji: "😊", defaultSentence: "is blushing", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .redThread, emoji: "🪢", defaultSentence: "sent a thread of fate", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .slowDance, emoji: "💃", defaultSentence: "asked for a slow dance", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // Expanded Pack 2 — Fun
+        .init(id: .micDrop, emoji: "🎤", defaultSentence: "dropped the mic", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .chefsKiss, emoji: "🤌", defaultSentence: "gave a chef's kiss", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .ninjaVanish, emoji: "🥷", defaultSentence: "vanished in a puff of smoke", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .redAlert, emoji: "🚨", defaultSentence: "sounded the alarm", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // Expanded Pack 2 — Mood
+        .init(id: .musicVibe, emoji: "🎵", defaultSentence: "is vibing to music", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .zenLotus, emoji: "🪷", defaultSentence: "sent calm vibes", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .recharge, emoji: "🔋", defaultSentence: "is recharging", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .sunsetGlow, emoji: "🌅", defaultSentence: "sent a sunset", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // Expanded Pack 2 — Nature & Seasons
+        .init(id: .jellyfish, emoji: "🪼", defaultSentence: "sent glowing jellyfish", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .tropicalBloom, emoji: "🌺", defaultSentence: "sent tropical vibes", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .springSprout, emoji: "🌱", defaultSentence: "sent fresh spring energy", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .volcano, emoji: "🌋", defaultSentence: "erupted", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // Expanded Pack 2 — Magic
+        .init(id: .portal, emoji: "🌀", defaultSentence: "opened a portal", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .phoenix, emoji: "🐦‍🔥", defaultSentence: "summoned a phoenix", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .timeWarp, emoji: "⏳", defaultSentence: "bent time", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .glitchRain, emoji: "👾", defaultSentence: "entered the matrix", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // Expanded Pack 2 — Support
+        .init(id: .fistBump, emoji: "👊", defaultSentence: "sent a fist bump", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .rocketLaunch, emoji: "🚀", defaultSentence: "launched a rocket", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .warmBowl, emoji: "🍜", defaultSentence: "sent a warm meal", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .goldStar, emoji: "⭐", defaultSentence: "gave you a gold star", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // Expanded Pack 3 — Celebrate
+        .init(id: .weddingBells, emoji: "🔔", defaultSentence: "rang wedding bells", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .ribbonCut, emoji: "🎀", defaultSentence: "cut the ribbon", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .pizzaParty, emoji: "🍕", defaultSentence: "started a pizza party", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .crownRoyalty, emoji: "👑", defaultSentence: "crowned you royalty", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // Expanded Pack 3 — Love & Romance
+        .init(id: .loveLock, emoji: "🔒", defaultSentence: "locked in love", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .cuddleBear, emoji: "🧸", defaultSentence: "sent a cuddle bear", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .starryKiss, emoji: "😘", defaultSentence: "blew a starry kiss", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .foreverInfinity, emoji: "♾️", defaultSentence: "sent endless love", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // Expanded Pack 3 — Fun
+        .init(id: .drumroll, emoji: "🥁", defaultSentence: "started a drumroll", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .levelUp, emoji: "🎮", defaultSentence: "leveled up!", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .facepalm, emoji: "🤦", defaultSentence: "facepalmed", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .duckParade, emoji: "🦆", defaultSentence: "sent a duck parade", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // Expanded Pack 3 — Mood
+        .init(id: .brainFreeze, emoji: "🥶", defaultSentence: "got brain freeze", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .spotlight, emoji: "🎭", defaultSentence: "stepped into the spotlight", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .bubbleTea, emoji: "🧋", defaultSentence: "sent bubble tea", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .campfire, emoji: "🏕️", defaultSentence: "lit a campfire", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // Expanded Pack 3 — Nature & Seasons
+        .init(id: .solarEclipse, emoji: "🌑", defaultSentence: "sent a solar eclipse", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .sakuraNight, emoji: "🎋", defaultSentence: "sent a moonlit breeze", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .coralReef, emoji: "🐠", defaultSentence: "dove into a coral reef", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .alpineGust, emoji: "🏔️", defaultSentence: "sent a mountain snowstorm", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // Expanded Pack 3 — Magic
+        .init(id: .dragonFlight, emoji: "🐉", defaultSentence: "summoned a dragon", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .prismBeam, emoji: "💎", defaultSentence: "refracted a prism beam", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .spellbook, emoji: "📖", defaultSentence: "opened a spellbook", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .blackHole, emoji: "🕳️", defaultSentence: "opened a black hole", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // Expanded Pack 3 — Support
+        .init(id: .shieldUp, emoji: "🛡️", defaultSentence: "has your back", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .housewarming, emoji: "🏡", defaultSentence: "wished you a warm home", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .firstPlace, emoji: "🥇", defaultSentence: "awarded first place", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .newJourney, emoji: "🧭", defaultSentence: "wished you bon voyage", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
     ]
 
     private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
@@ -230,6 +358,14 @@ public enum EffectCatalog {
         .init(id: "new_year", emoji: "🧧", effects: [.redEnvelopes, .skyLanterns, .firecrackers, .fireworks, .goldenRain, .champagne]),
         .init(id: "winter", emoji: "🎄", effects: [.holidayLights, .snow, .freeze, .starShower, .goldenRain, .sparkles]),
         .init(id: "valentines", emoji: "💝", effects: [.loveLetter, .flyingKisses, .heartRain, .rosePetals, .heartbeat, .hug]),
+        .init(id: "hangout", emoji: "🍻", effects: [.cheers, .popcornPop, .musicVibe, .discoBall, .lol, .warmBowl]),
+        .init(id: "hype", emoji: "🚀", effects: [.rocketLaunch, .micDrop, .fistBump, .firedUp, .victory, .goldStar]),
+        .init(id: "chill", emoji: "🪷", effects: [.zenLotus, .sunsetGlow, .cozySteam, .jellyfish, .rain, .recharge]),
+        .init(id: "festivals", emoji: "🪔", effects: [.diwaliLamps, .fullMoon, .skyLanterns, .redEnvelopes, .fireworks, .holidayLights]),
+        .init(id: "gaming", emoji: "🎮", effects: [.levelUp, .firstPlace, .crownRoyalty, .drumroll, .micDrop, .victory]),
+        .init(id: "cozy", emoji: "🧋", effects: [.bubbleTea, .pizzaParty, .campfire, .warmBowl, .cozySteam, .cuddleBear]),
+        .init(id: "cosmos", emoji: "🐉", effects: [.dragonFlight, .solarEclipse, .blackHole, .phoenix, .portal, .prismBeam]),
+        .init(id: "milestones", emoji: "🎀", effects: [.ribbonCut, .weddingBells, .housewarming, .newJourney, .graduationCaps, .rocketLaunch]),
     ]
 }
 
