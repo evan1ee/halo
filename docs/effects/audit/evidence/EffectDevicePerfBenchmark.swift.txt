@@ -29,13 +29,14 @@ struct EffectDevicePerfTests {
 
     @Test("frame cost per effect")
     func frameCost() throws {
-        let frames = 24
+        let frames = Int(ProcessInfo.processInfo.environment["HALO_PERF_FRAMES"] ?? "24") ?? 24
         let filter = ProcessInfo.processInfo.environment["HALO_PERF_THEMES"] ?? "dark,light"
         for light in [false, true] where filter.contains(light ? "light" : "dark") {
             for _ in 0..<5 { _ = Self.renderMs(nil, at: 0, light: light) }
             let empty = (0..<20).map { _ in Self.renderMs(nil, at: 0, light: light) }.sorted()[10]
             print(String(format: "PERF %@ _empty_ p50=%.2f", light ? "light" : "dark", empty))
-            for id in EffectRegistry.ids {
+            let only = ProcessInfo.processInfo.environment["HALO_PERF_ONLY"].map { $0.split(separator: ",").map(String.init) }
+            for id in only ?? EffectRegistry.ids {
                 let script = EffectScript(effect: id, seed: 42, size: Self.size)
                 _ = Self.renderMs(script, at: script.duration * 0.5, light: light)  // warm-up
                 let samples = (0..<frames).map { k in
@@ -44,6 +45,104 @@ struct EffectDevicePerfTests {
                 func q(_ p: Double) -> Double { samples[min(samples.count - 1, Int(Double(samples.count) * p))] }
                 print(String(format: "PERF %@ %@ n=%d p50=%.2f p95=%.2f max=%.2f particles=%d",
                              light ? "light" : "dark", id, samples.count, q(0.5), q(0.95), samples.last ?? 0, script.particleCount))
+            }
+        }
+    }
+    @Test("paired sprite vs gradient")
+    func paired() throws {
+        let list = ProcessInfo.processInfo.environment["HALO_PERF_ONLY"] ?? "genie_lamp,lighthouse,morning_fog"
+        let frames = Int(ProcessInfo.processInfo.environment["HALO_PERF_FRAMES"] ?? "48") ?? 48
+        defer { /* toggled a temporary EffectAdvanced.softDiscSprites switch, since removed */ }
+        for light in [false, true] {
+            for _ in 0..<10 { _ = Self.renderMs(nil, at: 0, light: light) }
+            for id in list.split(separator: ",").map(String.init) {
+                let script = EffectScript(effect: id, seed: 42, size: Self.size)
+                _ = Self.renderMs(script, at: script.duration * 0.5, light: light)
+                var g: [Double] = [], s: [Double] = []
+                for rep in 0..<2 {
+                    for k in 0..<frames {
+                        let t = (Double(k) + 0.5) / Double(frames) * script.duration
+                        let spriteFirst = (k + rep) % 2 == 0
+                        for useSprite in spriteFirst ? [true, false] : [false, true] {
+                            /* toggled a temporary EffectAdvanced.softDiscSprites switch, since removed */Sprite
+                            let ms = Self.renderMs(script, at: t, light: light)
+                            if useSprite { s.append(ms) } else { g.append(ms) }
+                        }
+                    }
+                }
+                func q(_ v: [Double], _ p: Double) -> Double { let v = v.sorted(); return v[min(v.count - 1, Int(Double(v.count) * p))] }
+                let mean = { (v: [Double]) in v.reduce(0, +) / Double(v.count) }
+                print(String(format: "PAIR %@ %@ gradient p50=%.2f p95=%.2f mean=%.2f | sprite p50=%.2f p95=%.2f mean=%.2f",
+                             light ? "light" : "dark", id, q(g, 0.5), q(g, 0.95), mean(g), q(s, 0.5), q(s, 0.95), mean(s)))
+            }
+        }
+    }
+    static func pixels(_ script: EffectScript, at t: Double, light: Bool) -> [UInt8] {
+        let canvas = Canvas { context, canvasSize in EffectRenderer.draw(script, at: t, in: &context, size: canvasSize, lightMode: light) }
+            .frame(width: size.width, height: size.height).background(light ? Color.white : Color.black)
+        let renderer = ImageRenderer(content: canvas)
+        renderer.scale = 1
+        guard let image = renderer.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                                  space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return [] }
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        let ptr = ctx.data!.bindMemory(to: UInt8.self, capacity: image.width * image.height * 4)
+        return Array(UnsafeBufferPointer(start: ptr, count: image.width * image.height * 4))
+    }
+    @Test("sprite vs gradient pixel difference")
+    func pixelDiff() throws {
+        let list = ProcessInfo.processInfo.environment["HALO_PERF_ONLY"] ?? "genie_lamp,lighthouse,morning_fog"
+        defer { /* toggled a temporary EffectAdvanced.softDiscSprites switch, since removed */ }
+        for light in [false, true] {
+            for id in list.split(separator: ",").map(String.init) {
+                let script = EffectScript(effect: id, seed: 42, size: Self.size)
+                var worstMean = 0.0, worstMax = 0, over8 = 0.0
+                for k in 0..<12 {
+                    let t = (Double(k) + 0.5) / 12 * script.duration
+                    /* toggled a temporary EffectAdvanced.softDiscSprites switch, since removed */
+                    let a = Self.pixels(script, at: t, light: light)
+                    /* toggled a temporary EffectAdvanced.softDiscSprites switch, since removed */
+                    let b = Self.pixels(script, at: t, light: light)
+                    var sum = 0, mx = 0, big = 0
+                    for i in 0..<a.count where i % 4 != 3 {
+                        let d = abs(Int(a[i]) - Int(b[i])); sum += d; mx = max(mx, d); if d > 8 { big += 1 }
+                    }
+                    let n = Double(a.count / 4 * 3)
+                    worstMean = max(worstMean, Double(sum) / n); worstMax = max(worstMax, mx); over8 = max(over8, Double(big) / n)
+                }
+                print(String(format: "DIFF %@ %@ worstFrameMAD=%.3f/255 max=%d pctOver8=%.3f%%", light ? "light" : "dark", id, worstMean, worstMax, over8 * 100))
+            }
+        }
+    }
+    @Test("breakdown by kind")
+    func breakdown() throws {
+        let list = ProcessInfo.processInfo.environment["HALO_PERF_BREAKDOWN"] ?? "genie_lamp,lighthouse,morning_fog"
+        for light in [false, true] {
+            let empty = (0..<20).map { _ in Self.renderMs(nil, at: 0, light: light) }.sorted()[10]
+            for id in list.split(separator: ",").map(String.init) {
+                let full = EffectScript(effect: id, seed: 42, size: Self.size)
+                func cost(_ s: EffectScript) -> (Double, Double) {
+                    let v = (0..<24).map { k in max(0, Self.renderMs(s, at: (Double(k) + 0.5) / 24 * full.duration, light: light) - empty) }.sorted()
+                    return (v[12], v[22])
+                }
+                func tag(_ p: EffectScript.Particle) -> String { "\(p.kind)" + (p.material.map { "/\($0)" } ?? "") }
+                let (a, b) = cost(full)
+                print(String(format: "BRK %@ %@ ALL p50=%.2f p95=%.2f", light ? "light" : "dark", id, a, b))
+                let kinds = Set((full.back + full.light + full.front).map(tag))
+                for k in kinds.sorted() {
+                    var only = full
+                    only.back = full.back.filter { tag($0) == k }
+                    only.light = full.light.filter { tag($0) == k }
+                    only.front = full.front.filter { tag($0) == k }
+                    only.flashes = []; only.vignettes = []; only.backdrop = 0
+                    let (c, d) = cost(only)
+                    print(String(format: "BRK %@ %@ %@ n=%d p50=%.2f p95=%.2f", light ? "light" : "dark", id, k,
+                                 only.back.count + only.light.count + only.front.count, c, d))
+                }
+                var washes = full
+                washes.back = []; washes.light = []; washes.front = []
+                let (e, f) = cost(washes)
+                print(String(format: "BRK %@ %@ washes+backdrop p50=%.2f p95=%.2f", light ? "light" : "dark", id, e, f))
             }
         }
     }

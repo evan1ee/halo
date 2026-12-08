@@ -36,6 +36,20 @@ Heaviest effects (Dark p95, ms): `genie_lamp` 11.56, `lighthouse` 10.60, `mornin
 
 **What drives cost.** Not particle count: correlation between peak live particles and Dark p95 is **0.05** across 175 effects. `fireworks` (469 live particles) is at 4.72 ms, the median. The heavy effects share large soft fills: billow and plain smoke (`genie_lamp` 34 smoke puffs, `ninja_vanish` 34, `morning_fog` 30), lit beams with dust (`lighthouse`, `morning_fog`, `coral_reef`), defocus layers (`thunderstorm`) and full-height ribbons (`aurora`). Effects with ≥ 5 smoke particles have median p95 5.97 ms vs 4.59 ms for the rest. Three of the top three are Wave A, all built with the new smoke/light materials.
 
+**Cheaper smoke path (done, renderer only) [V].** Billow and plain smoke lobes were one `.radialGradient` fill each. They are now stamped from a 128 px alpha sprite of the same profile, rasterised once and tinted per lobe (`EffectAdvanced.softDisc`). Script, IDs and goldens are unchanged. Measured on the iPhone 16 with both paths interleaved frame by frame in one process (96 frames per effect and path, totals *including* the ~3.5 ms empty frame, so compare the deltas). `fireworks` has no smoke and is the control:
+
+| Effect | Dark p95 gradient → sprite (ms) | Light p95 gradient → sprite (ms) | Mean change Dark / Light |
+|---|---|---|---|
+| `genie_lamp` | 12.46 → 10.35 | 13.55 → 11.08 | −5% / −10% |
+| `lighthouse` | 12.47 → 9.48 | 12.77 → 10.02 | −18% / −16% |
+| `morning_fog` | 12.78 → 11.10 | 13.95 → 11.57 | −10% / −9% |
+| `ninja_vanish` | 11.70 → 9.98 | 11.89 → 10.02 | −9% / −9% |
+| `volcano` | 11.48 → 10.07 | 11.63 → 10.37 | −5% / −5% |
+| `campfire` | 9.23 → 8.66 | 9.42 → 8.80 | −3% / −3% |
+| `fireworks` (control) | 11.07 → 11.29 | 11.24 → 11.13 | −1% / 0% |
+
+Pixels: the worst of 12 frames per effect differs by ≤ 0.28/255 mean and ≤ 7/255 at any channel, with no channel above 8/255 (well inside the 4/255 Web parity gate). The p95 drop is 1.4–3.0 ms; with the empty frame removed, `lighthouse`'s own Dark p95 goes from about 9 to about 6 ms. What remains in `morning_fog` and `genie_lamp` is fill rate: blending many large translucent discs, which only fewer or smaller lobes, or a reduced-resolution volume layer, would cut, and both change the look. Raw output: [evidence/device_perf_smoke_sprite.txt](evidence/device_perf_smoke_sprite.txt).
+
 **Consequences for the plan.**
 
 - No effect exceeds a 60 Hz frame on its own, so there is no emergency. Eight effects (Dark) are above the 8 ms target proposed in [Multi-Engine §2.5](HALO_MULTI_ENGINE_ARCHITECTURE.md), which leaves little room for the timeline underneath on a 120 Hz display (8.3 ms).
@@ -83,7 +97,7 @@ The catalogue crossed 150 in Wave B without these. They are now overdue and are 
 | # | Change | Fixes | Size | Safety net |
 |---|---|---|---|---|
 | 1 | On-screen hitch run (`XCTHitchMetric`) for the 8 effects above 8 ms in §1.1, on a test account | T6 | S | — |
-| 1b | Soft-fill budget in the recipe validator and a cheaper fog/smoke path for `genie_lamp`, `lighthouse`, `morning_fog` | T6 | M | Goldens; device re-run |
+| 1b | Soft-fill budget in the recipe validator. (The cheaper smoke path is done, §1.1; the next lever for `genie_lamp`/`morning_fog` is a reduced-resolution volume layer, a look decision) | T6 | M | Goldens; device re-run |
 | 2 | Named `Shape` enum; map legacy `(kind, trail)` → shape in the builder | T1 | M | All goldens unchanged |
 | 3 | Recipe `schema: 1` field, required; interpreter rejects unknown versions | T3 | S | Recipe tests |
 | 4 | Recipe gains the five missing motions (homing, bezier, bounce, figureEight, gust) and named shapes | T3 | M | Draw-order contract: new fields consume *new* draws appended after the 20, keeping old recipes bit-identical |
