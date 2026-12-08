@@ -457,6 +457,26 @@ describe('Halo Effects Engine parity with iOS', () => {
     const rainbow = buildEffectScript({ effect: 'rainbow', seed: 7n, width: 390, height: 844 });
     expect(rainbow.light.filter((p) => p.kind === 'stroke').length).toBe(6);
   });
+
+  it('guarantees renderer layer safety for every particle in all 119 effects', () => {
+    const backSupported = new Set<ParticleKind>([
+      'ray', 'ribbon', 'beam', 'arc', 'bokeh', 'orb', 'stroke', 'glow', 'smoke',
+    ]);
+    const lightSupported = new Set<ParticleKind>([
+      'stroke', 'ray', 'beam', 'arc', 'ribbon', 'bokeh', 'flame', 'shard', 'note', 'star', 'heart',
+      'ring', 'orb', 'pixel', 'hex', 'bolt', 'flash', 'spark', 'comet',
+    ]);
+    const frontSupported = new Set<ParticleKind>([
+      'stroke', 'bokeh', 'smoke', 'glow', 'glyph', 'balloon', 'flake', 'star', 'heart', 'bubble',
+      'butterfly', 'shard', 'flame', 'note', 'orb', 'pixel', 'hex', 'ring', 'drop', 'burst', 'confetti',
+    ]);
+    for (const id of EFFECT_REGISTRY_IDS) {
+      const script = buildEffectScript({ effect: id, seed: 7n, width: 390, height: 844 });
+      for (const p of script.back) expect(backSupported.has(p.kind), `${id} back:${p.kind}`).toBe(true);
+      for (const p of script.light) expect(lightSupported.has(p.kind), `${id} light:${p.kind}`).toBe(true);
+      for (const p of script.front) expect(frontSupported.has(p.kind), `${id} front:${p.kind}`).toBe(true);
+    }
+  });
 });
 
 describe('EffectPlaybackCoordinator', () => {

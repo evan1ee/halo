@@ -66,20 +66,28 @@ function drawBack(
       baseAngle + p.spin * age + (p.sway !== 0 ? p.sway * Math.sin(p.swayRate * age + p.phase) : 0);
     const spread = p.trail > 0 ? p.trail : 0.22;
     const len = p.size;
-    const p1 = { x: center.x + Math.cos(angle - spread) * len, y: center.y + Math.sin(angle - spread) * len };
-    const p2 = { x: center.x + Math.cos(angle + spread) * len, y: center.y + Math.sin(angle + spread) * len };
     const tip = { x: center.x + Math.cos(angle) * len, y: center.y + Math.sin(angle) * len };
-    ctx.beginPath();
-    ctx.moveTo(center.x, center.y);
-    ctx.lineTo(p1.x, p1.y);
-    ctx.lineTo(p2.x, p2.y);
-    ctx.closePath();
-    const grad = ctx.createLinearGradient(center.x, center.y, tip.x, tip.y);
-    grad.addColorStop(0, rgbaCss(p.color, alpha));
-    grad.addColorStop(0.55, rgbaCss(p.color, alpha * 0.45));
-    grad.addColorStop(1, rgbaCss(p.color, 0));
-    ctx.fillStyle = grad;
-    ctx.fill();
+    for (const [spreadMul, alphaMul] of [
+      [1.48, 0.18],
+      [1.0, 0.46],
+      [0.52, 0.38],
+    ] as const) {
+      const s = spread * spreadMul;
+      const a = alpha * alphaMul;
+      const p1 = { x: center.x + Math.cos(angle - s) * len, y: center.y + Math.sin(angle - s) * len };
+      const p2 = { x: center.x + Math.cos(angle + s) * len, y: center.y + Math.sin(angle + s) * len };
+      ctx.beginPath();
+      ctx.moveTo(center.x, center.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.closePath();
+      const grad = ctx.createLinearGradient(center.x, center.y, tip.x, tip.y);
+      grad.addColorStop(0, rgbaCss(p.color, a));
+      grad.addColorStop(0.55, rgbaCss(p.color, a * 0.45));
+      grad.addColorStop(1, rgbaCss(p.color, 0));
+      ctx.fillStyle = grad;
+      ctx.fill();
+    }
     return;
   }
 
@@ -160,21 +168,41 @@ function drawBack(
   }
 
   if (p.kind === 'glow') {
-    const radius = p.size * (0.8 + 0.2 * progress);
-    const alpha = 0.55 * Math.pow(Math.sin(progress * Math.PI), 0.8);
-    if (radius <= 0.01 || alpha <= 0.001) return;
-    const grad = ctx.createRadialGradient(center.x, center.y, 0, center.x, center.y, radius);
-    grad.addColorStop(0, rgbaCss(p.color, alpha));
-    grad.addColorStop(0.5, rgbaCss(p.color, alpha * 0.35));
-    grad.addColorStop(1, rgbaCss(p.color, 0));
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(center.x, center.y, radius, 0, Math.PI * 2);
-    ctx.fill();
+    drawGlow(p, progress, center, ctx);
     return;
   }
 
-  // Soft volumetric multi-lobe smoke puff
+  if (p.kind === 'smoke') {
+    drawSmokePuff(p, age, progress, center, ctx);
+  }
+}
+
+function drawGlow(
+  p: Particle,
+  progress: number,
+  center: Point,
+  ctx: CanvasRenderingContext2D,
+): void {
+  const radius = p.size * (0.8 + 0.2 * progress);
+  const alpha = 0.55 * Math.pow(Math.sin(progress * Math.PI), 0.8);
+  if (radius <= 0.01 || alpha <= 0.001) return;
+  const grad = ctx.createRadialGradient(center.x, center.y, 0, center.x, center.y, radius);
+  grad.addColorStop(0, rgbaCss(p.color, alpha));
+  grad.addColorStop(0.5, rgbaCss(p.color, alpha * 0.35));
+  grad.addColorStop(1, rgbaCss(p.color, 0));
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(center.x, center.y, radius, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawSmokePuff(
+  p: Particle,
+  age: number,
+  progress: number,
+  center: Point,
+  ctx: CanvasRenderingContext2D,
+): void {
   const radius = p.size * (0.42 + 1.18 * progress);
   const alpha = 0.28 * (1 - progress) * Math.min(1, age / 0.1);
   if (radius <= 0.01 || alpha <= 0.001) return;
@@ -335,6 +363,14 @@ function drawFront(
     drawBokeh(p, age, progress, point, ctx);
     return;
   }
+  if (p.kind === 'smoke') {
+    drawSmokePuff(p, age, progress, point, ctx);
+    return;
+  }
+  if (p.kind === 'glow') {
+    drawGlow(p, progress, point, ctx);
+    return;
+  }
   const side = p.size;
 
   ctx.save();
@@ -384,7 +420,7 @@ function drawFront(
         0,
         height / 2 + side * 1.1,
       );
-      ctx.strokeStyle = 'rgba(140,140,140,0.7)';
+      ctx.strokeStyle = 'rgba(140,140,140,0.65)';
       ctx.lineWidth = 1;
       ctx.stroke();
 
@@ -401,9 +437,28 @@ function drawFront(
       ctx.fillStyle = rgbaCss(p.color);
       ctx.fill();
 
+      const shade = ctx.createRadialGradient(
+        -side * 0.18,
+        -height * 0.22,
+        0,
+        -side * 0.18,
+        -height * 0.22,
+        height * 0.68,
+      );
+      shade.addColorStop(0, 'rgba(255,255,255,0.42)');
+      shade.addColorStop(0.35, 'rgba(255,255,255,0.10)');
+      shade.addColorStop(0.65, 'rgba(0,0,0,0)');
+      shade.addColorStop(1, 'rgba(0,0,0,0.24)');
+      ctx.fillStyle = shade;
+      ctx.fill();
+
       ctx.beginPath();
-      ctx.ellipse(-side * 0.19, -height * 0.21, side * 0.11, height * 0.15, 0, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.ellipse(-side * 0.21, -height * 0.22, side * 0.10, height * 0.14, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.48)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(side * 0.21, height * 0.24, side * 0.09, height * 0.06, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.16)';
       ctx.fill();
       break;
     }
@@ -412,36 +467,112 @@ function drawFront(
       ctx.globalAlpha = Math.min(1, age / 0.4) * (progress < 0.75 ? 1 : (1 - progress) / 0.25);
       if (p.twinkle) {
         ctx.rotate(p.spin * age + p.phase);
+        const haloR = side * 1.25;
+        const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, haloR);
+        halo.addColorStop(0, 'rgba(92,133,189,0.38)');
+        halo.addColorStop(1, 'rgba(92,133,189,0)');
+        ctx.fillStyle = halo;
         ctx.beginPath();
-        for (let arm = 0; arm < 6; arm++) {
-          const angle = (arm * Math.PI) / 3;
-          ctx.moveTo(0, 0);
-          ctx.lineTo(Math.cos(angle) * side, Math.sin(angle) * side);
-          const mx = Math.cos(angle) * side * 0.58;
-          const my = Math.sin(angle) * side * 0.58;
-          const bLen = side * 0.32;
-          for (const bSide of [-1, 1]) {
-            const bAngle = angle + bSide * 0.62;
-            ctx.moveTo(mx, my);
-            ctx.lineTo(mx + Math.cos(bAngle) * bLen, my + Math.sin(bAngle) * bLen);
+        ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+        ctx.fill();
+
+        const variant = ((Math.trunc(p.trail) % 3) + 3) % 3;
+        ctx.beginPath();
+        if (variant === 1) {
+          for (let arm = 0; arm < 6; arm++) {
+            const a0 = (arm * Math.PI) / 3;
+            const a1 = ((arm + 1) * Math.PI) / 3;
+            const hexR = side * 0.42;
+            ctx.moveTo(Math.cos(a0) * hexR, Math.sin(a0) * hexR);
+            ctx.lineTo(Math.cos(a1) * hexR, Math.sin(a1) * hexR);
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(a0) * side, Math.sin(a0) * side);
+            const tx = Math.cos(a0) * side * 0.74;
+            const ty = Math.sin(a0) * side * 0.74;
+            const tLen = side * 0.22;
+            for (const bSide of [-1, 1]) {
+              const bAngle = a0 + bSide * 0.58;
+              ctx.moveTo(tx, ty);
+              ctx.lineTo(tx + Math.cos(bAngle) * tLen, ty + Math.sin(bAngle) * tLen);
+            }
+          }
+        } else if (variant === 2) {
+          for (let arm = 0; arm < 6; arm++) {
+            const angle = (arm * Math.PI) / 3;
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(angle) * side, Math.sin(angle) * side);
+            for (const [frac, bScale] of [
+              [0.44, 0.28],
+              [0.74, 0.21],
+            ] as const) {
+              const bx = Math.cos(angle) * side * frac;
+              const by = Math.sin(angle) * side * frac;
+              const bLen = side * bScale;
+              for (const bSide of [-1, 1]) {
+                const bAngle = angle + bSide * 0.62;
+                ctx.moveTo(bx, by);
+                ctx.lineTo(bx + Math.cos(bAngle) * bLen, by + Math.sin(bAngle) * bLen);
+              }
+            }
+          }
+        } else {
+          for (let arm = 0; arm < 6; arm++) {
+            const angle = (arm * Math.PI) / 3;
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(angle) * side, Math.sin(angle) * side);
+            const mx = Math.cos(angle) * side * 0.58;
+            const my = Math.sin(angle) * side * 0.58;
+            const bLen = side * 0.34;
+            for (const bSide of [-1, 1]) {
+              const bAngle = angle + bSide * 0.62;
+              ctx.moveTo(mx, my);
+              ctx.lineTo(mx + Math.cos(bAngle) * bLen, my + Math.sin(bAngle) * bLen);
+            }
           }
         }
-        ctx.strokeStyle = rgbaCss(p.color, 0.95);
-        ctx.lineWidth = Math.max(0.9, side * 0.14);
+        ctx.strokeStyle = rgbaCss(p.color, 0.96);
+        ctx.lineWidth = Math.max(0.85, side * 0.12);
         ctx.lineCap = 'round';
         ctx.stroke();
         ctx.beginPath();
-        ctx.arc(0, 0, side * 0.18, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.arc(0, 0, side * 0.16, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
         ctx.fill();
       } else {
+        const shadowR = side * 1.45;
+        const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, shadowR);
+        shadow.addColorStop(0, 'rgba(97,138,194,0.34)');
+        shadow.addColorStop(1, 'rgba(97,138,194,0)');
+        ctx.fillStyle = shadow;
         ctx.beginPath();
-        ctx.arc(0, 0, side, 0, Math.PI * 2);
-        ctx.fillStyle = rgbaCss(p.color, 0.92);
+        ctx.arc(0, 0, shadowR, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(128,158,209,0.55)';
-        ctx.lineWidth = 0.8;
-        ctx.stroke();
+
+        const puffR = side * 1.12;
+        const puff = ctx.createRadialGradient(0, 0, 0, 0, 0, puffR);
+        puff.addColorStop(0, rgbaCss(p.color, 0.95));
+        puff.addColorStop(0.55, rgbaCss(p.color, 0.58));
+        puff.addColorStop(1, rgbaCss(p.color, 0));
+        ctx.fillStyle = puff;
+        ctx.beginPath();
+        ctx.arc(0, 0, puffR, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (side > 3.5) {
+          const a = p.phase;
+          for (const sign of [-1, 1]) {
+            const lx = Math.cos(a) * side * 0.26 * sign;
+            const ly = Math.sin(a) * side * 0.22 * sign;
+            const lobeR = side * 0.74;
+            const lobe = ctx.createRadialGradient(lx, ly, 0, lx, ly, lobeR);
+            lobe.addColorStop(0, rgbaCss(p.color, 0.55));
+            lobe.addColorStop(1, rgbaCss(p.color, 0));
+            ctx.fillStyle = lobe;
+            ctx.beginPath();
+            ctx.arc(lx, ly, lobeR, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
       }
       break;
     }
@@ -616,36 +747,89 @@ function drawFront(
         ctx.arc(0, -side * 0.55, side * 0.42, 0, Math.PI * 2);
         ctx.fill();
       } else {
-        const flap = 0.22 + 0.78 * Math.abs(Math.sin(p.flip * Math.PI * age + p.phase));
+        const flap = 0.2 + 0.8 * Math.abs(Math.sin(p.flip * Math.PI * age + p.phase));
         ctx.save();
         ctx.scale(flap, 1);
         for (const dir of [-1, 1]) {
-          const ux = dir < 0 ? -side * 0.55 : side * 0.55;
           ctx.beginPath();
-          ctx.ellipse(ux, -side * 0.425, side * 0.5, side * 0.425, 0, 0, Math.PI * 2);
-          ctx.fillStyle = rgbaCss(p.color);
+          ctx.moveTo(dir * side * 0.06, -side * 0.14);
+          ctx.bezierCurveTo(
+            dir * side * 0.36,
+            -side * 0.88,
+            dir * side * 0.92,
+            -side * 1.02,
+            dir * side * 1.15,
+            -side * 0.76,
+          );
+          ctx.bezierCurveTo(
+            dir * side * 1.18,
+            -side * 0.24,
+            dir * side * 0.62,
+            side * 0.14,
+            dir * side * 0.08,
+            side * 0.12,
+          );
+          ctx.closePath();
+          const fGrad = ctx.createLinearGradient(0, 0, dir * side * 1.1, -side * 0.72);
+          fGrad.addColorStop(0, rgbaCss(p.color, 1));
+          fGrad.addColorStop(1, rgbaCss(p.color, 0.76));
+          ctx.fillStyle = fGrad;
           ctx.fill();
-          ctx.strokeStyle = 'rgba(0,0,0,0.28)';
-          ctx.lineWidth = 1;
+
+          ctx.beginPath();
+          ctx.moveTo(dir * side * 0.08, side * 0.04);
+          ctx.bezierCurveTo(
+            dir * side * 0.74,
+            side * 0.06,
+            dir * side * 0.92,
+            side * 0.44,
+            dir * side * 0.72,
+            side * 0.66,
+          );
+          ctx.bezierCurveTo(
+            dir * side * 0.48,
+            side * 0.84,
+            dir * side * 0.18,
+            side * 0.7,
+            dir * side * 0.06,
+            side * 0.42,
+          );
+          ctx.closePath();
+          ctx.fillStyle = rgbaCss(p.color, 0.84);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(dir * side * 0.1, -side * 0.1);
+          ctx.quadraticCurveTo(dir * side * 0.54, -side * 0.56, dir * side * 0.92, -side * 0.62);
+          ctx.moveTo(dir * side * 0.1, side * 0.08);
+          ctx.quadraticCurveTo(dir * side * 0.42, side * 0.22, dir * side * 0.56, side * 0.48);
+          ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+          ctx.lineWidth = Math.max(0.6, side * 0.045);
           ctx.stroke();
 
-          const lx = dir < 0 ? -side * 0.44 : side * 0.44;
           ctx.beginPath();
-          ctx.ellipse(lx, side * 0.3, side * 0.36, side * 0.35, 0, 0, Math.PI * 2);
-          ctx.fillStyle = rgbaCss(p.color, 0.85);
+          ctx.arc(dir * side * 0.78, -side * 0.52, side * 0.11, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,255,255,0.68)';
           ctx.fill();
-          ctx.stroke();
-
           ctx.beginPath();
-          ctx.arc(dir * side * 0.55, -side * 0.45, side * 0.14, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(255,255,255,0.65)';
+          ctx.arc(dir * side * 0.46, side * 0.44, side * 0.08, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,255,255,0.45)';
           ctx.fill();
         }
         ctx.restore();
-        ctx.fillStyle = 'rgb(38,38,38)';
+        ctx.fillStyle = 'rgb(46,36,31)';
         ctx.beginPath();
-        ctx.roundRect(-side * 0.08, -side * 0.7, side * 0.16, side * 1.3, side * 0.08);
+        ctx.roundRect(-side * 0.06, -side * 0.58, side * 0.12, side * 1.12, side * 0.06);
         ctx.fill();
+        ctx.strokeStyle = 'rgba(51,41,36,0.75)';
+        ctx.lineWidth = Math.max(0.6, side * 0.04);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (const dir of [-1, 1]) {
+          ctx.moveTo(0, -side * 0.54);
+          ctx.quadraticCurveTo(dir * side * 0.06, -side * 0.78, dir * side * 0.22, -side * 0.92);
+        }
+        ctx.stroke();
       }
       break;
     }
@@ -786,24 +970,70 @@ function drawFront(
     }
 
     case 'flame': {
-      const flicker = 0.88 + 0.16 * Math.sin(age * 19 + p.phase);
-      const swell = Math.min(1, age / 0.12) * (1 - progress * 0.45);
+      const flicker = 0.86 + 0.18 * Math.sin(age * 19 + p.phase);
+      const swell = Math.min(1, age / 0.12) * (1 - progress * 0.42);
       ctx.globalAlpha = Math.min(1, age / 0.1) * (progress < 0.65 ? 1 : (1 - progress) / 0.35);
-      ctx.rotate(0.14 * Math.sin(age * 11 + p.phase));
-      ctx.scale(swell * (2 - flicker), swell * flicker);
+      ctx.scale(swell * (1.88 - 0.88 * flicker), swell * flicker);
+      const auraR = side * 1.25;
+      const aura = ctx.createRadialGradient(0, side * 0.22, 0, 0, side * 0.22, auraR);
+      aura.addColorStop(0, rgbaCss(p.color, 0.32));
+      aura.addColorStop(1, rgbaCss(p.color, 0));
+      ctx.fillStyle = aura;
       ctx.beginPath();
-      ctx.moveTo(0, -side * 1.2);
-      ctx.quadraticCurveTo(side * 0.9, side * 0.25, 0, side * 0.75);
-      ctx.quadraticCurveTo(-side * 0.9, side * 0.25, 0, -side * 1.2);
+      ctx.arc(0, side * 0.22, auraR, 0, Math.PI * 2);
+      ctx.fill();
+
+      const tipX = Math.sin(age * 13 + p.phase) * side * 0.36;
+      const midLean = Math.cos(age * 9.5 + p.phase * 1.3) * side * 0.22;
+      ctx.beginPath();
+      ctx.moveTo(0, side * 0.72);
+      ctx.bezierCurveTo(
+        side * 0.82,
+        side * 0.42,
+        side * 0.48 + midLean,
+        -side * 0.45,
+        tipX,
+        -side * 1.32,
+      );
+      ctx.bezierCurveTo(
+        -side * 0.36 + midLean,
+        -side * 0.48,
+        -side * 0.82,
+        side * 0.42,
+        0,
+        side * 0.72,
+      );
       ctx.closePath();
-      const grad = ctx.createLinearGradient(0, -side, 0, side * 0.6);
-      grad.addColorStop(0, rgbaCss(p.color, 0.95));
-      grad.addColorStop(1, 'rgba(255,235,115,0.95)');
+      const grad = ctx.createLinearGradient(tipX, -side * 1.25, 0, side * 0.7);
+      grad.addColorStop(0, rgbaCss(p.color, 0.92));
+      grad.addColorStop(0.52, 'rgba(255,168,36,0.95)');
+      grad.addColorStop(1, 'rgba(255,240,133,1)');
       ctx.fillStyle = grad;
       ctx.fill();
+
       ctx.beginPath();
-      ctx.arc(0, side * 0.15, side * 0.28, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.moveTo(0, side * 0.54);
+      ctx.bezierCurveTo(
+        side * 0.36,
+        side * 0.34,
+        side * 0.22 + midLean * 0.5,
+        -side * 0.14,
+        tipX * 0.45,
+        -side * 0.56,
+      );
+      ctx.bezierCurveTo(
+        -side * 0.18 + midLean * 0.5,
+        -side * 0.14,
+        -side * 0.36,
+        side * 0.34,
+        0,
+        side * 0.54,
+      );
+      ctx.closePath();
+      const coreGrad = ctx.createLinearGradient(0, -side * 0.5, 0, side * 0.52);
+      coreGrad.addColorStop(0, 'rgba(255,245,184,0.75)');
+      coreGrad.addColorStop(1, 'rgba(255,255,255,0.92)');
+      ctx.fillStyle = coreGrad;
       ctx.fill();
       break;
     }
@@ -938,6 +1168,88 @@ function drawFront(
         ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,0.65)';
         ctx.lineWidth = 0.7;
+        ctx.stroke();
+      } else if (shapeId === 11) {
+        // Notched sakura petal
+        ctx.beginPath();
+        ctx.moveTo(0, side * 0.78);
+        ctx.bezierCurveTo(side * 0.78, side * 0.35, side * 0.76, -side * 0.52, side * 0.24, -side * 0.72);
+        ctx.lineTo(0, -side * 0.44);
+        ctx.lineTo(-side * 0.24, -side * 0.72);
+        ctx.bezierCurveTo(-side * 0.76, -side * 0.52, -side * 0.78, side * 0.35, 0, side * 0.78);
+        ctx.closePath();
+        const sGrad = ctx.createLinearGradient(0, side * 0.75, 0, -side * 0.7);
+        sGrad.addColorStop(0, rgbaCss(p.color, 0.95));
+        sGrad.addColorStop(1, 'rgba(255,255,255,0.92)');
+        ctx.fillStyle = sGrad;
+        ctx.fill();
+      } else if (shapeId === 12) {
+        // Puffy buttered popcorn kernel
+        ctx.fillStyle = 'rgb(199,133,41)';
+        ctx.beginPath();
+        ctx.arc(0, side * 0.24, side * 0.36, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = rgbaCss(p.color);
+        ctx.strokeStyle = 'rgba(189,122,31,0.48)';
+        ctx.lineWidth = Math.max(0.85, side * 0.065);
+        for (const [lx, ly, lr] of [
+          [-0.42, -0.18, 0.46],
+          [0.42, -0.14, 0.44],
+          [0, -0.44, 0.48],
+          [-0.18, 0.26, 0.38],
+          [0.26, 0.22, 0.36],
+        ] as const) {
+          ctx.beginPath();
+          ctx.arc(lx * side, ly * side, lr * side, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(250,204,66,0.75)';
+        ctx.beginPath();
+        ctx.arc(0, -side * 0.05, side * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        ctx.beginPath();
+        ctx.arc(-side * 0.2, -side * 0.36, side * 0.18, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (shapeId === 13) {
+        // Beveled 5-point gold star
+        ctx.beginPath();
+        for (let corner = 0; corner < 10; corner++) {
+          const angle = (corner * Math.PI) / 5 - Math.PI / 2;
+          const reach = corner % 2 === 0 ? side : side * 0.44;
+          const vx = Math.cos(angle) * reach;
+          const vy = Math.sin(angle) * reach;
+          if (corner === 0) ctx.moveTo(vx, vy);
+          else ctx.lineTo(vx, vy);
+        }
+        ctx.closePath();
+        const starGrad = ctx.createLinearGradient(-side * 0.5, -side, side * 0.5, side);
+        starGrad.addColorStop(0, 'rgba(255,255,255,0.95)');
+        starGrad.addColorStop(0.45, rgbaCss(p.color, 1));
+        starGrad.addColorStop(1, 'rgb(209,133,20)');
+        ctx.fillStyle = starGrad;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+        ctx.lineWidth = Math.max(0.8, side * 0.06);
+        ctx.stroke();
+      } else if (shapeId === 14) {
+        // Broad tropical hibiscus/floral petal
+        ctx.beginPath();
+        ctx.moveTo(0, side * 0.85);
+        ctx.bezierCurveTo(side * 0.95, side * 0.25, side * 0.82, -side * 0.72, 0, -side * 0.85);
+        ctx.bezierCurveTo(-side * 0.82, -side * 0.72, -side * 0.95, side * 0.25, 0, side * 0.85);
+        ctx.closePath();
+        const bGrad = ctx.createLinearGradient(0, -side * 0.8, 0, side * 0.8);
+        bGrad.addColorStop(0, rgbaCss(p.color, 1));
+        bGrad.addColorStop(1, rgbaCss(p.color, 0.75));
+        ctx.fillStyle = bGrad;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(0, side * 0.7);
+        ctx.lineTo(0, -side * 0.35);
+        ctx.strokeStyle = 'rgba(255,235,140,0.55)';
+        ctx.lineWidth = Math.max(0.7, side * 0.08);
         ctx.stroke();
       } else {
         ctx.fillRect(-side / 2, -side * 0.75, side, side * 1.5);
@@ -1303,15 +1615,19 @@ function drawStroke(p: Particle, age: number, progress: number, ctx: CanvasRende
   }
   ctx.lineTo(endPt.x, endPt.y);
   const w = Math.max(1, p.size);
-  ctx.strokeStyle = rgbaCss(p.color, alpha * 0.28);
-  ctx.lineWidth = w * 3.2;
-  ctx.stroke();
-  ctx.strokeStyle = rgbaCss(p.color, alpha * 0.92);
+  if (p.twinkle || w <= 8) {
+    ctx.strokeStyle = rgbaCss(p.color, alpha * 0.28);
+    ctx.lineWidth = w * 3.2;
+    ctx.stroke();
+  }
+  ctx.strokeStyle = rgbaCss(p.color, alpha * 0.94);
   ctx.lineWidth = w;
   ctx.stroke();
-  ctx.strokeStyle = `rgba(255,255,255,${(alpha * 0.65).toFixed(4)})`;
-  ctx.lineWidth = Math.max(0.8, w * 0.35);
-  ctx.stroke();
+  if (p.twinkle || w <= 8) {
+    ctx.strokeStyle = `rgba(255,255,255,${(alpha * 0.65).toFixed(4)})`;
+    ctx.lineWidth = Math.max(0.8, w * 0.35);
+    ctx.stroke();
+  }
   if (p.twinkle && headFrac < 0.995) {
     const grad = ctx.createRadialGradient(endPt.x, endPt.y, 0, endPt.x, endPt.y, w * 2.2);
     grad.addColorStop(0, `rgba(255,255,255,${alpha.toFixed(4)})`);
@@ -1332,21 +1648,19 @@ function drawBokeh(
   center: Point,
   ctx: CanvasRenderingContext2D,
 ): void {
-  const shimmer = p.twinkle ? 0.7 + 0.3 * Math.sin(age * 4.5 + p.phase) : 1.0;
-  const alpha = 0.42 * Math.pow(Math.sin(progress * Math.PI), 0.7) * shimmer;
+  const shimmer = p.twinkle ? 0.78 + 0.22 * Math.sin(age * 4.5 + p.phase) : 1.0;
+  const alpha = 0.26 * Math.pow(Math.sin(progress * Math.PI), 0.7) * shimmer;
   if (alpha <= 0.004) return;
-  const r = p.size * (0.9 + 0.12 * Math.sin(age * 2.2 + p.phase));
+  const r = p.size * (0.97 + 0.03 * Math.sin(age * 2.2 + p.phase));
   const grad = ctx.createRadialGradient(center.x, center.y, 0, center.x, center.y, r);
-  grad.addColorStop(0, rgbaCss(p.color, alpha * 0.28));
-  grad.addColorStop(0.65, rgbaCss(p.color, alpha * 0.55));
-  grad.addColorStop(1, rgbaCss(p.color, alpha * 0.95));
+  grad.addColorStop(0, rgbaCss(p.color, alpha * 0.65));
+  grad.addColorStop(0.58, rgbaCss(p.color, alpha * 0.5));
+  grad.addColorStop(0.84, rgbaCss(p.color, alpha * 0.16));
+  grad.addColorStop(1, rgbaCss(p.color, 0));
   ctx.beginPath();
   ctx.arc(center.x, center.y, r, 0, Math.PI * 2);
   ctx.fillStyle = grad;
   ctx.fill();
-  ctx.strokeStyle = `rgba(255,255,255,${(alpha * 0.45).toFixed(4)})`;
-  ctx.lineWidth = Math.max(0.8, r * 0.06);
-  ctx.stroke();
 }
 
 function drawOrb(p: Particle, age: number, progress: number, ctx: CanvasRenderingContext2D): void {

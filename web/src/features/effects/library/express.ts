@@ -69,8 +69,7 @@ function champagne(s: EffectStage): void {
   s.shake(pop, 4.5, 0.22, 32);
   s.haptic('thud', pop, 0.88, 0.86, 0.1);
   s.light(makeParticle({ kind: 'flash', color: GOLD_PALETTE[2]!, origin: mouth, velocity: { dx: 0, dy: 0 }, delay: pop, life: 0.36, size: 138 * s.scale }));
-  s.light(makeParticle({ kind: 'ring', color: GOLD_PALETTE[2]!, origin: mouth, velocity: { dx: 0, dy: 0 }, delay: pop, life: 0.58, size: 125 * s.scale }));
-  for (let idx = 0; idx < s.count(125); idx++) {
+  for (let idx = 0; idx < s.count(120); idx++) {
     const angle = -Math.PI / 2 + s.range(-0.42, 0.42);
     const speed = s.range(0.75, 1.2) * s.height;
     s.front(
@@ -91,34 +90,19 @@ function champagne(s: EffectStage): void {
       }),
     );
   }
-  for (let i = 0; i < s.count(12); i++) {
-    s.back(
-      makeParticle({
-        kind: 'bokeh',
-        color: s.pick(GOLD_PALETTE),
-        origin: { x: s.width * s.range(0.08, 0.92), y: s.height * s.range(0.3, 0.92) },
-        velocity: { dx: s.range(-6, 6) * s.scale, dy: -s.range(18, 42) * s.scale },
-        delay: pop + s.range(0.1, 1.0),
-        life: s.range(1.8, 2.6),
-        size: s.range(14, 28) * s.scale,
-        twinkle: true,
-        phase: s.range(0, 6.28),
-      }),
-    );
-  }
-  for (let i = 0; i < s.count(38); i++) {
-    const size = s.range(4, 11) * s.scale;
+  for (let i = 0; i < s.count(48); i++) {
+    const size = s.range(2.8, 8.5) * s.scale;
     s.front(
       makeParticle({
         kind: 'bubble',
-        color: rgb(0.96, 0.74, 0.24),
-        origin: { x: s.width * s.range(0.05, 0.95), y: s.height + size },
-        velocity: { dx: 0, dy: -s.height * s.range(0.24, 0.44) },
-        delay: pop + s.range(0.18, 2.1),
-        life: s.range(1.6, 2.4),
+        color: rgb(0.94, 0.72, 0.22),
+        origin: { x: s.width * s.range(0.08, 0.92), y: s.height + size },
+        velocity: { dx: 0, dy: -s.height * s.range(0.28, 0.48) },
+        delay: pop + s.range(0.16, 2.1),
+        life: s.range(1.5, 2.3),
         size,
-        sway: s.range(4, 12) * s.scale,
-        swayRate: s.range(3, 6),
+        sway: s.range(3, 9) * s.scale,
+        swayRate: s.range(3.5, 6.5),
         phase: s.range(0, 6.28),
       }),
     );
@@ -129,7 +113,6 @@ function champagne(s: EffectStage): void {
   const clink = 2.05;
   const toastPoint: Point = { x: s.width / 2, y: s.height * 0.38 };
   s.light(makeParticle({ kind: 'flash', color: GOLD_PALETTE[2]!, origin: toastPoint, velocity: { dx: 0, dy: 0 }, delay: clink, life: 0.44, size: 135 * s.scale }));
-  s.light(makeParticle({ kind: 'ring', color: GOLD_PALETTE[0]!, origin: toastPoint, velocity: { dx: 0, dy: 0 }, delay: clink, life: 0.76, size: 185 * s.scale }));
   s.front(
     makeParticle({
       kind: 'glyph',
@@ -150,7 +133,7 @@ function champagne(s: EffectStage): void {
   for (let i = 0; i < s.count(18); i++) {
     const angle = s.range(0, 2 * Math.PI);
     const reach = s.range(32, 98) * s.scale;
-    s.light(
+    s.front(
       makeParticle({
         kind: 'star',
         color: s.pick(GOLD_PALETTE),
@@ -184,21 +167,6 @@ function goldenRain(s: EffectStage): void {
         trail: 0.15,
         sway: 0.06,
         swayRate: 0.85,
-        phase: s.range(0, 6.28),
-      }),
-    );
-  }
-  for (let i = 0; i < s.count(14); i++) {
-    s.back(
-      makeParticle({
-        kind: 'bokeh',
-        color: s.pick(GOLD_PALETTE),
-        origin: { x: s.width * s.range(0.06, 0.94), y: s.height * s.range(0.08, 0.88) },
-        velocity: { dx: s.range(-6, 6) * s.scale, dy: s.range(14, 30) * s.scale },
-        delay: s.range(0, 0.8),
-        life: s.range(2.5, 3.4),
-        size: s.range(14, 30) * s.scale,
-        twinkle: true,
         phase: s.range(0, 6.28),
       }),
     );
@@ -255,16 +223,25 @@ function goldenRain(s: EffectStage): void {
       }),
     );
   }
-  s.cue('rain', 0.1, 0.28, s.width / 2, 1.25);
-  s.motif([
-    [0.16, 1.587, 0.46],
-    [0.44, 1.782, 0.48],
-    [0.72, 2.0, 0.52],
-    [1.02, 2.245, 0.56],
-    [1.36, 2.378, 0.58],
-    [1.76, 2.996, 0.54],
-  ]);
-  s.cue('crystalChoir', 1.25, 0.42, s.width / 2, 1.18);
+  s.motif(
+    [
+      [0.16, 1.18, 0.42],
+      [0.48, 1.38, 0.48],
+      [0.86, 1.56, 0.5],
+      [1.32, 1.78, 0.52],
+    ],
+    'clink',
+  );
+  s.motif(
+    [
+      [0.32, 1.35, 0.44],
+      [0.74, 1.62, 0.48],
+      [1.18, 1.92, 0.52],
+      [1.68, 2.24, 0.5],
+    ],
+    'sparklePing',
+  );
+  s.cue('crystalChoir', 1.15, 0.4, s.width / 2, 1.18);
   s.haptic('flutter', 0.35, 0.18, 0.86, 0.28);
   s.haptic('flutter', 1.35, 0.24, 0.92, 0.36);
   s.haptic('tap', 1.76, 0.22, 0.94, 0.03);
@@ -273,6 +250,8 @@ function goldenRain(s: EffectStage): void {
 function victory(s: EffectStage): void {
   s.script.acousticSpace = 'outdoor';
   s.script.glyphs = ['🏆'];
+  s.script.backdrop = 0.15;
+  s.script.backdropColor = rgb(0.18, 0.12, 0.02);
   const center: Point = { x: s.width / 2, y: s.height * 0.41 };
   const peak = 0.56;
   s.vignette(peak - 0.1, GOLD_PALETTE[0]!, 0.22, 2.8);
@@ -311,7 +290,6 @@ function victory(s: EffectStage): void {
       motion: { kind: 'spring', target: center, stiffness: 7.2, damping: 3.8 },
     }),
   );
-  s.light(makeParticle({ kind: 'ring', color: GOLD_PALETTE[0]!, origin: center, velocity: { dx: 0, dy: 0 }, delay: peak, life: 0.82, size: 185 * s.scale }));
   s.light(makeParticle({ kind: 'flash', color: GOLD_PALETTE[2]!, origin: center, velocity: { dx: 0, dy: 0 }, delay: peak, life: 0.42, size: 180 * s.scale }));
   s.haptic('thud', peak, 0.82, 0.6, 0.14);
   const finale = peak + 0.42;
@@ -330,7 +308,7 @@ function victory(s: EffectStage): void {
   for (let i = 0; i < s.count(26); i++) {
     const angle = s.range(0, 2 * Math.PI);
     const reach = s.range(80, 180) * s.scale;
-    s.light(
+    s.front(
       makeParticle({
         kind: 'shard',
         color: s.pick(GOLD_PALETTE),
@@ -351,134 +329,137 @@ function victory(s: EffectStage): void {
 
 function heartbeat(s: EffectStage): void {
   s.script.acousticSpace = 'intimate';
-  s.script.backdrop = 0.28;
-  s.script.backdropColor = rgb(0.16, 0.02, 0.06);
-  const center: Point = { x: s.width / 2, y: s.height * 0.42 };
+  s.script.backdrop = 0.44;
+  s.script.backdropColor = rgb(0.12, 0.015, 0.045);
+  const center: Point = { x: s.width / 2, y: s.height * 0.48 };
   const beats = [0.42, 0.64, 1.28, 1.5, 2.14, 2.36];
-  s.back(makeParticle({ kind: 'glow', color: LOVE_REDS[0]!, origin: center, velocity: { dx: 0, dy: 0 }, delay: 0.1, life: 3.3, size: 225 * s.scale }));
-  s.light(makeParticle({ kind: 'heart', color: { ...LOVE_REDS[2]!, a: 0.55 }, origin: center, velocity: { dx: 0, dy: 0 }, delay: 0.1, life: 3.25, size: 184 * s.scale, twinkle: true, spin: 0.02, swayRate: 1.8, beats: beats.map((t) => t - 0.1) }));
-  s.front(makeParticle({ kind: 'heart', color: LOVE_REDS[1]!, origin: center, velocity: { dx: 0, dy: 0 }, delay: 0.1, life: 3.3, size: 158 * s.scale, twinkle: true, spin: 0.03, swayRate: 1.8, beats: beats.map((t) => t - 0.1) }));
+  const ecgRed = rgb(1, 0.22, 0.36);
+  s.back(makeParticle({ kind: 'glow', color: LOVE_REDS[0]!, origin: center, velocity: { dx: 0, dy: 0 }, delay: 0.06, life: 3.1, size: 225 * s.scale }));
+  s.front(
+    makeParticle({
+      kind: 'heart',
+      color: { ...LOVE_REDS[1]!, a: 0.92 },
+      origin: { x: center.x, y: s.height * 0.32 },
+      velocity: { dx: 0, dy: 0 },
+      delay: 0.08,
+      life: 3.0,
+      size: 78 * s.scale,
+      twinkle: true,
+      spin: 0,
+      swayRate: 0,
+      beats: beats.map((t) => t - 0.08),
+    }),
+  );
+  const ecgY = s.height * 0.56;
+  const spikeOffsets: readonly (readonly [number, number])[] = [
+    [0, 0], [0.1, 0], [0.13, -12], [0.16, 0], [0.18, 18], [0.205, -76], [0.23, 30], [0.255, 0], [0.29, -18], [0.33, 0],
+    [0.41, 0], [0.44, -12], [0.47, 0], [0.49, 18], [0.515, -82], [0.54, 32], [0.565, 0], [0.6, -18], [0.64, 0],
+    [0.72, 0], [0.75, -12], [0.78, 0], [0.8, 18], [0.825, -74], [0.85, 28], [0.875, 0], [0.91, -18], [0.95, 0], [1, 0],
+  ];
+  const ecgPts: Point[] = spikeOffsets.map(([u, dy]) => ({ x: s.width * (-0.02 + 1.04 * u), y: ecgY + dy * s.scale }));
+  s.stroke(ecgPts, ecgRed, 0.06, 3.15, 3.6 * s.scale, 0.42, true, true);
+  s.stroke(ecgPts, rgb(1, 0.45, 0.58), 0.06, 3.15, 2.2 * s.scale, 0.42, false, false);
+
   for (let index = 0; index < beats.length; index++) {
     const time = beats[index]!;
     const lub = index % 2 === 0;
     s.cue('heartbeat', time, lub ? 0.96 : 0.64, s.width / 2, lub ? 0.86 : 1.2);
     s.haptic('tap', time, lub ? 0.92 : 0.62, lub ? 0.11 : 0.28, 0.05);
-    if (lub) s.vignette(time - 0.02, LOVE_REDS[1]!, 0.28, 0.56);
-    s.light(makeParticle({ kind: 'ring', color: lub ? LOVE_REDS[2]! : LOVE_REDS[3]!, origin: center, velocity: { dx: 0, dy: 0 }, delay: time, life: lub ? 0.98 : 0.68, size: (lub ? 215 : 145) * s.scale }));
-    if (!lub) continue;
-    for (let i = 0; i < s.count(10); i++) {
-      const angle = s.range(0, 2 * Math.PI);
-      const speed = s.range(65, 155) * s.scale;
-      s.light(
-        makeParticle({
-          kind: 'star',
-          color: LOVE_REDS[3]!,
-          origin: center,
-          velocity: { dx: Math.cos(angle) * speed, dy: Math.sin(angle) * speed },
-          drag: 1.5,
-          delay: time,
-          life: s.range(0.5, 0.85),
-          size: s.range(3.5, 6.5) * s.scale,
-          spin: s.range(-2, 2),
-          phase: s.range(0, 6.28),
-        }),
-      );
+    if (lub) {
+      s.vignette(time - 0.02, LOVE_REDS[1]!, 0.34, 0.54);
+      s.back(makeParticle({ kind: 'glow', color: ecgRed, origin: { x: center.x, y: s.height * 0.32 }, velocity: { dx: 0, dy: 0 }, delay: time, life: 0.46, size: 175 * s.scale }));
+      for (let i = 0; i < s.count(8); i++) {
+        const angle = s.range(0, 2 * Math.PI);
+        const speed = s.range(55, 130) * s.scale;
+        s.light(
+          makeParticle({
+            kind: 'spark',
+            color: LOVE_REDS[3]!,
+            origin: { x: center.x, y: s.height * 0.32 },
+            velocity: { dx: Math.cos(angle) * speed, dy: Math.sin(angle) * speed },
+            drag: 1.8,
+            delay: time,
+            life: s.range(0.45, 0.72),
+            size: s.range(1.8, 3.2) * s.scale,
+            twinkle: true,
+          }),
+        );
+      }
     }
   }
-  for (let i = 0; i < s.count(18); i++) {
-    s.front(
-      makeParticle({
-        kind: 'heart',
-        color: s.pick(LOVE_REDS),
-        origin: { x: center.x + s.range(-50, 50) * s.scale, y: center.y + s.range(-20, 30) * s.scale },
-        velocity: { dx: s.range(-60, 60) * s.scale, dy: -s.range(90, 175) * s.scale },
-        drag: 0.6,
-        delay: 2.3 + s.range(0, 0.45),
-        life: s.range(1.2, 1.75),
-        size: s.range(14, 28) * s.scale,
-        twinkle: s.chance(0.35),
-        spin: 0.25,
-        sway: s.range(6, 14) * s.scale,
-        swayRate: s.range(2, 4),
-        phase: s.range(0, 6.28),
-      }),
-    );
-  }
-  s.cue('padSwell', 1.85, 0.36, s.width / 2, 0.95);
-  s.cue('shimmer', 2.52, 0.38, s.width / 2, 1.1);
+  s.cue('padSwell', 1.85, 0.32, s.width / 2, 0.92);
 }
 
 function rosePetals(s: EffectStage): void {
   s.script.acousticSpace = 'intimate';
-  const petals = [rgb(0.78, 0.04, 0.16), rgb(0.92, 0.12, 0.24), rgb(0.56, 0.02, 0.12), rgb(0.98, 0.32, 0.42)];
-  s.vignette(0.1, petals[0]!, 0.28, 3.7);
-  s.back(makeParticle({ kind: 'glow', color: rgb(0.95, 0.22, 0.36), origin: { x: s.width / 2, y: s.height * 0.38 }, velocity: { dx: 0, dy: 0 }, delay: 0, life: 3.8, size: 270 * s.scale }));
-  for (let i = 0; i < s.count(14); i++) {
-    s.back(
-      makeParticle({
-        kind: 'bokeh',
-        color: s.pick([petals[1]!, petals[3]!, rgb(1, 0.78, 0.5)]),
-        origin: { x: s.width * s.range(0.08, 0.92), y: s.height * s.range(0.15, 0.88) },
-        velocity: { dx: s.range(-6, 6) * s.scale, dy: -s.range(6, 16) * s.scale },
-        delay: s.range(0, 0.8),
-        life: s.range(2.6, 3.5),
-        size: s.range(16, 34) * s.scale,
-        twinkle: true,
-        phase: s.range(0, 6.28),
-      }),
-    );
-  }
-  const center: Point = { x: s.width / 2, y: s.height * 0.45 };
-  for (let idx = 0; idx < s.count(20); idx++) {
+  const petals = [rgb(0.74, 0.03, 0.14), rgb(0.88, 0.1, 0.22), rgb(0.52, 0.02, 0.11), rgb(0.95, 0.24, 0.34)];
+  const candleGold = rgb(1, 0.78, 0.44);
+  s.vignette(0.08, rgb(0.62, 0.08, 0.16), 0.26, 3.7);
+  s.back(makeParticle({ kind: 'glow', color: rgb(0.92, 0.34, 0.26), origin: { x: s.width / 2, y: s.height * 0.78 }, velocity: { dx: 0, dy: 0 }, delay: 0, life: 3.7, size: 240 * s.scale }));
+  const center: Point = { x: s.width / 2, y: s.height * 0.44 };
+  for (let idx = 0; idx < s.count(22); idx++) {
     s.front(
       makeParticle({
         kind: 'confetti',
         color: s.pick(petals),
         origin: center,
         velocity: { dx: 0, dy: 0 },
-        delay: s.range(0.1, 1.2),
-        life: s.range(2.4, 3.2),
-        size: s.range(11, 16) * s.scale,
-        trail: 3,
-        spin: s.range(-1.6, 1.6),
-        flip: s.range(0.45, 0.9),
+        delay: s.range(0.08, 1.15),
+        life: s.range(2.5, 3.2),
+        size: s.range(12.5, 18.0) * s.scale,
+        trail: 14,
+        spin: s.range(-1.1, 1.1),
+        flip: s.range(0.32, 0.72),
         phase: idx * 0.62,
-        motion: { kind: 'orbital', center, startRadius: s.range(65, 195) * s.scale, radialVelocity: s.range(-18, 12) * s.scale, angularVelocity: s.range(0.55, 1.05) },
+        motion: { kind: 'orbital', center, startRadius: s.range(55, 185) * s.scale, radialVelocity: s.range(-14, 10) * s.scale, angularVelocity: s.range(0.45, 0.85) },
       }),
     );
   }
-  const drift = s.range(-20, 20) * s.scale;
-  for (let i = 0; i < s.count(58); i++) {
+  for (let i = 0; i < s.count(52); i++) {
     s.front(
       makeParticle({
         kind: 'confetti',
         color: s.pick(petals),
-        origin: { x: s.width * s.range(-0.05, 1.05), y: s.height * s.range(-0.12, 0.4) },
-        velocity: { dx: drift + s.range(-12, 12) * s.scale, dy: s.height * s.range(0.12, 0.2) },
-        delay: s.range(0, 1.5),
-        life: s.range(3.0, 3.6),
-        size: s.range(10, 16.5) * s.scale,
-        trail: 3,
-        spin: s.range(-1.4, 1.4),
-        flip: s.range(0.4, 0.95),
-        sway: s.range(14, 28) * s.scale,
-        swayRate: s.range(0.85, 1.6),
+        origin: { x: s.width * s.range(0.04, 0.96), y: s.height * s.range(-0.14, 0.32) },
+        velocity: { dx: s.range(-6, 6) * s.scale, dy: s.height * s.range(0.09, 0.16) },
+        delay: s.range(0, 1.45),
+        life: s.range(2.8, 3.5),
+        size: s.range(12.0, 18.5) * s.scale,
+        trail: 14,
+        spin: s.range(-0.9, 0.9),
+        flip: s.range(0.28, 0.68),
+        sway: s.range(22, 44) * s.scale,
+        swayRate: s.range(0.68, 1.25),
         phase: s.range(0, 6.28),
-        motion: { kind: 'wave', amplitude: s.range(12, 24) * s.scale, frequency: s.range(1.1, 2.0) },
       }),
     );
   }
-  s.cue('breeze', 0, 0.4, s.width / 2, 0.82);
-  s.cue('padSwell', 0.2, 0.42, s.width / 2, 0.78);
-  s.motif([
-    [0.28, 1.0, 0.44],
-    [0.64, 1.189, 0.46],
-    [1.0, 1.498, 0.5],
-    [1.42, 1.888, 0.48],
-    [1.88, 2.0, 0.54],
-  ]);
-  s.haptic('pulse', 0.35, 0.24, 0.14, 0.34);
-  s.haptic('pulse', 1.45, 0.26, 0.18, 0.38);
+  for (let i = 0; i < s.count(16); i++) {
+    s.light(
+      makeParticle({
+        kind: 'spark',
+        color: candleGold,
+        origin: { x: s.width * s.range(0.15, 0.85), y: s.height * s.range(0.62, 0.98) },
+        velocity: { dx: s.range(-6, 6) * s.scale, dy: -s.range(18, 42) * s.scale },
+        delay: s.range(0.15, 2.2),
+        life: s.range(1.1, 1.8),
+        size: s.range(1.4, 2.3) * s.scale,
+        twinkle: true,
+      }),
+    );
+  }
+  s.cue('padSwell', 0.12, 0.42, s.width / 2, 0.78);
+  s.motif(
+    [
+      [0.26, 1.0, 0.42],
+      [0.68, 1.189, 0.44],
+      [1.12, 1.498, 0.48],
+      [1.64, 1.888, 0.46],
+      [2.14, 2.0, 0.5],
+    ],
+    'harp',
+  );
+  s.haptic('pulse', 0.45, 0.12, 0.08, 0.42);
 }
 
 function loveBubbles(s: EffectStage): void {
@@ -575,48 +556,48 @@ function lol(s: EffectStage): void {
   s.script.acousticSpace = 'studio';
   s.script.glyphs = ['😂', '🤣', '😆', '😹'];
   const kinds = s.script.glyphs.length;
-  for (let wave = 0; wave < 5; wave++) {
-    const time = 0.08 + wave * 0.46;
-    const x = s.width * s.range(0.2, 0.8);
-    const pitch = 0.82 + wave * 0.13;
+  for (let wave = 0; wave < 4; wave++) {
+    const time = 0.08 + wave * 0.52;
+    const x = s.width * (0.22 + wave * 0.19) + s.range(-18, 18) * s.scale;
+    const pitch = 0.84 + wave * 0.14;
     s.cue('boing', time, s.range(0.56, 0.82), x, pitch);
     s.haptic('tap', time, 0.36 + wave * 0.06, 0.48, 0.04);
     if (wave === 2) {
-      s.front(makeParticle({ kind: 'burst', color: rgb(1, 0.88, 0.2), origin: { x, y: s.height * 0.56 }, velocity: { dx: 0, dy: 0 }, delay: time + 0.12, life: 0.72, size: 115 * s.scale, spin: 0.35, phase: s.range(0, 6.28) }));
       s.cue('laughChime', time + 0.08, 0.78, x, 1.08);
     }
-    for (let i = 0; i < s.count(7); i++) {
-      const angle = -Math.PI / 2 + s.range(-0.45, 0.45);
-      const speed = s.height * s.range(0.86, 1.22);
+    const waveFaces = Math.max(2, s.count(4));
+    for (let i = 0; i < waveFaces; i++) {
+      const angle = -Math.PI / 2 + s.range(-0.42, 0.42);
+      const speed = s.height * s.range(0.84, 1.18);
       s.front(
         makeParticle({
           kind: 'glyph',
           color: YELLOW,
-          origin: { x: x + s.range(-30, 30) * s.scale, y: s.height * 0.88 },
-          velocity: { dx: Math.cos(angle) * speed * 0.45, dy: Math.sin(angle) * speed },
+          origin: { x: x + s.range(-26, 26) * s.scale, y: s.height * 0.88 },
+          velocity: { dx: Math.cos(angle) * speed * 0.42, dy: Math.sin(angle) * speed },
           gravity: s.height * 1.45,
-          delay: time + s.range(0, 0.12),
-          life: s.range(1.7, 2.1),
-          size: s.range(34, 58) * s.scale,
+          delay: time + s.range(0, 0.14),
+          life: s.range(1.65, 2.05),
+          size: s.range(38, 56) * s.scale,
           trail: s.random.nextMod(kinds),
-          spin: s.range(-3, 3),
+          spin: s.range(-2.5, 2.5),
           phase: s.range(-0.3, 0.3),
           motion: { kind: 'bounce', floorY: s.height * 0.88, restitution: s.range(0.52, 0.72) },
         }),
       );
     }
-    for (let i = 0; i < s.count(6); i++) {
+    for (let i = 0; i < s.count(7); i++) {
       const side = s.chance(0.5) ? 1 : -1;
       s.front(
         makeParticle({
           kind: 'drop',
-          color: rgb(0.35, 0.82, 1),
+          color: rgb(0.25, 0.76, 1),
           origin: { x: x + side * 16 * s.scale, y: s.height * 0.65 },
           velocity: { dx: side * s.range(120, 260) * s.scale, dy: -s.range(180, 340) * s.scale },
           gravity: 540 * s.scale,
           delay: time + s.range(0.08, 0.25),
           life: s.range(0.55, 0.85),
-          size: s.range(2.2, 3.8) * s.scale,
+          size: s.range(2.4, 4.0) * s.scale,
           trail: 0.05,
         }),
       );
@@ -644,6 +625,10 @@ function lol(s: EffectStage): void {
 function boom(s: EffectStage): void {
   s.script.acousticSpace = 'studio';
   s.script.glyphs = ['💥'];
+  s.script.backdrop = 0.18;
+  s.script.backdropColor = rgb(0.12, 0.04, 0.02);
+  s.script.backdropDelay = 0.22;
+  s.script.backdropHoldEnd = 1.65;
   const center: Point = { x: s.width / 2, y: s.height * 0.42 };
   const hit = 0.24;
   s.haptic('swell', 0.02, 0.38, 0.6, 0.2);
@@ -733,8 +718,24 @@ function slap(s: EffectStage): void {
   }
   s.stroke(arcPts, rgb(1, 0.92, 0.6), 0.04, 0.52, 6 * s.scale, 0.42, false, true);
 
-  s.front(makeParticle({ kind: 'burst', color: rgb(1, 0.9, 0.2), origin: center, velocity: { dx: 0, dy: 0 }, delay: hit, life: 0.92, size: 158 * s.scale, spin: 0.2, phase: s.range(0, 6.28) }));
-  s.light(makeParticle({ kind: 'ring', color: ORANGE, origin: center, velocity: { dx: 0, dy: 0 }, delay: hit, life: 0.62, size: 205 * s.scale }));
+  s.front(makeParticle({ kind: 'burst', color: rgb(1, 0.86, 0.18), origin: center, velocity: { dx: 0, dy: 0 }, delay: hit, life: 0.92, size: 158 * s.scale, spin: 0.2, phase: s.range(0, 6.28) }));
+  for (let idx = 0; idx < 10; idx++) {
+    const angle = (idx / 10) * 2 * Math.PI + s.range(-0.1, 0.1);
+    const speed = s.range(520, 780) * s.scale;
+    s.front(
+      makeParticle({
+        kind: 'drop',
+        color: rgb(0.95, 0.45, 0.08),
+        origin: { x: center.x + Math.cos(angle) * 58 * s.scale, y: center.y + Math.sin(angle) * 58 * s.scale },
+        velocity: { dx: Math.cos(angle) * speed, dy: Math.sin(angle) * speed },
+        drag: 2.6,
+        delay: hit,
+        life: 0.36,
+        size: s.range(2.2, 3.8) * s.scale,
+        trail: 0.05,
+      }),
+    );
+  }
   s.shake(hit, 11, 0.34, 32);
   s.haptic('thud', hit, 0.98, 0.85, 0.12);
   s.front(
@@ -775,16 +776,16 @@ function slap(s: EffectStage): void {
   for (let i = 0; i < s.count(24); i++) {
     const angle = s.range(0, 2 * Math.PI);
     const speed = s.range(180, 380) * s.scale;
-    s.light(
+    s.front(
       makeParticle({
         kind: 'star',
-        color: s.pick([YELLOW, ORANGE, WHITE]),
+        color: s.pick([rgb(0.96, 0.64, 0.08), ORANGE, rgb(0.98, 0.32, 0.14)]),
         origin: center,
         velocity: { dx: Math.cos(angle) * speed, dy: Math.sin(angle) * speed },
         drag: 2.5,
         delay: hit,
         life: s.range(0.5, 0.85),
-        size: s.range(5, 10) * s.scale,
+        size: s.range(5.5, 10.5) * s.scale,
         spin: s.range(-3, 3),
         phase: s.range(0, 6.28),
       }),
@@ -797,63 +798,61 @@ function slap(s: EffectStage): void {
 
 function sunshine(s: EffectStage): void {
   s.script.acousticSpace = 'outdoor';
-  s.script.backdrop = 0.18;
-  s.script.backdropColor = rgb(1, 0.78, 0.3);
+  s.script.backdrop = 0.05;
+  s.script.backdropColor = rgb(0.96, 0.66, 0.14);
   const left = s.chance(0.3);
   const sun: Point = { x: left ? s.width * 0.12 : s.width * 0.88, y: s.height * 0.08 };
-  const warm = rgb(1, 0.82, 0.35);
-  s.vignette(0.1, warm, 0.22, 3.6);
-  s.back(makeParticle({ kind: 'ray', color: warm, origin: sun, velocity: { dx: 0, dy: 0 }, delay: 0, life: 3.9, size: Math.max(s.width, s.height) * 1.12, trail: 16, spin: left ? 0.06 : -0.06, phase: s.range(0, 6.28) }));
-  for (const offset of [-0.25, 0.08, 0.38]) {
-    const dx = left ? 0.7 + offset * 0.3 : -0.7 + offset * 0.3;
-    s.back(makeParticle({ kind: 'beam', color: rgb(1, 0.92, 0.6), origin: sun, velocity: { dx, dy: 0.9 }, delay: 0.05, life: 3.8, size: Math.max(s.width, s.height) * 1.18, trail: 0.14, sway: 0.06, swayRate: 0.65, phase: offset * 4 }));
+  const amber = rgb(0.96, 0.62, 0.1);
+  const honey = rgb(1, 0.78, 0.22);
+  s.vignette(0.08, amber, 0.18, 3.5);
+  s.back(makeParticle({ kind: 'ray', color: amber, origin: sun, velocity: { dx: 0, dy: 0 }, delay: 0, life: 3.7, size: Math.max(s.width, s.height) * 1.1, trail: 12, spin: left ? 0.05 : -0.05, phase: s.range(0, 6.28) }));
+  for (const offset of [-0.28, -0.04, 0.22, 0.44]) {
+    const dx = left ? 0.68 + offset * 0.35 : -0.68 + offset * 0.35;
+    s.back(makeParticle({ kind: 'beam', color: honey, origin: sun, velocity: { dx, dy: 0.92 }, delay: 0.04, life: 3.6, size: Math.max(s.width, s.height) * 1.15, trail: 0.13, sway: 0.05, swayRate: 0.58, phase: offset * 4 }));
   }
-  s.back(makeParticle({ kind: 'orb', color: warm, origin: sun, velocity: { dx: 0, dy: 0 }, delay: 0.02, life: 3.9, size: 78 * s.scale, trail: 6 }));
-  for (let i = 0; i < s.count(14); i++) {
-    s.back(
-      makeParticle({
-        kind: 'bokeh',
-        color: s.pick([warm, rgb(1, 0.94, 0.7)]),
-        origin: { x: s.width * s.range(0.08, 0.92), y: s.height * s.range(0.12, 0.85) },
-        velocity: { dx: s.range(-6, 6) * s.scale, dy: -s.range(6, 16) * s.scale },
-        delay: s.range(0.1, 1.0),
-        life: s.range(2.4, 3.3),
-        size: s.range(16, 36) * s.scale,
-        twinkle: true,
-        phase: s.range(0, 6.28),
-      }),
-    );
-  }
-  for (let i = 0; i < s.count(45); i++) {
-    s.light(
+  s.back(makeParticle({ kind: 'orb', color: honey, origin: sun, velocity: { dx: 0, dy: 0 }, delay: 0.02, life: 3.7, size: 72 * s.scale, trail: 6 }));
+  for (let i = 0; i < s.count(28); i++) {
+    s.front(
       makeParticle({
         kind: 'star',
-        color: s.pick([warm, WHITE, rgb(1, 0.95, 0.75)]),
-        origin: { x: s.width * s.range(0.05, 0.95), y: s.height * s.range(0.1, 0.85) },
-        velocity: { dx: s.range(-8, 8) * s.scale, dy: -s.range(6, 20) * s.scale },
-        delay: s.range(0.2, 3.0),
-        life: s.range(0.8, 1.4),
-        size: s.range(3, 7) * s.scale,
-        spin: s.range(-1, 1),
+        color: s.pick([amber, honey, rgb(0.92, 0.56, 0.08)]),
+        origin: { x: s.width * s.range(0.06, 0.94), y: s.height * s.range(0.1, 0.84) },
+        velocity: { dx: (left ? 1 : -1) * s.range(4, 14) * s.scale, dy: -s.range(6, 18) * s.scale },
+        delay: s.range(0.18, 2.7),
+        life: s.range(0.75, 1.3),
+        size: s.range(3.6, 7.2) * s.scale,
+        spin: s.range(-0.9, 0.9),
         phase: s.range(0, 6.28),
       }),
     );
   }
-  s.cue('padSwell', 0.08, 0.48, sun.x, 1.335);
+  for (let i = 0; i < s.count(18); i++) {
+    s.light(
+      makeParticle({
+        kind: 'spark',
+        color: honey,
+        origin: { x: s.width * s.range(0.08, 0.92), y: s.height * s.range(0.08, 0.78) },
+        velocity: { dx: s.range(-8, 8) * s.scale, dy: -s.range(4, 14) * s.scale },
+        delay: s.range(0.15, 2.6),
+        life: s.range(0.9, 1.5),
+        size: s.range(1.4, 2.4) * s.scale,
+        twinkle: true,
+      }),
+    );
+  }
+  s.cue('padSwell', 0.06, 0.44, sun.x, 1.335);
   s.motif(
     [
-      [0.24, 1.335, 0.46],
-      [0.52, 1.682, 0.5],
-      [0.8, 2.0, 0.54],
-      [1.12, 2.245, 0.52],
-      [1.48, 2.67, 0.58],
+      [0.22, 1.335, 0.42],
+      [0.5, 1.682, 0.46],
+      [0.8, 2.0, 0.5],
+      [1.14, 2.67, 0.52],
     ],
-    'notePluck',
+    'harp',
     sun.x,
   );
-  s.cue('breeze', 0.35, 0.24, s.width / 2, 1.1);
-  s.haptic('swell', 0.2, 0.26, 0.14, 0.75);
-  s.haptic('pulse', 1.48, 0.22, 0.35, 0.32);
+  s.cue('breeze', 0.35, 0.22, s.width / 2, 1.12);
+  s.haptic('swell', 0.2, 0.16, 0.12, 0.72);
 }
 
 function rain(s: EffectStage): void {
@@ -927,7 +926,6 @@ function goodNight(s: EffectStage): void {
   const moon: Point = { x: s.width * 0.72, y: s.height * 0.22 };
   const moonColor = rgb(1, 0.94, 0.74);
   s.back(makeParticle({ kind: 'glow', color: moonColor, origin: moon, velocity: { dx: 0, dy: 0 }, delay: 0.22, life: 3.8, size: 175 * s.scale }));
-  s.back(makeParticle({ kind: 'arc', color: rgb(1, 0.96, 0.8), origin: moon, velocity: { dx: 0, dy: 0 }, delay: 0.3, life: 3.6, size: 68 * s.scale, trail: Math.PI * 1.15, sway: 5 * s.scale, phase: 2.3 }));
   s.front(
     makeParticle({
       kind: 'orb',
@@ -990,75 +988,111 @@ function goodNight(s: EffectStage): void {
   }
   s.cue('padSwell', 0.12, 0.36, moon.x, 0.75);
   s.cue('lullaby', 0.32, 0.58, s.width / 2, 0.94);
-  s.haptic('pulse', 0.32, 0.18, 0.1, 0.45);
-  s.haptic('pulse', 1.82, 0.16, 0.1, 0.48);
+  s.haptic('swell', 0.45, 0.1, 0.06, 0.68);
 }
 
 function firedUp(s: EffectStage): void {
-  s.script.acousticSpace = 'outdoor';
-  const flames = [rgb(1, 0.45, 0.05), rgb(1, 0.24, 0.05), rgb(1, 0.74, 0.16)];
-  s.vignette(0.08, flames[1]!, 0.34, 3.1);
+  s.script.acousticSpace = 'studio';
+  s.script.backdrop = 0.24;
+  s.script.backdropColor = rgb(0.14, 0.03, 0.01);
+  const crimson = rgb(0.92, 0.18, 0.04);
+  const orange = rgb(1, 0.44, 0.05);
+  const gold = rgb(1, 0.78, 0.16);
+  const flames = [crimson, orange, gold];
+  s.vignette(0.06, crimson, 0.38, 3.1);
   s.shake(0.32, 6.5, 0.34, 30);
-  for (let i = 0; i < s.count(38); i++) {
+  for (let i = 0; i < s.count(28); i++) {
     s.back(
       makeParticle({
         kind: 'glow',
         color: s.pick(flames),
-        origin: { x: s.width * s.range(-0.05, 1.05), y: s.height * s.range(0.92, 1.05) },
-        velocity: { dx: s.range(-15, 15) * s.scale, dy: -s.height * s.range(0.14, 0.28) },
-        delay: s.range(0, 2.5),
-        life: s.range(0.9, 1.4),
-        size: s.range(65, 128) * s.scale,
+        origin: { x: s.width * s.range(-0.04, 1.04), y: s.height * s.range(0.92, 1.04) },
+        velocity: { dx: s.range(-10, 10) * s.scale, dy: -s.height * s.range(0.06, 0.14) },
+        delay: s.range(0, 2.2),
+        life: s.range(0.85, 1.35),
+        size: s.range(75, 140) * s.scale,
       }),
     );
   }
-  for (let i = 0; i < s.count(38); i++) {
+  for (let index = 0; index < s.count(34); index++) {
+    const xFrac = ((index % 17) + s.range(0.1, 0.9)) / 17;
+    const isFront = index % 2 === 0;
+    const p = makeParticle({
+      kind: 'flame',
+      color: isFront ? crimson : orange,
+      origin: { x: s.width * xFrac, y: s.height * s.range(0.9, 1.03) },
+      velocity: { dx: s.range(-14, 14) * s.scale, dy: -s.height * s.range(0.1, 0.22) },
+      delay: s.range(0, 2.0),
+      life: s.range(0.72, 1.2),
+      size: s.range(26, 52) * s.scale,
+      phase: s.range(0, 6.28),
+    });
+    if (isFront) s.front(p);
+    else s.light(p);
+  }
+  for (let i = 0; i < s.count(18); i++) {
     s.light(
       makeParticle({
         kind: 'flame',
-        color: s.pick(flames),
-        origin: { x: s.width * s.range(0.02, 0.98), y: s.height * s.range(0.86, 1.02) },
-        velocity: { dx: s.range(-18, 18) * s.scale, dy: -s.height * s.range(0.22, 0.42) },
-        delay: s.range(0, 2.2),
-        life: s.range(0.75, 1.3),
-        size: s.range(20, 40) * s.scale,
+        color: gold,
+        origin: { x: s.width * s.range(0.06, 0.94), y: s.height * s.range(0.94, 1.04) },
+        velocity: { dx: s.range(-10, 10) * s.scale, dy: -s.height * s.range(0.08, 0.18) },
+        delay: s.range(0.08, 2.1),
+        life: s.range(0.6, 1.0),
+        size: s.range(18, 32) * s.scale,
         phase: s.range(0, 6.28),
       }),
     );
   }
-  for (let idx = 0; idx < 3; idx++) {
-    const pts: Point[] = [];
-    const bx = s.width * (0.22 + idx * 0.28);
-    for (let step = 0; step <= 12; step++) {
-      const u = step / 12;
-      pts.push({ x: bx + Math.sin(u * 8 + idx) * 28 * s.scale, y: s.height * (0.98 - 0.78 * u) });
+  const embers = [orange, gold, rgb(1, 0.92, 0.55)];
+  for (let i = 0; i < s.count(64); i++) {
+    const isFront = s.chance(0.35);
+    const origin = { x: s.width * s.range(0.02, 0.98), y: s.height * s.range(0.84, 1.0) };
+    const velocity = { dx: s.range(-26, 26) * s.scale, dy: -s.height * s.range(0.3, 0.62) };
+    const delay = s.range(0, 2.4);
+    const life = s.range(0.85, 1.45);
+    const phase = s.range(0, 6.28);
+    const motion = { kind: 'wave' as const, amplitude: s.range(10, 26) * s.scale, frequency: s.range(3.2, 6.0) };
+    if (isFront) {
+      s.front(
+        makeParticle({
+          kind: 'star',
+          color: orange,
+          origin,
+          velocity,
+          drag: 0.4,
+          delay,
+          life: life * 0.85,
+          size: s.range(2.8, 5.2) * s.scale,
+          spin: s.range(-3, 3),
+          phase,
+          motion,
+        }),
+      );
+    } else {
+      s.light(
+        makeParticle({
+          kind: 'spark',
+          color: s.pick(embers),
+          origin,
+          velocity,
+          drag: 0.35,
+          delay,
+          life,
+          size: s.range(1.3, 2.6) * s.scale,
+          trail: 0.065,
+          twinkle: true,
+          phase,
+          motion,
+        }),
+      );
     }
-    s.stroke(pts, flames[idx]!, 0.24 + idx * 0.14, 1.55, 4.5 * s.scale, 0.45, true, true);
-  }
-  const embers = [...flames, rgb(1, 0.92, 0.55)];
-  for (let i = 0; i < s.count(78); i++) {
-    s.light(
-      makeParticle({
-        kind: 'spark',
-        color: s.pick(embers),
-        origin: { x: s.width * s.range(0, 1), y: s.height * s.range(0.85, 1.0) },
-        velocity: { dx: s.range(-22, 22) * s.scale, dy: -s.height * s.range(0.32, 0.64) },
-        drag: 0.4,
-        delay: s.range(0, 2.7),
-        life: s.range(0.9, 1.5),
-        size: s.range(1.1, 2.4) * s.scale,
-        trail: 0.06,
-        twinkle: true,
-        sway: s.range(8, 24) * s.scale,
-        swayRate: s.range(3, 6),
-        phase: s.range(0, 6.28),
-      }),
-    );
   }
   s.cue('fire', 0.06, 0.85, s.width / 2, 0.95);
-  s.cue('roar', 0.26, 0.78, s.width / 2, 1.05);
+  s.cue('crackle', 0.22, 0.62, s.width * 0.42, 1.08);
+  s.cue('roar', 0.26, 0.78, s.width / 2, 1.02);
   s.cue('bassDrop', 0.32, 0.72, s.width / 2, 0.9);
-  s.haptic('swell', 0.08, 0.52, 0.28, 0.3);
+  s.haptic('swell', 0.08, 0.54, 0.28, 0.3);
   s.haptic('thud', 0.32, 0.88, 0.3, 0.26);
   s.haptic('flutter', 1.15, 0.32, 0.45, 0.55);
   s.cue('fire', 1.32, 0.72, s.width * 0.6, 1.08);
@@ -1067,6 +1101,10 @@ function firedUp(s: EffectStage): void {
 function mindBlown(s: EffectStage): void {
   s.script.acousticSpace = 'studio';
   s.script.glyphs = ['🤯'];
+  s.script.backdrop = 0.42;
+  s.script.backdropColor = rgb(0.08, 0.02, 0.18);
+  s.script.backdropDelay = 0.8;
+  s.script.backdropHoldEnd = 2.45;
   const center: Point = { x: s.width / 2, y: s.height * 0.4 };
   const blast = 0.85;
   s.front(makeParticle({ kind: 'glyph', color: ORANGE, origin: center, velocity: { dx: 0, dy: 0 }, delay: 0.05, life: 2.65, size: 112 * s.scale, trail: 0, beats: [0.35, 0.6, blast - 0.05] }));
@@ -1100,6 +1138,23 @@ function mindBlown(s: EffectStage): void {
         size: s.range(1.5, 2.5) * s.scale,
         trail: 0.1,
         twinkle: s.chance(0.45),
+      }),
+    );
+  }
+  for (let i = 0; i < s.count(14); i++) {
+    s.light(
+      makeParticle({
+        kind: 'spark',
+        color: s.pick(palette),
+        origin: center,
+        velocity: { dx: 0, dy: 0 },
+        delay: blast + 0.04,
+        life: s.range(1.0, 1.5),
+        size: s.range(2.0, 3.4) * s.scale,
+        trail: 0.14,
+        twinkle: true,
+        phase: s.range(0, 6.28),
+        motion: { kind: 'orbital', center, startRadius: 24 * s.scale, radialVelocity: s.range(140, 240) * s.scale, angularVelocity: s.range(3.2, 5.2) },
       }),
     );
   }
@@ -1139,17 +1194,8 @@ function autumnLeaves(s: EffectStage): void {
   s.vignette(0.1, leaves[0]!, 0.22, 3.6);
   s.back(makeParticle({ kind: 'glow', color: rgb(1, 0.62, 0.2), origin: { x: dir > 0 ? s.width * 0.18 : s.width * 0.82, y: s.height * 0.18 }, velocity: { dx: 0, dy: 0 }, delay: 0.05, life: 3.8, size: 235 * s.scale }));
   const gusts = [0.05, 1.32];
-  for (let idx = 0; idx < gusts.length; idx++) {
-    const gust = gusts[idx]!;
-    const pts: Point[] = [];
-    for (let step = 0; step <= 14; step++) {
-      const u = step / 14;
-      const x = dir > 0 ? -20 + (s.width + 40) * u : s.width + 20 - (s.width + 40) * u;
-      const y = s.height * (0.28 + idx * 0.26) + Math.sin(u * 9.5 + idx) * 42 * s.scale;
-      pts.push({ x, y });
-    }
-    s.stroke(pts, rgb(1, 0.84, 0.52), gust, 1.5, 2.8 * s.scale, 0.36, false, true);
-    for (let i = 0; i < s.count(38); i++) {
+  for (const gust of gusts) {
+    for (let i = 0; i < s.count(42); i++) {
       s.front(
         makeParticle({
           kind: 'confetti',
@@ -1170,92 +1216,115 @@ function autumnLeaves(s: EffectStage): void {
       );
     }
     s.cue('breeze', gust, gust < 0.5 ? 0.65 : 0.52, dir > 0 ? s.width * 0.2 : s.width * 0.8, gust < 0.5 ? 0.92 : 1.08);
-    s.haptic('swell', gust, 0.26, 0.22, 0.52);
+    s.haptic('swell', gust, 0.24, 0.22, 0.52);
   }
   s.cue('flutter', 0.28, 0.42, s.width / 2, 0.84);
-  s.motif([
-    [0.36, 1.335, 0.4],
-    [0.72, 1.189, 0.42],
-    [1.08, 1.0, 0.44],
-    [1.52, 0.891, 0.4],
-    [1.94, 1.0, 0.46],
-  ]);
+  s.motif(
+    [
+      [0.36, 1.335, 0.38],
+      [0.76, 1.189, 0.4],
+      [1.16, 1.0, 0.42],
+      [1.64, 0.891, 0.38],
+    ],
+    'harp',
+  );
 }
 
 function butterflies(s: EffectStage): void {
   s.script.acousticSpace = 'outdoor';
-  const wings = [rgb(0.52, 0.76, 1), rgb(1, 0.7, 0.28), rgb(1, 0.54, 0.76), rgb(0.72, 0.54, 1), rgb(1, 0.88, 0.38)];
-  for (let i = 0; i < s.count(12); i++) {
-    s.back(
-      makeParticle({
-        kind: 'bokeh',
-        color: s.pick(wings),
-        origin: { x: s.width * s.range(0.08, 0.92), y: s.height * s.range(0.15, 0.9) },
-        velocity: { dx: s.range(-6, 6) * s.scale, dy: -s.range(10, 22) * s.scale },
-        delay: s.range(0, 0.9),
-        life: s.range(2.4, 3.3),
-        size: s.range(16, 32) * s.scale,
-        twinkle: true,
-        phase: s.range(0, 6.28),
-      }),
-    );
-  }
-  for (let index = 0; index < s.count(16); index++) {
+  const wings = [
+    rgb(0.98, 0.54, 0.14),
+    rgb(0.22, 0.62, 0.98),
+    rgb(0.94, 0.36, 0.62),
+    rgb(0.62, 0.4, 0.96),
+    rgb(0.96, 0.78, 0.18),
+  ];
+  for (let index = 0; index < s.count(18); index++) {
     const size = s.range(15, 25) * s.scale;
-    const startX = s.width * s.range(0.08, 0.92);
-    const endX = s.width * s.range(0.08, 0.92);
-    const c1: Point = { x: s.width * s.range(0.05, 0.95), y: s.height * s.range(0.55, 0.85) };
-    const c2: Point = { x: s.width * s.range(0.05, 0.95), y: s.height * s.range(0.15, 0.5) };
     const color = s.pick(wings);
-    const delay = s.range(0, 1.35);
-    const life = s.range(2.9, 3.5);
+    const delay = s.range(0, 1.25);
+    const life = s.range(2.7, 3.35);
+    const fromLeft = index % 2 === 0;
+    const isHoverer = index % 4 === 0;
+    let origin: Point;
+    let motion: Particle['motion'];
+    if (isHoverer) {
+      const anchor: Point = { x: s.width * s.range(0.22, 0.78), y: s.height * s.range(0.24, 0.72) };
+      origin = anchor;
+      motion = {
+        kind: 'figureEight',
+        center: anchor,
+        radiusX: s.range(58, 115) * s.scale,
+        radiusY: s.range(36, 72) * s.scale,
+        rate: s.range(1.1, 1.8),
+      };
+    } else {
+      const startY = s.height * s.range(0.22, 0.82);
+      const endY = s.height * s.range(0.1, 0.66);
+      origin = { x: fromLeft ? -size * 2 : s.width + size * 2, y: startY };
+      const c1: Point = {
+        x: s.width * (fromLeft ? s.range(0.25, 0.55) : s.range(0.45, 0.75)),
+        y: s.height * s.range(0.15, 0.78),
+      };
+      const c2: Point = {
+        x: s.width * (fromLeft ? s.range(0.55, 0.85) : s.range(0.15, 0.45)),
+        y: s.height * s.range(0.12, 0.72),
+      };
+      motion = {
+        kind: 'bezier',
+        control1: c1,
+        control2: c2,
+        target: { x: fromLeft ? s.width + size * 2 : -size * 2, y: endY },
+      };
+    }
     const bfly = makeParticle({
       kind: 'butterfly',
       color,
-      origin: { x: startX, y: s.height + size * 2 },
+      origin,
       velocity: { dx: 0, dy: 0 },
       delay,
       life,
       size,
-      spin: index % 2 === 0 ? 0.32 : -0.32,
-      flip: s.range(5.8, 8.8),
-      sway: s.range(8, 16) * s.scale,
-      swayRate: s.range(1.6, 2.8),
+      spin: fromLeft ? 0.28 : -0.28,
+      flip: s.range(3.4, 5.4),
+      sway: s.range(6, 14) * s.scale,
+      swayRate: s.range(1.8, 3.2),
       phase: s.range(0, 6.28),
-      bob: s.range(6, 12) * s.scale,
-      motion: { kind: 'bezier', control1: c1, control2: c2, target: { x: endX, y: -size * 2 } },
+      bob: s.range(6, 14) * s.scale,
+      motion,
     });
     s.front(bfly);
     for (let sIdx = 1; sIdx <= 2; sIdx++) {
-      const sampleAge = life * (0.28 + sIdx * 0.24);
+      const sampleAge = life * (0.26 + sIdx * 0.24);
       const pt = particlePosition(bfly, sampleAge);
-      s.light(
+      s.front(
         makeParticle({
           kind: 'star',
-          color,
+          color: rgb(1, 0.82, 0.34),
           origin: pt,
-          velocity: { dx: s.range(-8, 8) * s.scale, dy: s.range(4, 16) * s.scale },
+          velocity: { dx: s.range(-10, 10) * s.scale, dy: s.range(6, 18) * s.scale },
           delay: delay + sampleAge,
           life: s.range(0.55, 0.85),
-          size: s.range(3.5, 6.5) * s.scale,
-          spin: s.range(-2, 2),
+          size: s.range(3.2, 5.8) * s.scale,
+          spin: s.range(-1.8, 1.8),
           phase: s.range(0, 6.28),
         }),
       );
     }
   }
-  s.cue('flutter', 0.14, 0.45, s.width * 0.35, 1.3);
-  s.cue('flutter', 1.15, 0.38, s.width * 0.65, 1.45);
-  s.motif([
-    [0.16, 1.782, 0.42],
-    [0.38, 2.0, 0.46],
-    [0.6, 2.245, 0.48],
-    [0.86, 2.67, 0.52],
-    [1.14, 2.996, 0.5],
-    [1.46, 2.67, 0.46],
-  ]);
-  s.haptic('flutter', 0.18, 0.18, 0.72, 0.3);
-  s.haptic('flutter', 1.18, 0.16, 0.76, 0.28);
+  s.cue('flutter', 0.14, 0.46, s.width * 0.35, 1.28);
+  s.cue('flutter', 1.12, 0.4, s.width * 0.65, 1.42);
+  s.motif(
+    [
+      [0.2, 1.498, 0.34],
+      [0.64, 1.782, 0.36],
+      [1.16, 2.0, 0.38],
+      [1.72, 2.67, 0.36],
+    ],
+    'windChime',
+  );
+  s.haptic('flutter', 0.22, 0.14, 0.38, 0.28);
+  s.haptic('flutter', 1.22, 0.14, 0.4, 0.26);
 }
 
 function fireflies(s: EffectStage): void {
@@ -1264,22 +1333,7 @@ function fireflies(s: EffectStage): void {
   s.script.backdropColor = rgb(0.02, 0.07, 0.08);
   const glows = [rgb(0.86, 1, 0.4), rgb(1, 0.96, 0.52), rgb(0.68, 1, 0.56)];
   s.back(makeParticle({ kind: 'glow', color: rgb(0.16, 0.42, 0.26), origin: { x: s.width / 2, y: s.height * 0.92 }, velocity: { dx: 0, dy: 0 }, delay: 0.05, life: 4.0, size: 280 * s.scale }));
-  for (let i = 0; i < s.count(8); i++) {
-    s.back(
-      makeParticle({
-        kind: 'bokeh',
-        color: s.pick(glows),
-        origin: { x: s.width * s.range(0.08, 0.92), y: s.height * s.range(0.2, 0.9) },
-        velocity: { dx: s.range(-8, 8) * s.scale, dy: -s.range(6, 16) * s.scale },
-        delay: s.range(0.1, 1.4),
-        life: s.range(2.2, 3.0),
-        size: s.range(20, 38) * s.scale,
-        twinkle: true,
-        phase: s.range(0, 6.28),
-      }),
-    );
-  }
-  for (let i = 0; i < s.count(44); i++) {
+  for (let i = 0; i < s.count(48); i++) {
     const color = s.pick(glows);
     const anchor: Point = { x: s.width * s.range(0.08, 0.92), y: s.height * s.range(0.18, 0.92) };
     const delay = s.range(0, 2.2);
@@ -1290,18 +1344,17 @@ function fireflies(s: EffectStage): void {
     s.light(makeParticle({ kind: 'spark', color, origin: anchor, velocity: { dx: 0, dy: 0 }, delay, life, size: s.range(1.6, 2.6) * s.scale, twinkle: true, phase, motion: orbit }));
   }
   s.cue('breeze', 0.06, 0.24, s.width / 2, 0.86);
-  s.motif([
-    [0.24, 1.498, 0.36],
-    [0.68, 2.245, 0.4],
-    [1.12, 2.0, 0.38],
-    [1.62, 1.682, 0.36],
-    [2.14, 1.498, 0.38],
-    [2.68, 1.888, 0.42],
-  ]);
+  s.motif(
+    [
+      [0.24, 1.498, 0.32],
+      [0.88, 2.0, 0.34],
+      [1.56, 1.682, 0.34],
+      [2.28, 1.498, 0.34],
+    ],
+    'windChime',
+  );
   s.cue('padSwell', 0.4, 0.28, s.width / 2, 0.84);
-  s.haptic('tap', 0.68, 0.14, 0.65, 0.03);
-  s.haptic('tap', 1.62, 0.15, 0.68, 0.03);
-  s.haptic('tap', 2.68, 0.14, 0.65, 0.03);
+  s.haptic('swell', 0.55, 0.1, 0.08, 0.55);
 }
 
 function lightning(s: EffectStage): void {
@@ -1316,28 +1369,28 @@ function lightning(s: EffectStage): void {
         color: rgb(0.18, 0.2, 0.3),
         origin: { x: s.width * s.range(-0.1, 1.1), y: s.height * s.range(-0.04, 0.1) },
         velocity: { dx: s.range(-12, 12) * s.scale, dy: 0 },
-        delay: s.range(0, 0.6),
-        life: s.range(3.1, 3.7),
+        delay: s.range(0, 0.4),
+        life: s.range(2.4, 2.8),
         size: s.range(72, 122) * s.scale,
       }),
     );
   }
-  const strikes = [0.32, 1.52];
-  if (s.intensity === 'epic' || s.chance(0.5)) strikes.push(2.42);
+  const strikes = [0.28, 1.38];
+  if (s.intensity === 'epic' || s.chance(0.5)) strikes.push(2.15);
   for (let index = 0; index < strikes.length; index++) {
     const time = strikes[index]!;
     const start: Point = { x: s.width * s.range(0.2, 0.8), y: -10 * s.scale };
     const end: Point = { x: start.x + s.width * s.range(-0.25, 0.25), y: s.height * s.range(0.55, 0.85) };
     const path = boltPath(s, start, end, 9, 38 * s.scale);
-    s.light(makeParticle({ kind: 'bolt', color: electric, origin: start, velocity: { dx: 0, dy: 0 }, delay: time, life: 0.52, size: 2.3 * s.scale, phase: s.range(0, 6.28), points: path }));
-    const forks = index === 0 ? 2 : 1;
+    s.light(makeParticle({ kind: 'bolt', color: electric, origin: start, velocity: { dx: 0, dy: 0 }, delay: time, life: 0.5, size: 2.3 * s.scale, phase: s.range(0, 6.28), points: path }));
+    const forks = index === 0 ? 3 : 2;
     for (let f = 0; f < forks; f++) {
       const from = path[s.random.nextMod(path.length - 3) + 1]!;
-      const to: Point = { x: from.x + s.range(-120, 120) * s.scale, y: from.y + s.range(80, 200) * s.scale };
-      s.light(makeParticle({ kind: 'bolt', color: electric, origin: from, velocity: { dx: 0, dy: 0 }, delay: time + 0.03, life: 0.36, size: 1.3 * s.scale, phase: s.range(0, 6.28), points: boltPath(s, from, to, 5, 22 * s.scale) }));
+      const to: Point = { x: from.x + s.range(-125, 125) * s.scale, y: from.y + s.range(75, 195) * s.scale };
+      s.light(makeParticle({ kind: 'bolt', color: electric, origin: from, velocity: { dx: 0, dy: 0 }, delay: time + 0.03, life: 0.34, size: 1.2 * s.scale, phase: s.range(0, 6.28), points: boltPath(s, from, to, 5, 22 * s.scale) }));
     }
-    s.light(makeParticle({ kind: 'ring', color: electric, origin: end, velocity: { dx: 0, dy: 0 }, delay: time + 0.02, life: 0.45, size: 95 * s.scale, flip: 0.35 }));
-    s.vignette(time, electric, 0.34, 0.52);
+    s.light(makeParticle({ kind: 'ring', color: electric, origin: end, velocity: { dx: 0, dy: 0 }, delay: time + 0.02, life: 0.42, size: 95 * s.scale, flip: 0.35 }));
+    s.vignette(time, electric, 0.34, 0.48);
     s.flash(time, rgb(0.86, 0.92, 1), 0.56, 0.22);
     s.flash(time + 0.12, rgb(0.86, 0.92, 1), 0.32, 0.15);
     s.shake(time + 0.03, index === 0 ? 8.5 : 6, 0.32, 30);
@@ -1357,13 +1410,14 @@ function lightning(s: EffectStage): void {
           gravity: 300 * s.scale,
           drag: 2,
           delay: time + 0.02,
-          life: s.range(0.3, 0.65),
+          life: s.range(0.3, 0.62),
           size: s.range(1.1, 1.9) * s.scale,
           twinkle: true,
         }),
       );
     }
   }
+  s.flash(2.35, rgb(0.72, 0.84, 1), 0.22, 0.18);
   for (let i = 0; i < s.count(48); i++) {
     const speed = s.height * s.range(1.2, 1.52);
     s.front(
@@ -1372,8 +1426,8 @@ function lightning(s: EffectStage): void {
         color: { ...electric, a: 0.45 },
         origin: { x: s.width * s.range(-0.1, 1.1), y: -s.height * s.range(0.02, 0.2) },
         velocity: { dx: -speed * 0.1, dy: speed },
-        delay: s.range(0.25, 3.2),
-        life: s.range(0.6, 0.9),
+        delay: s.range(0.2, 2.35),
+        life: s.range(0.55, 0.82),
         size: s.range(0.8, 1.3) * s.scale,
         trail: 0.04,
       }),
@@ -1383,79 +1437,68 @@ function lightning(s: EffectStage): void {
 
 function aurora(s: EffectStage): void {
   s.script.acousticSpace = 'cathedral';
-  s.script.backdrop = 0.75;
-  s.script.backdropColor = rgb(0.01, 0.03, 0.1);
-  const curtains = [rgb(0.22, 1, 0.6), rgb(0.18, 0.86, 0.94), rgb(0.68, 0.38, 1), rgb(0.38, 1, 0.78), rgb(0.28, 0.62, 1)];
-  s.vignette(0.2, curtains[0]!, 0.2, 3.8);
-  for (let index = 0; index < 5; index++) {
-    s.back(
-      makeParticle({
-        kind: 'ribbon',
-        color: curtains[index]!,
-        origin: { x: 0, y: s.height * (0.08 + 0.075 * index) + s.range(-18, 18) * s.scale },
-        velocity: { dx: 0, dy: s.range(-6, 6) * s.scale },
-        delay: 0.08 + index * 0.28,
-        life: s.range(3.1, 3.7),
-        size: s.height * s.range(0.22, 0.34),
-        sway: s.range(18, 36) * s.scale,
-        swayRate: s.range(0.55, 1.15),
-        phase: s.range(0, 6.28),
-      }),
-    );
+  s.script.backdrop = 0.78;
+  s.script.backdropColor = rgb(0.01, 0.025, 0.09);
+  const curtains = [
+    rgb(0.14, 0.96, 0.58),
+    rgb(0.16, 0.84, 0.92),
+    rgb(0.62, 0.34, 0.98),
+    rgb(0.32, 1, 0.72),
+    rgb(0.22, 0.68, 1),
+    rgb(0.74, 0.36, 0.92),
+  ];
+  s.vignette(0.2, curtains[0]!, 0.18, 3.7);
+  for (let index = 0; index < 6; index++) {
+    const dir = index % 2 === 0 ? 1 : -1;
+    const ribbon = makeParticle({
+      kind: 'ribbon',
+      color: curtains[index]!,
+      origin: { x: 0, y: s.height * (0.06 + 0.055 * index) + s.range(-14, 14) * s.scale },
+      velocity: { dx: 0, dy: s.range(-5, 5) * s.scale },
+      delay: 0.06 + index * 0.22,
+      life: s.range(3.1, 3.65),
+      size: s.height * s.range(0.24, 0.36),
+      sway: s.range(22, 42) * s.scale,
+      swayRate: s.range(0.55, 1.1) * dir,
+      phase: s.range(0, 6.28),
+    });
+    if (index < 4) s.back(ribbon);
+    else s.light(ribbon);
   }
-  for (let index = 0; index < 5; index++) {
-    const x = s.width * (0.12 + 0.19 * index);
-    s.light(
-      makeParticle({
-        kind: 'beam',
-        color: curtains[index]!,
-        origin: { x, y: s.height * 0.03 },
-        velocity: { dx: 0, dy: 1 },
-        delay: 0.2 + index * 0.22,
-        life: 3.4,
-        size: s.height * 0.56,
-        trail: 0.15,
-        sway: 0.08,
-        swayRate: 0.8,
-        phase: index * 1.4,
-      }),
-    );
-  }
-  for (let i = 0; i < s.count(72); i++) {
+  for (let i = 0; i < s.count(76); i++) {
     s.light(
       makeParticle({
         kind: 'spark',
         color: WHITE,
-        origin: { x: s.width * s.unit(), y: s.height * s.range(0, 0.8) },
+        origin: { x: s.width * s.unit(), y: s.height * s.range(0, 0.82) },
         velocity: { dx: 0, dy: 0 },
-        delay: s.range(0, 0.8),
-        life: s.range(3.2, 4.0),
-        size: s.range(0.6, 1.6) * s.scale,
+        delay: s.range(0, 0.75),
+        life: s.range(3.2, 3.9),
+        size: s.range(0.6, 1.65) * s.scale,
         twinkle: true,
       }),
     );
   }
-  for (let i = 0; i < s.count(12); i++) {
+  for (let i = 0; i < s.count(10); i++) {
     s.light(
       makeParticle({
         kind: 'star',
         color: s.pick(curtains),
-        origin: { x: s.width * s.range(0.05, 0.95), y: s.height * s.range(0.1, 0.6) },
+        origin: { x: s.width * s.range(0.06, 0.94), y: s.height * s.range(0.1, 0.56) },
         velocity: { dx: 0, dy: 0 },
-        delay: s.range(0.5, 3.0),
+        delay: s.range(0.45, 2.8),
         life: s.range(0.7, 1.1),
-        size: s.range(4, 7.5) * s.scale,
-        spin: s.range(-1, 1),
+        size: s.range(3.6, 6.8) * s.scale,
+        spin: s.range(-0.8, 0.8),
         phase: s.range(0, 6.28),
       }),
     );
   }
-  s.cue('breeze', 0, 0.34, s.width / 2, 0.85);
-  s.cue('padSwell', 0.18, 0.56, s.width * 0.38, 0.72);
-  s.cue('crystalChoir', 0.95, 0.48, s.width * 0.62, 0.96);
-  s.cue('padSwell', 1.75, 0.46, s.width / 2, 0.96);
-  s.haptic('swell', 0.25, 0.26, 0.08, 0.9);
-  s.haptic('swell', 1.8, 0.22, 0.1, 0.85);
+  s.cue('breeze', 0, 0.28, s.width / 2, 0.84);
+  s.cue('padSwell', 0.16, 0.54, s.width * 0.38, 0.72);
+  s.cue('crystalChoir', 0.92, 0.48, s.width * 0.62, 0.96);
+  s.cue('padSwell', 1.75, 0.44, s.width / 2, 0.96);
+  s.haptic('swell', 0.35, 0.09, 0.06, 0.85);
 }
 
 function highFive(s: EffectStage): void {
@@ -1491,15 +1534,13 @@ function highFive(s: EffectStage): void {
   s.cue('clap', meet, 1, center.x, 1.04);
   s.shake(meet, 8, 0.28, 30);
   s.haptic('thud', meet, 0.94, 0.82, 0.1);
-  s.flash(meet, rgb(1, 0.95, 0.8), 0.32, 0.2);
-  s.light(makeParticle({ kind: 'ring', color: rgb(1, 0.75, 0.2), origin: center, velocity: { dx: 0, dy: 0 }, delay: meet, life: 0.72, size: 180 * s.scale }));
-  s.light(makeParticle({ kind: 'ring', color: rgb(1, 0.5, 0.4), origin: center, velocity: { dx: 0, dy: 0 }, delay: meet + 0.1, life: 0.82, size: 265 * s.scale }));
+  s.flash(meet, rgb(1, 0.92, 0.72), 0.28, 0.18);
   s.front(makeParticle({ kind: 'glyph', color: YELLOW, origin: center, velocity: { dx: 0, dy: -60 * s.scale }, drag: 1.5, delay: meet + 0.34, life: 1.9, size: 112 * s.scale, trail: 2, beats: [0.48] }));
-  const palette = [YELLOW, ORANGE, rgb(1, 0.5, 0.4), WHITE];
+  const palette = [rgb(0.98, 0.7, 0.12), rgb(0.98, 0.44, 0.18), rgb(0.95, 0.3, 0.38)];
   for (let i = 0; i < s.count(38); i++) {
     const angle = s.range(0, 2 * Math.PI);
     const speed = s.range(200, 470) * s.scale;
-    s.light(
+    s.front(
       makeParticle({
         kind: 'star',
         color: s.pick(palette),
@@ -1508,7 +1549,7 @@ function highFive(s: EffectStage): void {
         drag: 2.2,
         delay: meet,
         life: s.range(0.6, 1.0),
-        size: s.range(5, 10) * s.scale,
+        size: s.range(5.5, 10.5) * s.scale,
         spin: s.range(-3, 3),
         phase: s.range(0, 6.28),
       }),
@@ -1519,16 +1560,8 @@ function highFive(s: EffectStage): void {
     const speed = s.range(250, 520) * s.scale;
     s.confetti(center, { dx: Math.cos(angle) * speed, dy: Math.sin(angle) * speed }, meet + 0.34, palette, 450 * s.scale, 2);
   }
-  s.motif(
-    [
-      [meet + 0.32, 1.498, 0.55],
-      [meet + 0.42, 1.888, 0.6],
-      [meet + 0.54, 2.245, 0.65],
-    ],
-    'notePluck',
-    center.x,
-  );
-  s.cue('applause', meet + 0.44, 0.58, center.x, 1.06);
+  s.cue('sparklePing', meet + 0.32, 0.6, center.x, 1.24);
+  s.cue('applause', meet + 0.42, 0.62, center.x, 1.06);
   s.haptic('tap', meet + 0.36, 0.52, 0.85, 0.04);
 }
 
@@ -1539,23 +1572,8 @@ function thankYou(s: EffectStage): void {
   const bows = [0.68, 1.58];
   const peach = rgb(1, 0.76, 0.44);
   const roseGold = rgb(1, 0.68, 0.72);
-  s.vignette(0.08, peach, 0.24, 3.4);
+  s.vignette(0.08, peach, 0.22, 3.4);
   s.back(makeParticle({ kind: 'glow', color: peach, origin: center, velocity: { dx: 0, dy: 0 }, delay: 0, life: 3.5, size: 245 * s.scale }));
-  for (let i = 0; i < s.count(14); i++) {
-    s.back(
-      makeParticle({
-        kind: 'bokeh',
-        color: s.pick([peach, roseGold, WHITE]),
-        origin: { x: s.width * s.range(0.1, 0.9), y: s.height * s.range(0.15, 0.88) },
-        velocity: { dx: s.range(-6, 6) * s.scale, dy: -s.range(10, 22) * s.scale },
-        delay: s.range(0.1, 1.0),
-        life: s.range(2.2, 3.0),
-        size: s.range(15, 30) * s.scale,
-        twinkle: true,
-        phase: s.range(0, 6.28),
-      }),
-    );
-  }
   s.front(
     makeParticle({
       kind: 'glyph',
@@ -1572,29 +1590,28 @@ function thankYou(s: EffectStage): void {
   );
   for (let idx = 0; idx < bows.length; idx++) {
     const time = bows[idx]!;
-    s.cue('squeeze', time, 0.56, center.x, idx === 0 ? 1.0 : 1.12);
-    s.haptic('pulse', time, 0.46, 0.14, 0.48);
-    s.light(makeParticle({ kind: 'ring', color: idx === 0 ? peach : roseGold, origin: center, velocity: { dx: 0, dy: 0 }, delay: time, life: 1.05, size: 210 * s.scale }));
+    s.cue('squeeze', time, 0.52, center.x, idx === 0 ? 1.0 : 1.12);
+    s.haptic('pulse', time, 0.32, 0.14, 0.44);
+    s.back(makeParticle({ kind: 'glow', color: idx === 0 ? peach : roseGold, origin: center, velocity: { dx: 0, dy: 0 }, delay: time, life: 0.95, size: 215 * s.scale }));
   }
-  const starPal = [...GOLD_PALETTE, WHITE];
-  for (let i = 0; i < s.count(34); i++) {
+  for (let i = 0; i < s.count(32); i++) {
     const angle = s.range(0, 2 * Math.PI);
     const reach = s.range(60, 175) * s.scale;
-    s.light(
+    s.front(
       makeParticle({
         kind: 'star',
-        color: s.pick(starPal),
+        color: s.pick(GOLD_PALETTE),
         origin: { x: center.x + Math.cos(angle) * reach, y: center.y + Math.sin(angle) * reach },
-        velocity: { dx: 0, dy: -s.range(20, 50) * s.scale },
-        delay: s.range(0.3, 2.6),
+        velocity: { dx: 0, dy: -s.range(22, 52) * s.scale },
+        delay: s.range(0.28, 2.5),
         life: s.range(0.7, 1.2),
-        size: s.range(4, 8) * s.scale,
+        size: s.range(4.2, 8.2) * s.scale,
         spin: s.range(-1.5, 1.5),
         phase: s.range(0, 6.28),
       }),
     );
   }
-  const petalPal = [rgb(1, 0.8, 0.6), roseGold, rgb(1, 0.88, 0.6)];
+  const petalPal = [rgb(0.96, 0.68, 0.42), roseGold, rgb(0.98, 0.78, 0.44)];
   for (let i = 0; i < s.count(28); i++) {
     s.front(
       makeParticle({
@@ -1617,13 +1634,13 @@ function thankYou(s: EffectStage): void {
   s.cue('padSwell', 0.18, 0.44, center.x, 1.0);
   s.motif(
     [
-      [0.34, 1.189, 0.44],
-      [0.68, 1.335, 0.46],
-      [1.02, 1.498, 0.5],
-      [1.42, 2.0, 0.52],
-      [1.88, 1.782, 0.54],
+      [0.34, 1.189, 0.42],
+      [0.68, 1.335, 0.44],
+      [1.02, 1.498, 0.48],
+      [1.42, 2.0, 0.5],
+      [1.88, 1.782, 0.5],
     ],
-    'notePluck',
+    'harp',
     center.x,
   );
 }
@@ -1655,42 +1672,27 @@ function youGotThis(s: EffectStage): void {
     s.cue('pop', time, 0.68, center.x, idx === 0 ? 1.02 : 1.24);
     s.shake(time, idx === 0 ? 4.5 : 7.5, 0.24, 32);
     s.haptic('thud', time, idx === 0 ? 0.72 : 0.96, 0.68, 0.14);
-    s.light(makeParticle({ kind: 'ring', color: amber, origin: center, velocity: { dx: 0, dy: 0 }, delay: time, life: 0.62, size: (idx === 0 ? 155 : 230) * s.scale }));
   }
   const cheer = 0.94;
-  for (let idx = 0; idx < s.count(14); idx++) {
-    s.light(
+  for (let idx = 0; idx < s.count(20); idx++) {
+    s.front(
       makeParticle({
         kind: 'pixel',
-        color: idx % 2 === 0 ? GOLD_PALETTE[0]! : WHITE,
-        origin: { x: s.width * s.range(0.14, 0.86), y: s.height * s.range(0.68, 0.98) },
+        color: idx % 2 === 0 ? rgb(0.96, 0.58, 0.08) : rgb(0.98, 0.76, 0.16),
+        origin: { x: s.width * s.range(0.12, 0.88), y: s.height * s.range(0.66, 0.98) },
         velocity: { dx: 0, dy: -s.height * s.range(0.45, 0.72) },
-        delay: cheer + s.range(0, 0.45),
-        life: s.range(0.8, 1.2),
+        delay: cheer + s.range(0, 0.48),
+        life: s.range(0.8, 1.25),
         size: s.range(10, 16) * s.scale,
         trail: 1,
       }),
     );
   }
-  for (let i = 0; i < s.count(14); i++) {
-    s.light(
-      makeParticle({
-        kind: 'flame',
-        color: rgb(1, 0.55, 0.15),
-        origin: { x: center.x + s.range(-80, 80) * s.scale, y: s.height * 0.95 },
-        velocity: { dx: s.range(-20, 20) * s.scale, dy: -s.height * s.range(0.45, 0.72) },
-        delay: cheer + s.range(0, 0.35),
-        life: s.range(0.75, 1.15),
-        size: s.range(16, 26) * s.scale,
-        phase: s.range(0, 6.28),
-      }),
-    );
-  }
-  const starPal = [...GOLD_PALETTE, rgb(1, 0.5, 0.3)];
+  const starPal = [rgb(0.96, 0.66, 0.1), rgb(0.96, 0.42, 0.18), rgb(1, 0.78, 0.24)];
   for (let i = 0; i < s.count(38); i++) {
     const angle = -Math.PI / 2 + s.range(-0.35, 0.35);
     const speed = s.height * s.range(0.7, 1.05);
-    s.light(
+    s.front(
       makeParticle({
         kind: 'star',
         color: s.pick(starPal),

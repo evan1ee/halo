@@ -54,24 +54,9 @@ function rainbow(stage: EffectStage): void {
       });
     }
     stage.stroke(pts, color, 0.05 + index * 0.085, 3.4, 11 * scale, 0, true, true);
+    stage.stroke(pts, withAlpha(color, 0.82), 0.05 + index * 0.085, 3.4, 9.5 * scale, 0, false, false);
   }
   const prismWhite: readonly RGBA[] = [...prism, white()];
-  const bokehCount = stage.count(12);
-  for (let i = 0; i < bokehCount; i++) {
-    stage.back(
-      makeParticle({
-        kind: 'bokeh',
-        color: stage.pick(prismWhite),
-        origin: { x: width * stage.range(0.08, 0.92), y: height * stage.range(0.14, 0.68) },
-        velocity: { dx: stage.range(-6, 6) * scale, dy: -stage.range(6, 16) * scale },
-        delay: stage.range(0.2, 1.2),
-        life: stage.range(2.2, 3.0),
-        size: stage.range(16, 30) * scale,
-        twinkle: true,
-        phase: stage.range(0, 6.28),
-      }),
-    );
-  }
   const sparkCount = stage.count(65);
   for (let i = 0; i < sparkCount; i++) {
     stage.light(
@@ -104,15 +89,18 @@ function rainbow(stage: EffectStage): void {
     );
   }
 
-  stage.motif([
-    [0.08, 1.189, 0.44],
-    [0.2, 1.335, 0.46],
-    [0.32, 1.498, 0.48],
-    [0.44, 1.587, 0.5],
-    [0.56, 1.782, 0.54],
-    [0.7, 2.0, 0.56],
-    [0.88, 2.378, 0.6],
-  ]);
+  stage.motif(
+    [
+      [0.08, 1.189, 0.44],
+      [0.2, 1.335, 0.46],
+      [0.32, 1.498, 0.48],
+      [0.44, 1.587, 0.5],
+      [0.56, 1.782, 0.54],
+      [0.7, 2.0, 0.56],
+      [0.88, 2.378, 0.6],
+    ],
+    'harp',
+  );
   stage.cue('crystalChoir', 0.78, 0.52, width / 2, 1.12);
   stage.haptic('swell', 0.12, 0.28, 0.32, 0.78);
   stage.haptic('tap', 0.88, 0.24, 0.88, 0.03);
@@ -154,6 +142,7 @@ function cozySteam(stage: EffectStage): void {
     }),
   );
 
+  const steamTone = rgb(0.86, 0.68, 0.46);
   for (let idx = -1; idx <= 1; idx++) {
     const pts: Point[] = [];
     const bx = center.x + idx * 24 * scale;
@@ -164,23 +153,7 @@ function cozySteam(stage: EffectStage): void {
         y: center.y - 42 * scale - u * height * 0.38,
       });
     }
-    stage.stroke(pts, warm[2], 0.26 + (idx + 1) * 0.22, 2.3, 3.2 * scale, 0.45, false, false);
-  }
-  const bokehCount = stage.count(10);
-  for (let i = 0; i < bokehCount; i++) {
-    stage.back(
-      makeParticle({
-        kind: 'bokeh',
-        color: stage.pick(warm),
-        origin: { x: width * stage.range(0.12, 0.88), y: height * stage.range(0.22, 0.82) },
-        velocity: { dx: stage.range(-5, 5) * scale, dy: -stage.range(8, 18) * scale },
-        delay: stage.range(0.1, 1.0),
-        life: stage.range(2.2, 3.0),
-        size: stage.range(14, 28) * scale,
-        twinkle: true,
-        phase: stage.range(0, 6.28),
-      }),
-    );
+    stage.stroke(pts, steamTone, 0.26 + (idx + 1) * 0.22, 2.3, 2.2 * scale, 0.45, false, false);
   }
   const smokeCount = stage.count(44);
   for (let i = 0; i < smokeCount; i++) {
@@ -227,7 +200,7 @@ function cozySteam(stage: EffectStage): void {
       [1.12, 1.782, 0.46],
       [1.46, 2.245, 0.48],
     ],
-    'notePluck',
+    'harp',
     center.x,
   );
   stage.haptic('tap', 0.22, 0.32, 0.86, 0.03);
@@ -280,22 +253,6 @@ function sleepyZzz(stage: EffectStage): void {
       }),
     );
   }
-  const bokehCount = stage.count(12);
-  for (let i = 0; i < bokehCount; i++) {
-    stage.back(
-      makeParticle({
-        kind: 'bokeh',
-        color: stage.pick(dream),
-        origin: { x: width * stage.range(0.08, 0.92), y: height * stage.range(0.18, 0.85) },
-        velocity: { dx: stage.range(-6, 6) * scale, dy: -stage.range(6, 14) * scale },
-        delay: stage.range(0.1, 1.2),
-        life: stage.range(2.2, 3.1),
-        size: stage.range(18, 36) * scale,
-        twinkle: true,
-        phase: stage.range(0, 6.28),
-      }),
-    );
-  }
   const sparkCount = stage.count(48);
   for (let i = 0; i < sparkCount; i++) {
     stage.light(
@@ -335,8 +292,7 @@ function sleepyZzz(stage: EffectStage): void {
     [1.76, 0.749, 0.36],
     [2.34, 0.667, 0.34],
   ]);
-  stage.haptic('pulse', 0.48, 0.18, 0.08, 0.52);
-  stage.haptic('pulse', 1.65, 0.16, 0.08, 0.56);
+  stage.haptic('swell', 0.48, 0.12, 0.08, 0.65);
 }
 
 /** `steam_puff`: boiling cartoon frustration — crimson heat vignette, three escalating pressurized ear-steam jets
@@ -399,7 +355,7 @@ function steamPuff(stage: EffectStage): void {
         stage.back(
           makeParticle({
             kind: 'smoke',
-            color: white(0.86),
+            color: withAlpha(rgb(0.88, 0.9, 0.95), 0.86),
             origin: { x: center.x + dir * 28 * scale, y: center.y + 8 * scale },
             velocity: { dx: dir * stage.range(140, 295) * scale, dy: stage.range(-65, 25) * scale },
             drag: 1.8,
@@ -514,47 +470,31 @@ function oceanWave(stage: EffectStage): void {
 function dandelionWishes(stage: EffectStage): void {
   const { width, height, scale } = stage;
   stage.script.acousticSpace = 'outdoor';
-  const wish = [white(), rgb(1, 0.97, 0.84), rgb(0.9, 0.96, 1)] as const;
+  const wish = [rgb(0.62, 0.56, 0.42), rgb(0.52, 0.6, 0.68), rgb(0.74, 0.64, 0.42)] as const;
   const origin: Point = { x: width * 0.15, y: height * 0.76 };
 
   stage.back(
     makeParticle({
       kind: 'glow',
-      color: wish[1],
+      color: rgb(1, 0.94, 0.72),
       origin,
       velocity: ZERO,
       delay: 0,
       life: 3.1,
-      size: 165 * scale,
+      size: 120 * scale,
     }),
   );
-  const bokehCount = stage.count(12);
-  for (let i = 0; i < bokehCount; i++) {
-    stage.back(
-      makeParticle({
-        kind: 'bokeh',
-        color: stage.pick(wish),
-        origin: { x: width * stage.range(0.1, 0.92), y: height * stage.range(0.12, 0.84) },
-        velocity: { dx: stage.range(10, 26) * scale, dy: -stage.range(6, 16) * scale },
-        delay: stage.range(0.1, 1.1),
-        life: stage.range(2.3, 3.2),
-        size: stage.range(16, 32) * scale,
-        twinkle: true,
-        phase: stage.range(0, 6.28),
-      }),
-    );
-  }
   const seedCount = stage.count(48);
   for (let i = 0; i < seedCount; i++) {
     const startPt: Point = {
-      x: origin.x + stage.range(-22, 32) * scale,
-      y: origin.y + stage.range(-32, 22) * scale,
+      x: origin.x + stage.range(-26, 36) * scale,
+      y: origin.y + stage.range(-38, 28) * scale,
     };
-    const c1: Point = { x: width * stage.range(0.32, 0.56), y: height * stage.range(0.32, 0.66) };
-    const c2: Point = { x: width * stage.range(0.62, 0.88), y: height * stage.range(0.12, 0.48) };
+    const c1: Point = { x: width * stage.range(0.24, 0.58), y: height * stage.range(0.24, 0.74) };
+    const c2: Point = { x: width * stage.range(0.56, 0.92), y: height * stage.range(0.06, 0.58) };
     const endPt: Point = {
-      x: width * stage.range(0.95, 1.15),
-      y: height * stage.range(-0.08, 0.42),
+      x: width * stage.range(0.92, 1.18),
+      y: height * stage.range(-0.1, 0.54),
     };
     stage.front(
       makeParticle({
@@ -566,8 +506,8 @@ function dandelionWishes(stage: EffectStage): void {
         life: stage.range(2.3, 3.2),
         size: stage.range(9.5, 16.5) * scale,
         trail: 3,
-        spin: stage.range(-0.4, 0.4),
-        swayRate: stage.range(1.2, 2.2),
+        spin: stage.range(-0.9, 0.9),
+        swayRate: stage.range(1.2, 2.6),
         phase: stage.range(0, 6.28),
         motion: { kind: 'bezier', control1: c1, control2: c2, target: endPt },
       }),
@@ -592,15 +532,17 @@ function dandelionWishes(stage: EffectStage): void {
 
   stage.cue('breeze', 0.04, 0.5, width * 0.22, 1.15);
   stage.cue('flutter', 0.16, 0.34, width * 0.32, 1.35);
-  stage.motif([
-    [0.24, 2.0, 0.38],
-    [0.56, 2.245, 0.4],
-    [0.9, 2.52, 0.44],
-    [1.3, 2.996, 0.46],
-    [1.76, 3.364, 0.44],
-  ]);
-  stage.haptic('flutter', 0.14, 0.18, 0.65, 0.34);
-  stage.haptic('pulse', 1.3, 0.16, 0.32, 0.36);
+  stage.motif(
+    [
+      [0.24, 2.0, 0.38],
+      [0.56, 2.245, 0.4],
+      [0.9, 2.52, 0.44],
+      [1.3, 2.996, 0.46],
+      [1.76, 3.364, 0.44],
+    ],
+    'windChime',
+  );
+  stage.haptic('swell', 0.24, 0.11, 0.12, 0.55);
 }
 
 /** `lucky_clovers`: purely drawn Irish charm — swirling 4-leaf clovers and gleaming gold coins spiral into a
@@ -628,15 +570,20 @@ function luckyClovers(stage: EffectStage): void {
       size: 175 * scale,
     }),
   );
-  stage.light(
+  stage.front(
     makeParticle({
-      kind: 'ring',
-      color: emerald[3],
-      origin: center,
+      kind: 'confetti',
+      color: emerald[0],
+      origin: { x: center.x, y: center.y + 52 * scale },
       velocity: ZERO,
-      delay: 0.72,
-      life: 0.85,
-      size: 175 * scale,
+      delay: 0.18,
+      life: 2.55,
+      size: 28 * scale,
+      trail: 5,
+      spin: 0.35,
+      flip: 0.2,
+      phase: 0,
+      motion: { kind: 'spring', target: center, stiffness: 5.8, damping: 3.4 },
     }),
   );
   const cloverCount = stage.count(86);
@@ -681,14 +628,17 @@ function luckyClovers(stage: EffectStage): void {
   }
 
   stage.cue('breeze', 0.05, 0.4, width * 0.25, 1.1);
-  stage.motif([
-    [0.16, 1.335, 0.46],
-    [0.32, 1.682, 0.5],
-    [0.48, 2.0, 0.52],
-    [0.64, 2.245, 0.54],
-    [0.8, 2.0, 0.5],
-    [1.0, 2.67, 0.62],
-  ]);
+  stage.motif(
+    [
+      [0.16, 1.335, 0.46],
+      [0.32, 1.682, 0.5],
+      [0.48, 2.0, 0.52],
+      [0.64, 2.245, 0.54],
+      [0.8, 2.0, 0.5],
+      [1.0, 2.67, 0.62],
+    ],
+    'harp',
+  );
   stage.cue('sparklePing', 0.72, 0.56, center.x, 1.32);
   stage.haptic('flutter', 0.2, 0.22, 0.8, 0.32);
   stage.haptic('tap', 0.72, 0.36, 0.92, 0.04);
@@ -705,6 +655,17 @@ function spookyBats(stage: EffectStage): void {
   const moon: Point = { x: width * 0.72, y: height * 0.22 };
   const halloween = [rgb(1, 0.52, 0.1), rgb(0.66, 0.28, 0.94), rgb(1, 0.82, 0.34)] as const;
 
+  stage.back(
+    makeParticle({
+      kind: 'glow',
+      color: halloween[2],
+      origin: moon,
+      velocity: ZERO,
+      delay: 0.02,
+      life: 3.5,
+      size: 148 * scale,
+    }),
+  );
   stage.back(
     makeParticle({
       kind: 'orb',
@@ -864,6 +825,7 @@ function holidayLights(stage: EffectStage): void {
         delay: stage.range(0, 1.8),
         life: stage.range(2.2, 3.0),
         size: (crystal ? stage.range(5.5, 9) : stage.range(2.2, 4.4)) * scale,
+        trail: index % 3,
         twinkle: crystal,
         spin: crystal ? stage.range(-1.2, 1.2) : 0,
         sway: stage.range(8, 18) * scale,
@@ -873,16 +835,19 @@ function holidayLights(stage: EffectStage): void {
     );
   }
 
-  stage.motif([
-    [0.12, 1.498, 0.48],
-    [0.28, 1.498, 0.48],
-    [0.44, 1.498, 0.54],
-    [0.76, 1.498, 0.5],
-    [0.94, 1.782, 0.56],
-    [1.14, 1.189, 0.52],
-    [1.32, 1.335, 0.52],
-    [1.52, 1.498, 0.6],
-  ]);
+  stage.motif(
+    [
+      [0.12, 1.498, 0.48],
+      [0.28, 1.498, 0.48],
+      [0.44, 1.498, 0.54],
+      [0.76, 1.498, 0.5],
+      [0.94, 1.782, 0.56],
+      [1.14, 1.189, 0.52],
+      [1.32, 1.335, 0.52],
+      [1.52, 1.498, 0.6],
+    ],
+    'bell',
+  );
   stage.cue('crystalChoir', 1.5, 0.36, width / 2, 1.2);
   stage.haptic('tap', 0.12, 0.22, 0.92, 0.03);
   stage.haptic('tap', 0.44, 0.24, 0.94, 0.03);
@@ -927,7 +892,7 @@ function crystalAura(stage: EffectStage): void {
       beats: [0.5, 1.4, 2.3],
     }),
   );
-  const ringTimes = [0.4, 1.0, 1.6, 2.2];
+  const ringTimes = [0.5, 1.6];
   for (let i = 0; i < ringTimes.length; i++) {
     const t = ringTimes[i]!;
     stage.light(
@@ -938,34 +903,26 @@ function crystalAura(stage: EffectStage): void {
         velocity: ZERO,
         delay: t,
         life: 1.2,
-        size: 205 * scale,
+        size: 195 * scale,
       }),
     );
-    stage.haptic('pulse', t, 0.28 + (i % 2) * 0.08, 0.45, 0.28);
+    stage.haptic('pulse', t, 0.28 + i * 0.06, 0.45, 0.28);
   }
-  const hexCount = stage.count(12);
-  for (let idx = 0; idx < hexCount; idx++) {
-    const angle = (idx / 12) * 2 * Math.PI;
-    stage.light(
-      makeParticle({
-        kind: 'hex',
-        color: mystic[idx % 3]!,
-        origin: center,
-        velocity: ZERO,
-        delay: 0.15 + idx * 0.06,
-        life: 2.7,
-        size: stage.range(10, 16) * scale,
-        spin: idx % 2 === 0 ? 1.2 : -1.2,
-        phase: angle,
-        motion: {
-          kind: 'orbital',
-          center,
-          startRadius: stage.range(72, 132) * scale,
-          radialVelocity: 4 * scale,
-          angularVelocity: idx % 2 === 0 ? 1.0 : -0.85,
-        },
-      }),
-    );
+  for (let idx = 0; idx < 3; idx++) {
+    const tilt = idx * 1.05 - 0.5;
+    const rx = (92 + idx * 22) * scale;
+    const ry = (42 + idx * 12) * scale;
+    const pts: Point[] = [];
+    for (let step = 0; step <= 18; step++) {
+      const a = (step / 18) * Math.PI * 1.65 + idx * 2.1;
+      const lx = Math.cos(a) * rx;
+      const ly = Math.sin(a) * ry;
+      pts.push({
+        x: center.x + lx * Math.cos(tilt) - ly * Math.sin(tilt),
+        y: center.y + lx * Math.sin(tilt) + ly * Math.cos(tilt),
+      });
+    }
+    stage.stroke(pts, mystic[idx]!, 0.14 + idx * 0.24, 2.35, 2.6 * scale, 0.52, true, true);
   }
   const sparkCount = stage.count(72);
   for (let i = 0; i < sparkCount; i++) {
@@ -1098,17 +1055,6 @@ function magicWand(stage: EffectStage): void {
       size: 170 * scale,
     }),
   );
-  stage.light(
-    makeParticle({
-      kind: 'ring',
-      color: magic[1],
-      origin: sweepEnd,
-      velocity: ZERO,
-      delay: burstAt,
-      life: 0.85,
-      size: 195 * scale,
-    }),
-  );
   const burstCount = stage.count(38);
   for (let index = 0; index < burstCount; index++) {
     const angle = stage.range(0, Math.PI * 2);
@@ -1143,7 +1089,7 @@ function magicWand(stage: EffectStage): void {
       [burstAt + 0.48, 2.245, 0.62],
       [burstAt + 0.62, 2.378, 0.66],
     ],
-    'notePluck',
+    'chime',
     sweepEnd.x,
   );
 }
@@ -1408,22 +1354,6 @@ function standingOvation(stage: EffectStage): void {
       }),
     );
   }
-  const bokehCount = stage.count(12);
-  for (let i = 0; i < bokehCount; i++) {
-    stage.back(
-      makeParticle({
-        kind: 'bokeh',
-        color: stage.pick(gold),
-        origin: { x: width * stage.range(0.08, 0.92), y: height * stage.range(0.18, 0.88) },
-        velocity: { dx: stage.range(-6, 6) * scale, dy: -stage.range(14, 30) * scale },
-        delay: stage.range(0.15, 1.2),
-        life: stage.range(1.8, 2.6),
-        size: stage.range(16, 30) * scale,
-        twinkle: true,
-        phase: stage.range(0, 6.28),
-      }),
-    );
-  }
   const handCount = Math.max(8, stage.count(16));
   for (let i = 0; i < handCount; i++) {
     const x = width * stage.range(0.08, 0.92);
@@ -1448,13 +1378,15 @@ function standingOvation(stage: EffectStage): void {
     const x = width * stage.range(0.22, 0.78);
     stage.light(
       makeParticle({
-        kind: 'ring',
+        kind: 'star',
         color: gold[idx % 2]!,
         origin: { x, y: height * stage.range(0.45, 0.72) },
         velocity: ZERO,
         delay: clapTime,
-        life: 0.72,
-        size: (110 + idx * 12) * scale,
+        life: 0.52,
+        size: (14 + idx * 2.2) * scale,
+        spin: 1.2,
+        phase: idx,
       }),
     );
     stage.cue('clap', clapTime, Math.min(1.0, 0.62 + idx * 0.06), x, 0.92 + idx * 0.05);
@@ -1503,116 +1435,97 @@ function flowerBouquet(stage: EffectStage): void {
   const { width, height, scale } = stage;
   stage.script.acousticSpace = 'intimate';
   stage.script.glyphs = ['💐', '🌷', '🌼'];
-  const center: Point = { x: width / 2, y: height * 0.48 };
+  const center: Point = { x: width / 2, y: height * 0.52 };
   const floral = [
-    rgb(1, 0.42, 0.66),
-    rgb(1, 0.78, 0.24),
-    rgb(0.72, 0.46, 1),
-    rgb(0.26, 0.8, 0.52),
+    rgb(0.96, 0.36, 0.62),
+    rgb(0.98, 0.74, 0.18),
+    rgb(0.68, 0.42, 0.96),
+    rgb(1, 0.54, 0.44),
   ] as const;
-  stage.vignette(0.15, floral[0], 0.18, 2.9);
-
+  const foliage = rgb(0.24, 0.74, 0.44);
+  stage.vignette(0.12, floral[0], 0.14, 2.8);
   stage.back(
     makeParticle({
       kind: 'glow',
-      color: floral[0],
+      color: floral[1],
       origin: center,
       velocity: ZERO,
-      delay: 0.12,
-      life: 3.0,
-      size: 185 * scale,
+      delay: 0.1,
+      life: 2.9,
+      size: 175 * scale,
     }),
   );
-  const bokehCount = stage.count(12);
-  for (let i = 0; i < bokehCount; i++) {
-    stage.back(
-      makeParticle({
-        kind: 'bokeh',
-        color: stage.pick(floral),
-        origin: { x: width * stage.range(0.1, 0.9), y: height * stage.range(0.16, 0.86) },
-        velocity: { dx: stage.range(-6, 6) * scale, dy: -stage.range(10, 22) * scale },
-        delay: stage.range(0.2, 1.0),
-        life: stage.range(2.0, 2.9),
-        size: stage.range(14, 28) * scale,
-        twinkle: true,
-        phase: stage.range(0, 6.28),
-      }),
-    );
-  }
   stage.front(
     makeParticle({
       kind: 'glyph',
       color: COLOR_PINK,
-      origin: { x: center.x, y: height + 30 * scale },
+      origin: { x: center.x, y: height + 36 * scale },
       velocity: ZERO,
       delay: 0,
-      life: 3.25,
-      size: 118 * scale,
+      life: 3.15,
+      size: 112 * scale,
       trail: 0,
       beats: [0.42],
-      motion: { kind: 'spring', target: center, stiffness: 6.5, damping: 3.6 },
+      motion: { kind: 'spring', target: center, stiffness: 6.2, damping: 3.5 },
     }),
   );
-  stage.light(
-    makeParticle({
-      kind: 'ring',
-      color: floral[0],
-      origin: center,
-      velocity: ZERO,
-      delay: 0.42,
-      life: 0.85,
-      size: 175 * scale,
-    }),
-  );
-  const bloomCount = Math.max(6, stage.count(12));
-  for (let i = 0; i < bloomCount; i++) {
-    const angle = -Math.PI / 2 + stage.range(-0.85, 0.85);
-    const speed = stage.range(180, 340) * scale;
+  for (let idx = 0; idx < 4; idx++) {
+    const angle = -Math.PI / 2 + (idx - 1.5) * 0.42;
+    const speed = stage.range(145, 220) * scale;
     stage.front(
       makeParticle({
         kind: 'glyph',
         color: COLOR_PINK,
         origin: center,
         velocity: { dx: Math.cos(angle) * speed, dy: Math.sin(angle) * speed },
-        gravity: height * 0.42,
-        drag: 1.4,
-        delay: 0.35 + stage.range(0, 0.3),
-        life: stage.range(1.9, 2.6),
-        size: stage.range(32, 48) * scale,
-        trail: stage.chance(0.5) ? 1 : 2,
-        spin: stage.range(-3, 3),
+        gravity: height * 0.36,
+        drag: 1.5,
+        delay: 0.36 + idx * 0.06,
+        life: stage.range(1.85, 2.35),
+        size: stage.range(30, 40) * scale,
+        trail: idx % 2 === 0 ? 1 : 2,
+        spin: stage.range(-1.8, 1.8),
       }),
     );
   }
-  const petalCount = stage.count(92);
-  for (let i = 0; i < petalCount; i++) {
-    const angle = -Math.PI / 2 + stage.range(-1.15, 1.15);
-    const speed = stage.range(120, 340) * scale;
-    stage.petal(
-      center,
-      { dx: Math.cos(angle) * speed, dy: Math.sin(angle) * speed },
-      0.35 + stage.range(0, 0.35),
-      floral,
-      height * 0.26,
-      1.7,
+  const petalCount = stage.count(84);
+  for (let idx = 0; idx < petalCount; idx++) {
+    const wave = idx % 3;
+    const angle = -Math.PI / 2 + stage.range(-1.28, 1.28);
+    const speed = stage.range(115, 315) * scale;
+    const isLeaf = idx % 5 === 0;
+    stage.front(
+      makeParticle({
+        kind: 'confetti',
+        color: isLeaf ? foliage : stage.pick(floral),
+        origin: center,
+        velocity: { dx: Math.cos(angle) * speed, dy: Math.sin(angle) * speed },
+        gravity: height * 0.24,
+        drag: 1.75,
+        delay: 0.34 + wave * 0.18 + stage.range(0, 0.12),
+        life: stage.range(2.0, 2.75),
+        size: (isLeaf ? stage.range(8, 12) : stage.range(9, 14.5)) * scale,
+        trail: isLeaf ? 4 : 14,
+        spin: stage.range(-3.2, 3.2),
+        flip: stage.range(0.7, 1.7),
+        sway: stage.range(8, 20) * scale,
+        swayRate: stage.range(1.6, 3.0),
+        phase: stage.range(0, 6.28),
+      }),
     );
   }
-
-  stage.cue('flutter', 0.12, 0.64, center.x, 1.18);
-  stage.cue('pop', 0.42, 0.56, center.x, 1.28);
+  stage.cue('flutter', 0.1, 0.58, center.x, 1.18);
   stage.motif(
     [
-      [0.44, 1.587, 0.48],
-      [0.6, 2.0, 0.52],
-      [0.78, 2.378, 0.56],
-      [0.98, 2.67, 0.54],
-      [1.22, 2.378, 0.58],
+      [0.4, 1.587, 0.44],
+      [0.6, 2.0, 0.48],
+      [0.82, 2.378, 0.52],
+      [1.08, 2.67, 0.5],
     ],
-    'notePluck',
+    'harp',
     center.x,
   );
-  stage.haptic('pulse', 0.42, 0.45, 0.45, 0.26);
-  stage.haptic('flutter', 0.65, 0.24, 0.68, 0.35);
+  stage.haptic('pulse', 0.4, 0.28, 0.32, 0.24);
 }
 
 /** `get_well_soon`: soothing mint-and-sunlight comfort — warm breathing radial aura, gentle healing rings,
@@ -1641,22 +1554,17 @@ function getWellSoon(stage: EffectStage): void {
       size: 215 * scale,
     }),
   );
-  const bokehCount = stage.count(14);
-  for (let i = 0; i < bokehCount; i++) {
-    stage.back(
-      makeParticle({
-        kind: 'bokeh',
-        color: stage.pick(calm),
-        origin: { x: width * stage.range(0.1, 0.9), y: height * stage.range(0.15, 0.88) },
-        velocity: { dx: stage.range(-5, 5) * scale, dy: -stage.range(8, 18) * scale },
-        delay: stage.range(0.1, 1.0),
-        life: stage.range(2.3, 3.2),
-        size: stage.range(15, 30) * scale,
-        twinkle: true,
-        phase: stage.range(0, 6.28),
-      }),
-    );
-  }
+  stage.back(
+    makeParticle({
+      kind: 'glow',
+      color: calm[2],
+      origin: center,
+      velocity: ZERO,
+      delay: 0.75,
+      life: 2.6,
+      size: 155 * scale,
+    }),
+  );
   stage.front(
     makeParticle({
       kind: 'glyph',
@@ -1669,28 +1577,6 @@ function getWellSoon(stage: EffectStage): void {
       trail: 0,
       beats: [0.6, 1.75],
       motion: { kind: 'spring', target: center, stiffness: 4.2, damping: 3.4 },
-    }),
-  );
-  stage.light(
-    makeParticle({
-      kind: 'ring',
-      color: calm[0],
-      origin: center,
-      velocity: ZERO,
-      delay: 0.6,
-      life: 1.3,
-      size: 190 * scale,
-    }),
-  );
-  stage.light(
-    makeParticle({
-      kind: 'ring',
-      color: calm[2],
-      origin: center,
-      velocity: ZERO,
-      delay: 1.75,
-      life: 1.3,
-      size: 190 * scale,
     }),
   );
 
@@ -1738,7 +1624,7 @@ function getWellSoon(stage: EffectStage): void {
       [1.84, 1.0, 0.46],
       [2.28, 0.891, 0.42],
     ],
-    'notePluck',
+    'harp',
     center.x,
   );
   stage.haptic('pulse', 0.6, 0.26, 0.12, 0.52);
@@ -1824,6 +1710,7 @@ function graduationCaps(stage: EffectStage): void {
 
   stage.cue('flutter', tossAt, 0.6, width / 2, 0.92);
   stage.cue('bell', tossAt + 0.04, 0.72, width * 0.35, 1.0);
+  stage.cue('fanfare', 0.34, 0.64, width / 2, 1.0);
   stage.motif(
     [
       [0.34, 1.335, 0.54],
@@ -1831,7 +1718,7 @@ function graduationCaps(stage: EffectStage): void {
       [0.78, 1.682, 0.62],
       [1.02, 2.0, 0.68],
     ],
-    'notePluck',
+    'chime',
     width / 2,
   );
   stage.cue('applause', 0.68, 0.74, width / 2, 1.04);

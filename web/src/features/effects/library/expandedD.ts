@@ -23,19 +23,18 @@ function jellyfish(stage: EffectStage): void {
   const bio = [rgb(0.22, 0.9, 1), rgb(0.66, 0.46, 1), rgb(1, 0.44, 0.82)] as const;
   stage.vignette(0.1, bio[0], 0.26, 3.6);
 
-  const bokehCount = stage.count(14);
-  for (let i = 0; i < bokehCount; i++) {
-    stage.back(
+  const planktonCount = stage.count(26);
+  for (let i = 0; i < planktonCount; i++) {
+    stage.light(
       makeParticle({
-        kind: 'bokeh',
+        kind: 'spark',
         color: stage.pick(bio),
-        origin: { x: width * stage.range(0.08, 0.92), y: height * stage.range(0.14, 0.92) },
-        velocity: { dx: stage.range(-6, 6) * scale, dy: -stage.range(12, 26) * scale },
-        delay: stage.range(0.05, 1.2),
-        life: stage.range(2.3, 3.2),
-        size: stage.range(14, 30) * scale,
+        origin: { x: width * stage.range(0.06, 0.94), y: height * stage.range(0.12, 0.94) },
+        velocity: { dx: stage.range(-10, 10) * scale, dy: -stage.range(12, 34) * scale },
+        delay: stage.range(0.05, 1.8),
+        life: stage.range(1.4, 2.4),
+        size: stage.range(1.4, 2.8) * scale,
         twinkle: true,
-        phase: stage.range(0, 6.28),
       }),
     );
   }
@@ -112,112 +111,102 @@ function jellyfish(stage: EffectStage): void {
 function tropicalBloom(stage: EffectStage): void {
   const { width, height, scale } = stage;
   stage.script.acousticSpace = 'outdoor';
-  stage.script.glyphs = ['🌺', '🌴'];
+  stage.script.glyphs = ['🌺'];
   const island = [
-    rgb(1, 0.28, 0.52),
-    rgb(1, 0.76, 0.2),
-    rgb(0.14, 0.84, 0.78),
-    rgb(0.22, 0.8, 0.42),
+    rgb(0.98, 0.24, 0.48),
+    rgb(1, 0.58, 0.18),
+    rgb(1, 0.78, 0.2),
+    rgb(0.16, 0.72, 0.38),
   ] as const;
-
+  stage.vignette(0.1, island[1], 0.14, 3.1);
   stage.back(
     makeParticle({
-      kind: 'beam',
-      color: island[1],
-      origin: { x: width * 0.88, y: -10 * scale },
+      kind: 'glow',
+      color: island[2],
+      origin: { x: width * 0.86, y: height * 0.1 },
       velocity: ZERO,
-      delay: 0,
-      life: 3.0,
-      size: height * 0.92,
-      trail: 0.34,
-      spin: 0.04,
-      phase: 2.18,
+      delay: 0.04,
+      life: 3.2,
+      size: 220 * scale,
     }),
   );
-  const bloomCount = Math.max(8, stage.count(15));
-  for (let i = 0; i < bloomCount; i++) {
+  for (let idx = 0; idx < 4; idx++) {
     stage.front(
       makeParticle({
         kind: 'glyph',
         color: WHITE,
-        origin: { x: -40 * scale, y: height * stage.range(0.14, 0.82) },
-        velocity: { dx: width * stage.range(0.38, 0.58), dy: stage.range(-36, 36) * scale },
-        delay: stage.range(0, 1.1),
-        life: stage.range(2.0, 2.8),
-        size: stage.range(36, 58) * scale,
-        trail: stage.chance(0.75) ? 0 : 1,
-        spin: stage.range(-2.5, 2.5),
+        origin: { x: -44 * scale, y: height * (0.2 + idx * 0.18) + stage.range(-12, 12) * scale },
+        velocity: { dx: width * stage.range(0.36, 0.52), dy: stage.range(-28, 28) * scale },
+        delay: idx * 0.26,
+        life: stage.range(2.2, 2.75),
+        size: stage.range(42, 56) * scale,
+        trail: 0,
+        spin: stage.range(-1.6, 1.6),
         phase: stage.range(0, 6.28),
         motion: {
           kind: 'wave',
-          amplitude: stage.range(14, 28) * scale,
-          frequency: stage.range(2.0, 3.4),
+          amplitude: stage.range(16, 28) * scale,
+          frequency: stage.range(1.8, 2.8),
         },
       }),
     );
   }
-  const petalCount = stage.count(48);
+  const petalCount = stage.count(68);
   for (let idx = 0; idx < petalCount; idx++) {
-    if (idx % 3 === 0) {
-      stage.front(
-        makeParticle({
-          kind: 'confetti',
-          color: island[3],
-          origin: { x: -20 * scale, y: height * stage.range(0.1, 0.85) },
-          velocity: { dx: width * stage.range(0.32, 0.55), dy: stage.range(-50, 50) * scale },
-          gravity: 50 * scale,
-          drag: 0.7,
-          delay: stage.range(0, 1.3),
-          life: stage.range(2.2, 3.0),
-          size: stage.range(7, 11) * scale,
-          trail: 4,
-          spin: stage.range(-4, 4),
-          flip: stage.range(1.0, 2.5),
-          sway: stage.range(10, 22) * scale,
-          swayRate: stage.range(2, 3.6),
-          phase: stage.range(0, 6.28),
-        }),
-      );
-    } else {
-      stage.petal(
-        { x: -20 * scale, y: height * stage.range(0.1, 0.85) },
-        { dx: width * stage.range(0.32, 0.55), dy: stage.range(-55, 55) * scale },
-        stage.range(0, 1.3),
-        [island[0], island[1], island[2]],
-        65 * scale,
-        0.75,
-      );
-    }
-  }
-  const bubbleCount = stage.count(22);
-  for (let i = 0; i < bubbleCount; i++) {
+    const isLeaf = idx % 3 === 0;
     stage.front(
       makeParticle({
-        kind: 'bubble',
+        kind: 'confetti',
+        color: isLeaf ? island[3] : stage.pick([island[0], island[1], island[2]]),
+        origin: { x: -24 * scale, y: height * stage.range(0.06, 0.88) },
+        velocity: { dx: width * stage.range(0.34, 0.62), dy: stage.range(-48, 48) * scale },
+        gravity: 44 * scale,
+        drag: 0.68,
+        delay: stage.range(0, 1.35),
+        life: stage.range(2.1, 2.95),
+        size: (isLeaf ? stage.range(10, 15.5) : stage.range(9.5, 15.0)) * scale,
+        trail: isLeaf ? 4 : 14,
+        spin: stage.range(-3.4, 3.4),
+        flip: stage.range(0.9, 2.2),
+        sway: stage.range(10, 22) * scale,
+        swayRate: stage.range(1.8, 3.2),
+        phase: stage.range(0, 6.28),
+        motion: {
+          kind: 'wave',
+          amplitude: stage.range(12, 26) * scale,
+          frequency: stage.range(1.8, 3.2),
+        },
+      }),
+    );
+  }
+  const pollenCount = stage.count(18);
+  for (let i = 0; i < pollenCount; i++) {
+    stage.front(
+      makeParticle({
+        kind: 'star',
         color: island[2],
-        origin: { x: width * stage.range(0.1, 0.9), y: height * stage.range(0.5, 0.95) },
-        velocity: { dx: stage.range(20, 60) * scale, dy: -stage.range(80, 160) * scale },
-        delay: stage.range(0.2, 1.5),
-        life: stage.range(1.2, 1.9),
-        size: stage.range(8, 16) * scale,
-        sway: stage.range(6, 12) * scale,
-        swayRate: 2.5,
+        origin: { x: width * stage.range(0.1, 0.92), y: height * stage.range(0.12, 0.84) },
+        velocity: { dx: stage.range(16, 42) * scale, dy: -stage.range(10, 28) * scale },
+        delay: stage.range(0.15, 2.1),
+        life: stage.range(0.65, 1.1),
+        size: stage.range(3.5, 6.2) * scale,
+        spin: stage.range(-1.5, 1.5),
         phase: stage.range(0, 6.28),
       }),
     );
   }
-  stage.cue('breeze', 0.05, 0.52, width * 0.25, 1.12);
-  stage.motif([
-    [0.22, 1.782, 0.48],
-    [0.42, 2.245, 0.52],
-    [0.64, 2.67, 0.56],
-    [0.92, 2.378, 0.5],
-    [1.14, 2.245, 0.48],
-    [1.42, 1.782, 0.52],
-  ]);
-  stage.cue('bubblePop', 0.82, 0.5, width * 0.55, 1.22);
-  stage.haptic('flutter', 0.14, 0.24, 0.68, 0.36);
-  stage.haptic('tap', 0.82, 0.28, 0.85, 0.03);
+  stage.cue('breeze', 0.04, 0.48, width * 0.25, 1.12);
+  stage.cue('flutter', 0.24, 0.36, width * 0.5, 1.06);
+  stage.motif(
+    [
+      [0.24, 1.782, 0.4],
+      [0.58, 2.245, 0.44],
+      [0.94, 2.67, 0.46],
+      [1.36, 2.245, 0.4],
+    ],
+    'windChime',
+  );
+  stage.haptic('flutter', 0.18, 0.16, 0.42, 0.32);
 }
 
 function springSprout(stage: EffectStage): void {
@@ -284,7 +273,7 @@ function springSprout(stage: EffectStage): void {
       }),
     );
   }
-  const starCount = stage.count(30);
+  const starCount = stage.count(18);
   for (let i = 0; i < starCount; i++) {
     stage.light(
       makeParticle({
@@ -300,6 +289,22 @@ function springSprout(stage: EffectStage): void {
       }),
     );
   }
+  const dewCount = stage.count(14);
+  for (let i = 0; i < dewCount; i++) {
+    stage.front(
+      makeParticle({
+        kind: 'star',
+        color: stage.pick([spring[0], spring[3]]),
+        origin: { x: width * stage.range(0.12, 0.88), y: height * stage.range(0.42, 0.86) },
+        velocity: { dx: stage.range(-12, 12) * scale, dy: -stage.range(18, 46) * scale },
+        delay: bloom + stage.range(0.15, 1.5),
+        life: stage.range(0.75, 1.2),
+        size: stage.range(4, 7.5) * scale,
+        spin: stage.range(-2, 2),
+        phase: stage.range(0, 6.28),
+      }),
+    );
+  }
   stage.cue('rain', 0.04, 0.5, width / 2, 1.08);
   stage.cue('splash', 0.52, 0.42, width / 2, 1.25);
   stage.motif(
@@ -309,7 +314,7 @@ function springSprout(stage: EffectStage): void {
       [bloom + 0.36, 1.782, 0.54],
       [bloom + 0.56, 2.378, 0.58],
     ],
-    'notePluck',
+    'harp',
     width / 2,
   );
   stage.cue('windChime', bloom + 0.45, 0.5, width / 2, 1.24);
@@ -404,6 +409,28 @@ function volcano(stage: EffectStage): void {
       }),
     );
   }
+  const bombCount = stage.count(18);
+  const bombColors = [lava[0], lava[1], rgb(0.24, 0.14, 0.12)] as const;
+  for (let i = 0; i < bombCount; i++) {
+    const angle = stage.range(-2.18, -0.96);
+    const speed = stage.range(240, 560) * scale;
+    stage.front(
+      makeParticle({
+        kind: 'confetti',
+        color: stage.pick(bombColors),
+        origin: { x: vent.x + stage.range(-16, 16) * scale, y: vent.y - 28 * scale },
+        velocity: { dx: Math.cos(angle) * speed, dy: Math.sin(angle) * speed },
+        gravity: height * 0.78,
+        drag: 0.55,
+        delay: erupt + stage.range(0, 0.48),
+        life: stage.range(1.1, 1.85),
+        size: stage.range(5.5, 9.5) * scale,
+        trail: 1,
+        spin: stage.range(-6, 6),
+        phase: stage.range(0, 6.28),
+      }),
+    );
+  }
   stage.cue('roar', erupt - 0.04, 0.92, vent.x, 0.72);
   stage.cue('bassDrop', erupt, 1.0, vent.x, 0.68);
   stage.cue('fire', erupt + 0.1, 0.85, vent.x, 0.9);
@@ -459,19 +486,6 @@ function portal(stage: EffectStage): void {
       pts.push({ x: center.x + Math.cos(a) * r, y: center.y + Math.sin(a) * r });
     }
     stage.stroke(pts, rift[arm]!, 0.05, 1.8, 3.6 * scale, 0.42, true, true);
-  }
-  for (let index = 0; index < 5; index++) {
-    stage.light(
-      makeParticle({
-        kind: 'ring',
-        color: rift[index % 3]!,
-        origin: center,
-        velocity: ZERO,
-        delay: 0.12 + index * 0.22,
-        life: 0.95,
-        size: (140 + index * 24) * scale,
-      }),
-    );
   }
   const shardCount = stage.count(18);
   for (let i = 0; i < shardCount; i++) {
@@ -549,44 +563,50 @@ function portal(stage: EffectStage): void {
 function phoenix(stage: EffectStage): void {
   const { width, height, scale } = stage;
   stage.script.acousticSpace = 'cathedral';
-  stage.script.glyphs = ['🐦‍🔥'];
-  stage.script.backdrop = 0.62;
+  stage.script.backdrop = 0.64;
   stage.script.backdropColor = rgb(0.12, 0.03, 0.03);
-  const center: Point = { x: width / 2, y: height * 0.45 };
+  const center: Point = { x: width / 2, y: height * 0.46 };
   const flame = [rgb(1, 0.3, 0.1), rgb(1, 0.62, 0.12), rgb(1, 0.9, 0.36), WHITE] as const;
   const rise = 0.55;
   stage.vignette(0.1, flame[0], 0.34, 3.0);
 
-  for (let index = 0; index < 3; index++) {
-    stage.back(
-      makeParticle({
-        kind: 'ribbon',
-        color: flame[index]!,
-        origin: { x: center.x, y: height * 0.72 },
-        velocity: { dx: 0, dy: -height * 0.22 },
-        delay: index * 0.1,
-        life: 2.75,
-        size: 62 * scale,
-        sway: 32 * scale,
-        swayRate: 3.2,
-        phase: index * 1.5,
-      }),
-    );
-  }
-  stage.front(
+  stage.back(
     makeParticle({
-      kind: 'glyph',
-      color: WHITE,
-      origin: { x: center.x, y: height * 0.84 },
+      kind: 'glow',
+      color: flame[1],
+      origin: center,
       velocity: ZERO,
-      delay: 0.05,
-      life: 2.95,
-      size: 118 * scale,
-      trail: 0,
-      beats: [rise, rise + 0.55],
-      motion: { kind: 'spring', target: center, stiffness: 6.0, damping: 3.2 },
+      delay: 0.12,
+      life: 2.9,
+      size: 220 * scale,
     }),
   );
+  for (const side of [-1.0, 1.0]) {
+    for (let tier = 0; tier < 3; tier++) {
+      const wingPts: Point[] = [];
+      const spanX = (135.0 + tier * 28.0) * scale;
+      const liftY = (78.0 - tier * 24.0) * scale;
+      for (let step = 0; step <= 14; step++) {
+        const u = step / 14;
+        wingPts.push({
+          x: center.x + side * spanX * u,
+          y: center.y + 18 * scale - Math.sin(u * Math.PI * 0.78) * liftY + tier * 14 * scale * u,
+        });
+      }
+      const c = flame[tier]!;
+      stage.stroke(wingPts, c, rise - 0.12 + tier * 0.08, 2.35, (5.2 - tier * 0.9) * scale, 0, true, true);
+      stage.stroke(wingPts, { ...c, a: 0.85 }, rise - 0.12 + tier * 0.08, 2.35, (4.2 - tier * 0.7) * scale, 0, false, false);
+    }
+  }
+  const spinePts: Point[] = [];
+  for (let step = 0; step <= 12; step++) {
+    const u = step / 12;
+    spinePts.push({
+      x: center.x + Math.sin(u * Math.PI * 2) * 10 * scale,
+      y: height * 0.84 - u * height * 0.52,
+    });
+  }
+  stage.stroke(spinePts, flame[2], 0.04, 1.85, 4.5 * scale, 0.48, true, true);
   stage.flash(rise, flame[1], 0.36, 0.28);
   stage.light(
     makeParticle({
@@ -601,10 +621,10 @@ function phoenix(stage: EffectStage): void {
   );
   stage.shake(rise, 10, 0.38, 28);
 
-  const featherCount = stage.count(18);
+  const featherCount = stage.count(28);
   for (let i = 0; i < featherCount; i++) {
     const angle = stage.range(0, 2 * Math.PI);
-    const speed = stage.range(95, 240) * scale;
+    const speed = stage.range(95, 250) * scale;
     stage.front(
       makeParticle({
         kind: 'butterfly',
@@ -614,7 +634,7 @@ function phoenix(stage: EffectStage): void {
         drag: 1.2,
         delay: rise + stage.range(0, 0.45),
         life: stage.range(1.4, 2.2),
-        size: stage.range(14, 24) * scale,
+        size: stage.range(16, 26) * scale,
         trail: 2,
         spin: stage.range(-0.4, 0.4),
         flip: stage.range(4.5, 7.5),
@@ -730,17 +750,19 @@ function timeWarp(stage: EffectStage): void {
       true,
     );
   }
-  for (const beat of [0.35, 1.05, 1.75]) {
-    stage.light(
-      makeParticle({
-        kind: 'ring',
-        color: chrono[1],
-        origin: center,
-        velocity: ZERO,
-        delay: beat,
-        life: 1.1,
-        size: 255 * scale,
-      }),
+  const handAngles = [-0.95, 0.42, -2.25, 1.85];
+  for (let idx = 0; idx < handAngles.length; idx++) {
+    const handAngle = handAngles[idx]!;
+    const len = (idx % 2 === 0 ? 78.0 : 114.0) * scale;
+    stage.stroke(
+      [center, { x: center.x + Math.cos(handAngle) * len, y: center.y + Math.sin(handAngle) * len }],
+      idx % 2 === 0 ? chrono[0] : chrono[1],
+      0.16 + idx * 0.42,
+      1.05,
+      (idx % 2 === 0 ? 3.8 : 2.6) * scale,
+      0,
+      true,
+      true,
     );
   }
   const orbitCount = stage.count(30);
@@ -858,12 +880,29 @@ function glitchRain(stage: EffectStage): void {
       beats: [0.5, 1.3],
     }),
   );
+  const tearTimes = [0.45, 0.85, 1.25];
+  for (let idx = 0; idx < tearTimes.length; idx++) {
+    const y = height * (0.28 + idx * 0.2);
+    stage.stroke(
+      [
+        { x: 0, y },
+        { x: width, y },
+      ],
+      matrix[idx % matrix.length]!,
+      tearTimes[idx]!,
+      0.18,
+      2.8 * scale,
+      0,
+      true,
+      true,
+    );
+  }
   stage.flash(0.45, matrix[2], 0.22, 0.12);
   stage.flash(1.25, matrix[0], 0.22, 0.12);
   stage.shake(0.45, 5.5, 0.16, 40);
   stage.shake(1.25, 5.5, 0.16, 40);
   stage.cue('glitch', 0.12, 0.78, width * 0.35, 1.0);
-  stage.cue('arcade', 0.55, 0.66, width / 2, 0.88);
+  stage.cue('zap', 0.55, 0.66, width / 2, 0.88);
   stage.cue('glitch', 1.25, 0.74, width * 0.65, 1.35);
   stage.haptic('flutter', 0.12, 0.45, 0.98, 0.28);
   stage.haptic('tap', 0.45, 0.65, 0.98, 0.03);
@@ -978,6 +1017,25 @@ function fistBump(stage: EffectStage): void {
       }),
     );
   }
+  const shardCount = stage.count(16);
+  for (let i = 0; i < shardCount; i++) {
+    const angle = stage.range(0, 2 * Math.PI);
+    const speed = stage.range(150, 360) * scale;
+    stage.front(
+      makeParticle({
+        kind: 'shard',
+        color: stage.pick([energy[0], energy[1]]),
+        origin: center,
+        velocity: { dx: Math.cos(angle) * speed, dy: Math.sin(angle) * speed },
+        drag: 2.2,
+        delay: hit + stage.range(0, 0.06),
+        life: stage.range(0.55, 0.95),
+        size: stage.range(6, 11) * scale,
+        spin: stage.range(-6, 6),
+        phase: stage.range(0, 6.28),
+      }),
+    );
+  }
   stage.cue('bassDrop', hit, 0.96, center.x, 0.98);
   stage.cue('clap', hit + 0.03, 0.88, center.x, 0.92);
   stage.haptic('swell', 0.06, 0.35, 0.5, hit - 0.08);
@@ -1029,6 +1087,21 @@ function rocketLaunch(stage: EffectStage): void {
         delay: stage.range(0, 0.62),
         life: stage.range(1.3, 2.1),
         size: stage.range(42, 80) * scale,
+      }),
+    );
+  }
+  const padCloudCount = stage.count(12);
+  for (let i = 0; i < padCloudCount; i++) {
+    stage.front(
+      makeParticle({
+        kind: 'smoke',
+        color: rgb(0.88, 0.88, 0.88, 0.62),
+        origin: { x: pad.x + stage.range(-28, 28) * scale, y: pad.y + stage.range(0, 22) * scale },
+        velocity: { dx: stage.range(-85, 85) * scale, dy: stage.range(-15, 25) * scale },
+        drag: 1.5,
+        delay: stage.range(0.02, 0.45),
+        life: stage.range(1.1, 1.7),
+        size: stage.range(36, 68) * scale,
       }),
     );
   }
@@ -1087,17 +1160,6 @@ function rocketLaunch(stage: EffectStage): void {
       size: 185 * scale,
     }),
   );
-  stage.light(
-    makeParticle({
-      kind: 'ring',
-      color: exhaust[2],
-      origin: apex,
-      velocity: ZERO,
-      delay: burstAt,
-      life: 0.85,
-      size: 220 * scale,
-    }),
-  );
   const sparkCount = stage.count(60);
   for (let i = 0; i < sparkCount; i++) {
     const angle = stage.range(0, 2 * Math.PI);
@@ -1131,8 +1193,8 @@ function warmBowl(stage: EffectStage): void {
   stage.script.acousticSpace = 'intimate';
   stage.script.glyphs = ['🍜'];
   const center: Point = { x: width / 2, y: height * 0.54 };
-  const cozy = [rgb(1, 0.72, 0.32), rgb(1, 0.5, 0.56), rgb(1, 0.92, 0.76)] as const;
-  stage.vignette(0.1, cozy[0], 0.24, 3.3);
+  const cozy = [rgb(1, 0.72, 0.32), rgb(0.24, 0.68, 0.32), rgb(0.96, 0.76, 0.44)] as const;
+  stage.vignette(0.1, cozy[0], 0.22, 3.3);
 
   stage.back(
     makeParticle({
@@ -1145,22 +1207,6 @@ function warmBowl(stage: EffectStage): void {
       size: 195 * scale,
     }),
   );
-  const bokehCount = stage.count(12);
-  for (let i = 0; i < bokehCount; i++) {
-    stage.back(
-      makeParticle({
-        kind: 'bokeh',
-        color: stage.pick(cozy),
-        origin: { x: width * stage.range(0.12, 0.88), y: height * stage.range(0.18, 0.84) },
-        velocity: { dx: stage.range(-5, 5) * scale, dy: -stage.range(10, 22) * scale },
-        delay: stage.range(0.1, 1.0),
-        life: stage.range(2.1, 2.9),
-        size: stage.range(14, 28) * scale,
-        twinkle: true,
-        phase: stage.range(0, 6.28),
-      }),
-    );
-  }
   stage.front(
     makeParticle({
       kind: 'glyph',
@@ -1175,12 +1221,23 @@ function warmBowl(stage: EffectStage): void {
       motion: { kind: 'spring', target: center, stiffness: 5.2, damping: 3.6 },
     }),
   );
-  const steamCount = stage.count(26);
+  for (const side of [-1.0, 1.0]) {
+    const pts: Point[] = [];
+    for (let step = 0; step <= 16; step++) {
+      const u = step / 16;
+      pts.push({
+        x: center.x + side * (22 + u * 64) * scale + Math.sin(u * 6.5) * 14 * scale,
+        y: center.y - 34 * scale - u * height * 0.28,
+      });
+    }
+    stage.stroke(pts, cozy[2], 0.18 + (side > 0 ? 0.26 : 0), 2.35, 2.4 * scale, 0.48, false, false);
+  }
+  const steamCount = stage.count(30);
   for (let i = 0; i < steamCount; i++) {
     stage.back(
       makeParticle({
         kind: 'smoke',
-        color: cozy[2],
+        color: rgb(1, 0.97, 0.9),
         origin: { x: center.x + stage.range(-36, 36) * scale, y: center.y - 34 * scale },
         velocity: { dx: stage.range(-10, 10) * scale, dy: -stage.range(65, 135) * scale },
         drag: 0.5,
@@ -1196,28 +1253,31 @@ function warmBowl(stage: EffectStage): void {
       }),
     );
   }
-  const heartCount = stage.count(24);
-  for (let i = 0; i < heartCount; i++) {
+  const herbCount = stage.count(18);
+  for (let i = 0; i < herbCount; i++) {
     stage.front(
       makeParticle({
-        kind: 'heart',
-        color: stage.pick(cozy),
+        kind: 'confetti',
+        color: stage.pick([cozy[0], cozy[1]]),
         origin: {
-          x: center.x + stage.range(-70, 70) * scale,
-          y: center.y - stage.range(20, 60) * scale,
+          x: center.x + stage.range(-58, 58) * scale,
+          y: center.y - stage.range(24, 58) * scale,
         },
-        velocity: { dx: stage.range(-14, 14) * scale, dy: -stage.range(55, 120) * scale },
-        drag: 0.7,
-        delay: stage.range(0.25, 1.8),
-        life: stage.range(1.2, 1.9),
-        size: stage.range(12, 22) * scale,
+        velocity: { dx: stage.range(-14, 14) * scale, dy: -stage.range(42, 95) * scale },
+        drag: 0.85,
+        delay: stage.range(0.22, 1.85),
+        life: stage.range(1.1, 1.8),
+        size: stage.range(5, 8.5) * scale,
+        trail: 4,
+        spin: stage.range(-2.5, 2.5),
         sway: stage.range(6, 14) * scale,
-        swayRate: stage.range(2, 3.5),
+        swayRate: stage.range(1.8, 3.0),
         phase: stage.range(0, 6.28),
       }),
     );
   }
-  stage.cue('squeeze', 0.14, 0.64, center.x, 0.92);
+  stage.cue('steamHiss', 0.14, 0.36, center.x, 0.76);
+  stage.cue('squeeze', 0.22, 0.52, center.x, 0.92);
   stage.motif(
     [
       [0.34, 0.667, 0.44],
@@ -1227,7 +1287,7 @@ function warmBowl(stage: EffectStage): void {
       [1.6, 1.122, 0.52],
       [1.98, 1.335, 0.5],
     ],
-    'notePluck',
+    'harp',
     center.x,
   );
   stage.haptic('pulse', 0.45, 0.28, 0.14, 0.48);
@@ -1237,27 +1297,13 @@ function warmBowl(stage: EffectStage): void {
 function goldStar(stage: EffectStage): void {
   const { width, height, scale } = stage;
   stage.script.acousticSpace = 'studio';
-  stage.script.backdrop = 0.42;
+  stage.script.backdrop = 0.4;
   stage.script.backdropColor = rgb(0.06, 0.05, 0.14);
   const center: Point = { x: width / 2, y: height * 0.45 };
   const stamp = 0.34;
-  const gold = [rgb(1, 0.86, 0.22), rgb(1, 0.95, 0.62), WHITE] as const;
+  const gold = [rgb(1, 0.84, 0.18), rgb(1, 0.94, 0.58), WHITE] as const;
   stage.vignette(stamp, gold[0], 0.22, 2.6);
 
-  stage.back(
-    makeParticle({
-      kind: 'ray',
-      color: gold[0],
-      origin: center,
-      velocity: ZERO,
-      delay: stamp,
-      life: 2.55,
-      size: 265 * scale,
-      trail: 12,
-      spin: 0.35,
-      phase: stage.range(0, 6.28),
-    }),
-  );
   stage.back(
     makeParticle({
       kind: 'glow',
@@ -1271,28 +1317,15 @@ function goldStar(stage: EffectStage): void {
   );
   stage.front(
     makeParticle({
-      kind: 'star',
+      kind: 'confetti',
       color: gold[0],
       origin: { x: center.x, y: center.y - 72 * scale },
       velocity: ZERO,
       delay: 0.04,
       life: 2.85,
-      size: 68 * scale,
-      spin: 0.18,
-      beats: [stamp, stamp + 0.52],
-      motion: { kind: 'spring', target: center, stiffness: 7.8, damping: 3.8 },
-    }),
-  );
-  stage.light(
-    makeParticle({
-      kind: 'star',
-      color: WHITE,
-      origin: { x: center.x, y: center.y - 72 * scale },
-      velocity: ZERO,
-      delay: 0.04,
-      life: 2.85,
-      size: 36 * scale,
-      spin: 0.18,
+      size: 62 * scale,
+      trail: 13,
+      spin: 0.14,
       beats: [stamp, stamp + 0.52],
       motion: { kind: 'spring', target: center, stiffness: 7.8, damping: 3.8 },
     }),
@@ -1305,18 +1338,7 @@ function goldStar(stage: EffectStage): void {
       velocity: ZERO,
       delay: stamp,
       life: 0.36,
-      size: 185 * scale,
-    }),
-  );
-  stage.light(
-    makeParticle({
-      kind: 'ring',
-      color: gold[0],
-      origin: center,
-      velocity: ZERO,
-      delay: stamp,
-      life: 0.78,
-      size: 230 * scale,
+      size: 175 * scale,
     }),
   );
   const shardCount = stage.count(18);
@@ -1338,20 +1360,21 @@ function goldStar(stage: EffectStage): void {
       }),
     );
   }
-  const starCount = stage.count(40);
+  const starCount = stage.count(28);
   for (let i = 0; i < starCount; i++) {
     const angle = stage.range(0, 2 * Math.PI);
-    const speed = stage.range(110, 350) * scale;
-    stage.light(
+    const speed = stage.range(110, 340) * scale;
+    stage.front(
       makeParticle({
-        kind: 'star',
-        color: stage.pick(gold),
+        kind: 'confetti',
+        color: stage.pick([gold[0], gold[1]]),
         origin: center,
         velocity: { dx: Math.cos(angle) * speed, dy: Math.sin(angle) * speed },
-        drag: 1.8,
+        drag: 1.85,
         delay: stamp + stage.range(0, 0.2),
-        life: stage.range(0.8, 1.5),
-        size: stage.range(5, 11) * scale,
+        life: stage.range(0.9, 1.6),
+        size: stage.range(8, 14) * scale,
+        trail: 13,
         spin: stage.range(-4, 4),
         phase: stage.range(0, 6.28),
       }),
@@ -1366,7 +1389,7 @@ function goldStar(stage: EffectStage): void {
       [stamp + 0.36, 2.245, 0.62],
       [stamp + 0.5, 2.996, 0.68],
     ],
-    'notePluck',
+    'bell',
     center.x,
   );
   stage.haptic('thud', stamp, 0.84, 0.86, 0.1);
