@@ -131,7 +131,7 @@ This is the single most important architectural decision for diversity: it unloc
 ```swift
 /// A capability module contributes to a script at build time. It never runs at frame time except through the
 /// renderer's draw functions for the kinds/tracks it adds.
-protocol EffectModule {
+protocol EffectCapabilityModule {
     static var name: String { get }          // "field", "growth", …; recipe-addressable
     static var schemaVersion: Int { get }     // bumps when the module's recipe block changes meaning
     /// Deterministic: draws only from `stage.random`, in a documented order, and only fixed-step maths.
@@ -161,6 +161,19 @@ Numbers marked *target* are proposals; none is measured on device.
 | Live particles at any instant | ≤ 500 at normal intensity (highest today: `fireworks`, 469 live, at a median 4.7 ms: particles alone are cheap) | `EffectCost` check |
 | Post passes | ≤ 1 full-screen pass per show; 0 under Low Power | validator |
 | Track memory | ≤ 1.5 MB per script | validator |
+
+### 2.6 Implementation status
+
+| Piece | State | Where |
+|---|---|---|
+| Baked tracks (`Motion.track`, `ParticleTrack`, Catmull-Rom replay) | Built | `Components/Effects/Modules/EffectCapabilityModule.swift` |
+| `EffectCapabilityModule` contract (renamed from `EffectModule`, which `HaloDomain` already uses) and `EffectStage.compose(_:_:budget:)` | Built | same |
+| `EffectCost` / `EffectBudget` (peak particles, peak soft fill, track samples); refuses an over-budget block | Built; `standard` budget passes all 175 effects | `Modules/EffectBudget.swift` |
+| **Field & Flow** module: curl noise, Rankine vortices with inflow, attractors, wind; spawns like any recipe layer; recipe key `fields` | Built, not yet used by a shipped effect | `Modules/FlowFieldModule.swift` |
+| Shape & Growth, Light & Surface, Environment, Choreography | Not started | — |
+| Web twin of tracks and Field & Flow | Deferred: iOS-first until 500 effects (the bake is pure maths, so the port is a transcription) | — |
+
+Golden rule kept: the new `Motion.track` case and the recipe `fields` key are additive, so every existing script, recipe and golden is unchanged.
 
 ## 3. Refactors needed in the existing engine
 
