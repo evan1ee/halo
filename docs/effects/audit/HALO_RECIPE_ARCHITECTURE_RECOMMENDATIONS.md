@@ -2,7 +2,7 @@
 
 Part of the [Effect Diversity Audit](HALO_EFFECT_DIVERSITY_AUDIT.md). Date: 2026-12-08. Baseline `41bf96de`.
 
-Labels: **[V]** verified in source; **[O]** observation; **[R]** recommendation.
+Labels: [V] verified in source; [O] observation; [R] recommendation.
 
 ## 1. The current recipe format [V]
 

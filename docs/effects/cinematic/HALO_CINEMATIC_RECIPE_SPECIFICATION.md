@@ -1,6 +1,6 @@
 # Halo Effects: Cinematic Recipe Specification
 
-Tags: **[V]** verified from code, **[R]** recommendation.
+Tags: [V] verified from code, [R] recommendation.
 
 This document extends the existing recipe format (`EffectRecipe.swift`, `Resources/EffectRecipes.json` [V]); it does not replace it. A cinematic recipe is an ordinary recipe plus optional blocks.
 - **Old recipes:** they never set the new keys, so they decode and play bit-identically. The `fields` key already follows this rule [V].

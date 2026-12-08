@@ -1,6 +1,6 @@
 # Halo Effects: iOS Cinematic Rendering Strategy
 
-Tags: **[V]** verified from code, **[M]** measured on device, **[R]** recommendation, **[U]** unverified. Unless marked [M], no number here is a device measurement.
+Tags: [V] verified from code, [M] measured on device, [R] recommendation, [U] unverified. Unless marked [M], no number here is a device measurement.
 
 ## 1. Principle: keep the renderer, add one GPU stage
 
@@ -77,7 +77,7 @@ A tier is chosen **per device and per moment**, not per effect. Every cinematic 
 | Build (bake) | ≤ 40 ms | ≤ 80 ms | ≤ 150 ms, with a progress-free fallback to Tier 2 |
 | Frame target (p95, on screen) | ≤ 8 ms at 60 Hz | ≤ 8 ms at 120 Hz on ProMotion | ≤ 12 ms; never in Low Power |
 
-All targets are **[R] proposals to calibrate** with the device harness (`docs/effects/audit/evidence/EffectDevicePerfBenchmark.swift.txt`) plus an on-screen `XCTHitchMetric` run.
+All targets are [R] proposals to calibrate with the device harness (`docs/effects/audit/evidence/EffectDevicePerfBenchmark.swift.txt`) plus an on-screen `XCTHitchMetric` run.
 
 ### 3.1 Device capability scaling [R]
 

@@ -273,6 +273,16 @@
         }
       }
     },
+    "Balanced" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balanced"
+          }
+        }
+      }
+    },
     "Beta feedback" : {
       "localizations" : {
         "en" : {
@@ -653,6 +663,16 @@
         }
       }
     },
+    "Effect detail" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effect detail"
+          }
+        }
+      }
+    },
     "Effect haptics" : {
       "localizations" : {
         "en" : {
@@ -753,12 +773,12 @@
         }
       }
     },
-    "Fireworks, hugs and other effects people send play once when you see them. Sounds follow the Ring/Silent switch and stay quiet while other audio plays. With Reduce Motion on, effects don't play at all." : {
+    "Fireworks, hugs and other effects people send play once when you see them. Sound, haptics and the picture are separate: turning one off leaves the others on. Sounds follow the Ring/Silent switch and stay quiet while other audio plays. With Reduce Motion on, here or in Accessibility settings, an effect shows as a still picture that fades in and out. Save battery uses simpler effects." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fireworks, hugs and other effects people send play once when you see them. Sounds follow the Ring/Silent switch and stay quiet while other audio plays. With Reduce Motion on, effects don't play at all."
+            "value" : "Fireworks, hugs and other effects people send play once when you see them. Sound, haptics and the picture are separate: turning one off leaves the others on. Sounds follow the Ring/Silent switch and stay quiet while other audio plays. With Reduce Motion on, here or in Accessibility settings, an effect shows as a still picture that fades in and out. Save battery uses simpler effects."
           }
         }
       }
@@ -789,6 +809,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Follow Focus filters"
+          }
+        }
+      }
+    },
+    "Full" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full"
           }
         }
       }
@@ -859,6 +889,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Halo reads your chats back to their start so you can search them, encrypted ones included. The index stays on this device and is unreadable while it is locked."
+          }
+        }
+      }
+    },
+    "Haptic strength" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haptic strength"
           }
         }
       }
@@ -1413,6 +1453,16 @@
         }
       }
     },
+    "Reduce effect motion" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reduce effect motion"
+          }
+        }
+      }
+    },
     "Remove" : {
       "localizations" : {
         "en" : {
@@ -1519,6 +1569,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rust crates (%lld)"
+          }
+        }
+      }
+    },
+    "Save battery" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save battery"
           }
         }
       }
@@ -1713,6 +1773,16 @@
         }
       }
     },
+    "Sound volume" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sound volume"
+          }
+        }
+      }
+    },
     "Standard" : {
       "localizations" : {
         "en" : {
@@ -1789,6 +1859,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Storage sizes couldn't be read."
+          }
+        }
+      }
+    },
+    "Subtle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtle"
           }
         }
       }

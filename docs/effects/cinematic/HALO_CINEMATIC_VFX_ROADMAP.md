@@ -1,6 +1,6 @@
 # Halo Effects: Cinematic VFX Roadmap
 
-Tags: **[V]** verified from code, **[R]** recommendation, **[U]** unverified.
+Tags: [V] verified from code, [R] recommendation, [U] unverified.
 
 **Order rule:** build capabilities that unlock the most families first, and validate existing effects after every step.
 

@@ -1,6 +1,6 @@
 # Halo Effects: Cinematic VFX Engine Mapping
 
-Tags: **[V]** verified from code, **[R]** recommendation, **[U]** unverified.
+Tags: [V] verified from code, [R] recommendation, [U] unverified.
 
 This document extends [Multi-Engine Architecture §2](../audit/HALO_MULTI_ENGINE_ARCHITECTURE.md). It does not replace it. That document's decision stands: **one script model, one renderer contract, a small set of capability modules**. The cinematic brief lists ten engine families. Below, each is placed into that structure. None becomes a parallel framework.
 

@@ -2,7 +2,7 @@
 
 Part of the [Effect Diversity Audit](HALO_EFFECT_DIVERSITY_AUDIT.md). Date: 2026-12-08. Baseline `41bf96de`.
 
-Labels: **[V]** verified; **[O]** observation; **[R]** recommendation. Nothing in this document is built.
+Labels: [V] verified; [O] observation; [R] recommendation. Nothing in this document is built.
 
 ## 0. Starting point: 56 of the 81 slots are already filled
 

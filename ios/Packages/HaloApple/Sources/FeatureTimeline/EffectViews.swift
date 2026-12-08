@@ -471,39 +471,31 @@ extension EffectIntensity {
     }
 }
 
-/// Plays one resolved effect with the reader's sound and haptics settings. With Reduce Motion, particles don't run;
-/// if the effect carries an optional message, a calm non-moving overlay shows it briefly before finishing.
+/// Plays one resolved effect with the reader's sensory settings (sound, haptics, volume, strength, detail, quality, each
+/// independent). Reduce Motion (the system's, or the reader's "Reduce effect motion") is handled by the engine: the effect
+/// shows as a still of its identity moment, with any message formed, dissolving in and out, with its sound and haptics.
 struct EffectShow: View {
     let request: EffectRequest
     let preferences: PreferencesStore?
+    /// Full-screen shows answer touches when the effect declares interactions; inline ones never take the emblem's taps.
+    var interactive = false
     let onFinished: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if reduceMotion {
-            if let message = request.message, !message.isEmpty {
-                ZStack {
-                    HaloColor.mediaOverlayBackground
-                    Text(message)
-                        .font(HaloTypography.title)
-                        .foregroundStyle(HaloColor.mediaOverlayForeground)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, HaloSpacing.xl)
-                }
-                .allowsHitTesting(false)
-                .task(id: request.id) {
-                    try? await Task.sleep(for: .seconds(2.4))
-                    onFinished()
-                }
-            } else {
-                Color.clear.allowsHitTesting(false).task { onFinished() }
-            }
-        } else {
-            EffectPlayer(effect: request.effect.rawValue, seed: request.seed, intensity: request.intensity.player,
-                         message: request.message, sound: preferences?.effectSound ?? true,
-                         haptics: preferences?.effectHaptics ?? true, onFinished: onFinished)
-                .id(request.id)
-        }
+        EffectPlayer(effect: request.effect.rawValue, seed: request.seed, intensity: request.intensity.player,
+                     message: request.message, preferences: preferences?.effectSensory ?? EffectSensoryPreferences(),
+                     interactive: interactive, onFinished: onFinished)
+            .id(request.id)
+    }
+}
+
+extension PreferencesStore {
+    /// The reader's effect settings in the engine's terms.
+    var effectSensory: EffectSensoryPreferences {
+        EffectSensoryPreferences(sound: effectSound, haptics: effectHaptics, reduceMotion: effectReduceMotion, volume: effectVolume,
+                                 hapticIntensity: effectHapticIntensity,
+                                 visual: EffectSensoryPreferences.VisualLevel(rawValue: effectVisualLevel.rawValue) ?? .full,
+                                 efficientQuality: effectEfficientQuality)
     }
 }
 
@@ -638,7 +630,7 @@ struct EffectsOverlay: View {
 
     var body: some View {
         if let playing = model.playing {
-            EffectShow(request: playing, preferences: preferences) { model.finished(playing) }
+            EffectShow(request: playing, preferences: preferences, interactive: true) { model.finished(playing) }
                 .ignoresSafeArea()
         }
     }

@@ -1,6 +1,8 @@
 # Halo Effects: Multisensory Experience Engine — Composition Spec
 
-Tags: **[V]** verified from code, **[R]** recommendation.
+Tags: [V] verified from code, [R] recommendation.
+
+> **Status (2026-12-09):** the engine described here is now built as the [Unified Experience Engine](../experience/HALO_UNIFIED_EXPERIENCE_ENGINE_ARCHITECTURE.md) (index: [experience/README](../experience/README.md)). Where this page differs from the code, the experience docs describe what is implemented. Items marked [R] below are proposals: treat them as unbuilt unless the experience docs say otherwise.
 
 ## 1. What the Multisensory Experience Engine is
 
@@ -9,12 +11,12 @@ It is **one experience, authored once, felt three ways**: picture, sound and tou
 | Sense | Engine | Status |
 |---|---|---|
 | Picture | `EffectScript` + `EffectRenderer` (+ Light & Surface passes) | Exists [V], extended in this branch |
-| Sound | `EffectAudioEngine` (offline render, one player node) | Exists [V]. Target: [Audio Engine Architecture](HALO_AUDIO_ENGINE_ARCHITECTURE.md) |
-| Touch | `EffectHapticsEngine` (one Core Haptics pattern) | Exists [V]. Target: [Haptics Engine Architecture](HALO_HAPTICS_ENGINE_ARCHITECTURE.md) |
+| Sound | `EffectAudioEngine` (offline render, one player node) | Exists [V]. Target: [Audio Engine Architecture](../experience/HALO_AUDIO_ENGINE_ARCHITECTURE.md) |
+| Touch | `EffectHapticsEngine` (one Core Haptics pattern) | Exists [V]. Target: [Haptics Engine Architecture](../experience/HALO_HAPTICS_ENGINE_ARCHITECTURE.md) |
 
 The coordinating layer is `EffectPlayer.run` [V]. It already builds all three from one script and starts them together. The engine adds three things:
-1. **One timeline**: `EffectTimeline` acts and beats, read by every sense ([Synchronization Strategy](HALO_MULTISENSORY_SYNCHRONIZATION_STRATEGY.md)).
-2. **One recipe**: `audio` and `haptic` blocks beside the visual blocks ([Recipe Schema](HALO_MULTISENSORY_RECIPE_SCHEMA.md)).
+1. **One timeline**: `EffectTimeline` acts and beats, read by every sense ([Multimodal Timeline Design](../experience/HALO_MULTIMODAL_TIMELINE_DESIGN.md)).
+2. **One recipe**: `audio` and `haptic` blocks beside the visual blocks ([Experience Recipe Specification](../experience/HALO_EXPERIENCE_RECIPE_SPECIFICATION.md)).
 3. **One policy**: which senses play, at what strength, given the user's settings, the device and its state ([Performance & Compatibility](HALO_MULTISENSORY_PERFORMANCE_AND_COMPATIBILITY.md)).
 
 ```

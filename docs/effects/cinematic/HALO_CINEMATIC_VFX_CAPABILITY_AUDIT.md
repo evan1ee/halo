@@ -4,10 +4,10 @@ Status: architecture audit. No effects were added or changed for it.
 Branch: `feat/effect-modules`, built on the effect diversity audit (`docs/effects/audit/`) and the Multi-Engine work in progress.
 
 Tags used throughout:
-- **[V]** verified from code (with a path);
-- **[M]** measured on device, from the effect audit's iPhone 16 runs;
-- **[R]** recommendation;
-- **[U]** unverified, needs a measurement or a check.
+- [V] verified from code (with a path);
+- [M] measured on device, from the effect audit's iPhone 16 runs;
+- [R] recommendation;
+- [U] unverified, needs a measurement or a check.
 
 Companion documents:
 

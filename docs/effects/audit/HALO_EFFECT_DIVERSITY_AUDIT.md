@@ -39,7 +39,7 @@ The brief describes 119 effects and 81 to come. The repository holds **175 on iO
 
 Simulator runs used a private simulator in an isolated worktree, so no other session's simulator or checkout was touched. The harness file was deleted before commit.
 
-Labels used throughout: **[V] verified**, **[O] observation**, **[R] recommendation**.
+Labels used throughout: [V] verified, [O] observation, [R] recommendation.
 
 ## 3. Key findings
 

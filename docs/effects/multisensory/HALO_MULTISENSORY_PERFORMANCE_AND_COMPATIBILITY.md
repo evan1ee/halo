@@ -1,6 +1,8 @@
 # Halo Effects: Multisensory Performance & Compatibility
 
-Tags: **[V]** verified from code, **[R]** recommendation, **[U]** unverified (needs device measurement).
+Tags: [V] verified from code, [R] recommendation, [U] unverified (needs device measurement).
+
+> **Status (2026-12-09):** the engine described here is now built as the [Unified Experience Engine](../experience/HALO_UNIFIED_EXPERIENCE_ENGINE_ARCHITECTURE.md) (index: [experience/README](../experience/README.md)). Where this page differs from the code, the experience docs describe what is implemented. Items marked [R] below are proposals: treat them as unbuilt unless the experience docs say otherwise.
 
 This is the policy layer of the [Multisensory Experience Engine](HALO_MULTISENSORY_COMPOSITION_SPEC.md): what each sense costs, and when it plays.
 
@@ -22,7 +24,7 @@ This is the policy layer of the [Multisensory Experience Engine](HALO_MULTISENSO
 
 ## 2. Startup latency [R]
 
-Start = script build + audio render + pattern build + engine start (+ `lead`, see the [Synchronization Strategy](HALO_MULTISENSORY_SYNCHRONIZATION_STRATEGY.md)).
+Start = script build + audio render + pattern build + engine start (+ `lead`, see the [Multimodal Timeline Design](../experience/HALO_MULTIMODAL_TIMELINE_DESIGN.md)).
 - Build audio and haptics **in parallel** with the script; all three are pure. Today audio and haptics are built after the script [V: sequential `await`].
 - Keep the audio engine *prepared* while the timeline screen is visible, and stop it on leave. A cold `AVAudioEngine.start()` costs tens of ms [U].
 - If audio render exceeds its budget (old device, long show), **start the picture without sound** rather than delay the picture.

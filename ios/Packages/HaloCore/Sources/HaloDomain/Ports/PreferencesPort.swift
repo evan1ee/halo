@@ -56,6 +56,16 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
     public var effectSound: Bool
     /// `true` (default): celebration effects play their haptics.
     public var effectHaptics: Bool
+    /// `true`: effects use their Reduce Motion form (a still that dissolves in and out) even when the system setting is off.
+    public var effectReduceMotion: Bool
+    /// Effect sound volume 0…1 (default 1), on top of the system volume.
+    public var effectVolume: Double
+    /// Effect haptic intensity 0…1 (default 1).
+    public var effectHapticIntensity: Double
+    /// How much of an effect's picture plays (default `.full`).
+    public var effectVisualLevel: EffectVisualLevel
+    /// `true`: effects use their efficient quality even where the device could do more. Default `false`.
+    public var effectEfficientQuality: Bool
     /// Effects the person starred in the effect picker (`EffectID` raw values), in the order they were starred.
     public var favoriteEffects: [String]
     /// Effects sent most recently, newest first, at most `recentEffectLimit`.
@@ -86,11 +96,21 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
         appLockDelay: AppLockDelay = .default,
         effectSound: Bool = true,
         effectHaptics: Bool = true,
+        effectReduceMotion: Bool = false,
+        effectVolume: Double = 1,
+        effectHapticIntensity: Double = 1,
+        effectVisualLevel: EffectVisualLevel = .full,
+        effectEfficientQuality: Bool = false,
         favoriteEffects: [String] = [],
         recentEffects: [String] = []
     ) {
         self.effectSound = effectSound
         self.effectHaptics = effectHaptics
+        self.effectReduceMotion = effectReduceMotion
+        self.effectVolume = effectVolume
+        self.effectHapticIntensity = effectHapticIntensity
+        self.effectVisualLevel = effectVisualLevel
+        self.effectEfficientQuality = effectEfficientQuality
         self.favoriteEffects = favoriteEffects
         self.recentEffects = recentEffects
         self.linkPreviews = linkPreviews
@@ -110,6 +130,11 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
         self.followFocusFilter = followFocusFilter
         self.mediaCacheRetention = mediaCacheRetention
     }
+}
+
+/// How much of a celebration effect's picture plays: fewer small particles, same timing, sound and identity.
+public enum EffectVisualLevel: String, Sendable, CaseIterable, Equatable, Codable {
+    case subtle, balanced, full
 }
 
 /// Port for reading and persisting device-level preferences.

@@ -2,7 +2,7 @@
 
 Part of the [Effect Diversity Audit](HALO_EFFECT_DIVERSITY_AUDIT.md). Date: 2026-12-08. Baseline `41bf96de`, 175 effects on iOS.
 
-Labels: **[V]** verified (measured or read in source), **[O]** observation from renders, **[R]** recommendation.
+Labels: [V] verified (measured or read in source), [O] observation from renders, [R] recommendation.
 
 ## 1. Two independent measures
 

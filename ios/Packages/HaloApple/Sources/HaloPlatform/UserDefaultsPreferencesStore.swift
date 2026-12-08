@@ -28,6 +28,11 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
     public static let appLockDelayKey = "halo.appLock.delay"
     public static let effectSoundKey = "halo.effects.sound"
     public static let effectHapticsKey = "halo.effects.haptics"
+    public static let effectReduceMotionKey = "halo.effects.reduceMotion"
+    public static let effectVolumeKey = "halo.effects.volume"
+    public static let effectHapticIntensityKey = "halo.effects.hapticIntensity"
+    public static let effectVisualLevelKey = "halo.effects.visualLevel"
+    public static let effectEfficientQualityKey = "halo.effects.efficientQuality"
     public static let favoriteEffectsKey = "halo.effects.favorites"
     public static let recentEffectsKey = "halo.effects.recents"
 
@@ -58,6 +63,11 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
             appLockDelay: AppLockDelay(rawValue: d.string(forKey: Self.appLockDelayKey) ?? "") ?? .default,
             effectSound: d.object(forKey: Self.effectSoundKey) as? Bool ?? true,
             effectHaptics: d.object(forKey: Self.effectHapticsKey) as? Bool ?? true,
+            effectReduceMotion: d.bool(forKey: Self.effectReduceMotionKey),
+            effectVolume: d.object(forKey: Self.effectVolumeKey) as? Double ?? 1,
+            effectHapticIntensity: d.object(forKey: Self.effectHapticIntensityKey) as? Double ?? 1,
+            effectVisualLevel: EffectVisualLevel(rawValue: d.string(forKey: Self.effectVisualLevelKey) ?? "") ?? .full,
+            effectEfficientQuality: d.bool(forKey: Self.effectEfficientQualityKey),
             favoriteEffects: d.stringArray(forKey: Self.favoriteEffectsKey) ?? [],
             recentEffects: d.stringArray(forKey: Self.recentEffectsKey) ?? []
         )
@@ -84,6 +94,11 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
         d.set(snapshot.appLockDelay.rawValue, forKey: Self.appLockDelayKey)
         d.set(snapshot.effectSound, forKey: Self.effectSoundKey)
         d.set(snapshot.effectHaptics, forKey: Self.effectHapticsKey)
+        d.set(snapshot.effectReduceMotion, forKey: Self.effectReduceMotionKey)
+        d.set(snapshot.effectVolume, forKey: Self.effectVolumeKey)
+        d.set(snapshot.effectHapticIntensity, forKey: Self.effectHapticIntensityKey)
+        d.set(snapshot.effectVisualLevel.rawValue, forKey: Self.effectVisualLevelKey)
+        d.set(snapshot.effectEfficientQuality, forKey: Self.effectEfficientQualityKey)
         d.set(snapshot.favoriteEffects, forKey: Self.favoriteEffectsKey)
         d.set(snapshot.recentEffects, forKey: Self.recentEffectsKey)
     }

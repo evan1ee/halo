@@ -2,11 +2,13 @@
 
 Part of the [Effect Diversity Audit](HALO_EFFECT_DIVERSITY_AUDIT.md). Date: 2026-12-08. Baseline commit: `41bf96de`.
 
+> **Status (2026-12-09):** this is the Visual Multi-Engine architecture. Its capability modules and engines are built on branch `feat/effect-modules` (Field & Flow, Shape & Growth, Environment, Light & Surface, Choreography, quality tiers, cost budget). On top of it, the [Unified Experience Engine](../experience/HALO_UNIFIED_EXPERIENCE_ENGINE_ARCHITECTURE.md) now coordinates picture, sound, touch, interaction and variation (index: [experience/README](../experience/README.md)). The GPU path is in [gpu/](../gpu/HALO_GPU_SHARED_METAL_RESOURCE_ARCHITECTURE.md): only the shared context exists; the Metal renderer is not built. Sections below are the original audit text.
+
 Labels used in this document:
 
-- **[V] Verified**: read in the source at the baseline commit, or measured by the audit harness.
-- **[O] Observation**: a judgement drawn from verified facts.
-- **[R] Recommendation**: proposed change; nothing here is built.
+- [V] Verified**: read in the source at the baseline commit, or measured by the audit harness.
+- [O] Observation**: a judgement drawn from verified facts.
+- [R] Recommendation**: proposed change; nothing here is built.
 
 Paths are relative to `ios/Packages/HaloApple/Sources/HaloDesignSystem/Components/Effects/` unless they start with `ios/`, `web/` or `docs/`.
 

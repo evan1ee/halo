@@ -131,7 +131,8 @@ struct EffectPicker: View {
             } else {
                 let runID = activePreviewID
                 EffectPlayer(effect: selection.rawValue, seed: UInt64(previewRun) &* 0x9E37_79B9 &+ 1, intensity: intensity.player,
-                             message: previewMessage, sound: false, haptics: false) {
+                             message: previewMessage, preferences: EffectSensoryPreferences(sound: false, haptics: false),
+                             interactive: true) {
                     // Ignore cancellations triggered when switching effects, intensity, or typing new message text.
                     if activePreviewID == runID { previewRun += 1 }
                 }

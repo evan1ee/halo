@@ -108,6 +108,31 @@ public final class PreferencesStore {
         set { update { $0.effectHaptics = newValue } }
     }
 
+    public var effectReduceMotion: Bool {
+        get { snapshot.effectReduceMotion }
+        set { update { $0.effectReduceMotion = newValue } }
+    }
+
+    public var effectVolume: Double {
+        get { snapshot.effectVolume }
+        set { update { $0.effectVolume = min(max(newValue, 0), 1) } }
+    }
+
+    public var effectHapticIntensity: Double {
+        get { snapshot.effectHapticIntensity }
+        set { update { $0.effectHapticIntensity = min(max(newValue, 0), 1) } }
+    }
+
+    public var effectVisualLevel: EffectVisualLevel {
+        get { snapshot.effectVisualLevel }
+        set { update { $0.effectVisualLevel = newValue } }
+    }
+
+    public var effectEfficientQuality: Bool {
+        get { snapshot.effectEfficientQuality }
+        set { update { $0.effectEfficientQuality = newValue } }
+    }
+
     public var favoriteEffects: [String] {
         get { snapshot.favoriteEffects }
         set { update { $0.favoriteEffects = newValue } }
