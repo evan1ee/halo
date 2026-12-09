@@ -28,6 +28,10 @@ New test files in `ios/Packages/HaloApple/Tests/HaloDesignSystemTests/`:
 
 `ExperienceBook.swift` holds the 8 test-only schema 3 experiences: Black Hole, Portal, Explosion, Fire and Smoke, Energy Shield, Disintegration, Fireworks, Ocean Wave.
 
+### GPU soft-fill rasteriser (GPU plan step 4)
+
+`EffectMetalRendererTests` (5 tests, simulator, 2026-12-09): runtime-compiled shaders build without the Metal Toolchain; Metal and Canvas draw the same frame plan within mean error < 1/255 per channel on fireworks (0.6 s, 1.4 s), comet, star_shower and campfire; frame plans are pure; no pooled resource leaks over 20 renders. On-screen layering (plan step 3, behind `-HaloEffectsMetal`): Canvas below + Metal overlay + Canvas above composites to the single-Canvas frame within the same bounds on 3 eligible effects; the frame gate never queues a fourth frame. The `CAMetalLayer` itself has not run on a device or been watched on screen. After the Canvas renderer moved sparks, flashes and glows onto the shared shape definition: HaloDesignSystemTests 165, HaloVisualRegressionTests 4 and FeatureTimelineTests 221 pass.
+
 ## 2. Regression: existing effects
 
 | Guard | Why existing effects are unchanged |
@@ -57,4 +61,4 @@ Nothing below has been run.
 - [ ] Memory delta per show and return to baseline
 - [ ] On-screen hitch run of the 8 heaviest effects with sound and haptics on
 - [ ] Metal renderer parity (not built; blocked on the Metal Toolchain download)
-- [ ] Web or WebGPU conformance (no implementation exists)
+- [ ] WebGPU rendering parity (no Web renderer for the new engine exists). The Web Experience Core layer passes the shared vectors: `web/src/features/effects/experienceCore.test.ts`, 8 tests, Node 22, 2026-12-09; full Web suite 54 tests pass

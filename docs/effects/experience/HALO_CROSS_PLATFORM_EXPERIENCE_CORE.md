@@ -6,7 +6,7 @@ Tags: [V] exists and is verified, [P] planned.
 
 ## 1. Decision (2026-12-09)
 
-**Shared specification plus conformance vectors, with a native core per platform** (decided by the product owner). The Swift core on iOS and a TypeScript core on Web both implement this specification. Both prove it against the same committed vectors in `conformance/`. Swift→Wasm and a Rust shared core were considered and not chosen; the trade-offs are kept in the next sections. Only the specification and its conformance file exist today. No Web or WebGPU implementation exists (§6).
+**Shared specification plus conformance vectors, with a native core per platform** (decided by the product owner). The Swift core on iOS and a TypeScript core on Web both implement this specification. Both prove it against the same committed vectors in `conformance/`. Swift→Wasm and a Rust shared core were considered and not chosen; the trade-offs are kept in the next sections. The core layer exists on both platforms: iOS (`EffectNoise`, `EffectVariation`) and Web (`web/src/features/effects/experienceCore.ts`, with the existing `splitMix.ts`). Both pass the same vectors: `EffectVariationTests.conformance` on iOS and `experienceCore.test.ts` (vitest) on Web. The Web core is not yet wired into the Web player, and no WebGPU renderer exists (§7).
 
 ## 2. Platform-independent [V unless marked]
 
@@ -40,7 +40,7 @@ Each backend declares what it can do; the resolver and recipe `requires` (only `
 | Capability | iOS today | Web (planned) |
 |---|---|---|
 | Soft-fill particles, hard shapes, flashes, shakes | Yes (CPU) | Needed |
-| Light and Surface passes (swirl, lens, shockwave, …) | Defined; SwiftUI shaders inert until the Metal Toolchain is installed; substitutes exist | WGSL equivalents needed |
+| Light and Surface passes (swirl, lens, shockwave, …) | Live on iOS through SwiftUI shaders (`EffectPasses.metal`); substitutes where a tier drops them | WGSL equivalents needed |
 | Procedural voices (52) | Yes | Must be re-implemented to match |
 | Looped, enveloped events | Yes | Needed |
 | Transient and continuous haptics | Yes (hardware iPhone) | Optional |
@@ -78,6 +78,8 @@ Not weighed here: schedule, staffing, and the Web port timing (planned after 500
 
 ## 7. Not done [P]
 
-- Any Web or WebGPU implementation.
+- Wiring the Web core into the Web player (instance variation applied at creation, as `ExperienceSession` does on iOS).
+- Any WebGPU renderer.
+- One JSON encoding for a stored variation: iOS `Codable` writes UInt64 seeds as JSON numbers, Web writes decimal strings (JS numbers cannot hold them exactly). Pick strings on both before variations travel between platforms.
 - Conformance for composition, audio and haptics.
 - Conformance vectors for composition (recipe + seed → script), so the Web core can prove the same script.

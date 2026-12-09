@@ -73,7 +73,7 @@ Where touches are taken (decided 2026-12-09): the effect picker preview and full
 
 ## 7. Not built [P]
 
-- Metal renderer: the shared context and pools exist (`GPU/EffectGPU.swift`), and nothing draws with them yet. The `.metal` file is excluded from the package because the Metal Toolchain is not installed, so SwiftUI pass shaders are inert. See the [GPU plan](../gpu/HALO_GPU_IMPLEMENTATION_PLAN.md).
+- Metal renderer: soft fills (sparks, comets, flashes, glows) draw through `GPU/EffectMetalRenderer.swift`, on screen only with the `-HaloEffectsMetal` launch argument until device timing passes. SwiftUI pass shaders (`EffectPasses.metal`) are compiled and live. See the [GPU plan](../gpu/HALO_GPU_IMPLEMENTATION_PLAN.md).
 - Web/WebGPU implementation: see the [Cross-Platform Core](HALO_CROSS_PLATFORM_EXPERIENCE_CORE.md).
 - Bundled audio assets and spatial audio.
 
@@ -91,4 +91,4 @@ Where touches are taken (decided 2026-12-09): the effect picker preview and full
 | `Engine/EffectAudioEngine.swift`, `Engine/EffectHapticsEngine.swift` | Native backends (iOS) |
 | `Engine/EffectPlayer.swift` | SwiftUI host view |
 | `GPU/EffectGPU.swift`, `GPU/EffectFrameStats.swift` | Shared Metal context, pools, frame statistics |
-| `Shaders/EffectPasses.metal` | Excluded from the package (no toolchain) |
+| `Shaders/EffectPasses.metal` | Compiled into `default.metallib`; passes live |

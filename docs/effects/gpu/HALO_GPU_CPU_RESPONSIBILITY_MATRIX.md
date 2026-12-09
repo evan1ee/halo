@@ -26,7 +26,7 @@ Tags: [V] verified, [R] recommendation, [U] unverified (needs a device measureme
 | **Soft fills: smoke, fog, glow, beams, ribbons** | (fallback) | ● | **CPU raster, the measured bottleneck** | **GPU first.** Instanced quads, analytic or sprite falloff, additive blend |
 | Hard fills: sparks, confetti, shards, glyphs | ● | ● | CPU raster | GPU in the Metal renderer for parity (one draw path). Canvas fallback |
 | Lighting and glow / bloom | | ● | Canvas `plusLighter` | GPU: additive blending, then two-pass bloom on Tier 3 |
-| Screen-space distortion and colour passes | | ● | SwiftUI shaders (inert) | GPU. SwiftUI path now; moves into the Metal renderer's pass chain later |
+| Screen-space distortion and colour passes | | ● | SwiftUI shaders (live) | GPU. SwiftUI path now; moves into the Metal renderer's pass chain later |
 | Compositing over the app UI | | ● | Core Animation | Unchanged. The Metal surface is a transparent layer |
 | Audio render | ● | | CPU offline | CPU, always (never on the GPU, never on the render loop) |
 | Haptics | ● | | Core Haptics | CPU, always |

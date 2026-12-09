@@ -11,7 +11,7 @@ Scope: the iOS Multi-Engine VFX system (`ios/Packages/HaloApple/Sources/HaloDesi
 | Simulation | **None per frame.** Motion is closed form (`Motion.position(at:)`) or a baked track (`ParticleTrack`, Catmull-Rom). Baking happens at build time on the CPU, ≤ 60,000 samples per show | `Engine/EffectScript.swift`, `Modules/FlowFieldModule.swift`, `Modules/EffectBudget.swift` |
 | Rasterisation | **CPU.** SwiftUI `Canvas(rendersAsynchronously: true)` → Core Graphics paths, gradients and sprite stamps, drawn off the main thread | `Engine/EffectPlayer.swift`, `Engine/EffectRenderer.swift` |
 | Compositing to screen | GPU, by Core Animation / the render server (implicit; no app code) | — |
-| Screen-space passes (distortion, generated light, colour) | GPU, through **SwiftUI's own Metal pipeline** (`distortionEffect` / `colorEffect` with `[[stitchable]]` functions). Built in this branch; inert, because the `.metal` file is excluded until the Metal Toolchain is installed | `Engine/EffectPassLayer.swift`, `Shaders/EffectPasses.metal`, `Package.swift` |
+| Screen-space passes (distortion, generated light, colour) | GPU, through **SwiftUI's own Metal pipeline** (`distortionEffect` / `colorEffect` with `[[stitchable]]` functions). Built in this branch; live since the Metal Toolchain was installed (2026-12-09) | `Engine/EffectPassLayer.swift`, `Shaders/EffectPasses.metal`, `Package.swift` |
 | Audio | CPU, offline render into one buffer | `Engine/EffectAudioEngine.swift` |
 | Haptics | Core Haptics, one pattern | `Engine/EffectHapticsEngine.swift` |
 | Quality | CPU. GPU family from `MTLCreateSystemDefaultDevice().supportsFamily`, plus heat and Low Power | `Modules/EffectQuality.swift` |
@@ -43,7 +43,7 @@ The iPhone 16 measurement covers all 175 effects × 2 themes, offscreen raster a
 |---|---|---|
 | §1 CPU: lifecycle, recipes, timeline, composition, seeds, quality | **Satisfied [V]** | `EffectPlayer`, `EffectRecipe`, `EffectChoreography`, `EffectStage`, `SplitMix` / `EffectNoise.derive`, `EffectQuality` |
 | §1 CPU: GPU workload preparation and dispatch | Missing | Nothing to dispatch yet |
-| §1 GPU: shader-based effects, screen-space distortion | **Partly [V]** | Light & Surface passes via SwiftUI. Inert until the toolchain is installed |
+| §1 GPU: shader-based effects, screen-space distortion | **Partly [V]** | Light & Surface passes via SwiftUI, live since 2026-12-09 |
 | §1 GPU: particle sim, fields, fluids, noise, geometry, lighting, compositing | Missing | Fields and noise exist on the CPU (bake). Noise has a Metal twin in `EffectPasses.metal` |
 | §2 Shared device, queue, pipelines, buffers, textures, pools, lifetime | Missing | The only device is in `EffectQuality`, used for the family query alone |
 | §3 GPU simulation (ping-pong, compute fields, fluid textures, indirect) | Missing | Not needed by any shipped effect (see §2). Needed for P3 fluids and > 2k-particle effects |

@@ -101,10 +101,8 @@ let package = Package(
         .target(
             name: "HaloDesignSystem",
             dependencies: [.product(name: "HaloFoundation", package: "HaloCore")],
-            // Effect passes' Metal source is kept out of the build until the Metal Toolchain is part of the build setup
-            // (`xcodebuild -downloadComponent MetalToolchain`); without the compiled library, passes fall back to their
-            // drawn substitutes (`EffectPassLayer.isAvailable`).
-            exclude: ["Components/Effects/Shaders/EffectPasses.metal"],
+            // `Components/Effects/Shaders/EffectPasses.metal` compiles into this module's `default.metallib`. Building needs the
+            // Metal Toolchain (`xcodebuild -downloadComponent MetalToolchain` on Xcode versions that ship it separately).
             resources: [.process("Resources")]
         ),
         .testTarget(
