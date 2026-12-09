@@ -2,6 +2,7 @@
 import HaloApplication
 import HaloDesignSystem
 import HaloDomain
+import HaloFX
 import HaloFoundation
 import SwiftUI
 
@@ -18,7 +19,7 @@ struct EffectPicker: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var selection: EffectID
-    @State private var intensity = EffectIntensity.normal
+    @State private var intensity = HaloDomain.EffectIntensity.normal
     @State private var text = ""
     @State private var sending = false
     /// Bumped each time the preview ends, so it loops with a new seed.
@@ -66,7 +67,7 @@ struct EffectPicker: View {
                             .foregroundStyle(HaloColor.textSecondary)
                             .accessibilityIdentifier("effect-summary")
                         Picker(String(localized: "Intensity", bundle: .module), selection: $intensity) {
-                            ForEach(EffectIntensity.allCases, id: \.self) { level in
+                            ForEach(HaloDomain.EffectIntensity.allCases, id: \.self) { level in
                                 Text(EffectText.intensity(level)).tag(level)
                             }
                         }

@@ -34,6 +34,8 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../HaloCore"),
+        // The effects engine (Halo FX, migration step 7): a sibling checkout of evan1ee/halo-fx by path until a tag is pinned.
+        .package(path: "../../../../halo-fx"),
         .package(url: "https://github.com/groue/GRDB.swift", exact: "7.12.0"),
         .package(url: "git@github.com:evan1ee/matrix-rust-components-swift.git", exact: "26.11.17-halo.2"),  // Halo build (ADR-0027); private, cloned with your own git access
     ],
@@ -100,9 +102,10 @@ let package = Package(
         // Presentation shared layers
         .target(
             name: "HaloDesignSystem",
-            dependencies: [.product(name: "HaloFoundation", package: "HaloCore")],
-            // `Components/Effects/Shaders/EffectPasses.metal` compiles into this module's `default.metallib`. Building needs the
-            // Metal Toolchain (`xcodebuild -downloadComponent MetalToolchain` on Xcode versions that ship it separately).
+            dependencies: [
+                .product(name: "HaloFoundation", package: "HaloCore"),
+                .product(name: "HaloFX", package: "halo-fx"),
+            ],
             resources: [.process("Resources")]
         ),
         .testTarget(
@@ -217,6 +220,7 @@ let package = Package(
                 "HaloLifeRendering",
                 "HaloCardRendering",
                 "HaloDesignSystem",
+                .product(name: "HaloFX", package: "halo-fx"),
                 .product(name: "HaloApplication", package: "HaloCore"),
                 .product(name: "HaloDomain", package: "HaloCore"),
                 .product(name: "HaloFoundation", package: "HaloCore"),
@@ -227,6 +231,7 @@ let package = Package(
             name: "FeatureTimelineTests",
             dependencies: [
                 "FeatureTimeline",
+                .product(name: "HaloFX", package: "halo-fx"),
                 .product(name: "HaloTestSupport", package: "HaloCore"),
             ]
         ),

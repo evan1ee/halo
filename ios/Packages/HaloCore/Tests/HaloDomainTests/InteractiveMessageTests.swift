@@ -202,7 +202,23 @@ struct InteractiveMessageTests {
             #expect(Set(collection.effects).count == collection.effects.count)
         }
         #expect(EffectCatalog.all.count >= 30)
-        #expect(Set(EffectCatalog.all.map(\.emoji)).count == EffectCatalog.all.count, "each effect has its own emoji")
+        for collection in EffectCatalog.offeredCollections {
+            #expect(collection.effects.count >= 3 && collection.effects.allSatisfy(EffectCatalog.isOffered), "\(collection.id) offers offered effects")
+        }
+    }
+
+    @Test("Express offers exactly the Halo FX v1.0 catalogue; retired effects still resolve when they arrive")
+    func offeredCatalogue() throws {
+        #expect(EffectCatalog.offered.count == 30)
+        #expect(Set(EffectCatalog.offered).count == 30)
+        let offered = EffectCatalog.offered.compactMap(EffectCatalog.descriptor)
+        #expect(offered.count == 30, "every offered effect is in the catalog")
+        #expect(Set(offered.map(\.emoji)).count == 30, "each offered effect has its own emoji")
+        #expect(EffectCatalog.featured.allSatisfy(EffectCatalog.isOffered))
+        #expect(EffectCatalog.effects(in: .love).allSatisfy { EffectCatalog.isOffered($0.id) })
+        #expect(!EffectCatalog.isOffered(.champagne))
+        let request = try #require(EffectResolver.resolve(EffectModule.Root(effect: .champagne, text: nil, seed: 1), eventID: try EventID("$old")))
+        #expect(request.effect == .champagne, "a retired effect sent by an older Halo still plays")
     }
 
     @Test("effects engine: an unknown effect or intensity from a newer client degrades, never breaks (D158)")

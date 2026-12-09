@@ -623,6 +623,16 @@
         }
       }
     },
+    "A branching bolt strikes twice in flickering flashes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A branching bolt strikes twice in flickering flashes"
+          }
+        }
+      }
+    },
     "A briefcase rising as a progress bar fills and gold confetti bursts" : {
       "localizations" : {
         "en" : {
@@ -713,6 +723,26 @@
         }
       }
     },
+    "A crown descends in royal rays as gold dust falls" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A crown descends in royal rays as gold dust falls"
+          }
+        }
+      }
+    },
+    "A crying face shivers as big tears stream down into a rain of blue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A crying face shivers as big tears stream down into a rain of blue"
+          }
+        }
+      }
+    },
     "A dart thunking into the centre with rippling rings and a 100" : {
       "localizations" : {
         "en" : {
@@ -729,6 +759,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A dazzling diamond glint with golden light rings"
+          }
+        }
+      }
+    },
+    "A diamond turns in with glinting facets and rainbow rays" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A diamond turns in with glinting facets and rainbow rays"
           }
         }
       }
@@ -783,6 +823,26 @@
         }
       }
     },
+    "A frost wave spreads from the edges, crystals form, then shatter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A frost wave spreads from the edges, crystals form, then shatter"
+          }
+        }
+      }
+    },
+    "A fuse burns down to a fireball, a shockwave and billowing smoke" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A fuse burns down to a fireball, a shockwave and billowing smoke"
+          }
+        }
+      }
+    },
     "A fuse, a blast that shakes the screen, and fragments flying out" : {
       "localizations" : {
         "en" : {
@@ -819,16 +879,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A glittering sweep that bursts into stardust"
-          }
-        }
-      }
-    },
-    "A glowing dome rises, ripples when touched, and fades" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A glowing dome rises, ripples when touched, and fades"
           }
         }
       }
@@ -913,12 +963,42 @@
         }
       }
     },
+    "A heart beats twice and bursts into rings of hearts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A heart beats twice and bursts into rings of hearts"
+          }
+        }
+      }
+    },
+    "A heart cracks, splits in two and falls as its colour drains" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A heart cracks, splits in two and falls as its colour drains"
+          }
+        }
+      }
+    },
     "A hovering UFO casting a neon tractor beam" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "A hovering UFO casting a neon tractor beam"
+          }
+        }
+      }
+    },
+    "A laughing face bounces in, spraying tears of joy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A laughing face bounces in, spraying tears of joy"
           }
         }
       }
@@ -983,6 +1063,16 @@
         }
       }
     },
+    "A meteor streaks in on fire and hits with a flash and a debris plume" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A meteor streaks in on fire and hits with a flash and a debris plume"
+          }
+        }
+      }
+    },
     "A mic drops with a bass shockwave and screen shake" : {
       "localizations" : {
         "en" : {
@@ -1043,6 +1133,16 @@
         }
       }
     },
+    "A rapid chain of bangs climbs the screen in sparks, smoke and red paper" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A rapid chain of bangs climbs the screen in sparks, smoke and red paper"
+          }
+        }
+      }
+    },
     "A ring of light tears open, swirls and snaps shut" : {
       "localizations" : {
         "en" : {
@@ -1053,12 +1153,22 @@
         }
       }
     },
-    "A rocket blasts through clouds and bursts into stars" : {
+    "A rocket rises on a plume of flame and smoke and accelerates away" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A rocket blasts through clouds and bursts into stars"
+            "value" : "A rocket rises on a plume of flame and smoke and accelerates away"
+          }
+        }
+      }
+    },
+    "A rose rises and settles in a soft glow as petals fall" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A rose rises and settles in a soft glow as petals fall"
           }
         }
       }
@@ -1093,6 +1203,16 @@
         }
       }
     },
+    "A shield appears, its hex tiles ripple out and sparks glance off" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A shield appears, its hex tiles ripple out and sparks glance off"
+          }
+        }
+      }
+    },
     "A small personal rain cloud that hovers and grumbles" : {
       "localizations" : {
         "en" : {
@@ -1109,6 +1229,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A soothing mint glow with gentle floating hearts"
+          }
+        }
+      }
+    },
+    "A spinning funnel pulls dust and debris into orbit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A spinning funnel pulls dust and debris into orbit"
           }
         }
       }
@@ -1193,6 +1323,16 @@
         }
       }
     },
+    "A trophy springs up before fanning gold rays and a confetti burst" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A trophy springs up before fanning gold rays and a confetti burst"
+          }
+        }
+      }
+    },
     "A turning lighthouse beam sweeping through the mist" : {
       "localizations" : {
         "en" : {
@@ -1259,6 +1399,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A whale gliding through the deep under shafts of light"
+          }
+        }
+      }
+    },
+    "A white flash, a comic burst and shards flying from a double shockwave" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A white flash, a comic burst and shards flying from a double shockwave"
           }
         }
       }
@@ -1409,6 +1559,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Amount"
+          }
+        }
+      }
+    },
+    "An angry face shakes, heat shimmers and a ring of flame bursts out" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An angry face shakes, heat shimmers and a ring of flame bursts out"
           }
         }
       }
@@ -1663,6 +1823,16 @@
         }
       }
     },
+    "Banknotes flip and glide down while coins bounce at the bottom" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Banknotes flip and glide down while coins bounce at the bottom"
+          }
+        }
+      }
+    },
     "Banknotes fluttering down in a shimmering gust" : {
       "localizations" : {
         "en" : {
@@ -1769,6 +1939,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bold"
+          }
+        }
+      }
+    },
+    "Bomb Explosion" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bomb Explosion"
           }
         }
       }
@@ -2403,6 +2583,16 @@
         }
       }
     },
+    "Corner cannons fire confetti and streamers while balloons drift up" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corner cannons fire confetti and streamers while balloons drift up"
+          }
+        }
+      }
+    },
     "Cosmos & Myth" : {
       "localizations" : {
         "en" : {
@@ -2603,6 +2793,16 @@
         }
       }
     },
+    "Crying Rain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crying Rain"
+          }
+        }
+      }
+    },
     "Crystal Aura" : {
       "localizations" : {
         "en" : {
@@ -2769,6 +2969,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diagonal mountain snow gusts and silver wind ribbons"
+          }
+        }
+      }
+    },
+    "Diamond Glory" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diamond Glory"
           }
         }
       }
@@ -3643,6 +3853,16 @@
         }
       }
     },
+    "Freeze Blast" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freeze Blast"
+          }
+        }
+      }
+    },
     "Friendship" : {
       "localizations" : {
         "en" : {
@@ -3669,6 +3889,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Frogs hopping between lily pads with splashing rings"
+          }
+        }
+      }
+    },
+    "Frost Explosion" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frost Explosion"
           }
         }
       }
@@ -3943,6 +4173,16 @@
         }
       }
     },
+    "Gratitude" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gratitude"
+          }
+        }
+      }
+    },
     "Gusts of amber leaves tumbling past" : {
       "localizations" : {
         "en" : {
@@ -3973,6 +4213,16 @@
         }
       }
     },
+    "Heart Explosion" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heart Explosion"
+          }
+        }
+      }
+    },
     "Heart Rain" : {
       "localizations" : {
         "en" : {
@@ -3983,12 +4233,32 @@
         }
       }
     },
+    "Heart hands rise in warm light and send hearts upward" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heart hands rise in warm light and send hearts upward"
+          }
+        }
+      }
+    },
     "Heartbeat" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heartbeat"
+          }
+        }
+      }
+    },
+    "Heartbreak" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heartbreak"
           }
         }
       }
@@ -4133,6 +4403,16 @@
         }
       }
     },
+    "Ice shards burst from the centre into cold fog and drifting flakes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ice shards burst from the centre into cold fog and drifting flakes"
+          }
+        }
+      }
+    },
     "Icy frost creeping in from the edges with crystalline flakes" : {
       "localizations" : {
         "en" : {
@@ -4153,12 +4433,32 @@
         }
       }
     },
+    "Impact Explosion" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impact Explosion"
+          }
+        }
+      }
+    },
     "In the Zone" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "In the Zone"
+          }
+        }
+      }
+    },
+    "Inferno" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inferno"
           }
         }
       }
@@ -4333,6 +4633,16 @@
         }
       }
     },
+    "Kiss" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiss"
+          }
+        }
+      }
+    },
     "Kite Festival" : {
       "localizations" : {
         "en" : {
@@ -4353,12 +4663,32 @@
         }
       }
     },
+    "Laugh Explosion" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laugh Explosion"
+          }
+        }
+      }
+    },
     "Laughing faces bouncing everywhere" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Laughing faces bouncing everywhere"
+          }
+        }
+      }
+    },
+    "Layered flames rise with embers, smoke and shimmering heat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layered flames rise with embers, smoke and shimmering heat"
           }
         }
       }
@@ -4413,6 +4743,16 @@
         }
       }
     },
+    "Lightning Strike" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lightning Strike"
+          }
+        }
+      }
+    },
     "Link" : {
       "localizations" : {
         "en" : {
@@ -4429,6 +4769,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Link preview: %@"
+          }
+        }
+      }
+    },
+    "Lips pucker, then kisses fly out trailing little hearts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lips pucker, then kisses fly out trailing little hearts"
           }
         }
       }
@@ -4571,6 +4921,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Love & Romance"
+          }
+        }
+      }
+    },
+    "Love & Support" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Love & Support"
           }
         }
       }
@@ -4845,6 +5205,16 @@
         }
       }
     },
+    "Meteor Impact" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meteor Impact"
+          }
+        }
+      }
+    },
     "Meteors streaking across a night sky" : {
       "localizations" : {
         "en" : {
@@ -4921,6 +5291,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mode"
+          }
+        }
+      }
+    },
+    "Money Rain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Money Rain"
           }
         }
       }
@@ -6155,6 +6535,16 @@
         }
       }
     },
+    "Praying hands glow in golden rays as motes rise slowly" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Praying hands glow in golden rays as motes rise slowly"
+          }
+        }
+      }
+    },
     "Preparing video…" : {
       "localizations" : {
         "en" : {
@@ -6251,6 +6641,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quote"
+          }
+        }
+      }
+    },
+    "Rage Burst" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rage Burst"
           }
         }
       }
@@ -6507,6 +6907,16 @@
         }
       }
     },
+    "Red Envelope Rain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red Envelope Rain"
+          }
+        }
+      }
+    },
     "Red Envelopes" : {
       "localizations" : {
         "en" : {
@@ -6523,6 +6933,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Red Thread"
+          }
+        }
+      }
+    },
+    "Red envelopes tumble down with gold coins and a festive flash" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red envelopes tumble down with gold coins and a festive flash"
           }
         }
       }
@@ -6827,12 +7247,32 @@
         }
       }
     },
+    "Rose Gift" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rose Gift"
+          }
+        }
+      }
+    },
     "Rose Petals" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rose Petals"
+          }
+        }
+      }
+    },
+    "Royal Crown" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Royal Crown"
           }
         }
       }
@@ -7243,6 +7683,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shared location"
+          }
+        }
+      }
+    },
+    "Shells climb on comet trails and break into peonies, rings and willows" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shells climb on comet trails and break into peonies, rings and willows"
           }
         }
       }
@@ -8327,6 +8777,16 @@
         }
       }
     },
+    "Tornado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tornado"
+          }
+        }
+      }
+    },
     "Total %@" : {
       "localizations" : {
         "en" : {
@@ -8799,12 +9259,32 @@
         }
       }
     },
+    "Warm Hug" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warm Hug"
+          }
+        }
+      }
+    },
     "Warm arms close in for a squeeze" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Warm arms close in for a squeeze"
+          }
+        }
+      }
+    },
+    "Warm arms close in from both sides as soft rings breathe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warm arms close in from both sides as soft rings breathe"
           }
         }
       }

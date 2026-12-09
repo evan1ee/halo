@@ -207,6 +207,34 @@ public struct EffectID: RawRepresentable, Hashable, Sendable, Codable, CustomStr
     public static let disintegrate = EffectID("disintegrate")
     public static let grandFinale = EffectID("grand_finale")
     public static let tidalWave = EffectID("tidal_wave")
+    // Halo FX v1.0 catalogue (evan1ee/halo-fx spec/catalogue/v1.json); mind_blown, tidal_wave, energy_shield and
+    // rocket_launch were already here and were redefined there (halo-fx ADR-0027).
+    public static let fireworkBurst = EffectID("firework_burst")
+    public static let celebrationBurst = EffectID("celebration_burst")
+    public static let firecrackerBurst = EffectID("firecracker_burst")
+    public static let redEnvelopeRain = EffectID("red_envelope_rain")
+    public static let victoryBurst = EffectID("victory_burst")
+    public static let heartExplosion = EffectID("heart_explosion")
+    public static let kissBurst = EffectID("kiss_burst")
+    public static let warmHug = EffectID("warm_hug")
+    public static let heartbreak = EffectID("heartbreak")
+    public static let loveSupport = EffectID("love_support")
+    public static let laughExplosion = EffectID("laugh_explosion")
+    public static let cryingRain = EffectID("crying_rain")
+    public static let rageBurst = EffectID("rage_burst")
+    public static let gratitudeBurst = EffectID("gratitude_burst")
+    public static let bombExplosion = EffectID("bomb_explosion")
+    public static let impactExplosion = EffectID("impact_explosion")
+    public static let lightningStrike = EffectID("lightning_strike")
+    public static let infernoBurst = EffectID("inferno_burst")
+    public static let tornadoChaos = EffectID("tornado_chaos")
+    public static let freezeBlast = EffectID("freeze_blast")
+    public static let meteorImpact = EffectID("meteor_impact")
+    public static let royalCrown = EffectID("royal_crown")
+    public static let moneyRain = EffectID("money_rain")
+    public static let diamondGlory = EffectID("diamond_glory")
+    public static let roseGift = EffectID("rose_gift")
+    public static let frostExplosion = EffectID("frost_explosion")
 }
 
 /// Where the effect plays: over the whole timeline, or inside its own card.
@@ -245,7 +273,7 @@ public enum EffectIntensity: Int, Sendable, CaseIterable, Comparable, Codable {
 }
 
 /// What the protocol knows about one effect: its emoji and default sentence for the fallback text (English), its group
-/// in the picker, and where it plays. Its picture, sound and buzz live in `HaloDesignSystem.EffectRegistry` under the same ID.
+/// in the picker, and where it plays. Its picture, sound and buzz live in Halo FX's `EffectRegistry` (package `halo-fx`) under the same ID.
 public struct EffectDescriptor: Sendable, Equatable, Identifiable {
     public let id: EffectID
     public let emoji: String
@@ -254,8 +282,8 @@ public struct EffectDescriptor: Sendable, Equatable, Identifiable {
     public let presentation: EffectPresentation
 }
 
-/// Every effect this client can send and play, in picker order. Adding one: a descriptor here, a choreography in
-/// `HaloDesignSystem/Components/Effects/Library` registered in `EffectRegistry`, and its name in FeatureTimeline.
+/// Every effect this client can send and play, in picker order. Adding one: a descriptor here, a choreography or recipe in
+/// Halo FX (`evan1ee/halo-fx`) registered in its `EffectRegistry`, and its name in FeatureTimeline.
 public enum EffectCatalog {
     /// The four effects the More tab offers when there are no favourites (and the original four effects every Halo version knows).
     public static let classics: [EffectID] = [.heart, .celebration, .fireworks, .firecrackers]
@@ -466,18 +494,71 @@ public enum EffectCatalog {
         .init(id: .disintegrate, emoji: "🫥", defaultSentence: "turned to dust", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
         .init(id: .grandFinale, emoji: "🎇", defaultSentence: "sent a grand finale", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
         .init(id: .tidalWave, emoji: "🏄", defaultSentence: "sent a tidal wave", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        // Halo FX v1.0 catalogue
+        .init(id: .fireworkBurst, emoji: "🎆", defaultSentence: "sent a fireworks show", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .celebrationBurst, emoji: "🎉", defaultSentence: "started the party", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .firecrackerBurst, emoji: "🧨", defaultSentence: "set off a string of firecrackers", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .redEnvelopeRain, emoji: "🧧", defaultSentence: "sent a rain of red envelopes", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .victoryBurst, emoji: "🏆", defaultSentence: "is celebrating a victory", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .heartExplosion, emoji: "❤️", defaultSentence: "sent an explosion of love", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .kissBurst, emoji: "😘", defaultSentence: "sent a kiss", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .warmHug, emoji: "🤗", defaultSentence: "sent a warm hug", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .heartbreak, emoji: "💔", defaultSentence: "is heartbroken", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .loveSupport, emoji: "🫶", defaultSentence: "sent love and support", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .laughExplosion, emoji: "😂", defaultSentence: "is laughing out loud", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .cryingRain, emoji: "😭", defaultSentence: "is in tears", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .rageBurst, emoji: "😡", defaultSentence: "is furious", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .gratitudeBurst, emoji: "🙏", defaultSentence: "is grateful", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .bombExplosion, emoji: "💣", defaultSentence: "dropped a bomb", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .impactExplosion, emoji: "💥", defaultSentence: "hit hard", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .lightningStrike, emoji: "⚡", defaultSentence: "called down lightning", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .infernoBurst, emoji: "🔥", defaultSentence: "set the chat on fire", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .tornadoChaos, emoji: "🌪️", defaultSentence: "unleashed a tornado", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .freezeBlast, emoji: "🧊", defaultSentence: "froze everything", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .meteorImpact, emoji: "☄️", defaultSentence: "called down a meteor", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .royalCrown, emoji: "👑", defaultSentence: "crowned someone", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .moneyRain, emoji: "💸", defaultSentence: "made it rain money", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .diamondGlory, emoji: "💎", defaultSentence: "sent a diamond", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .roseGift, emoji: "🌹", defaultSentence: "sent a rose", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .frostExplosion, emoji: "❄️", defaultSentence: "sent a blast of frost", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
     ]
 
     private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
 
     public static func descriptor(_ id: EffectID) -> EffectDescriptor? { byID[id] }
 
-    public static func effects(in category: EffectCategory) -> [EffectDescriptor] { all.filter { $0.category == category } }
+    /// What the picker offers: the Halo FX v1.0 catalogue (evan1ee/halo-fx `spec/catalogue/v1.json`), in its order. Every
+    /// other effect in `all` stays playable, so a show sent by an older Halo still plays when it arrives.
+    public static let offered: [EffectID] = [
+        .fireworkBurst, .celebrationBurst, .firecrackerBurst, .redEnvelopeRain, .victoryBurst,
+        .heartExplosion, .kissBurst, .warmHug, .heartbreak, .loveSupport,
+        .laughExplosion, .cryingRain, .rageBurst, .mindBlown, .gratitudeBurst,
+        .bombExplosion, .impactExplosion, .lightningStrike, .infernoBurst, .tidalWave,
+        .tornadoChaos, .freezeBlast, .meteorImpact, .energyShield, .rocketLaunch,
+        .royalCrown, .moneyRain, .diamondGlory, .roseGift, .frostExplosion,
+    ]
+    private static let offeredSet = Set(offered)
+
+    /// Whether the picker offers `id` (favourites and recents of retired effects are hidden, not deleted).
+    public static func isOffered(_ id: EffectID) -> Bool { offeredSet.contains(id) }
+
+    /// The offered effects of one category, in `offered` order.
+    public static func effects(in category: EffectCategory) -> [EffectDescriptor] {
+        offered.compactMap(descriptor).filter { $0.category == category }
+    }
 
     /// Express's showcase: the signature effects.
-    public static let featured: [EffectID] = [.hug, .heartbeat, .starShower, .lightning, .cherryBlossom, .champagne, .aurora, .highFive]
+    public static let featured: [EffectID] = [.fireworkBurst, .heartExplosion, .warmHug, .laughExplosion, .lightningStrike, .tidalWave, .rocketLaunch, .diamondGlory]
 
     /// Effects for occasions, in Express order.
+    /// The collections the picker shows: each narrowed to offered effects, and only while that still leaves a choice of three.
+    public static var offeredCollections: [EffectCollection] {
+        collections.compactMap { collection in
+            let effects = collection.effects.filter(isOffered)
+            return effects.count >= 3 ? EffectCollection(id: collection.id, emoji: collection.emoji, effects: effects) : nil
+        }
+    }
+
     public static let collections: [EffectCollection] = [
         .init(id: "birthday", emoji: "🎂", effects: [.birthdayCake, .balloons, .celebration, .champagne, .fireworks, .discoBall]),
         .init(id: "congratulations", emoji: "🏆", effects: [.victory, .graduationCaps, .standingOvation, .champagne, .goldenRain, .youGotThis]),

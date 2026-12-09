@@ -8,7 +8,7 @@ import SwiftUI
 /// The expression panel's Express tab: every effect in one place: a search bar holding the shelves (icons for
 /// Featured, Favorites, Recent, the seven categories and collections for occasions; every effect while none is chosen) and a grid of effect icons. A tap opens the effect's live preview
 /// (`EffectPicker`) to choose an intensity, add a message and send; a long press sends at once or toggles a favourite.
-/// Collections are only lists of registered effects (`EffectCatalog.collections`), never shows of their own.
+/// It offers only `EffectCatalog.offered` (the Halo FX v1.0 catalogue). Collections are only lists of registered effects (`EffectCatalog.offeredCollections`), never shows of their own.
 struct ExpressTab: View {
     enum Shelf: Hashable {
         case all, featured, favorites, recent
@@ -34,7 +34,7 @@ struct ExpressTab: View {
     private var preferences: PreferencesStore? { model.preferences }
 
     private func known(_ raw: [String]) -> [EffectID] {
-        raw.map(EffectID.init(rawValue:)).filter { EffectCatalog.descriptor($0) != nil }
+        raw.map(EffectID.init(rawValue:)).filter(EffectCatalog.isOffered)
     }
 
     private var favorites: [EffectID] { known(preferences?.favoriteEffects ?? []) }
@@ -45,7 +45,7 @@ struct ExpressTab: View {
         var shelves: [Shelf] = [.featured]
         if !favorites.isEmpty { shelves.append(.favorites) }
         if !recents.isEmpty { shelves.append(.recent) }
-        return shelves + EffectCategory.allCases.map(Shelf.category) + EffectCatalog.collections.map { .collection($0.id) }
+        return shelves + EffectCategory.allCases.map(Shelf.category) + EffectCatalog.offeredCollections.map { .collection($0.id) }
     }
 
     /// The shelf on show: the chosen one while it exists (Favorites empties when the last favourite goes), else every effect.
@@ -55,12 +55,12 @@ struct ExpressTab: View {
     private var effects: [EffectID] {
         if searching { return EffectText.search(search) }
         switch current {
-        case .all: return EffectCatalog.all.map(\.id)
+        case .all: return EffectCatalog.offered
         case .featured: return EffectCatalog.featured
         case .favorites: return favorites
         case .recent: return recents
         case .category(let category): return EffectCatalog.effects(in: category).map(\.id)
-        case .collection(let id): return EffectCatalog.collections.first { $0.id == id }?.effects ?? []
+        case .collection(let id): return EffectCatalog.offeredCollections.first { $0.id == id }?.effects ?? []
         }
     }
 
@@ -123,7 +123,7 @@ struct ExpressTab: View {
         switch item {
         case .collection(let collection):
             PanelSearchFilter(title(item), selected: selected, identifier: id, action: choose) {
-                Text(EffectCatalog.collections.first { $0.id == collection }?.emoji ?? "✨")  // l10n:exempt: emoji
+                Text(EffectCatalog.offeredCollections.first { $0.id == collection }?.emoji ?? "✨")  // l10n:exempt: emoji
             }
         default:
             PanelSearchFilter(title(item), systemImage: symbol(item), selected: selected, identifier: id, action: choose)
@@ -173,7 +173,7 @@ struct ExpressTab: View {
         case .favorites: String(localized: "Favorites", bundle: .module)
         case .recent: String(localized: "Recent", bundle: .module)
         case .category(let category): EffectText.category(category)
-        case .collection(let id): EffectCatalog.collections.first { $0.id == id }.map(EffectText.collection) ?? id
+        case .collection(let id): EffectCatalog.offeredCollections.first { $0.id == id }.map(EffectText.collection) ?? id
         }
     }
 
