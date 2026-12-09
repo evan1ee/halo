@@ -186,6 +186,14 @@ enum EffectText {
         case .finishLine: String(localized: "Finish Line", bundle: .module)
         case .studyBuddy: String(localized: "Study Buddy", bundle: .module)
         case .summit: String(localized: "Summit", bundle: .module)
+        case .eventHorizon: String(localized: "Event Horizon", bundle: .module)
+        case .rift: String(localized: "Rift", bundle: .module)
+        case .explosion: String(localized: "Explosion", bundle: .module)
+        case .fireAndSmoke: String(localized: "Fire and Smoke", bundle: .module)
+        case .energyShield: String(localized: "Energy Shield", bundle: .module)
+        case .disintegrate: String(localized: "Disintegrate", bundle: .module)
+        case .grandFinale: String(localized: "Grand Finale", bundle: .module)
+        case .tidalWave: String(localized: "Tidal Wave", bundle: .module)
         default: String(localized: "Effect", bundle: .module)
         }
     }
@@ -368,6 +376,14 @@ enum EffectText {
         case .finishLine: String(localized: "The finish tape snapping with a burst of confetti", bundle: .module)
         case .studyBuddy: String(localized: "Pages flipping up from a stack of books as ideas sparkle", bundle: .module)
         case .summit: String(localized: "A flag planted on the peak, rippling in the wind", bundle: .module)
+        case .eventHorizon: String(localized: "Matter spirals into a black hole that bends the light around it", bundle: .module)
+        case .rift: String(localized: "A ring of light tears open, swirls and snaps shut", bundle: .module)
+        case .explosion: String(localized: "A fuse, a blast that shakes the screen, and fragments flying out", bundle: .module)
+        case .fireAndSmoke: String(localized: "Crackling flames that breathe and send smoke drifting up", bundle: .module)
+        case .energyShield: String(localized: "A glowing dome rises, ripples when touched, and fades", bundle: .module)
+        case .disintegrate: String(localized: "Everything dissolves into drifting dust from one side to the other", bundle: .module)
+        case .grandFinale: String(localized: "Rockets climb and burst together in a final volley", bundle: .module)
+        case .tidalWave: String(localized: "A wave swells, breaks across the screen and draws back", bundle: .module)
         default: ""
         }
     }

@@ -783,6 +783,16 @@
         }
       }
     },
+    "A fuse, a blast that shakes the screen, and fragments flying out" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A fuse, a blast that shakes the screen, and fragments flying out"
+          }
+        }
+      }
+    },
     "A gleaming gold crown descends with halo rays and fanfare" : {
       "localizations" : {
         "en" : {
@@ -809,6 +819,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A glittering sweep that bursts into stardust"
+          }
+        }
+      }
+    },
+    "A glowing dome rises, ripples when touched, and fades" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A glowing dome rises, ripples when touched, and fades"
           }
         }
       }
@@ -1023,6 +1043,16 @@
         }
       }
     },
+    "A ring of light tears open, swirls and snaps shut" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A ring of light tears open, swirls and snaps shut"
+          }
+        }
+      }
+    },
     "A rocket blasts through clouds and bursts into stars" : {
       "localizations" : {
         "en" : {
@@ -1209,6 +1239,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A warm plush bear pulsing gently among clouds and hearts"
+          }
+        }
+      }
+    },
+    "A wave swells, breaks across the screen and draws back" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A wave swells, breaks across the screen and draws back"
           }
         }
       }
@@ -2513,6 +2553,16 @@
         }
       }
     },
+    "Crackling flames that breathe and send smoke drifting up" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crackling flames that breathe and send smoke drifting up"
+          }
+        }
+      }
+    },
     "Crackling orange embers rising under a starry night sky" : {
       "localizations" : {
         "en" : {
@@ -2759,6 +2809,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Disco Ball"
+          }
+        }
+      }
+    },
+    "Disintegrate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disintegrate"
           }
         }
       }
@@ -3053,6 +3113,16 @@
         }
       }
     },
+    "Energy Shield" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Energy Shield"
+          }
+        }
+      }
+    },
     "Enter your recovery key to read older messages." : {
       "localizations" : {
         "en" : {
@@ -3089,6 +3159,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Event"
+          }
+        }
+      }
+    },
+    "Event Horizon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Event Horizon"
           }
         }
       }
@@ -3143,6 +3223,16 @@
         }
       }
     },
+    "Everything dissolves into drifting dust from one side to the other" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything dissolves into drifting dust from one side to the other"
+          }
+        }
+      }
+    },
     "Expand panel" : {
       "localizations" : {
         "en" : {
@@ -3159,6 +3249,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Expenses"
+          }
+        }
+      }
+    },
+    "Explosion" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explosion"
           }
         }
       }
@@ -3279,6 +3379,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Finish Line"
+          }
+        }
+      }
+    },
+    "Fire and Smoke" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fire and Smoke"
           }
         }
       }
@@ -3819,6 +3929,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Graduation Caps"
+          }
+        }
+      }
+    },
+    "Grand Finale" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grand Finale"
           }
         }
       }
@@ -4631,6 +4751,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Make equal"
+          }
+        }
+      }
+    },
+    "Matter spirals into a black hole that bends the light around it" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matter spirals into a black hole that bends the light around it"
           }
         }
       }
@@ -6597,6 +6727,16 @@
         }
       }
     },
+    "Rift" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rift"
+          }
+        }
+      }
+    },
     "Ring Sparkle" : {
       "localizations" : {
         "en" : {
@@ -6623,6 +6763,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rocket Launch"
+          }
+        }
+      }
+    },
+    "Rockets climb and burst together in a final volley" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rockets climb and burst together in a final volley"
           }
         }
       }
@@ -8093,6 +8243,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thunderstorm"
+          }
+        }
+      }
+    },
+    "Tidal Wave" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidal Wave"
           }
         }
       }

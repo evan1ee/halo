@@ -199,6 +199,14 @@ public struct EffectID: RawRepresentable, Hashable, Sendable, Codable, CustomStr
     public static let finishLine = EffectID("finish_line")
     public static let studyBuddy = EffectID("study_buddy")
     public static let summit = EffectID("summit")
+    public static let eventHorizon = EffectID("event_horizon")
+    public static let rift = EffectID("rift")
+    public static let explosion = EffectID("explosion")
+    public static let fireAndSmoke = EffectID("fire_and_smoke")
+    public static let energyShield = EffectID("energy_shield")
+    public static let disintegrate = EffectID("disintegrate")
+    public static let grandFinale = EffectID("grand_finale")
+    public static let tidalWave = EffectID("tidal_wave")
 }
 
 /// Where the effect plays: over the whole timeline, or inside its own card.
@@ -450,6 +458,14 @@ public enum EffectCatalog {
         .init(id: .finishLine, emoji: "🏁", defaultSentence: "says you're almost there", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
         .init(id: .studyBuddy, emoji: "📚", defaultSentence: "is cheering on your studies", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
         .init(id: .summit, emoji: "⛰️", defaultSentence: "says you reached the top", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .eventHorizon, emoji: "⚫", defaultSentence: "opened an event horizon", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .rift, emoji: "💫", defaultSentence: "opened a rift", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .explosion, emoji: "💣", defaultSentence: "set off an explosion", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .fireAndSmoke, emoji: "🪵", defaultSentence: "lit a fire", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .energyShield, emoji: "⚛️", defaultSentence: "raised an energy shield", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .disintegrate, emoji: "🫥", defaultSentence: "turned to dust", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .grandFinale, emoji: "🎇", defaultSentence: "sent a grand finale", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .tidalWave, emoji: "🏄", defaultSentence: "sent a tidal wave", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
     ]
 
     private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
