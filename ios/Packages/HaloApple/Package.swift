@@ -34,8 +34,8 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../HaloCore"),
-        // The effects engine (Halo FX, migration step 7): a sibling checkout of evan1ee/halo-fx by path until a tag is pinned.
-        .package(path: "../../../../halo-fx"),
+        // The effects engine (Halo FX); private, cloned with your own git access. Bump in its own change (halo-fx RELEASE_PROCESS).
+        .package(url: "https://github.com/evan1ee/halo-fx.git", exact: "0.1.0"),
         .package(url: "https://github.com/groue/GRDB.swift", exact: "7.12.0"),
         .package(url: "git@github.com:evan1ee/matrix-rust-components-swift.git", exact: "26.11.17-halo.2"),  // Halo build (ADR-0027); private, cloned with your own git access
     ],

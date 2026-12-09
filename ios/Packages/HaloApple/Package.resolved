@@ -1,5 +1,5 @@
 {
-  "originHash" : "fd1c0073f792a222c42bf623e320327287e1174d91802a445f4f3b1da03e1aac",
+  "originHash" : "82e2d4b8900bd82cce0b69c36b20447d317aef8ed38b32dc0615db1992aa3df9",
   "pins" : [
     {
       "identity" : "grdb-mirror",
@@ -8,6 +8,15 @@
       "state" : {
         "revision" : "92a554cd0d5e8d67cb18993c6054e73fe42c066c",
         "version" : "7.12.0"
+      }
+    },
+    {
+      "identity" : "halo-fx",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/evan1ee/halo-fx.git",
+      "state" : {
+        "revision" : "e7848064ec6734793c1a63e1763daf07bec1b503",
+        "version" : "0.1.0"
       }
     },
     {

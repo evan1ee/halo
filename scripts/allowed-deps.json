@@ -5,7 +5,8 @@
     "BSD-2-Clause",
     "BSD-3-Clause",
     "ISC",
-    "Zlib"
+    "Zlib",
+    "LicenseRef-evan1ee-proprietary"
   ],
   "forbidden_licenses": [
     "GPL",
@@ -29,6 +30,11 @@
       "exact": "26.11.17-halo.2",
       "license": "Apache-2.0",
       "justification": "Matrix protocol, E2EE, and sync with Halo bindings patch (ADR-0002, ADR-0027)"
+    },
+    "https://github.com/evan1ee/halo-fx.git": {
+      "exact": "0.1.0",
+      "license": "LicenseRef-evan1ee-proprietary",
+      "justification": "First-party effects engine (Halo FX, same copyright holder as Halo): extracted from HaloDesignSystem; pinned per halo-fx RELEASE_PROCESS"
     }
   }
 }
