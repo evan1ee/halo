@@ -14,7 +14,7 @@ of copyleft sources (ADR-0013). That's risk reduction, not a guarantee.
 | Depend on a library, unmodified | `GRDB.swift` (`7.12.0`), `swift-crypto` (`5.2.0`) (`scripts/allowed-deps.json`) | Licence + notices in the distribution |
 | Link statically / dynamically into the app binary | All Rust crates inside `MatrixSDKFFI.xcframework` (dynamic framework); GRDB & `swift-crypto` (static) | Same as distributing those works in binary form → notices for **all transitive crates** |
 | Patch upstream source | Bindings-only patch on `matrix-sdk-ffi` (`ios/SDKPatches/0001-*.patch`, `ios/SDKVERSION.md`, ADR-0027) | Apache-2.0 §4(b): carry prominent modification notices in patched files (included in patch); MPL-2.0 crates remain unmodified |
-| Depend on first-party code | `halo-fx` (`0.1.0`, proprietary, same copyright holder as Halo; `LicenseRef-evan1ee-proprietary` in `scripts/allowed-deps.json`) | None to third parties; no notices entry. halo-fx's own clean-room rule bars copyleft code |
+| Depend on first-party code | `halo-fx` (`0.2.0`, proprietary, same copyright holder as Halo; `LicenseRef-evan1ee-proprietary` in `scripts/allowed-deps.json`) | None to third parties; no notices entry. halo-fx's own clean-room rule bars copyleft code |
 | Copy source | Not allowed for copyleft code; permissive snippets only with a header and a notices entry (CONTRIBUTING) | Licence of the copied code applies to that code |
 | Distribute binaries | TestFlight (yes, it's distribution), App Store | Notices reach users (Acknowledgements screen) |
 | Run server software | Synapse, MAS (AGPL), Sygnal (Apache) on the founder's server | Not distribution; AGPL §13 only for *modified* versions offered over a network. Never affects the client's licence |

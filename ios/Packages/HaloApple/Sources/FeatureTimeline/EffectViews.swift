@@ -3,6 +3,7 @@ import HaloApplication
 import HaloDesignSystem
 import HaloDomain
 import HaloFX
+import HaloFXArchive
 import HaloFoundation
 import SwiftUI
 
@@ -553,7 +554,7 @@ struct EffectShow: View {
     var body: some View {
         EffectPlayer(effect: request.effect.rawValue, seed: request.seed, intensity: request.intensity.player,
                      message: request.message, preferences: preferences?.effectSensory ?? EffectSensoryPreferences(),
-                     interactive: interactive, onFinished: onFinished)
+                     interactive: interactive, library: .complete, onFinished: onFinished)
             .id(request.id)
     }
 }

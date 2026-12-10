@@ -32,7 +32,7 @@
       "justification": "Matrix protocol, E2EE, and sync with Halo bindings patch (ADR-0002, ADR-0027)"
     },
     "https://github.com/evan1ee/halo-fx.git": {
-      "exact": "0.1.0",
+      "exact": "0.2.0",
       "license": "LicenseRef-evan1ee-proprietary",
       "justification": "First-party effects engine (Halo FX, same copyright holder as Halo): extracted from HaloDesignSystem; pinned per halo-fx RELEASE_PROCESS"
     }
