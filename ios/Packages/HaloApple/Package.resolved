@@ -1,8 +1,8 @@
 {
-  "originHash" : "2f75d0632a7c4f20f00fb55c248ddc934da680ebb25b3d84738c068bf51179fb",
+  "originHash" : "59ff1ded6d631f53bde6459080ef632758584656638ca39aaee9f56cc7f96e4e",
   "pins" : [
     {
-      "identity" : "grdb-mirror",
+      "identity" : "grdb.swift",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/groue/GRDB.swift",
       "state" : {
@@ -11,9 +11,9 @@
       }
     },
     {
-      "identity" : "halo-fx",
+      "identity" : "halo-emoji",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/evan1ee/halo-fx.git",
+      "location" : "https://github.com/evan1ee/halo-emoji.git",
       "state" : {
         "revision" : "b9ca403b5f6b8a2d74b36d72057e45ca830b1a07",
         "version" : "0.2.0"

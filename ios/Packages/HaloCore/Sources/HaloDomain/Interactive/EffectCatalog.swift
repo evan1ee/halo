@@ -207,8 +207,8 @@ public struct EffectID: RawRepresentable, Hashable, Sendable, Codable, CustomStr
     public static let disintegrate = EffectID("disintegrate")
     public static let grandFinale = EffectID("grand_finale")
     public static let tidalWave = EffectID("tidal_wave")
-    // Halo FX v1.0 catalogue (evan1ee/halo-fx spec/catalogue/v1.json); mind_blown, tidal_wave, energy_shield and
-    // rocket_launch were already here and were redefined there (halo-fx ADR-0027).
+    // Halo FX v1.0 catalogue (evan1ee/halo-emoji spec/catalogue/v1.json); mind_blown, tidal_wave, energy_shield and
+    // rocket_launch were already here and were redefined there (halo-emoji ADR-0027).
     public static let fireworkBurst = EffectID("firework_burst")
     public static let celebrationBurst = EffectID("celebration_burst")
     public static let firecrackerBurst = EffectID("firecracker_burst")
@@ -273,7 +273,7 @@ public enum EffectIntensity: Int, Sendable, CaseIterable, Comparable, Codable {
 }
 
 /// What the protocol knows about one effect: its emoji and default sentence for the fallback text (English), its group
-/// in the picker, and where it plays. Its picture, sound and buzz live in Halo FX's `EffectRegistry` (package `halo-fx`) under the same ID.
+/// in the picker, and where it plays. Its picture, sound and buzz live in Halo FX's `EffectRegistry` (package `halo-emoji`) under the same ID.
 public struct EffectDescriptor: Sendable, Equatable, Identifiable {
     public let id: EffectID
     public let emoji: String
@@ -283,7 +283,7 @@ public struct EffectDescriptor: Sendable, Equatable, Identifiable {
 }
 
 /// Every effect this client can send and play, in picker order. Adding one: a descriptor here, a choreography or recipe in
-/// Halo FX (`evan1ee/halo-fx`) registered in its `EffectRegistry`, and its name in FeatureTimeline.
+/// Halo FX (`evan1ee/halo-emoji`) registered in its `EffectRegistry`, and its name in FeatureTimeline.
 public enum EffectCatalog {
     /// The four effects the More tab offers when there are no favourites (and the original four effects every Halo version knows).
     public static let classics: [EffectID] = [.heart, .celebration, .fireworks, .firecrackers]
@@ -527,7 +527,7 @@ public enum EffectCatalog {
 
     public static func descriptor(_ id: EffectID) -> EffectDescriptor? { byID[id] }
 
-    /// What the picker offers: the Halo FX v1.0 catalogue (evan1ee/halo-fx `spec/catalogue/v1.json`), in its order. Every
+    /// What the picker offers: the Halo FX v1.0 catalogue (evan1ee/halo-emoji `spec/catalogue/v1.json`), in its order. Every
     /// other effect in `all` stays playable, so a show sent by an older Halo still plays when it arrives.
     public static let offered: [EffectID] = [
         .fireworkBurst, .celebrationBurst, .firecrackerBurst, .redEnvelopeRain, .victoryBurst,

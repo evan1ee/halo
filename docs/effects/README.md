@@ -1,7 +1,7 @@
 # Effects
 
 The effects engine no longer lives in Halo. It is the Swift package `HaloFX` from
-[evan1ee/halo-fx](https://github.com/evan1ee/halo-fx), pinned in `ios/Packages/HaloApple/Package.swift`
+[evan1ee/halo-emoji](https://github.com/evan1ee/halo-emoji), pinned in `ios/Packages/HaloApple/Package.swift`
 (`exact: "0.1.0"`). Engine, recipes and their tests change there; Halo bumps the pin in its own change.
 
 What stays in Halo: the wire format and catalog (`HaloDomain/Interactive/EffectModule.swift`, `EffectCatalog.swift`),
@@ -9,4 +9,4 @@ and the picker, names and playback queue (`FeatureTimeline`). Express offers `Ef
 catalogue; every effect in `EffectCatalog.all` still plays when it arrives.
 
 The documents in this folder are dated audits and reports from before the move. Paths in them under
-`HaloDesignSystem/Components/Effects` now correspond to `packages/ios/Sources/HaloFX` in halo-fx.
+`HaloDesignSystem/Components/Effects` now correspond to `packages/ios/Sources/HaloFX` in halo-emoji.
