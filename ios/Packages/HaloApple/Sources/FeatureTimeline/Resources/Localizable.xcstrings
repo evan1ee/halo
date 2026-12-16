@@ -2553,6 +2553,16 @@
         }
       }
     },
+    "Crying Rain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crying Rain"
+          }
+        }
+      }
+    },
     "Crystal Aura" : {
       "localizations" : {
         "en" : {
@@ -2983,6 +2993,16 @@
         }
       }
     },
+    "Emoji Fight" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoji Fight"
+          }
+        }
+      }
+    },
     "Emoji, stickers and GIFs" : {
       "localizations" : {
         "en" : {
@@ -3279,6 +3299,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Finish Line"
+          }
+        }
+      }
+    },
+    "Fire and Ice clash in an elemental battle with flames, frost lightning, and steam" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fire and Ice clash in an elemental battle with flames, frost lightning, and steam"
+          }
+        }
+      }
+    },
+    "Fire vs Ice" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fire vs Ice"
           }
         }
       }
@@ -3873,6 +3913,16 @@
         }
       }
     },
+    "Heartbreak" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heartbreak"
+          }
+        }
+      }
+    },
     "Hearts dropping into a jar that glows fuller with each one" : {
       "localizations" : {
         "en" : {
@@ -4451,6 +4501,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Love & Romance"
+          }
+        }
+      }
+    },
+    "Love & Support" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Love & Support"
           }
         }
       }
@@ -6121,6 +6181,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quote"
+          }
+        }
+      }
+    },
+    "Rage Burst" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rage Burst"
           }
         }
       }
@@ -8163,6 +8233,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Today"
+          }
+        }
+      }
+    },
+    "Tornado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tornado"
           }
         }
       }

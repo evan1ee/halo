@@ -11,6 +11,13 @@ enum EffectText {
 
     static func name(_ effect: EffectID) -> String {
         switch effect {
+        case .fireAndIceFight: String(localized: "Fire vs Ice", bundle: .module)
+        case .emojiFight: String(localized: "Emoji Fight", bundle: .module)
+        case .heartbreak: String(localized: "Heartbreak", bundle: .module)
+        case .loveSupport: String(localized: "Love & Support", bundle: .module)
+        case .cryingRain: String(localized: "Crying Rain", bundle: .module)
+        case .rageBurst: String(localized: "Rage Burst", bundle: .module)
+        case .tornadoChaos: String(localized: "Tornado", bundle: .module)
         case .heart: String(localized: "Love", bundle: .module)
         case .celebration: String(localized: "Celebration", bundle: .module)
         case .fireworks: String(localized: "Fireworks", bundle: .module)
@@ -193,6 +200,7 @@ enum EffectText {
     /// One line on what the effect does, for the picker and search.
     static func summary(_ effect: EffectID) -> String {
         switch effect {
+        case .fireAndIceFight: String(localized: "Fire and Ice clash in an elemental battle with flames, frost lightning, and steam", bundle: .module)
         case .heart: String(localized: "A big heart that beats with love", bundle: .module)
         case .celebration: String(localized: "Confetti cannons and party poppers", bundle: .module)
         case .fireworks: String(localized: "Rockets, whistles and booming shells", bundle: .module)
@@ -445,7 +453,9 @@ enum EffectText {
     static func search(_ query: String) -> [EffectID] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !needle.isEmpty else { return [] }
+        let allowed = Set(EffectCatalog.haloEmojiV1)
         return EffectCatalog.all.filter { descriptor in
+            allowed.contains(descriptor.id) &&
             [name(descriptor.id), summary(descriptor.id), category(descriptor.category), descriptor.id.rawValue.replacingOccurrences(of: "_", with: " "),
              descriptor.emoji]
                 .contains { $0.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
@@ -498,6 +508,28 @@ struct EffectShow: View {
             } else {
                 Color.clear.allowsHitTesting(false).task { onFinished() }
             }
+        } else if let recipeJSON = request.recipe, let data = recipeJSON.data(using: .utf8) {
+            HaloEmojiRecipePlayerView(
+                source: .customRecipe(data),
+                seed: request.seed,
+                intensityRaw: request.intensity.rawValue,
+                message: request.message,
+                sound: preferences?.effectSound ?? true,
+                haptics: preferences?.effectHaptics ?? true,
+                onFinished: onFinished
+            )
+            .id(request.id)
+        } else if let haloEmojiID = HaloEmojiRecipeLibrary.resolvedHaloEmojiID(for: request.effect.rawValue) {
+            HaloEmojiRecipePlayerView(
+                source: .catalogue(id: haloEmojiID),
+                seed: request.seed,
+                intensityRaw: request.intensity.rawValue,
+                message: request.message,
+                sound: preferences?.effectSound ?? true,
+                haptics: preferences?.effectHaptics ?? true,
+                onFinished: onFinished
+            )
+            .id(request.id)
         } else {
             EffectPlayer(effect: request.effect.rawValue, seed: request.seed, intensity: request.intensity.player,
                          message: request.message, sound: preferences?.effectSound ?? true,

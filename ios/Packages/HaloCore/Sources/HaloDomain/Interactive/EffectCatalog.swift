@@ -17,6 +17,14 @@ public struct EffectID: RawRepresentable, Hashable, Sendable, Codable, CustomStr
 
     public var description: String { rawValue }
 
+    // Halo Emoji v1.0 Schema 5 official catalogue IDs.
+    public static let fireAndIceFight = EffectID("fire_and_ice_fight")
+    public static let emojiFight = EffectID("emoji_fight")
+    public static let heartbreak = EffectID("heartbreak")
+    public static let loveSupport = EffectID("love_support")
+    public static let cryingRain = EffectID("crying_rain")
+    public static let rageBurst = EffectID("rage_burst")
+    public static let tornadoChaos = EffectID("tornado_chaos")
     // The original four effects keep their names and their shows.
     public static let heart = EffectID("heart")
     public static let celebration = EffectID("celebration")
@@ -252,7 +260,30 @@ public enum EffectCatalog {
     /// The four effects the More tab offers when there are no favourites (and the original four effects every Halo version knows).
     public static let classics: [EffectID] = [.heart, .celebration, .fireworks, .firecrackers]
 
+    /// The 30 official Halo Emoji v1.0 Schema 5 catalogue effects, in catalogue order.
+    public static let haloEmojiV1: [EffectID] = [
+        // Celebration & Social
+        .fireworks, .celebration, .firecrackers, .redEnvelopes, .victory,
+        // Love & Emotion
+        .heart, .flyingKisses, .hug, .heartbreak, .loveSupport,
+        // Reactions & Expressions
+        .lol, .cryingRain, .rageBurst, .mindBlown, .thankYou,
+        // Power & Action
+        .boom, .emojiFight, .lightning, .firedUp, .oceanWave,
+        // Elemental & Duels
+        .fireAndIceFight, .tornadoChaos, .comet, .shieldUp, .freeze,
+        // Wealth, Gifts & Achievement
+        .rocketLaunch, .crownRoyalty, .makeItRain, .prismBeam, .rosePetals,
+    ]
+
     public static let all: [EffectDescriptor] = [
+        .init(id: .fireAndIceFight, emoji: "⚔️", defaultSentence: "started a Fire vs Ice battle", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .emojiFight, emoji: "🥊", defaultSentence: "started an Emoji Fight", category: .fun, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .heartbreak, emoji: "💔", defaultSentence: "sent a heartbreak", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .loveSupport, emoji: "🫶", defaultSentence: "sent love and support", category: .support, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .cryingRain, emoji: "😭", defaultSentence: "is crying rivers", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .rageBurst, emoji: "😡", defaultSentence: "burst into rage", category: .mood, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .tornadoChaos, emoji: "🌪️", defaultSentence: "unleashed a tornado", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
         .init(id: .fireworks, emoji: "🎆", defaultSentence: "sent fireworks", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
         .init(id: .firecrackers, emoji: "🧨", defaultSentence: "set off firecrackers", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
         .init(id: .celebration, emoji: "🎉", defaultSentence: "is celebrating", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
@@ -493,15 +524,18 @@ public struct EffectRequest: Sendable, Equatable, Identifiable {
     public let presentation: EffectPresentation
     /// Optional sender message formed out of the effect's elements on screen (`nil` when no text was entered).
     public let message: String?
+    /// Optional custom shared Halo Emoji Schema 5 recipe JSON (ADR-0013).
+    public let recipe: String?
 
     public init(id: EventID, effect: EffectID, seed: UInt64, intensity: EffectIntensity, presentation: EffectPresentation,
-                message: String? = nil) {
+                message: String? = nil, recipe: String? = nil) {
         self.id = id
         self.effect = effect
         self.seed = seed
         self.intensity = intensity
         self.presentation = presentation
         self.message = message
+        self.recipe = recipe
     }
 }
 
@@ -509,9 +543,14 @@ public struct EffectRequest: Sendable, Equatable, Identifiable {
 /// clamped intensity. `nil` for an effect this client doesn't know (its card shows the fallback text instead).
 public enum EffectResolver {
     public static func resolve(_ root: EffectModule.Root, eventID: EventID) -> EffectRequest? {
-        guard let descriptor = EffectCatalog.descriptor(root.effect) else { return nil }
         let trimmed = root.text?.trimmingCharacters(in: .whitespacesAndNewlines)
         let message = (trimmed?.isEmpty == false) ? trimmed : nil
+        if let recipe = root.recipe, !recipe.isEmpty, recipe.utf8.count <= EffectModule.maximumRecipeBytes {
+            return EffectRequest(id: eventID, effect: root.effect, seed: EffectModule.seed(of: root, eventID: eventID),
+                                 intensity: EffectIntensity(wire: root.intensity), presentation: .fullScreen,
+                                 message: message, recipe: recipe)
+        }
+        guard let descriptor = EffectCatalog.descriptor(root.effect) else { return nil }
         // Any effect carrying a message plays full-screen so the formed text has room to read; without a message, the
         // catalog's original presentation (including inline sparkles) is untouched.
         let presentation: EffectPresentation = message != nil ? .fullScreen : descriptor.presentation

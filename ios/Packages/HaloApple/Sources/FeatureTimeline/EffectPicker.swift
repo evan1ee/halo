@@ -40,7 +40,8 @@ struct EffectPicker: View {
     /// The chosen effect's category, to browse without going back to the panel.
     private var related: [EffectID] {
         guard let category = EffectCatalog.descriptor(selection)?.category else { return [] }
-        return EffectCatalog.effects(in: category).map(\.id)
+        let allowed = Set(EffectCatalog.haloEmojiV1)
+        return EffectCatalog.effects(in: category).map(\.id).filter { allowed.contains($0) }
     }
 
     private var activePreviewID: String {
@@ -128,6 +129,19 @@ struct EffectPicker: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let haloEmojiID = HaloEmojiRecipeLibrary.resolvedHaloEmojiID(for: selection.rawValue) {
+                let runID = activePreviewID
+                HaloEmojiRecipePlayerView(
+                    source: .catalogue(id: haloEmojiID),
+                    seed: UInt64(previewRun) &* 0x9E37_79B9 &+ 1,
+                    intensityRaw: intensity.rawValue,
+                    message: previewMessage,
+                    sound: false,
+                    haptics: false
+                ) {
+                    if activePreviewID == runID { previewRun += 1 }
+                }
+                .id(runID)
             } else {
                 let runID = activePreviewID
                 EffectPlayer(effect: selection.rawValue, seed: UInt64(previewRun) &* 0x9E37_79B9 &+ 1, intensity: intensity.player,

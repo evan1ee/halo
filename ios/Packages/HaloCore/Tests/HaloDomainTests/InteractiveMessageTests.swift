@@ -301,6 +301,37 @@ struct InteractiveMessageTests {
         }
     }
 
+    @Test("ADR-0013 custom shared recipe transport round-trips with deterministic seed and enforces 32 KB limit")
+    func customSharedRecipeTransport() throws {
+        let sampleJSON = #"{"format":"halo-emoji.recipe","schema":5,"id":"custom.spark"}"#
+        let outgoing = try EffectModule.outgoingCustomRecipe(
+            EffectID("custom.spark"),
+            recipeJSON: sampleJSON,
+            text: "Custom spark!",
+            intensity: .epic,
+            seed: 123_456
+        )
+        let object = try #require(try JSONSerialization.jsonObject(with: outgoing.payload) as? [String: Any])
+        let data = try JSONSerialization.data(withJSONObject: try #require(object["data"]))
+        let decoded = try JSONDecoder().decode(EffectModule.Root.self, from: data)
+        #expect(decoded.effect == EffectID("custom.spark"))
+        #expect(decoded.recipe == sampleJSON)
+        #expect(decoded.seed == 123_456)
+        #expect(decoded.intensity == EffectIntensity.epic.rawValue)
+
+        let eventID = try EventID("$custom_recipe_1")
+        let req = try #require(EffectResolver.resolve(decoded, eventID: eventID))
+        #expect(req.seed == 123_456)
+        #expect(req.recipe == sampleJSON)
+        #expect(req.presentation == EffectPresentation.fullScreen)
+
+        // Over 32 KB wire limit (ADR-0013 W1) must be rejected.
+        let oversized = String(repeating: "a", count: EffectModule.maximumRecipeBytes + 1)
+        #expect(throws: HaloError.self) {
+            _ = try EffectModule.outgoingCustomRecipe(EffectID("custom.big"), recipeJSON: oversized, text: nil)
+        }
+    }
+
     @Test("outgoing list root, silent op and assignment")
     func listOutgoing() throws {
         var generator = SeededRandomNumberGenerator(seed: 1)

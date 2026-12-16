@@ -33,8 +33,10 @@ struct ExpressTab: View {
 
     private var preferences: PreferencesStore? { model.preferences }
 
+    private static let allowedV1 = Set(EffectCatalog.haloEmojiV1)
+
     private func known(_ raw: [String]) -> [EffectID] {
-        raw.map(EffectID.init(rawValue:)).filter { EffectCatalog.descriptor($0) != nil }
+        raw.map(EffectID.init(rawValue:)).filter { Self.allowedV1.contains($0) && EffectCatalog.descriptor($0) != nil }
     }
 
     private var favorites: [EffectID] { known(preferences?.favoriteEffects ?? []) }
@@ -45,7 +47,10 @@ struct ExpressTab: View {
         var shelves: [Shelf] = [.featured]
         if !favorites.isEmpty { shelves.append(.favorites) }
         if !recents.isEmpty { shelves.append(.recent) }
-        return shelves + EffectCategory.allCases.map(Shelf.category) + EffectCatalog.collections.map { .collection($0.id) }
+        let categories = EffectCategory.allCases.filter { c in
+            EffectCatalog.effects(in: c).contains { Self.allowedV1.contains($0.id) }
+        }.map(Shelf.category)
+        return shelves + categories
     }
 
     /// The shelf on show: the chosen one while it exists (Favorites empties when the last favourite goes), else every effect.
@@ -55,12 +60,12 @@ struct ExpressTab: View {
     private var effects: [EffectID] {
         if searching { return EffectText.search(search) }
         switch current {
-        case .all: return EffectCatalog.all.map(\.id)
-        case .featured: return EffectCatalog.featured
+        case .all: return EffectCatalog.haloEmojiV1
+        case .featured: return [.fireAndIceFight, .emojiFight, .fireworks, .rocketLaunch, .heart, .mindBlown, .shieldUp, .crownRoyalty]
         case .favorites: return favorites
         case .recent: return recents
-        case .category(let category): return EffectCatalog.effects(in: category).map(\.id)
-        case .collection(let id): return EffectCatalog.collections.first { $0.id == id }?.effects ?? []
+        case .category(let category): return EffectCatalog.effects(in: category).map(\.id).filter { Self.allowedV1.contains($0) }
+        case .collection(let id): return (EffectCatalog.collections.first { $0.id == id }?.effects ?? []).filter { Self.allowedV1.contains($0) }
         }
     }
 

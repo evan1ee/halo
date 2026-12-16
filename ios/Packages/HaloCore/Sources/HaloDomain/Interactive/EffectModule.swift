@@ -7,6 +7,8 @@ public enum EffectModule {
     public static let kind = InteractiveKind.effect
     public static let version = 1
     public static let maximumTextLength = 200
+    /// ADR-0013 W1 wire limit for custom shared recipes (32 KB canonical JSON).
+    public static let maximumRecipeBytes = 32 * 1024
 
     public struct Root: Codable, Sendable, Equatable {
         public let effect: EffectID
@@ -16,12 +18,15 @@ public enum EffectModule {
         public let seed: UInt32?
         /// 1 subtle, 2 normal, 3 epic; absent means normal. Read through `EffectIntensity(wire:)`, which clamps.
         public let intensity: Int?
+        /// Optional custom shared Halo Emoji Schema 5 recipe JSON (ADR-0013, <= 32 KB). Omitted for built-in catalogue effects.
+        public let recipe: String?
 
-        public init(effect: EffectID, text: String? = nil, seed: UInt32? = nil, intensity: Int? = nil) {
+        public init(effect: EffectID, text: String? = nil, seed: UInt32? = nil, intensity: Int? = nil, recipe: String? = nil) {
             self.effect = effect
             self.text = text
             self.seed = seed
             self.intensity = intensity
+            self.recipe = recipe
         }
     }
 
@@ -35,9 +40,13 @@ public enum EffectModule {
     public static func decode(_ envelope: InteractiveEnvelope) -> Root? {
         guard envelope.kind == kind, envelope.version == version,
               let root = InteractiveCodec.data(Root.self, from: envelope),
-              EffectCatalog.descriptor(root.effect) != nil,
               (root.text?.count ?? 0) <= maximumTextLength
         else { return nil }
+        if let recipe = root.recipe {
+            guard !recipe.isEmpty, recipe.utf8.count <= maximumRecipeBytes else { return nil }
+            return root
+        }
+        guard EffectCatalog.descriptor(root.effect) != nil else { return nil }
         return root
     }
 
@@ -56,6 +65,20 @@ public enum EffectModule {
         let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines)
         let root = Root(effect: effect, text: trimmed?.isEmpty == false ? trimmed : nil, seed: seed,
                         intensity: intensity == .normal ? nil : intensity.rawValue)
+        guard (root.text?.count ?? 0) <= maximumTextLength else { throw .invalidInput("EFFECT_TEXT") }
+        return OutgoingInteractive(role: .root, body: fallback(root), payload: try InteractiveCodec.encode(kind: kind, version: version, data: root))
+    }
+
+    /// Sends a custom shared Halo Emoji Schema 5 recipe (ADR-0013 W1: <= 32 KB UTF-8 JSON) with deterministic seed.
+    public static func outgoingCustomRecipe(_ effect: EffectID, recipeJSON: String, text: String?,
+                                            intensity: EffectIntensity = .normal,
+                                            seed: UInt32 = .random(in: .min ... .max)) throws(HaloError) -> OutgoingInteractive {
+        guard !recipeJSON.isEmpty, recipeJSON.utf8.count <= maximumRecipeBytes else {
+            throw .invalidInput("EFFECT_RECIPE")
+        }
+        let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let root = Root(effect: effect, text: trimmed?.isEmpty == false ? trimmed : nil, seed: seed,
+                        intensity: intensity == .normal ? nil : intensity.rawValue, recipe: recipeJSON)
         guard (root.text?.count ?? 0) <= maximumTextLength else { throw .invalidInput("EFFECT_TEXT") }
         return OutgoingInteractive(role: .root, body: fallback(root), payload: try InteractiveCodec.encode(kind: kind, version: version, data: root))
     }

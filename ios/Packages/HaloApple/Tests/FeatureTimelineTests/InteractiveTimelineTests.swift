@@ -84,7 +84,7 @@ struct InteractiveTimelineTests {
 
     @Test("effects engine: every catalog effect has a choreography in the engine, and nothing else does (D158)")
     func catalogMatchesRegistry() {
-        #expect(Set(EffectCatalog.all.map(\.id.rawValue)) == Set(EffectRegistry.ids))
+        #expect(Set(EffectCatalog.all.map(\.id.rawValue)) == Set(EffectRegistry.ids).union(HaloEmojiRecipeLibrary.ids))
         for descriptor in EffectCatalog.all { #expect(EffectText.name(descriptor.id) != EffectText.name(EffectID("unknown")), "\(descriptor.id) has a name") }
     }
 

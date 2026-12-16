@@ -34,6 +34,7 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../HaloCore"),
+        .package(path: "../../../../halo-emoji"),
         .package(url: "https://github.com/groue/GRDB.swift", exact: "7.12.0"),
         .package(url: "git@github.com:evan1ee/matrix-rust-components-swift.git", exact: "26.11.17-halo.2"),  // Halo build (ADR-0027); private, cloned with your own git access
     ],
@@ -215,6 +216,7 @@ let package = Package(
                 "HaloLifeRendering",
                 "HaloCardRendering",
                 "HaloDesignSystem",
+                .product(name: "HaloFX", package: "halo-emoji"),
                 .product(name: "HaloApplication", package: "HaloCore"),
                 .product(name: "HaloDomain", package: "HaloCore"),
                 .product(name: "HaloFoundation", package: "HaloCore"),

@@ -1,8 +1,8 @@
 {
-  "originHash" : "aa07c24ec68542fb6048ad19fa967b0c59608174c4eb30583ca071d539c9e91b",
+  "originHash" : "1cd31103d4d7c30cda0d2ebea2bfd2953183bd8fbffae7413e4a9036dfa3a128",
   "pins" : [
     {
-      "identity" : "grdb-mirror",
+      "identity" : "grdb.swift",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/groue/GRDB.swift",
       "state" : {
