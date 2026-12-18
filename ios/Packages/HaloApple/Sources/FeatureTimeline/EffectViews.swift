@@ -567,8 +567,10 @@ struct EffectShow: View {
                                       preferences: preferences?.effectSensory ?? EffectSensoryPreferences(), onFinished: onFinished)
                 .id(request.id)
         } else {
-            // The Halo Emoji v1.0 catalogue in Schema 5, and every older effect as it was sent.
-            EffectPlayer(effect: request.effect.rawValue, seed: request.seed, intensity: request.intensity.player, message: request.message,
+            // The Halo Emoji v1.0 catalogue in Schema 5, and every older effect as it was sent. The message's seed and
+            // variation version make it the same take on every device and every replay (halo-emoji ADR-0031).
+            EffectPlayer(effect: request.effect.rawValue, seed: request.seed, variation: request.variation,
+                         intensity: request.intensity.player, message: request.message,
                          preferences: preferences?.effectSensory ?? EffectSensoryPreferences(),
                          interactive: interactive, library: .haloEmojiWithArchive, onFinished: onFinished)
                 .id(request.id)

@@ -20,8 +20,8 @@ struct HaloEmojiRecipePlayerView: View {
         HaloFXSurfaceView(surface)
             .allowsHitTesting(false)
             .task {
-                let options = PlayOptions(seed: request.seed, intensity: request.intensity.player, message: request.message,
-                                          preferences: preferences)
+                let options = PlayOptions(seed: request.seed, variation: request.variation, intensity: request.intensity.player,
+                                          message: request.message, preferences: preferences)
                 let handle = engine.playRecipe(HaloFXRecipe(data: recipe), options: options, in: surface)
                 await handle.finished()
                 if !Task.isCancelled { onFinished() }

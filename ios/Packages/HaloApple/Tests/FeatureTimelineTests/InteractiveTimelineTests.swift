@@ -84,6 +84,27 @@ struct InteractiveTimelineTests {
         try #require(EffectResolver.resolve(.init(effect: effect, seed: seed), eventID: try EventID("$" + id)))
     }
 
+    @Test("per-send seed: what Halo sends, halo-emoji reads as the same seed, variation and intensity (halo-emoji ADR-0031)")
+    func perSendSeedWire() throws {
+        #expect(EffectModule.currentVariation == HaloEmojiMessageEffect.currentVariation, "Halo names the engine's newest version")
+        let event = try EventID("$Qx7b2KfT9mLwZ0aR:example.org")
+        for (seed, intensity) in [(UInt32(0), HaloDomain.EffectIntensity.subtle), (2_718_281_828, .normal), (.max, .epic)] {
+            let outgoing = try EffectModule.outgoing(.heartExplosion, text: "Halo", intensity: intensity, seed: seed)
+            let object = try #require(try JSONSerialization.jsonObject(with: outgoing.payload) as? [String: Any])
+            let data = try #require(object["data"] as? [String: Any])
+            let engine = try #require(HaloEmojiMessageEffect(content: data, eventID: event.rawValue))
+            let root = try JSONDecoder().decode(EffectModule.Root.self, from: JSONSerialization.data(withJSONObject: data))
+            let request = try #require(EffectResolver.resolve(root, eventID: event))
+            #expect(engine.seed.value == request.seed && engine.variation == request.variation && engine.intensity == request.intensity.player)
+            #expect(engine.effect == request.effect.rawValue && engine.text == request.message)
+        }
+        // A root from before seeds and variations: both sides fall back to the event ID and version 1.
+        let old: [String: Any] = ["effect": "heart"]
+        let engine = try #require(HaloEmojiMessageEffect(content: old, eventID: event.rawValue))
+        let request = try #require(EffectResolver.resolve(EffectModule.Root(effect: .heart), eventID: event))
+        #expect(engine.seed.value == request.seed && engine.variation == 1 && request.variation == 1)
+    }
+
     @Test("effects engine: every catalog effect has a choreography in the engine, and nothing else does (D158)")
     func catalogMatchesRegistry() {
         #expect(Set(EffectCatalog.all.map(\.id.rawValue)) == Set(EffectLibrary.haloEmojiWithArchive.ids))

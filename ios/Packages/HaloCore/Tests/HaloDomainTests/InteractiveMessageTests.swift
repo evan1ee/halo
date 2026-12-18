@@ -159,6 +159,46 @@ struct InteractiveMessageTests {
         #expect(old.seed == nil)
     }
 
+    @Test("per-send variation: a new send names the current version; an old root plays as version 1 (halo-emoji ADR-0031)")
+    func effectVariation() throws {
+        let event = try EventID("$abc")
+        let outgoing = try EffectModule.outgoing(.heartExplosion, text: nil, seed: 42)
+        let object = try #require(try JSONSerialization.jsonObject(with: outgoing.payload) as? [String: Any])
+        let data = try #require(object["data"] as? [String: Any])
+        #expect(data["variation"] as? Int == EffectModule.currentVariation && data["seed"] as? Int == 42)
+        #expect(object["v"] as? Int == 1, "older clients still read it: they ignore the new key")
+        let custom = try EffectModule.outgoingCustomRecipe(EffectID("custom.x"), recipeJSON: "{}", text: nil, seed: 5)
+        #expect(try #require(String(data: custom.payload, encoding: .utf8)).contains("\"variation\":\(EffectModule.currentVariation)"))
+
+        func root(_ json: String) throws -> EffectModule.Root { try JSONDecoder().decode(EffectModule.Root.self, from: Data(json.utf8)) }
+        let old = try root(#"{"effect":"heart_explosion","seed":3}"#)
+        #expect(old.variation == nil && EffectResolver.resolve(old, eventID: event)?.variation == 1)
+        let new = try root(#"{"effect":"heart_explosion","seed":3,"variation":2}"#)
+        #expect(EffectResolver.resolve(new, eventID: event) == EffectRequest(id: event, effect: .heartExplosion, seed: 3, variation: 2,
+                                                                           intensity: .normal, presentation: .fullScreen))
+        #expect(EffectResolver.resolve(try root(#"{"effect":"heart_explosion","seed":3,"variation":7}"#), eventID: event)?.variation == 7,
+                "a newer version is kept; the engine plays it with its newest")
+    }
+
+    @Test("a malformed seed, intensity or variation reads as absent, as every Halo client reads it, never dropping the message")
+    func effectLenientFields() throws {
+        let event = try EventID("$Qx7b2KfT9mLwZ0aR:example.org")
+        let derived = EffectModule.seed(of: .init(effect: .heart), eventID: event)
+        for json in [#"{"effect":"heart","seed":true}"#, #"{"effect":"heart","seed":4294967296}"#, #"{"effect":"heart","seed":-1}"#,
+                     #"{"effect":"heart","seed":"2a"}"#, #"{"effect":"heart","seed":2.5}"#] {
+            let root = try JSONDecoder().decode(EffectModule.Root.self, from: Data(json.utf8))
+            #expect(EffectModule.seed(of: root, eventID: event) == derived, "\(json)")
+        }
+        for json in [#"{"effect":"heart","seed":1,"variation":"2"}"#, #"{"effect":"heart","seed":1,"variation":2.5}"#,
+                     #"{"effect":"heart","seed":1,"variation":0}"#, #"{"effect":"heart","seed":1,"intensity":"epic","variation":null}"#] {
+            let root = try JSONDecoder().decode(EffectModule.Root.self, from: Data(json.utf8))
+            #expect(root.seed == 1 && EffectModule.variation(of: root) == 1, "\(json)")
+            #expect(EffectResolver.resolve(root, eventID: event)?.intensity == .normal)
+        }
+        #expect(throws: (any Error).self) { try JSONDecoder().decode(EffectModule.Root.self, from: Data(#"{"seed":1}"#.utf8)) }
+        #expect(derived == 0xF37B_B03B_D207_B27C, "the fallback seed matches halo-emoji spec/conformance/send_seed_v1.json")
+    }
+
     @Test("effects engine: every catalog effect sends and resolves; intensity travels only when not normal (D158)")
     func effectCatalog() throws {
         #expect(Set(EffectCatalog.all.map(\.id)).count == EffectCatalog.all.count, "IDs are unique")
@@ -171,7 +211,8 @@ struct InteractiveMessageTests {
             let data = try JSONSerialization.data(withJSONObject: try #require(object["data"]))
             let root = try JSONDecoder().decode(EffectModule.Root.self, from: data)
             let request = try #require(EffectResolver.resolve(root, eventID: event))
-            #expect(request == EffectRequest(id: event, effect: descriptor.id, seed: 9, intensity: .epic, presentation: descriptor.presentation))
+            #expect(request == EffectRequest(id: event, effect: descriptor.id, seed: 9, variation: EffectModule.currentVariation,
+                                             intensity: .epic, presentation: descriptor.presentation))
         }
         let normal = try #require(String(data: try EffectModule.outgoing(.fireworks, text: nil, seed: 1).payload, encoding: .utf8))
         #expect(!normal.contains("intensity"), "a normal effect's payload is the same as before D158")

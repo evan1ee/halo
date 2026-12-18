@@ -592,6 +592,8 @@ public struct EffectRequest: Sendable, Equatable, Identifiable {
     public let id: EventID
     public let effect: EffectID
     public let seed: UInt64
+    /// The variation derivation to build the show with (halo-emoji ADR-0031): the message's own, 1 for older messages.
+    public let variation: Int
     public let intensity: EffectIntensity
     public let presentation: EffectPresentation
     /// Optional sender message formed out of the effect's elements on screen (`nil` when no text was entered).
@@ -599,11 +601,12 @@ public struct EffectRequest: Sendable, Equatable, Identifiable {
     /// Optional custom shared Halo Emoji Schema 5 recipe JSON (ADR-0013).
     public let recipe: String?
 
-    public init(id: EventID, effect: EffectID, seed: UInt64, intensity: EffectIntensity, presentation: EffectPresentation,
-                message: String? = nil, recipe: String? = nil) {
+    public init(id: EventID, effect: EffectID, seed: UInt64, variation: Int = 1, intensity: EffectIntensity,
+                presentation: EffectPresentation, message: String? = nil, recipe: String? = nil) {
         self.id = id
         self.effect = effect
         self.seed = seed
+        self.variation = variation
         self.intensity = intensity
         self.presentation = presentation
         self.message = message
@@ -619,7 +622,7 @@ public enum EffectResolver {
         let message = (trimmed?.isEmpty == false) ? trimmed : nil
         if let recipe = root.recipe, !recipe.isEmpty, recipe.utf8.count <= EffectModule.maximumRecipeBytes {
             return EffectRequest(id: eventID, effect: root.effect, seed: EffectModule.seed(of: root, eventID: eventID),
-                                 intensity: EffectIntensity(wire: root.intensity), presentation: .fullScreen,
+                                 variation: EffectModule.variation(of: root), intensity: EffectIntensity(wire: root.intensity), presentation: .fullScreen,
                                  message: message, recipe: recipe)
         }
         guard let descriptor = EffectCatalog.descriptor(root.effect) else { return nil }
@@ -627,6 +630,6 @@ public enum EffectResolver {
         // catalog's original presentation (including inline sparkles) is untouched.
         let presentation: EffectPresentation = message != nil ? .fullScreen : descriptor.presentation
         return EffectRequest(id: eventID, effect: descriptor.id, seed: EffectModule.seed(of: root, eventID: eventID),
-                             intensity: EffectIntensity(wire: root.intensity), presentation: presentation, message: message)
+                             variation: EffectModule.variation(of: root), intensity: EffectIntensity(wire: root.intensity), presentation: presentation, message: message)
     }
 }
