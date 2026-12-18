@@ -280,6 +280,25 @@ struct AppearanceAndEffectsSettingsView: View {
     @Binding var effectSound: Bool
     @Binding var effectHaptics: Bool
     @Binding var followFocusFilter: Bool
+    @State private var effectVolume: Double
+    @State private var effectHapticIntensity: Double
+    @State private var effectVisualLevel: EffectVisualLevel
+    @State private var effectReduceMotion: Bool
+    @State private var effectEfficientQuality: Bool
+
+    init(preferences: PreferencesStore, appearance: Binding<AppAppearance>, effectSound: Binding<Bool>, effectHaptics: Binding<Bool>,
+         followFocusFilter: Binding<Bool>) {
+        self.preferences = preferences
+        _appearance = appearance
+        _effectSound = effectSound
+        _effectHaptics = effectHaptics
+        _followFocusFilter = followFocusFilter
+        _effectVolume = State(initialValue: preferences.effectVolume)
+        _effectHapticIntensity = State(initialValue: preferences.effectHapticIntensity)
+        _effectVisualLevel = State(initialValue: preferences.effectVisualLevel)
+        _effectReduceMotion = State(initialValue: preferences.effectReduceMotion)
+        _effectEfficientQuality = State(initialValue: preferences.effectEfficientQuality)
+    }
 
     var body: some View {
         List {
@@ -300,13 +319,42 @@ struct AppearanceAndEffectsSettingsView: View {
                 Toggle(String(localized: "Effect sounds", bundle: .module), isOn: $effectSound)
                     .accessibilityIdentifier("effect-sound")
                     .onChange(of: effectSound) { _, value in preferences.effectSound = value }
+                if effectSound {
+                    LabeledContent(String(localized: "Sound volume", bundle: .module)) {
+                        Slider(value: $effectVolume, in: 0.1...1)
+                            .accessibilityLabel(Text("Sound volume", bundle: .module))
+                    }
+                    .accessibilityIdentifier("effect-volume")
+                    .onChange(of: effectVolume) { _, value in preferences.effectVolume = value }
+                }
                 Toggle(String(localized: "Effect haptics", bundle: .module), isOn: $effectHaptics)
                     .accessibilityIdentifier("effect-haptics")
                     .onChange(of: effectHaptics) { _, value in preferences.effectHaptics = value }
+                if effectHaptics {
+                    LabeledContent(String(localized: "Haptic strength", bundle: .module)) {
+                        Slider(value: $effectHapticIntensity, in: 0.2...1)
+                            .accessibilityLabel(Text("Haptic strength", bundle: .module))
+                    }
+                    .accessibilityIdentifier("effect-haptic-intensity")
+                    .onChange(of: effectHapticIntensity) { _, value in preferences.effectHapticIntensity = value }
+                }
+                Picker(String(localized: "Effect detail", bundle: .module), selection: $effectVisualLevel) {
+                    Text("Subtle", bundle: .module).tag(EffectVisualLevel.subtle)
+                    Text("Balanced", bundle: .module).tag(EffectVisualLevel.balanced)
+                    Text("Full", bundle: .module).tag(EffectVisualLevel.full)
+                }
+                .accessibilityIdentifier("effect-visual-level")
+                .onChange(of: effectVisualLevel) { _, value in preferences.effectVisualLevel = value }
+                Toggle(String(localized: "Reduce effect motion", bundle: .module), isOn: $effectReduceMotion)
+                    .accessibilityIdentifier("effect-reduce-motion")
+                    .onChange(of: effectReduceMotion) { _, value in preferences.effectReduceMotion = value }
+                Toggle(String(localized: "Save battery", bundle: .module), isOn: $effectEfficientQuality)
+                    .accessibilityIdentifier("effect-efficient-quality")
+                    .onChange(of: effectEfficientQuality) { _, value in preferences.effectEfficientQuality = value }
             } header: {
                 Text("Effects", bundle: .module)
             } footer: {
-                Text("Fireworks, hugs and other effects people send play once when you see them. Sounds follow the Ring/Silent switch and stay quiet while other audio plays. With Reduce Motion on, effects don't play at all.", bundle: .module)
+                Text("Fireworks, hugs and other effects people send play once when you see them. Sound, haptics and the picture are separate: turning one off leaves the others on. Sounds follow the Ring/Silent switch and stay quiet while other audio plays. With Reduce Motion on, here or in Accessibility settings, an effect shows as a still picture that fades in and out. Save battery uses simpler effects.", bundle: .module)
             }
 
             Section {

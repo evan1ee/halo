@@ -2,6 +2,8 @@
 import HaloApplication
 import HaloDesignSystem
 import HaloDomain
+import HaloFX
+import HaloFXArchive
 import HaloFoundation
 import SwiftUI
 
@@ -193,6 +195,40 @@ enum EffectText {
         case .finishLine: String(localized: "Finish Line", bundle: .module)
         case .studyBuddy: String(localized: "Study Buddy", bundle: .module)
         case .summit: String(localized: "Summit", bundle: .module)
+        case .eventHorizon: String(localized: "Event Horizon", bundle: .module)
+        case .rift: String(localized: "Rift", bundle: .module)
+        case .explosion: String(localized: "Explosion", bundle: .module)
+        case .fireAndSmoke: String(localized: "Fire and Smoke", bundle: .module)
+        case .energyShield: String(localized: "Energy Shield", bundle: .module)
+        case .disintegrate: String(localized: "Disintegrate", bundle: .module)
+        case .grandFinale: String(localized: "Grand Finale", bundle: .module)
+        case .tidalWave: String(localized: "Tidal Wave", bundle: .module)
+        case .fireworkBurst: String(localized: "Fireworks", bundle: .module)
+        case .celebrationBurst: String(localized: "Celebration", bundle: .module)
+        case .firecrackerBurst: String(localized: "Firecrackers", bundle: .module)
+        case .redEnvelopeRain: String(localized: "Red Envelope Rain", bundle: .module)
+        case .victoryBurst: String(localized: "Victory", bundle: .module)
+        case .heartExplosion: String(localized: "Heart Explosion", bundle: .module)
+        case .kissBurst: String(localized: "Kiss", bundle: .module)
+        case .warmHug: String(localized: "Warm Hug", bundle: .module)
+        case .heartbreak: String(localized: "Heartbreak", bundle: .module)
+        case .loveSupport: String(localized: "Love & Support", bundle: .module)
+        case .laughExplosion: String(localized: "Laugh Explosion", bundle: .module)
+        case .cryingRain: String(localized: "Crying Rain", bundle: .module)
+        case .rageBurst: String(localized: "Rage Burst", bundle: .module)
+        case .gratitudeBurst: String(localized: "Gratitude", bundle: .module)
+        case .bombExplosion: String(localized: "Bomb Explosion", bundle: .module)
+        case .impactExplosion: String(localized: "Impact Explosion", bundle: .module)
+        case .lightningStrike: String(localized: "Lightning Strike", bundle: .module)
+        case .infernoBurst: String(localized: "Inferno", bundle: .module)
+        case .tornadoChaos: String(localized: "Tornado", bundle: .module)
+        case .freezeBlast: String(localized: "Freeze Blast", bundle: .module)
+        case .meteorImpact: String(localized: "Meteor Impact", bundle: .module)
+        case .royalCrown: String(localized: "Royal Crown", bundle: .module)
+        case .moneyRain: String(localized: "Money Rain", bundle: .module)
+        case .diamondGlory: String(localized: "Diamond Glory", bundle: .module)
+        case .roseGift: String(localized: "Rose Gift", bundle: .module)
+        case .frostExplosion: String(localized: "Frost Explosion", bundle: .module)
         default: String(localized: "Effect", bundle: .module)
         }
     }
@@ -201,6 +237,7 @@ enum EffectText {
     static func summary(_ effect: EffectID) -> String {
         switch effect {
         case .fireAndIceFight: String(localized: "Fire and Ice clash in an elemental battle with flames, frost lightning, and steam", bundle: .module)
+        case .emojiFight: String(localized: "Two angry faces charge into a cartoon brawl of dust, fists and stars", bundle: .module)
         case .heart: String(localized: "A big heart that beats with love", bundle: .module)
         case .celebration: String(localized: "Confetti cannons and party poppers", bundle: .module)
         case .fireworks: String(localized: "Rockets, whistles and booming shells", bundle: .module)
@@ -289,7 +326,7 @@ enum EffectText {
         case .timeWarp: String(localized: "Golden hourglass sands cascading through silver time rings", bundle: .module)
         case .glitchRain: String(localized: "Vertical emerald digital rain with brief cyan flashes", bundle: .module)
         case .fistBump: String(localized: "Two fists collide in a radial shockwave of sparks", bundle: .module)
-        case .rocketLaunch: String(localized: "A rocket blasts through clouds and bursts into stars", bundle: .module)
+        case .rocketLaunch: String(localized: "A rocket rises on a plume of flame and smoke and accelerates away", bundle: .module)
         case .warmBowl: String(localized: "A cozy amber glow with curling steam and floating hearts", bundle: .module)
         case .goldStar: String(localized: "A gleaming gold star stamps in with halo rays and fanfare", bundle: .module)
         case .weddingBells: String(localized: "Golden bells chime in stereo with drifting pearl petals", bundle: .module)
@@ -376,6 +413,40 @@ enum EffectText {
         case .finishLine: String(localized: "The finish tape snapping with a burst of confetti", bundle: .module)
         case .studyBuddy: String(localized: "Pages flipping up from a stack of books as ideas sparkle", bundle: .module)
         case .summit: String(localized: "A flag planted on the peak, rippling in the wind", bundle: .module)
+        case .eventHorizon: String(localized: "Matter spirals into a black hole that bends the light around it", bundle: .module)
+        case .rift: String(localized: "A ring of light tears open, swirls and snaps shut", bundle: .module)
+        case .explosion: String(localized: "A fuse, a blast that shakes the screen, and fragments flying out", bundle: .module)
+        case .fireAndSmoke: String(localized: "Crackling flames that breathe and send smoke drifting up", bundle: .module)
+        case .energyShield: String(localized: "A shield appears, its hex tiles ripple out and sparks glance off", bundle: .module)
+        case .disintegrate: String(localized: "Everything dissolves into drifting dust from one side to the other", bundle: .module)
+        case .grandFinale: String(localized: "Rockets climb and burst together in a final volley", bundle: .module)
+        case .tidalWave: String(localized: "A wave swells, breaks across the screen and draws back", bundle: .module)
+        case .fireworkBurst: String(localized: "Shells climb on comet trails and break into peonies, rings and willows", bundle: .module)
+        case .celebrationBurst: String(localized: "Corner cannons fire confetti and streamers while balloons drift up", bundle: .module)
+        case .firecrackerBurst: String(localized: "A rapid chain of bangs climbs the screen in sparks, smoke and red paper", bundle: .module)
+        case .redEnvelopeRain: String(localized: "Red envelopes tumble down with gold coins and a festive flash", bundle: .module)
+        case .victoryBurst: String(localized: "A trophy springs up before fanning gold rays and a confetti burst", bundle: .module)
+        case .heartExplosion: String(localized: "A heart beats twice and bursts into rings of hearts", bundle: .module)
+        case .kissBurst: String(localized: "Lips pucker, then kisses fly out trailing little hearts", bundle: .module)
+        case .warmHug: String(localized: "Warm arms close in from both sides as soft rings breathe", bundle: .module)
+        case .heartbreak: String(localized: "A heart cracks, splits in two and falls as its colour drains", bundle: .module)
+        case .loveSupport: String(localized: "Heart hands rise in warm light and send hearts upward", bundle: .module)
+        case .laughExplosion: String(localized: "A laughing face bounces in, spraying tears of joy", bundle: .module)
+        case .cryingRain: String(localized: "A crying face shivers as big tears stream down into a rain of blue", bundle: .module)
+        case .rageBurst: String(localized: "An angry face shakes, heat shimmers and a ring of flame bursts out", bundle: .module)
+        case .gratitudeBurst: String(localized: "Praying hands glow in golden rays as motes rise slowly", bundle: .module)
+        case .bombExplosion: String(localized: "A fuse burns down to a fireball, a shockwave and billowing smoke", bundle: .module)
+        case .impactExplosion: String(localized: "A white flash, a comic burst and shards flying from a double shockwave", bundle: .module)
+        case .lightningStrike: String(localized: "A branching bolt strikes twice in flickering flashes", bundle: .module)
+        case .infernoBurst: String(localized: "Layered flames rise with embers, smoke and shimmering heat", bundle: .module)
+        case .tornadoChaos: String(localized: "A spinning funnel pulls dust and debris into orbit", bundle: .module)
+        case .freezeBlast: String(localized: "A frost wave spreads from the edges, crystals form, then shatter", bundle: .module)
+        case .meteorImpact: String(localized: "A meteor streaks in on fire and hits with a flash and a debris plume", bundle: .module)
+        case .royalCrown: String(localized: "A crown descends in royal rays as gold dust falls", bundle: .module)
+        case .moneyRain: String(localized: "Banknotes flip and glide down while coins bounce at the bottom", bundle: .module)
+        case .diamondGlory: String(localized: "A diamond turns in with glinting facets and rainbow rays", bundle: .module)
+        case .roseGift: String(localized: "A rose rises and settles in a soft glow as petals fall", bundle: .module)
+        case .frostExplosion: String(localized: "Ice shards burst from the centre into cold fog and drifting flakes", bundle: .module)
         default: ""
         }
     }
@@ -449,20 +520,18 @@ enum EffectText {
         }
     }
 
-    /// Effects whose name, description, category or wire name contains `query` (case and accents ignored).
+    /// Offered effects whose name, description, category or wire name contains `query` (case and accents ignored).
     static func search(_ query: String) -> [EffectID] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !needle.isEmpty else { return [] }
-        let allowed = Set(EffectCatalog.haloEmojiV1)
-        return EffectCatalog.all.filter { descriptor in
-            allowed.contains(descriptor.id) &&
+        return EffectCatalog.offered.compactMap(EffectCatalog.descriptor).filter { descriptor in
             [name(descriptor.id), summary(descriptor.id), category(descriptor.category), descriptor.id.rawValue.replacingOccurrences(of: "_", with: " "),
              descriptor.emoji]
                 .contains { $0.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
         }.map(\.id)
     }
 
-    static func intensity(_ intensity: EffectIntensity) -> String {
+    static func intensity(_ intensity: HaloDomain.EffectIntensity) -> String {
         switch intensity {
         case .subtle: String(localized: "Subtle", bundle: .module)
         case .normal: String(localized: "Normal", bundle: .module)
@@ -471,7 +540,7 @@ enum EffectText {
     }
 }
 
-extension EffectIntensity {
+extension HaloDomain.EffectIntensity {
     var player: EffectPlayer.Intensity {
         switch self {
         case .subtle: .subtle
@@ -481,61 +550,39 @@ extension EffectIntensity {
     }
 }
 
-/// Plays one resolved effect with the reader's sound and haptics settings. With Reduce Motion, particles don't run;
-/// if the effect carries an optional message, a calm non-moving overlay shows it briefly before finishing.
+/// Plays one resolved effect with the reader's sensory settings (sound, haptics, volume, strength, detail, quality, each
+/// independent). Reduce Motion (the system's, or the reader's "Reduce effect motion") is handled by the engine: the effect
+/// shows as a still of its identity moment, with any message formed, dissolving in and out, with its sound and haptics.
 struct EffectShow: View {
     let request: EffectRequest
     let preferences: PreferencesStore?
+    /// Full-screen shows answer touches when the effect declares interactions; inline ones never take the emblem's taps.
+    var interactive = false
     let onFinished: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if reduceMotion {
-            if let message = request.message, !message.isEmpty {
-                ZStack {
-                    HaloColor.mediaOverlayBackground
-                    Text(message)
-                        .font(HaloTypography.title)
-                        .foregroundStyle(HaloColor.mediaOverlayForeground)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, HaloSpacing.xl)
-                }
-                .allowsHitTesting(false)
-                .task(id: request.id) {
-                    try? await Task.sleep(for: .seconds(2.4))
-                    onFinished()
-                }
-            } else {
-                Color.clear.allowsHitTesting(false).task { onFinished() }
-            }
-        } else if let recipeJSON = request.recipe, let data = recipeJSON.data(using: .utf8) {
-            HaloEmojiRecipePlayerView(
-                source: .customRecipe(data),
-                seed: request.seed,
-                intensityRaw: request.intensity.rawValue,
-                message: request.message,
-                sound: preferences?.effectSound ?? true,
-                haptics: preferences?.effectHaptics ?? true,
-                onFinished: onFinished
-            )
-            .id(request.id)
-        } else if let haloEmojiID = HaloEmojiRecipeLibrary.resolvedHaloEmojiID(for: request.effect.rawValue) {
-            HaloEmojiRecipePlayerView(
-                source: .catalogue(id: haloEmojiID),
-                seed: request.seed,
-                intensityRaw: request.intensity.rawValue,
-                message: request.message,
-                sound: preferences?.effectSound ?? true,
-                haptics: preferences?.effectHaptics ?? true,
-                onFinished: onFinished
-            )
-            .id(request.id)
+        if let recipeJSON = request.recipe, let data = recipeJSON.data(using: .utf8) {
+            // ADR-0013: a custom shared recipe plays whole or not at all (its fallback when it can't).
+            HaloEmojiRecipePlayerView(recipe: data, request: request,
+                                      preferences: preferences?.effectSensory ?? EffectSensoryPreferences(), onFinished: onFinished)
+                .id(request.id)
         } else {
-            EffectPlayer(effect: request.effect.rawValue, seed: request.seed, intensity: request.intensity.player,
-                         message: request.message, sound: preferences?.effectSound ?? true,
-                         haptics: preferences?.effectHaptics ?? true, onFinished: onFinished)
+            // The Halo Emoji v1.0 catalogue in Schema 5, and every older effect as it was sent.
+            EffectPlayer(effect: request.effect.rawValue, seed: request.seed, intensity: request.intensity.player, message: request.message,
+                         preferences: preferences?.effectSensory ?? EffectSensoryPreferences(),
+                         interactive: interactive, library: .haloEmojiWithArchive, onFinished: onFinished)
                 .id(request.id)
         }
+    }
+}
+
+extension PreferencesStore {
+    /// The reader's effect settings in the engine's terms.
+    var effectSensory: EffectSensoryPreferences {
+        EffectSensoryPreferences(sound: effectSound, haptics: effectHaptics, reduceMotion: effectReduceMotion, volume: effectVolume,
+                                 hapticIntensity: effectHapticIntensity,
+                                 visual: EffectSensoryPreferences.VisualLevel(rawValue: effectVisualLevel.rawValue) ?? .full,
+                                 efficientQuality: effectEfficientQuality)
     }
 }
 
@@ -670,7 +717,7 @@ struct EffectsOverlay: View {
 
     var body: some View {
         if let playing = model.playing {
-            EffectShow(request: playing, preferences: preferences) { model.finished(playing) }
+            EffectShow(request: playing, preferences: preferences, interactive: true) { model.finished(playing) }
                 .ignoresSafeArea()
         }
     }

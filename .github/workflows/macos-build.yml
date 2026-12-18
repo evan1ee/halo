@@ -17,6 +17,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
         run: brew install xcodegen
+      - name: Install the Metal Toolchain if this Xcode lacks it (effect shader passes)
+        run: xcrun metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
       - name: Generate Xcode project
         run: cd ios && xcodegen generate -q
       - name: Test HaloCore

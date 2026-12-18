@@ -1,4 +1,5 @@
 #if canImport(SwiftUI)
+import HaloFX
 import SwiftUI
 
 /// One slice of a Lucky Wheel.
@@ -184,41 +185,25 @@ private struct Pointer: Shape {
     }
 }
 
-/// The wheel's sound and buzz for one landing, on the Effects Engine's synthesiser and haptics: a click for each slice
+/// The wheel's sound and buzz for one landing, on Halo FX's synthesiser and haptics (`EffectCuePlayer`): a click for each slice
 /// edge that passes the pointer, then a fanfare for a prize or a soft boing for a miss. Follows the effect sound and haptics
 /// settings and the Ring/Silent switch like every effect.
 @MainActor
 public final class LuckyWheelFeedback {
-    #if os(iOS)
-    private var audio: EffectAudioEngine?
-    private var buzz: EffectHapticsEngine?
-    #endif
+    private let player = EffectCuePlayer()
 
     public init() {}
 
     public func play(ticks: [Double], duration: Double, won: Bool, sound: Bool, haptics: Bool) async {
-        #if os(iOS)
-        stop()
-        var script = EffectScript()
-        script.cues = ticks.enumerated().map { index, time in
-            EffectScript.Cue(time: time, kind: .pop, intensity: 0.25, pan: 0, variation: UInt64(index))
+        var cues = ticks.enumerated().map { index, time in
+            EffectCue(time: time, sound: "pop", intensity: 0.25, variation: UInt64(index))
         }
-        script.cues.append(EffectScript.Cue(time: duration, kind: won ? .fanfare : .boing, intensity: won ? 0.8 : 0.5, pan: 0, variation: 7))
-        script.duration = duration + (won ? 1.6 : 0.8)
-        let audio = sound ? await EffectAudioEngine(script: script) : nil
-        let buzz = haptics ? EffectHapticsEngine(script: script) : nil
-        self.audio = audio
-        self.buzz = buzz
-        audio?.play()
-        buzz?.play()
-        #endif
+        cues.append(EffectCue(time: duration, sound: won ? "fanfare" : "boing", intensity: won ? 0.8 : 0.5, variation: 7))
+        await player.play(cues, duration: duration + (won ? 1.6 : 0.8), sound: sound, haptics: haptics)
     }
 
     public func stop() {
-        #if os(iOS)
-        audio?.stop(); audio = nil
-        buzz?.stop(); buzz = nil
-        #endif
+        player.stop()
     }
 }
 #endif

@@ -2,6 +2,8 @@ import Foundation
 import HaloApplication
 import HaloDesignSystem
 import HaloDomain
+import HaloFX
+import HaloFXArchive
 import HaloFoundation
 import HaloTestSupport
 import Testing
@@ -84,19 +86,20 @@ struct InteractiveTimelineTests {
 
     @Test("effects engine: every catalog effect has a choreography in the engine, and nothing else does (D158)")
     func catalogMatchesRegistry() {
-        #expect(Set(EffectCatalog.all.map(\.id.rawValue)) == Set(EffectRegistry.ids).union(HaloEmojiRecipeLibrary.ids))
+        #expect(Set(EffectCatalog.all.map(\.id.rawValue)) == Set(EffectLibrary.haloEmojiWithArchive.ids))
         for descriptor in EffectCatalog.all { #expect(EffectText.name(descriptor.id) != EffectText.name(EffectID("unknown")), "\(descriptor.id) has a name") }
     }
 
     @Test("Express search finds effects by name, description, category and wire name, ignoring case; every effect is described (D159)")
     func expressSearch() {
         for descriptor in EffectCatalog.all { #expect(!EffectText.summary(descriptor.id).isEmpty, "\(descriptor.id) has a summary") }
-        #expect(EffectText.search("champ") == [.champagne])
-        #expect(EffectText.search("THUNDER").contains(.lightning), "by description")
-        #expect(EffectText.search("good night").contains(.goodNight), "by name and by wire name")
-        #expect(Set(EffectText.search("magic")).isSuperset(of: [.lightning, .aurora, .starShower]), "by category")
+        #expect(EffectText.search("diamond") == [.diamondGlory])
+        #expect(EffectText.search("BOLT").contains(.lightningStrike), "by description")
+        #expect(EffectText.search("rage burst").contains(.rageBurst), "by name and by wire name")
+        #expect(Set(EffectText.search("magic")).isSuperset(of: [.lightningStrike, .meteorImpact, .diamondGlory]), "by category")
+        #expect(EffectText.search("champ").isEmpty, "only offered effects are found")
         #expect(EffectText.search("  ").isEmpty && EffectText.search("zzqx").isEmpty)
-        for collection in EffectCatalog.collections { #expect(EffectText.collection(collection) != collection.id, "\(collection.id) has a name") }
+        for collection in EffectCatalog.offeredCollections { #expect(EffectText.collection(collection) != collection.id, "\(collection.id) has a name") }
     }
 
     @Test("playback: full-screen effects queue one at a time (at most three waiting); a tap stops a playing one (D158)")

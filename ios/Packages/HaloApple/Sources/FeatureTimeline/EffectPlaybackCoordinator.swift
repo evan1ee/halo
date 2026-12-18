@@ -4,7 +4,7 @@ import HaloFoundation
 import Observation
 
 /// Decides which effect plays, when, and how often, for the open room. The engine
-/// (`HaloDesignSystem.EffectPlayer`) only plays what this hands it.
+/// (`HaloFX.EffectPlayer`) only plays what this hands it.
 ///
 /// - **When:** an effect plays by itself once per device: when it arrives live (under two minutes old) or the first time its
 ///   card comes on screen within a day of being sent. A tap on its card plays it again, or stops it while it plays.

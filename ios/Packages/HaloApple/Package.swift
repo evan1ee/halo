@@ -34,6 +34,9 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../HaloCore"),
+        // The effects engine (halo-emoji), from a sibling checkout while its per-send seed work (ADR-0031) is unreleased.
+        // Switch back to a pinned release (`.package(url: "https://github.com/evan1ee/halo-emoji.git", exact: "<x.y.z>")`)
+        // in its own change once halo-emoji tags it (halo-emoji RELEASE_PROCESS).
         .package(path: "../../../../halo-emoji"),
         .package(url: "https://github.com/groue/GRDB.swift", exact: "7.12.0"),
         .package(url: "git@github.com:evan1ee/matrix-rust-components-swift.git", exact: "26.11.17-halo.2"),  // Halo build (ADR-0027); private, cloned with your own git access
@@ -101,7 +104,10 @@ let package = Package(
         // Presentation shared layers
         .target(
             name: "HaloDesignSystem",
-            dependencies: [.product(name: "HaloFoundation", package: "HaloCore")],
+            dependencies: [
+                .product(name: "HaloFoundation", package: "HaloCore"),
+                .product(name: "HaloFX", package: "halo-emoji"),
+            ],
             resources: [.process("Resources")]
         ),
         .testTarget(
@@ -217,6 +223,8 @@ let package = Package(
                 "HaloCardRendering",
                 "HaloDesignSystem",
                 .product(name: "HaloFX", package: "halo-emoji"),
+                // Every effect Halo has ever sent still plays: the release library plus Halo FX's archive (0.2.0 split them).
+                .product(name: "HaloFXArchive", package: "halo-emoji"),
                 .product(name: "HaloApplication", package: "HaloCore"),
                 .product(name: "HaloDomain", package: "HaloCore"),
                 .product(name: "HaloFoundation", package: "HaloCore"),
@@ -227,6 +235,8 @@ let package = Package(
             name: "FeatureTimelineTests",
             dependencies: [
                 "FeatureTimeline",
+                .product(name: "HaloFX", package: "halo-emoji"),
+                .product(name: "HaloFXArchive", package: "halo-emoji"),
                 .product(name: "HaloTestSupport", package: "HaloCore"),
             ]
         ),

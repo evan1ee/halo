@@ -2,6 +2,8 @@
 import HaloApplication
 import HaloDesignSystem
 import HaloDomain
+import HaloFX
+import HaloFXArchive
 import HaloFoundation
 import SwiftUI
 
@@ -18,7 +20,7 @@ struct EffectPicker: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var selection: EffectID
-    @State private var intensity = EffectIntensity.normal
+    @State private var intensity = HaloDomain.EffectIntensity.normal
     @State private var text = ""
     @State private var sending = false
     /// Bumped each time the preview ends, so it loops with a new seed.
@@ -40,8 +42,7 @@ struct EffectPicker: View {
     /// The chosen effect's category, to browse without going back to the panel.
     private var related: [EffectID] {
         guard let category = EffectCatalog.descriptor(selection)?.category else { return [] }
-        let allowed = Set(EffectCatalog.haloEmojiV1)
-        return EffectCatalog.effects(in: category).map(\.id).filter { allowed.contains($0) }
+        return EffectCatalog.effects(in: category).map(\.id)
     }
 
     private var activePreviewID: String {
@@ -67,7 +68,7 @@ struct EffectPicker: View {
                             .foregroundStyle(HaloColor.textSecondary)
                             .accessibilityIdentifier("effect-summary")
                         Picker(String(localized: "Intensity", bundle: .module), selection: $intensity) {
-                            ForEach(EffectIntensity.allCases, id: \.self) { level in
+                            ForEach(HaloDomain.EffectIntensity.allCases, id: \.self) { level in
                                 Text(EffectText.intensity(level)).tag(level)
                             }
                         }
@@ -129,23 +130,11 @@ struct EffectPicker: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if let haloEmojiID = HaloEmojiRecipeLibrary.resolvedHaloEmojiID(for: selection.rawValue) {
-                let runID = activePreviewID
-                HaloEmojiRecipePlayerView(
-                    source: .catalogue(id: haloEmojiID),
-                    seed: UInt64(previewRun) &* 0x9E37_79B9 &+ 1,
-                    intensityRaw: intensity.rawValue,
-                    message: previewMessage,
-                    sound: false,
-                    haptics: false
-                ) {
-                    if activePreviewID == runID { previewRun += 1 }
-                }
-                .id(runID)
             } else {
                 let runID = activePreviewID
                 EffectPlayer(effect: selection.rawValue, seed: UInt64(previewRun) &* 0x9E37_79B9 &+ 1, intensity: intensity.player,
-                             message: previewMessage, sound: false, haptics: false) {
+                             message: previewMessage, preferences: EffectSensoryPreferences(sound: false, haptics: false),
+                             interactive: true, library: .haloEmojiWithArchive) {
                     // Ignore cancellations triggered when switching effects, intensity, or typing new message text.
                     if activePreviewID == runID { previewRun += 1 }
                 }

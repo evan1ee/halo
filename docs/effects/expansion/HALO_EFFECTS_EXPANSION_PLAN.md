@@ -290,6 +290,23 @@ Still to do:
 - **Physical device: PENDING.** Run a p95 frame-time check and a haptics and audio pass on a real iPhone.
 - **Web:** frozen at 119, per the platform order above.
 
+### Showcase experiences (2026-12-09): built on iOS as schema 3 recipes
+
+The eight representative experiences of the [Unified Experience Engine](../experience/HALO_UNIFIED_EXPERIENCE_ENGINE_ARCHITECTURE.md) joined the catalogue (product decision, 2026-12-09), taking it to 183 on iOS. They are the first catalogue recipes to use the timeline, cinematic modules, sound and haptic tracks, interaction and variation profiles. Ids avoid the existing effects they echo:
+
+| Id | Name | Emoji | Category | Echoes |
+|---|---|---|---|---|
+| `event_horizon` | Event Horizon | ⚫ | magic | `black_hole` |
+| `rift` | Rift | 💫 | magic | `portal` |
+| `explosion` | Explosion | 💣 | fun | `boom` |
+| `fire_and_smoke` | Fire and Smoke | 🪵 | nature | `campfire` |
+| `energy_shield` | Energy Shield | ⚛️ | magic | `shield_up` |
+| `disintegrate` | Disintegrate | 🫥 | magic | — |
+| `grand_finale` | Grand Finale | 🎇 | celebrate | `fireworks` |
+| `tidal_wave` | Tidal Wave | 🏄 | nature | `ocean_wave` |
+
+To meet the catalogue rules (more than 10 particles, seed-dependent, larger with intensity, thinned by Low Power Mode), Explosion gained ember debris, Energy Shield sparks orbiting its ring and Disintegrate drifting dust; the fragment shapes and passes are unchanged. All pass the catalogue suite, including the similarity census. `ExperienceBook` in the tests now reads these recipes from the shipped file instead of keeping copies. Web shows them as the plain message text until the Web port (unknown ids decode to no effect). Device check: pending.
+
 ## 5. Path to 500 — what has to change
 
 Hand-writing another 381 effects in Swift is already heavy. Porting about 500 to TypeScript afterwards would double that work. Proposed changes:
