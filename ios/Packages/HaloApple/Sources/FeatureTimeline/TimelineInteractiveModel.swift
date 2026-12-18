@@ -37,6 +37,8 @@ public final class TimelineInteractiveModel {
     private let now: @Sendable () -> Date
     /// The device preferences: effect sound, haptics, favourites and recents. `nil` in tests and previews.
     @ObservationIgnored public var preferences: PreferencesStore?
+    /// The person's own Halo Emoji. `nil` in tests and previews: Express then offers no "+" and no Mine shelf.
+    @ObservationIgnored public var customEffects: CustomEffectStore?
 
     /// The signed-in account (set by the app): who "me" is for taking an item and for highlighting own assignments.
     public var ownUserID: UserID?
@@ -94,6 +96,11 @@ public final class TimelineInteractiveModel {
         let sent = await send { () async throws(HaloError) in try await self.messages.sendEffect(effect, text: text, intensity: intensity) }
         if sent { preferences?.recordRecentEffect(effect.rawValue) }
         return sent
+    }
+
+    /// Sends one of the person's own Halo Emoji, its recipe whole and a fresh seed for this send.
+    public func sendCustomEffect(_ effect: CustomEffect, text: String? = nil, intensity: EffectIntensity = .normal) async -> Bool {
+        await send { () async throws(HaloError) in try await self.messages.sendCustomEffect(effect, text: text, intensity: intensity) }
     }
 
     private func send(_ body: () async throws(HaloError) -> some Any) async -> Bool {

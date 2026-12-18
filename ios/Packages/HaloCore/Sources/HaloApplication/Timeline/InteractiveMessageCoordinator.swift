@@ -51,6 +51,14 @@ public actor InteractiveMessageCoordinator {
         try await session().sendInteractive(try EffectModule.outgoing(effect, text: text, intensity: intensity, seed: seed))
     }
 
+    /// Sends a custom Halo Emoji's recipe whole, with its own fresh seed: each send is a take of its own, and every client
+    /// plays that take the same (halo-emoji ADR-0013, ADR-0031).
+    public func sendCustomEffect(_ effect: CustomEffect, text: String?, intensity: EffectIntensity = .normal) async throws(HaloError) {
+        let seed = UInt32.random(in: .min ... .max, using: &random)
+        try await session().sendInteractive(try EffectModule.outgoingCustomRecipe(effect.id, recipeJSON: effect.recipe, text: text,
+                                                                                  intensity: intensity, seed: seed))
+    }
+
     public func createList(title: String, mode: ListModule.Mode, items: [String]) async throws(HaloError) {
         var used = Set<String>()
         var rootItems: [ListModule.RootItem] = []

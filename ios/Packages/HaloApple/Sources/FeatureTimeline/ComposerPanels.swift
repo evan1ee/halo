@@ -45,6 +45,8 @@ struct ExpressionPanel: View {
     let stickerPanel: (@MainActor () -> AnyView)?
     /// Opens on Emoji the first time, then on the last tab used (a new key, so earlier builds' choice doesn't carry over).
     @AppStorage("halo.composer.expressionTab.v2") private var stored = Tab.emoji.rawValue
+    /// The Express "+" was tapped: Express opens its creation sheet and clears this.
+    @State private var createEffectRequested = false
 
     /// Emoji · Express · GIFs · Stickers.
     private var tabs: [Tab] {
@@ -68,7 +70,7 @@ struct ExpressionPanel: View {
                 case .gifs: gifPanel?()
                 case .stickers: stickerPanel?()
                 case .emoji: EmojiPanel(model: model)
-                case .express: ExpressTab(model: model, input: input)
+                case .express: ExpressTab(model: model, input: input, createRequested: $createEffectRequested)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -102,6 +104,13 @@ struct ExpressionPanel: View {
                         ComposerCircleButton(systemImage: "delete.left", label: String(localized: "Delete", bundle: .module)) { model.deleteBackward() }
                             .padding(.trailing, HaloSpacing.m)
                             .accessibilityIdentifier("emoji-delete")
+                    } else if tab.wrappedValue == .express, model.interactive.customEffects != nil {
+                        // Express's own key in the delete key's place: make a Halo Emoji of your own.
+                        ComposerCircleButton(systemImage: "plus", label: String(localized: "Create Halo Emoji", bundle: .module)) {
+                            createEffectRequested = true
+                        }
+                        .padding(.trailing, HaloSpacing.m)
+                        .accessibilityIdentifier("express-create")
                     }
                 }
                 .padding(.bottom, HaloSpacing.s)

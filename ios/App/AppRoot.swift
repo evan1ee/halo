@@ -27,6 +27,7 @@ final class AppRoot {
     let services: AppServices
     var preferencesPort: any PreferencesPort { services.preferencesPort }
     var preferences: PreferencesStore { services.preferences }
+    var customEffects: CustomEffectStore { services.customEffects }
     /// App Lock: the lock screen, the delay, and the check through Face ID, Touch ID or the passcode.
     var appLock: AppLockCoordinator { services.appLock }
     let auth: AuthViewModel

@@ -627,6 +627,10 @@ struct EffectCardView: View {
     }
 
     private var haloTone: FeatureIconTone { EffectText.tone(root.effect) }
+    /// A custom recipe's own emoji and name (read, never trusted, from the recipe), else the catalogue's.
+    private var custom: (emoji: String?, name: String?)? { root.recipe.map(CustomEffect.summary(ofRecipe:)) }
+    private var emoji: String { custom?.emoji ?? EffectText.emoji(root.effect) }
+    private var name: String { custom?.name ?? EffectText.name(root.effect) }
     private var accentInk: Color { haloTone.foregroundColor(dark: dark, highContrast: contrast == .increased) }
 
     var body: some View {
@@ -660,7 +664,7 @@ struct EffectCardView: View {
                     )
                     .accessibilityHidden(true)
 
-                Text(EffectText.emoji(root.effect))
+                Text(emoji)
                     .font(.largeTitle)
                     .scaleEffect(activeScale)
                     .shadow(color: HaloColor.mediaBackdrop.opacity(dark ? 0.38 : 0.14), radius: 5, y: 3)
@@ -678,7 +682,7 @@ struct EffectCardView: View {
             }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: replayTapCount)
-        .accessibilityLabel([EffectText.name(root.effect), root.text].compactMap(\.self).joined(separator: ", "))
+        .accessibilityLabel([name, root.text].compactMap(\.self).joined(separator: ", "))
         .accessibilityHint(isPlaying ? String(localized: "Stops the effect", bundle: .module) : String(localized: "Plays the effect again", bundle: .module))
         .accessibilityIdentifier("effect-card")
     }

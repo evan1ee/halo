@@ -2825,6 +2825,79 @@ final class HaloUITests: XCTestCase {
         returnToChatList(app)
     }
 
+    /// Custom Halo Emoji: Express's "+" (beside the tab pill) opens the Designer; a saved emoji shows under Mine, sends as a
+    /// card with its own emoji, and can be edited and deleted from the keyboard.
+    @MainActor
+    func testExpressCreatesSendsEditsAndDeletesOwnHaloEmoji() async throws {
+        let name = "Interactive fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 1)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        func shot(_ label: String) {
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = label
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        func openExpress() {
+            app.buttons["sticker-button"].tap()
+            XCTAssertTrue(app.buttons["panel-tab-express"].waitForExistence(timeout: 5))
+            app.buttons["panel-tab-express"].tap()
+        }
+        let title = "Rocket \(Int.random(in: 1000...9999))"
+
+        openExpress()
+        let create = app.buttons["express-create"]
+        XCTAssertTrue(create.waitForExistence(timeout: 3), "Express has a + beside the tab pill")
+        shot("express-create")
+        create.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["custom-effect-editor"].waitForExistence(timeout: 5), "+ opens the Designer")
+        XCTAssertFalse(app.buttons["custom-effect-save"].isEnabled, "Nothing to save without a name")
+        app.buttons["🚀"].firstMatch.tap()
+        let nameField = app.textFields["custom-effect-name"]
+        nameField.tap()
+        nameField.typeText(title)
+        app.buttons["custom-effect-particle-confetti"].tap()
+        let save = app.buttons["custom-effect-save"]
+        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: save)
+        await fulfillment(of: [enabled], timeout: 5)
+        XCTAssertTrue(save.isEnabled, "A valid design can be saved once the engine accepts it")
+        XCTAssertTrue(app.descendants(matching: .any)["custom-effect-preview"].exists, "The design previews before saving")
+        shot("custom-effect-designer")
+        save.tap()
+
+        XCTAssertTrue(app.buttons["express-shelf-mine"].waitForExistence(timeout: 5), "A saved Halo Emoji gets the Mine shelf")
+        let tile = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'custom-effect-custom.' AND label == %@", title)).firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 3), "The new Halo Emoji is on the Mine shelf")
+        shot("express-mine")
+        tile.tap()
+        XCTAssertTrue(app.buttons["custom-effect-send"].waitForExistence(timeout: 5), "Its tile opens a preview to send it")
+        app.buttons["custom-effect-send"].tap()
+        let card = app.buttons.matching(NSPredicate(format: "identifier == 'effect-card' AND label CONTAINS %@", title)).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 20), "The sent Halo Emoji shows as a card named after it")
+        shot("custom-effect-card")
+
+        // Relaunch: the Halo Emoji is still there, and the keyboard edits and deletes it.
+        app.terminate()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        openExpress()
+        let mine = app.buttons["express-shelf-mine"]
+        XCTAssertTrue(mine.waitForExistence(timeout: 5), "Mine survives a restart")
+        mine.tap()
+        XCTAssertTrue(tile.waitForExistence(timeout: 3))
+        tile.press(forDuration: 1)
+        app.buttons["Edit"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["custom-effect-editor"].waitForExistence(timeout: 5), "Edit opens the Designer")
+        app.buttons["custom-effect-delete"].tap()
+        app.alerts.buttons["Delete"].firstMatch.tap()
+        XCTAssertTrue(tile.waitForNonExistence(timeout: 5), "A deleted Halo Emoji leaves the keyboard")
+        returnToChatList(app)
+    }
+
     /// M23-7: More → Organize makes a to-do list; a tick on its card shows at once and stays; the sheet adds an item.
     @MainActor
     func testMoreTabMakesAListAndTicksIt() async throws {
