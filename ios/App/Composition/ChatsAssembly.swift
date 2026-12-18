@@ -89,6 +89,7 @@ extension AppRoot {
         model.botActivity = threadRoot == nil ? botActivity : nil
         model.sendsTypingNotices = { [preferences] in preferences.sendTypingNotices }
         model.preferences = preferences
+        model.interactive.customEffects = customEffects
         model.linkPreviews = linkPreviews
         if let context = reportContext {
             model.makeReport = { [roomPort, profilePort, roomCoordinator, search] event, senderID, senderName in

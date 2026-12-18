@@ -16,9 +16,10 @@ struct InteractiveCardView: View {
             DiceCardView(roll: roll, isFresh: isFresh, isOwn: row.isOwn)
                 .opacity(row.status == nil ? 1 : 0.6)
         case .effect(let root):
+            // No Send back for someone's own recipe: it is shared recipient-only (halo-emoji ADR-0018), not for resending.
             EffectCardView(root: root, request: row.eventID.flatMap { EffectResolver.resolve(root, eventID: $0) }, model: model.interactive,
                            preferences: model.preferences, isOwn: row.isOwn,
-                           sendBack: row.isOwn || row.status != nil ? nil : { Task { await model.interactive.sendEffect(root.effect) } }) {
+                           sendBack: row.isOwn || row.status != nil || root.recipe != nil ? nil : { Task { await model.interactive.sendEffect(root.effect) } }) {
                 if let id = row.eventID { model.interactive.replay(id: id, root: root) }
             }
             .opacity(row.status == nil ? 1 : 0.6)

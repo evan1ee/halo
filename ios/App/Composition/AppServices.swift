@@ -15,6 +15,8 @@ final class AppServices {
     let suite: String
     let preferencesPort: any PreferencesPort
     let preferences: PreferencesStore
+    /// The person's own Halo Emoji, device-wide like their effect favourites.
+    let customEffects: CustomEffectStore
     /// App Lock: one lock for every account.
     let appLock: AppLockCoordinator
     /// Chats offered to Siri, Shortcuts and Spotlight while the person allows it.
@@ -48,6 +50,7 @@ final class AppServices {
         self.preferencesPort = preferencesPort
         let preferences = PreferencesStore(port: preferencesPort)
         self.preferences = preferences
+        customEffects = CustomEffectStore(port: FileCustomEffectStore())
         let authentication: any AuthenticationPort
         #if DEBUG
         authentication = ScriptedAuthenticationPort() ?? LocalAuthenticationPort()  // UI tests script the device's check

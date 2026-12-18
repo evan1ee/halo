@@ -82,8 +82,10 @@ public enum EffectModule {
     public static func fallback(_ root: Root) -> String {
         let text = root.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let descriptor = EffectCatalog.descriptor(root.effect)
-        let sentence = descriptor?.defaultSentence ?? "sent an effect"  // l10n:exempt: message body sent to other clients
-        return "\(descriptor?.emoji ?? "✨") \(text.isEmpty ? sentence : text)"
+        // A custom recipe names itself: its own emoji and name, read (never trusted) from the recipe.
+        let custom = root.recipe.map(CustomEffect.summary(ofRecipe:))
+        let sentence = descriptor?.defaultSentence ?? custom?.name.map { "sent \($0)" } ?? "sent an effect"  // l10n:exempt: message body sent to other clients
+        return "\(descriptor?.emoji ?? custom?.emoji ?? "✨") \(text.isEmpty ? sentence : text)"
     }
 
     /// A normal intensity is left out of the payload for wire compatibility with older clients.
