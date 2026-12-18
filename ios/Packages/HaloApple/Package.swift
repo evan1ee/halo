@@ -34,10 +34,9 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../HaloCore"),
-        // The effects engine (halo-emoji), from a sibling checkout while its per-send seed work (ADR-0031) is unreleased.
-        // Switch back to a pinned release (`.package(url: "https://github.com/evan1ee/halo-emoji.git", exact: "<x.y.z>")`)
-        // in its own change once halo-emoji tags it (halo-emoji RELEASE_PROCESS).
-        .package(path: "../../../../halo-emoji"),
+        // The effects engine (Halo FX); private, cloned with your own git access. Pinned to halo-emoji main with the
+        // per-send seed (ADR-0031); move to an exact release once one is tagged (halo-emoji RELEASE_PROCESS).
+        .package(url: "https://github.com/evan1ee/halo-emoji.git", revision: "f88be5c5f3cda007b3852bad004f5bfc539e6d0c"),
         .package(url: "https://github.com/groue/GRDB.swift", exact: "7.12.0"),
         .package(url: "git@github.com:evan1ee/matrix-rust-components-swift.git", exact: "26.11.17-halo.2"),  // Halo build (ADR-0027); private, cloned with your own git access
     ],
