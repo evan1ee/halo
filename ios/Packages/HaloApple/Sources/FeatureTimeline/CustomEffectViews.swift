@@ -3,7 +3,6 @@ import HaloApplication
 import HaloDesignSystem
 import HaloDomain
 import HaloFX
-import HaloFXArchive
 import HaloFoundation
 import SwiftUI
 import UIKit
@@ -168,7 +167,7 @@ struct CustomEffectEditor: View {
     @State private var saveError: String?
     @State private var soundRun = 0
     @State private var confirmingDelete = false
-    @State private var engine = HaloFXEngine(library: .haloEmojiWithArchive)
+    @State private var engine = HaloFXEngine(library: .haloEmoji)
     @FocusState private var focused: Field?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -520,7 +519,7 @@ struct CustomEffectPreview: View {
     let soundRun: Int
     let sensory: EffectSensoryPreferences
 
-    @State private var engine = HaloFXEngine(library: .haloEmojiWithArchive)
+    @State private var engine = HaloFXEngine(library: .haloEmoji)
     @State private var surface = HaloFXSurface()
     @State private var playedSoundRun = 0
 

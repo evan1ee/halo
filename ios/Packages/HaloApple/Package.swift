@@ -221,8 +221,6 @@ let package = Package(
                 "HaloCardRendering",
                 "HaloDesignSystem",
                 .product(name: "HaloFX", package: "halo-emoji"),
-                // Every effect Halo has ever sent still plays: the release library plus Halo FX's archive (0.2.0 split them).
-                .product(name: "HaloFXArchive", package: "halo-emoji"),
                 .product(name: "HaloApplication", package: "HaloCore"),
                 .product(name: "HaloDomain", package: "HaloCore"),
                 .product(name: "HaloFoundation", package: "HaloCore"),
@@ -234,7 +232,6 @@ let package = Package(
             dependencies: [
                 "FeatureTimeline",
                 .product(name: "HaloFX", package: "halo-emoji"),
-                .product(name: "HaloFXArchive", package: "halo-emoji"),
                 .product(name: "HaloTestSupport", package: "HaloCore"),
             ]
         ),

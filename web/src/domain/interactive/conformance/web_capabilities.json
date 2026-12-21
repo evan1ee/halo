@@ -1,0 +1,1207 @@
+{
+ "$comment": "The Web column of the Capability Registry, reflecting what ships in this repository (@halo-fx/core implements variation.profile.* and variation.performance primitives; the full Web engine and recipe runner are planned for M3, ADR-0005). Every evidence path must exist in this repository.",
+ "format": "halo-fx.capabilities.platform",
+ "platform": "web",
+ "capabilities": {
+  "shape.spark": {
+   "status": "planned"
+  },
+  "shape.comet": {
+   "status": "planned"
+  },
+  "shape.flash": {
+   "status": "planned"
+  },
+  "shape.confetti": {
+   "status": "planned"
+  },
+  "shape.glyph": {
+   "status": "planned"
+  },
+  "shape.balloon": {
+   "status": "planned"
+  },
+  "shape.flake": {
+   "status": "planned"
+  },
+  "shape.star": {
+   "status": "planned"
+  },
+  "shape.smoke": {
+   "status": "planned"
+  },
+  "shape.glow": {
+   "status": "planned"
+  },
+  "shape.heart": {
+   "status": "planned"
+  },
+  "shape.bubble": {
+   "status": "planned"
+  },
+  "shape.butterfly": {
+   "status": "planned"
+  },
+  "shape.drop": {
+   "status": "planned"
+  },
+  "shape.ring": {
+   "status": "planned"
+  },
+  "shape.burst": {
+   "status": "planned"
+  },
+  "shape.shard": {
+   "status": "planned"
+  },
+  "shape.flame": {
+   "status": "planned"
+  },
+  "shape.note": {
+   "status": "planned"
+  },
+  "shape.stroke": {
+   "status": "planned"
+  },
+  "shape.orb": {
+   "status": "planned"
+  },
+  "shape.bokeh": {
+   "status": "planned"
+  },
+  "shape.pixel": {
+   "status": "planned"
+  },
+  "shape.hex": {
+   "status": "planned"
+  },
+  "shape.bolt": {
+   "status": "planned"
+  },
+  "shape.ray": {
+   "status": "planned"
+  },
+  "shape.ribbon": {
+   "status": "planned"
+  },
+  "shape.beam": {
+   "status": "planned"
+  },
+  "shape.arc": {
+   "status": "planned"
+  },
+  "shape.confetti.rectangle": {
+   "status": "planned"
+  },
+  "shape.confetti.circle": {
+   "status": "planned"
+  },
+  "shape.confetti.streamer": {
+   "status": "planned"
+  },
+  "shape.confetti.petal": {
+   "status": "planned"
+  },
+  "shape.confetti.leaf": {
+   "status": "planned"
+  },
+  "shape.confetti.clover": {
+   "status": "planned"
+  },
+  "shape.confetti.coin": {
+   "status": "planned"
+  },
+  "shape.confetti.banknote": {
+   "status": "planned"
+  },
+  "shape.confetti.candy": {
+   "status": "planned"
+  },
+  "shape.confetti.miniHeart": {
+   "status": "planned"
+  },
+  "shape.confetti.diamond": {
+   "status": "planned"
+  },
+  "shape.confetti.sakura": {
+   "status": "planned"
+  },
+  "shape.confetti.popcorn": {
+   "status": "planned"
+  },
+  "shape.confetti.goldStar": {
+   "status": "planned"
+  },
+  "shape.confetti.hibiscus": {
+   "status": "planned"
+  },
+  "shape.emblem": {
+   "status": "planned"
+  },
+  "shape.emblem.trophy": {
+   "status": "planned"
+  },
+  "shape.emblem.crown": {
+   "status": "planned"
+  },
+  "shape.emblem.rose": {
+   "status": "planned"
+  },
+  "shape.emblem.lips": {
+   "status": "planned"
+  },
+  "shape.emblem.bomb": {
+   "status": "planned"
+  },
+  "shape.emblem.diamond": {
+   "status": "planned"
+  },
+  "shape.emblem.envelope": {
+   "status": "planned"
+  },
+  "shape.emblem.heartHands": {
+   "status": "planned"
+  },
+  "shape.emblem.laughingFace": {
+   "status": "planned"
+  },
+  "shape.emblem.cryingFace": {
+   "status": "planned"
+  },
+  "shape.emblem.angryFace": {
+   "status": "planned"
+  },
+  "shape.emblem.prayingHands": {
+   "status": "planned"
+  },
+  "shape.emblem.heartLeft": {
+   "status": "planned"
+  },
+  "shape.emblem.heartRight": {
+   "status": "planned"
+  },
+  "shape.emblem.shield": {
+   "status": "planned"
+  },
+  "shape.emblem.rocket": {
+   "status": "planned"
+  },
+  "material.combustion": {
+   "status": "planned"
+  },
+  "material.ember": {
+   "status": "planned"
+  },
+  "material.billow": {
+   "status": "planned"
+  },
+  "material.paper": {
+   "status": "planned"
+  },
+  "material.foil": {
+   "status": "planned"
+  },
+  "material.dust": {
+   "status": "planned"
+  },
+  "material.defocus": {
+   "status": "planned"
+  },
+  "motion.ballistic": {
+   "status": "planned"
+  },
+  "motion.wave": {
+   "status": "planned"
+  },
+  "motion.orbit": {
+   "status": "planned"
+  },
+  "motion.spring": {
+   "status": "planned"
+  },
+  "motion.homing": {
+   "status": "planned"
+  },
+  "motion.bounce": {
+   "status": "planned"
+  },
+  "motion.figureEight": {
+   "status": "planned"
+  },
+  "motion.bezier": {
+   "status": "planned"
+  },
+  "motion.gust": {
+   "status": "planned"
+  },
+  "modifier.trail": {
+   "status": "planned"
+  },
+  "modifier.spin": {
+   "status": "planned"
+  },
+  "modifier.flip": {
+   "status": "planned"
+  },
+  "modifier.sway": {
+   "status": "planned"
+  },
+  "modifier.swayRate": {
+   "status": "planned"
+  },
+  "modifier.phase": {
+   "status": "planned"
+  },
+  "modifier.bob": {
+   "status": "planned"
+  },
+  "modifier.twinkle": {
+   "status": "planned"
+  },
+  "modifier.beats": {
+   "status": "planned"
+  },
+  "modifier.orient": {
+   "status": "planned"
+  },
+  "modifier.facing": {
+   "status": "planned"
+  },
+  "modifier.depth": {
+   "status": "planned"
+  },
+  "wash.backdrop": {
+   "status": "planned"
+  },
+  "wash.vignette": {
+   "status": "planned"
+  },
+  "wash.flash": {
+   "status": "planned"
+  },
+  "wash.shake": {
+   "status": "planned"
+  },
+  "module.field": {
+   "status": "planned"
+  },
+  "module.shapes.branch": {
+   "status": "planned"
+  },
+  "module.shapes.fragments": {
+   "status": "planned"
+  },
+  "module.shapes.morph": {
+   "status": "planned"
+  },
+  "module.shapes.helix": {
+   "status": "planned"
+  },
+  "module.shapes.ring": {
+   "status": "planned"
+  },
+  "module.environment.accumulate": {
+   "status": "planned"
+  },
+  "module.environment.frost": {
+   "status": "planned"
+  },
+  "module.environment.sky": {
+   "status": "planned"
+  },
+  "pass.swirl": {
+   "status": "planned"
+  },
+  "pass.lens": {
+   "status": "planned"
+  },
+  "pass.shockwave": {
+   "status": "planned"
+  },
+  "pass.ripple": {
+   "status": "planned"
+  },
+  "pass.shimmer": {
+   "status": "planned"
+  },
+  "pass.fog": {
+   "status": "planned"
+  },
+  "pass.sky": {
+   "status": "planned"
+  },
+  "pass.ring": {
+   "status": "planned"
+  },
+  "pass.tint": {
+   "status": "planned"
+  },
+  "pass.dissolve": {
+   "status": "planned"
+  },
+  "pass.bloom": {
+   "status": "planned"
+  },
+  "pass.grade": {
+   "status": "planned"
+  },
+  "timeline.acts": {
+   "status": "planned"
+  },
+  "timeline.beats": {
+   "status": "planned"
+  },
+  "timeline.remap": {
+   "status": "planned"
+  },
+  "timeline.curves": {
+   "status": "planned"
+  },
+  "audio.sound.launch": {
+   "status": "planned"
+  },
+  "audio.sound.whistle": {
+   "status": "planned"
+  },
+  "audio.sound.boom": {
+   "status": "planned"
+  },
+  "audio.sound.crackle": {
+   "status": "planned"
+  },
+  "audio.sound.pop": {
+   "status": "planned"
+  },
+  "audio.sound.bang": {
+   "status": "planned"
+  },
+  "audio.sound.cannon": {
+   "status": "planned"
+  },
+  "audio.sound.chime": {
+   "status": "planned"
+  },
+  "audio.sound.heartbeat": {
+   "status": "planned"
+  },
+  "audio.sound.shimmer": {
+   "status": "planned"
+  },
+  "audio.sound.swoosh": {
+   "status": "planned"
+  },
+  "audio.sound.breeze": {
+   "status": "planned"
+  },
+  "audio.sound.squeeze": {
+   "status": "planned"
+  },
+  "audio.sound.thunder": {
+   "status": "planned"
+  },
+  "audio.sound.zap": {
+   "status": "planned"
+  },
+  "audio.sound.fizz": {
+   "status": "planned"
+  },
+  "audio.sound.clap": {
+   "status": "planned"
+  },
+  "audio.sound.boing": {
+   "status": "planned"
+  },
+  "audio.sound.fanfare": {
+   "status": "planned"
+  },
+  "audio.sound.rain": {
+   "status": "planned"
+  },
+  "audio.sound.lullaby": {
+   "status": "planned"
+  },
+  "audio.sound.clink": {
+   "status": "planned"
+  },
+  "audio.sound.siren": {
+   "status": "planned"
+  },
+  "audio.sound.drumroll": {
+   "status": "planned"
+  },
+  "audio.sound.arcade": {
+   "status": "planned"
+  },
+  "audio.sound.bell": {
+   "status": "planned"
+  },
+  "audio.sound.harp": {
+   "status": "planned"
+  },
+  "audio.sound.splash": {
+   "status": "planned"
+  },
+  "audio.sound.fire": {
+   "status": "planned"
+  },
+  "audio.sound.ice": {
+   "status": "planned"
+  },
+  "audio.sound.vortex": {
+   "status": "planned"
+  },
+  "audio.sound.applause": {
+   "status": "planned"
+  },
+  "audio.sound.bubblePop": {
+   "status": "planned"
+  },
+  "audio.sound.sparklePing": {
+   "status": "planned"
+  },
+  "audio.sound.honk": {
+   "status": "planned"
+  },
+  "audio.sound.glitch": {
+   "status": "planned"
+  },
+  "audio.sound.gong": {
+   "status": "planned"
+  },
+  "audio.sound.bassDrop": {
+   "status": "planned"
+  },
+  "audio.sound.windChime": {
+   "status": "planned"
+  },
+  "audio.sound.notePluck": {
+   "status": "planned"
+  },
+  "audio.sound.padSwell": {
+   "status": "planned"
+  },
+  "audio.sound.kissPop": {
+   "status": "planned"
+  },
+  "audio.sound.snip": {
+   "status": "planned"
+  },
+  "audio.sound.lockClick": {
+   "status": "planned"
+  },
+  "audio.sound.steamHiss": {
+   "status": "planned"
+  },
+  "audio.sound.corkPop": {
+   "status": "planned"
+  },
+  "audio.sound.laughChime": {
+   "status": "planned"
+  },
+  "audio.sound.roar": {
+   "status": "planned"
+  },
+  "audio.sound.flutter": {
+   "status": "planned"
+  },
+  "audio.sound.discoBeat": {
+   "status": "planned"
+  },
+  "audio.sound.cameraSnap": {
+   "status": "planned"
+  },
+  "audio.sound.crystalChoir": {
+   "status": "planned"
+  },
+  "audio.space.intimate": {
+   "status": "planned"
+  },
+  "audio.space.studio": {
+   "status": "planned"
+  },
+  "audio.space.outdoor": {
+   "status": "planned"
+  },
+  "audio.space.cathedral": {
+   "status": "planned"
+  },
+  "audio.tracks": {
+   "status": "planned"
+  },
+  "haptic.tap": {
+   "status": "planned",
+   "notes": "Web engine maps these to navigator.vibrate on/off pulses: no intensity or sharpness control, and no vibration at all on iOS Safari. Expect status `degraded` once the Web recipe interpreter ships."
+  },
+  "haptic.thud": {
+   "status": "planned",
+   "notes": "Web engine maps these to navigator.vibrate on/off pulses: no intensity or sharpness control, and no vibration at all on iOS Safari. Expect status `degraded` once the Web recipe interpreter ships."
+  },
+  "haptic.swell": {
+   "status": "planned",
+   "notes": "Web engine maps these to navigator.vibrate on/off pulses: no intensity or sharpness control, and no vibration at all on iOS Safari. Expect status `degraded` once the Web recipe interpreter ships."
+  },
+  "haptic.flutter": {
+   "status": "planned",
+   "notes": "Web engine maps these to navigator.vibrate on/off pulses: no intensity or sharpness control, and no vibration at all on iOS Safari. Expect status `degraded` once the Web recipe interpreter ships."
+  },
+  "haptic.pulse": {
+   "status": "planned",
+   "notes": "Web engine maps these to navigator.vibrate on/off pulses: no intensity or sharpness control, and no vibration at all on iOS Safari. Expect status `degraded` once the Web recipe interpreter ships."
+  },
+  "haptic.impact": {
+   "status": "planned"
+  },
+  "haptic.rumble": {
+   "status": "planned"
+  },
+  "haptic.ramp": {
+   "status": "planned"
+  },
+  "haptic.pattern": {
+   "status": "planned"
+  },
+  "haptic.style.light": {
+   "status": "planned"
+  },
+  "haptic.style.medium": {
+   "status": "planned"
+  },
+  "haptic.style.heavy": {
+   "status": "planned"
+  },
+  "haptic.style.rigid": {
+   "status": "planned"
+  },
+  "haptic.style.soft": {
+   "status": "planned"
+  },
+  "interaction.tap": {
+   "status": "planned"
+  },
+  "interaction.longPress": {
+   "status": "planned"
+  },
+  "interaction.drag": {
+   "status": "planned"
+  },
+  "variation.profile.standard": {
+   "status": "engine",
+   "evidence": [
+    "packages/web/core/src/experienceCore.ts"
+   ]
+  },
+  "variation.profile.fire": {
+   "status": "engine",
+   "evidence": [
+    "packages/web/core/src/experienceCore.ts"
+   ]
+  },
+  "variation.profile.smoke": {
+   "status": "engine",
+   "evidence": [
+    "packages/web/core/src/experienceCore.ts"
+   ]
+  },
+  "variation.profile.cosmic": {
+   "status": "engine",
+   "evidence": [
+    "packages/web/core/src/experienceCore.ts"
+   ]
+  },
+  "variation.profile.weather": {
+   "status": "engine",
+   "evidence": [
+    "packages/web/core/src/experienceCore.ts"
+   ]
+  },
+  "variation.profile.celebration": {
+   "status": "engine",
+   "evidence": [
+    "packages/web/core/src/experienceCore.ts"
+   ]
+  },
+  "variation.profile.symbolic": {
+   "status": "engine",
+   "evidence": [
+    "packages/web/core/src/experienceCore.ts"
+   ]
+  },
+  "variation.profile.neutral": {
+   "status": "engine",
+   "evidence": [
+    "packages/web/core/src/experienceCore.ts"
+   ]
+  },
+  "text.formation": {
+   "status": "planned"
+  },
+  "tier.mobile": {
+   "status": "planned"
+  },
+  "tier.high": {
+   "status": "planned"
+  },
+  "tier.experimental": {
+   "status": "planned"
+  },
+  "render.metal.softfill": {
+   "status": "unsupported"
+  },
+  "render.webgpu": {
+   "status": "planned"
+  },
+  "simulation.gpu-live": {
+   "status": "planned"
+  },
+  "render.3d": {
+   "status": "planned"
+  },
+  "shape.orb.moon": {
+   "status": "planned"
+  },
+  "shape.orb.bobaPearl": {
+   "status": "planned"
+  },
+  "shape.orb.blackHole": {
+   "status": "planned"
+  },
+  "shape.orb.eclipse": {
+   "status": "planned"
+  },
+  "shape.orb.discoBall": {
+   "status": "planned"
+  },
+  "shape.orb.skyLantern": {
+   "status": "planned"
+  },
+  "shape.orb.sunCore": {
+   "status": "planned"
+  },
+  "shape.butterfly.butterfly": {
+   "status": "planned"
+  },
+  "shape.butterfly.bat": {
+   "status": "planned"
+  },
+  "shape.butterfly.phoenix": {
+   "status": "planned"
+  },
+  "shape.butterfly.seed": {
+   "status": "planned"
+  },
+  "shape.pixel.cube": {
+   "status": "planned"
+  },
+  "shape.pixel.chevron": {
+   "status": "planned"
+  },
+  "shape.flake.dendrite": {
+   "status": "planned"
+  },
+  "shape.flake.stellarPlate": {
+   "status": "planned"
+  },
+  "shape.flake.fern": {
+   "status": "planned"
+  },
+  "emoji.character": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "emoji.keyframes": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "emoji.glyph-swap": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "emoji.overlay": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "emoji.look": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "emoji.wobble": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "emoji.glyph-blend": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "emoji.smooth-path": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "emoji.ghost": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "emoji.shadow": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "emoji.extended-ease": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "emoji.particle-glyphs": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.happy.joy": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.happy.excited": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.happy.laughing": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.angry.angry": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.angry.furious": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.angry.frustrated": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.sad.sad": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.sad.crying": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.sad.disappointed": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.surprise.surprised": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.surprise.shocked": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.surprise.amazed": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.fear.scared": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.fear.nervous": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.love.loving": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.love.shy": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.love.affectionate": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.confusion.confused": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.confusion.dizzy": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.confidence.proud": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.confidence.cool": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.confidence.determined": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.pain.hurt": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.pain.stunned": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.mischief.playful": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "expression.mischief.teasing": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "fx.impact.explosion": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "fx.impact.shockwave": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "fx.impact.sparks": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "fx.impact.flash": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "fx.impact.debris": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "fx.fire.flames": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "fx.fire.smoke": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "fx.celebration.confetti": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "fx.energy.lightning": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "fx.light.glow": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "fx.motion.trail": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "fx.magic.sparkles": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.move.approach": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.move.retreat": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.move.orbit": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.move.jump": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.move.dodge": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.move.fly": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.relation.face-each-other": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.relation.attract": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.relation.repel": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.relation.group": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.action.attack": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.action.dodge": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.action.block": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.action.hit": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.action.recoil": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.action.celebrate": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.action.hug": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.action.kiss": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.action.give": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.action.receive": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "render.metal.compositor": {
+   "status": "unsupported"
+  },
+  "material.volumetricFire": {
+   "status": "planned"
+  },
+  "material.plasmaRing": {
+   "status": "planned"
+  },
+  "material.causticWater": {
+   "status": "planned"
+  },
+  "material.iceCrystal": {
+   "status": "planned"
+  },
+  "material.lightShaft": {
+   "status": "planned"
+  },
+  "visual.lights": {
+   "status": "planned"
+  },
+  "visual.forceFields": {
+   "status": "planned"
+  },
+  "visual.subEmitters": {
+   "status": "planned"
+  },
+  "visual.layerAnchors": {
+   "status": "planned"
+  },
+  "interaction.fx.shatter": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.fx.dissolve": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.fx.ignite": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.fx.freeze": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.force.impulse": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "interaction.move.launch": {
+   "status": "planned",
+   "evidence": [],
+   "notes": "Scheduled for M3 Web runtime."
+  },
+  "stage.camera": {
+   "status": "planned"
+  },
+  "recipe.templates": {
+   "status": "planned"
+  },
+  "variation.performance": {
+   "status": "planned",
+   "evidence": [
+    "packages/web/core/src/experienceCore.ts",
+    "packages/web/core/src/performancePlan.ts"
+   ],
+   "notes": "@halo-fx/core derives the version 2 performance and applies it to a plan bit-exact with iOS (spec/conformance/send_seed_v1.json, including plan vectors); whole-plan composition on the Web waits for the Web planner (M3)."
+  },
+  "visual.sceneAnchors": {
+   "status": "planned"
+  },
+  "visual.capture": {
+   "status": "planned"
+  },
+  "visual.generations": {
+   "status": "planned"
+  },
+  "recipe.scenes": {
+   "status": "planned"
+  },
+  "recipe.repeat": {
+   "status": "planned"
+  },
+  "timeline.tempo": {
+   "status": "planned"
+  },
+  "timeline.events": {
+   "status": "planned"
+  },
+  "interaction.action.absorb": {
+   "status": "planned"
+  },
+  "interaction.action.merge": {
+   "status": "planned"
+  },
+  "interaction.action.split": {
+   "status": "planned"
+  },
+  "interaction.action.shield": {
+   "status": "planned"
+  },
+  "interaction.action.carry": {
+   "status": "planned"
+  },
+  "interaction.action.throw": {
+   "status": "planned"
+  },
+  "module.shapes.bloom": {
+   "status": "planned"
+  },
+  "module.shapes.unfold": {
+   "status": "planned"
+  },
+  "visual.colliders": {
+   "status": "planned"
+  },
+  "visual.masks": {
+   "status": "planned"
+  },
+  "visual.chains": {
+   "status": "planned"
+  },
+  "visual.liquid": {
+   "status": "planned"
+  },
+  "visual.light-shadows": {
+   "status": "planned"
+  },
+  "stage.camera-depth": {
+   "status": "planned"
+  },
+  "audio.motion": {
+   "status": "planned"
+  },
+  "audio.ducking": {
+   "status": "planned"
+  },
+  "haptics.curves": {
+   "status": "planned"
+  },
+  "interaction.fx.assemble": {
+   "status": "planned"
+  }
+ }
+}

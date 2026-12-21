@@ -76,7 +76,7 @@ export function HaloComposerModals({
   // Effect state
   const [effectSearch, setEffectSearch] = useState('');
   const [effectCategory, setEffectCategory] = useState<EffectCategory | 'all'>('all');
-  const [selectedEffect, setSelectedEffect] = useState('fireworks');
+  const [selectedEffect, setSelectedEffect] = useState('firework_burst');
   const [effectIntensity, setEffectIntensity] = useState<1 | 2 | 3>(2);
   const [effectText, setEffectText] = useState('');
   const [previewRun, setPreviewRun] = useState(0);

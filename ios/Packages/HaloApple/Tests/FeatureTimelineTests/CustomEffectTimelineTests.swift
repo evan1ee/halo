@@ -2,7 +2,6 @@ import Foundation
 import HaloApplication
 import HaloDomain
 import HaloFX
-import HaloFXArchive
 import HaloFoundation
 import HaloTestSupport
 import Testing
@@ -14,7 +13,7 @@ import Testing
 struct CustomEffectTimelineTests {
     let id = CustomEffect.newID()
     let creator = "cr_aaaaaaaaaaaaaaaaaaaaaaaaaa"
-    let engine = HaloFXEngine(library: .haloEmojiWithArchive)
+    let engine = HaloFXEngine(library: .haloEmoji)
 
     func problems(_ design: CustomEffectDesign) throws -> [String] {
         engine.validate(Data(try design.recipe(id: id, revision: 1, creatorID: creator).utf8)).problems

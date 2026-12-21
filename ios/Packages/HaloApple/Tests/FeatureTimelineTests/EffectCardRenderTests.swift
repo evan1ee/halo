@@ -18,9 +18,9 @@ struct EffectCardRenderTests {
 
         for (scheme, contrast) in variants {
             let preview = VStack(alignment: .trailing, spacing: HaloSpacing.m) {
-                EffectCardView(root: EffectModule.Root(effect: .firecrackers), isOwn: true, replay: {})
-                EffectCardView(root: EffectModule.Root(effect: .balloons), isOwn: false, sendBack: {}, replay: {})
-                EffectCardView(root: EffectModule.Root(effect: .celebration, text: "We shipped it!"), isOwn: true, replay: {})
+                EffectCardView(root: EffectModule.Root(effect: .firecrackerBurst), isOwn: true, replay: {})
+                EffectCardView(root: EffectModule.Root(effect: .surpriseParty), isOwn: false, sendBack: {}, replay: {})
+                EffectCardView(root: EffectModule.Root(effect: .celebrationBurst, text: "We shipped it!"), isOwn: true, replay: {})
             }
             .padding(HaloSpacing.m)
             .frame(width: 340, alignment: .trailing)

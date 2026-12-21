@@ -139,23 +139,23 @@ struct InteractiveMessageTests {
 
     @Test("effect: known names decode, fallback text, text limit")
     func effect() throws {
-        let outgoing = try EffectModule.outgoing(.fireworks, text: "  Happy new year!  ")
+        let outgoing = try EffectModule.outgoing(.fireworkBurst, text: "  Happy new year!  ")
         #expect(outgoing.body == "🎆 Happy new year!")
-        #expect(try EffectModule.outgoing(.heart, text: nil).body == "❤️ sent love")
-        #expect(throws: HaloError.invalidInput("EFFECT_TEXT")) { try EffectModule.outgoing(.heart, text: String(repeating: "a", count: 201)) }
+        #expect(try EffectModule.outgoing(.heartExplosion, text: nil).body == "❤️ sent an explosion of love")
+        #expect(throws: HaloError.invalidInput("EFFECT_TEXT")) { try EffectModule.outgoing(.heartExplosion, text: String(repeating: "a", count: 201)) }
     }
 
     @Test("effect seed: the sender's seed travels in the root; a root without one falls back to the event ID (D157)")
     func effectSeed() throws {
-        let outgoing = try EffectModule.outgoing(.fireworks, text: nil, seed: 4_000_000_000)
+        let outgoing = try EffectModule.outgoing(.fireworkBurst, text: nil, seed: 4_000_000_000)
         let json = try #require(String(data: outgoing.payload, encoding: .utf8))
         #expect(json.contains("\"seed\":4000000000"))
         let event = try EventID("$abc")
-        #expect(EffectModule.seed(of: .init(effect: .heart, seed: 7), eventID: event) == 7)
-        let derived = EffectModule.seed(of: .init(effect: .heart), eventID: event)
-        #expect(derived == EffectModule.seed(of: .init(effect: .fireworks), eventID: event))
-        #expect(derived != EffectModule.seed(of: .init(effect: .heart), eventID: try EventID("$abd")))
-        let old = try JSONDecoder().decode(EffectModule.Root.self, from: Data(#"{"effect":"heart"}"#.utf8))
+        #expect(EffectModule.seed(of: .init(effect: .heartExplosion, seed: 7), eventID: event) == 7)
+        let derived = EffectModule.seed(of: .init(effect: .heartExplosion), eventID: event)
+        #expect(derived == EffectModule.seed(of: .init(effect: .fireworkBurst), eventID: event))
+        #expect(derived != EffectModule.seed(of: .init(effect: .heartExplosion), eventID: try EventID("$abd")))
+        let old = try JSONDecoder().decode(EffectModule.Root.self, from: Data(#"{"effect":"heart_explosion"}"#.utf8))
         #expect(old.seed == nil)
     }
 
@@ -183,14 +183,14 @@ struct InteractiveMessageTests {
     @Test("a malformed seed, intensity or variation reads as absent, as every Halo client reads it, never dropping the message")
     func effectLenientFields() throws {
         let event = try EventID("$Qx7b2KfT9mLwZ0aR:example.org")
-        let derived = EffectModule.seed(of: .init(effect: .heart), eventID: event)
-        for json in [#"{"effect":"heart","seed":true}"#, #"{"effect":"heart","seed":4294967296}"#, #"{"effect":"heart","seed":-1}"#,
-                     #"{"effect":"heart","seed":"2a"}"#, #"{"effect":"heart","seed":2.5}"#] {
+        let derived = EffectModule.seed(of: .init(effect: .heartExplosion), eventID: event)
+        for json in [#"{"effect":"heart_explosion","seed":true}"#, #"{"effect":"heart_explosion","seed":4294967296}"#, #"{"effect":"heart_explosion","seed":-1}"#,
+                     #"{"effect":"heart_explosion","seed":"2a"}"#, #"{"effect":"heart_explosion","seed":2.5}"#] {
             let root = try JSONDecoder().decode(EffectModule.Root.self, from: Data(json.utf8))
             #expect(EffectModule.seed(of: root, eventID: event) == derived, "\(json)")
         }
-        for json in [#"{"effect":"heart","seed":1,"variation":"2"}"#, #"{"effect":"heart","seed":1,"variation":2.5}"#,
-                     #"{"effect":"heart","seed":1,"variation":0}"#, #"{"effect":"heart","seed":1,"intensity":"epic","variation":null}"#] {
+        for json in [#"{"effect":"heart_explosion","seed":1,"variation":"2"}"#, #"{"effect":"heart_explosion","seed":1,"variation":2.5}"#,
+                     #"{"effect":"heart_explosion","seed":1,"variation":0}"#, #"{"effect":"heart_explosion","seed":1,"intensity":"epic","variation":null}"#] {
             let root = try JSONDecoder().decode(EffectModule.Root.self, from: Data(json.utf8))
             #expect(root.seed == 1 && EffectModule.variation(of: root) == 1, "\(json)")
             #expect(EffectResolver.resolve(root, eventID: event)?.intensity == .normal)
@@ -214,19 +214,19 @@ struct InteractiveMessageTests {
             #expect(request == EffectRequest(id: event, effect: descriptor.id, seed: 9, variation: EffectModule.currentVariation,
                                              intensity: .epic, presentation: descriptor.presentation))
         }
-        let normal = try #require(String(data: try EffectModule.outgoing(.fireworks, text: nil, seed: 1).payload, encoding: .utf8))
+        let normal = try #require(String(data: try EffectModule.outgoing(.fireworkBurst, text: nil, seed: 1).payload, encoding: .utf8))
         #expect(!normal.contains("intensity"), "a normal effect's payload is the same as before D158")
         #expect(throws: HaloError.invalidInput("EFFECT")) { try EffectModule.outgoing(EffectID("laser_show"), text: nil) }
     }
 
-    @Test("effects engine: optional message trims cleanly and promotes inline effects to full-screen; blank stays original")
+    @Test("effects engine: optional message trims cleanly; blank stays nil")
     func effectOptionalMessage() throws {
         let event = try EventID("$msg")
-        let blank = EffectModule.Root(effect: .sparkles, text: "   ", seed: 4)
+        let blank = EffectModule.Root(effect: .fireworkBurst, text: "   ", seed: 4)
         let resolvedBlank = try #require(EffectResolver.resolve(blank, eventID: event))
-        #expect(resolvedBlank.message == nil && resolvedBlank.presentation == .inline)
+        #expect(resolvedBlank.message == nil && resolvedBlank.presentation == .fullScreen)
 
-        let withText = EffectModule.Root(effect: .sparkles, text: "  新年快乐  ", seed: 4)
+        let withText = EffectModule.Root(effect: .fireworkBurst, text: "  新年快乐  ", seed: 4)
         let resolvedText = try #require(EffectResolver.resolve(withText, eventID: event))
         #expect(resolvedText.message == "新年快乐" && resolvedText.presentation == .fullScreen)
     }
@@ -248,8 +248,9 @@ struct InteractiveMessageTests {
         }
     }
 
-    @Test("Express offers exactly the Halo FX v1.0 catalogue; retired effects still resolve when they arrive")
+    @Test("Express offers exactly the 34 Halo Emoji v1.0 Schema 5 effects; retired legacy IDs degrade to fallback")
     func offeredCatalogue() throws {
+        #expect(EffectCatalog.all.count == 34)
         #expect(EffectCatalog.offered.count == 34)
         #expect(Set(EffectCatalog.offered).count == 34)
         let offered = EffectCatalog.offered.compactMap(EffectCatalog.descriptor)
@@ -257,9 +258,10 @@ struct InteractiveMessageTests {
         #expect(Set(offered.map(\.emoji)).count == 34, "each offered effect has its own emoji")
         #expect(EffectCatalog.featured.allSatisfy(EffectCatalog.isOffered))
         #expect(EffectCatalog.effects(in: .love).allSatisfy { EffectCatalog.isOffered($0.id) })
-        #expect(!EffectCatalog.isOffered(.champagne))
-        let request = try #require(EffectResolver.resolve(EffectModule.Root(effect: .champagne, text: nil, seed: 1), eventID: try EventID("$old")))
-        #expect(request.effect == .champagne, "a retired effect sent by an older Halo still plays")
+        let retired = EffectID("champagne")
+        #expect(!EffectCatalog.isOffered(retired))
+        #expect(EffectResolver.resolve(EffectModule.Root(effect: retired, text: nil, seed: 1), eventID: try EventID("$old")) == nil,
+                "legacy archive IDs are dropped in pre-release dev (ADR-0034)")
     }
 
     @Test("effects engine: an unknown effect or intensity from a newer client degrades, never breaks (D158)")
@@ -268,9 +270,9 @@ struct InteractiveMessageTests {
             InteractiveEnvelope(role: .root, kind: .effect, version: 1, op: nil, opID: nil, data: Data(data.utf8), relatesTo: nil)
         }
         #expect(EffectModule.decode(envelope(#"{"effect":"laser_show"}"#)) == nil, "unknown effect: the fallback text shows")
-        let loud = try #require(EffectModule.decode(envelope(#"{"effect":"snow","intensity":9}"#)))
+        let loud = try #require(EffectModule.decode(envelope(#"{"effect":"frost_explosion","intensity":9}"#)))
         #expect(EffectResolver.resolve(loud, eventID: try EventID("$x"))?.intensity == .epic)
-        let old = try #require(EffectModule.decode(envelope(#"{"effect":"heart","seed":3}"#)))
+        let old = try #require(EffectModule.decode(envelope(#"{"effect":"heart_explosion","seed":3}"#)))
         #expect(EffectResolver.resolve(old, eventID: try EventID("$x"))?.intensity == .normal)
         #expect(EffectIntensity(wire: 0) == .subtle && EffectIntensity(wire: nil) == .normal)
     }

@@ -17,7 +17,7 @@ struct CustomEffectTests {
     @Test func idsAreStableCustomAndInTheRecipeIDPattern() {
         #expect(id.rawValue == "custom.6f9619ff8b86d011b42d00c04fc964ff")
         #expect(CustomEffect.isCustom(id))
-        #expect(!CustomEffect.isCustom(.fireworks))
+        #expect(!CustomEffect.isCustom(.fireworkBurst))
         #expect(id.rawValue.range(of: "^[a-z0-9][a-z0-9_.-]{0,95}$", options: .regularExpression) != nil)
     }
 

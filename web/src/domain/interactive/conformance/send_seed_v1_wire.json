@@ -1,0 +1,171 @@
+{
+  "$comment": "Verbatim wire-codec subset (encoded, eventIds, messages) from evan1ee/halo-emoji spec/conformance/send_seed_v1.json (ADR-0031).",
+  "format": "halo-emoji.send-seed-vectors",
+  "version": 1,
+  "variationVersion": 2,
+  "encoded": [
+    {
+      "json": "{\"effect\":\"heart_explosion\",\"intensity\":3,\"seed\":2718281828,\"text\":\"Halo ✨ \\\"hi\\\"\",\"variation\":2}",
+      "message": {
+        "effect": "heart_explosion",
+        "intensity": 3,
+        "seed": "a205b064",
+        "text": "Halo ✨ \"hi\"",
+        "variation": 2
+      }
+    },
+    {
+      "json": "{\"effect\":\"warm_hug\",\"intensity\":1,\"seed\":4294967295,\"variation\":1}",
+      "message": {
+        "effect": "warm_hug",
+        "intensity": 1,
+        "seed": "ffffffff",
+        "variation": 1
+      }
+    },
+    {
+      "json": "{\"effect\":\"laugh_explosion\",\"seed\":0,\"variation\":2}",
+      "message": {
+        "effect": "laugh_explosion",
+        "intensity": 2,
+        "seed": "0",
+        "variation": 2
+      }
+    }
+  ],
+  "eventIds": [
+    {
+      "eventId": "$Qx7b2KfT9mLwZ0aR:example.org",
+      "seed": "f37bb03bd207b27c"
+    },
+    {
+      "eventId": "$a:b",
+      "seed": "dab6505416979252"
+    },
+    {
+      "eventId": "",
+      "seed": "cbf29ce484222325"
+    },
+    {
+      "eventId": "$ünïcødé-é:example.org",
+      "seed": "7d5685a8c547fe91"
+    }
+  ],
+  "messages": [
+    {
+      "decoded": {
+        "effect": "heart_explosion",
+        "intensity": 3,
+        "seed": "a205b064",
+        "text": "Halo",
+        "variation": 2
+      },
+      "json": "{\"effect\":\"heart_explosion\",\"seed\":2718281828,\"variation\":2,\"intensity\":3,\"text\":\"Halo\"}"
+    },
+    {
+      "decoded": {
+        "effect": "heart_explosion",
+        "intensity": 1,
+        "seed": "3039",
+        "variation": 1
+      },
+      "json": "{\"effect\":\"heart_explosion\",\"seed\":12345,\"intensity\":1}"
+    },
+    {
+      "decoded": {
+        "effect": "heart_explosion",
+        "intensity": 3,
+        "seed": "3039",
+        "variation": 7
+      },
+      "json": "{\"effect\":\"heart_explosion\",\"seed\":12345,\"variation\":7,\"intensity\":9}"
+    },
+    {
+      "decoded": {
+        "effect": "heart_explosion",
+        "intensity": 2,
+        "seed": "3039",
+        "variation": 1
+      },
+      "json": "{\"effect\":\"heart_explosion\",\"seed\":12345,\"intensity\":\"epic\",\"variation\":2.5}"
+    },
+    {
+      "decoded": {
+        "effect": "heart_explosion",
+        "intensity": 2,
+        "seed": "f37bb03bd207b27c",
+        "variation": 1
+      },
+      "eventId": "$Qx7b2KfT9mLwZ0aR:example.org",
+      "json": "{\"effect\":\"heart_explosion\",\"seed\":true}"
+    },
+    {
+      "decoded": {
+        "effect": "heart_explosion",
+        "intensity": 2,
+        "seed": "f37bb03bd207b27c",
+        "variation": 1
+      },
+      "eventId": "$Qx7b2KfT9mLwZ0aR:example.org",
+      "json": "{\"effect\":\"heart_explosion\",\"seed\":9007199254740993}"
+    },
+    {
+      "decoded": {
+        "effect": "heart_explosion",
+        "intensity": 2,
+        "seed": "dab6505416979252",
+        "variation": 1
+      },
+      "eventId": "$a:b",
+      "json": "{\"effect\":\"heart_explosion\",\"seed\":4294967296}"
+    },
+    {
+      "decoded": {
+        "effect": "heart_explosion",
+        "intensity": 2,
+        "seed": "ffffffff",
+        "variation": 1
+      },
+      "eventId": "$a:b",
+      "json": "{\"effect\":\"heart_explosion\",\"seed\":4294967295.0}"
+    },
+    {
+      "decoded": {
+        "effect": "heart_explosion",
+        "intensity": 2,
+        "seed": "dab6505416979252",
+        "variation": 1
+      },
+      "eventId": "$a:b",
+      "json": "{\"effect\":\"heart_explosion\",\"seed\":\"2a\",\"variation\":\"2\"}"
+    },
+    {
+      "decoded": {
+        "effect": "heart_explosion",
+        "intensity": 2,
+        "seed": "dab6505416979252",
+        "variation": 1
+      },
+      "eventId": "$a:b",
+      "json": "{\"effect\":\"heart_explosion\",\"seed\":-1}"
+    },
+    {
+      "decoded": null,
+      "json": "{\"effect\":\"heart_explosion\"}"
+    },
+    {
+      "decoded": null,
+      "eventId": "$a:b",
+      "json": "{\"seed\":42}"
+    },
+    {
+      "decoded": {
+        "effect": "warm_hug",
+        "intensity": 2,
+        "seed": "2a",
+        "variation": 2
+      },
+      "json": "{\"effect\":\"warm_hug\",\"seed\":42,\"variation\":2,\"recipe\":\"{}\"}"
+    }
+  ]
+}
