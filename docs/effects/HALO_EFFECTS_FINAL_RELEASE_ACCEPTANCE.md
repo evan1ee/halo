@@ -4,7 +4,7 @@
 **Branch:** `feat/halo-web`  
 **Status:** **SOFTWARE-LEVEL RELEASE READY** (Automated, Simulator, Web build, and repository quality gates passing; **Physical iPhone** and **Independent Human Blind Recognition** checks explicitly marked **PENDING** below).
 
-> This document is the single authoritative status report for the Halo 119-Effect Engine refinement, open-source engineering research, evidence-based visual polish, and release readiness. Supporting historical engineering records live under [`docs/effects/`](docs/effects/).
+> **Archived (pre-extraction):** This document was the status report for the in-repo 119-Effect Engine before iOS extracted the engine to `evan1ee/halo-emoji` (see [README.md](README.md)). Supporting historical engineering records live alongside it in this folder.
 
 ---
 
@@ -91,21 +91,21 @@ All 8 representative effects synthesized cleanly at `44.1 kHz` stereo with **0 c
 | **3.1 Light-Mode Radial "Night Window" Backdrop** | `aurora`, `black_hole`, `fireworks` (and all backdrop effects in Light Mode) | Side-by-side Dark/Light renders (`proto_3_1_night_window.png`) showed full-screen dark/grey scrims turning Light Mode murky, while a soft radial night window (`center (0.5w, 0.42h)`, `r = 0.62*hypot`) preserved luminous glow contrast and kept outer Light-Mode chat chrome bright. Dark Mode 100% pixel-identical; `aurora` `0.392ms` vs `0.436ms`. | **ADOPT** | `EffectRenderer.swift`, `EffectPlayer.swift`, `effectRenderer.ts`, `EffectPlayer.tsx` |
 | **3.2 Bespoke Vector Replacements for Remaining OS Emoji** | `cozy_steam`, `warm_bowl`, `cheers`, `wedding_bells` | Side-by-side Light/Dark renders (`audit_3_2_emoji_centerpieces.png`) showed all four shaded emoji centerpieces (`☕️`, `🍜`, `🍻`, `🔔`) are warm, dimensional, immediately recognizable, and harmonize cleanly with surrounding steam/bubbles/petals. Flat 2D vector replacements would reduce visual charm and material richness. | **REJECT** | None (retained existing implementations) |
 
-*(Prior OSS-inspired engine adaptations — vertical polar aurora curtains, 3-species botanical leaves, Keplerian inward vortex spiral, dual-harmonic sway, and smooth thermal spark cooling — are documented in [`docs/effects/HALO_EFFECTS_INTEGRATION_REPORT.md`](docs/effects/HALO_EFFECTS_INTEGRATION_REPORT.md).)*
+*(Prior OSS-inspired engine adaptations — vertical polar aurora curtains, 3-species botanical leaves, Keplerian inward vortex spiral, dual-harmonic sway, and smooth thermal spark cooling — are documented in [`HALO_EFFECTS_INTEGRATION_REPORT.md`](HALO_EFFECTS_INTEGRATION_REPORT.md).)*
 
 ---
 
 ## D. Documentation Hygiene & Disposition Table
 
-Only permanent, non-redundant engineering records are retained under [`docs/effects/`](docs/effects/); working audit logs and superseded intermediate trackers were pruned (preserved in git history at `7abe1893`). Verified with `scripts/validate-docs.sh` (0 broken links).
+Only permanent, non-redundant engineering records are retained under `docs/effects/`; working audit logs and superseded intermediate trackers were pruned (preserved in git history at `7abe1893`). Verified with `scripts/validate-docs.sh` (0 broken links).
 
 | Original File | Disposition | Final Location / Rationale |
 |---|---|---|
-| `HALO_EFFECTS_FINAL_RELEASE_ACCEPTANCE.md` | **Kept (Authoritative)** | Repo root — single authoritative final release acceptance report |
-| `OPEN_SOURCE_EFFECTS_RESEARCH.md` | **Kept (Retained)** | [`docs/effects/OPEN_SOURCE_EFFECTS_RESEARCH.md`](docs/effects/OPEN_SOURCE_EFFECTS_RESEARCH.md) — Sparkle, Vortex & Gnist source/license & clean-room audit |
-| `HALO_EFFECTS_INTEGRATION_REPORT.md` | **Kept (Retained)** | [`docs/effects/HALO_EFFECTS_INTEGRATION_REPORT.md`](docs/effects/HALO_EFFECTS_INTEGRATION_REPORT.md) — Evidence-backed production ADR for adapted & rejected techniques |
-| `EFFECT_VISUAL_AUDIT.md`, `EFFECT_REFINEMENT_BLUEPRINTS.md`, `EFFECT_SIMILARITY_MATRIX.md`, `EFFECT_QUALITY_SCORECARD.md`, `EFFECT_BLIND_RECOGNITION_REPORT.md`, `EFFECT_SENSORY_QA_REPORT.md`, `HALO_EFFECTS_CAPABILITY_GAP_ANALYSIS.md`, `HALO_EFFECTS_PROTOTYPE_REPORT.md` | **Pruned (Archived in git)** | ~277 KB of working audit/prototype logs; outcomes implemented in code/tests and preserved in git history (`7abe1893`) |
-| `EFFECT_PRIORITY_ROADMAP.md`, `EFFECT_REFINEMENT_PROGRESS.md`, `EFFECT_FINAL_ACCEPTANCE_REPORT.md`, `HALO_EFFECTS_FINAL_VALIDATION.md` | **Removed (Superseded)** | Intermediate trackers superseded by this authoritative final report |
+| `HALO_EFFECTS_FINAL_RELEASE_ACCEPTANCE.md` | **Archived** | [`docs/effects/HALO_EFFECTS_FINAL_RELEASE_ACCEPTANCE.md`](HALO_EFFECTS_FINAL_RELEASE_ACCEPTANCE.md) — pre-extraction 119-effect release acceptance report |
+| `OPEN_SOURCE_EFFECTS_RESEARCH.md` | **Kept (Retained)** | [`OPEN_SOURCE_EFFECTS_RESEARCH.md`](OPEN_SOURCE_EFFECTS_RESEARCH.md) — Sparkle, Vortex & Gnist source/license & clean-room audit |
+| `HALO_EFFECTS_INTEGRATION_REPORT.md` | **Kept (Retained)** | [`HALO_EFFECTS_INTEGRATION_REPORT.md`](HALO_EFFECTS_INTEGRATION_REPORT.md) — Evidence-backed production ADR for adapted & rejected techniques |
+| `7abe1893:EFFECT_VISUAL_AUDIT.md`, `7abe1893:EFFECT_REFINEMENT_BLUEPRINTS.md`, `7abe1893:EFFECT_SIMILARITY_MATRIX.md`, `7abe1893:EFFECT_QUALITY_SCORECARD.md`, `7abe1893:EFFECT_BLIND_RECOGNITION_REPORT.md`, `7abe1893:EFFECT_SENSORY_QA_REPORT.md`, `7abe1893:HALO_EFFECTS_CAPABILITY_GAP_ANALYSIS.md`, `7abe1893:HALO_EFFECTS_PROTOTYPE_REPORT.md` | **Pruned (Archived in git)** | ~277 KB of working audit/prototype logs; outcomes implemented in code/tests and preserved in git history (`7abe1893`) |
+| `7abe1893:EFFECT_PRIORITY_ROADMAP.md`, `7abe1893:EFFECT_REFINEMENT_PROGRESS.md`, `7abe1893:EFFECT_FINAL_ACCEPTANCE_REPORT.md`, `7abe1893:HALO_EFFECTS_FINAL_VALIDATION.md` | **Removed (Superseded)** | Intermediate trackers superseded by this final report |
 
 ---
 

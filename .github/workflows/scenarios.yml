@@ -1,5 +1,5 @@
 name: scenarios
-# Read-state scenarios and fault cases against a throwaway Synapse behind the fault proxy (docs/development/CI_CD.md, ROADMAP M17-6).
+# Read-state scenarios and fault cases against a throwaway Synapse behind the fault proxy.
 on:
   pull_request:
     paths:

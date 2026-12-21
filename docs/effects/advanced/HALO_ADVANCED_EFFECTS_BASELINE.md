@@ -73,4 +73,4 @@ Effects judged already strong and **protected** (no changes planned): aurora cur
 
 ## 4. Performance & sensory baseline
 
-Frame-time and PCM/haptic baselines are the ones recorded in `HALO_EFFECTS_FINAL_RELEASE_ACCEPTANCE.md` §A (headless Chromium, 390×844). New measurements in this phase use the lab's `mode=perf` with identical warm-up and are reported in the [Performance Report](HALO_ADVANCED_EFFECTS_PERFORMANCE_REPORT.md).
+Frame-time and PCM/haptic baselines are the ones recorded in [HALO_EFFECTS_FINAL_RELEASE_ACCEPTANCE.md](../HALO_EFFECTS_FINAL_RELEASE_ACCEPTANCE.md) §A (headless Chromium, 390×844). New measurements in this phase use the lab's `mode=perf` with identical warm-up and are reported in the [Performance Report](HALO_ADVANCED_EFFECTS_PERFORMANCE_REPORT.md).
