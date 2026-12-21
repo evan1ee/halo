@@ -229,6 +229,10 @@ enum EffectText {
         case .diamondGlory: String(localized: "Diamond Glory", bundle: .module)
         case .roseGift: String(localized: "Rose Gift", bundle: .module)
         case .frostExplosion: String(localized: "Frost Explosion", bundle: .module)
+        case .surpriseParty: String(localized: "Surprise!", bundle: .module)
+        case .wiltingRose: String(localized: "Wilting Rose", bundle: .module)
+        case .hatTrick: String(localized: "Hat Trick", bundle: .module)
+        case .discoDancer: String(localized: "Disco Solo", bundle: .module)
         default: String(localized: "Effect", bundle: .module)
         }
     }
@@ -447,6 +451,10 @@ enum EffectText {
         case .diamondGlory: String(localized: "A diamond turns in with glinting facets and rainbow rays", bundle: .module)
         case .roseGift: String(localized: "A rose rises and settles in a soft glow as petals fall", bundle: .module)
         case .frostExplosion: String(localized: "Ice shards burst from the centre into cold fog and drifting flakes", bundle: .module)
+        case .surpriseParty: String(localized: "A quiet room pops into confetti, streamers and party cheers", bundle: .module)
+        case .wiltingRose: String(localized: "A rose bows as its last petals drift down in dim light", bundle: .module)
+        case .hatTrick: String(localized: "A wand flicks and sparks burst out in a ta-da flourish", bundle: .module)
+        case .discoDancer: String(localized: "A mirror-ball spotlight sweeps as a dancer owns the floor", bundle: .module)
         default: ""
         }
     }

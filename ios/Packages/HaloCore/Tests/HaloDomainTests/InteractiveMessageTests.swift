@@ -250,11 +250,11 @@ struct InteractiveMessageTests {
 
     @Test("Express offers exactly the Halo FX v1.0 catalogue; retired effects still resolve when they arrive")
     func offeredCatalogue() throws {
-        #expect(EffectCatalog.offered.count == 30)
-        #expect(Set(EffectCatalog.offered).count == 30)
+        #expect(EffectCatalog.offered.count == 34)
+        #expect(Set(EffectCatalog.offered).count == 34)
         let offered = EffectCatalog.offered.compactMap(EffectCatalog.descriptor)
-        #expect(offered.count == 30, "every offered effect is in the catalog")
-        #expect(Set(offered.map(\.emoji)).count == 30, "each offered effect has its own emoji")
+        #expect(offered.count == 34, "every offered effect is in the catalog")
+        #expect(Set(offered.map(\.emoji)).count == 34, "each offered effect has its own emoji")
         #expect(EffectCatalog.featured.allSatisfy(EffectCatalog.isOffered))
         #expect(EffectCatalog.effects(in: .love).allSatisfy { EffectCatalog.isOffered($0.id) })
         #expect(!EffectCatalog.isOffered(.champagne))

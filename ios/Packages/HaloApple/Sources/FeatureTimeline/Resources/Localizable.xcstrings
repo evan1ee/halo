@@ -1093,6 +1093,16 @@
         }
       }
     },
+    "A mirror-ball spotlight sweeps as a dancer owns the floor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A mirror-ball spotlight sweeps as a dancer owns the floor"
+          }
+        }
+      }
+    },
     "A peel skidding across with dizzy stars circling overhead" : {
       "localizations" : {
         "en" : {
@@ -1133,6 +1143,16 @@
         }
       }
     },
+    "A quiet room pops into confetti, streamers and party cheers" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A quiet room pops into confetti, streamers and party cheers"
+          }
+        }
+      }
+    },
     "A rapid chain of bangs climbs the screen in sparks, smoke and red paper" : {
       "localizations" : {
         "en" : {
@@ -1159,6 +1179,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A rocket rises on a plume of flame and smoke and accelerates away"
+          }
+        }
+      }
+    },
+    "A rose bows as its last petals drift down in dim light" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A rose bows as its last petals drift down in dim light"
           }
         }
       }
@@ -1349,6 +1379,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A unicorn dashing across on a pastel rainbow trail"
+          }
+        }
+      }
+    },
+    "A wand flicks and sparks burst out in a ta-da flourish" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A wand flicks and sparks burst out in a ta-da flourish"
           }
         }
       }
@@ -3173,6 +3213,16 @@
         }
       }
     },
+    "Disco Solo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disco Solo"
+          }
+        }
+      }
+    },
     "Disintegrate" : {
       "localizations" : {
         "en" : {
@@ -4529,6 +4579,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Harp"
+          }
+        }
+      }
+    },
+    "Hat Trick" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hat Trick"
           }
         }
       }
@@ -8987,6 +9047,16 @@
         }
       }
     },
+    "Surprise!" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Surprise!"
+          }
+        }
+      }
+    },
     "Sweeping crimson beacon rays, alarm flashes and a siren" : {
       "localizations" : {
         "en" : {
@@ -10275,6 +10345,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wiggle"
+          }
+        }
+      }
+    },
+    "Wilting Rose" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wilting Rose"
           }
         }
       }

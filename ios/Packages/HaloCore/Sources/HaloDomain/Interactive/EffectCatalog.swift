@@ -238,6 +238,10 @@ public struct EffectID: RawRepresentable, Hashable, Sendable, Codable, CustomStr
     public static let diamondGlory = EffectID("diamond_glory")
     public static let roseGift = EffectID("rose_gift")
     public static let frostExplosion = EffectID("frost_explosion")
+    public static let surpriseParty = EffectID("surprise_party")
+    public static let wiltingRose = EffectID("wilting_rose")
+    public static let hatTrick = EffectID("hat_trick")
+    public static let discoDancer = EffectID("disco_dancer")
 }
 
 /// Where the effect plays: over the whole timeline, or inside its own card.
@@ -526,6 +530,10 @@ public enum EffectCatalog {
         .init(id: .diamondGlory, emoji: "💎", defaultSentence: "sent a diamond", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
         .init(id: .roseGift, emoji: "🌹", defaultSentence: "sent a rose", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
         .init(id: .frostExplosion, emoji: "❄️", defaultSentence: "sent a blast of frost", category: .nature, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .surpriseParty, emoji: "🎊", defaultSentence: "threw a surprise party", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .wiltingRose, emoji: "🥀", defaultSentence: "sent a wilting rose", category: .love, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .hatTrick, emoji: "🪄", defaultSentence: "pulled off a hat trick", category: .magic, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
+        .init(id: .discoDancer, emoji: "🕺", defaultSentence: "hit the disco floor", category: .celebrate, presentation: .fullScreen),  // l10n:exempt: message body sent to other clients
     ]
 
     private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
@@ -542,6 +550,7 @@ public enum EffectCatalog {
         .bombExplosion, .emojiFight, .lightningStrike, .infernoBurst, .tidalWave,
         .fireAndIceFight, .tornadoChaos, .meteorImpact, .energyShield, .frostExplosion,
         .rocketLaunch, .royalCrown, .moneyRain, .diamondGlory, .roseGift,
+        .surpriseParty, .wiltingRose, .hatTrick, .discoDancer,
     ]
     private static let offeredSet = Set(offered)
 
