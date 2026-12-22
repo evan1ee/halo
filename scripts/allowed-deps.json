@@ -32,7 +32,7 @@
       "justification": "Matrix protocol, E2EE, and sync with Halo bindings patch (ADR-0002, ADR-0027)"
     },
     "https://github.com/evan1ee/halo-emoji.git": {
-      "exact": "0.4.0",
+      "exact": "0.5.0",
       "license": "LicenseRef-evan1ee-proprietary",
       "justification": "First-party effects engine (Halo FX, same copyright holder as Halo): extracted from HaloDesignSystem; pinned per halo-emoji RELEASE_PROCESS"
     }

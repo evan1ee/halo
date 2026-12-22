@@ -1,14 +1,14 @@
 import {
   createEmptyScript,
   EFFECT_MAX_DURATION,
-  EffectStage,
   type EffectPlayerIntensity,
   type EffectScript,
   type Particle,
   type ParticleKind,
 } from './effectScript';
 import { buildTextFormation } from './effectTextFormation';
-import { getEffectChoreography } from './library/registry';
+import { getSchema5Recipe } from './recipes';
+import { compileSchema5Recipe, type Schema5Recipe } from './schema5Compiler';
 
 const THINNABLE_KINDS = new Set<ParticleKind>([
   'spark',
@@ -39,6 +39,19 @@ function thinParticles(particles: Particle[], density: number): Particle[] {
   });
 }
 
+function parseCustomRecipe(recipeJson: string | undefined): Schema5Recipe | undefined {
+  if (!recipeJson) return undefined;
+  try {
+    const parsed = JSON.parse(recipeJson) as Schema5Recipe;
+    if (parsed && parsed.format === 'halo-emoji.recipe' && parsed.schema === 5) {
+      return parsed;
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
 export function buildEffectScript(params: {
   effect: string;
   seed: bigint;
@@ -47,6 +60,7 @@ export function buildEffectScript(params: {
   intensity?: EffectPlayerIntensity;
   density?: number;
   message?: string;
+  recipe?: string;
 }): EffectScript {
   const {
     effect,
@@ -56,15 +70,20 @@ export function buildEffectScript(params: {
     intensity = 'normal',
     density = 1,
     message,
+    recipe: recipeJson,
   } = params;
 
-  const compose = getEffectChoreography(effect);
-  if (!compose) return createEmptyScript();
+  const recipe = parseCustomRecipe(recipeJson) ?? getSchema5Recipe(effect);
+  if (!recipe) return createEmptyScript();
 
-  const stage = new EffectStage(seed, width, height, intensity);
-  compose(stage);
+  const script = compileSchema5Recipe({
+    recipe,
+    seed,
+    width,
+    height,
+    intensity,
+  });
 
-  const script = stage.script;
   script.cues.sort((a, b) => a.time - b.time);
   script.haptics.sort((a, b) => a.time - b.time);
 
@@ -102,6 +121,7 @@ export function buildEffectScript(params: {
   for (const p of script.back) maxEnd = Math.max(maxEnd, p.delay + p.life);
   for (const p of script.light) maxEnd = Math.max(maxEnd, p.delay + p.life);
   for (const p of script.front) maxEnd = Math.max(maxEnd, p.delay + p.life);
+  for (const c of script.characters) maxEnd = Math.max(maxEnd, c.start + c.duration);
   for (const tp of script.textParticles) maxEnd = Math.max(maxEnd, tp.delay + tp.life);
   for (const f of script.flashes) maxEnd = Math.max(maxEnd, f.time + f.life);
   for (const s of script.shakes) maxEnd = Math.max(maxEnd, s.time + s.life);

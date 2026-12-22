@@ -13,6 +13,7 @@ import {
   rgbaCss,
   textParticleState,
   white,
+  type CharacterActor,
   type EffectScript,
   type Particle,
   type Point,
@@ -1979,6 +1980,127 @@ function drawOrb(p: Particle, age: number, progress: number, ctx: CanvasRenderin
   }
 }
 
+function applyCharEase(t: number, ease?: string): number {
+  const c = Math.max(0, Math.min(1, t));
+  switch (ease) {
+    case 'easeIn':
+      return c * c;
+    case 'easeOut':
+      return 1 - (1 - c) * (1 - c);
+    case 'easeInOut':
+      return c < 0.5 ? 2 * c * c : 1 - Math.pow(-2 * c + 2, 2) / 2;
+    case 'outBack': {
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(c - 1, 3) + c1 * Math.pow(c - 1, 2);
+    }
+    default:
+      return c;
+  }
+}
+
+function drawCharacters(
+  characters: readonly CharacterActor[],
+  time: number,
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+): void {
+  if (characters.length === 0) return;
+  const basePx = Math.max(44, Math.min(width, height) * 0.14);
+
+  for (const ch of characters) {
+    const localT = time - ch.start;
+    if (localT < 0 || localT > ch.duration) continue;
+
+    let x = ch.at[0];
+    let y = ch.at[1];
+    let scale = ch.scale;
+    let rotation = ch.rotation;
+    let opacity = ch.opacity;
+    let emoji = ch.emoji;
+    let glow = 0;
+    let glowColor: RGBA | undefined;
+    let wobble = 0;
+
+    if (ch.keyframes.length > 0) {
+      let prevT = 0;
+      let prevX = x;
+      let prevY = y;
+      let prevScale = scale;
+      let prevRot = rotation;
+      let prevOp = opacity;
+
+      for (const kf of ch.keyframes) {
+        if (time >= kf.t) {
+          if (kf.at) { prevX = kf.at[0]; prevY = kf.at[1]; }
+          if (kf.scale !== undefined) prevScale = kf.scale;
+          if (kf.rotation !== undefined) prevRot = kf.rotation;
+          if (kf.opacity !== undefined) prevOp = kf.opacity;
+          if (kf.emoji) emoji = kf.emoji;
+          if (kf.glow !== undefined) glow = kf.glow;
+          if (kf.glowColor) glowColor = kf.glowColor;
+          if (kf.wobble !== undefined) wobble = kf.wobble;
+          prevT = kf.t;
+          x = prevX; y = prevY; scale = prevScale; rotation = prevRot; opacity = prevOp;
+        } else {
+          const span = Math.max(0.001, kf.t - prevT);
+          const u = applyCharEase((time - prevT) / span, kf.ease);
+          x = kf.at ? prevX + (kf.at[0] - prevX) * u : prevX;
+          y = kf.at ? prevY + (kf.at[1] - prevY) * u : prevY;
+          scale = kf.scale !== undefined ? prevScale + (kf.scale - prevScale) * u : prevScale;
+          rotation = kf.rotation !== undefined ? prevRot + (kf.rotation - prevRot) * u : prevRot;
+          opacity = kf.opacity !== undefined ? prevOp + (kf.opacity - prevOp) * u : prevOp;
+          break;
+        }
+      }
+    }
+
+    if (localT < ch.enterDuration) {
+      const p = localT / ch.enterDuration;
+      const e = ch.enterStyle === 'pop' ? applyCharEase(p, 'outBack') : applyCharEase(p, 'easeOut');
+      if (ch.enterStyle === 'pop') scale *= Math.max(0.01, e);
+      opacity *= Math.min(1, p * 1.4);
+    }
+    const rem = ch.duration - localT;
+    if (rem < ch.exitDuration) {
+      const p = Math.max(0, rem / ch.exitDuration);
+      opacity *= p;
+      if (ch.exitStyle === 'pop') scale *= 0.6 + 0.4 * p;
+    }
+
+    if (opacity <= 0.01 || scale <= 0.01) continue;
+
+    const px = x * width;
+    const py = y * height;
+    const wobbleRot = wobble > 0 ? Math.sin(time * 24) * 0.12 * wobble : 0;
+
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(rotation + wobbleRot);
+    ctx.globalAlpha = Math.max(0, Math.min(1, opacity));
+
+    const fontSize = Math.max(12, basePx * scale);
+    if (glow > 0.02) {
+      const gc = glowColor ?? WHITE;
+      const r = fontSize * 0.85;
+      const grad = ctx.createRadialGradient(0, 0, fontSize * 0.1, 0, 0, r);
+      grad.addColorStop(0, rgbaCss(gc, Math.min(0.65, glow * 0.55)));
+      grad.addColorStop(1, rgbaCss(gc, 0));
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.font = `${fontSize.toFixed(1)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(emoji, 0, 0);
+    ctx.restore();
+  }
+}
+
 export function drawEffectScript(
   script: EffectScript,
   time: number,
@@ -2056,6 +2178,8 @@ export function drawEffectScript(
     drawLight(script.light[index]!, index, time, ctx, width);
   }
   ctx.restore();
+
+  drawCharacters(script.characters, time, ctx, width, height);
 
   for (const particle of script.front) {
     drawFront(particle, script.glyphs, time, ctx);

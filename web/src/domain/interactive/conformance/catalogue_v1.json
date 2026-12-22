@@ -1,0 +1,646 @@
+{
+  "format": "halo-fx-catalogue",
+  "version": 1,
+  "recipeSchema": 5,
+  "summary": "The official Halo Emoji v1.0 effects (ADR-0027, ADR-0030). Identity lives here; Schema 5 recipes live in recipes/library/<id>.v5.json.",
+  "categories": [
+    {
+      "id": "celebration",
+      "name": "Celebration & Social"
+    },
+    {
+      "id": "love",
+      "name": "Love & Emotion"
+    },
+    {
+      "id": "reaction",
+      "name": "Reactions & Expressions"
+    },
+    {
+      "id": "power",
+      "name": "Power & Action"
+    },
+    {
+      "id": "elemental",
+      "name": "Elemental & Duels"
+    },
+    {
+      "id": "wealth",
+      "name": "Wealth, Gifts & Achievement"
+    }
+  ],
+  "effects": [
+    {
+      "id": "firework_burst",
+      "emoji": "🎆",
+      "name": "Fireworks",
+      "category": "celebration",
+      "meaning": "Celebration, congratulations",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 2,
+      "recipePath": "recipes/library/firework_burst.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "celebration_burst",
+      "emoji": "🎉",
+      "name": "Celebration",
+      "category": "celebration",
+      "meaning": "Party, success, congratulations",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 2,
+      "recipePath": "recipes/library/celebration_burst.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "firecracker_burst",
+      "emoji": "🧨",
+      "name": "Firecrackers",
+      "category": "celebration",
+      "meaning": "Festivity, excitement",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 2,
+      "recipePath": "recipes/library/firecracker_burst.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "red_envelope_rain",
+      "emoji": "🧧",
+      "name": "Red Envelope Rain",
+      "category": "celebration",
+      "meaning": "Good fortune, prosperity, blessings",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 2,
+      "recipePath": "recipes/library/red_envelope_rain.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "victory_burst",
+      "emoji": "🏆",
+      "name": "Victory",
+      "category": "celebration",
+      "meaning": "Winning, achievement, success",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 2,
+      "recipePath": "recipes/library/victory_burst.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "heart_explosion",
+      "emoji": "❤️",
+      "name": "Heart Explosion",
+      "category": "love",
+      "meaning": "Love, affection",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 2,
+      "recipePath": "recipes/library/heart_explosion.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "kiss_burst",
+      "emoji": "😘",
+      "name": "Kiss",
+      "category": "love",
+      "meaning": "Kisses, affection",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 2,
+      "recipePath": "recipes/library/kiss_burst.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "warm_hug",
+      "emoji": "🤗",
+      "name": "Warm Hug",
+      "category": "love",
+      "meaning": "Comfort, support, encouragement",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 2,
+      "recipePath": "recipes/library/warm_hug.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "heartbreak",
+      "emoji": "💔",
+      "name": "Heartbreak",
+      "category": "love",
+      "meaning": "Sadness, disappointment, heartbreak",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 2,
+      "recipePath": "recipes/library/heartbreak.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "love_support",
+      "emoji": "🫶",
+      "name": "Love & Support",
+      "category": "love",
+      "meaning": "Appreciation, solidarity, support",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 2,
+      "recipePath": "recipes/library/love_support.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "laugh_explosion",
+      "emoji": "😂",
+      "name": "Laugh Explosion",
+      "category": "reaction",
+      "meaning": "Hilarious, laughing hard",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 2,
+      "recipePath": "recipes/library/laugh_explosion.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "crying_rain",
+      "emoji": "😭",
+      "name": "Crying Rain",
+      "category": "reaction",
+      "meaning": "Crying, sadness, deeply moved",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 2,
+      "recipePath": "recipes/library/crying_rain.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "rage_burst",
+      "emoji": "😡",
+      "name": "Rage Burst",
+      "category": "reaction",
+      "meaning": "Anger, frustration",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 2,
+      "recipePath": "recipes/library/rage_burst.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "mind_blown",
+      "emoji": "🤯",
+      "name": "Mind Blown",
+      "category": "reaction",
+      "meaning": "Shock, amazement, disbelief",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 3,
+      "recipePath": "recipes/library/mind_blown.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "gratitude_burst",
+      "emoji": "🙏",
+      "name": "Gratitude",
+      "category": "reaction",
+      "meaning": "Thanks, appreciation, pleading",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 2,
+      "recipePath": "recipes/library/gratitude_burst.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "bomb_explosion",
+      "emoji": "💣",
+      "name": "Bomb Explosion",
+      "category": "power",
+      "meaning": "Explosive reaction, shock, impact",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 3,
+      "recipePath": "recipes/library/bomb_explosion.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "emoji_fight",
+      "emoji": "🥊",
+      "name": "Emoji Fight",
+      "category": "power",
+      "meaning": "Playful brawl, rivalry, dramatic clash",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 3,
+      "recipePath": "recipes/library/emoji_fight.v5.json",
+      "decision": "replaced:impact_explosion",
+      "status": "implemented"
+    },
+    {
+      "id": "lightning_strike",
+      "emoji": "⚡",
+      "name": "Lightning Strike",
+      "category": "power",
+      "meaning": "Power, speed, intensity",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 3,
+      "recipePath": "recipes/library/lightning_strike.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "inferno_burst",
+      "emoji": "🔥",
+      "name": "Inferno Burst",
+      "category": "power",
+      "meaning": "Amazing, impressive, on fire",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 2,
+      "recipePath": "recipes/library/inferno_burst.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "tidal_wave",
+      "emoji": "🌊",
+      "name": "Tidal Wave",
+      "category": "power",
+      "meaning": "Overwhelming force, powerful emotion",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 2,
+      "recipePath": "recipes/library/tidal_wave.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "fire_and_ice_fight",
+      "emoji": "⚔️",
+      "name": "Fire vs Ice",
+      "category": "elemental",
+      "meaning": "Elemental showdown, clash of opposites",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 3,
+      "recipePath": "recipes/library/fire_and_ice_fight.v5.json",
+      "decision": "replaced:freeze_blast",
+      "status": "implemented"
+    },
+    {
+      "id": "tornado_chaos",
+      "emoji": "🌪️",
+      "name": "Tornado",
+      "category": "elemental",
+      "meaning": "Chaos, madness, overwhelming situation",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 2,
+      "recipePath": "recipes/library/tornado_chaos.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "meteor_impact",
+      "emoji": "☄️",
+      "name": "Meteor Impact",
+      "category": "elemental",
+      "meaning": "Massive impact, spectacular arrival",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 3,
+      "recipePath": "recipes/library/meteor_impact.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "energy_shield",
+      "emoji": "🛡️",
+      "name": "Energy Shield",
+      "category": "elemental",
+      "meaning": "Protection, safety, reassurance",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 2,
+      "recipePath": "recipes/library/energy_shield.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "frost_explosion",
+      "emoji": "❄️",
+      "name": "Frost Explosion",
+      "category": "elemental",
+      "meaning": "Cool, icy, dramatic freeze",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 3,
+      "recipePath": "recipes/library/frost_explosion.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "rocket_launch",
+      "emoji": "🚀",
+      "name": "Rocket Launch",
+      "category": "wealth",
+      "meaning": "Takeoff, ambition, progress",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 3,
+      "recipePath": "recipes/library/rocket_launch.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "royal_crown",
+      "emoji": "👑",
+      "name": "Royal Crown",
+      "category": "wealth",
+      "meaning": "Excellence, royalty, recognition",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 2,
+      "recipePath": "recipes/library/royal_crown.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "money_rain",
+      "emoji": "💸",
+      "name": "Money Rain",
+      "category": "wealth",
+      "meaning": "Wealth, money, generosity",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 2,
+      "recipePath": "recipes/library/money_rain.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "diamond_glory",
+      "emoji": "💎",
+      "name": "Diamond Glory",
+      "category": "wealth",
+      "meaning": "Precious, premium, exceptional",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 3,
+      "recipePath": "recipes/library/diamond_glory.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "rose_gift",
+      "emoji": "🌹",
+      "name": "Rose Gift",
+      "category": "wealth",
+      "meaning": "Romance, admiration, appreciation",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 2,
+      "recipePath": "recipes/library/rose_gift.v5.json",
+      "decision": "redesigned",
+      "status": "implemented"
+    },
+    {
+      "id": "surprise_party",
+      "emoji": "🎊",
+      "name": "Surprise!",
+      "category": "celebration",
+      "meaning": "Surprise party, you did it, come celebrate",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 1,
+      "recipePath": "recipes/library/surprise_party.v5.json",
+      "decision": "added",
+      "status": "implemented"
+    },
+    {
+      "id": "wilting_rose",
+      "emoji": "🥀",
+      "name": "Wilting Rose",
+      "category": "love",
+      "meaning": "Sadness, loss, missing someone",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 1,
+      "recipePath": "recipes/library/wilting_rose.v5.json",
+      "decision": "added",
+      "status": "implemented"
+    },
+    {
+      "id": "hat_trick",
+      "emoji": "🪄",
+      "name": "Hat Trick",
+      "category": "reaction",
+      "meaning": "Magic, ta-da, look what I did",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 1,
+      "recipePath": "recipes/library/hat_trick.v5.json",
+      "decision": "added",
+      "status": "implemented"
+    },
+    {
+      "id": "disco_dancer",
+      "emoji": "🕺",
+      "name": "Disco Solo",
+      "category": "celebration",
+      "meaning": "Let's dance, party time, feeling great",
+      "engines": [
+        "particle",
+        "lighting",
+        "audio",
+        "haptic"
+      ],
+      "recipeSchema": 5,
+      "recipeVersion": 1,
+      "recipePath": "recipes/library/disco_dancer.v5.json",
+      "decision": "added",
+      "status": "implemented"
+    }
+  ]
+}

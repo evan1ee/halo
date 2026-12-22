@@ -100,19 +100,19 @@ final class HaloPerformanceTests: XCTestCase {
     @MainActor
     func test6bInteractiveRoomOpen() throws { try measureRoomOpen(named: env["HALO_PERF_INTERACTIVE_ROOM"]) }
 
-    /// M23-5, D157: hitches while an effect plays over the timeline (≤ 2 per effect on the iPhone 16). It sends fireworks, the
+    /// M23-5, D157: hitches while an effect plays over the timeline (≤ 2 per effect on the iPhone 16). It sends Fireworks, the
     /// heaviest D157 show, then a tap on its card replays it.
     @MainActor
-    func test7EffectHitches() throws { try measureEffect("fireworks", search: "fireworks", epic: false) }
+    func test7EffectHitches() throws { try measureEffect("firework_burst", search: "fireworks", epic: false) }
 
     /// D158: hitches during the heaviest show the engine can make, epic fireworks (≈ 1.3× the particles, one more shell, a
     /// four-shell finale), sent from its preview; a tap on its card replays it, 5 times.
     @MainActor
-    func test7bEpicEffectHitches() throws { try measureEffect("fireworks", search: "fireworks", epic: true) }
+    func test7bEpicEffectHitches() throws { try measureEffect("firework_burst", search: "fireworks", epic: true) }
 
-    /// D159: hitches during the heaviest Express show, epic Fired Up (flames drawn as dozens of soft gradients, trailing embers).
+    /// D159: hitches during the heaviest Express show, epic Inferno (layered flames).
     @MainActor
-    func test7cEpicExpressHitches() throws { try measureEffect("fired_up", search: "fired", epic: true) }
+    func test7cEpicExpressHitches() throws { try measureEffect("inferno_burst", search: "inferno", epic: true) }
 
     /// Finds `effect` with Express search (D159; shelves may be scrolled off screen), sends it at normal or epic intensity, lets it play once, then replays it from its card 5 times.
     @MainActor

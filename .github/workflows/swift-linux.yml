@@ -1,5 +1,5 @@
 name: swift-linux
-# Linux-buildable core targets (docs/development/CI_CD.md, ADR-0009, ADR-0022 step 4).
+# Linux-buildable core targets (`HaloCore`).
 on:
   pull_request:
     paths: ["ios/Packages/HaloCore/**", ".github/workflows/swift-linux.yml"]

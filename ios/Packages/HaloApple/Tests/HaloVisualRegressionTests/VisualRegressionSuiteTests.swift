@@ -175,7 +175,7 @@ struct VisualRegressionSuiteTests {
                     .padding(HaloSpacing.m)
                     .background(HaloColor.bubbleOwn, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
                     .haloContrastBorder(cornerRadius: HaloRadius.bubble)
-                EffectCardView(root: EffectModule.Root(effect: .celebration, text: "We shipped it!"), replay: {})
+                EffectCardView(root: EffectModule.Root(effect: .celebrationBurst, text: "We shipped it!"), replay: {})
                     .padding(HaloSpacing.m)
                     .background(HaloColor.bubbleOther, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
                     .haloContrastBorder(cornerRadius: HaloRadius.bubble)

@@ -3,7 +3,6 @@ import HaloApplication
 import HaloDesignSystem
 import HaloDomain
 import HaloFX
-import HaloFXArchive
 import HaloFoundation
 import HaloTestSupport
 import Testing
@@ -19,7 +18,7 @@ struct InteractiveTimelineTests {
 
     init() { TimelineInteractiveModel.resetHandledForTesting() }
 
-    func effect(_ id: String, _ effect: EffectID = .fireworks, secondsAgo: TimeInterval = 5) throws -> TimelineItem {
+    func effect(_ id: String, _ effect: EffectID = .fireworkBurst, secondsAgo: TimeInterval = 5) throws -> TimelineItem {
         let data = try JSONEncoder().encode(EffectModule.Root(effect: effect))
         return TimelineItem(id: TimelineItemID(id), content: .event(TimelineEvent(
             eventID: try EventID("$" + id), sender: ann, senderName: "Ann", timestamp: Self.now.addingTimeInterval(-secondsAgo), isOwn: false,
@@ -51,36 +50,36 @@ struct InteractiveTimelineTests {
         for _ in 0..<200_000 { if case .live(let rows, false, _, _) = model.content, rows.contains(where: { $0.id == "older" }) { break }; await Task.yield() }
         #expect(model.interactive.playing == nil, "an older page waits for its cards too")
 
-        try port.emit(.append([try effect("live", .celebration), try effect("stale", secondsAgo: 180)]), in: room)
+        try port.emit(.append([try effect("live", .celebrationBurst), try effect("stale", secondsAgo: 180)]), in: room)
         for _ in 0..<200_000 where model.lastRowID != "stale" { await Task.yield() }
         let playing = try #require(model.interactive.playing)
-        #expect(playing.id.rawValue == "$live" && playing.effect == .celebration)
-        #expect(playing.seed == EffectModule.seed(of: .init(effect: .celebration), eventID: playing.id), "no seed in the root: the event ID's")
+        #expect(playing.id.rawValue == "$live" && playing.effect == .celebrationBurst)
+        #expect(playing.seed == EffectModule.seed(of: .init(effect: .celebrationBurst), eventID: playing.id), "no seed in the root: the event ID's")
         model.interactive.finished(playing)
         #expect(model.interactive.playing == nil, "a stale live arrival doesn't play by itself")
 
-        let history = EffectModule.Root(effect: .fireworks, seed: 42)
+        let history = EffectModule.Root(effect: .fireworkBurst, seed: 42)
         model.interactive.cardAppeared(id: try EventID("$history"), root: history, sent: Self.now.addingTimeInterval(-3600))
         let seen = try #require(model.interactive.playing)
         #expect(seen.id.rawValue == "$history" && seen.seed == 42, "a card seen for the first time plays, with the sender's seed")
         model.interactive.finished(seen)
         model.interactive.cardAppeared(id: try EventID("$history"), root: history, sent: Self.now.addingTimeInterval(-3600))
-        model.interactive.cardAppeared(id: try EventID("$live"), root: .init(effect: .celebration), sent: Self.now)
+        model.interactive.cardAppeared(id: try EventID("$live"), root: .init(effect: .celebrationBurst), sent: Self.now)
         model.interactive.cardAppeared(id: try EventID("$old"), root: history, sent: Self.now.addingTimeInterval(-2 * 86_400))
         model.interactive.cardAppeared(id: try EventID("$undated"), root: history, sent: nil)
         #expect(model.interactive.playing == nil, "never twice, never over a day old")
 
-        model.interactive.replay(id: playing.id, root: .init(effect: .celebration))
+        model.interactive.replay(id: playing.id, root: .init(effect: .celebrationBurst))
         #expect(model.interactive.playing == playing, "a tap on the card plays it again")
         await model.stop()
 
         let again = await open(port, until: "stale")
-        again.interactive.cardAppeared(id: try EventID("$live"), root: .init(effect: .celebration), sent: Self.now)
+        again.interactive.cardAppeared(id: try EventID("$live"), root: .init(effect: .celebrationBurst), sent: Self.now)
         #expect(again.interactive.playing == nil, "reopening the room doesn't replay")
         await again.stop()
     }
 
-    func request(_ id: String, _ effect: EffectID = .fireworks, seed: UInt32 = 1) throws -> EffectRequest {
+    func request(_ id: String, _ effect: EffectID = .fireworkBurst, seed: UInt32 = 1) throws -> EffectRequest {
         try #require(EffectResolver.resolve(.init(effect: effect, seed: seed), eventID: try EventID("$" + id)))
     }
 
@@ -99,15 +98,15 @@ struct InteractiveTimelineTests {
             #expect(engine.effect == request.effect.rawValue && engine.text == request.message)
         }
         // A root from before seeds and variations: both sides fall back to the event ID and version 1.
-        let old: [String: Any] = ["effect": "heart"]
+        let old: [String: Any] = ["effect": "heart_explosion"]
         let engine = try #require(HaloEmojiMessageEffect(content: old, eventID: event.rawValue))
-        let request = try #require(EffectResolver.resolve(EffectModule.Root(effect: .heart), eventID: event))
+        let request = try #require(EffectResolver.resolve(EffectModule.Root(effect: .heartExplosion), eventID: event))
         #expect(engine.seed.value == request.seed && engine.variation == 1 && request.variation == 1)
     }
 
-    @Test("effects engine: every catalog effect has a choreography in the engine, and nothing else does (D158)")
+    @Test("effects engine: every catalog effect has a Schema 5 recipe in HaloFX, and nothing else does (ADR-0034)")
     func catalogMatchesRegistry() {
-        #expect(Set(EffectCatalog.all.map(\.id.rawValue)) == Set(EffectLibrary.haloEmojiWithArchive.ids))
+        #expect(Set(EffectCatalog.all.map(\.id.rawValue)) == Set(EffectLibrary.haloEmoji.ids))
         for descriptor in EffectCatalog.all { #expect(EffectText.name(descriptor.id) != EffectText.name(EffectID("unknown")), "\(descriptor.id) has a name") }
     }
 
@@ -146,7 +145,9 @@ struct InteractiveTimelineTests {
     func playbackInline() throws {
         let log = PlayedEffectsLog(defaults: try #require(UserDefaults(suiteName: "effects.\(UUID())")))
         let effects = EffectPlaybackCoordinator(log: log, now: { Self.now })
-        let sparkle = try request("s1", .sparkles), other = try request("s2", .sparkles), full = try request("f1", .snow)
+        let sparkle = EffectRequest(id: try EventID("$s1"), effect: .fireworkBurst, seed: 1, intensity: .normal, presentation: .inline)
+        let other = EffectRequest(id: try EventID("$s2"), effect: .fireworkBurst, seed: 1, intensity: .normal, presentation: .inline)
+        let full = try request("f1", .frostExplosion)
         #expect(sparkle.presentation == .inline && full.presentation == .fullScreen)
         effects.arrived(sparkle, sent: Self.now)
         #expect(effects.playingInline.isEmpty, "an inline effect waits for its card")
@@ -172,11 +173,11 @@ struct InteractiveTimelineTests {
         let model = await open(port, until: "t1")
         let preferences = PreferencesStore(port: FakePreferencesPort(initial: PreferencesSnapshot()))
         model.preferences = preferences
-        #expect(await model.interactive.sendEffect(.hug, text: nil, intensity: .epic))
+        #expect(await model.interactive.sendEffect(.warmHug, text: nil, intensity: .epic))
         let sent = try #require(port.sentInteractive(in: room).last)
-        #expect(sent.body == "🤗 sent a hug")
+        #expect(sent.body == "🤗 sent a warm hug")
         #expect(String(data: sent.payload, encoding: .utf8)?.contains("\"intensity\":3") == true)
-        #expect(preferences.recentEffects == ["hug"])
+        #expect(preferences.recentEffects == ["warm_hug"])
         await model.stop()
     }
 
@@ -194,20 +195,20 @@ struct InteractiveTimelineTests {
         port.addRoom(room, items: [try text("t1")])
         let model = await open(port, until: "t1")
         #expect(await model.interactive.rollDice(count: 2, sides: 20))
-        #expect(await model.interactive.sendEffect(.heart))
-        #expect(await model.interactive.sendEffect(.celebration, text: "  Well done  "))
+        #expect(await model.interactive.sendEffect(.heartExplosion))
+        #expect(await model.interactive.sendEffect(.celebrationBurst, text: "  Well done  "))
         let sent = port.sentInteractive(in: room)
         #expect(sent.map(\.role) == [.root, .root, .root])
         #expect(sent[2].body == "🎉 Well done", "a message replaces the default sentence, trimmed (M23-5)")
         #expect(sent[0].body.hasPrefix("🎲 rolled ") && sent[0].body.hasSuffix("(2 dice, d20)"))
-        #expect(sent[1].body == "❤️ sent love")
+        #expect(sent[1].body == "❤️ sent an explosion of love")
 
         port.failNextInteractive(in: room, with: .network(retryable: true))
-        #expect(await model.interactive.sendEffect(.fireworks) == false)
+        #expect(await model.interactive.sendEffect(.fireworkBurst) == false)
         #expect(model.interactive.sendError == "Can't reach the server. It wasn't sent.")
         #expect(await model.interactive.rollDice(count: 9, sides: 6) == false)
         #expect(model.interactive.sendError == "Roll 1 to 5 dice with 4 to 100 sides.")
-        #expect(await model.interactive.sendEffect(.heart, text: String(repeating: "a", count: 201)) == false)
+        #expect(await model.interactive.sendEffect(.heartExplosion, text: String(repeating: "a", count: 201)) == false)
         #expect(model.interactive.sendError == "The text is too long (200 characters at most).")
         await model.stop()
     }

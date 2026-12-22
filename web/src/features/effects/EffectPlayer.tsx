@@ -10,6 +10,7 @@ export interface EffectPlayerProps {
   seed: bigint;
   intensity?: EffectPlayerIntensity;
   message?: string;
+  recipe?: string;
   sound?: boolean;
   haptics?: boolean;
   onFinished: () => void;
@@ -41,6 +42,7 @@ export function EffectPlayer({
   seed,
   intensity = 'normal',
   message,
+  recipe,
   sound = true,
   haptics = true,
   onFinished,
@@ -90,6 +92,7 @@ export function EffectPlayer({
       intensity,
       density: 1,
       message,
+      recipe,
     });
 
     if (script.duration <= 0) {
@@ -148,7 +151,7 @@ export function EffectPlayer({
         window.setTimeout(() => handle.stop(), 600);
       }
     };
-  }, [effect, seed, intensity, message, sound, haptics, reducedMotion]);
+  }, [effect, seed, intensity, message, recipe, sound, haptics, reducedMotion]);
 
   if (reducedMotion) {
     const trimmed = message?.trim();

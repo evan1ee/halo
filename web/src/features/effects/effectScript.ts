@@ -801,10 +801,41 @@ export function glideTilt(p: Particle, age: number): number {
   return 0.85 * Math.cos(p.motion.rate * age + p.phase);
 }
 
+export interface CharacterKeyframe {
+  t: number;
+  at?: [number, number];
+  scale?: number;
+  rotation?: number;
+  opacity?: number;
+  emoji?: string;
+  glow?: number;
+  glowColor?: RGBA;
+  wobble?: number;
+  ease?: string;
+}
+
+export interface CharacterActor {
+  id: string;
+  emoji: string;
+  at: [number, number];
+  scale: number;
+  rotation: number;
+  opacity: number;
+  zIndex: number;
+  start: number;
+  duration: number;
+  enterStyle: string;
+  enterDuration: number;
+  exitStyle: string;
+  exitDuration: number;
+  keyframes: CharacterKeyframe[];
+}
+
 export interface EffectScript {
   back: Particle[];
   light: Particle[];
   front: Particle[];
+  characters: CharacterActor[];
   textParticles: TextParticle[];
   textAdditive: boolean;
   flashes: Flash[];
@@ -828,6 +859,7 @@ export function createEmptyScript(): EffectScript {
     back: [],
     light: [],
     front: [],
+    characters: [],
     textParticles: [],
     textAdditive: false,
     flashes: [],

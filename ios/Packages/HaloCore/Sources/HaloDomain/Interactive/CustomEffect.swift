@@ -14,20 +14,17 @@ public struct CustomEffect: Codable, Sendable, Equatable, Identifiable {
     public var name: String
     /// What plays: Schema 5 recipe JSON, the source of truth.
     public var recipe: String
-    /// The form the recipe was built from; nil when it was written as EffectScript by hand.
-    public var design: CustomEffectDesign?
     /// Bumps on every saved edit (the recipe's `meta.revision`).
     public var revision: Int
     public let createdAt: Date
     public var updatedAt: Date
 
-    public init(id: EffectID, emoji: String, name: String, recipe: String, design: CustomEffectDesign?, revision: Int,
+    public init(id: EffectID, emoji: String, name: String, recipe: String, revision: Int,
                 createdAt: Date, updatedAt: Date) {
         self.id = id
         self.emoji = emoji
         self.name = name
         self.recipe = recipe
-        self.design = design
         self.revision = revision
         self.createdAt = createdAt
         self.updatedAt = updatedAt

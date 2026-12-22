@@ -29,10 +29,10 @@ describe('IMP v1 Interactive Modules', () => {
   });
 
   it('express.effect derives deterministic FNV-1a seed when omitted', () => {
-    const raw = mkEv('$eff1', '@alice:s', 1000, 'm.room.message', buildEffectRootContent({ effectId: 'fireworks', text: 'Congrats!' }));
+    const raw = mkEv('$eff1', '@alice:s', 1000, 'm.room.message', buildEffectRootContent({ effectId: 'firework_burst', text: 'Congrats!' }));
     const decoded = decodeInteractiveEvent(raw)!;
     const state = decodeEffect(decoded)!;
-    expect(state.effect.id).toBe('fireworks');
+    expect(state.effect.id).toBe('firework_burst');
     expect(state.presentation).toBe('fullScreen');
     expect(state.intensity).toBe(2);
     expect(state.seed).toBeGreaterThan(0n);

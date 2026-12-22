@@ -1,5 +1,7 @@
-# Manual-dispatch macOS build & test workflow (TD-04, revisiting D71).
-# Run before TestFlight uploads or release candidates without consuming macOS minutes on every PR.
+# Manual-dispatch macOS build & test workflow.
+# Not enabled on PRs: HaloApple depends on private SwiftPM repos (evan1ee/matrix-rust-components-swift over SSH,
+# evan1ee/halo-emoji over HTTPS) without CI credentials, requires Xcode/iOS 26+ SDKs beyond macos-15 defaults,
+# and incurs 10x macOS runner costs. Run before TestFlight uploads or release candidates once credentials/runner are configured.
 name: macos-build
 
 on:

@@ -34,17 +34,21 @@ struct CustomEffectStoreTests {
     let clock = Box(Date(timeIntervalSince1970: 1_000))
     let ids = Box(0)
 
+    func script(_ name: String, emoji: String = "🚀") -> String {
+        #"{"meta":{"name":"\#(name)"},"characters":[{"emoji":"\#(emoji)"}]}"#
+    }
+
     func store() -> CustomEffectStore {
         CustomEffectStore(port: port, now: { [clock] in clock.value },
                           makeID: { [ids] in ids.value += 1; return EffectID("custom.\(ids.value)") },
                           makeCreatorID: { "cr_aaaaaaaaaaaaaaaaaaaaaaaaaa" })
     }
 
-    @Test func aSavedDesignSurvivesARestart() throws {
+    @Test func aSavedRecipeSurvivesARestart() throws {
         let first = store()
         #expect(first.phase == .ready)
         #expect(first.effects.isEmpty)
-        let saved = try first.save(CustomEffectDesign(emoji: "🚀", name: "Lift off"))
+        let saved = try first.save(script: script("Lift off", emoji: "🚀"))
         #expect(saved.id == EffectID("custom.1"))
         #expect(saved.revision == 1)
 
@@ -56,16 +60,16 @@ struct CustomEffectStoreTests {
 
     @Test func newestComesFirst() throws {
         let store = store()
-        try store.save(CustomEffectDesign(name: "One"))
-        try store.save(CustomEffectDesign(name: "Two"))
+        try store.save(script: script("One"))
+        try store.save(script: script("Two"))
         #expect(store.effects.map(\.name) == ["Two", "One"])
     }
 
     @Test func editingKeepsTheIDAndCreationDateAndBumpsTheRevision() throws {
         let store = store()
-        let original = try store.save(CustomEffectDesign(emoji: "🚀", name: "Lift off"))
+        let original = try store.save(script: script("Lift off", emoji: "🚀"))
         clock.value = Date(timeIntervalSince1970: 2_000)
-        let edited = try store.save(CustomEffectDesign(emoji: "🛸", name: "Beam up"), editing: original.id)
+        let edited = try store.save(script: script("Beam up", emoji: "🛸"), editing: original.id)
         #expect(edited.id == original.id)
         #expect(edited.revision == 2)
         #expect(edited.createdAt == original.createdAt)
@@ -74,17 +78,9 @@ struct CustomEffectStoreTests {
         #expect(store.effects.map(\.emoji) == ["🛸"])
     }
 
-    @Test func handWrittenScriptIsSavedWithoutADesign() throws {
-        let store = store()
-        let saved = try store.save(script: #"{"meta":{"name":"Wave"},"characters":[{"id":"a","emoji":"👋","at":[0.5,0.5]}]}"#)
-        #expect(saved.design == nil)
-        #expect(saved.emoji == "👋")
-        #expect(saved.name == "Wave")
-    }
-
     @Test func deleteSticksAcrossARestart() throws {
         let store = store()
-        let saved = try store.save(CustomEffectDesign(name: "Gone"))
+        let saved = try store.save(script: script("Gone"))
         try store.delete(saved.id)
         #expect(store.effects.isEmpty)
         #expect(self.store().effects.isEmpty)
@@ -92,16 +88,16 @@ struct CustomEffectStoreTests {
 
     @Test func aFailedWriteChangesNothing() throws {
         let store = store()
-        let kept = try store.save(CustomEffectDesign(name: "Kept"))
+        let kept = try store.save(script: script("Kept"))
         port.failWrites.withLock { $0 = true }
-        #expect(throws: HaloError.storage(.unavailable)) { try store.save(CustomEffectDesign(name: "Lost")) }
+        #expect(throws: HaloError.storage(.unavailable)) { try store.save(script: script("Lost")) }
         #expect(throws: HaloError.storage(.unavailable)) { try store.delete(kept.id) }
         #expect(store.effects == [kept])
     }
 
-    @Test func anInvalidDesignIsNotSaved() {
+    @Test func anInvalidRecipeIsNotSaved() {
         let store = store()
-        #expect(throws: HaloError.invalidInput("EFFECT_DESIGN")) { try store.save(CustomEffectDesign(emoji: "x", name: "Bad")) }
+        #expect(throws: HaloError.invalidInput("EFFECT_SCRIPT_EMOJI")) { try store.save(script: script("Bad", emoji: "x")) }
         #expect(store.effects.isEmpty)
         #expect(port.stored.withLock { $0 } == nil)
     }
@@ -115,8 +111,8 @@ struct CustomEffectStoreTests {
 
     @Test func draftsUseTheEditedIDWithoutSaving() throws {
         let store = store()
-        let saved = try store.save(CustomEffectDesign(name: "Draft"))
-        let draft = try store.draftRecipe(CustomEffectDesign(name: "Draft 2"), editing: saved.id)
+        let saved = try store.save(script: script("Draft"))
+        let draft = try store.draftRecipe(script: script("Draft 2"), editing: saved.id)
         #expect(draft.contains(saved.id.rawValue))
         #expect(draft.contains("\"revision\":2"))
         #expect(store.effects == [saved])

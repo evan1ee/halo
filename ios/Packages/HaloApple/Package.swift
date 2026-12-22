@@ -35,7 +35,7 @@ let package = Package(
     dependencies: [
         .package(path: "../HaloCore"),
         // The effects engine (Halo FX); private, cloned with your own git access. Bump in its own change (halo-emoji RELEASE_PROCESS).
-        .package(url: "https://github.com/evan1ee/halo-emoji.git", exact: "0.4.0"),
+        .package(url: "https://github.com/evan1ee/halo-emoji.git", exact: "0.5.0"),
         .package(url: "https://github.com/groue/GRDB.swift", exact: "7.12.0"),
         .package(url: "git@github.com:evan1ee/matrix-rust-components-swift.git", exact: "26.11.17-halo.2"),  // Halo build (ADR-0027); private, cloned with your own git access
     ],
@@ -221,8 +221,6 @@ let package = Package(
                 "HaloCardRendering",
                 "HaloDesignSystem",
                 .product(name: "HaloFX", package: "halo-emoji"),
-                // Every effect Halo has ever sent still plays: the release library plus Halo FX's archive (0.2.0 split them).
-                .product(name: "HaloFXArchive", package: "halo-emoji"),
                 .product(name: "HaloApplication", package: "HaloCore"),
                 .product(name: "HaloDomain", package: "HaloCore"),
                 .product(name: "HaloFoundation", package: "HaloCore"),
@@ -234,7 +232,6 @@ let package = Package(
             dependencies: [
                 "FeatureTimeline",
                 .product(name: "HaloFX", package: "halo-emoji"),
-                .product(name: "HaloFXArchive", package: "halo-emoji"),
                 .product(name: "HaloTestSupport", package: "HaloCore"),
             ]
         ),

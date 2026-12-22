@@ -226,7 +226,7 @@ extension InteropTests {
             await peerSync.stop()
             try? await peerSession.logout()  // best-effort: test cleanup
         }
-        let peerOutgoing = try EffectModule.outgoing(.heart, text: "peer-clear-\(tag)")
+        let peerOutgoing = try EffectModule.outgoing(.heartExplosion, text: "peer-clear-\(tag)")
         try await peer.send(["msgtype": "m.text", "body": peerOutgoing.body, InteractiveCodec.contentKey: try JSONSerialization.jsonObject(with: peerOutgoing.payload)], to: clear)
 
         let expectedClear: Set = ["own-clear-\(tag)", "peer-clear-\(tag)"], expectedEncrypted: Set = ["own-enc-\(tag)", "peer-enc-\(tag)"]
@@ -237,9 +237,9 @@ extension InteropTests {
             let (clearTimeline, clearMirror) = try await open(clear, on: session)
             let (encryptedTimeline, encryptedMirror) = try await open(encrypted, on: session)
             let (peerTimeline, _) = try await open(encrypted, on: peerSession)
-            try await clearTimeline.sendInteractive(try EffectModule.outgoing(.celebration, text: "own-clear-\(tag)"))
-            try await encryptedTimeline.sendInteractive(try EffectModule.outgoing(.celebration, text: "own-enc-\(tag)"))
-            try await peerTimeline.sendInteractive(try EffectModule.outgoing(.heart, text: "peer-enc-\(tag)"))
+            try await clearTimeline.sendInteractive(try EffectModule.outgoing(.celebrationBurst, text: "own-clear-\(tag)"))
+            try await encryptedTimeline.sendInteractive(try EffectModule.outgoing(.celebrationBurst, text: "own-enc-\(tag)"))
+            try await peerTimeline.sendInteractive(try EffectModule.outgoing(.heartExplosion, text: "peer-enc-\(tag)"))
             _ = try await clearMirror.wait(seconds: 60, "clear roots before the restart") { texts($0).isSuperset(of: expectedClear) ? true : nil }
             _ = try await encryptedMirror.wait(seconds: 90, "encrypted roots before the restart") { texts($0).isSuperset(of: expectedEncrypted) ? true : nil }
             await peerTimeline.close()
@@ -327,7 +327,7 @@ extension InteropTests {
                                               "m.in_reply_to": ["event_id": topic]]]) { $1 }
         }
         try await stage.peer.send(inThread(["msgtype": "m.text", "body": "before \(tag)"]), to: stage.room)
-        let effect = try EffectModule.outgoing(.fireworks, text: "thread-\(tag)")
+        let effect = try EffectModule.outgoing(.fireworkBurst, text: "thread-\(tag)")
         let object = try JSONSerialization.jsonObject(with: effect.payload)
         let root = try await stage.peer.send(inThread(["msgtype": "m.text", "body": effect.body, InteractiveCodec.contentKey: object]), to: stage.room)
         // An update can't be in the thread too (one relation per event): it references the root from the main timeline.

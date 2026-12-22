@@ -27,12 +27,12 @@ struct InteractiveMessageCoordinatorTests {
         let port = FakeTimelinePort()
         let coordinator = try await make(port)
         let roll = try await coordinator.rollDice(count: 2, sides: 6)
-        try await coordinator.sendEffect(.celebration, text: nil)
+        try await coordinator.sendEffect(.celebrationBurst, text: nil)
         try await coordinator.createList(title: " Groceries ", mode: .checklist, items: ["Milk", "  ", "Eggs"])
         let sent = port.sentInteractive(in: room)
         #expect(sent.map(\.role) == [.root, .root, .root])
         #expect(sent[0].body == DiceModule.fallback(roll))
-        #expect(sent[1].body == "🎉 is celebrating")
+        #expect(sent[1].body == "🎉 started the party")
         #expect(sent[2].body == "☑️ Checklist: Groceries\n• Milk\n• Eggs", "blank items are dropped, the title trimmed")
     }
 

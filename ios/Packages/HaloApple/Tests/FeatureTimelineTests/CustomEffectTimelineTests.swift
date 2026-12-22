@@ -2,68 +2,24 @@ import Foundation
 import HaloApplication
 import HaloDomain
 import HaloFX
-import HaloFXArchive
 import HaloFoundation
 import HaloTestSupport
 import Testing
 @testable import FeatureTimeline
 
-/// User-made Halo Emoji against the real engine: every choice the Designer offers writes a recipe halo-emoji plays, and a
+/// User-made Halo Emoji against the real engine: the starter recipe plays, and a
 /// sent one carries the recipe whole with a fresh seed per send.
 @MainActor @Suite("Custom Halo Emoji (engine)", .serialized)
 struct CustomEffectTimelineTests {
     let id = CustomEffect.newID()
     let creator = "cr_aaaaaaaaaaaaaaaaaaaaaaaaaa"
-    let engine = HaloFXEngine(library: .haloEmojiWithArchive)
+    let engine = HaloFXEngine(library: .haloEmoji)
 
-    func problems(_ design: CustomEffectDesign) throws -> [String] {
-        engine.validate(Data(try design.recipe(id: id, revision: 1, creatorID: creator).utf8)).problems
-    }
+    @Test func theStarterRecipePlaysAndABrokenOneIsRefused() throws {
+        let starter = try CustomEffectScript.normalized(CustomEffectScript.starter, id: id, revision: 1, creatorID: creator).recipe
+        #expect(engine.validate(Data(starter.utf8)).problems == [])
 
-    @Test func theDefaultDesignPlays() throws {
-        #expect(try problems(CustomEffectDesign(name: "Default")) == [])
-    }
-
-    @Test func everyMotionEntranceAndLengthPlays() throws {
-        for motion in CustomEffectDesign.Motion.allCases {
-            for entrance in CustomEffectDesign.Entrance.allCases {
-                for length in CustomEffectDesign.Length.allCases {
-                    let design = CustomEffectDesign(name: "M", entrance: entrance, motion: motion, length: length)
-                    #expect(try problems(design) == [], "\(motion) \(entrance) \(length)")
-                }
-            }
-        }
-    }
-
-    @Test func everyExpressionPlays() throws {
-        for mood in CustomEffectDesign.Mood.allCases {
-            #expect(try problems(CustomEffectDesign(name: "E", mood: mood)) == [], "\(mood)")
-        }
-    }
-
-    @Test func everyParticleAloneAndAllTogetherPlay() throws {
-        for particle in CustomEffectDesign.Particle.allCases {
-            #expect(try problems(CustomEffectDesign(name: "P", particles: [particle])) == [], "\(particle)")
-        }
-        #expect(try problems(CustomEffectDesign(name: "All", particles: CustomEffectDesign.Particle.allCases, strength: 1)) == [])
-    }
-
-    @Test func everySoundAndHapticPlays() throws {
-        for sound in CustomEffectDesign.Sound.allCases {
-            #expect(try problems(CustomEffectDesign(name: "S", sound: sound)) == [], "\(sound)")
-        }
-        for haptic in CustomEffectDesign.Haptic.allCases {
-            #expect(try problems(CustomEffectDesign(name: "H", haptic: haptic)) == [], "\(haptic)")
-        }
-        #expect(try problems(CustomEffectDesign(name: "Quiet", sound: nil, haptic: nil)) == [])
-    }
-
-    @Test func handWrittenScriptFromADesignPlaysAndBrokenScriptIsRefused() throws {
-        let designed = try CustomEffectDesign(emoji: "👋", name: "Wave").recipe(id: id, revision: 1, creatorID: creator)
-        let script = try CustomEffectScript.normalized(CustomEffectScript.pretty(designed), id: id, revision: 2, creatorID: creator)
-        #expect(engine.validate(Data(script.recipe.utf8)).isPlayable)
-
-        let broken = designed.replacingOccurrences(of: "\"fx.magic.sparkles\"", with: "\"fx.not.real\"")
+        let broken = starter.replacingOccurrences(of: "fx.magic.sparkles", with: "fx.not.real")
         #expect(!engine.validate(Data(broken.utf8)).isPlayable)
     }
 
@@ -73,8 +29,8 @@ struct CustomEffectTimelineTests {
         port.addRoom(room, items: [])
         let model = TimelineViewModel(coordinator: TimelineCoordinator(port: port, room: room))
         await model.start()
-        let recipe = try CustomEffectDesign(emoji: "🚀", name: "Lift off").recipe(id: id, revision: 1, creatorID: creator)
-        let effect = CustomEffect(id: id, emoji: "🚀", name: "Lift off", recipe: recipe, design: nil, revision: 1,
+        let recipe = #"{"meta":{"name":"Lift off"},"characters":[{"emoji":"🚀"}]}"#
+        let effect = CustomEffect(id: id, emoji: "🚀", name: "Lift off", recipe: recipe, revision: 1,
                                   createdAt: Date(), updatedAt: Date())
         #expect(await model.interactive.sendCustomEffect(effect))
         #expect(await model.interactive.sendCustomEffect(effect, text: "hi", intensity: .epic))

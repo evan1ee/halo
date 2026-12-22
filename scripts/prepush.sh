@@ -68,6 +68,17 @@ else skipped+=("HaloApple tests and app build (not macOS / no xcodebuild)"); fi
 if command -v gitleaks >/dev/null; then step "gitleaks" gitleaks git --redact --no-banner .; else skipped+=("gitleaks (not installed)"); fi
 if command -v swiftlint >/dev/null && [[ -f .swiftlint.yml ]]; then step "swiftlint" swiftlint --strict; else skipped+=("swiftlint (not installed or not configured yet)"); fi
 
+if command -v npm >/dev/null && [[ -d web/node_modules ]]; then
+  step "web typecheck" npm --prefix web run typecheck
+  step "web lint" npm --prefix web run lint
+  step "web test" npm --prefix web test
+  step "web build" npm --prefix web run build
+elif ! command -v npm >/dev/null; then
+  skipped+=("web checks (npm not installed)")
+else
+  skipped+=("web checks (web/node_modules missing — run 'npm --prefix web ci')")
+fi
+
 for s in ${skipped[@]+"${skipped[@]}"}; do echo "SKIPPED: $s"; done
 if (( failed )); then echo "prepush: FAILED"; exit 1; fi
 echo "prepush: passed (see SKIPPED above for what didn't run)"
