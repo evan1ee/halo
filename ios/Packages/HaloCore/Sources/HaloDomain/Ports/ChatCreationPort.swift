@@ -4,8 +4,10 @@ import HaloFoundation
 public struct UserSummary: Sendable, Equatable, Identifiable {
     public let id: UserID
     public let displayName: String?
+    public let avatar: MediaRef?
 
-    public init(id: UserID, displayName: String?) {
+    public init(id: UserID, displayName: String?, avatar: MediaRef? = nil) {
+        self.avatar = avatar
         self.id = id
         self.displayName = displayName
     }
@@ -22,6 +24,9 @@ public protocol ChatCreationPort: Sendable {
     /// Users matching `term` in the server's user directory. An empty term gives no results.
     func searchUsers(_ term: String, limit: Int) async throws(HaloError) -> [UserSummary]
 
+    /// The people the user has a direct chat with, the most recently active first. Read from this device; nothing is sent.
+    func recentPeople(limit: Int) async throws(HaloError) -> [UserSummary]
+
     /// The existing direct chat with `user`, or a new encrypted one with an invitation. Never creates a second chat with the same user.
     func startDirectChat(with user: UserID) async throws(HaloError) -> RoomID
 
@@ -37,6 +42,8 @@ public protocol ChatCreationPort: Sendable {
 }
 
 extension ChatCreationPort {
+    public func recentPeople(limit: Int) async throws(HaloError) -> [UserSummary] { [] }
+
     public func openOrCreateSavedRoom() async throws(HaloError) -> RoomID {
         try await createRoom(name: "Saved Messages", invite: [])  // l10n:exempt: room name stored on the server
     }

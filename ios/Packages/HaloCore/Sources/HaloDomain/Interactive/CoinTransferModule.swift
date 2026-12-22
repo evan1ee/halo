@@ -96,4 +96,14 @@ public enum CoinTransferModule {
     public static func fallback(_ notice: Notice) -> String {
         "🪙 \(notice.from) sent \(notice.to) \(CoinNotice.format(notice.amount, decimals: notice.decimals)) \(notice.code)"  // l10n:exempt: message body sent to other clients
     }
+
+    /// The transfer a `fallback` line states, for places that have only the message's text (the chat list). It is what the
+    /// message says, not a checked claim.
+    public static func stated(in text: String) -> (from: UserID, to: UserID, amount: String)? {
+        let words = text.split(separator: " ", omittingEmptySubsequences: false)
+        guard words.count == 6, words[0] == "🪙", words[2] == "sent",
+              let from = try? UserID(String(words[1])), let to = try? UserID(String(words[3])),
+              words[4].allSatisfy({ $0.isNumber || $0 == "." || $0 == "," }), !words[4].isEmpty else { return nil }
+        return (from, to, "\(words[4]) \(words[5])")
+    }
 }

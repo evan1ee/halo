@@ -74,6 +74,8 @@ public final class RoomListViewModel {
         public enum Kind: Equatable, Sendable {
             case connection(isWarning: Bool)
             case focus
+            /// The person's own filter; tapping the capsule clears it.
+            case filter
             case invitations
         }
 
@@ -131,8 +133,8 @@ public final class RoomListViewModel {
     /// Non-nil once trouble outlasted the grace period (`ConnectionStateMachine`); `nil` while launching, connecting or healthy.
     public private(set) var syncNotice: SyncNotice?
 
-    /// The header capsule's status. Trouble with the connection comes first (nothing else can be acted on meanwhile), then a
-    /// Focus narrowing the list, then invitations. `nil` hides the capsule.
+    /// The header capsule's status. Trouble with the connection comes first (nothing else can be acted on meanwhile), then
+    /// what narrows the list (a Focus, else the person's own filter), then invitations. `nil` hides the capsule.
     public var headerStatus: HeaderStatus? {
         let invites = inviteRows.count
         if let syncNotice {
@@ -143,6 +145,11 @@ public final class RoomListViewModel {
         if isFocusFiltering, let chats = focusChats {
             let title = String(localized: "Showing \(chats.title.lowercased()) only", bundle: .module)
             return HeaderStatus(kind: .focus, icon: "moon.fill", title: title, spoken: title, otherInvitations: invites)
+        }
+        if filter != .all {
+            return HeaderStatus(
+                kind: .filter, icon: "line.3.horizontal.decrease", title: filter.title,
+                spoken: String(localized: "Showing only \(filter.title)", bundle: .module), otherInvitations: filter == .invites ? 0 : invites)
         }
         guard invites > 0 else { return nil }
         let title = String(localized: "\(invites) invitations", bundle: .module)
@@ -194,6 +201,11 @@ public final class RoomListViewModel {
         focusSuspended = true
         visibleLimit = pageSize
         Task { await listChanged(lastStatus) }
+    }
+
+    /// "Show all chats": clears whatever narrows the list now, the Focus or the person's own filter.
+    public func showAllChats() {
+        if isFocusFiltering { suspendFocusFilter() } else { filter = .all }
     }
 
     /// How many matching rows are rendered at once before the user scrolls to the bottom of the list.
@@ -685,5 +697,19 @@ private final class PrefetchGate {
     func wait() async {
         if isOpen { return }
         await withCheckedContinuation { waiter = $0 }
+    }
+}
+
+extension RoomListFilter {
+    /// The filter's name, as the filter menu has it.
+    var title: String {
+        switch self {
+        case .all: String(localized: "All", bundle: .module)
+        case .unread: String(localized: "Unread", bundle: .module)
+        case .people: String(localized: "People", bundle: .module)
+        case .rooms: String(localized: "Rooms", bundle: .module)
+        case .favourites: String(localized: "Favourites", bundle: .module)
+        case .invites: String(localized: "Invites", bundle: .module)
+        }
     }
 }

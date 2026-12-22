@@ -243,13 +243,12 @@ struct EmojiPanel: View {
 
 // MARK: - Attachment panel
 
-/// Telegram's attach sheet as a panel: Gallery · File · Share · Article · More
-/// behind a floating pill of icons. Share holds location and LifeShare; effects live in the expression panel's Express tab;
-/// polls live in More alongside the other interactive messages.
+/// Telegram's attach sheet as a panel: Gallery · File · Location · Daylog · More behind a floating pill of named tabs.
+/// Effects live in the expression panel's Express tab; articles and polls live in More with the interactive messages.
 /// It always opens on Gallery.
 struct AttachmentPanel: View {
     enum Tab: String, Hashable, Identifiable {
-        case gallery, file, share, article, more
+        case gallery, file, location, daylog, more
         var id: String { rawValue }
     }
 
@@ -271,12 +270,12 @@ struct AttachmentPanel: View {
         ZStack(alignment: .bottom) {
             Group {
                 switch tab {
-                // Only the scrolling grids reach under the home indicator; fixed layouts (File, Share's location
-                // buttons, Article) keep the safe area, or the pill would cover their bottom buttons.
+                // Only the scrolling grids reach under the home indicator; fixed layouts (File, Location's
+                // buttons) keep the safe area, or the pill would cover their bottom buttons.
                 case .gallery: GalleryTab(model: model).ignoresSafeArea(.container, edges: .bottom)
                 case .file: FileTab(model: model, choosingFile: $choosingFile)
-                case .share: ShareTab(model: model, input: input, lifeShare: lifeShare)
-                case .article: ArticleTab(model: model, input: input)
+                case .location: LocationTab(model: model, input: input)
+                case .daylog: if let lifeShare { DaylogTab(input: input, lifeShare: lifeShare) }
                 case .more: MoreTab(model: model, input: input, cardDesigner: cardDesigner).ignoresSafeArea(.container, edges: .bottom)
                 }
             }
@@ -284,21 +283,27 @@ struct AttachmentPanel: View {
 
             if !input.state.panelSearching {
                 PanelTabPill(
-                    items: [
-                        .init(tab: .gallery, title: String(localized: "Gallery", bundle: .module), systemImage: "photo.on.rectangle", identifier: "attach-tab-gallery"),
-                        .init(tab: .file, title: String(localized: "File", bundle: .module), systemImage: "doc", identifier: "attach-tab-file"),
-                        .init(tab: .share, title: String(localized: "Share", bundle: .module), systemImage: "square.and.arrow.up", identifier: "attach-tab-share"),
-                        .init(tab: .article, title: String(localized: "Article", bundle: .module), systemImage: "doc.richtext", identifier: "attach-tab-article"),
-                        .init(tab: .more, title: String(localized: "More", bundle: .module), systemImage: "square.grid.2x2", identifier: "attach-tab-more"),
-                    ],
+                    items: items,
                     selection: $tab,
-                    stacked: true,
-                    showsTitles: false
+                    stacked: true
                 )
                 .padding(.bottom, HaloSpacing.s)
                 .transition(.opacity)
             }
         }
+    }
+
+    private var items: [PanelTabPill<Tab>.Item] {
+        var items: [PanelTabPill<Tab>.Item] = [
+            .init(tab: .gallery, title: String(localized: "Gallery", bundle: .module), systemImage: "photo.on.rectangle", identifier: "attach-tab-gallery"),
+            .init(tab: .file, title: String(localized: "File", bundle: .module), systemImage: "doc", identifier: "attach-tab-file"),
+            .init(tab: .location, title: String(localized: "Location", bundle: .module), systemImage: "mappin.and.ellipse", identifier: "attach-tab-location"),
+        ]
+        if lifeShare != nil {
+            items.append(.init(tab: .daylog, title: String(localized: "Daylog", bundle: .module), systemImage: "heart.text.square", identifier: "attach-tab-daylog"))
+        }
+        items.append(.init(tab: .more, title: String(localized: "More", bundle: .module), systemImage: "square.grid.2x2", identifier: "attach-tab-more"))
+        return items
     }
 }
 
@@ -630,14 +635,13 @@ private struct FileTab: View {
     }
 }
 
-/// A map to send the current location or a pinned place as `m.location` (the Share tab's Location item).
+/// A map to send the current location or a pinned place as `m.location`.
 /// Location access is asked for only when this tab opens; without it the pin still works.
 struct LocationTab: View {
     let model: TimelineViewModel
     let input: ComposerInputController
-    var insetForRail: Bool = false
     @State private var position = MapCameraPosition.userLocation(fallback: .automatic)
-    @State private var center: CLLocationCoordinate2D?
+    @State private var pin = PinnedPlaceModel(lookUp: Self.placeName)
     @State private var current: CLLocation?
     @State private var access = CLAuthorizationStatus.notDetermined
     @State private var sending = false
@@ -649,7 +653,10 @@ struct LocationTab: View {
             ZStack {
                 Map(position: $position) { UserAnnotation() }
                     .mapControls { MapUserLocationButton() }
-                    .onMapCameraChange(frequency: .onEnd) { center = $0.region.center }
+                    .onMapCameraChange(frequency: .onEnd) { context in
+                        let center = context.region.center
+                        pin.mapRested(at: .init(latitude: center.latitude, longitude: center.longitude), byUser: position.positionedByUser)
+                    }
                 Image(systemName: "mappin")
                     .font(HaloTypography.title)
                     .foregroundStyle(HaloColor.danger)
@@ -670,8 +677,7 @@ struct LocationTab: View {
                         .padding(.vertical, HaloSpacing.xxs)
                         .background(.regularMaterial, in: Capsule())
                 }
-                // Compact side-by-side glass pills floating above the tab pill and clear of the left rail;
-                // stacked only at accessibility text sizes.
+                // Side by side above the tab pill; stacked only at accessibility text sizes.
                 if dynamicTypeSize.isAccessibilitySize {
                     VStack(spacing: HaloSpacing.xs) { currentLocationButton; pinnedPlaceButton }
                 } else {
@@ -679,8 +685,7 @@ struct LocationTab: View {
                 }
             }
             .disabled(sending)
-            .padding(.leading, insetForRail ? 64 : HaloSpacing.m)
-            .padding(.trailing, HaloSpacing.m)
+            .padding(.horizontal, HaloSpacing.m)
             .padding(.bottom, ComposerPanelMetrics.tabPillClearance + HaloSpacing.xs)
         }
         .task {
@@ -693,7 +698,6 @@ struct LocationTab: View {
                     if let location = update.location {
                         access = .authorizedWhenInUse
                         current = location
-                        if center == nil { center = location.coordinate }
                     }
                 }
             } catch { /* best-effort: location stream ends on cancellation or denial */ }
@@ -701,17 +705,34 @@ struct LocationTab: View {
     }
 
     private var pinnedPlaceButton: some View {
-        Button { if let center { send(OutgoingLocation(latitude: center.latitude, longitude: center.longitude, isOwnLocation: false)) } } label: {
-            Label(String(localized: "Pinned place", bundle: .module), systemImage: "mappin")
+        Button {
+            if let place = pin.coordinate {
+                send(OutgoingLocation(latitude: place.latitude, longitude: place.longitude, description: pin.name, isOwnLocation: false))
+            }
+        } label: {
+            Label(pinTitle, systemImage: "mappin")
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.haloSecondary(.small))
         .background(.ultraThinMaterial, in: Capsule())
-        .disabled(center == nil)
-        .accessibilityLabel(Text("Send the pinned place", bundle: .module))
+        .disabled(pin.coordinate == nil)
+        .accessibilityLabel(pin.coordinate == nil ? String(localized: "Move the map to choose a place", bundle: .module) : pinTitle)
         .accessibilityIdentifier("send-pinned-location")
+    }
+
+    private var pinTitle: String {
+        guard pin.coordinate != nil else { return String(localized: "Move the map", bundle: .module) }
+        guard let name = pin.name else { return String(localized: "Send this place", bundle: .module) }
+        return String(localized: "Send \(name)", bundle: .module)
+    }
+
+    /// What Apple Maps calls the place under the pin; `nil` when it has no name for it or can't be reached.
+    @concurrent private static func placeName(_ place: PinnedPlaceModel.Coordinate) async -> String? {
+        let location = CLLocation(latitude: place.latitude, longitude: place.longitude)
+        guard let items = try? await MKReverseGeocodingRequest(location: location)?.mapItems else { return nil }  // best-effort: the button then says "Send this place"
+        return items.first?.name
     }
 
     @ViewBuilder private var currentLocationButton: some View {

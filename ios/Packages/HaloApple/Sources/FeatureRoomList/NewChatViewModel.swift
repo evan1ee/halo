@@ -28,18 +28,25 @@ public final class NewChatViewModel: Identifiable {
     /// Room alias (`#room:server`) or room ID (`!id:server`) for joining an existing room.
     public var roomAddress = ""
     public private(set) var invited: [UserSummary] = []
+    /// The people the user already has a direct chat with, offered before anything is typed.
+    public private(set) var people: [UserSummary] = []
 
     private let port: any ChatCreationPort
     private let onCreated: @MainActor (RoomID) -> Void
     /// The signed-in user: never offered as someone to chat with.
     private let ownUserID: UserID?
+    private let loadAvatar: (@MainActor (MediaRef) async -> Data?)?
     private var searchTask: Task<Void, Never>?
     /// The term the current `results` answer, so "no one found" never shows for a search still running.
     private var answeredTerm: String?
     /// `true` when the latest search failed, so neither "Searching…" nor "No one found" shows alongside the error.
     private var searchFailed = false
 
-    public init(port: any ChatCreationPort, ownUserID: UserID? = nil, onCreated: @escaping @MainActor (RoomID) -> Void) {
+    public init(
+        port: any ChatCreationPort, ownUserID: UserID? = nil, avatar: (@MainActor (MediaRef) async -> Data?)? = nil,
+        onCreated: @escaping @MainActor (RoomID) -> Void
+    ) {
+        loadAvatar = avatar
         self.ownUserID = ownUserID
         self.port = port
         self.onCreated = onCreated
@@ -53,10 +60,14 @@ public final class NewChatViewModel: Identifiable {
         return UserSummary(id: id, displayName: nil)
     }
 
-    /// Directory matches, preceded by the typed Matrix ID when the directory doesn't list it.
+    /// People already chatted with, then directory matches, preceded by the typed Matrix ID when neither lists it.
     public var candidates: [UserSummary] {
-        let all: [UserSummary]
-        if let typed = typedUser, !results.contains(where: { $0.id == typed.id }) { all = [typed] + results } else { all = results }
+        let term = trimmedQuery
+        let known = term.isEmpty ? [] : people.filter {
+            $0.title.localizedStandardContains(term) || $0.id.rawValue.localizedStandardContains(term)
+        }
+        let matches = known + results.filter { result in !known.contains { $0.id == result.id } }
+        let all = typedUser.map { typed in matches.contains { $0.id == typed.id } ? matches : [typed] + matches } ?? matches
         return all.filter { $0.id != ownUserID }
     }
 
@@ -65,6 +76,26 @@ public final class NewChatViewModel: Identifiable {
 
     /// The typed text was searched and nobody matched: the view says so instead of showing nothing.
     public var foundNobody: Bool { !trimmedQuery.isEmpty && answeredTerm == query && !searchFailed && candidates.isEmpty }
+
+    /// Who a page lists: the people already chatted with until something is typed.
+    public var listed: [UserSummary] { trimmedQuery.isEmpty ? people.filter { $0.id != ownUserID } : candidates }
+
+    public var isQueryEmpty: Bool { trimmedQuery.isEmpty }
+
+    public func loadPeople() async {
+        guard people.isEmpty else { return }
+        people = (try? await port.recentPeople(limit: 50)) ?? []  // best-effort: the search field still finds everyone
+    }
+
+    public func avatarData(_ ref: MediaRef) async -> Data? { await loadAvatar?(ref) }
+
+    /// Another page of the sheet is shown: it starts with an empty search and without the last page's error.
+    public func pageAppeared() {
+        query = ""
+        errorText = nil
+    }
+
+    public func isPicked(_ user: UserSummary) -> Bool { invited.contains { $0.id == user.id } }
 
     private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -121,7 +152,7 @@ public final class NewChatViewModel: Identifiable {
     public func joinRoom() async {
         let address = roomAddress.trimmingCharacters(in: .whitespacesAndNewlines)
         guard Self.isValidRoomAddress(address) else {
-            errorText = String(localized: "Enter a full room address, like #room:server or !id:server.", bundle: .module)
+            errorText = String(localized: "Enter a full address, like #room:server or !id:server.", bundle: .module)
             return
         }
         await run { () async throws(HaloError) -> RoomID in try await port.joinRoom(address) }

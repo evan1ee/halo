@@ -2,212 +2,228 @@ import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 
-/// Room media gallery for photos, videos, audio and files with share/export.
+/// A chat's photos and videos as a grid by month, and its files and audio by name and date. Everything opens in the shared
+/// viewer, which saves and shares it.
 public struct RoomMediaGalleryView: View {
     private let model: RoomDetailsViewModel
-    @State private var filter: MediaFilter = .all
-    @State private var exportingItemID: String?
-    @State private var exportedURL: URL?
-    @State private var isVisible = true
+    @State private var kind = RoomMediaKind.photos
+    @State private var opened: RoomMediaItem?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private enum MediaFilter: String, CaseIterable, Identifiable {
-        case all, photos, files
-        var id: String { rawValue }
-        var title: String {
-            switch self {
-            case .all: String(localized: "All", bundle: .module)
-            case .photos: String(localized: "Photos & Videos", bundle: .module)
-            case .files: String(localized: "Files & Audio", bundle: .module)
-            }
-        }
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: 2), count: dynamicTypeSize.isAccessibilitySize ? 2 : 3)
     }
 
     public init(model: RoomDetailsViewModel) { self.model = model }
 
-    private var filteredItems: [RoomMediaItem] {
-        switch filter {
-        case .all:
-            return model.galleryItems
-        case .photos:
-            return model.galleryItems.filter { $0.attachment.kind == .image || $0.attachment.kind == .video }
-        case .files:
-            return model.galleryItems.filter { $0.attachment.kind == .file || $0.attachment.kind == .audio }
-        }
-    }
-
     public var body: some View {
-        List {
-            Section {
-                Picker(String(localized: "Filter", bundle: .module), selection: $filter) {
-                    ForEach(MediaFilter.allCases) { Text($0.title).tag($0) }
+        let months = model.months(of: kind)
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: HaloSpacing.l) {
+                Picker(String(localized: "Filter", bundle: .module), selection: $kind) {
+                    ForEach(RoomMediaKind.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
-            }
-            if let error = model.galleryError, !model.galleryItems.isEmpty {
-                Section {
+                .padding(.horizontal, HaloSpacing.l)
+                .accessibilityIdentifier("roomMediaKind")
+
+                if let error = model.galleryError, !model.galleryItems.isEmpty {
                     ErrorState(layout: .inline, title: String(localized: "Couldn't load media", bundle: .module), message: error) {
                         Task { await model.loadGallery() }
                     }
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
+                    .padding(.horizontal, HaloSpacing.l)
                 }
+                ForEach(months) { month in
+                    Section {
+                        if kind == .photos { grid(month.items) } else { files(month.items) }
+                    } header: {
+                        Text(month.date, format: .dateTime.month(.wide).year())
+                            .font(HaloTypography.headline)
+                            .foregroundStyle(HaloColor.textPrimary)
+                            .padding(.horizontal, HaloSpacing.l)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                }
+                if model.hasMoreGallery { moreRow }
             }
-            if let exportedURL {
-                Section {
-                    ShareLink(item: exportedURL) {
-                        Label(String(localized: "Share \(exportedURL.lastPathComponent)", bundle: .module), systemImage: "square.and.arrow.up")
-                    }
-                }
-            }
-            Section {
-                ForEach(filteredItems) { item in
-                    HStack(spacing: 12) {
-                        GalleryThumbnail(item: item) { await model.galleryThumbnailData(for: item) }
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(item.attachment.body).font(.subheadline).lineLimit(1)
-                            HStack(spacing: 6) {
-                                Text(item.senderName).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                                if let size = item.attachment.size {
-                                    Text("· \(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file))")
-                                        .font(.caption).foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-                        Spacer()
-                        if item.attachment.source != nil {
-                            Button {
-                                exportingItemID = item.id
-                                Task {
-                                    let nextURL = await model.exportMediaFile(item)
-                                    if !isVisible {
-                                        if let nextURL { PagedPhotoViewer.removeTemporaryFolder(of: nextURL) }
-                                    } else {
-                                        if let previous = exportedURL, previous != nextURL {
-                                            PagedPhotoViewer.removeTemporaryFolder(of: previous)
-                                        }
-                                        exportedURL = nextURL
-                                    }
-                                    exportingItemID = nil
-                                }
-                            } label: {
-                                if exportingItemID == item.id {
-                                    ProgressView()
-                                } else {
-                                    Image(systemName: "square.and.arrow.up")
-                                }
-                            }
-                            .buttonStyle(.borderless)
-                            .accessibilityLabel(String(localized: "Export \(item.attachment.body)", bundle: .module))
-                        }
-                    }
-                }
-                if model.hasMoreGallery {
-                    HStack {
-                        Spacer()
-                        if model.isLoadingMoreGallery {
-                            ProgressView()
-                                .accessibilityLabel(String(localized: "Loading more media", bundle: .module))
-                        } else {
-                            Button(String(localized: "Load more", bundle: .module)) {
-                                Task { await model.loadMoreGallery() }
-                            }
-                            .accessibilityIdentifier("room-gallery-load-more")
-                        }
-                        Spacer()
-                    }
-                    .onAppear {
-                        Task { await model.loadMoreGallery() }
-                    }
-                }
-            }
+            .padding(.vertical, HaloSpacing.s)
         }
+        .haloTopFade()
+        .accessibilityIdentifier("room-media")
         .overlay {
             if model.isLoadingGallery && model.galleryItems.isEmpty {
-                LoadingState(.rows(count: 5))
-                    .padding(.horizontal, HaloSpacing.l)
+                LoadingState(.grid(columns: 3, count: 9))
             } else if let error = model.galleryError, model.galleryItems.isEmpty {
                 ErrorState(title: String(localized: "Couldn't load media", bundle: .module), message: error) {
                     Task { await model.loadGallery() }
                 }
-            } else if filteredItems.isEmpty && model.galleryError == nil {
-                EmptyState(
-                    icon: "photo.on.rectangle.angled",
-                    title: String(localized: "No media yet", bundle: .module),
-                    message: String(localized: "Photos, videos, and files shared in this room will appear here.", bundle: .module)
-                )
+            } else if months.isEmpty && !model.hasMoreGallery && model.galleryError == nil {
+                EmptyState(icon: kind.symbol, title: kind.emptyTitle)
             }
         }
         .navigationTitle(String(localized: "Media & Files", bundle: .module))
-        .task {
-            if model.galleryItems.isEmpty {
-                await model.loadGallery()
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+        .task { await model.openGallery() }
+        .refreshable { await model.loadGallery() }
+        .onDisappear { Task { await model.leaveGallery() } }
+        .sheet(item: $opened) { item in viewer(item, among: months.flatMap(\.items)) }
+    }
+
+    private func grid(_ items: [RoomMediaItem]) -> some View {
+        LazyVGrid(columns: columns, spacing: 2) {
+            ForEach(items) { item in
+                Button { opened = item } label: {
+                    RoomMediaTile(item: item) { await model.galleryThumbnailData(for: item, pixels: 400) }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(item.spokenTitle)
+                .accessibilityIdentifier("room-media-tile")
             }
         }
-        .refreshable {
-            await model.loadGallery()
-        }
-        .onAppear {
-            isVisible = true
-        }
-        .onDisappear {
-            isVisible = false
-            if let url = exportedURL {
-                PagedPhotoViewer.removeTemporaryFolder(of: url)
-                exportedURL = nil
+    }
+
+    private func files(_ items: [RoomMediaItem]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(items) { item in
+                Button { opened = item } label: {
+                    HStack(spacing: HaloSpacing.m) {
+                        FeatureIconBadge(systemName: item.attachment.kind == .audio ? "waveform" : "doc.fill", tone: item.attachment.kind == .audio ? .violet : .blue, size: 40)
+                        VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
+                            Text(item.attachment.body)
+                                .font(HaloTypography.body)
+                                .foregroundStyle(HaloColor.textPrimary)
+                                .lineLimit(2)
+                                .truncationMode(.middle)
+                            Text(verbatim: item.fileDetail)
+                                .font(HaloTypography.meta)
+                                .foregroundStyle(HaloColor.textSecondary)
+                        }
+                        .multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, HaloSpacing.l)
+                    .padding(.vertical, HaloSpacing.s)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("room-media-file")
             }
-            Task { await model.closeGallery() }
+        }
+    }
+
+    private var moreRow: some View {
+        Group {
+            if model.isLoadingMoreGallery || model.isLoadingGallery {
+                ProgressView().accessibilityLabel(String(localized: "Loading more media", bundle: .module))
+            } else {
+                Button(String(localized: "Load more", bundle: .module)) { Task { await model.loadMoreGallery() } }
+                    .accessibilityIdentifier("room-gallery-load-more")
+            }
+        }
+        .frame(maxWidth: .infinity)
+        // One page may hold nothing of the chosen kind, so the row stays on screen without appearing again: the count of what
+        // is loaded asks for the next page until something fills the screen or nothing older is left.
+        .task(id: "\(kind.rawValue)-\(model.galleryItems.count)-\(model.isLoadingGallery)") { await model.loadMoreGallery() }
+    }
+
+    private func viewer(_ item: RoomMediaItem, among items: [RoomMediaItem]) -> some View {
+        let byID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return PagedPhotoViewer(
+            items: items.map {
+                PagedMediaItem(
+                    id: $0.id, title: $0.attachment.body, caption: $0.senderName, fallbackSymbol: $0.symbol, isImage: $0.attachment.kind == .image)
+            },
+            initialID: item.id,
+            loadImageFile: { [model] media in
+                guard let target = byID[media.id] else { return nil }
+                return await model.exportMediaFile(target)
+            },
+            exportItem: { [model] media in
+                guard let target = byID[media.id] else { return nil }
+                return await model.exportMediaFile(target)
+            }
+        )
+    }
+}
+
+/// What the page's segments choose.
+public enum RoomMediaKind: String, CaseIterable, Identifiable, Sendable {
+    case photos, files, audio
+    public var id: String { rawValue }
+
+    func contains(_ item: RoomMediaItem) -> Bool {
+        switch self {
+        case .photos: item.attachment.kind == .image || item.attachment.kind == .video
+        case .files: item.attachment.kind == .file
+        case .audio: item.attachment.kind == .audio
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .photos: String(localized: "Photos & Videos", bundle: .module)
+        case .files: String(localized: "Files", bundle: .module)
+        case .audio: String(localized: "Audio", bundle: .module)
+        }
+    }
+
+    var emptyTitle: String {
+        switch self {
+        case .photos: String(localized: "No photos or videos yet", bundle: .module)
+        case .files: String(localized: "No files yet", bundle: .module)
+        case .audio: String(localized: "No audio yet", bundle: .module)
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .photos: "photo.on.rectangle.angled"
+        case .files: "doc"
+        case .audio: "waveform"
         }
     }
 }
 
-private struct GalleryThumbnail: View {
+/// A photo or video of the chat, in the grid and on the info page's card.
+struct RoomMediaTile: View {
     let item: RoomMediaItem
     let load: @MainActor () async -> Data?
-    @State private var data: Data?
-
-    private var previewRef: MediaRef? {
-        switch item.attachment.kind {
-        case .image: return item.attachment.thumbnail ?? item.attachment.source
-        case .video: return item.attachment.thumbnail
-        case .audio, .file: return nil
-        }
-    }
-
-    private var symbol: String {
-        switch item.attachment.kind {
-        case .image: "photo"
-        case .video: "video"
-        case .audio: "waveform"
-        case .file: "doc"
-        }
-    }
 
     var body: some View {
-        Group {
-            #if canImport(UIKit)
-            DecodedImage(data, maxPixel: ImagePipeline.Size.listRow) { image in
-                image
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 44, height: 44)
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
-            } placeholder: { placeholder }
-            #else
-            placeholder
-            #endif
-        }
-        .task(id: previewRef) {
-            data = nil
-            guard previewRef != nil else { return }
-            data = await load()
+        MediaGridTile(
+            symbol: item.symbol, isVideo: item.attachment.kind == .video,
+            reference: item.attachment.thumbnail ?? (item.attachment.kind == .image ? item.attachment.source : nil),
+            blur: {
+                item.attachment.blurhash.flatMap { BlurHashDecoder.decode($0, width: 24, height: 24) }
+                    .map { RGBAPlaceholderImage(width: $0.width, height: $0.height, rgba: $0.rgba) }
+            },
+            load: load)
+    }
+}
+
+extension RoomMediaItem {
+    var symbol: String {
+        switch attachment.kind {
+        case .image: "photo"
+        case .video: "video.fill"
+        case .audio: "waveform"
+        case .file: "doc.fill"
         }
     }
 
-    private var placeholder: some View {
-        Image(systemName: symbol)
-            .font(.title3)
-            .foregroundStyle(.secondary)
-            .frame(width: 44, height: 44)
-            .background(.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
+    private var day: String { timestamp.formatted(date: .abbreviated, time: .omitted) }
+
+    /// A picture's file name says nothing ("IMG_0042.jpg"): who sent it and when does.
+    var spokenTitle: String {
+        attachment.kind == .video
+            ? String(localized: "Video from \(senderName), \(day)", bundle: .module)
+            : String(localized: "Photo from \(senderName), \(day)", bundle: .module)
+    }
+
+    var fileDetail: String {
+        [senderName, day, attachment.size.map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) }]
+            .compactMap(\.self).joined(separator: " · ")
     }
 }

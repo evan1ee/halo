@@ -770,6 +770,21 @@ struct RoomListHeaderStatusTests {
         #expect(model.headerStatus?.title == "1 invitation")
     }
 
+    @Test("the person's own filter shows in the header, and clearing it shows every chat again; a Focus comes first")
+    func filterCapsule() async throws {
+        let model = try await makeRig().model
+        model.connectionChanged(.connected)
+        model.filter = .people
+        #expect(model.headerStatus?.kind == .filter && model.headerStatus?.title == "People")
+        #expect(model.headerStatus?.spoken == "Showing only People" && model.headerStatus?.otherInvitations == 1)
+        model.setFocus(.unread)
+        #expect(model.headerStatus?.kind == .focus)
+        model.showAllChats()
+        #expect(model.headerStatus?.kind == .filter, "ending the Focus leaves the person's own filter")
+        model.showAllChats()
+        #expect(model.filter == .all && model.headerStatus?.kind == .invitations)
+    }
+
     @Test("a failure names the action and the chat, stays out of the header, and Try again repeats the same change")
     func failureAndRetry() async throws {
         let rig = try await makeRig()
@@ -851,7 +866,7 @@ struct RoomListHeaderStatusTests {
         }
         await model.listChanged(.loaded(roomCount: 1))
         #expect(model.inviteRows.isEmpty)
-        #expect(model.headerStatus == nil)
+        #expect(model.headerStatus?.kind == .filter, "only the filter is left to tell; no invitation is")
 
         // Going idle also clears inviteRows.
         try listPort.emit(.set(index: 0, inviteSummary(.invited)))

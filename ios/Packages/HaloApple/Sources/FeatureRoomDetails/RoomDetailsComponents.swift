@@ -5,8 +5,8 @@ import SwiftUI
 
 // MARK: - Room Hero Header
 
-/// Floating Room Info hero: `88 pt` avatar (with optional camera badge for admins), bold room title, topic,
-/// and soft semantic metadata pills (`Encrypted` / `Not encrypted` + member count).
+/// Chat info hero: avatar (with a camera badge for admins), title, topic, and one line with the encryption state and member
+/// count.
 struct RoomDetailsHeroHeader<AvatarContent: View>: View {
     let title: String
     let topic: String?
@@ -19,14 +19,6 @@ struct RoomDetailsHeroHeader<AvatarContent: View>: View {
     @ViewBuilder let avatarContent: () -> AvatarContent
 
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.colorSchemeContrast) private var systemContrast
-    @Environment(\.haloColorSchemeContrastOverride) private var overrideContrast
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    private var contrast: ColorSchemeContrast {
-        HaloAccessibility.colorSchemeContrast(environment: systemContrast, override: overrideContrast)
-    }
-
     var body: some View {
         VStack(spacing: HaloSpacing.s) {
             avatarControl
@@ -47,12 +39,10 @@ struct RoomDetailsHeroHeader<AvatarContent: View>: View {
                     .padding(.horizontal, HaloSpacing.s)
             }
 
-            metadataPills
-                .padding(.top, HaloSpacing.xxs)
+            metadata
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, HaloSpacing.xs)
-        .padding(.bottom, HaloSpacing.s)
+        .padding(.bottom, HaloSpacing.xs)
     }
 
     @ViewBuilder
@@ -110,99 +100,103 @@ struct RoomDetailsHeroHeader<AvatarContent: View>: View {
         }
     }
 
-    @ViewBuilder
-    private var metadataPills: some View {
-        let dark = colorScheme == .dark
-        let highContrast = contrast == .increased
-        let encTone: FeatureIconTone = isEncrypted ? .teal : .orange
-        let encBg = encTone.backgroundColor(dark: dark)
-        let encFg = encTone.foregroundColor(dark: dark, highContrast: highContrast)
-
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: HaloSpacing.xs))
-            : AnyLayout(HStackLayout(spacing: HaloSpacing.xs))
-
-        layout {
-            HStack(spacing: HaloSpacing.xs) {
-                Image(systemName: isEncrypted ? "lock.fill" : "lock.open")
-                    .font(HaloTypography.captionEmphasis)
-                    .accessibilityHidden(true)
-                Text(isEncrypted ? String(localized: "Encrypted", bundle: .module) : String(localized: "Not encrypted", bundle: .module))
-                    .font(HaloTypography.captionEmphasis)
-            }
-            .foregroundStyle(encFg)
-            .padding(.horizontal, HaloSpacing.s)
-            .padding(.vertical, HaloSpacing.xs)
-            .background(encBg, in: Capsule())
-
-            HStack(spacing: HaloSpacing.xs) {
-                Image(systemName: "person.2.fill")
-                    .font(HaloTypography.captionEmphasis)
-                    .accessibilityHidden(true)
-                Text(memberCountText)
-                    .font(HaloTypography.captionEmphasis)
-            }
-            .foregroundStyle(HaloColor.textSecondary)
-            .padding(.horizontal, HaloSpacing.s)
-            .padding(.vertical, HaloSpacing.xs)
-            .background(HaloColor.bgSecondary, in: Capsule())
+    private var metadata: some View {
+        let encryption = isEncrypted ? String(localized: "Encrypted", bundle: .module) : String(localized: "Not encrypted", bundle: .module)
+        return Label {
+            Text(verbatim: "\(encryption) · \(memberCountText)")
+        } icon: {
+            Image(systemName: isEncrypted ? "lock.fill" : "lock.open").accessibilityHidden(true)
         }
+        .labelStyle(TightLabelStyle())
+        .font(HaloTypography.meta)
+        .foregroundStyle(HaloColor.textSecondary)
+        .multilineTextAlignment(.center)
+        .accessibilityIdentifier("roomSecurityAndMembers")
+    }
+}
+
+/// An icon that sits right beside its text: a label's own style reserves a column for it.
+private struct TightLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: HaloSpacing.xs) {
+            configuration.icon
+            configuration.title
+        }
+    }
+}
+
+// MARK: - Photos card
+
+/// The newest photos and videos of the chat, and the way to all its media.
+struct RoomPhotosCard: View {
+    let photos: [RoomMediaItem]
+    let load: @MainActor (RoomMediaItem) async -> Data?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: HaloSpacing.s) {
+            RoomDetailsRow(
+                systemImage: "photo.on.rectangle.angled",
+                tone: .blue,
+                title: String(localized: "Photos, videos & files", bundle: .module)
+            )
+            if !photos.isEmpty {
+                HStack(spacing: HaloSpacing.xs) {
+                    ForEach(photos) { photo in
+                        RoomMediaTile(item: photo) { await load(photo) }
+                            .clipShape(.rect(cornerRadius: HaloRadius.small, style: .continuous))
+                    }
+                    // Fewer than four keep the size of four, at the leading edge.
+                    ForEach(photos.count..<max(4, photos.count), id: \.self) { _ in
+                        Color.clear.aspectRatio(1, contentMode: .fit)
+                    }
+                }
+                .accessibilityHidden(true)  // the row is one button to the media page, where each has its own label
+            }
+        }
+        .padding(.vertical, photos.isEmpty ? 0 : HaloSpacing.xs)
     }
 }
 
 // MARK: - Liquid Glass Quick-Action Strip
 
-/// Floating Liquid Glass quick-action strip beneath the Room Hero (`Search`, `Notifications`, `Invite`, `Edit`).
+/// Floating Liquid Glass quick-action strip beneath the hero (`Search`, `Mute`, `Invite`, `Edit`), all the same height. The
+/// notification choice itself has its own row below.
 struct RoomDetailsQuickActionStrip: View {
-    let notificationMode: RoomNotificationChoice
+    let isMuted: Bool
     let canInvite: Bool
     let canEditDetails: Bool
     let onSearch: (() -> Void)?
-    let onSelectNotificationMode: (RoomNotificationChoice) -> Void
+    let onToggleMute: () -> Void
     let onInvite: () -> Void
     let onEdit: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    private var isMuted: Bool { notificationMode == .mute }
-
-    private var notificationLabel: String {
-        switch notificationMode {
-        case .allMessages: String(localized: "All", bundle: .module)
-        case .mentionsAndKeywords: String(localized: "Mentions", bundle: .module)
-        case .mute: String(localized: "Muted", bundle: .module)
-        }
-    }
-
-    private var notificationSymbol: String {
-        switch notificationMode {
-        case .allMessages: "bell.fill"
-        case .mentionsAndKeywords: "bell.badge.fill"
-        case .mute: "bell.slash.fill"
-        }
-    }
+    @ScaledMetric(relativeTo: .headline) private var iconHeight = 22.0
 
     var body: some View {
         if dynamicTypeSize.isAccessibilitySize {
             VStack(spacing: HaloSpacing.s) {
                 HStack(spacing: HaloSpacing.s) {
                     searchTile
-                    notificationsTile
+                    muteTile
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 if canInvite || canEditDetails {
                     HStack(spacing: HaloSpacing.s) {
                         inviteTile
                         editTile
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
         } else {
             HStack(spacing: HaloSpacing.s) {
                 searchTile
-                notificationsTile
+                muteTile
                 inviteTile
                 editTile
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -222,22 +216,15 @@ struct RoomDetailsQuickActionStrip: View {
         }
     }
 
-    private var notificationsTile: some View {
-        Menu {
-            notificationMenuOption(.allMessages, title: String(localized: "All messages", bundle: .module), symbol: "bell.fill")
-            notificationMenuOption(.mentionsAndKeywords, title: String(localized: "Mentions and keywords", bundle: .module), symbol: "bell.badge.fill")
-            notificationMenuOption(.mute, title: String(localized: "Mute", bundle: .module), symbol: "bell.slash.fill")
-        } label: {
-            quickActionLabel(
-                systemImage: notificationSymbol,
-                title: notificationLabel
-            )
+    private var muteTile: some View {
+        let title = isMuted ? String(localized: "Unmute", bundle: .module) : String(localized: "Mute", bundle: .module)
+        return Button(action: onToggleMute) {
+            quickActionLabel(systemImage: isMuted ? "bell.slash.fill" : "bell.fill", title: title)
         }
         .buttonStyle(.plain)
         .modifier(RoomQuickActionTileModifier(highlightTone: isMuted ? .rose : nil))
-        .accessibilityLabel(String(localized: "Notifications", bundle: .module))
-        .accessibilityValue(notificationLabel)
-        .accessibilityIdentifier("roomQuickNotifications")
+        .accessibilityLabel(title)
+        .accessibilityIdentifier("roomQuickMute")
     }
 
     @ViewBuilder
@@ -277,27 +264,16 @@ struct RoomDetailsQuickActionStrip: View {
             Image(systemName: systemImage)
                 .font(HaloTypography.headline)
                 .symbolRenderingMode(.hierarchical)
+                .frame(height: iconHeight)  // the symbols differ in height; their titles must share one line
                 .accessibilityHidden(true)
             Text(title)
                 .font(HaloTypography.captionEmphasis)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
         }
-        .frame(maxWidth: .infinity, minHeight: 58)
         .padding(.horizontal, HaloSpacing.xs)
         .padding(.vertical, HaloSpacing.s)
-    }
-
-    private func notificationMenuOption(_ choice: RoomNotificationChoice, title: String, symbol: String) -> some View {
-        Button {
-            onSelectNotificationMode(choice)
-        } label: {
-            if notificationMode == choice {
-                Label(title, systemImage: "checkmark")
-            } else {
-                Label(title, systemImage: symbol)
-            }
-        }
+        .frame(maxWidth: .infinity, minHeight: 74, maxHeight: .infinity)
     }
 }
 
@@ -394,7 +370,7 @@ struct RoomUpgradedBanner: View {
         let bannerTone: FeatureIconTone = .orange
         let tintBackground = bannerTone.backgroundColor(dark: dark)
         let tintForeground = bannerTone.foregroundColor(dark: dark, highContrast: highContrast)
-        let message = reason ?? String(localized: "This room has been replaced by a newer version.", bundle: .module)
+        let message = reason ?? String(localized: "This chat has been replaced by a newer version.", bundle: .module)
 
         Group {
             if let onOpenSuccessor {
@@ -424,7 +400,7 @@ struct RoomUpgradedBanner: View {
         return layout {
             FeatureIconBadge(systemName: "arrow.up.circle.fill", tone: .orange, size: 34)
             VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
-                Text("Upgraded room", bundle: .module)
+                Text("Upgraded chat", bundle: .module)
                     .font(HaloTypography.bodyEmphasis)
                     .foregroundStyle(HaloColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -437,7 +413,7 @@ struct RoomUpgradedBanner: View {
                 if !dynamicTypeSize.isAccessibilitySize {
                     Spacer(minLength: HaloSpacing.xs)
                 }
-                Text("Go to new room", bundle: .module)
+                Text("Go to new chat", bundle: .module)
                     .font(HaloTypography.captionEmphasis)
                     .foregroundStyle(HaloColor.textPrimary)
                     .padding(.horizontal, HaloSpacing.s)

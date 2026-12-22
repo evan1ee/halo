@@ -61,6 +61,8 @@ final class AppRoot {
         botSenders: { [botSendersBox] in Set(botSendersBox.current) }
     )
 
+    /// Chats open under a pushed page (Room info, a thread), closed when they leave the stack.
+    let coveredTimelines = CoveredTimelines<ChatsRoute>()
     /// The timeline of a room chosen in the chat list, started before its screen is pushed.
     lazy var preparedTimelines = PreparedTimelines { [unowned self] room in makeTimeline(room: room) }
     private var memoryWarning: (any NSObjectProtocol)?

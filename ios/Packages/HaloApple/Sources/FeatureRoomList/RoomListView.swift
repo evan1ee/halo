@@ -81,7 +81,7 @@ public struct RoomListView<SearchResults: View>: View {
         Group {
             switch model.content {
             case .failed(let message):
-                ErrorState(title: String(localized: "Couldn't load rooms", bundle: .module), message: message) {
+                ErrorState(title: String(localized: "Couldn't load chats", bundle: .module), message: message) {
                     Task { await model.retry() }
                 }
             case .idle, .loading, .loaded:
@@ -120,7 +120,7 @@ public struct RoomListView<SearchResults: View>: View {
                                 }
                             }
                             if model.canShowMore && trimmedQuery.isEmpty {
-                                Button(String(localized: "Show more rooms", bundle: .module)) {
+                                Button(String(localized: "Show more chats", bundle: .module)) {
                                     Task { await model.showMore() }
                                 }
                                 .frame(maxWidth: .infinity, alignment: .center)
@@ -145,7 +145,7 @@ public struct RoomListView<SearchResults: View>: View {
                 }
                 .listStyle(.plain)
                 .scrollDismissesKeyboard(.interactively)
-                .scrollEdgeEffectHidden(true, for: .top)
+                .haloTopFade()
                 .contentMargins(.top, 8, for: .scrollContent)
                 .refreshable { await model.refresh() }
                 .accessibilityIdentifier("room-list")
@@ -153,7 +153,12 @@ public struct RoomListView<SearchResults: View>: View {
                 .onDisappear { LaunchTrace.note("rows:disappear") }
                 .overlay {
                     if isLoaded && trimmedQuery.isEmpty && listRows.isEmpty && !showsCollections && model.lowPriorityRows.isEmpty {
-                        EmptyState(icon: "bubble.left.and.bubble.right", title: Self.emptyTitle(model.effectiveFilter))
+                        let filter = model.effectiveFilter
+                        EmptyState(
+                            icon: "bubble.left.and.bubble.right", title: Self.emptyTitle(filter),
+                            message: filter == .all ? nil : String(localized: "You're only seeing \(filter.title).", bundle: .module),
+                            actionTitle: filter == .all ? nil : String(localized: "Show all chats", bundle: .module)
+                        ) { model.showAllChats() }
                     }
                 }
                 .onChange(of: model.isLowPriorityExpanded) { _, isExpanded in
@@ -244,10 +249,10 @@ public struct RoomListView<SearchResults: View>: View {
     /// What an empty list says: no rooms at all, or nothing matching the chosen filter.
     static func emptyTitle(_ filter: RoomListFilter) -> String {
         switch filter {
-        case .all: String(localized: "No rooms yet", bundle: .module)
+        case .all: String(localized: "No chats yet", bundle: .module)
         case .unread: String(localized: "All caught up", bundle: .module)
         case .people: String(localized: "No direct chats", bundle: .module)
-        case .rooms: String(localized: "No group rooms", bundle: .module)
+        case .rooms: String(localized: "No group chats", bundle: .module)
         case .favourites: String(localized: "No favourites", bundle: .module)
         case .invites: String(localized: "No invitations", bundle: .module)
         }
@@ -327,7 +332,7 @@ public struct RoomListView<SearchResults: View>: View {
             }
             .contextMenu {
                 if let onRoomInfo {
-                    Button(String(localized: "Room info", bundle: .module), systemImage: "info.circle") { onRoomInfo(row.id) }
+                    Button(String(localized: "Chat info", bundle: .module), systemImage: "info.circle") { onRoomInfo(row.id) }
                 }
                 Button(String(localized: "Mark as read", bundle: .module), systemImage: "envelope.open") { Task { await model.markRead(row.id) } }
                 Button(String(localized: "Mark as unread", bundle: .module), systemImage: "envelope.badge") { Task { await model.markUnread(row.id) } }

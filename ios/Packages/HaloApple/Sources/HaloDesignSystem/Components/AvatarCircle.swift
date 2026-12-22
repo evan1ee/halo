@@ -46,7 +46,7 @@ public enum AvatarTint {
     }
 
     public static func letter(_ hue: RGB, dark: Bool) -> RGB {
-        dark ? blend(lightRow, over: hue, amount: 0.45) : blend(RGB(r: 0, g: 0, b: 0), over: hue, amount: 0.5)
+        dark ? blend(lightRow, over: hue, amount: 0.7) : blend(RGB(r: 0, g: 0, b: 0), over: hue, amount: 0.5)
     }
 
     /// The hue for `name`: a stable palette slot, or grey when there is nothing to take a letter from.

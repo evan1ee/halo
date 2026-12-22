@@ -28,6 +28,7 @@ struct MoreTab: View {
     @State private var sending = false
     @State private var sendTapCount = 0
     @State private var composingPoll = false
+    @State private var writingArticle = false
     @State private var composingList = false
     @State private var composingLedger = false
     @State private var composingWheel = false
@@ -104,6 +105,15 @@ struct MoreTab: View {
                 tone: .blue,
                 disabled: false
             ) { composingPoll = true },
+            Item(
+                id: "more-article-button",
+                title: String(localized: "Article", bundle: .module),
+                accessibilityLabel: model.articleDraft.isEmpty
+                    ? String(localized: "Write an article", bundle: .module) : String(localized: "Continue article", bundle: .module),
+                glyph: .system("doc.richtext"),
+                tone: .violet,
+                disabled: false
+            ) { writingArticle = true },
         ])
         return list
     }
@@ -157,6 +167,9 @@ struct MoreTab: View {
                 panel { sendingPoints = false; input.dismiss() }
                     .presentationDetents([.large])
             }
+        }
+        .fullScreenCover(isPresented: $writingArticle) {
+            ArticleComposer(model: model) { input.dismiss() }
         }
         .sheet(isPresented: $composingPoll) {
             PollComposer(model: model) { input.dismiss() }

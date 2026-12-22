@@ -36,6 +36,21 @@ struct MessageDeliveryTests {
         ]
     }
 
+    @Test("Sent shows once, under the last message of a group; anything else keeps its mark in the middle")
+    func oneTickPerGroup() throws {
+        let model = try model()
+        var sent = model.row(try own(.text("hi", isEdited: false), .sent, confirmed: true))
+        sent.endsRun = false
+        #expect(sent.shownDelivery == nil)
+        sent.endsRun = true
+        #expect(sent.shownDelivery == .sent)
+        for state in [SendState.sending, .failed(recoverable: false)] {
+            var row = model.row(try own(.text("hi", isEdited: false), state))
+            row.endsRun = false
+            #expect(row.shownDelivery == row.delivery && row.shownDelivery != nil)
+        }
+    }
+
     @Test("sending, sent and read look the same for text, photos, videos, files, audio, stickers and locations")
     func sameForEveryKind() throws {
         let model = try model()

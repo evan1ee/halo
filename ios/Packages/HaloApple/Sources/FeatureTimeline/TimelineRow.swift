@@ -127,6 +127,9 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     public var eventType: String?
     /// The text was edited; "View edit history" is offered.
     public var isEdited = false
+    /// The state shown under an own message. "Sent" shows once per group, under its last message; anything still sending, not
+    /// sent or read keeps its own mark wherever it is, so an unconfirmed message never looks confirmed.
+    public var shownDelivery: Delivery? { delivery == .sent && !endsRun ? nil : delivery }
     /// How many other people's newest read receipt is on this confirmed message; 0 for unsent/room events.
     public var seenBy = 0
     /// All of them, for the list behind the avatars and Message Info; ordered newest-read first (matching Element Web).

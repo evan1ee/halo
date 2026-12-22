@@ -215,7 +215,8 @@ private struct StickerCell: View {
         }
         .buttonStyle(.plain)
         .disabled(model.isSending)
-        .accessibilityLabel(sticker.body ?? sticker.shortcode)
+        .accessibilityLabel(
+            StickerName.readable(sticker.body ?? "") ?? StickerName.readable(sticker.shortcode) ?? String(localized: "Sticker", bundle: .module))
         .contextMenu(menuItems: {
             Button(model.isFavourite(sticker) ? String(localized: "Remove from favourites", bundle: .module) : String(localized: "Add to favourites", bundle: .module), systemImage: model.isFavourite(sticker) ? "star.slash" : "star") {
                 Task { await model.toggleFavourite(sticker) }

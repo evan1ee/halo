@@ -613,6 +613,7 @@ public final class MatrixRoomListPort: RoomListPort {
         case .remote(_, _, let isOwn, _, .roomMembership(_, let name, let change, _)):
             return membershipLine(who: isOwn ? String(localized: "You", bundle: .module) : (name ?? String(localized: "Someone", bundle: .module)), change).map { LatestMessagePreview(text: $0, senderName: nil, isOwn: false) }
         case .remote(_, let sender, let isOwn, let profile, let content):
+            if let transfer = transferPreview(content, sender: sender, name: displayName(profile), ownUserID: ownUserID, isOwn: isOwn) { return transfer }
             return previewText(content).map {
                 LatestMessagePreview(
                     text: $0, senderName: displayName(profile), isOwn: isOwn,
@@ -620,6 +621,7 @@ public final class MatrixRoomListPort: RoomListPort {
                     isReply: isReply(content), mentionsMe: !isOwn && mentions(content, userID: ownUserID))
             }
         case .local(_, let sender, let profile, let content, _):
+            if let transfer = transferPreview(content, sender: sender, name: displayName(profile), ownUserID: ownUserID, isOwn: true) { return transfer }
             return previewText(content).map {
                 LatestMessagePreview(
                     text: $0, senderName: displayName(profile), isOwn: true,
@@ -627,6 +629,27 @@ public final class MatrixRoomListPort: RoomListPort {
                     isReply: isReply(content), mentionsMe: false)
             }
         }
+    }
+
+    /// A Points notice in short names: "You sent contractpeer 30 PTS". Anyone can type such a line, so when it speaks for
+    /// someone other than its sender it keeps the sender's name in front, like any message.
+    private static func transferPreview(
+        _ content: TimelineItemContent, sender: String, name: String?, ownUserID: String?, isOwn: Bool
+    ) -> LatestMessagePreview? {
+        guard case .msgLike(let like) = content, case .message(let message) = like.kind, case .text(let text) = message.msgType,
+              let stated = CoinTransferModule.stated(in: text.body) else { return nil }
+        let me = isOwn ? sender : ownUserID
+        let from = stated.from.rawValue == sender ? name ?? stated.from.localpart : stated.from.localpart
+        let sentence = if stated.from.rawValue == me {
+            String(localized: "You sent \(stated.to.localpart) \(stated.amount)", bundle: .module)
+        } else if stated.to.rawValue == me {
+            String(localized: "\(from) sent you \(stated.amount)", bundle: .module)
+        } else {
+            String(localized: "\(from) sent \(stated.to.localpart) \(stated.amount)", bundle: .module)
+        }
+        return LatestMessagePreview(
+            text: sentence, senderName: name, isOwn: isOwn, senderID: try? UserID(sender),
+            isWholeSentence: isOwn || stated.from.rawValue == sender)
     }
 
     static func isReply(_ content: TimelineItemContent) -> Bool {
@@ -681,7 +704,7 @@ public final class MatrixRoomListPort: RoomListPort {
             case .location: return String(localized: "Location", bundle: .module)
             case .other(_, let body): return single(body)
             }
-        case .sticker(let body, _, _): return labelled(String(localized: "Sticker", bundle: .module), body)
+        case .sticker(let body, _, _): return labelled(String(localized: "Sticker", bundle: .module), StickerName.readable(body))
         case .poll(let question, _, _, _, _, _, _): return String(localized: "Poll: ", bundle: .module) + single(question)
         case .redacted: return String(localized: "Message deleted", bundle: .module)
         case .unableToDecrypt: return String(localized: "Encrypted message", bundle: .module)

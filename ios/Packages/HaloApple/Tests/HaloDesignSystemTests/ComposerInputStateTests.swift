@@ -120,11 +120,23 @@ struct ComposerInputStateTests {
         #expect(ComposerPanelMetrics.expandedHeight(windowHeight: 400, topInset: 20, panelHeight: 300) == 300)
     }
 
-    @Test("the first panel's height estimate matches the keyboards measured on devices within a point")
-    func keyboardEstimate() {
-        #expect(abs(ComposerPanelMetrics.estimatedKeyboardOverlap(windowHeight: 852, bottomInset: 34) - 294.1) < 1)  // iPhone 16
-        #expect(abs(ComposerPanelMetrics.estimatedKeyboardOverlap(windowHeight: 912, bottomInset: 34) - 312.3) < 1)  // iPhone Air
-        #expect(ComposerPanelMetrics.estimatedKeyboardOverlap(windowHeight: 0, bottomInset: 0) == 0)
+    @Test("the first panel's height estimate matches the keyboards measured on each iPhone size within a point", arguments: [
+        (375.0, 812.0, 34.0, 303.0),  // iPhone 13 mini
+        (390, 844, 34, 294),  // iPhone 17e
+        (393, 852, 34, 294.1),  // iPhone 16
+        (402, 874, 34, 294),  // iPhone 17
+        (420, 912, 34, 312.3),  // iPhone Air
+        (430, 932, 34, 313),  // iPhone 16 Plus
+        (440, 956, 34, 313),  // iPhone 18 Pro Max
+        (375, 667, 0, 261)  // iPhone SE
+    ])
+    func keyboardEstimate(width: Double, height: Double, inset: Double, measured: Double) {
+        #expect(abs(ComposerPanelMetrics.estimatedKeyboardOverlap(windowWidth: width, windowHeight: height, bottomInset: inset) - measured) < 1)
+    }
+
+    @Test("no estimate without a window")
+    func keyboardEstimateWithoutWindow() {
+        #expect(ComposerPanelMetrics.estimatedKeyboardOverlap(windowWidth: 0, windowHeight: 0, bottomInset: 0) == 0)
     }
 }
 

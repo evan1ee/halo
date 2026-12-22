@@ -41,6 +41,26 @@
         }
       }
     },
+    "%@ sent %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sent %2$@ %3$@"
+          }
+        }
+      }
+    },
+    "%@ sent you %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sent you %2$@"
+          }
+        }
+      }
+    },
     "%@ was banned" : {
       "localizations" : {
         "en" : {
@@ -237,6 +257,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You"
+          }
+        }
+      }
+    },
+    "You sent %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You sent %1$@ %2$@"
           }
         }
       }

@@ -120,7 +120,7 @@ public struct UserProfileView: View {
                 }
             }
         }
-        .scrollEdgeEffectHidden(true, for: .top)
+        .haloTopFade(.grouped)
         .disabled(model.isWorking)
         .task(id: copied) {
             guard copied else { return }

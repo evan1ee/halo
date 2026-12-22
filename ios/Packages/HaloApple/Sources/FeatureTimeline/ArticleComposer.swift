@@ -3,31 +3,6 @@ import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 
-/// The attachment panel's Article tab: opens the Markdown editor.
-struct ArticleTab: View {
-    let model: TimelineViewModel
-    let input: ComposerInputController
-    @State private var composing = false
-
-    var body: some View {
-        PanelPrompt(
-            symbol: "doc.richtext",
-            tone: .violet,
-            title: String(localized: "Write an article", bundle: .module),
-            detail: String(localized: "A longer message with headings, lists, quotes, links and code, written in Markdown.", bundle: .module)
-        ) {
-            Button { composing = true } label: {
-                Label(model.articleDraft.isEmpty ? String(localized: "New article", bundle: .module) : String(localized: "Continue article", bundle: .module), systemImage: "square.and.pencil")
-            }
-            .buttonStyle(.haloPrimary)
-            .accessibilityIdentifier("write-article-button")
-        }
-        .fullScreenCover(isPresented: $composing) {
-            ArticleComposer(model: model) { input.dismiss() }
-        }
-    }
-}
-
 /// Full-screen Markdown editor with a formatting bar and a preview. The text lives in `model.articleDraft`, so closing
 /// the editor keeps it; Send goes through the ordinary text path.
 struct ArticleComposer: View {

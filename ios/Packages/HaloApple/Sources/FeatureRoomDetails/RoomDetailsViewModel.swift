@@ -37,6 +37,33 @@ public final class RoomDetailsViewModel: Identifiable {
     public private(set) var hasMoreGallery = false
     public private(set) var galleryError: String?
     private var gallerySession: (any RoomMediaGallerySession)?
+    /// The media page is on screen (or being pushed): the session stays open so it can load older media.
+    private var isGalleryOpen = false
+
+    /// The newest photos and videos, for the info page.
+    public var recentPhotos: [RoomMediaItem] { Array(galleryItems.lazy.filter(RoomMediaKind.photos.contains).prefix(4)) }
+
+    func months(of kind: RoomMediaKind, calendar: Calendar = .current) -> [MediaMonth<RoomMediaItem>] {
+        MediaMonth.group(galleryItems.filter(kind.contains), calendar: calendar) { $0.timestamp }
+    }
+
+    /// Loads the first media page for the info page's card, and lets go of the session unless the media page opened meanwhile.
+    public func loadRecentMedia() async {
+        guard galleryItems.isEmpty, !isLoadingGallery else { return }
+        await loadGallery()
+        if !isGalleryOpen { await closeGallery() }
+    }
+
+    /// The media page opened. What the info page loaded is shown at once; its session was closed, so older media needs a new one.
+    public func openGallery() async {
+        isGalleryOpen = true
+        if galleryItems.isEmpty || (hasMoreGallery && gallerySession == nil) { await loadGallery() }
+    }
+
+    public func leaveGallery() async {
+        isGalleryOpen = false
+        await closeGallery()
+    }
 
     /// Loads the first page of photos, videos, audio and files for this room.
     public func loadGallery(limit: Int = 30) async {
@@ -89,13 +116,13 @@ public final class RoomDetailsViewModel: Identifiable {
     }
 
     /// Thumbnail bytes for a room gallery row; prefers a precomputed thumbnail via the SDK file cache.
-    public func galleryThumbnailData(for item: RoomMediaItem) async -> Data? {
+    public func galleryThumbnailData(for item: RoomMediaItem, pixels: Int = 96) async -> Data? {
         guard let media else { return nil }
         if let thumb = item.attachment.thumbnail, let direct = try? await media.cachedContent(thumb) {  // best-effort: falls back to server thumbnail
             return direct
         }
         guard item.attachment.kind == .image, let source = item.attachment.source else { return nil }
-        return try? await media.thumbnail(source, width: 96, height: 96)  // best-effort: a picture that can't load shows its placeholder; nothing changes
+        return try? await media.thumbnail(source, width: pixels, height: pixels)  // best-effort: a picture that can't load shows its placeholder; nothing changes
     }
 
     /// Streams a gallery item straight to a temporary file on disk so the user can share/export it without holding it in RAM.
@@ -120,7 +147,11 @@ public final class RoomDetailsViewModel: Identifiable {
 
     public private(set) var isExportingRoom = false
     public private(set) var roomExportError: String?
-    public var canExportEncryptedRoom: Bool { encryptor != nil }
+    /// Only for a chat that is encrypted: elsewhere the server already holds the history in the clear.
+    public var canExportEncryptedRoom: Bool {
+        guard encryptor != nil, case .loaded(let details, _) = content else { return false }
+        return details.isEncrypted
+    }
 
     /// Exports recent room messages into a passphrase-encrypted `.halo-export.json` archive.
     public func exportEncryptedRoom(passphrase: String, limit: Int = 500) async -> EncryptedRoomExportResult? {
@@ -387,9 +418,19 @@ public final class RoomDetailsViewModel: Identifiable {
         guard case .loaded(let details, let members) = content, details.notificationMode != mode else { return }
         do throws(HaloError) {
             try await port.setNotificationMode(mode, in: room)
+            if mode == .mute { modeBeforeMute = details.notificationMode }
             content = .loaded(details.with(notificationMode: mode), members: members)
             actionError = nil
         } catch { actionError = HaloErrorCopy.message(for: error, during: .changeRoom) }
+    }
+
+    /// What the chat notified about before it was muted here; unmuting goes back to it.
+    private var modeBeforeMute: RoomNotificationChoice?
+
+    /// Mutes the chat, or unmutes it to what it notified about before (all messages when it was already muted).
+    public func toggleMute() async {
+        guard case .loaded(let details, _) = content else { return }
+        await setNotificationMode(details.notificationMode == .mute ? modeBeforeMute ?? .allMessages : .mute)
     }
 
     /// The number of joined members: the SDK's count, or the members actually loaded when the SDK's summary count is missing
@@ -419,7 +460,7 @@ public final class RoomDetailsViewModel: Identifiable {
     /// Saves a new name and topic. An empty name is refused.
     public func saveDetails(name: String, topic: String) async -> Bool {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines), topic = topic.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { actionError = String(localized: "The room needs a name.", bundle: .module); return false }
+        guard !name.isEmpty else { actionError = String(localized: "The chat needs a name.", bundle: .module); return false }
         guard case .loaded(let details, let members) = content else { return false }
         do throws(HaloError) {
             try await port.setDetails(name: name, topic: topic, in: room)

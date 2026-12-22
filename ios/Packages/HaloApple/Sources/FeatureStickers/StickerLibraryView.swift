@@ -105,7 +105,7 @@ public struct StickerLibraryView: View {
                 }
             }
         }
-        .scrollEdgeEffectHidden(true, for: .top)
+        .haloTopFade(.grouped)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
@@ -345,7 +345,7 @@ public struct StickerPackDetailView: View {
                     }
                     .padding(HaloSpacing.m)
                 }
-                .scrollEdgeEffectHidden(true, for: .top)
+                .haloTopFade(.grouped)
                 .navigationTitle("")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarBackgroundVisibility(.hidden, for: .navigationBar)

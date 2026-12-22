@@ -65,9 +65,6 @@ extension AppRoot {
             reconcile: { [weak self] in
                 await self?.reconcileNow()
             },
-            unexplainedAuditCount: { [weak self] in
-                await self?.unexplainedAuditCount()
-            },
             storage: storageSettings(),
             searchIndex: SearchIndexSettingsActions(
                 status: { [search] in await search.settingsStatus() },
@@ -223,11 +220,6 @@ extension AppRoot {
             clearMediaCache: { () async throws(HaloError) in try await storage.clearMediaCache() },
             applyRetention: { retention throws(HaloError) in try await storage.applyRetention(retention) }
         )
-    }
-
-    func unexplainedAuditCount() async -> Int? {
-        guard let auditPort else { return nil }
-        return try? await auditPort.unexplainedCount()  // best-effort: the closure's nil or false is the failure the Settings screen shows
     }
 
     func reconcileNow() async {

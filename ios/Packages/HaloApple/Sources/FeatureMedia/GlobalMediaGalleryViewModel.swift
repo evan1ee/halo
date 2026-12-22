@@ -130,26 +130,8 @@ public final class GlobalMediaGalleryViewModel: Identifiable {
 
     /// Filtered items grouped by calendar month (newest month first).
     public var sections: [GlobalMediaSection] {
-        let filtered = filteredItems
-        guard !filtered.isEmpty else { return [] }
-
-        var buckets: [(key: String, title: String, items: [GlobalMediaItem])] = []
-        var indexByKey: [String: Int] = [:]
-
-        for entry in filtered {
-            let comps = calendar.dateComponents([.year, .month], from: entry.item.timestamp)
-            let year = comps.year ?? 0
-            let month = comps.month ?? 0
-            let key = String(format: "%04d-%02d", year, month)
-            if let idx = indexByKey[key] {
-                buckets[idx].items.append(entry)
-            } else {
-                let title = Self.monthTitle(for: entry.item.timestamp, calendar: calendar)
-                indexByKey[key] = buckets.count
-                buckets.append((key: key, title: title, items: [entry]))
-            }
-        }
-        return buckets.map { GlobalMediaSection(id: $0.key, title: $0.title, items: $0.items) }
+        MediaMonth.group(filteredItems, calendar: calendar) { $0.item.timestamp }
+            .map { GlobalMediaSection(id: $0.id, title: Self.monthTitle(for: $0.date, calendar: calendar), items: $0.items) }
     }
 
     /// Loads the first page of media across joined rooms with bounded concurrency (max 4 rooms in flight).

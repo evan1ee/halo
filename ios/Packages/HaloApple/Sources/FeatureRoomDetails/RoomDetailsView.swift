@@ -64,7 +64,7 @@ public struct RoomDetailsView: View {
             case .loading:
                 LoadingState(.detail(rows: 5))
             case .failed(let text):
-                ErrorState(title: String(localized: "Couldn't load the room", bundle: .module), message: text) {
+                ErrorState(title: String(localized: "Couldn't load the chat", bundle: .module), message: text) {
                     Task { await model.load() }
                 }
             case .loaded(let details, let members): list(details, members)
@@ -74,7 +74,11 @@ public struct RoomDetailsView: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
-        .task { await model.load() }
+        // Also runs when a page pushed from here closes: what is shown then stays while it is read again.
+        .task {
+            await model.refresh()
+            await model.loadRecentMedia()
+        }
         .onChange(of: picked) { _, item in
             guard let item else { return }
             picked = nil
@@ -96,7 +100,7 @@ public struct RoomDetailsView: View {
     private func list(_ details: RoomDetails, _ members: [RoomMemberInfo]) -> some View {
         listBody(details, members)
             .refreshable { await model.refresh() }
-            .scrollEdgeEffectHidden(true, for: .top)
+            .haloTopFade(.grouped)
     }
 
     private func listBody(_ details: RoomDetails, _ members: [RoomMemberInfo]) -> some View {
@@ -104,7 +108,7 @@ public struct RoomDetailsView: View {
             // Floating Hero Header (no white card enclosure)
             Section {
                 RoomDetailsHeroHeader(
-                    title: details.name ?? String(localized: "Unnamed room", bundle: .module),
+                    title: details.name ?? String(localized: "Unnamed chat", bundle: .module),
                     topic: details.topic,
                     isEncrypted: details.isEncrypted,
                     memberCountText: model.memberCountText,
@@ -114,9 +118,9 @@ public struct RoomDetailsView: View {
                     onRemovePhoto: { Task { await model.removePhoto() } }
                 ) {
                     if let local = model.localAvatar {
-                        AvatarCircle(name: details.name ?? "?", imageData: local, size: 88)
+                        AvatarCircle(name: details.name ?? "?", imageData: local, size: 76)
                     } else {
-                        AvatarLoader(name: details.name ?? "?", ref: details.avatar, size: 88) { await model.avatarData($0) }
+                        AvatarLoader(name: details.name ?? "?", ref: details.avatar, size: 76) { await model.avatarData($0) }
                     }
                 }
                 .listRowBackground(Color.clear)
@@ -124,16 +128,16 @@ public struct RoomDetailsView: View {
                 .listRowSeparator(.hidden)
 
                 RoomDetailsQuickActionStrip(
-                    notificationMode: details.notificationMode,
+                    isMuted: details.notificationMode == .mute,
                     canInvite: details.canInvite,
                     canEditDetails: details.canEditDetails,
                     onSearch: onSearchInRoom,
-                    onSelectNotificationMode: { mode in Task { await model.setNotificationMode(mode) } },
+                    onToggleMute: { Task { await model.toggleMute() } },
                     onInvite: { inviteText = ""; inviting = true },
                     onEdit: { draftName = details.name ?? ""; draftTopic = details.topic ?? ""; editing = true }
                 )
                 .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: HaloSpacing.xs, leading: HaloSpacing.l, bottom: HaloSpacing.xs, trailing: HaloSpacing.l))
+                .listRowInsets(EdgeInsets(top: HaloSpacing.m, leading: HaloSpacing.l, bottom: HaloSpacing.m, trailing: HaloSpacing.l))
                 .listRowSeparator(.hidden)
             }
 
@@ -150,25 +154,12 @@ public struct RoomDetailsView: View {
                 NavigationLink {
                     RoomMediaGalleryView(model: model)
                 } label: {
-                    RoomDetailsRow(
-                        systemImage: "photo.on.rectangle.angled",
-                        tone: .blue,
-                        title: String(localized: "Photos, videos & files", bundle: .module)
-                    )
+                    RoomPhotosCard(photos: model.recentPhotos) { await model.galleryThumbnailData(for: $0, pixels: 400) }
                 }
                 .accessibilityIdentifier("roomMediaGallery")
+            }
 
-                if let onOpenBadges {
-                    Button { onOpenBadges() } label: {
-                        HStack {
-                            RoomDetailsRow(systemImage: "rosette", tone: .amber, title: String(localized: "Badges", bundle: .module))
-                            Image(systemName: "chevron.forward").font(HaloTypography.captionEmphasis).foregroundStyle(HaloColor.textSecondary)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("roomBadges")
-                }
-
+            Section {
                 Picker(
                     selection: Binding(
                         get: { details.notificationMode },
@@ -187,6 +178,17 @@ public struct RoomDetailsView: View {
                 }
                 .accessibilityIdentifier("roomNotificationMode")
 
+                if let onOpenBadges {
+                    Button { onOpenBadges() } label: {
+                        HStack {
+                            RoomDetailsRow(systemImage: "rosette", tone: .amber, title: String(localized: "Badges", bundle: .module))
+                            Image(systemName: "chevron.forward").font(HaloTypography.captionEmphasis).foregroundStyle(HaloColor.textSecondary)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("roomBadges")
+                }
+
                 if model.canExportEncryptedRoom {
                     NavigationLink {
                         RoomEncryptedExportView(model: model)
@@ -201,7 +203,7 @@ public struct RoomDetailsView: View {
                 }
             }
 
-            Section(model.memberCountText) {
+            Section(String(localized: "Members", bundle: .module)) {
                 ForEach(members) { member in
                     memberRow(member)
                 }
@@ -236,14 +238,15 @@ public struct RoomDetailsView: View {
 
             Section {
                 if model.reportContext != nil {
-                    Button(String(localized: "Report room…", bundle: .module), role: .destructive) { reporting = model.makeReport() }
+                    Button(String(localized: "Report chat…", bundle: .module), role: .destructive) { reporting = model.makeReport() }
                         .accessibilityIdentifier("reportRoom")
-                        .accessibilityLabel(String(localized: "Report room", bundle: .module))
+                        .accessibilityLabel(String(localized: "Report chat", bundle: .module))
                 }
-                Button(String(localized: "Leave room", bundle: .module), role: .destructive) { model.confirmsLeave = true }
+                Button(String(localized: "Leave chat", bundle: .module), role: .destructive) { model.confirmsLeave = true }
                     .accessibilityIdentifier("leaveRoom")
             }
         }
+        .contentMargins(.top, 0, for: .scrollContent)
         .photosPicker(isPresented: $showingPhotoPicker, selection: $picked, matching: .images)
         .sheet(item: $reporting) { report in RoomReportSheet(model: report) }
         .sheet(item: $shownMember) { member in
@@ -275,7 +278,7 @@ public struct RoomDetailsView: View {
         } message: { pending in
             Text(moderationAlertMessage(pending))
         }
-        .alert(String(localized: "Edit room", bundle: .module), isPresented: $editing) {
+        .alert(String(localized: "Edit chat", bundle: .module), isPresented: $editing) {
             TextField(String(localized: "Name", bundle: .module), text: $draftName)
             TextField(String(localized: "Topic", bundle: .module), text: $draftTopic)
             Button(String(localized: "Save", bundle: .module)) {
@@ -289,12 +292,12 @@ public struct RoomDetailsView: View {
             Button(String(localized: "Invite", bundle: .module)) { Task { _ = await model.invite(inviteText) } }
             Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         }
-        .alert(String(localized: "Leave this room?", bundle: .module), isPresented: $model.confirmsLeave) {
+        .alert(String(localized: "Leave this chat?", bundle: .module), isPresented: $model.confirmsLeave) {
             Button(String(localized: "Leave", bundle: .module), role: .destructive) { Task { await model.leave() } }
             Button(String(localized: "Leave and forget", bundle: .module), role: .destructive) { Task { await model.leaveAndForget() } }
             Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         } message: {
-            Text(model.leavingStrandsRoom ? String(localized: "You are the only administrator. Nobody will be able to manage the room after you leave.", bundle: .module) : String(localized: "You will stop receiving its messages.", bundle: .module))
+            Text(model.leavingStrandsRoom ? String(localized: "You are the only administrator. Nobody will be able to manage the chat after you leave.", bundle: .module) : String(localized: "You will stop receiving its messages.", bundle: .module))
         }
     }
 
@@ -326,7 +329,7 @@ public struct RoomDetailsView: View {
                             moderationReason = ""
                             pendingModeration = PendingModeration(member: member, action: .remove)
                         } label: {
-                            Label(member.isInvited ? String(localized: "Cancel invitation", bundle: .module) : String(localized: "Remove from room", bundle: .module), systemImage: "person.badge.minus")
+                            Label(member.isInvited ? String(localized: "Cancel invitation", bundle: .module) : String(localized: "Remove from chat", bundle: .module), systemImage: "person.badge.minus")
                         }
                     }
                     if actions.canBan {
@@ -334,7 +337,7 @@ public struct RoomDetailsView: View {
                             moderationReason = ""
                             pendingModeration = PendingModeration(member: member, action: .ban)
                         } label: {
-                            Label(String(localized: "Ban from room", bundle: .module), systemImage: "hand.raised.slash")
+                            Label(String(localized: "Ban from chat", bundle: .module), systemImage: "hand.raised.slash")
                         }
                     }
                 } label: {
@@ -356,7 +359,7 @@ public struct RoomDetailsView: View {
                     moderationReason = ""
                     pendingModeration = PendingModeration(member: member, action: .remove)
                 } label: {
-                    Label(member.isInvited ? String(localized: "Cancel invitation", bundle: .module) : String(localized: "Remove from room", bundle: .module), systemImage: "person.badge.minus")
+                    Label(member.isInvited ? String(localized: "Cancel invitation", bundle: .module) : String(localized: "Remove from chat", bundle: .module), systemImage: "person.badge.minus")
                 }
             }
             if actions.canBan {
@@ -364,7 +367,7 @@ public struct RoomDetailsView: View {
                     moderationReason = ""
                     pendingModeration = PendingModeration(member: member, action: .ban)
                 } label: {
-                    Label(String(localized: "Ban from room", bundle: .module), systemImage: "hand.raised.slash")
+                    Label(String(localized: "Ban from chat", bundle: .module), systemImage: "hand.raised.slash")
                 }
             }
         }
@@ -431,12 +434,12 @@ public struct RoomDetailsView: View {
         switch pending.action {
         case .remove:
             return pending.member.isInvited
-                ? String(localized: "\(pending.member.title) will no longer be invited to this room.", bundle: .module)
-                : String(localized: "\(pending.member.title) will be removed from the room and can rejoin only if invited or permitted.", bundle: .module)
+                ? String(localized: "\(pending.member.title) will no longer be invited to this chat.", bundle: .module)
+                : String(localized: "\(pending.member.title) will be removed from the chat and can rejoin only if invited or permitted.", bundle: .module)
         case .ban:
             return String(localized: "\(pending.member.title) will be removed and prevented from rejoining until unbanned.", bundle: .module)
         case .unban:
-            return String(localized: "\(pending.member.title) will be allowed to rejoin this room if invited or permitted.", bundle: .module)
+            return String(localized: "\(pending.member.title) will be allowed to rejoin this chat if invited or permitted.", bundle: .module)
         }
     }
 }

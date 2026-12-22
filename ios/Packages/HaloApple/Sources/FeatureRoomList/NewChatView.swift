@@ -3,105 +3,305 @@ import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 
-/// The "New chat" sheet. All logic lives in `NewChatViewModel`.
+/// The "New chat" sheet: the people you already write to first, a search for everyone else, and a page each for a new group
+/// and for joining with an address. All logic lives in `NewChatViewModel`.
 public struct NewChatView: View {
+    enum Page: Hashable { case group, groupName, address }
+
     @State private var model: NewChatViewModel
+    @State private var path: [Page] = []
     @Environment(\.dismiss) private var dismiss
-    @FocusState private var searchFocused: Bool
 
     public init(model: NewChatViewModel) { _model = State(initialValue: model) }
 
     public var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
-                Section(String(localized: "Find a person", bundle: .module)) {
-                    HStack(spacing: 8) {
-                        TextField(String(localized: "Name or @user:server", bundle: .module), text: $model.query)
-                            #if os(iOS)
-                            .textInputAutocapitalization(.never)
-                            #endif
-                            .autocorrectionDisabled()
-                            .focused($searchFocused)
-                            .accessibilityIdentifier("newChatSearch")
-                        if !model.query.isEmpty {
-                            Button { model.query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel(String(localized: "Clear search", bundle: .module))
-                        }
-                    }
-                    if model.isSearching && model.candidates.isEmpty {
-                        LoadingState(.rows(count: 3))
-                    } else if model.foundNobody {
-                        Text("No one found. To reach someone the directory doesn't list, type their full ID, like @name:server.", bundle: .module)
-                            .font(.footnote).foregroundStyle(.secondary)
-                            .accessibilityIdentifier("newChatNoResults")
-                    }
-                    ForEach(model.candidates) { user in
-                        HStack {
-                            Button { Task { await model.startChat(with: user) } } label: {
-                                HStack(spacing: 10) {
-                                    AvatarCircle(name: user.title, imageData: nil, size: 32)
-                                    VStack(alignment: .leading) {
-                                        Text(user.title)
-                                        if user.displayName != nil { Text(user.id.rawValue).font(.caption).foregroundStyle(.secondary) }
-                                    }
-                                }
-                            }
-                            .foregroundStyle(.primary)
-                            Spacer()
-                            Button(model.invited.contains { $0.id == user.id } ? String(localized: "Added", bundle: .module) : String(localized: "Add to room", bundle: .module)) { model.toggleInvite(user) }
-                                .buttonStyle(.haloSecondary(.small))
-                        }
-                    }
-                }
-                Section {
-                    TextField(String(localized: "Room name", bundle: .module), text: $model.roomName).accessibilityIdentifier("newRoomName")
-                        .submitLabel(.done).onSubmit { if model.canCreateRoom { Task { await model.createRoom() } } }
-                    if !model.invited.isEmpty { Text(String(localized: "Inviting ", bundle: .module) + model.invited.map(\.title).joined(separator: ", ")).font(.footnote).foregroundStyle(.secondary) }
-                    Button { Task { await model.createRoom() } } label: {
-                        // A list row drops the disabled look of a Label: grey it out explicitly until there's a name.
-                        Label(String(localized: "Create room", bundle: .module), systemImage: "plus.circle.fill")
-                            .foregroundStyle(model.canCreateRoom ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
-                    }.disabled(!model.canCreateRoom).accessibilityIdentifier("createRoom")
-                } header: {
-                    Text("Or create a private room", bundle: .module)
-                } footer: {
-                    Text("Name the room, then create it. To invite people, find them above and tap \"Add to room\". Messages are encrypted.", bundle: .module)
-                }
-                Section {
-                    TextField(String(localized: "#room:server or !id:server", bundle: .module), text: $model.roomAddress)
-                        #if os(iOS)
-                        .textInputAutocapitalization(.never)
-                        #endif
-                        .autocorrectionDisabled()
-                        .submitLabel(.join)
-                        .onSubmit { if model.canJoinRoom { Task { await model.joinRoom() } } }
-                        .accessibilityIdentifier("joinRoomAddress")
-                    Button { Task { await model.joinRoom() } } label: {
-                        Label(String(localized: "Join room", bundle: .module), systemImage: "arrow.right.circle.fill")
-                            .foregroundStyle(model.canJoinRoom ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
-                    }
-                    .disabled(!model.canJoinRoom)
-                    .accessibilityIdentifier("joinRoomButton")
-                } header: {
-                    Text("Or join a room by address", bundle: .module)
-                } footer: {
-                    Text("Enter a Matrix room alias (#room:server) or room ID (!id:server) to join directly.", bundle: .module)
-                }
-                if let error = model.errorText {
+                Section { NewChatSearchField(model: model, identifier: "newChatSearch") }
+                if model.isQueryEmpty {
                     Section {
-                        ErrorState(layout: .inline, title: String(localized: "That didn't work", bundle: .module), message: error)
-                            .listRowInsets(EdgeInsets())
-                            .listRowBackground(Color.clear)
+                        pageRow(.group, title: String(localized: "New group", bundle: .module), detail: String(localized: "Pick people, then name it", bundle: .module), symbol: "person.2.fill", tone: .teal)
+                            .accessibilityIdentifier("newGroup")
+                        pageRow(.address, title: String(localized: "Join with an address", bundle: .module), detail: String(localized: "#name:server", bundle: .module), symbol: "number", tone: .indigo)
+                            .accessibilityIdentifier("joinWithAddress")
                     }
+                }
+                NewChatErrorSection(message: model.errorText)
+                NewChatPeopleSection(model: model) { user in
+                    Button { Task { await model.startChat(with: user) } } label: { NewChatPersonRow(user: user, model: model) }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("newChatPerson-\(user.id.rawValue)")
                 }
             }
             .navigationTitle(String(localized: "New chat", bundle: .module))
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(String(localized: "Cancel", bundle: .module)) { dismiss() }.disabled(model.isWorking) } }
-            .overlay { if model.isWorking { ProgressView() } }
-            .onAppear { searchFocused = true }  // the sheet is opened to type a name: the keyboard is up at once
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(String(localized: "Cancel", bundle: .module)) { dismiss() }
+                }
+            }
+            .onAppear { model.pageAppeared() }
+            .navigationDestination(for: Page.self) { page in
+                switch page {
+                case .group: NewGroupPeoplePage(model: model) { path.append(.groupName) }
+                case .groupName: NewGroupNamePage(model: model)
+                case .address: JoinAddressPage(model: model)
+                }
+            }
         }
+        .task { await model.loadPeople() }
+        .disabled(model.isWorking)
+        .overlay { if model.isWorking { ProgressView() } }
         .interactiveDismissDisabled(model.isWorking)
+    }
+
+    private func pageRow(_ page: Page, title: String, detail: String, symbol: String, tone: FeatureIconTone) -> some View {
+        NavigationLink(value: page) {
+            HStack(spacing: HaloSpacing.m) {
+                FeatureIconBadge(systemName: symbol, tone: tone, size: 40)
+                VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
+                    Text(title).font(HaloTypography.body).foregroundStyle(HaloColor.textPrimary)
+                    Text(detail).font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - New group
+
+/// First step of a new group: who is in it.
+private struct NewGroupPeoplePage: View {
+    @Bindable var model: NewChatViewModel
+    let onNext: () -> Void
+
+    var body: some View {
+        List {
+            Section {
+                NewChatSearchField(model: model, identifier: "newGroupSearch")
+                if !model.invited.isEmpty { chips }
+            }
+            NewChatErrorSection(message: model.errorText)
+            NewChatPeopleSection(model: model) { user in
+                let picked = model.isPicked(user)
+                Button { model.toggleInvite(user) } label: {
+                    HStack {
+                        NewChatPersonRow(user: user, model: model)
+                        Image(systemName: picked ? "checkmark.circle.fill" : "circle")
+                            .font(HaloTypography.title)
+                            .foregroundStyle(picked ? HaloColor.accent : HaloColor.textSecondary)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(picked ? .isSelected : [])
+                .accessibilityIdentifier("newGroupPerson-\(user.id.rawValue)")
+            }
+        }
+        .navigationTitle(String(localized: "New group", bundle: .module))
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(String(localized: "Next", bundle: .module), action: onNext).accessibilityIdentifier("newGroupNext")
+            }
+        }
+        .onAppear { model.pageAppeared() }
+    }
+
+    private var chips: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: HaloSpacing.s) {
+                ForEach(model.invited) { user in
+                    Button { model.toggleInvite(user) } label: {
+                        HStack(spacing: HaloSpacing.xs) {
+                            Text(user.title).lineLimit(1)
+                            Image(systemName: "xmark").font(HaloTypography.captionEmphasis)
+                        }
+                        .font(HaloTypography.meta)
+                        .foregroundStyle(HaloColor.textPrimary)
+                        .padding(.horizontal, HaloSpacing.m)
+                        .frame(minHeight: 44)
+                        .background(HaloColor.accent.opacity(0.16), in: .capsule)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(String(localized: "Remove \(user.title)", bundle: .module))
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+    }
+}
+
+/// Second step: the name. The group exists only after Create.
+private struct NewGroupNamePage: View {
+    @Bindable var model: NewChatViewModel
+    @FocusState private var nameFocused: Bool
+
+    var body: some View {
+        List {
+            Section {
+                TextField(String(localized: "Group name", bundle: .module), text: $model.roomName)
+                    .focused($nameFocused)
+                    .submitLabel(.done)
+                    .onSubmit { create() }
+                    .accessibilityIdentifier("newRoomName")
+            } footer: {
+                Text("Only people who are invited can join. Messages are encrypted.", bundle: .module)
+            }
+            NewChatErrorSection(message: model.errorText)
+            if !model.invited.isEmpty {
+                Section(String(localized: "Will be invited", bundle: .module)) {
+                    ForEach(model.invited) { NewChatPersonRow(user: $0, model: model) }
+                }
+            }
+        }
+        .navigationTitle(String(localized: "Name the group", bundle: .module))
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(String(localized: "Create", bundle: .module)) { create() }
+                    .disabled(!model.canCreateRoom)
+                    .accessibilityIdentifier("createRoom")
+            }
+        }
+        .onAppear {
+            model.pageAppeared()
+            nameFocused = true
+        }
+    }
+
+    private func create() {
+        guard model.canCreateRoom else { return }
+        Task { await model.createRoom() }
+    }
+}
+
+// MARK: - Join with an address
+
+private struct JoinAddressPage: View {
+    @Bindable var model: NewChatViewModel
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        List {
+            Section {
+                TextField(String(localized: "#name:server", bundle: .module), text: $model.roomAddress)
+                    #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    #endif
+                    .autocorrectionDisabled()
+                    .focused($focused)
+                    .submitLabel(.join)
+                    .onSubmit { join() }
+                    .accessibilityIdentifier("joinRoomAddress")
+            } footer: {
+                Text("Someone in the chat can give you its address. It starts with # or !.", bundle: .module)
+            }
+            NewChatErrorSection(message: model.errorText)
+        }
+        .navigationTitle(String(localized: "Join with an address", bundle: .module))
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(String(localized: "Join", bundle: .module)) { join() }
+                    .disabled(!model.canJoinRoom)
+                    .accessibilityIdentifier("joinRoomButton")
+            }
+        }
+        .onAppear {
+            model.pageAppeared()
+            focused = true
+        }
+    }
+
+    private func join() {
+        guard model.canJoinRoom else { return }
+        Task { await model.joinRoom() }
+    }
+}
+
+// MARK: - Shared parts
+
+private struct NewChatSearchField: View {
+    @Bindable var model: NewChatViewModel
+    let identifier: String
+
+    var body: some View {
+        HStack(spacing: HaloSpacing.s) {
+            Image(systemName: "magnifyingglass").foregroundStyle(HaloColor.textSecondary).accessibilityHidden(true)
+            TextField(String(localized: "Name or @user:server", bundle: .module), text: $model.query)
+                #if os(iOS)
+                .textInputAutocapitalization(.never)
+                #endif
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                .accessibilityIdentifier(identifier)
+            if !model.query.isEmpty {
+                Button { model.query = "" } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(HaloColor.textSecondary)
+                        .padding(HaloSpacing.m)
+                        .contentShape(.rect)
+                }
+                .padding(-HaloSpacing.m)  // a full-size tap area without a taller row
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(String(localized: "Clear search", bundle: .module))
+            }
+        }
+    }
+}
+
+/// The people already chatted with, or what the search found.
+private struct NewChatPeopleSection<Row: View>: View {
+    let model: NewChatViewModel
+    @ViewBuilder let row: (UserSummary) -> Row
+
+    var body: some View {
+        let listed = model.listed
+        if !listed.isEmpty || !model.isQueryEmpty {
+            Section {
+                ForEach(listed) { row($0) }
+                if model.isSearching && listed.isEmpty {
+                    LoadingState(.rows(count: 3))
+                } else if model.foundNobody {
+                    Text("No one found. To reach someone the directory doesn't list, type their full ID, like @name:server.", bundle: .module)
+                        .font(HaloTypography.meta)
+                        .foregroundStyle(HaloColor.textSecondary)
+                        .accessibilityIdentifier("newChatNoResults")
+                }
+            } header: {
+                if model.isQueryEmpty { Text("People you chat with", bundle: .module) }
+            }
+        }
+    }
+}
+
+private struct NewChatPersonRow: View {
+    let user: UserSummary
+    let model: NewChatViewModel
+
+    var body: some View {
+        HStack(spacing: HaloSpacing.m) {
+            AvatarView(name: user.title, ref: user.avatar, size: 40, showsOuterFrame: false) { [model] in await model.avatarData($0) }
+            VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
+                Text(user.title).font(HaloTypography.body).foregroundStyle(HaloColor.textPrimary)
+                if user.displayName?.isEmpty == false {
+                    Text(user.id.rawValue).font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary).lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .contentShape(.rect)
+    }
+}
+
+private struct NewChatErrorSection: View {
+    let message: String?
+
+    var body: some View {
+        if let message {
+            Section {
+                ErrorState(layout: .inline, title: String(localized: "That didn't work", bundle: .module), message: message)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
+        }
     }
 }
 #endif

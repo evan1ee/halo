@@ -24,6 +24,8 @@ public struct TimelineView: View {
     private let onRoomClosed: (@MainActor () -> Void)?
     private let onFirstRows: (@MainActor () -> Void)?
     private let onRowsDrawn: (@MainActor () -> Void)?
+    private let isCovered: Bool
+    private let staysOpen: @MainActor () -> Bool
     /// How long the landing check waits for the first layout, and between its two looks at the newest row (previously 80 and
     /// 60 ms, about the whole of the ~150 ms between the push and the room appearing). Each is about a frame or two: the list has
     /// already opened at the bottom (`defaultScrollAnchor`), so the second look only guards against row heights settling.
@@ -36,6 +38,10 @@ public struct TimelineView: View {
     @State private var showingPinnedMessages = false
     @State private var activePinIndex = 0
     @State private var headerVisible = false
+    /// The newest row the list already followed: shown again after a covering page, the chat must not scroll to it once more.
+    @State private var followedTail: String?
+    /// Where the reader was when a page covered the chat; `nil` while the chat is on top or shows its newest message.
+    @State private var heldPlace: HeldPlace?
     /// History is only loaded after the opening scroll: rows prepended before it would push the landing row out of place.
     @State private var landed = false
     /// Whether the unread marker row and the newest row are on screen (the marker is above the viewport when it isn't, and the newest is).
@@ -88,6 +94,10 @@ public struct TimelineView: View {
     /// - Parameter onOpenCardCollection: opens the Card Collection from a card's "View in Collection".
     /// - Parameter onFirstRows: the rows are visible at the newest message for the first time (`room-open` signpost).
     /// - Parameter onRowsDrawn: the list draws rows for the first time, before its landing is confirmed (`room-first-rows` signpost).
+    /// - Parameter isCovered: a pushed page is over this chat, or about to be.
+    /// - Parameter staysOpen: asked when the screen disappears: `true` while the chat is only covered by a pushed page. The
+    ///   timeline then stays open so the reader comes back to the same place, and the caller closes it if the chat goes away
+    ///   while covered (`CoveredTimelines`).
     /// - Parameter onOpenThread: opens a focused thread sheet for the chosen root event.
     public init(
         model: TimelineViewModel,
@@ -103,7 +113,9 @@ public struct TimelineView: View {
         onOpenSuccessor: (@MainActor (RoomID) -> Void)? = nil,
         onRoomClosed: (@MainActor () -> Void)? = nil,
         onFirstRows: (@MainActor () -> Void)? = nil,
-        onRowsDrawn: (@MainActor () -> Void)? = nil
+        onRowsDrawn: (@MainActor () -> Void)? = nil,
+        isCovered: Bool = false,
+        staysOpen: @escaping @MainActor () -> Bool = { false }
     ) {
         self.model = model
         self.roomSearch = roomSearch
@@ -119,6 +131,8 @@ public struct TimelineView: View {
         self.onRoomClosed = onRoomClosed
         self.onFirstRows = onFirstRows
         self.onRowsDrawn = onRowsDrawn
+        self.isCovered = isCovered
+        self.staysOpen = staysOpen
     }
 
     public var body: some View {
@@ -218,7 +232,7 @@ public struct TimelineView: View {
                     }
                 }
                 .listStyle(.plain)
-                .scrollEdgeEffectHidden(true, for: .top)
+                .haloTopFade()
                 // A finger dragging the conversation closes the keyboard or panel (the drag gesture below). The list itself
                 // never dismisses the keyboard: a programmatic move (a short room's margin changing as the keyboard rises)
                 // would count as a scroll, and with interactive dismissal the composer could not follow the finger (it
@@ -313,6 +327,7 @@ public struct TimelineView: View {
                     #endif
                     scrollInteracting = phase == .interacting
                     if phase == .interacting {
+                        heldPlace = nil
                         jumpToBottomTask?.cancel()
                         jumpToBottomTask = nil
                         prependAnchorTask?.cancel()
@@ -325,7 +340,23 @@ public struct TimelineView: View {
                         }
                     }
                 }
+                #if canImport(UIKit)
+                .onChange(of: isCovered) { _, covered in
+                    if covered, landed, !bottomVisible, let last = rows.last?.id {
+                        heldPlace = scrollHandle.currentPlace(lastRowID: last)
+                    } else if !covered {
+                        restoreHeldPlace(in: rows, release: true)
+                    }
+                }
+                .onAppear { restoreHeldPlace(in: rows, release: !isCovered) }
+                #endif
                 .onChange(of: PrependedAnchor.firstStableID(in: rows)) { oldFirst, newFirst in
+                    guard heldPlace == nil else {
+                        #if canImport(UIKit)
+                        restoreHeldPlace(in: rows, release: false)
+                        #endif
+                        return
+                    }
                     if let anchor = PrependedAnchor.anchor(
                         oldFirst: oldFirst,
                         newFirst: newFirst,
@@ -396,7 +427,9 @@ public struct TimelineView: View {
                 .task(id: rows.last?.id) {
                     // A new last row scrolls into view when already at the bottom or when the user just sent it; when
                     // scrolled up reading history, stay put so the "↓ N new" pill lets the user jump down on their own.
-                    guard landed, !model.isFocused, let last = rows.last, model.isAtBottom || last.isOwn else { return }
+                    guard let last = rows.last, last.id != followedTail else { return }
+                    followedTail = last.id
+                    guard landed, !model.isFocused, model.isAtBottom || last.isOwn else { return }
                     for step in 0..<3 {
                         HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) { proxy.scrollTo(last.id, anchor: .bottom) }
                         try? await Task.sleep(for: .milliseconds(step == 0 ? 200 : 250))
@@ -404,6 +437,7 @@ public struct TimelineView: View {
                 }
                 .onChange(of: model.jumpRequest) { _, target in
                     guard let target else { return }
+                    heldPlace = nil
                     jumpToBottomTask?.cancel()
                     jumpToBottomTask = nil
                     prependAnchorTask?.cancel()
@@ -691,6 +725,7 @@ public struct TimelineView: View {
         // A model started ahead of this screen becomes an opened room now; for any other model this does nothing.
         .onAppear {
             model.present()
+            model.setActive(scenePhase == .active)
             model.cards.openCollection = onOpenCardCollection
         }
         .task { await model.start() }
@@ -709,10 +744,34 @@ public struct TimelineView: View {
             prependAnchorTask?.cancel()
             prependAnchorTask = nil
             roomSearch?.close()
-            model.setActive(false)
-            Task { await model.stop() }
+            if staysOpen() {
+                model.cover()
+            } else {
+                model.setActive(false)
+                Task { await model.stop() }
+            }
         }
     }
+
+    #if canImport(UIKit)
+    /// Puts the reader back where they were before a page covered the chat. Again after a moment: rows that arrived meanwhile
+    /// may reach the list only after it is back on screen. A place is kept through a swipe back that is abandoned.
+    private func restoreHeldPlace(in rows: [TimelineRow], release: Bool) {
+        guard let place = heldPlace else { return }
+        let rowIDs = rows.map(\.id)
+        scrollHandle.restore(place, rowIDs: rowIDs)
+        guard release, scrollHandle.scrollView != nil else { return }  // still off screen: `onAppear` comes next
+        prependAnchorTask?.cancel()
+        prependAnchorTask = Task {
+            for delay in [16, 48, 120] {
+                try? await Task.sleep(for: .milliseconds(delay))  // best-effort: cancelled when the reader scrolls
+                guard !Task.isCancelled else { return }
+                scrollHandle.restore(place, rowIDs: model.rowIDs)
+            }
+            heldPlace = nil
+        }
+    }
+    #endif
 
     /// Opens a search match inside a thread; without a thread-message handler the thread opens at its root.
     private var openThreadMessageHandler: (@MainActor (EventID, EventID) -> Void)? {
