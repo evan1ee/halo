@@ -4747,16 +4747,6 @@
         }
       }
     },
-    "Send back" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Send back"
-          }
-        }
-      }
-    },
     "Send my current location" : {
       "localizations" : {
         "en" : {
@@ -4853,16 +4843,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sending…"
-          }
-        }
-      }
-    },
-    "Sends the same effect back" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sends the same effect back"
           }
         }
       }
