@@ -11,6 +11,28 @@
         }
       }
     },
+    "%lld cards waiting for you" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld card waiting for you"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cards waiting for you"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld invitations" : {
       "localizations" : {
         "en" : {
@@ -135,12 +157,12 @@
         }
       }
     },
-    "Cards given and received, across rooms" : {
+    "Cards given and received, across chats" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cards given and received, across rooms"
+            "value" : "Cards given and received, across chats"
           }
         }
       }
@@ -715,12 +737,12 @@
         }
       }
     },
-    "Photos, videos & files across rooms" : {
+    "Photos, videos & files across chats" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Photos, videos & files across rooms"
+            "value" : "Photos, videos & files across chats"
           }
         }
       }
@@ -1065,12 +1087,12 @@
         }
       }
     },
-    "Your points and their history, across rooms" : {
+    "Your points and their history, across chats" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your points and their history, across rooms"
+            "value" : "Your points and their history, across chats"
           }
         }
       }

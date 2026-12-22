@@ -1,5 +1,6 @@
 import AppIntents
 import FeatureBotActivity
+import FeatureCards
 import FeatureOnboarding
 import FeatureRoomList
 import FeatureTimeline
@@ -121,6 +122,8 @@ final class AppRoot {
     var lifeShare: LifeShareCoordinator?
     /// Halo Cards for the signed-in account; `nil` while signed out. Built with the account's search index.
     var cards: CardCoordinator?
+    /// How many cards wait for an answer, for the chat list.
+    let waitingCards = WaitingCardsModel()
     /// Halo Badge for the signed-in account; `nil` while signed out or without a database.
     var haloBadges: HaloBadgeService?
     /// The signed-in account, once the session is ready (kept out of "New chat" results).

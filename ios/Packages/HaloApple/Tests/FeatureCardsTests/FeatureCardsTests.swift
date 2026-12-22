@@ -159,7 +159,7 @@ struct FeatureCardsTests {
         index.add(given, in: room)
     }
 
-    @Test("collection: loads every card, sorts by side and tab, counts the ones waiting, shows names, schedules reminders")
+    @Test("collection: loads every card, puts the waiting ones first on each side, shows names, schedules reminders")
     func collectionLoad() async throws {
         let index = FakeCardIndex(), reminders = FakeCardReminders()
         try fill(index)
@@ -167,16 +167,17 @@ struct FeatureCardsTests {
         #expect(model.content == .loading)
         await model.load()
         #expect(model.content == .loaded && model.cards.count == 3)
-        #expect(model.visible.map(\.id.rawValue) == ["$issued", "$accepted"], "received, newest activity first")
-        model.tab = .available
-        #expect(model.visible.map(\.id.rawValue) == ["$accepted"])
-        model.tab = .pending
-        #expect(model.visible.map(\.id.rawValue) == ["$issued"])
+        #expect(model.sections.map(\.group) == [.waitingForMe, .ready])
+        #expect(model.sections.map { $0.cards.map(\.id.rawValue) } == [["$issued"], ["$accepted"]])
+        let waiting = try #require(model.sections.first?.cards.first)
+        #expect(model.waitingLine(waiting).hasPrefix("From Alex · "))
+        model.filter = .used
+        #expect(model.sections.isEmpty)
+        model.filter = .current
         model.side = .sent
-        model.tab = .all
-        #expect(model.visible.map(\.id.rawValue) == ["$given"])
-        #expect(model.needingAction(.received) == 1, "the issued card waits for Bob to accept or decline")
-        #expect(model.needingAction(.sent) == 0 && model.totalNeedingAction == 1)
+        #expect(model.sections.map(\.group) == [.waitingForOther] && model.sections.first?.cards.map(\.id.rawValue) == ["$given"])
+        #expect(model.waiting(.received) == 1, "the issued card waits for Bob to accept or decline")
+        #expect(model.waiting(.sent) == 0)
         #expect(model.name(of: alice) == "Alex" && model.name(of: bob) == "You")
         #expect(reminders.latest?.map(\.identifier) == ["card-expiry:$accepted"])
     }
@@ -211,6 +212,41 @@ struct FeatureCardsTests {
         #expect(model.cards.count == 3)
         continuation.finish()
         await running.value
+    }
+
+    @Test("collection: a waiting card is answered in place, then waits no more")
+    func collectionAnswersInPlace() async throws {
+        let index = FakeCardIndex(), sender = FakeInteractiveSendPort()
+        try fill(index)
+        let model = collectionModel(index: index, sender: sender)
+        await model.load()
+        let waiting = try #require(model.sections.first { $0.group == .waitingForMe }?.cards.first)
+        let steps = model.detail(waiting)
+        #expect(steps.plan.items == [.operation(.accept, .primary), .operation(.reject, .destructive)])
+        await steps.perform(.accept)
+        let message = try #require(sender.allSent.first?.message)
+        index.add(InteractiveEvent(eventID: try EventID("$step"), sender: bob, timestamp: 600_000, envelope: try CardFixtures.envelope(of: message)), in: room)
+        let before = model.revision
+        await model.load()
+        #expect(model.revision > before, "the rows read their step's progress again")
+        #expect(model.waiting(.received) == 0)
+        #expect(model.sections.map(\.group) == [.ready] && model.sections.first?.cards.count == 2)
+    }
+
+    @Test("waiting cards: the chat list's count follows the index and goes away with the account")
+    func waitingCount() async throws {
+        let index = FakeCardIndex()
+        let (stream, continuation) = AsyncStream<Void>.makeStream()
+        let model = WaitingCardsModel(pause: {})
+        model.start(coordinator: coordinator(index: index), me: bob, changes: stream, now: { Date(timeIntervalSince1970: 1_000) })
+        #expect(model.count == 0)
+        try fill(index)
+        continuation.yield()
+        while model.count == 0 { await Task.yield() }
+        #expect(model.count == 1, "the issued card; the accepted and the given one wait for nobody here")
+        model.stop()
+        #expect(model.count == 0)
+        continuation.finish()
     }
 
     // MARK: Detail

@@ -28,10 +28,10 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
 
     var detail: String {
         switch self {
-        case .mediaGallery: String(localized: "Photos, videos & files across rooms", bundle: .module)
+        case .mediaGallery: String(localized: "Photos, videos & files across chats", bundle: .module)
         case .daylog: String(localized: "Today's signals and who you share them with", bundle: .module)
-        case .cards: String(localized: "Cards given and received, across rooms", bundle: .module)
-        case .points: String(localized: "Your points and their history, across rooms", bundle: .module)
+        case .cards: String(localized: "Cards given and received, across chats", bundle: .module)
+        case .points: String(localized: "Your points and their history, across chats", bundle: .module)
         }
     }
 
@@ -62,23 +62,31 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
         return (false, available.filter { $0.title.localizedCaseInsensitiveContains(query) })
     }
 
+    /// "2 cards waiting for you"; nil when none waits.
+    static func waitingNotice(_ cards: Int) -> String? {
+        cards > 0 ? String(localized: "\(cards) cards waiting for you", bundle: .module) : nil
+    }
+
     static var collectionsTitle: String { String(localized: "Your collections", bundle: .module) }
 }
 
 /// The page behind the chat list's "Your collections" row.
 public struct RoomCollectionsView: View {
     private let collections: [RoomCollection]
+    private let waitingCards: Int
     private let onOpen: (RoomCollection) -> Void
 
-    public init(collections: [RoomCollection], onOpen: @escaping (RoomCollection) -> Void) {
+    public init(collections: [RoomCollection], waitingCards: Int = 0, onOpen: @escaping (RoomCollection) -> Void) {
         self.collections = collections
+        self.waitingCards = waitingCards
         self.onOpen = onOpen
     }
 
     public var body: some View {
         List {
             ForEach(collections) { collection in
-                RoomCollectionRow(title: collection.title, detail: collection.detail) {
+                RoomCollectionRow(title: collection.title, detail: collection.detail,
+                                  notice: collection == .cards ? RoomCollection.waitingNotice(waitingCards) : nil) {
                     FeatureIconBadge(systemName: collection.symbol, tone: collection.tone, size: RoomListViewModel.rowAvatarSize)
                 } action: {
                     onOpen(collection)
@@ -97,12 +105,15 @@ public struct RoomCollectionsView: View {
 struct RoomCollectionRow<Icon: View>: View {
     let title: String
     let detail: String
+    /// Something in it needs the person: shown in place of `detail`.
+    let notice: String?
     @ViewBuilder let icon: Icon
     let action: () -> Void
 
-    init(title: String, detail: String, @ViewBuilder icon: () -> Icon, action: @escaping () -> Void) {
+    init(title: String, detail: String, notice: String? = nil, @ViewBuilder icon: () -> Icon, action: @escaping () -> Void) {
         self.title = title
         self.detail = detail
+        self.notice = notice
         self.icon = icon()
         self.action = action
     }
@@ -122,9 +133,9 @@ struct RoomCollectionRow<Icon: View>: View {
                             .accessibilityHidden(true)
                     }
                     // No line limit on either text: at large Dynamic Type they wrap instead of clipping.
-                    Text(detail)
-                        .font(HaloTypography.meta)
-                        .foregroundStyle(HaloColor.textSecondary)
+                    Text(notice ?? detail)
+                        .font(notice == nil ? HaloTypography.meta : HaloTypography.meta.weight(.semibold))
+                        .foregroundStyle(notice == nil ? HaloColor.textSecondary : HaloColor.accent)
                 }
                 .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             }

@@ -35,11 +35,13 @@ public final class CardCollectionViewModel {
         case failed(String)
     }
 
-    public var side = CardCollectionTab.Side.received
-    public var tab = CardCollectionTab.all
+    public var side = CardCollection.Side.received
+    public var filter = CardCollection.Filter.current
     public private(set) var cards: [CollectedCard] = []
     public private(set) var content = Content.loading
     public private(set) var names: [UserID: String] = [:]
+    /// Goes up with each read: the waiting cards then read their own step's progress again.
+    private(set) var revision = 0
 
     public let coordinator: CardCoordinator
     public let me: UserID
@@ -61,15 +63,31 @@ public final class CardCollectionViewModel {
     /// The moment statuses are judged at; read again at each load.
     public private(set) var nowMilliseconds: Int64
 
-    /// The cards of the chosen side and tab, newest activity first.
-    public var visible: [CollectedCard] { CardCollectionTab.cards(cards, side: side, tab: tab, me: me, at: nowMilliseconds) }
-
-    /// How many cards of `side` wait for the person (accept or decline, confirm, fulfil).
-    public func needingAction(_ side: CardCollectionTab.Side) -> Int {
-        CardCollectionTab.needingAction(cards.filter { side == .received ? $0.state.recipient == me : $0.state.issuer == me }, me: me, at: nowMilliseconds)
+    /// The cards of the chosen side and filter: the ones that wait for the person first.
+    public var sections: [CardCollection.Section] {
+        CardCollection.sections(cards, side: side, filter: filter, me: me, at: nowMilliseconds)
     }
 
-    public var totalNeedingAction: Int { needingAction(.received) + needingAction(.sent) }
+    /// How many cards of `side` wait for the person (accept or decline, confirm, fulfil).
+    public func waiting(_ side: CardCollection.Side) -> Int {
+        CardCollection.sections(cards, side: side, filter: .current, me: me, at: nowMilliseconds).first { $0.group == .waitingForMe }?.cards.count ?? 0
+    }
+
+    /// Why a waiting card waits, and since when: "From Ann · Dec 3".
+    public func waitingLine(_ card: CollectedCard) -> String {
+        let day = Date(timeIntervalSince1970: Double(card.lastActivity) / 1000).formatted(.dateTime.month(.abbreviated).day())
+        switch card.state.phase {
+        case .fulfilled: return String(localized: "\(name(of: card.state.issuer)) says it's done · \(day)", bundle: .module)
+        case .redeemed: return String(localized: "\(name(of: card.state.recipient)) wants to use it · \(day)", bundle: .module)
+        default: return String(localized: "From \(name(of: card.state.issuer)) · \(day)", bundle: .module)
+        }
+    }
+
+    /// The model that sends the steps of one card, on its own page or in place.
+    func detail(_ card: CollectedCard) -> CardDetailViewModel {
+        CardDetailViewModel(card: card, coordinator: coordinator, me: me, name: { [self] in name(of: $0) }, now: now,
+                            onChanged: { [weak self] in Task { await self?.load() } })
+    }
 
     public func card(_ root: EventID) -> CollectedCard? { cards.first { $0.id == root } }
 
@@ -108,6 +126,7 @@ public final class CardCollectionViewModel {
             let loaded = try await coordinator.collection(for: me)
             cards = loaded
             content = .loaded
+            revision += 1
             await learnNames(of: loaded)
             await environment.reminders.replaceReminders(CardCoordinator.expiryReminders(loaded, me: me, at: nowMilliseconds))
         } catch {

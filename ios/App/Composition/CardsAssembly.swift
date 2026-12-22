@@ -14,9 +14,22 @@ import SwiftUI
 extension AppRoot {
     func attachCards(index: SearchIndexStore) {
         cards = CardCoordinator(sender: MatrixInteractiveSendPort(session: matrixSession), index: index, repairer: search)
+        if let cards, let me = signedInUser { waitingCards.start(coordinator: cards, me: me, changes: Self.cardChanges(search)) }
     }
 
-    func detachCards() { cards = nil }
+    /// Yields when the search index was written, so the cards derived from it may have changed.
+    private static func cardChanges(_ search: MessageSearchEngine) -> AsyncStream<Void> {
+        let writes = search.indexWrites()
+        return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+            let task = Task { for await _ in writes { continuation.yield() } }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    func detachCards() {
+        waitingCards.stop()
+        cards = nil
+    }
 
     /// What a chat's timeline needs to send the steps of the cards in it.
     func configureCards(_ model: TimelineViewModel, room: RoomID) {
@@ -52,13 +65,7 @@ extension AppRoot {
                 let known = try? await members.members(room, limit: 200)  // best-effort: the ID's first part shows instead
                 return known?.first { $0.userID == user.rawValue }?.displayName
             },
-            changes: {
-                let writes = search.indexWrites()
-                return AsyncStream { continuation in
-                    let task = Task { for await _ in writes { continuation.yield() } }
-                    continuation.onTermination = { _ in task.cancel() }
-                }
-            },
+            changes: { Self.cardChanges(search) },
             reminders: UserNotificationCardReminders(account: { [accountHash] in accountHash.value }))
         return CardCollectionViewModel(coordinator: cards, me: me, environment: environment)
     }

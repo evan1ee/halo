@@ -17,6 +17,8 @@ public enum CardStepProgress: Equatable, Sendable {
 public struct CardActionsView: View {
     let plan: CardActionPlan
     let progress: CardStepProgress
+    /// Full-height buttons that share the width equally, where the card has the row to itself.
+    let fillsWidth: Bool
     let send: @MainActor (CardModule.Op, String?) -> Void
     let retry: @MainActor () -> Void
     let viewInCollection: (@MainActor () -> Void)?
@@ -26,11 +28,12 @@ public struct CardActionsView: View {
     @State private var confirming: CardModule.Op?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    public init(plan: CardActionPlan, progress: CardStepProgress,
+    public init(plan: CardActionPlan, progress: CardStepProgress, fillsWidth: Bool = false,
                 send: @escaping @MainActor (CardModule.Op, String?) -> Void, retry: @escaping @MainActor () -> Void,
                 viewInCollection: (@MainActor () -> Void)? = nil, history: (@MainActor () -> Void)? = nil) {
         self.plan = plan
         self.progress = progress
+        self.fillsWidth = fillsWidth
         self.send = send
         self.retry = retry
         self.viewInCollection = viewInCollection
@@ -118,16 +121,18 @@ public struct CardActionsView: View {
         } label: {
             HStack(spacing: HaloSpacing.xs) {
                 if progress == .sending(op) { ProgressView().controlSize(.small) }
-                Text(CardText.action(op)).font(HaloTypography.meta.weight(.semibold))
+                Text(CardText.action(op)).font(fillsWidth ? HaloTypography.bodyEmphasis : HaloTypography.meta.weight(.semibold))
             }
+            .frame(maxWidth: fillsWidth ? .infinity : nil)
         }
         .buttonBorderShape(.capsule)
         .controlSize(.small)
         .disabled(isSending)
         .accessibilityIdentifier("card-action-\(op.rawValue)")
         switch prominence {
-        case .primary: label.buttonStyle(.haloPrimary(.small))
-        case .secondary: label.buttonStyle(.haloSecondary(.small))
+        case .primary: label.buttonStyle(.haloPrimary(fillsWidth ? .compact : .small))
+        case .secondary: label.buttonStyle(.haloSecondary(fillsWidth ? .compact : .small))
+        case .destructive where fillsWidth: label.buttonStyle(.haloSecondary(.compact))
         case .destructive: label.buttonStyle(.bordered).tint(HaloColor.danger)
         }
     }

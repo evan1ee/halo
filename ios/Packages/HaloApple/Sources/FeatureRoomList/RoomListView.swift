@@ -13,6 +13,7 @@ public struct RoomListView<SearchResults: View>: View {
     private let onRoomInfo: ((RoomID) -> Void)?
     private let collections: [RoomCollection]
     private let showsCollectionsRow: Bool
+    private let waitingCards: Int
     private let onOpenCollections: () -> Void
     private let onCollection: (RoomCollection) -> Void
     private let searchResults: SearchResults
@@ -21,6 +22,7 @@ public struct RoomListView<SearchResults: View>: View {
 
     /// `onSelect` is called when a room is tapped; `onRoomInfo` opens the room info page from a row's context menu;
     /// `collections` are the features behind the "Your collections" row (`onOpenCollections`), which `showsCollectionsRow` hides;
+    /// `waitingCards` is how many cards need the person's answer, which the row then says;
     /// a search still finds each by its title (`onCollection`);
     /// `searchQuery` filters rooms by name while typing and `searchResults` embeds a "Messages" section.
     /// Navigation itself belongs to the composition root.
@@ -32,6 +34,7 @@ public struct RoomListView<SearchResults: View>: View {
         onRoomInfo: ((RoomID) -> Void)? = nil,
         collections: [RoomCollection] = [],
         showsCollectionsRow: Bool = true,
+        waitingCards: Int = 0,
         onOpenCollections: @escaping () -> Void = {},
         onCollection: @escaping (RoomCollection) -> Void = { _ in },
         onSelect: @escaping (RoomID) -> Void = { _ in },
@@ -44,6 +47,7 @@ public struct RoomListView<SearchResults: View>: View {
         self.onRoomInfo = onRoomInfo
         self.collections = collections
         self.showsCollectionsRow = showsCollectionsRow
+        self.waitingCards = waitingCards
         self.onOpenCollections = onOpenCollections
         self.onCollection = onCollection
         self.onSelect = onSelect
@@ -68,7 +72,8 @@ public struct RoomListView<SearchResults: View>: View {
     private var collectionsRow: some View {
         RoomCollectionRow(
             title: RoomCollection.collectionsTitle,
-            detail: collections.map(\.title).formatted(.list(type: .and, width: .narrow))
+            detail: collections.map(\.title).formatted(.list(type: .and, width: .narrow)),
+            notice: RoomCollection.waitingNotice(waitingCards)
         ) {
             RoomCollectionsIcon(collections: collections)
         } action: {

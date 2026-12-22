@@ -286,8 +286,8 @@ struct CardModuleTests {
 
     // MARK: Collection
 
-    @Test("collection tabs and sides; needing-action count")
-    func collectionTabs() throws {
+    @Test("collection groups and sides; how many wait for each person")
+    func collectionGroups() throws {
         let room = try RoomID("!r:x.org")
         func card(_ steps: [InteractiveEvent], expires: Int64? = nil, id: String) throws -> CollectedCard {
             let root = InteractiveEvent(eventID: try EventID(id), sender: alice, timestamp: 1,
@@ -304,17 +304,23 @@ struct CardModuleTests {
                              try Self.step(.fulfill, by: alice, at: 4), try Self.step(.confirm, by: bob, at: 5)], id: "$4")
         let expired = try card([try Self.step(.accept, by: bob, at: 2)], expires: 50, id: "$5")
         let all = [issued, available, pending, used, expired]
-        func ids(_ side: CardCollectionTab.Side, _ tab: CardCollectionTab, me: UserID) -> [String] {
-            CardCollectionTab.cards(all, side: side, tab: tab, me: me, at: 100).map(\.id.rawValue)
+        let declined = try card([try Self.step(.reject, by: bob, at: 2)], id: "$6")
+        let availableLater = try card([try Self.step(.accept, by: bob, at: 9)], id: "$7")
+        let everything = all + [declined, availableLater]
+        func groups(_ side: CardCollection.Side, _ filter: CardCollection.Filter, me: UserID) -> [CardCollection.Group: [String]] {
+            Dictionary(uniqueKeysWithValues: CardCollection.sections(everything, side: side, filter: filter, me: me, at: 100)
+                .map { ($0.group, $0.cards.map(\.id.rawValue)) })
         }
-        #expect(ids(.received, .all, me: bob) == ["$4", "$3", "$2", "$5", "$1"], "newest activity first, ties by event ID")
-        #expect(ids(.received, .available, me: bob) == ["$2"])
-        #expect(ids(.received, .pending, me: bob) == ["$3", "$1"])
-        #expect(ids(.received, .used, me: bob) == ["$4"])
-        #expect(ids(.received, .expired, me: bob) == ["$5"])
-        #expect(ids(.received, .all, me: alice).isEmpty && ids(.sent, .all, me: alice).count == 5)
-        #expect(CardCollectionTab.needingAction(all, me: bob, at: 100) == 1, "the issued card waits for Bob")
-        #expect(CardCollectionTab.needingAction(all, me: alice, at: 100) == 1, "the redeemed card waits for Alice")
+        #expect(groups(.received, .current, me: bob) == [.waitingForMe: ["$1"], .ready: ["$7", "$2"], .waitingForOther: ["$3"]],
+                "newest activity first")
+        #expect(groups(.received, .used, me: bob) == [.used: ["$4"]])
+        #expect(groups(.received, .expired, me: bob) == [.expired: ["$5"]])
+        #expect(groups(.received, .closed, me: bob) == [.closed: ["$6"]])
+        #expect(groups(.received, .current, me: alice).isEmpty)
+        #expect(groups(.sent, .current, me: alice) == [.waitingForMe: ["$3"], .ready: ["$7", "$2"], .waitingForOther: ["$1"]])
+        #expect(CardCollection.sections(everything, side: .received, filter: .current, me: bob, at: 100).map(\.group) == [.waitingForMe, .ready, .waitingForOther])
+        #expect(CardCollection.waitingCount(everything, me: bob, at: 100) == 1, "the issued card waits for Bob")
+        #expect(CardCollection.waitingCount(everything, me: alice, at: 100) == 1, "the redeemed card waits for Alice")
     }
 
     @Test("an edit is never an interactive event, whatever object its content carries (D177)")

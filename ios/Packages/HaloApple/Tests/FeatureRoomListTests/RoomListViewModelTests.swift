@@ -833,6 +833,13 @@ struct RoomListHeaderStatusTests {
         #expect(RoomCollection.listed(all, query: "collections", filter: .all, showsRow: false) == (false, all))
     }
 
+    @Test("the collections row says how many cards wait, and nothing when none does")
+    func waitingCardsNotice() {
+        #expect(RoomCollection.waitingNotice(0) == nil)
+        #expect(RoomCollection.waitingNotice(1) == "1 card waiting for you")
+        #expect(RoomCollection.waitingNotice(2) == "2 cards waiting for you")
+    }
+
     @Test("inviteRows persists across filters and clears when joined or list goes idle")
     func inviteRowsPersistenceAndPruning() async throws {
         let inviteID = try RoomID("!inv:x.org")

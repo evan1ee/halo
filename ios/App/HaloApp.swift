@@ -243,6 +243,7 @@ private struct RootView: View {
                         onRoomInfo: { router.openRoomInfo($0) },
                         collections: Self.collections,
                         showsCollectionsRow: root.preferences.showsCollections,
+                        waitingCards: root.waitingCards.count,
                         onOpenCollections: { router.push(.collections) },
                         onCollection: { router.push(Self.route(for: $0)) },
                         onSelect: { room in
@@ -892,7 +893,7 @@ private struct RootView: View {
                 router.openRoom(room, focus: event)
             }
         case .collections:
-            RoomCollectionsView(collections: Self.collections) { router.push(Self.route(for: $0)) }
+            RoomCollectionsView(collections: Self.collections, waitingCards: root.waitingCards.count) { router.push(Self.route(for: $0)) }
         case .globalMediaGallery:
             GlobalMediaGalleryScreen(root: root) { room, event in
                 router.openRoom(room, focus: event)
