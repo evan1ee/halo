@@ -11,6 +11,58 @@
         }
       }
     },
+    "%@ %lld of %lld: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$lld of %3$lld: %4$@"
+          }
+        }
+      }
+    },
+    "%@ %lld/%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$lld/%3$lld"
+          }
+        }
+      }
+    },
+    "%@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "%lld Invitations" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Invitation"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Invitations"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld members" : {
       "localizations" : {
         "en" : {
@@ -79,6 +131,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All caught up"
+          }
+        }
+      }
+    },
+    "All clear" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All clear"
           }
         }
       }
@@ -153,6 +215,16 @@
         }
       }
     },
+    "Connection" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection"
+          }
+        }
+      }
+    },
     "Couldn't load rooms" : {
       "localizations" : {
         "en" : {
@@ -199,6 +271,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Discard"
+          }
+        }
+      }
+    },
+    "Dismiss" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss"
           }
         }
       }
@@ -269,6 +351,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Find a person"
+          }
+        }
+      }
+    },
+    "Focus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus"
           }
         }
       }
@@ -513,6 +605,16 @@
         }
       }
     },
+    "Notices" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notices"
+          }
+        }
+      }
+    },
     "Offline — waiting for network" : {
       "localizations" : {
         "en" : {
@@ -713,6 +815,16 @@
         }
       }
     },
+    "Showing %@ only" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Showing %@ only"
+          }
+        }
+      }
+    },
     "Some chats couldn't be marked as read. Try again." : {
       "localizations" : {
         "en" : {
@@ -809,6 +921,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unread"
+          }
+        }
+      }
+    },
+    "Warning" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warning"
           }
         }
       }

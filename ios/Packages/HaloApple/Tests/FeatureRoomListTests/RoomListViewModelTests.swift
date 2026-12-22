@@ -709,3 +709,117 @@ struct RoomListFirstPaintTests {
     }
     #endif
 }
+
+@MainActor
+@Suite("RoomListViewModel header notices")
+struct RoomListHeaderNoticeTests {
+    @Test("headerNotices is empty when healthy with no error, focus, or invites")
+    func emptyWhenHealthy() async {
+        let session = SessionCoordinator(port: FakeSessionPort(), keychain: InMemoryKeychain())
+        let rooms = RoomListCoordinator(port: FakeRoomListPort())
+        let readState = await makeReadState(rooms: rooms)
+        let model = RoomListViewModel(session: session, rooms: rooms, readState: readState)
+        model.connectionChanged(.connected)
+        #expect(model.headerNotices.isEmpty)
+        #expect(model.inviteRows.isEmpty)
+    }
+
+    @Test("headerNotices orders actionError, sync, focus, and invites and clears each when resolved")
+    func orderingAndResolution() async throws {
+        let inviteID = try RoomID("!inv:x.org")
+        let invited = RoomSummary(id: inviteID, name: "Design", isDirect: false, isEncrypted: false, membership: .invited, inviter: "Ann")
+        let joinedID = try RoomID("!chat:x.org")
+        let joined = RoomSummary(id: joinedID, name: "General", isDirect: false, isEncrypted: false, membership: .joined)
+        let listPort = FakeRoomListPort(rooms: [joined, invited])
+        let coordinator = RoomListCoordinator(port: listPort)
+        let readState = await makeReadState(rooms: coordinator)
+        let actions = FakeRoomPort(details: RoomDetails(id: inviteID, name: nil, topic: nil, isDirect: false, isEncrypted: false, joinedMemberCount: 0, notificationMode: .allMessages))
+        let model = RoomListViewModel(
+            session: SessionCoordinator(port: FakeSessionPort(), keychain: InMemoryKeychain()),
+            rooms: coordinator, readState: readState, actions: actions)
+        await coordinator.start()
+        for await status in await coordinator.statuses() {
+            if case .loaded = status { await model.listChanged(status); break }
+        }
+
+        // Trigger actionError, offline warning, focus filter, and invite simultaneously.
+        actions.fail(with: .notFound)
+        await model.acceptInvite(inviteID)
+        model.connectionChanged(.offline(.serverUnreachable))
+        model.setFocus(.people)
+
+        let notices = model.headerNotices
+        #expect(notices.map(\.id) == ["action-error", "sync-notice", "focus-filter", "invite:\(inviteID.rawValue)"])
+        #expect(notices[0].kind == .actionError)
+        #expect(notices[1].kind == .sync(isWarning: true))
+        #expect(notices[2].kind == .focus)
+        if case .invite(let row) = notices[3].kind {
+            #expect(row.id == inviteID && row.inviter == "Ann")
+            #expect(notices[3].detail == "Design · Ann")
+        } else {
+            Issue.record("expected invite header notice")
+        }
+
+        // .reconnecting is informational (not warning); .offline(.noNetwork) is a warning.
+        model.connectionChanged(.reconnecting)
+        #expect(model.headerNotices.first { $0.id == "sync-notice" }?.kind == .sync(isWarning: false))
+        model.connectionChanged(.offline(.noNetwork))
+        #expect(model.headerNotices.first { $0.id == "sync-notice" }?.kind == .sync(isWarning: true))
+
+        // Clearing each removes only its own notice.
+        model.dismissActionError()
+        #expect(!model.headerNotices.contains { $0.id == "action-error" })
+        model.connectionChanged(.connected)
+        #expect(!model.headerNotices.contains { $0.id == "sync-notice" })
+        model.suspendFocusFilter()
+        #expect(!model.headerNotices.contains { $0.id == "focus-filter" })
+        #expect(model.headerNotices.map(\.id) == ["invite:\(inviteID.rawValue)"])
+    }
+
+    @Test("inviteRows persists across filters and clears when joined or list goes idle")
+    func inviteRowsPersistenceAndPruning() async throws {
+        let inviteID = try RoomID("!inv:x.org")
+        func inviteSummary(_ membership: Membership) -> RoomSummary {
+            RoomSummary(id: inviteID, name: "Book club", isDirect: false, isEncrypted: false, membership: membership)
+        }
+        let listPort = FakeRoomListPort(rooms: [inviteSummary(.invited)])
+        let coordinator = RoomListCoordinator(port: listPort)
+        let readState = await makeReadState(rooms: coordinator)
+        let model = RoomListViewModel(
+            session: SessionCoordinator(port: FakeSessionPort(), keychain: InMemoryKeychain()),
+            rooms: coordinator, readState: readState)
+        await coordinator.start()
+        for await status in await coordinator.statuses() {
+            if case .loaded = status { await model.listChanged(status); break }
+        }
+        #expect(model.inviteRows.map(\.id) == [inviteID])
+
+        model.filter = .people
+        await model.listChanged(.loaded(roomCount: 1))
+        #expect(model.inviteRows.map(\.id) == [inviteID])
+
+        model.filter = .rooms
+        await model.listChanged(.loaded(roomCount: 1))
+        #expect(model.inviteRows.map(\.id) == [inviteID])
+
+        try listPort.emit(.set(index: 0, inviteSummary(.joined)))
+        for _ in 0..<200_000 {
+            if await coordinator.rooms.first?.membership == .joined { break }
+            await Task.yield()
+        }
+        await model.listChanged(.loaded(roomCount: 1))
+        #expect(model.inviteRows.isEmpty)
+        #expect(model.headerNotices.isEmpty)
+
+        // Going idle also clears inviteRows.
+        try listPort.emit(.set(index: 0, inviteSummary(.invited)))
+        for _ in 0..<200_000 {
+            if await coordinator.rooms.first?.membership == .invited { break }
+            await Task.yield()
+        }
+        await model.listChanged(.loaded(roomCount: 1))
+        #expect(model.inviteRows.count == 1)
+        await model.listChanged(.idle)
+        #expect(model.inviteRows.isEmpty)
+    }
+}

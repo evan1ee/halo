@@ -1383,10 +1383,7 @@ final class HaloUITests: XCTestCase {
         dismissFirstRunSheets(app)
         // The app's account is the one the fixture invites: it joins first (a run that already did finds no invitation).
         if chatsRoot(app).waitForExistence(timeout: 10) {
-            let invite = app.staticTexts[name]
-            if invite.waitForExistence(timeout: 30), app.buttons["Accept"].firstMatch.waitForExistence(timeout: 5) {
-                app.buttons["Accept"].firstMatch.tap()
-            }
+            acceptPendingInviteIfPresent(app, roomNamed: name)
         }
         try openRoom(app, named: name)
         func shot(_ label: String) {
@@ -1476,10 +1473,7 @@ final class HaloUITests: XCTestCase {
         dismissFirstRunSheets(app)
         guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
         // The app's account joins the fixture chat first (a run that already did finds no invitation).
-        let invite = app.staticTexts[chat]
-        if invite.waitForExistence(timeout: 30), app.buttons["Accept"].firstMatch.waitForExistence(timeout: 5) {
-            app.buttons["Accept"].firstMatch.tap()
-        }
+        acceptPendingInviteIfPresent(app, roomNamed: chat)
         func shot(_ label: String) {
             let attachment = XCTAttachment(screenshot: app.screenshot())
             attachment.name = "coin-e2e-\(label)"
@@ -1758,6 +1752,34 @@ final class HaloUITests: XCTestCase {
         let capsule = app.descendants(matching: .any).matching(identifier: "toolbar-title").firstMatch
         XCTAssertTrue(capsule.waitForExistence(timeout: 5), "\(title) has the glass title", file: file, line: line)
         XCTAssertEqual(capsule.label, title, file: file, line: line)
+    }
+
+    /// Accepts a pending room invitation surfaced in the chat list's header pill when `roomNamed` is not yet joined.
+    @MainActor
+    private func acceptPendingInviteIfPresent(_ app: XCUIApplication, roomNamed name: String, timeout: TimeInterval = 30) {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if app.staticTexts[name].exists {
+                if app.buttons["Accept"].firstMatch.waitForExistence(timeout: 2) {
+                    app.buttons["Accept"].firstMatch.tap()
+                }
+                return
+            }
+            let headerBanner = app.buttons["room-list-header-banner"].firstMatch
+            let syncIndicator = app.buttons["sync-indicator"].firstMatch
+            let pill = headerBanner.exists ? headerBanner : syncIndicator
+            if pill.exists {
+                pill.tap()
+                let invite = app.staticTexts[name]
+                if invite.waitForExistence(timeout: 5), app.buttons["Accept"].firstMatch.waitForExistence(timeout: 5) {
+                    app.buttons["Accept"].firstMatch.tap()
+                    return
+                }
+                // Dismiss the notices sheet if this invite hasn't arrived yet.
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        }
     }
 
     /// Taps a chat-list row above the chats (Media Gallery, LifeShare, Cards, Points; ROOM_LIST FR-9) after scrolling the list

@@ -64,6 +64,21 @@ public final class RoomListViewModel {
         public let icon: String
     }
 
+    public struct HeaderNotice: Identifiable, Equatable, Sendable {
+        public enum Kind: Equatable, Sendable {
+            case actionError
+            case sync(isWarning: Bool)
+            case focus
+            case invite(Row)
+        }
+
+        public let id: String
+        public let kind: Kind
+        public let icon: String
+        public let title: String
+        public let detail: String
+    }
+
     public private(set) var content: Content = .idle
     /// Whether the list has shown rows (or an error) at least once since the session became ready.
     public private(set) var hasFirstContent = false
@@ -96,8 +111,53 @@ public final class RoomListViewModel {
     public private(set) var hasUnreadChats = false
     /// "Mark all read" is running: the menu item waits instead of starting a second run.
     public private(set) var isMarkingAllRead = false
+    /// Pending room invitations across all loaded rooms (before filter/paging), surfaced in the header capsule.
+    public private(set) var inviteRows: [Row] = []
     /// Non-nil once trouble outlasted the grace period (`ConnectionStateMachine`); `nil` while launching, connecting or healthy.
     public private(set) var syncNotice: SyncNotice?
+
+    /// All active warnings, status notices, and pending invitations for the chat list's header capsule, highest priority first.
+    public var headerNotices: [HeaderNotice] {
+        var notices: [HeaderNotice] = []
+        if let actionError {
+            notices.append(HeaderNotice(
+                id: "action-error",
+                kind: .actionError,
+                icon: "exclamationmark.triangle.fill",
+                title: String(localized: "Warning", bundle: .module),
+                detail: actionError
+            ))
+        }
+        if let syncNotice {
+            notices.append(HeaderNotice(
+                id: "sync-notice",
+                kind: .sync(isWarning: syncNotice.icon != "arrow.triangle.2.circlepath"),
+                icon: syncNotice.icon,
+                title: String(localized: "Connection", bundle: .module),
+                detail: syncNotice.text
+            ))
+        }
+        if isFocusFiltering, let chats = focusChats {
+            notices.append(HeaderNotice(
+                id: "focus-filter",
+                kind: .focus,
+                icon: "moon.fill",
+                title: String(localized: "Focus", bundle: .module),
+                detail: String(localized: "Showing \(chats.title.lowercased()) only", bundle: .module)
+            ))
+        }
+        for row in inviteRows {
+            let detail = row.inviter.map { "\(row.name) · \($0)" } ?? row.name  // l10n:exempt: room name and inviter joined by separator
+            notices.append(HeaderNotice(
+                id: "invite:\(row.id.rawValue)",
+                kind: .invite(row),
+                icon: "envelope.open.fill",
+                title: String(localized: "Invitation", bundle: .module),
+                detail: detail
+            ))
+        }
+        return notices
+    }
 
     /// The list filter. Applied here to the rooms the coordinator holds; with classic sync every room is present.
     public var filter: RoomListFilter = .all {
@@ -449,6 +509,7 @@ public final class RoomListViewModel {
             // The session is gone or changed (sign-out, account switch): nothing of the old account may stay on screen.
             allMatchingRows = []
             lowPriorityRows = []
+            inviteRows = []
             hasUnreadChats = false
             isLowPriorityExpanded = false
             roomNamesByID = [:]
@@ -489,6 +550,8 @@ public final class RoomListViewModel {
             }
             let anyUnread = rows.contains { !$0.isInvite && ($0.hasUnread || $0.display != .none) }
             if anyUnread != hasUnreadChats { hasUnreadChats = anyUnread }
+            let invites = rows.filter(\.isInvite)
+            if invites != inviteRows { inviteRows = invites }
             roomNamesByID = names
             roomAvatarsByID = avatars
             let matching = zip(currentRooms, rows).filter { Self.includes(effectiveFilter, room: $0.0, row: $0.1) }.map(\.1)

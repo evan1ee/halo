@@ -18,6 +18,8 @@ public struct RoomListView<SearchResults: View>: View {
     private let searchResults: SearchResults
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var previousTopIDs: [RoomID]?
+    @State private var showingHeaderNotices = false
+    @State private var activeNoticeIndex = 0
 
     /// `onSelect` is called when a room is tapped; `onRoomInfo` opens the room info page from a row's context menu;
     /// `onMediaGallery` opens the preset non-Matrix Global Media Gallery entry; `onLifeShare`, `onCards` and `onPoints`
@@ -149,42 +151,19 @@ public struct RoomListView<SearchResults: View>: View {
                 let visibleRows = trimmedQuery.isEmpty
                     ? rows
                     : (showsRoomMatches ? model.matchingRows(for: trimmedQuery) : [])
+                let listRows = model.effectiveFilter == .invites ? visibleRows : visibleRows.filter { !$0.isInvite }
                 // Preset rows above the chats (Media Gallery, Cards, Points): in All only, and while searching only if the title matches.
                 let presets = presetEntries.filter { _ in model.effectiveFilter == .all && showsRoomMatches }
                     .filter { trimmedQuery.isEmpty || $0.title.localizedCaseInsensitiveContains(trimmedQuery) }
                 let showMediaGallery = !presets.isEmpty
-                let hasRoomSection = isLoaded && (trimmedQuery.isEmpty || !visibleRows.isEmpty || showMediaGallery)
+                let hasRoomSection = isLoaded && (trimmedQuery.isEmpty || !listRows.isEmpty || showMediaGallery)
                 List {
                     if hasRoomSection {
                         Section {
                             ForEach(presets) { preset in presetRow(preset) }
-                            ForEach(visibleRows) { row in
+                            ForEach(listRows) { row in
                                 if row.isInvite {
-                                    HStack(alignment: .top, spacing: HaloSpacing.m) {
-                                        AvatarView(name: row.name, ref: model.invitePreviews[row.id]?.avatar ?? row.avatar, size: RoomListViewModel.rowAvatarSize, showsOuterFrame: false, cached: { [model] in model.cachedAvatar($0) }) { [model] in await model.avatarData($0) }
-                                        VStack(alignment: .leading, spacing: 6) {
-                                            Text(row.name).fontWeight(.bold).lineLimit(1)
-                                            Text(row.inviter.map { String(localized: "Invitation from \($0)", bundle: .module) } ?? String(localized: "Invitation", bundle: .module)).font(.caption).foregroundStyle(.secondary)
-                                            if let preview = model.invitePreviews[row.id] {
-                                                if let topic = preview.topic, !topic.isEmpty { Text(topic).font(.caption) }
-                                                if let members = preview.memberCount {
-                                                    Text(String(localized: "\(members) members", bundle: .module)).font(.caption).foregroundStyle(.secondary)
-                                                }
-                                            } else {
-                                                Button(String(localized: "Show details", bundle: .module)) { Task { await model.previewInvite(row.id) } }.font(.caption)
-                                                    .accessibilityIdentifier("previewInvite-\(row.name)")
-                                            }
-                                            HStack {
-                                                Button(String(localized: "Accept", bundle: .module)) { Task { await model.acceptInvite(row.id) } }.buttonStyle(.haloPrimary(.small))
-                                                Button(String(localized: "Decline", bundle: .module), role: .destructive) { Task { await model.declineInvite(row.id) } }.buttonStyle(.bordered)
-                                            }
-                                        }
-                                        .alignmentGuide(.listRowSeparatorLeading) { dimensions in
-                                            dimensions[.leading]
-                                        }
-                                    }
-                                    .padding(.vertical, HaloSpacing.xs)
-                                    .accessibilityIdentifier("invite-\(row.name)")
+                                    RoomListInviteRow(row: row, model: model)
                                 } else {
                                     joinedRoomRow(row)
                                 }
@@ -222,29 +201,30 @@ public struct RoomListView<SearchResults: View>: View {
                 .onAppear { LaunchTrace.note("rows:appear") }
                 .onDisappear { LaunchTrace.note("rows:disappear") }
                 .overlay {
-                    if isLoaded && trimmedQuery.isEmpty && visibleRows.isEmpty && !showMediaGallery && model.lowPriorityRows.isEmpty {
+                    if isLoaded && trimmedQuery.isEmpty && listRows.isEmpty && !showMediaGallery && model.lowPriorityRows.isEmpty {
                         EmptyState(icon: "bubble.left.and.bubble.right", title: Self.emptyTitle(model.effectiveFilter))
                     }
                 }
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    if model.isFocusFiltering || model.syncNotice != nil {
-                        VStack(spacing: 0) {
-                            focusBanner
-                            syncIndicator
-                        }
-                    }
-                }
-                .animation(HaloMotion.standard(reduceMotion: reduceMotion), value: model.syncNotice)
-                .safeAreaInset(edge: .bottom) {
-                    if let message = model.actionError {
-                        HaloBanner(
-                            tone: .danger,
-                            icon: "exclamationmark.triangle.fill",
-                            message: message,
-                            onDismiss: { model.dismissActionError() }
-                        )
-                    }
-                }
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                headerNoticeCapsule
+            }
+            .sharedBackgroundVisibility(.hidden)
+        }
+        .sheet(isPresented: $showingHeaderNotices) {
+            RoomListNoticesSheet(model: model)
+        }
+        .onChange(of: model.headerNotices.map(\.id)) { oldIDs, newIDs in
+            if newIDs.isEmpty {
+                activeNoticeIndex = 0
+                showingHeaderNotices = false
+            } else if (newIDs.contains("action-error") && !oldIDs.contains("action-error"))
+                || (newIDs.contains("sync-notice") && !oldIDs.contains("sync-notice")) {
+                activeNoticeIndex = 0
+            } else if activeNoticeIndex >= newIDs.count {
+                activeNoticeIndex = newIDs.count - 1
             }
         }
         .task { await model.start() }
@@ -318,38 +298,70 @@ public struct RoomListView<SearchResults: View>: View {
         }
     }
 
-    @ViewBuilder private var focusBanner: some View {
-        if model.isFocusFiltering, let chats = model.focusChats {
-            HStack(spacing: 8) {
-                Image(systemName: "moon.fill").font(.footnote).foregroundStyle(.secondary).accessibilityHidden(true)
-                Text("Focus: showing \(chats.title.lowercased()) only", bundle: .module).font(.footnote).foregroundStyle(.secondary)
-                Spacer()
-                Button(String(localized: "Show all chats", bundle: .module)) { model.suspendFocusFilter() }
-                    .font(.footnote)
-                    .frame(minHeight: 44)  // the footnote text alone is a ~16 pt tap target; HIG asks for 44
-                    .contentShape(.rect)
-                    .accessibilityIdentifier("focus-show-all")
-            }
-            .padding(.horizontal)
+    private static func noticeTint(for kind: RoomListViewModel.HeaderNotice.Kind) -> Color {
+        switch kind {
+        case .actionError: HaloColor.danger
+        case .sync(let isWarning): isWarning ? HaloColor.warning : HaloColor.textSecondary
+        case .focus, .invite: HaloColor.accent
         }
     }
 
-    @ViewBuilder private var syncIndicator: some View {
-        if let notice = model.syncNotice {
-            HStack(spacing: 8) {
-                Image(systemName: notice.icon)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                Text(notice.text).font(.footnote).foregroundStyle(.secondary)
-                Spacer()
+    @ViewBuilder private var headerNoticeCapsule: some View {
+        let notices = model.headerNotices
+        if !notices.isEmpty {
+            let index = min(max(activeNoticeIndex, 0), notices.count - 1)
+            let current = notices[index]
+            Button {
+                showingHeaderNotices = true
+            } label: {
+                HStack(spacing: HaloSpacing.xs) {
+                    Image(systemName: current.icon)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Self.noticeTint(for: current.kind))
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(notices.count == 1 ? current.title : String(localized: "\(current.title) \(index + 1)/\(notices.count)", bundle: .module))
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(HaloColor.textPrimary)
+                            .lineLimit(1)
+                            .haloNumericTextTransition(reduceMotion: reduceMotion)
+                        Text(current.detail)
+                            .font(.caption2)
+                            .foregroundStyle(HaloColor.textSecondary)
+                            .lineLimit(1)
+                            .id(current.id)
+                            .transition(HaloMotion.fade)
+                    }
+                    .frame(maxWidth: 180, alignment: .leading)
+                    .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: index)
+                }
+                .padding(.horizontal, HaloSpacing.m)
+                .padding(.vertical, HaloSpacing.xxs)
+                .frame(minHeight: HaloToolbarTitle.minimumHeight)
+                .contentShape(.capsule)
+                .glassEffect(.regular.interactive(), in: .capsule)
+                .accessibilityShowsLargeContentViewer()
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 6)
-            .padding(.bottom, 2)
-            .background(HaloColor.bgSecondary, ignoresSafeAreaEdges: [])
-            .accessibilityIdentifier("sync-indicator")
-            .transition(.opacity)
+            .buttonStyle(.plain)
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 20)
+                    .onEnded { value in
+                        guard notices.count > 1, abs(value.translation.width) > abs(value.translation.height) else { return }
+                        HaloMotion.animate(HaloMotion.snappy(reduceMotion: reduceMotion)) {
+                            if value.translation.width > 20 {
+                                activeNoticeIndex = (index + 1) % notices.count
+                            } else if value.translation.width < -20 {
+                                activeNoticeIndex = (index - 1 + notices.count) % notices.count
+                            }
+                        }
+                    }
+            )
+            .accessibilityLabel(
+                notices.count == 1
+                    ? String(localized: "\(current.title): \(current.detail)", bundle: .module)
+                    : String(localized: "\(current.title) \(index + 1) of \(notices.count): \(current.detail)", bundle: .module)
+            )
+            .accessibilityIdentifier(model.syncNotice != nil ? "sync-indicator" : "room-list-header-banner")
         }
     }
 
