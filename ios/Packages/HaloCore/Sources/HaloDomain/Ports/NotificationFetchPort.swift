@@ -1,8 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// What to show for one push. Text only; the sender's avatar and
-/// communication-notification details come later.
+/// What to show for one push (text only).
 public struct NotificationDisplay: Sendable, Equatable {
     public let title: String
     public let body: String

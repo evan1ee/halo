@@ -4,7 +4,6 @@ import HaloFoundation
 import MatrixRustSDK
 import Synchronization
 
-/// `CoinTransportPort` and `CoinLedgerSourcePort` over the SDK.
 public final class MatrixCoinTransport: CoinTransportPort, CoinLedgerSourcePort {
     /// A ledger read stops here and reports itself truncated.
     static let maximumRelationPages = 100

@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 import Testing
 
-/// Interactive Messages domain (docs/interactive-message/PROTOCOL.md, ADR-0028): codec, reduction, kind modules.
+/// Interactive Messages domain (ADR-0028): codec, reduction, kind modules.
 @Suite("Interactive messages (M23-3)")
 struct InteractiveMessageTests {
     // MARK: Fixtures
@@ -80,7 +80,6 @@ struct InteractiveMessageTests {
         ]])
         #expect(InteractiveCodec.decode(event: noRelation) == nil)
         #expect(InteractiveCodec.decode(event: Self.updateEvent(op: "item.check", opID: "", data: [:])) == nil)
-        // Too large.
         let big = object(["kind": "organize.list", "v": 1, "data": ["title": String(repeating: "x", count: InteractiveCodec.maximumContentBytes)]])
         #expect(InteractiveCodec.decode(event: big) == nil)
     }

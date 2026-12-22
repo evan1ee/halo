@@ -35,7 +35,6 @@ public actor ChatShortcutPublisher {
         await port.replace(with: next)
     }
 
-    /// Removes every chat from the system.
     public func clear() async {
         guard last != [] else { return }
         last = []

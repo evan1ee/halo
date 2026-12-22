@@ -203,7 +203,6 @@ public actor SessionCoordinator {
         }
     }
 
-    /// Completes an OIDC / OAuth 2.0 login flow with the redirect callback URL.
     public func completeOAuth(callbackURL: URL) async {
         guard case .authenticating(let details) = state else { return }
         let session: StoredSession

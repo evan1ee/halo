@@ -54,7 +54,6 @@ public struct RoomLifecyclePreview: Sendable, Equatable, Identifiable {
         self.joinAccess = joinAccess
     }
 
-    /// Best human-readable label for the room.
     public var displayTitle: String {
         if let name, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return name }
         return address

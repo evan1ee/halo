@@ -41,7 +41,6 @@ public struct TimelineReadTracker: Sendable, Equatable {
         visible.formIntersection(nextOrder.keys)
     }
 
-    /// Records a row entering or leaving the visible viewport.
     public mutating func setVisible(_ eventID: EventID, isVisible: Bool) {
         if isVisible { visible.insert(eventID) } else { visible.remove(eventID) }
     }

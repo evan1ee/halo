@@ -8,7 +8,6 @@ public enum AppLockDelay: String, CaseIterable, Sendable, Codable, Equatable, Id
     case fifteenMinutes
     case oneHour
 
-    /// The delay a new App Lock starts with.
     public static let `default`: AppLockDelay = .oneMinute
 
     public var id: String { rawValue }
@@ -93,7 +92,6 @@ public struct AppLockPolicy: Sendable, Equatable {
         }
     }
 
-    /// The person proved who they are.
     public mutating func unlock() {
         isLocked = false
         backgroundedAt = nil

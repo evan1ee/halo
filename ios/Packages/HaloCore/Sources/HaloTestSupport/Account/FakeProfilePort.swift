@@ -3,7 +3,6 @@ import HaloDomain
 import HaloFoundation
 import Synchronization
 
-/// In-memory `ProfilePort`.
 public final class FakeProfilePort: ProfilePort {
     private struct State {
         var ownName: String

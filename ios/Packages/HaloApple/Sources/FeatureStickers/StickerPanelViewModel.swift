@@ -198,7 +198,6 @@ public final class StickerPanelViewModel {
         #endif
     }
 
-    /// `true` when the panel can create packs.
     public var canCreatePack: Bool { makeNewPack != nil }
 
     /// The creation screen's model; the panel reloads when a pack was created.

@@ -145,7 +145,6 @@ struct SearchCoordinatorTests {
         _ = await settled(coordinator) { !$0.isLoading && $0.query.text == "alpha" }
         while !port.isHoldingRecheck { await Task.yield() }
 
-        // Switch query before old remote recheck finishes.
         await coordinator.search(SearchQuery(text: "beta"), now: true)
         let beta = await settled(coordinator) { !$0.isLoading && $0.query.text == "beta" }
         #expect(beta.hits.map(\.body) == ["beta new"])

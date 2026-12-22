@@ -57,7 +57,6 @@ enum InteractiveEventExtractor {
 
     private enum Reading {
         case noJSONYet
-        /// The object the event holds, if any.
         case read(InteractiveEnvelope?)
     }
 

@@ -3,7 +3,7 @@ import Foundation
 import HaloFoundation
 import Testing
 
-/// What goes on the wire and what comes back (docs/coin/CLIENT.md §2, §3): an event built by `CoinOutgoing`, read back through
+/// What goes on the wire and what comes back: an event built by `CoinOutgoing`, read back through
 /// `CoinEvent.decoded` the way the adapter reads it, reduces exactly like the fixtures do.
 @Suite("Coin transport values (M27-2)")
 struct CoinTransportTests {

@@ -17,7 +17,7 @@ import UIKit
 /// Composition root object graph.
 ///
 /// Builds platform and adapter implementations behind domain ports once at launch. Feature factories and
-/// lifecycle routines live in `App/Composition/{Session,Chats,Settings,Notifications,Bots}Assembly.swift`.
+/// lifecycle routines live in `App/Composition/*Assembly.swift`.
 ///
 /// One `AppRoot` is one account's scope (see `docs/ARCHITECTURE_RATIONALE.md`, ADR-0031): its SDK client, coordinators, ports and view models. What the whole
 /// process shares (preferences, App Lock, logging, the Keychain, the account registry) lives in `AppServices`, reached

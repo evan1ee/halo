@@ -68,7 +68,6 @@ public struct LatestMessagePreview: Sendable, Equatable {
     public let senderID: UserID?
     /// The HTML formatted body, when present (used for bot-card-aware previews).
     public let formattedBody: String?
-    /// The message replies to an earlier message.
     public let isReply: Bool
     /// The message explicitly mentions the signed-in user or the whole room via `m.mentions`.
     public let mentionsMe: Bool
@@ -110,7 +109,6 @@ public enum Membership: Sendable, Equatable {
     case joined, invited, knocked, left, banned
 }
 
-/// Room-list filters.
 public enum RoomListFilter: Sendable, Equatable {
     case all, unread, people, rooms, favourites, invites
 }

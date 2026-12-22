@@ -3,7 +3,7 @@ import Foundation
 import HaloFoundation
 import Testing
 
-/// The coordinator's decision (docs/coin/CLIENT.md §6): every entry it builds is checked by appending it and reducing again.
+/// The coordinator's decision: every entry it builds is checked by appending it and reducing again.
 @Suite("CoinSettler (M27-4)")
 struct CoinSettlerTests {
     typealias F = CoinFixture

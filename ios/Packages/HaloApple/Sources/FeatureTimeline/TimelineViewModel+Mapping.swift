@@ -19,12 +19,10 @@ extension TimelineViewModel {
             lastItems = snapshot.items
             botState.update(items: snapshot.items, room: room, isFocused: isFocused)
 
-            // Single linear scan for reader profiles, sender names, poll reconciliation, message presence, and newest own event.
             let scan = scanSnapshot(snapshot.items)
             readerProfiles = scan.profiles
             senderNames = scan.senderNames
 
-            // Single linear pass for per-row cached mapping, run grouping, and state-run collapsing.
             let rows = buildRows(snapshot.items)
             // A photo you sent changes its reference when the server confirms it: the picture on screen becomes the entry
             // for the new reference, so nothing is loaded again.
@@ -698,7 +696,6 @@ extension TimelineViewModel {
         }
     }
 
-    /// Display names of the senders in the loaded timeline.
     static func senderNames(_ items: [TimelineItem]) -> [UserID: String] {
         var names: [UserID: String] = [:]
         for item in items {

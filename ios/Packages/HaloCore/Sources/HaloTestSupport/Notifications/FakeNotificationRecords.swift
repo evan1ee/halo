@@ -3,7 +3,6 @@ import HaloDomain
 import HaloFoundation
 import Synchronization
 
-/// In-memory `NotificationRecordPort`.
 public final class FakeNotificationRecords: NotificationRecordPort {
     private struct State {
         var records: [NotificationRecord] = []

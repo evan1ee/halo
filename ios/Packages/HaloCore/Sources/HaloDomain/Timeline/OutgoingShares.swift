@@ -70,7 +70,6 @@ public struct OutgoingPoll: Sendable, Equatable {
         self.hidesResultsUntilEnd = hidesResultsUntilEnd
     }
 
-    /// How many answers a voter may pick.
     public var maxSelections: Int { allowsMultipleAnswers ? answers.count : 1 }
 
     /// A question, 2–20 distinct answers, each within the length limit.

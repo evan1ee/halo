@@ -49,7 +49,6 @@ extension AppRoot {
     }
 }
 
-/// The LifeShare page pushed from the chat list's More menu.
 struct LifeShareScreen: View {
     @State private var model: LifeShareViewModel?
 

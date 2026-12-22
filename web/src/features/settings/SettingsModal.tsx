@@ -84,7 +84,6 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
         </DialogHeader>
 
         <div className="space-y-5">
-          {/* Appearance */}
           <section className="space-y-2">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--halo-text-secondary)]">
               Appearance
@@ -120,7 +119,6 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
             </label>
           </section>
 
-          {/* E2EE & Device Verification */}
           <section className="space-y-2.5 pt-3 border-t border-[var(--halo-border)]">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--halo-text-secondary)] flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 text-[var(--halo-success)]" /> End-to-End Encryption &amp; Devices
@@ -196,7 +194,6 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
             </div>
           )}
 
-          {/* Storage & Account */}
           <section className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--halo-border)]">
             <Button size="compact" variant="secondary" onClick={() => void handleClearCache()}>
               <Trash2 className="h-3.5 w-3.5" /> Clear Derived Cache

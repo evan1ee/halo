@@ -24,7 +24,6 @@ struct ActionStateTests {
         #expect(state.isRunning == false)
         #expect(runs == 1)
 
-        // After completion, a subsequent tap runs normally.
         let second = state.run { runs += 1 }
         #expect(second == true)
         for _ in 0..<500 where state.isRunning { await Task.yield() }

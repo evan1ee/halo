@@ -61,7 +61,6 @@ public struct SharePayload: Sendable, Equatable, Codable, Identifiable {
 public protocol ShareInboxPort: Sendable {
     /// Staged payloads, oldest first, without expired ones (those are deleted).
     func pending() throws(HaloError) -> [SharePayload]
-    /// The bytes of a staged file item.
     func data(of item: SharedItem, in payload: SharePayload) throws(HaloError) -> Data
     /// Deletes a payload and its files; a missing one is not an error.
     func discard(_ payload: SharePayload)

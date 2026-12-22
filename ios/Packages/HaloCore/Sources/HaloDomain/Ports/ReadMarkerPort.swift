@@ -6,7 +6,6 @@ public protocol ReadMarkerPort: Sendable {
     /// Sends a read receipt for `event`: `m.read`, or `m.read.private` when `isPrivate`.
     func sendReceipt(room: RoomID, event: EventID, isPrivate: Bool) async throws(HaloError)
 
-    /// Moves the fully-read marker to `event`.
     func setFullyRead(room: RoomID, event: EventID) async throws(HaloError)
 
     /// Marks everything in `room` read (room-list "Mark as read"): sends the receipt and the fully-read marker for the

@@ -11,7 +11,6 @@ public actor InteractiveMessageCoordinator {
         public let root: EventID
         /// The operation's wire name (`item.check`, `expense.add`, …).
         public let op: String
-        /// The item or entry it is about.
         public let itemID: String?
         /// The intended value for checks (`true` = ticked), so the card can show the pending tick.
         public let checked: Bool?
@@ -161,7 +160,6 @@ public actor InteractiveMessageCoordinator {
         for event in events { if let opID = event.envelope.opID { pending.removeValue(forKey: opID) } }
     }
 
-    /// Forgets a failed operation the person discarded.
     public func discard(opID: String) { pending.removeValue(forKey: opID) }
 
     private func send<Payload: Encodable>(_ op: ListModule.Op, data: Payload, root: EventID, item: String?, checked: Bool? = nil) async throws(HaloError) {

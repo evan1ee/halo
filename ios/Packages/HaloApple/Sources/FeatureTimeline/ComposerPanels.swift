@@ -48,7 +48,6 @@ struct ExpressionPanel: View {
     /// The Express "+" was tapped: Express opens its creation sheet and clears this.
     @State private var createEffectRequested = false
 
-    /// Emoji · Express · GIFs · Stickers.
     private var tabs: [Tab] {
         var tabs: [Tab] = [.emoji, .express]
         if gifPanel != nil { tabs.append(.gifs) }
@@ -126,7 +125,6 @@ struct ExpressionPanel: View {
 /// shows that category alone, as Express's shelves do; tapping it again shows everything. Tapping an emoji inserts it at the end
 /// of the draft and keeps the panel open.
 struct EmojiPanel: View {
-    /// A category filter: recently used, or one of the keyboard's sections.
     enum Filter: Hashable {
         case recent
         case section(EmojiKeyboard.Section)

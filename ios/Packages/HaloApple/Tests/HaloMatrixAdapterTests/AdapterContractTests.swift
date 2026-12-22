@@ -120,7 +120,6 @@ struct AdapterContractTests {
         let updates = session.sessionUpdates()
         let sync = MatrixSyncPort(session: session)
         try await sync.start()
-        // Wait for at least one sync cycle so the client is actively syncing.
         let statuses = sync.statuses()
         try await within(seconds: 30) {
             for await status in statuses where status == .running { break }
@@ -1308,7 +1307,6 @@ struct AdapterContractTests {
         }
         let attachment = try #require(found)
         #expect(attachment.kind == .image && attachment.source != nil && attachment.width == 1 && attachment.height == 1)
-        // The bytes come back through the media port.
         let data = try await MatrixMediaPort(session: session).thumbnail(try #require(attachment.source), width: 64, height: 64)
         #expect(!data.isEmpty)
         // A caption becomes the message body (a client then shows it under the picture instead of the file name).
@@ -1419,7 +1417,6 @@ struct AdapterContractTests {
             let attachment = try #require(found[file.name], "\(file.name) did not arrive")
             #expect(attachment.kind == file.kind && attachment.mimeType == file.mime && attachment.size == "contract \(file.name)".utf8.count && attachment.source != nil)
         }
-        // The bytes come back through the media port.
         let text = try #require(found[sent[0].name])
         let data = try await MatrixMediaPort(session: session).content(try #require(text.source))
         #expect(String(decoding: data, as: UTF8.self) == "contract \(sent[0].name)")
@@ -2026,7 +2023,6 @@ final class TimelineMirror: Sendable {
         }
     }
 
-    /// The remote events whose Halo object the adapter read (ADR-0028), oldest first.
     /// Events carrying a LifeShare snapshot (ADR-0029), confirmed or not.
     func lifeEvents() -> [HaloDomain.TimelineEvent] {
         items.withLock { items in
@@ -2127,7 +2123,6 @@ private final class PeerInviter: @unchecked Sendable {
 
     func leaveAtEnd(_ room: String) { Cleanup.current.leave(room, server: server, token: token) }
 
-    /// Sends a text message and returns its event ID.
     func send(_ text: String, to room: String) async throws -> String {
         let id = room.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? room
         let reply = try await call("PUT", "/rooms/\(id)/send/m.room.message/\(UUID().uuidString)", body: ["msgtype": "m.text", "body": text])

@@ -53,7 +53,6 @@ public final class CardDesignerViewModel {
 
     public static let suggestedEmoji = ["🎁", "💌", "☕️", "🍰", "🎬", "🌹", "⭐️", "🫶"]
 
-    /// Quick expiry presets offered when expiry is enabled.
     public enum ExpiryPreset: String, CaseIterable, Identifiable, Sendable {
         case oneWeek
         case oneMonth

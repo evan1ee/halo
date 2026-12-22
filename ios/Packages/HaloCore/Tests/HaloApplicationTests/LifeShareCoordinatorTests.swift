@@ -6,7 +6,7 @@ import HaloTestSupport
 import Synchronization
 import Testing
 
-/// LifeShare use cases (docs/features/LIFESHARE.md §8, §12): overview, policy, manual and automatic sharing, dedupe, retry.
+/// LifeShare use cases: overview, policy, manual and automatic sharing, dedupe, retry.
 @Suite("LifeShare coordinator")
 struct LifeShareCoordinatorTests {
     static let zone = TimeZone(identifier: "Asia/Singapore")!  // swiftlint:disable:this force_unwrapping

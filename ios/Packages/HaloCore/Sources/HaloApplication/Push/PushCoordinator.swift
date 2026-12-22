@@ -43,7 +43,6 @@ public actor PushCoordinator {
         }
     }
 
-    /// The system handed out (or refreshed) the APNs device token.
     public func deviceTokenReceived(_ token: Data) async {
         self.token = token
         await registerIfPossible()
@@ -57,7 +56,6 @@ public actor PushCoordinator {
         registered = nil
     }
 
-    /// Tries again after a failure.
     public func retry() async { await registerIfPossible() }
 
     private func setSessionReady(_ user: UserID?) async {

@@ -259,9 +259,6 @@ function intensityMultiplier(intensity: EffectPlayerIntensity): number {
   return 1.0;
 }
 
-/**
- * Compiles a validated Schema 5 recipe into a Web `EffectScript`.
- */
 export function compileSchema5Recipe(params: {
   recipe: Schema5Recipe;
   seed: bigint;
@@ -274,13 +271,11 @@ export function compileSchema5Recipe(params: {
   const rng = new SplitMix(seed);
   const scale = intensityMultiplier(intensity);
 
-  // 1. Acoustic space
   const rawSpace = recipe.stage?.space;
   if (rawSpace && VALID_SPACES.has(rawSpace as AcousticSpace)) {
     script.acousticSpace = rawSpace as AcousticSpace;
   }
 
-  // 2. Emoji characters
   if (Array.isArray(recipe.characters)) {
     for (const ch of recipe.characters) {
       if (!ch || typeof ch.emoji !== 'string' || !Array.isArray(ch.at)) continue;
@@ -322,7 +317,6 @@ export function compileSchema5Recipe(params: {
     script.characters.sort((a, b) => a.zIndex - b.zIndex);
   }
 
-  // 3. Visual washes -> backdrop / vignette
   if (Array.isArray(recipe.visual?.washes)) {
     for (const wash of recipe.visual.washes) {
       const c = parseHexColor(wash.color, rgb(0.06, 0.08, 0.16));
@@ -337,7 +331,6 @@ export function compileSchema5Recipe(params: {
     }
   }
 
-  // 4. Visual particle layers
   if (Array.isArray(recipe.visual?.layers)) {
     for (const layer of recipe.visual.layers) {
       const { kind, trailHint } = resolveShape(layer.shape);
@@ -417,7 +410,6 @@ export function compileSchema5Recipe(params: {
     }
   }
 
-  // 5. Visual lights -> soft additive glow particles
   if (Array.isArray(recipe.visual?.lights)) {
     for (const light of recipe.visual.lights) {
       const start = Math.max(0, light.start ?? 0);
@@ -437,7 +429,6 @@ export function compileSchema5Recipe(params: {
     }
   }
 
-  // 6. Top-level fx cues
   if (Array.isArray(recipe.fx)) {
     for (const cue of recipe.fx) {
       const start = Math.max(0, cue.start ?? 0);
@@ -462,7 +453,6 @@ export function compileSchema5Recipe(params: {
     }
   }
 
-  // 7. Audio tracks
   if (Array.isArray(recipe.audio?.tracks)) {
     for (const track of recipe.audio.tracks) {
       for (const ev of track.events ?? []) {
@@ -479,7 +469,6 @@ export function compileSchema5Recipe(params: {
     }
   }
 
-  // 8. Haptics tracks
   if (Array.isArray(recipe.haptics?.tracks)) {
     for (const track of recipe.haptics.tracks) {
       for (const ev of track.events ?? []) {

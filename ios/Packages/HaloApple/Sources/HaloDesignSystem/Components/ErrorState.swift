@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Error presentation in full-screen or inline layout.
 public struct ErrorState: View {
     public enum Layout: Sendable, Equatable {
         case fullScreen

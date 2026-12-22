@@ -60,7 +60,6 @@ public struct LocalDay: Hashable, Comparable, Sendable, Codable, CustomStringCon
             ?? Date(timeIntervalSince1970: 0)
     }
 
-    /// The day before or after this one.
     public func adding(days: Int) -> LocalDay {
         let utc = TimeZone(identifier: "UTC") ?? .current
         return LocalDay(start(in: utc, plusHours: 12 + 24 * days), in: utc)
@@ -139,7 +138,6 @@ public enum SleepStage: String, Sendable, Codable, CaseIterable, Hashable {
     public var isAsleep: Bool { self == .asleep || self == .core || self == .deep || self == .rem }
 }
 
-/// One stretch of one stage.
 public struct SleepSegment: Hashable, Sendable {
     public let stage: SleepStage
     public let start: Date
@@ -329,7 +327,6 @@ public struct DailyRecap: Hashable, Sendable {
 
 // MARK: - Snapshot
 
-/// What a snapshot holds.
 public enum LifePayload: Hashable, Sendable {
     case sleep(SleepSummary)
     case activity(ActivitySummary)

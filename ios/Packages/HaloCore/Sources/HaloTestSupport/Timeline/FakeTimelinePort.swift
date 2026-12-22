@@ -44,7 +44,6 @@ public final class FakeTimelinePort: TimelinePort {
         /// Events whose `delete` throws the paired error, whoever sent them (a server refusing or a network failure).
         var deleteFailures: [EventID: HaloError] = [:]
         var deleted: [EventID] = []
-        /// Texts whose `send` throws the paired error.
         var textFailures: [String: HaloError] = [:]
         /// Optional override for `latestEventID()` (e.g. a trailing hidden event like an encrypted poll vote).
         var latestEventOverride: EventID?
@@ -115,29 +114,23 @@ public final class FakeTimelinePort: TimelinePort {
     public func sentPollVotes(in id: RoomID) -> [(eventID: EventID, answers: [String])] { rooms.withLock { $0[id]?.pollVotes ?? [] } }
     /// Interactive messages sent in `id` (ADR-0028), oldest first.
     public func sentInteractive(in id: RoomID) -> [OutgoingInteractive] { rooms.withLock { $0[id]?.interactive ?? [] } }
-    /// The next `sendInteractive` in `id` throws `error`.
     public func failNextInteractive(in id: RoomID, with error: HaloError) { rooms.withLock { $0[id]?.interactiveFailure = error } }
     /// The poll ends sent, in order.
     public func endedPolls(in id: RoomID) -> [(eventID: EventID, fallbackText: String)] { rooms.withLock { $0[id]?.endedPolls ?? [] } }
     /// The next `votePoll` or `endPoll` in `id` throws `error`.
     public func failNextPollAction(in id: RoomID, with error: HaloError) { rooms.withLock { $0[id]?.pollFailure = error } }
-    /// The next `sendFile` in `id` throws `error`.
     public func failNextFile(in id: RoomID, with error: HaloError) { rooms.withLock { $0[id]?.fileFailure = error } }
-    /// The next `sendImage` throws `error`.
     public func failNextImage(with error: HaloError, in id: RoomID) { rooms.withLock { $0[id]?.imageFailure = error } }
     /// The stickers sent, in order.
     public func sentStickers(in id: RoomID) -> [Sticker] { rooms.withLock { $0[id]?.stickers ?? [] } }
-    /// The next `sendSticker` throws `error`.
     public func failNextSticker(with error: HaloError, in id: RoomID) { rooms.withLock { $0[id]?.stickerFailure = error } }
     /// What the user may redact in `id` (the room's power levels).
     public func setRedactionPermissions(_ permissions: RedactionPermissions, in id: RoomID) { rooms.withLock { $0[id]?.redaction = permissions } }
-    /// `delete` of each of `events` in `id` throws `error`.
     public func failDeletes(of events: [EventID], with error: HaloError, in id: RoomID) {
         rooms.withLock { for event in events { $0[id]?.deleteFailures[event] = error } }
     }
     /// The events deleted successfully, in order.
     public func deletedEvents(in id: RoomID) -> [EventID] { rooms.withLock { $0[id]?.deleted ?? [] } }
-    /// `send(text:)` of exactly `text` in `id` throws `error`.
     public func failSends(of text: String, with error: HaloError, in id: RoomID) { rooms.withLock { $0[id]?.textFailures[text] = error } }
     /// The people the room offers for mentions.
     public func setMembers(_ members: [RoomMember], in id: RoomID) { rooms.withLock { $0[id]?.members = members } }
@@ -147,7 +140,6 @@ public final class FakeTimelinePort: TimelinePort {
     /// How many times `open(room:)` succeeded for `id` (closed sessions included).
     public func totalOpens(in id: RoomID) -> Int { rooms.withLock { $0[id]?.totalOpens ?? 0 } }
     public func openSessions(in id: RoomID) -> Int { rooms.withLock { $0[id]?.openSessions ?? 0 } }
-    /// What `editHistory(of:)` returns for `event`.
     public func setEditHistory(_ revisions: [EditRevision], for event: EventID, in id: RoomID) { rooms.withLock { $0[id]?.histories[event] = revisions } }
     /// Overrides what `TimelineSession.latestEventID()` returns (models a trailing non-row event like a poll vote).
     public func setLatestEventID(_ eventID: EventID?, in id: RoomID) { rooms.withLock { $0[id]?.latestEventOverride = eventID } }

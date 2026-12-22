@@ -3,7 +3,6 @@ import HaloDomain
 import HaloFoundation
 import Testing
 
-/// LifeShare domain (docs/features/LIFESHARE.md, docs/lifeshare/PROTOCOL.md, ADR-0029).
 @Suite("LifeShare domain")
 struct LifeShareTests {
     static let singapore = TimeZone(identifier: "Asia/Singapore")!  // swiftlint:disable:this force_unwrapping

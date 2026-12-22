@@ -1,7 +1,6 @@
 /// The raw facts the sync loop reports. What the user is told is derived from them by
 /// `ConnectionStateMachine`; no view reads this directly.
 public enum SyncStatus: Sendable, Equatable {
-    /// Not started.
     case idle
     /// A request is in flight and no response has arrived since the loop started or since the last failure.
     case connecting

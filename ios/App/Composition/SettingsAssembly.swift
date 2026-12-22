@@ -13,7 +13,6 @@ import UIKit
 
 /// Settings model factory, diagnostics export, storage, and account-action adapters.
 extension AppRoot {
-    /// Builds the `SettingsConfiguration` for `SettingsView`.
     func makeSettingsConfiguration(onOpenStickers: @escaping @MainActor () -> Void) -> SettingsConfiguration {
         SettingsConfiguration(
             version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?",

@@ -14,7 +14,7 @@ public enum MatrixBootstrap {
     }
 
     /// Initialises the SDK's tracing and runtime once per process. Nothing is written to stdout:
-    /// SDK logs can contain identifiers; a privacy-reviewed sink arrives with HaloPlatform.
+    /// SDK logs can contain identifiers.
     /// - Parameter lightweightRuntime: a single-threaded Tokio runtime, for the notification extension's memory budget.
     ///   Only the first call in a process decides.
     public static func initialise(lightweightRuntime: Bool = false) throws(HaloError) {

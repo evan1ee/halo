@@ -82,7 +82,6 @@ struct RichTextMessageView: View {
     }
 }
 
-/// Renders inline text interleaved with tap-to-reveal spoilers.
 private struct InlineSegmentsView: View {
     let segments: [RichTextDocument.InlineSegment]
     let idPrefix: String

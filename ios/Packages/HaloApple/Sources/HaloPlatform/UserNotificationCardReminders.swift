@@ -14,7 +14,6 @@ import UserNotifications
 /// The notification carries `room_id` and `event_id` (the card's root), the keys the app's tap handler already routes to a room. It has no thread
 /// identifier: the badge pass removes delivered notifications of threads that need no attention, and a reminder isn't one.
 public struct UserNotificationCardReminders: CardReminderPort {
-    /// Every identifier this port schedules starts with this.
     public static let identifierPrefix = "card-expiry:"
     /// A reminder that is later than this behind its time is dropped instead of firing late; one inside it fires at once.
     static let lateTolerance: TimeInterval = 60
@@ -73,7 +72,6 @@ public struct UserNotificationCardReminders: CardReminderPort {
         }
     }
 
-    /// Pending reminders of this port that aren't wanted any more.
     static func staleIdentifiers(pending: [String], wanted: [CardReminderRequest]) -> [String] {
         let keep = Set(wanted.map(\.identifier))
         return pending.filter { $0.hasPrefix(identifierPrefix) && !keep.contains($0) }

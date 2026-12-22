@@ -101,7 +101,6 @@ public struct ChatsRouter: Sendable, Equatable {
         }
     }
 
-    /// Clears the navigation stack back to the Chats root.
     public mutating func popToRoot() {
         path.removeAll()
     }

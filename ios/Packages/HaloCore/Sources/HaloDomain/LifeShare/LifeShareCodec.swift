@@ -6,7 +6,6 @@ import HaloFoundation
 /// `one.mbm.halo.life`. Pure; works on Linux. Unknown fields are ignored; anything out of range makes the event fall back to its body.
 public enum LifeShareCodec {
     public static let msgtypePrefix = "one.mbm.halo.life."
-    /// The content key of the snapshot object.
     public static let contentKey = "one.mbm.halo.life"
     /// The schema major version this Halo writes and reads. Additions that old readers can ignore keep it.
     public static let schemaVersion = 1

@@ -233,7 +233,6 @@ export async function reduceRoomBadges(
     }
   }
 
-  // Sort revisions per badge
   const latestDefinitions = new Map<string, BadgeDefinition>();
   for (const [badgeId, revs] of definitionsByBadge) {
     revs.sort((a, b) => a.rev - b.rev);
@@ -272,7 +271,6 @@ export async function reduceRoomBadges(
     }
 
     for (const recipient of aw.recipients) {
-      // Check if recipient already holds an active (pending or accepted) grant of this badge
       const alreadyActive = grants.some(
         (g) =>
           g.badgeId === aw.badgeId &&

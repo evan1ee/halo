@@ -38,7 +38,6 @@
   }
 }
 
-/* Subtle custom scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -54,7 +53,6 @@
   background: var(--halo-text-secondary);
 }
 
-/* Effect full-screen overlay keyframes */
 @keyframes halo-float-up {
   0% {
     transform: translateY(110vh) scale(0.75) rotate(0deg);

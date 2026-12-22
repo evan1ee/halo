@@ -99,6 +99,5 @@ public enum SessionVerificationPhase: Sendable, Equatable {
     case verified
     /// Verification was cancelled by either side, with an optional human-readable reason.
     case cancelled(reason: String?)
-    /// Verification failed.
     case failed(String)
 }

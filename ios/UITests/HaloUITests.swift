@@ -480,7 +480,6 @@ final class HaloUITests: XCTestCase {
         if back.waitForExistence(timeout: 3) { back.tap() }
     }
 
-    /// Opens the first chat (not the Media Gallery) on a signed-in simulator so the composer is shown; skips when signed out.
     @MainActor
     /// A fresh install shows "What's New" and the notifications prompt over the chats; answer both so tests see the app.
     private func dismissFirstRunSheets(_ app: XCUIApplication) {
@@ -1322,7 +1321,7 @@ final class HaloUITests: XCTestCase {
 
     // MARK: LifeShare (ADR-0029, LIFESHARE §5, §12)
 
-    /// A LifeShare message draws its card in the chat (not its text), and More → LifeShare opens the dashboard and its settings.
+    /// A LifeShare message draws its card in the chat (not its text), and the LifeShare preset row opens the dashboard and its settings.
     @MainActor
     func testLifeShareCardInChatAndDashboardFromMoreMenu() async throws {
         let name = "LifeShare fixture chat"
@@ -1374,7 +1373,7 @@ final class HaloUITests: XCTestCase {
     // MARK: Cards (ADR-0030, CARDS §11)
 
     /// More tab → Card opens the designer; a template and Send put the card in the chat with its Withdraw button, and the chat
-    /// list's More → Cards shows it under Sent (AC-CARD-1, FR-C1, FR-C2).
+    /// list's Cards preset row shows it under Sent (AC-CARD-1, FR-C1, FR-C2).
     @MainActor
     func testCardDesignerSendsCardAndCollectionShowsIt() async throws {
         let name = "Cards fixture chat"
@@ -1461,7 +1460,6 @@ final class HaloUITests: XCTestCase {
     /// A new chat and code each run: a chat has only one kind of points (D194).
     @MainActor
     func testCoinEndToEndCreateMintSendGiveBack() async throws {
-        // A new chat each run: a chat has only one kind of points (D194).
         let code = "E" + String(Int.random(in: 1000...9999))
         let chat = "Coin e2e \(code)"
         try await Self.fixtureRoom(named: chat, messages: 1, invitingPeer: true, encrypted: true)
@@ -1931,8 +1929,6 @@ final class HaloUITests: XCTestCase {
         returnToChatList(app)
     }
 
-    /// Cold-launch performance metric (ROADMAP M15, SR-06, NFR-1).
-    /// Opt-in via `HALO_RUN_PERF_TESTS=1` so routine `prepush.sh` runs stay fast.
     /// COMPOSER_PANELS (D97/D98) simulator check: the expression panel opens in place of the keyboard, switches tabs,
     /// inserts an emoji, swaps back to the keyboard, and the attachment panel shows its actions. Nothing is sent.
     @MainActor
@@ -2062,7 +2058,6 @@ final class HaloUITests: XCTestCase {
         XCTAssertFalse(app.keyboards.firstMatch.exists, "The panel replaces the keyboard")
         shot("1-expression-panel")
 
-        // Emoji tab: search and insert.
         app.buttons["panel-tab-emoji"].tap()
         // Start from an empty draft (an earlier run may have left one).
         for _ in 0..<20 where !(composer.value as? String ?? "").isEmpty && (composer.value as? String) != "Message" {
@@ -2079,7 +2074,6 @@ final class HaloUITests: XCTestCase {
         pizza.tap()
         XCTAssertTrue((composer.value as? String ?? "").contains("🍕"), "Tapping an emoji inserts it into the draft")
 
-        // Tapping the field swaps the panel for the keyboard.
         composer.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["panel-tab-emoji"].waitForNonExistence(timeout: 3), "The keyboard replaces the panel")
@@ -2147,7 +2141,6 @@ final class HaloUITests: XCTestCase {
             shot("5-gifs")
         }
 
-        // Attachment panel.
         // Halo's own grid asks for Photos access the first time (the simulator's alert is answered here).
         addUIInterruptionMonitor(withDescription: "Photos access") { alert in
             for label in ["Allow Full Access", "Allow Access to All Photos", "OK"] where alert.buttons[label].exists {
@@ -2248,7 +2241,6 @@ final class HaloUITests: XCTestCase {
         _ = app.staticTexts["map-settle"].waitForExistence(timeout: 3)
         shot("6d-location")
 
-        // A tap on the conversation closes the panel.
         dismissComposerInput(app)
         XCTAssertTrue(app.buttons["file-button"].waitForNonExistence(timeout: 3))
         shot("7-closed")
@@ -2627,7 +2619,7 @@ final class HaloUITests: XCTestCase {
         returnToChatList(app)
     }
 
-    /// D197: More → Play → Lucky Wheel creates a wheel with weighted items; its card opens the spin sheet, where a spin lands on
+    /// D197: More → Play → Lucky Wheel creates a wheel with weighted items; its card expands inline, where a spin lands on
     /// a result drawn from the spin's event ID and the one allowed play is then used up.
     @MainActor
     func testLuckyWheelCreateSpinAndLimit() async throws {
@@ -2804,7 +2796,7 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(withMessage.waitForExistence(timeout: 20), "The chosen effect's card shows its message")
         shot("effect-with-message")
 
-        // M23-6: Decide opens the same poll form as the Poll tab, and the poll it sends shows in the room.
+        // M23-6: More → Poll opens the poll form, and the poll it sends shows in the room.
         openMore()
         if !app.buttons["more-poll-button"].isHittable { app.buttons["roll-dice-button"].swipeUp() }
         XCTAssertTrue(app.buttons["more-poll-button"].isHittable, "Poll is reachable in More")
@@ -3063,7 +3055,6 @@ final class HaloUITests: XCTestCase {
         let card = app.descendants(matching: .any)["link-preview-card"].firstMatch  // a link element (isLink trait)
         XCTAssertFalse(card.waitForExistence(timeout: 4), "with Link previews off (the default) there is no card")
 
-        // Settings → Privacy → Link previews on.
         returnToChatList(app)
         chatsRoot(app).tap()
         let privacyRow = app.buttons["settings-privacy"]
@@ -3306,7 +3297,6 @@ final class HaloUITests: XCTestCase {
             app.collectionViews.firstMatch.swipeDown()
         }
 
-        // Mark all read: the menu item, then no row keeps an unread indicator.
         app.buttons["more-menu"].tap()
         let markAll = app.buttons["Mark all read"]  // menu items carry no identifier
         XCTAssertTrue(markAll.waitForExistence(timeout: 5), "the ⋯ menu offers Mark all read")
@@ -3526,7 +3516,6 @@ final class HaloUITests: XCTestCase {
         timeline.swipeDown(velocity: .fast)
         let jumpDown = app.buttons["jump-to-bottom"]
         XCTAssertTrue(jumpDown.waitForExistence(timeout: 3), "Expected jump-to-bottom button after scrolling up")
-        // Trigger a fresh fast fling and immediately tap jump-to-bottom while decelerating.
         timeline.swipeDown(velocity: .fast)
         jumpDown.tap()
         XCTAssertTrue(
@@ -3563,7 +3552,7 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(navBar.buttons.firstMatch.exists, "Expected native Back button on pushed Room info page")
         XCTAssertTrue(app.sheets.count == 0, "Room info must not be presented as a sheet")
 
-        // Scroll down and verify the list stays clipped below the navigation bar header.
+        // Scroll down and capture a screenshot below the navigation bar header.
         let list = app.collectionViews.firstMatch
         if list.exists {
             list.swipeUp(velocity: .default)
@@ -3573,7 +3562,6 @@ final class HaloUITests: XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
 
-        // Tap Back and verify we return cleanly to the timeline (not popped out to Chats).
         navBar.buttons.firstMatch.tap()
         XCTAssertTrue(roomInfoButton.waitForExistence(timeout: 5), "Tapping Back should return to the timeline")
         XCTAssertTrue(app.buttons["sticker-button"].exists, "Timeline composer should still be visible after Back")

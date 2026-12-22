@@ -149,7 +149,6 @@ public enum EffectCatalog {
     public static let offered: [EffectID] = all.map(\.id)
     private static let offeredSet = Set(offered)
 
-    /// Whether the picker offers `id`.
     public static func isOffered(_ id: EffectID) -> Bool { offeredSet.contains(id) }
 
     /// The offered effects of one category, in `offered` order.

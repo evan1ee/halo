@@ -1,8 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// A stable identity for a timeline row, from the upstream unique id. Survives local echo → remote
-/// Timeline paging state.
+/// A stable identity for a timeline row, from the upstream unique id. Survives local echo → remote.
 public struct TimelineItemID: Hashable, Sendable, CustomStringConvertible {
     public let rawValue: String
     public init(_ rawValue: String) { self.rawValue = rawValue }
@@ -36,7 +35,6 @@ public struct TimelineEvent: Sendable, Equatable {
     /// Local echo state of an event this device is sending; remote events are always `.sent`.
     public let sendState: SendState
     public let reactions: [ReactionSummary]
-    /// The message this one replies to, if any.
     public let replyTo: ReplyPreview?
     /// The sender's HTML `formatted_body` for a text message, untouched (the UI renders a safe subset). `nil` for
     /// plain messages.
@@ -109,7 +107,6 @@ public struct ReplyPreview: Sendable, Equatable {
     }
 }
 
-/// What an event renders as. Anything else is `.unsupported`.
 /// One reaction key on an event: the emoji, how many people used it, and whether
 /// the signed-in user is one of them.
 public struct ReactionSummary: Sendable, Equatable {
@@ -157,11 +154,11 @@ public enum SendFailure: Sendable, Equatable {
     }
 }
 
+/// What an event renders as. Anything else is `.unsupported`.
 public enum TimelineEventKind: Sendable, Equatable {
     case text(String, isEdited: Bool)
     case notice(String, isEdited: Bool)
     case emote(String, isEdited: Bool)
-    /// Image, video, audio or file.
     case media(MediaAttachment)
     case sticker(body: String, source: MediaRef?, url: String? = nil, info: StickerInfo? = nil)
     case redacted
@@ -311,7 +308,6 @@ public struct PollDetails: Sendable, Equatable {
     /// Answer IDs currently confirmed for the signed-in user, in option order.
     public var ownSelectedIDs: [String] { options.filter(\.selectedByMe).map(\.id) }
 
-    /// Total votes across all options.
     public var totalVotes: Int { options.reduce(0) { $0 + $1.votes } }
 
     /// Highest vote count among options (`0` when no votes exist).

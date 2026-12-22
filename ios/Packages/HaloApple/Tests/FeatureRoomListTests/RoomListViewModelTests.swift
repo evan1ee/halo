@@ -577,7 +577,6 @@ struct RoomListFirstPaintTests {
         return Fixture(model: model, coordinator: coordinator, port: port)
     }
 
-    /// Starts the coordinator and waits for its first loaded status.
     private func loadedStatus(_ f: Fixture) async -> RoomListCoordinator.Status? {
         await f.coordinator.start()
         for await status in await f.coordinator.statuses() {

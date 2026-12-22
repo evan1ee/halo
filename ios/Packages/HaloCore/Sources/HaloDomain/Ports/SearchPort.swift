@@ -93,7 +93,6 @@ public protocol LocalSearchIndexPort: Sendable {
     func clear() async throws(HaloError)
 }
 
-/// Reads decrypted messages for the index. Implemented by `HaloMatrixAdapter`.
 /// One account's on-device index file as the search lifecycle manages it: opened at sign-in, closed
 /// while the phone is locked (the file is unreadable then), deleted at sign-out.
 public protocol AccountSearchIndexPort: LocalSearchIndexPort {
@@ -105,6 +104,7 @@ public protocol AccountSearchIndexPort: LocalSearchIndexPort {
     func destroy()
 }
 
+/// Reads decrypted messages for the index. Implemented by `HaloMatrixAdapter`.
 public protocol MessageIndexSourcePort: Sendable {
     /// What each sync response brings, from now on. One subscriber.
     func batches() -> AsyncStream<SearchLiveBatch>

@@ -308,7 +308,6 @@ struct SessionCoordinatorTests {
         #expect(await coordinator.state == .choosingMethod(devServer, failure: nil))
         await coordinator.changeServer()
         #expect(await coordinator.state == .signedOut(failure: nil))
-        // No-op when signed in.
         let (signedInCoordinator, _, _) = try await signedIn()
         await signedInCoordinator.changeServer()
         if case .ready = await signedInCoordinator.state {} else { Issue.record("expected .ready") }

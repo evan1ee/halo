@@ -178,7 +178,6 @@ struct ReadReceiptCoordinatorTests {
         await c.reportSeen(room: room, event: event(1), timestamp: at(10))
         #expect(await eventually { port.receipts.count == 1 && store.intents.first?.isSent == true })
 
-        // Relaunch with an unsent intent in the store.
         let pending = FakeReadIntents([ReadIntent(room: room, event: event(5), timestamp: at(50), createdAt: Date(timeIntervalSince1970: 999_000))])
         let (again, port2, _) = make(store: pending)
         await again.restore()

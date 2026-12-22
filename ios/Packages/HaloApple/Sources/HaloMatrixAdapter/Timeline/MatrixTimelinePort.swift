@@ -593,7 +593,6 @@ final class MatrixTimelineSession: TimelineSession {
         } catch let error as HaloError {
             throw error
         } catch {
-            // Map EventNotInTimeline to `.notFound` while preserving all other SDK errors.
             throw ErrorMapper.mapLocalEcho(error)
         }
         // `retrySend` only unparks an unrecoverable failure; a recoverable one (offline) disabled the room's send queue and goes

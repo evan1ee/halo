@@ -309,7 +309,6 @@ public enum LedgerModule {
         return try operation(.addSettlement, data: SettlementData(settlement: settlement), root: root, opID: opID)
     }
 
-    /// Voids the entry `id` (an expense or a settlement).
     public static func outgoingVoid(_ entry: Entry, root: EventID, opID: String) throws(HaloError) -> OutgoingInteractive {
         switch entry.value {
         case .expense(let expense):

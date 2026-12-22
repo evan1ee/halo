@@ -3,7 +3,6 @@ import GRDB
 import HaloDomain
 import HaloFoundation
 
-/// `DraftPort` over the `draft` table.
 public struct DraftStore: DraftPort {
     private let database: HaloDatabase
     private let account: String

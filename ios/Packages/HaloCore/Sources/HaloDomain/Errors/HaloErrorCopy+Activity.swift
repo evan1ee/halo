@@ -16,9 +16,7 @@ extension HaloErrorCopy {
         case sendInteractive
         // The device's own check before App Lock opens, turns on or off.
         case appLock
-        // Halo Coin.
         case useCoin
-        // Sticker packs.
         case createPack, renamePack, addStickers, deleteSticker, deletePack
     }
 }

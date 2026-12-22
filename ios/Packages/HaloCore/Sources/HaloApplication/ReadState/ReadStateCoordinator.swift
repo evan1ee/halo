@@ -175,7 +175,6 @@ public actor ReadStateCoordinator {
         await recompute()
     }
 
-    /// What "Mark all read" did.
     public struct MarkAllReadResult: Sendable, Equatable {
         /// Chats that were unread and are now read.
         public let marked: Int
@@ -411,7 +410,6 @@ public actor ReadStateCoordinator {
         // Drop any carried room that the server did not report as joined/invited.
         // Rooms in `present` whose diff hasn't arrived yet remain carried until their inputs arrive.
         carried = carried.filter { present.contains($0.key) }
-        // Drop stale notification records for rooms not in the post-sync room set.
         if let stored = records?.all() {
             let absent = Set(stored.map(\.roomID)).subtracting(present)
             if !absent.isEmpty { records?.clear(rooms: absent) }

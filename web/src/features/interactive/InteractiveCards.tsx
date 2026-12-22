@@ -27,9 +27,6 @@ import type { LifeShareSnapshot } from '@/domain/lifeshare/codec';
 import { cn, generateRandomId, generateUuid } from '@/lib/utils';
 import { haloMatrix } from '@/matrix/client';
 
-// ───────────────────────────────────────────────────────────────
-// 1. MSC3381 Poll Card
-// ───────────────────────────────────────────────────────────────
 export function PollCard({
   roomId,
   poll,
@@ -141,9 +138,6 @@ export function PollCard({
   );
 }
 
-// ───────────────────────────────────────────────────────────────
-// 2. Shared Checklist / Todo Card (`organize.list`)
-// ───────────────────────────────────────────────────────────────
 export function ListCard({
   roomId,
   list,
@@ -317,9 +311,6 @@ export function ListCard({
   );
 }
 
-// ───────────────────────────────────────────────────────────────
-// 3. Shared Expense Ledger (`manage.ledger`)
-// ───────────────────────────────────────────────────────────────
 export function LedgerCard({
   roomId,
   ledger,
@@ -474,9 +465,6 @@ export function LedgerCard({
   );
 }
 
-// ───────────────────────────────────────────────────────────────
-// 4. Provably Deterministic Lucky Wheel & Coin Flip (`play.wheel`)
-// ───────────────────────────────────────────────────────────────
 const WHEEL_PALETTE = ['#5B4BDB', '#007AFF', '#30B0C7', '#34C759', '#FF9500', '#FF2D55', '#AF52DE', '#FF7A33'];
 
 export function WheelCard({
@@ -536,7 +524,6 @@ export function WheelCard({
         )}
       </div>
 
-      {/* SVG Wheel with pointer */}
       <div className="relative mx-auto h-40 w-40">
         <div
           aria-hidden="true"
@@ -606,9 +593,6 @@ export function WheelCard({
   );
 }
 
-// ───────────────────────────────────────────────────────────────
-// 5. Dice Card (`play.dice`)
-// ───────────────────────────────────────────────────────────────
 export function DiceCard({ dice }: { dice: DiceState }) {
   return (
     <div className="inline-flex items-center gap-3 rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] px-3.5 py-2.5">
@@ -631,9 +615,6 @@ export function DiceCard({ dice }: { dice: DiceState }) {
   );
 }
 
-// ───────────────────────────────────────────────────────────────
-// 7. Halo Card (`give.card`)
-// ───────────────────────────────────────────────────────────────
 export function GiveCardWidget({
   roomId,
   card,
@@ -740,9 +721,6 @@ export function GiveCardWidget({
   );
 }
 
-// ───────────────────────────────────────────────────────────────
-// 8. Halo Coin Transfer Notice (`manage.coin`)
-// ───────────────────────────────────────────────────────────────
 export function CoinNoticeCard({
   notice,
   ledger,
@@ -789,9 +767,6 @@ export function CoinNoticeCard({
   );
 }
 
-// ───────────────────────────────────────────────────────────────
-// 9. LifeShare Snapshot Card (`one.mbm.halo.life.*`)
-// ───────────────────────────────────────────────────────────────
 export function LifeShareCard({ snapshot }: { snapshot: LifeShareSnapshot }) {
   return (
     <div className="w-[min(320px,78vw)] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3.5 space-y-2">

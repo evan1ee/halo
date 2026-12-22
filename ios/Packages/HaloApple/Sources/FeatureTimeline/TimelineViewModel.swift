@@ -16,7 +16,6 @@ public final class TimelineViewModel {
 
     public internal(set) var content: Content = .opening
 
-    /// Owned child models: bot tasks, composer state, and media playback/downloads.
     public let botState = TimelineBotTaskModel()
     /// Dice, effects and the other interactive messages of this room (ADR-0028).
     public let interactive: TimelineInteractiveModel
@@ -173,8 +172,8 @@ public final class TimelineViewModel {
         get { composer.reactionTarget }
         set { composer.reactionTarget = newValue }
     }
-    /// The emoji offered by the picker (a fixed set; the quick row of the menu is `quickReactions`).
     public static let quickReactions = ["👍", "❤️", "😂"]
+    /// The emoji offered by the picker (a fixed set; the quick row of the menu is `quickReactions`).
     public static let pickerEmoji = [
         "👍", "👎", "❤️", "😂", "😮", "😢", "😡", "🎉", "🙏", "👏", "🔥", "💯", "✅", "❌", "👀", "🤔",
         "😀", "😅", "😉", "😍", "😘", "😎", "🥳", "😴", "🤯", "😬", "🙄", "🤗", "😇", "🤝", "💪", "🙌",
@@ -242,7 +241,6 @@ public final class TimelineViewModel {
     public var forwarder: ForwardCoordinator?
     /// Loads the room encryption state and joined destination chats for `ForwardSheet`.
     public var loadForwardTargets: (@Sendable () async -> (sourceIsEncrypted: Bool, targets: [ForwardTarget]))?
-    /// Whether forwarding is available in this timeline.
     public var canForward: Bool { forwarder != nil && loadForwardTargets != nil }
 
     public func beginForward(_ row: TimelineRow) {
@@ -287,9 +285,7 @@ public final class TimelineViewModel {
 
     /// Leaves and forgets the current room (e.g. an upgraded room).
     public var leaveAndForgetRoom: (@Sendable () async throws(HaloError) -> Void)?
-    /// Forgets the current left or banned room.
     public var forgetCurrentRoom: (@Sendable () async throws(HaloError) -> Void)?
-    /// Cancels a pending knock request in the current room.
     public var cancelCurrentKnock: (@Sendable () async throws(HaloError) -> Void)?
 
     public func refreshLifecycle() async {
@@ -644,7 +640,6 @@ public final class TimelineViewModel {
         await coordinator.close()
     }
 
-    /// Retries opening the timeline after a failure.
     public func retry() async {
         await stop()
         await start()

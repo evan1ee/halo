@@ -19,7 +19,7 @@ import SwiftUI
 import UIKit
 import UserNotifications
 
-/// Composition root of the app (wiring only; single-stack navigation).
+/// Composition root of the app (wiring only).
 @main
 struct HaloApp: App {
     @State private var shell: AppShell
@@ -113,6 +113,8 @@ private struct RootView: View {
     let shell: AppShell
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    // A launch always shows the chat list (the founder's rule, 2026-11-26): the room or page that was open
+    // when the app was last closed is not brought back. Notification taps and links still open their room.
     @State private var router: ChatsRouter
     @State private var compactColumn: NavigationSplitViewColumn = .sidebar
     @State private var searchPresented = false
@@ -307,8 +309,6 @@ private struct RootView: View {
                         root.coldStart = nil
                     }
                     .onChange(of: root.roomList.content) {
-                        // A launch always shows the chat list (the founder's rule, 2026-11-26): the room or page that was open
-                        // when the app was last closed is not brought back. Notification taps and links still open their room.
                         Task { await root.scanBotRooms() }
                     }
                     .onChange(of: router.path, initial: true) { _, new in
@@ -475,7 +475,6 @@ private struct RootView: View {
                 .accessibilityHidden(true)
             }
         }
-        // Siri, Shortcuts and Spotlight: open a chat by name; chat names are offered only while the setting is on.
         // Focus filter, only while Settings → Follow Focus filters is on (default off).
         .onChange(of: root.focus.chats, initial: true) { applyFocusFilter() }
         .onChange(of: root.preferences.followFocusFilter) { applyFocusFilter() }
@@ -528,6 +527,7 @@ private struct RootView: View {
         }
         #endif
         .onChange(of: root.auth.screen) { openRequestedChat() }
+        // Siri, Shortcuts and Spotlight: open a chat by name; chat names are offered only while the setting is on.
         .onContinueUserActivity(CSSearchableItemActionType) { activity in
             let identifier = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String
             if let room = HaloSpotlight.roomID(fromIdentifier: identifier) { root.openChat.request(room) }
@@ -538,7 +538,6 @@ private struct RootView: View {
             await root.chatShortcuts.update(rooms: await root.roomCoordinator.rooms, enabled: enabled)
         }
         .onOpenURL { url in Task { await root.matrixLinks.handle(url) } }
-        // A tap on a `matrix.to` link in a message stays in Halo; a web link goes to the system.
         // The media viewers' Save button: the Photos code is in HaloPlatform.
         .environment(\.saveToPhotos, SaveToPhotosAction { url, kind in
             switch await SystemPhotoLibrary.save(fileURL: url, kind: kind == .photo ? .photo : .video) {
@@ -549,6 +548,7 @@ private struct RootView: View {
         })
         // The Gallery tab's own grid reads the library through HaloPlatform.
         .environment(\.photoLibrary, .system)
+        // A tap on a `matrix.to` link in a message stays in Halo; a web link goes to the system.
         .environment(\.openURL, OpenURLAction { url in
             guard MatrixLink.parse(url) != nil else { return .systemAction }
             Task { await root.matrixLinks.handle(url) }
@@ -676,7 +676,6 @@ private struct RootView: View {
             )
             .presentationDetents([.medium, .large])
         }
-        // Sync and periodic read-state auditing run only in the foreground.
         .onChange(of: scenePhase) { old, new in
             switch new {
             case .active: privacyCover = false
@@ -693,6 +692,7 @@ private struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willTerminateNotification)) { _ in
             root.attentionCache.setForeground(false)
         }
+        // Sync and periodic read-state auditing run only in the foreground.
         .task(id: scenePhase) {
             switch scenePhase {
             case .active:

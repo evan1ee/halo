@@ -126,7 +126,6 @@ public actor EncryptionCoordinator {
         }
     }
 
-    /// Accepts an incoming SAS verification request from another device.
     public func acceptVerificationRequest() async {
         do {
             try await port.acceptVerificationRequest()

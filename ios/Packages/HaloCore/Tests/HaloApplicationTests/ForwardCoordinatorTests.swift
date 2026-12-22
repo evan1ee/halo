@@ -47,7 +47,6 @@ struct ForwardCoordinatorTests {
         #expect(timeline.sentImages(in: roomA).first?.caption == "Check this")
         #expect(timeline.sentImages(in: roomB).first?.data == png)
 
-        // Video with thumbnail, audio voice note, and generic file.
         let vidOutcome = await coordinator.forward(
             .video(ref: vidRef, filename: "clip.mp4", mimeType: "video/mp4", duration: 4.0, width: 720, height: 1280, caption: "Clip", thumbnailRef: thumbRef),
             to: [roomA, roomB]
@@ -72,7 +71,6 @@ struct ForwardCoordinatorTests {
         #expect(fileOutcome.isCompleteSuccess)
         #expect(timeline.sentFiles(in: roomB).last?.filename == "notes.pdf")
 
-        // Sticker and location.
         let stickerOutcome = await coordinator.forward(
             .sticker(body: "Cat", url: "mxc://example.org/cat1", info: StickerInfo(width: 256, height: 256, mimeType: "image/png")),
             to: [roomA, roomB]

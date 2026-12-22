@@ -24,7 +24,6 @@ public final class TimelineInteractiveModel {
         }
     }
 
-    /// Which effect plays when.
     public let effects: EffectPlaybackCoordinator
     /// The full-screen effect playing now, if any; the overlay calls `finished(_:)` when it is done.
     public var playing: EffectRequest? { effects.playing }

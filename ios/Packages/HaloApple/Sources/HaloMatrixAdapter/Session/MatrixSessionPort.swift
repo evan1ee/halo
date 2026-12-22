@@ -582,7 +582,6 @@ public actor MatrixSessionPort: SessionPort {
     /// Active session's store directory ID, if signed in (used to avoid deleting the active store's open SQLite files).
     public func activeStoreID() -> String? { storeID }
 
-    /// Base directory holding per-session SDK store folders.
     nonisolated var storeBaseDirectory: URL { baseDirectory }
 
     // MARK: Internals
@@ -737,7 +736,6 @@ public actor MatrixSessionPort: SessionPort {
     }
 }
 
-/// The Keychain side of one session's SDK clients: reading the stored session and persisting a refreshed one.
 struct SessionKeychainAccess: Sendable {
     let read: (@Sendable (UserID) -> StoredSession?)?
     let refreshed: @Sendable (StoredSession) -> Void

@@ -8,9 +8,7 @@ import Observation
 /// reply/edit/reaction-picker state, pending photo/video staging, and send flags/errors.
 @MainActor @Observable
 public final class TimelineComposerModel {
-    /// Maximum number of photos that can be attached together in one batch.
     public static let maxPendingPhotos = 10
-    /// Maximum number of videos that can be attached together in one batch.
     public static let maxPendingVideos = 5
 
     /// The Article editor's text: kept while the editor is closed, cleared once the article was sent.
@@ -47,7 +45,6 @@ public final class TimelineComposerModel {
     public internal(set) var reactionTarget: TimelineRow?
     /// The message the next send replies to, or `nil`.
     public internal(set) var replyingTo: TimelineRow?
-    /// Pending photo/video staging state.
     public internal(set) var isSendingImage = false
     public internal(set) var pendingPhotos: [OutgoingImage] = []
     public internal(set) var isSendingVideo = false
@@ -65,7 +62,6 @@ public final class TimelineComposerModel {
             && !isSending && !isSendingImage && !isSendingVideo
     }
 
-    /// The first pending photo, or `nil` when none are attached.
     public var pendingPhoto: OutgoingImage? { pendingPhotos.first }
 
     /// The text after a trailing `@` that starts a word in the draft, or `nil` when the user isn't typing a mention.

@@ -3,7 +3,6 @@ import HaloDomain
 import HaloFoundation
 import Observation
 
-/// Events emitted by an `AudioPlayerEngine` back to `AudioPlaybackController`.
 public enum AudioEngineEvent: Sendable, Equatable {
     case durationKnown(TimeInterval)
     case timeUpdated(TimeInterval)

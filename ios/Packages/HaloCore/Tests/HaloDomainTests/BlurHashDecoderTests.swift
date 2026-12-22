@@ -10,11 +10,9 @@ struct BlurHashDecoderTests {
         #expect(image.width == 16)
         #expect(image.height == 12)
         #expect(image.rgba.count == 16 * 12 * 4)
-        // Alpha channel is always opaque.
         for i in stride(from: 3, to: image.rgba.count, by: 4) {
             #expect(image.rgba[i] == 255)
         }
-        // Not all pixels are identical black/white.
         let distinctR = Set(stride(from: 0, to: image.rgba.count, by: 4).map { image.rgba[$0] })
         #expect(distinctR.count > 1)
     }

@@ -124,19 +124,16 @@ struct NewChatViewModelTests {
         await model.joinRoom()
         #expect(opened.isEmpty && model.errorText != nil)
 
-        // Valid alias joins and opens the room.
         model.roomAddress = " #halo:example.org "
         #expect(model.canJoinRoom)
         await model.joinRoom()
         #expect(opened.count == 1 && model.errorText == nil)
         #expect(port.joinedAddresses == ["#halo:example.org"])
 
-        // Valid room ID joins and opens that exact room.
         model.roomAddress = "!direct:example.org"
         await model.joinRoom()
         #expect(opened.last == (try RoomID("!direct:example.org")))
 
-        // Server error surfaces honestly.
         port.fail(with: .forbidden)
         await model.joinRoom()
         #expect(model.errorText == "You can't do that on this server.")

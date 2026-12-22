@@ -45,7 +45,6 @@ public protocol EncryptionPort: Sendable {
     /// Rejects a mismatched SAS comparison.
     func declineVerification() async throws(HaloError)
 
-    /// Cancels an in-progress verification request.
     func cancelVerification() async throws(HaloError)
 }
 

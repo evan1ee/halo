@@ -5,7 +5,6 @@ import MatrixRustSDK
 
 /// Maps upstream messages to what search finds them by. Mapped at once in the callbacks: no upstream type is kept.
 enum SearchMapper {
-    /// One item of a history timeline.
     enum Item: Sendable, Equatable {
         case message(SearchIndexEntry)
         case undecryptable(EventID, Date, threadRoot: EventID?)

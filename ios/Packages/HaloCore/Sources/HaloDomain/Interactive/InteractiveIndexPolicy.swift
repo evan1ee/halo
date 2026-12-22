@@ -5,7 +5,6 @@ public enum InteractiveIndexPolicy {
     /// Kinds whose events the index keeps for a cross-room view. Cards only for now.
     public static let indexedKinds: Set<InteractiveKind> = [.card]
 
-    /// `envelope` when its kind is indexed, else nil.
     public static func indexed(_ envelope: InteractiveEnvelope?) -> InteractiveEnvelope? {
         guard let envelope, indexedKinds.contains(envelope.kind) else { return nil }
         return envelope

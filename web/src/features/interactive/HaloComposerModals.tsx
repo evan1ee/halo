@@ -50,30 +50,24 @@ export function HaloComposerModals({
 }: HaloComposerModalsProps) {
   const [busy, setBusy] = useState(false);
 
-  // Poll state
   const [pollQ, setPollQ] = useState('');
   const [pollOpts, setPollOpts] = useState(['', '']);
   const [pollSecret, setPollSecret] = useState(false);
 
-  // List state
   const [listTitle, setListTitle] = useState('');
   const [listMode, setListMode] = useState<ListMode>('todo');
   const [listItemsText, setListItemsText] = useState('');
 
-  // Ledger state
   const [ledgerTitle, setLedgerTitle] = useState('');
   const [ledgerCurrency, setLedgerCurrency] = useState('USD');
 
-  // Wheel state
   const [wheelTitle, setWheelTitle] = useState('');
   const [wheelItemsText, setWheelItemsText] = useState('Ramen\nSushi\nTacos\nPizza');
   const [wheelMaxPlays, setWheelMaxPlays] = useState('');
 
-  // Dice state
   const [diceCount, setDiceCount] = useState(2);
   const [diceSides, setDiceSides] = useState(6);
 
-  // Effect state
   const [effectSearch, setEffectSearch] = useState('');
   const [effectCategory, setEffectCategory] = useState<EffectCategory | 'all'>('all');
   const [selectedEffect, setSelectedEffect] = useState('firework_burst');
@@ -97,7 +91,6 @@ export function HaloComposerModals({
     return () => window.clearTimeout(timer);
   }, [effectText]);
 
-  // Card state
   const [cardTitle, setCardTitle] = useState('');
   const [cardDesc, setCardDesc] = useState('');
   const [cardCategory, setCardCategory] = useState<CardCategory>('gift');
@@ -460,7 +453,6 @@ export function HaloComposerModals({
                 </div>
               </div>
 
-              {/* Intensity segmented picker */}
               <div className="grid grid-cols-3 gap-1 rounded-[var(--halo-radius-medium)] bg-[var(--halo-bg-secondary)] p-1">
                 {([
                   [1, 'Subtle'],
@@ -485,7 +477,6 @@ export function HaloComposerModals({
                 ))}
               </div>
 
-              {/* Optional message (formed out of effect particles, <= 30 chars UI cap) */}
               <div className="space-y-1">
                 <Input
                   value={effectText}
@@ -503,7 +494,6 @@ export function HaloComposerModals({
                 )}
               </div>
 
-              {/* Search & category strip */}
               <Input
                 value={effectSearch}
                 onChange={(e) => setEffectSearch(e.target.value)}

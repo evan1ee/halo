@@ -50,7 +50,6 @@ public final class ForwardViewModel {
         self.loadTargets = loadTargets
     }
 
-    /// Targets matching the search field.
     public var filteredTargets: [ForwardTarget] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return targets }

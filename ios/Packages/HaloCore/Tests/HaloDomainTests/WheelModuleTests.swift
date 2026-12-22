@@ -132,7 +132,6 @@ struct WheelModuleTests {
             let tolerance = 5 * (expected * (1 - Double(item.weight) / 100)).squareRoot()
             #expect(abs(Double(counts[index]) - expected) < tolerance, "item \(item.id): \(counts[index]) vs \(expected)")
         }
-        // Equal weights by default.
         let equal = (0..<6).map { WheelModule.Item(id: "i\($0)", label: "\($0)") }
         #expect(equal.allSatisfy { $0.weight == 1 })
         #expect(abs(WheelModule.probability(of: equal[0], in: equal) - 1.0 / 6) < 1e-12)

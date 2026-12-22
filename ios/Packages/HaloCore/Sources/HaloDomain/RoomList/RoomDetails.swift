@@ -12,7 +12,6 @@ public struct RoomDetails: Sendable, Equatable {
     public let notificationMode: RoomNotificationChoice
     /// The user may change the name and topic (power levels).
     public let canEditDetails: Bool
-    /// The user may invite people.
     public let canInvite: Bool
     /// Live moderation permissions for removing, banning, and unbanning members.
     public let moderation: RoomModerationPermissions
@@ -20,7 +19,6 @@ public struct RoomDetails: Sendable, Equatable {
     public let avatar: MediaRef?
     /// Replacement room announced by `m.room.tombstone`, if this room has been upgraded.
     public let successor: RoomSuccessor?
-    /// The signed-in user's current membership in this room.
     public let membership: Membership
 
     public init(
@@ -45,23 +43,19 @@ public struct RoomDetails: Sendable, Equatable {
 }
 
 extension RoomDetails {
-    /// A copy with another notification mode.
     public func with(notificationMode: RoomNotificationChoice) -> RoomDetails {
         RoomDetails(id: id, name: name, topic: topic, isDirect: isDirect, isEncrypted: isEncrypted, joinedMemberCount: joinedMemberCount, notificationMode: notificationMode, canEditDetails: canEditDetails, canInvite: canInvite, moderation: moderation, avatar: avatar, successor: successor, membership: membership)
     }
 
-    /// A copy with another name and topic.
     public func with(name: String?, topic: String?) -> RoomDetails {
         RoomDetails(id: id, name: name, topic: topic, isDirect: isDirect, isEncrypted: isEncrypted, joinedMemberCount: joinedMemberCount, notificationMode: notificationMode, canEditDetails: canEditDetails, canInvite: canInvite, moderation: moderation, avatar: avatar, successor: successor, membership: membership)
     }
 
-    /// A copy with another avatar.
     public func with(avatar: MediaRef?) -> RoomDetails {
         RoomDetails(id: id, name: name, topic: topic, isDirect: isDirect, isEncrypted: isEncrypted, joinedMemberCount: joinedMemberCount, notificationMode: notificationMode, canEditDetails: canEditDetails, canInvite: canInvite, moderation: moderation, avatar: avatar, successor: successor, membership: membership)
     }
 }
 
-/// The three notification modes of a room.
 public enum RoomNotificationChoice: Sendable, Equatable, CaseIterable {
     case allMessages, mentionsAndKeywords, mute
 }
@@ -77,9 +71,7 @@ public struct RoomMemberInfo: Sendable, Equatable, Identifiable {
     public let isInvited: Bool
     public let isBanned: Bool
     public let banReason: String?
-    /// `true` for the signed-in user.
     public let isMe: Bool
-    /// The member's avatar; `nil` when none.
     public let avatar: MediaRef?
 
     public init(

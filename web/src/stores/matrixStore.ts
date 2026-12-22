@@ -315,7 +315,6 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
         notifyLiveEffect(event, room.roomId);
       }
 
-      // Background index decrypted message for client-side search
       const userId = client.getUserId();
       if (userId && event.getType() === 'm.room.message' && !event.isRedacted()) {
         const body = event.getContent().body;
@@ -517,7 +516,6 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
     const rawEvents = liveTimeline.getEvents();
     const canPaginateOlder = Boolean(liveTimeline.getPaginationToken(sdk.EventTimeline.BACKWARDS));
 
-    // Pre-pass: collect edits, reactions, IMP events, polls, coin events, badge events
     const editsByTarget = new Map<string, MatrixEvent>();
     const reactionsByTarget = new Map<string, Map<string, { senders: Set<string>; myEventId?: string }>>();
     const decodedInteractive: DecodedInteractiveEvent[] = [];
@@ -543,14 +541,12 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       const ts = ev.getTs() || 0;
       const isRedacted = ev.isRedacted();
 
-      // Edits (m.replace)
       const rel = content['m.relates_to'] as Record<string, unknown> | undefined;
       if (type === 'm.room.message' && rel?.rel_type === 'm.replace' && typeof rel.event_id === 'string' && !isRedacted) {
         editsByTarget.set(rel.event_id, ev);
         continue;
       }
 
-      // Reactions (m.annotation)
       if (type === 'm.reaction' && !isRedacted && rel?.rel_type === 'm.annotation') {
         const targetId = typeof rel.event_id === 'string' ? rel.event_id : '';
         const key = typeof rel.key === 'string' ? rel.key : '';
@@ -571,7 +567,6 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
         continue;
       }
 
-      // IMP v1 events
       const imp = decodeInteractiveEvent({
         eventId: id,
         type,
@@ -582,12 +577,10 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       });
       if (imp) decodedInteractive.push(imp);
 
-      // MSC3381 Polls
       if (isPollStartEvent(type) || isPollResponseEvent(type) || isPollEndEvent(type)) {
         pollEvents.push({ eventId: id, type, sender, originServerTs: ts, content, isRedacted });
       }
 
-      // Halo Coin
       if (isCoinTimelineEventType(type)) {
         const wireContent = ev.getWireContent();
         const senderDevice =
@@ -608,7 +601,6 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
         });
       }
 
-      // Halo Badge
       if (
         type === BADGE_EVENT_TYPES.definition ||
         type === BADGE_EVENT_TYPES.award ||
@@ -628,7 +620,6 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       }
     }
 
-    // Reduce Coin Ledger & Room Badges asynchronously
     const anchorStateEvents = room.currentState
       .getStateEvents(BADGE_EVENT_TYPES.anchor)
       .map((ev): RawBadgeEvent => ({
@@ -648,7 +639,6 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
         : Promise.resolve(null),
     ]);
 
-    // Reduce interactive roots
     const interactiveByEventId = new Map<string, TimelineItem['interactive']>();
     const cardsToIndex: Array<{
       userId: string;
@@ -711,7 +701,6 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       void HaloStorage.upsertCards(cardsToIndex);
     }
 
-    // Build visible timeline items
     const items: TimelineItem[] = [];
     for (const ev of rawEvents) {
       const id = ev.getId();
@@ -873,7 +862,6 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
     });
     await get().refreshRooms();
 
-    // Send unthreaded receipt to server
     await haloMatrix.sendReadReceipt(latest);
     await HaloStorage.upsertReadIntent({
       userId: myUserId,

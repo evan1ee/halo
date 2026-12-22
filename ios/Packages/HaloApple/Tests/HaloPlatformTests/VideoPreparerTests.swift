@@ -120,7 +120,6 @@ struct VideoPreparerTests {
         )
         defer { try? FileManager.default.removeItem(at: rawURL.deletingLastPathComponent()) }
 
-        // Confirm the source video actually contains GPS metadata before preparation.
         let sourceHasGPS = await VideoPreparer.hasLocationMetadata(in: AVURLAsset(url: rawURL))
         #expect(sourceHasGPS)
 

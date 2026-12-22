@@ -278,7 +278,6 @@ public final class MatrixStickerPackCreationPort: StickerPackCreationPort {
     }
 }
 
-/// `StickerPackManagementPort`: renames packs, adds or removes individual stickers, and deletes packs.
 public final class MatrixStickerPackManagementPort: StickerPackManagementPort {
     private let session: MatrixSessionPort
     private let packs: MatrixStickerPackPort

@@ -46,7 +46,6 @@ public struct Sticker: Sendable, Equatable, Identifiable {
     /// What a sticker event carries as `body`: the image's body, else the shortcode.
     public var eventBody: String { body ?? shortcode }
 
-    /// The same sticker with its image reference.
     public func with(image: MediaRef?) -> Sticker {
         Sticker(pack: pack, shortcode: shortcode, body: body, url: url, info: info, hasValidShortcode: hasValidShortcode, image: image)
     }
@@ -87,7 +86,6 @@ public struct StickerPack: Sendable, Equatable, Identifiable {
 
     public var offersStickers: Bool { usage.contains(.sticker) }
 
-    /// The same pack with `transform` applied to every sticker.
     public func mapStickers(_ transform: (Sticker) -> Sticker) -> StickerPack {
         StickerPack(ref: ref, displayName: displayName, avatarURL: avatarURL, usage: usage, attribution: attribution, stickers: stickers.map(transform), source: source)
     }

@@ -6,7 +6,7 @@ import Synchronization
 import Testing
 @testable import HaloApplication
 
-/// The search indexer as the Coin projection's only writer (docs/coin/CLIENT.md §4, §5).
+/// The search indexer as the Coin projection's only writer.
 @Suite("SearchIndexer Coin (M27-3)", .timeLimit(.minutes(1)))
 struct SearchIndexerCoinTests {
     let room = try! RoomID("!coin:x.org")  // swiftlint:disable:this force_try

@@ -82,7 +82,6 @@ public final class MatrixLinkCoordinator {
         }
     }
 
-    /// The person said no: nothing happens.
     public func cancel() { prompt = nil }
 
     public func dismissFailure() { failure = nil }

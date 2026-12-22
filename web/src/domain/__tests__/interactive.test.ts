@@ -158,12 +158,10 @@ describe('IMP v1 Interactive Modules', () => {
     expect(state.spins).toHaveLength(1);
     expect(state.rejectedOpIds.has('spin-2')).toBe(true);
 
-    // Verify draw reproducibility
     const again = await computeWheelDraw('$wheel1', '$sp1', state.items);
     expect(again.winningItem.id).toBe(state.spins[0]!.winningItem.id);
     expect(again.offset).toBeCloseTo(state.spins[0]!.offset, 12);
 
-    // Coin flip preset produces valid 2-slice wheel
     const coinFlipRoot = decodeInteractiveEvent(
       mkEv('$cf1', '@alice:s', 1000, 'm.room.message', buildCoinFlipRootContent()),
     )!;

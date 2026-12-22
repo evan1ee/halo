@@ -19,7 +19,6 @@ public struct GlobalMediaItem: Sendable, Equatable, Identifiable {
     }
 }
 
-/// Media type filter inside the Global Media Gallery.
 public enum GlobalMediaFilter: String, CaseIterable, Identifiable, Sendable {
     case all, photos, videos, files
 

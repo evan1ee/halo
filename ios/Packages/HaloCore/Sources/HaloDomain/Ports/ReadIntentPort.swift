@@ -37,7 +37,6 @@ public struct ReadIntent: Sendable, Equatable {
 /// Durable storage of read intents, one per room, moving only forward. Implemented by
 /// `HaloPersistence`; faked in `HaloTestSupport`.
 public protocol ReadIntentPort: Sendable {
-    /// Every stored intent.
     func all() async throws(HaloError) -> [ReadIntent]
 
     /// Stores `intent` unless the room already has one with a newer timestamp. For the same event, a sent intent

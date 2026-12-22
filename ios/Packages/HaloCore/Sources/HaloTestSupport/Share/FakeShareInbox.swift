@@ -3,7 +3,6 @@ import HaloDomain
 import HaloFoundation
 import Synchronization
 
-/// An in-memory `ShareInboxPort`.
 public final class FakeShareInbox: ShareInboxPort {
     private struct State {
         var payloads: [SharePayload] = []

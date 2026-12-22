@@ -25,7 +25,6 @@ struct BotActionStoreTests {
         try store.upsert(initial, account: alice)
         #expect(try store.all(account: alice, roomID: room) == [initial])
 
-        // Newer update transitions to noResponse
         let timedOut = PendingBotActionRecord(roomID: room, botSender: bot, itemID: "42", state: .noResponse, updatedAtMillis: 2000)
         try store.upsert(timedOut, account: alice)
         #expect(try store.all(account: alice, roomID: room) == [timedOut])

@@ -191,7 +191,6 @@ public actor ReadReceiptCoordinator {
         do { try await port.setMarkedUnread(room: room, false) } catch { return }
     }
 
-    /// "Mark as unread" from the room list.
     public func markRoomUnread(_ room: RoomID) async throws(HaloError) {
         try await port.setMarkedUnread(room: room, true)
     }

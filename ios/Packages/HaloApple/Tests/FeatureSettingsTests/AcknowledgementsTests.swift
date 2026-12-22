@@ -106,7 +106,6 @@ struct DiagnosticsZipArchiveTests {
         #expect(zip[eocd] == 0x50 && zip[eocd + 1] == 0x4b && zip[eocd + 2] == 0x05 && zip[eocd + 3] == 0x06)
         // Entry count in EOCD (offset +8 and +10) == 2
         #expect(zip[eocd + 8] == 2 && zip[eocd + 10] == 2)
-        // Stored payload bytes appear intact in the archive
         #expect(zip.range(of: Data("Halo 1.0 (1)\n".utf8)) != nil)
         #expect(zip.range(of: Data("{\"kind\":\"explained\"}\n".utf8)) != nil)
     }

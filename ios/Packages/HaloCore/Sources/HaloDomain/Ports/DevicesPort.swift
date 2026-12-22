@@ -8,7 +8,6 @@ public struct SessionDevice: Sendable, Equatable, Identifiable {
     public let displayName: String?
     /// When the homeserver last heard from the device; `nil` when it never recorded one.
     public let lastSeen: Date?
-    /// This is the device the app runs on.
     public let isCurrent: Bool
 
     public init(id: String, displayName: String?, lastSeen: Date?, isCurrent: Bool) {

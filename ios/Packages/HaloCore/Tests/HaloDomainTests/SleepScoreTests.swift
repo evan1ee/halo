@@ -2,7 +2,6 @@ import Foundation
 import HaloDomain
 import Testing
 
-/// Halo's sleep score (D164, docs/lifeshare/PROTOCOL.md §4).
 @Suite("Sleep score")
 struct SleepScoreTests {
     typealias T = LifeShareTests

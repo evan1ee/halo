@@ -328,7 +328,6 @@ struct ServerReadStateScenarioTests {
             throw ContractViolation("timed out waiting for \(label) in \(room.rawValue); current=\(String(describing: current))")
         }
 
-        /// Waits until `predicate` holds over the stack.
         func waitUntil(seconds: Double = 30, _ label: String, _ predicate: @Sendable () async -> Bool) async throws {
             let deadline = ContinuousClock.now + .seconds(seconds)
             while ContinuousClock.now < deadline {

@@ -78,7 +78,6 @@ public struct AccountRegistry: Sendable, Equatable, Codable {
         change(&profiles[index])
     }
 
-    /// Makes an account that is there the active one.
     public mutating func activate(_ id: AccountID, at date: Date) {
         guard profiles.contains(where: { $0.id == id }) else { return }
         activeID = id
