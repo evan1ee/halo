@@ -22,14 +22,12 @@ function WorkspaceShell() {
   const [cardsOpen, setCardsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
-  // Bind live Matrix client events
   useEffect(() => {
     const client = haloMatrix.getClient();
     if (!client || !session) return;
     return bindClient(client);
   }, [session, bindClient]);
 
-  // Sync URL param -> active room
   useEffect(() => {
     const decoded = roomId ? decodeURIComponent(roomId) : null;
     if (decoded && decoded !== activeRoomId) {
@@ -37,7 +35,6 @@ function WorkspaceShell() {
     }
   }, [roomId, activeRoomId, selectRoom]);
 
-  // Sync active room -> URL
   useEffect(() => {
     if (activeRoomId) {
       const target = `/room/${encodeURIComponent(activeRoomId)}`;
@@ -47,7 +44,6 @@ function WorkspaceShell() {
     }
   }, [activeRoomId, navigate]);
 
-  // Global keyboard shortcut: Cmd/Ctrl + K for Search
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -63,7 +59,6 @@ function WorkspaceShell() {
 
   return (
     <div className="flex h-full w-full overflow-hidden bg-[var(--halo-bg-primary)]">
-      {/* Sidebar: full width on mobile when no room selected, fixed 320px on md+ */}
       <div
         className={`${
           hasActiveRoom ? 'hidden md:flex' : 'flex'
@@ -76,7 +71,6 @@ function WorkspaceShell() {
         />
       </div>
 
-      {/* Main Timeline Pane */}
       <main className={`${hasActiveRoom ? 'flex' : 'hidden md:flex'} flex-1 h-full min-w-0 flex-col`}>
         <TimelineView
           onBackMobile={() => {
@@ -86,7 +80,6 @@ function WorkspaceShell() {
         />
       </main>
 
-      {/* Modals & Effects */}
       <GlobalSearchModal open={searchOpen} onOpenChange={setSearchOpen} />
       <CardsCollectionModal open={cardsOpen} onOpenChange={setCardsOpen} />
       <SettingsModal open={settingsOpen} onOpenChange={setSettingsOpen} />

@@ -44,7 +44,6 @@ public protocol MediaPreviewPolicyPort: Sendable {
     func setSetting(_ setting: MediaPreviewSetting) async throws(HaloError)
 }
 
-/// The three values of the account's media preview setting.
 public enum MediaPreviewSetting: Sendable, Equatable, CaseIterable {
     case always, privateRoomsOnly, never
 }

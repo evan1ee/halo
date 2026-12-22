@@ -36,7 +36,6 @@ class Seeder:
         self.admin_token = env.get("REVIEW_ADMIN_TOKEN", "")
         self.secret = env.get("REVIEW_REGISTRATION_SECRET", "")
 
-    # accounts -------------------------------------------------------------------------------------------------------------
     def _create(self, user: str, display: str, password: str) -> bool:
         """Create the account; False if the name is taken."""
         mxid = f"@{user}:{self.server_name}"
@@ -83,7 +82,6 @@ class Seeder:
             rc.must(account.api("PUT", f"/profile/{rc.q(account.user_id)}/displayname", {"displayname": display}), "set name")
         return account
 
-    # rooms ----------------------------------------------------------------------------------------------------------------
     def find_rooms(self, owner: rc.Account) -> dict[str, str]:
         """key -> room id of the sample rooms the owner is in (by the tag state event)."""
         found: dict[str, str] = {}

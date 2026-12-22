@@ -135,7 +135,6 @@ struct MessageSearchEngineTests {
         ])])
         await search.attach(alice) { index }
 
-        // Global search finds both rooms.
         await search.coordinator.search(SearchQuery(text: "quarterly"), now: true)
         for _ in 0..<200_000 {
             if await search.coordinator.snapshot.hits.count == 2 { break }

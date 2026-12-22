@@ -3,7 +3,6 @@ import HaloFoundation
 
 /// Reads and writes the `one.mbm.halo.interactive` object. Pure; works on Linux.
 public enum InteractiveCodec {
-    /// The content key of the Halo object.
     public static let contentKey = "one.mbm.halo.interactive"
     /// The event type of silent updates.
     public static let updateEventType = "one.mbm.halo.interactive.update"

@@ -41,7 +41,6 @@ public final class FakeAuthenticationPort: AuthenticationPort, Sendable {
     }
 }
 
-/// A clock the test moves.
 public final class FakeAppLockClock: AppLockClock, Sendable {
     private let stamp: Mutex<AppLockStamp>
 
@@ -67,7 +66,6 @@ public final class FakeAppLockClock: AppLockClock, Sendable {
     }
 }
 
-/// In-memory `AppLockStatePort`.
 public final class FakeAppLockStatePort: AppLockStatePort, Sendable {
     private let stored: Mutex<AppLockStamp?>
 
@@ -77,7 +75,6 @@ public final class FakeAppLockStatePort: AppLockStatePort, Sendable {
     public func saveBackgroundedAt(_ stamp: AppLockStamp?) { stored.withLock { $0 = stamp } }
 }
 
-/// In-memory `AppLockSharedFlagPort`.
 public final class FakeAppLockSharedFlag: AppLockSharedFlagPort, Sendable {
     private let flag: Mutex<Bool>
 

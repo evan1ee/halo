@@ -6,7 +6,6 @@ import HaloFoundation
 /// stores what its known bots' messages say about tasks; `snapshot` reads it back for the Activity screen. It never talks to the
 /// network, and it only knows rooms whose timeline has been opened on this device ("From messages on this device").
 public actor BotActivityCoordinator {
-    /// What the Activity screen shows.
     public struct Snapshot: Sendable, Equatable {
         public var entries: [BotTaskEntry]
         /// The index couldn't be read.

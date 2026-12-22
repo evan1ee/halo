@@ -46,7 +46,6 @@ public final class ActionGuard {
 
     public init() {}
 
-    /// Whether `key` is running right now.
     public func isRunning(_ key: String) -> Bool { running.contains(key) }
 
     /// Runs `operation` unless `key` is already running; returns whether it ran. The key is free again when it ends, however it ends.

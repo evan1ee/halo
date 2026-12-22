@@ -99,10 +99,10 @@ struct BadgeCoordinatorTests {
         #expect(port.badge == 0)
         records.add(try record("!a:x.org", "$1"))  // written by the extension
         #expect(await eventually { port.badge == 1 })
-        records.add(try record("!a:x.org", "$2"))  // a second unread message in room a
-        records.add(try record("!b:x.org", "$3"))  // plus 1 in room b = 3 total unread messages
+        records.add(try record("!a:x.org", "$2"))
+        records.add(try record("!b:x.org", "$3"))
         #expect(await eventually { port.badge == 3 })
-        records.clear(room: try RoomID("!a:x.org"))  // the user cleared room a
+        records.clear(room: try RoomID("!a:x.org"))
         #expect(await eventually { port.badge == 1 })
     }
 
@@ -435,12 +435,10 @@ struct BadgeCoordinatorTests {
             port.history.last == [keepRoom] && Set(records.all().map(\.roomID)) == [keepRoom]
         })
 
-        // forget(_:) clears records for a room the user leaves here.
         await badge.forget(keepRoom)
         #expect(records.all().isEmpty)
         #expect(await badge.badge == 0)
 
-        // reset() clears all records on sign-out / account switch.
         records.add(try record("!old:x.org", "$9"))
         await badge.reset()
         #expect(records.all().isEmpty)

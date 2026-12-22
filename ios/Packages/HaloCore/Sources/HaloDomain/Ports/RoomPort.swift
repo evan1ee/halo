@@ -30,7 +30,6 @@ public protocol RoomPort: Sendable {
     /// Uploads `data` (an image already shrunk) as the room's avatar. Throws `.forbidden` without the power level.
     func setAvatar(mimeType: String, data: Data, in room: RoomID) async throws(HaloError)
 
-    /// Removes the room's avatar.
     func removeAvatar(in room: RoomID) async throws(HaloError)
 
     /// Invites `users` to the room. Throws `.forbidden` without the power level.
@@ -52,7 +51,6 @@ public protocol RoomPort: Sendable {
     /// A room is never a favourite and low priority at once: setting one clears the other (the SDK's tag rule).
     func setLowPriority(_ lowPriority: Bool, in room: RoomID) async throws(HaloError)
 
-    /// Leaves the room.
     func leave(_ room: RoomID) async throws(HaloError)
 
     /// Reports one message to the admin of the user's own homeserver (`POST /report`). Halo runs no report inbox

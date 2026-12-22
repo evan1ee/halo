@@ -206,7 +206,7 @@ struct TimelineCoordinatorTests {
         await #expect(throws: HaloError.cancelled) { try await coordinator.openSession().delete(event: someEvent) }
         await coordinator.open()
         _ = await wait(coordinator) { if case .live = $0 { true } else { false } }
-        await #expect(throws: HaloError.notFound) { try await coordinator.openSession().delete(event: someEvent) }  // unknown event
+        await #expect(throws: HaloError.notFound) { try await coordinator.openSession().delete(event: someEvent) }
     }
 
     @Test("the session accessors throw cancelled before the timeline is live and after it is closed")

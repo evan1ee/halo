@@ -104,7 +104,6 @@ public final class StorageSettingsViewModel {
     }
 }
 
-/// Settings → Storage section.
 public struct StorageSettingsSection: View {
     @State private var model: StorageSettingsViewModel
     @State private var confirmingClear = false

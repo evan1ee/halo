@@ -1300,12 +1300,10 @@ struct MediaPreviewPolicyTests {
         await vm.start()
         for _ in 0..<200_000 { if case .live = vm.content { break }; await Task.yield() }
 
-        // While disabled, typing does not send a typing notice.
         vm.draft = "hello"
         for _ in 0..<100 { await Task.yield() }
         #expect(port.typingCalls(in: room).isEmpty)
 
-        // Enabling allows outgoing typing notices.
         vm.sendsTypingNotices = { true }
         vm.draft = "hello!"
         for _ in 0..<200_000 where port.typingCalls(in: room) != [true] { await Task.yield() }
@@ -1357,7 +1355,6 @@ struct MediaPreviewPolicyTests {
         for _ in 0..<200_000 { if vm.lastRowID == "m2" { break }; await Task.yield() }
         #expect(vm.isAtBottom && vm.newSinceDetached == 0)
 
-        // User scrolls up (detached).
         vm.setAtBottom(false)
         #expect(!vm.isAtBottom && vm.newSinceDetached == 0)
 
@@ -1369,21 +1366,17 @@ struct MediaPreviewPolicyTests {
         }
         #expect(vm.newSinceDetached == 0)
 
-        // Two incoming messages arrive while detached.
         try port.emit(.append([try msg("m3", ts: 30), try msg("m4", ts: 40)]), in: room)
         for _ in 0..<200_000 where vm.lastRowID != "m4" { await Task.yield() }
         #expect(vm.newSinceDetached == 2)
 
-        // Own message doesn't increment the incoming count.
         try port.emit(.append([try msg("m5", isOwn: true, ts: 50)]), in: room)
         for _ in 0..<200_000 where vm.lastRowID != "m5" { await Task.yield() }
         #expect(vm.newSinceDetached == 2)
 
-        // Returning to bottom resets the count.
         vm.setAtBottom(true)
         #expect(vm.isAtBottom && vm.newSinceDetached == 0)
 
-        // New message while at bottom keeps count 0.
         try port.emit(.append([try msg("m6", ts: 60)]), in: room)
         for _ in 0..<200_000 where vm.lastRowID != "m6" { await Task.yield() }
         #expect(vm.newSinceDetached == 0)
@@ -1410,7 +1403,6 @@ struct MediaPreviewPolicyTests {
         #expect(rows.first { $0.id == "e1" }?.isJumboEmoji == true)
         #expect(rows.first { $0.id == "e2" }?.isJumboEmoji == false)
 
-        // :shortcode autocomplete and direct insertion into draft.
         vm.draft = "ship it :rock"
         let rocket = try #require(vm.emojiSuggestions.first { $0.emoji == "🚀" })
         vm.pickEmojiSuggestion(rocket)
@@ -1421,7 +1413,6 @@ struct MediaPreviewPolicyTests {
         #expect(vm.draft == "ship it 🚀 🎉")
         #expect(vm.recentEmoji.first == "🎉")
 
-        // Custom reaction extracted from native emoji keyboard input.
         let target = try #require(rows.first { $0.id == "e2" })
         vm.beginReactionPicker(target)
         let picked = await vm.pickCustomReaction(from: "🫶")

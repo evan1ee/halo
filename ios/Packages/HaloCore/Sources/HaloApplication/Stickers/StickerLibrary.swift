@@ -10,7 +10,6 @@ public actor StickerLibrary {
 
     public enum Phase: Sendable, Equatable { case unloaded, loading, ready, partial, failed }
 
-    /// What the panel shows.
     public struct Snapshot: Sendable, Equatable {
         public var phase: Phase = .unloaded
         /// Packs that offer stickers, in source order.

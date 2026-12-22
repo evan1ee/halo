@@ -21,7 +21,6 @@ public protocol NotificationDefaultsPort: Sendable {
     /// Sets the default for `kind` in both encrypted and unencrypted rooms.
     func setMode(_ mode: RoomNotificationChoice, for kind: NotificationDefaultKind) async throws(HaloError)
 
-    /// Whether the push rule for `kind` is on.
     func isMentionEnabled(_ kind: NotificationMentionKind) async throws(HaloError) -> Bool
 
     func setMention(_ kind: NotificationMentionKind, enabled: Bool) async throws(HaloError)

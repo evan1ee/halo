@@ -113,7 +113,6 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
     public let gate = SearchStartGate()
     /// The newest status of the index, for the results and Settings.
     public private(set) var status = SearchIndexStatus()
-    /// Whether an account's index is attached.
     public var isAttached: Bool { account != nil }
 
     private let port = CurrentSearchPort()

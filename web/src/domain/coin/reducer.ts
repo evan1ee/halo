@@ -433,7 +433,6 @@ export async function reduceCoinLedger(
   }
   const events = Array.from(byId.values());
 
-  // Find earliest valid genesis by (originServerTs, eventId)
   const geneses: Array<{ ev: RawCoinEvent; parsed: NonNullable<ReturnType<typeof parseGenesis>> }> = [];
   for (const ev of events) {
     const parsed = parseGenesis(ev);
@@ -452,7 +451,6 @@ export async function reduceCoinLedger(
     content: genesisEv.content,
   });
 
-  // Collect intents & chain entries referencing genesis
   const intentsById = new Map<string, CoinDecodedIntent>();
   const childrenByPrev = new Map<string, CoinChainEntry[]>();
 

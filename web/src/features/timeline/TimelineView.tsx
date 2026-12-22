@@ -101,14 +101,12 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
     overscan: 8,
   });
 
-  // Sync draft when entering edit mode
   useEffect(() => {
     if (editingItem) {
       setDraft(editingItem.body);
     }
   }, [editingItem]);
 
-  // Auto-scroll to bottom when switching rooms or receiving new messages near bottom
   useEffect(() => {
     if (timeline.length === 0) return;
     const el = scrollRef.current;
@@ -196,7 +194,6 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
 
   return (
     <section className="flex h-full flex-col bg-[var(--halo-bg-primary)] min-w-0">
-      {/* Room Header */}
       <header className="flex items-center justify-between gap-3 border-b border-[var(--halo-border)] bg-[var(--halo-bg-primary)]/90 px-4 py-3 backdrop-blur-md">
         <div className="flex items-center gap-2.5 min-w-0">
           {onBackMobile && (
@@ -231,7 +228,6 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         </div>
       </header>
 
-      {/* Virtualized Timeline */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-3">
         {canPaginateOlder && (
           <div className="flex justify-center pb-3">
@@ -293,7 +289,6 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                         </span>
                       )}
 
-                      {/* Render Interactive / Poll / LifeShare or Standard Bubble */}
                       {item.poll ? (
                         <PollCard roomId={activeRoomId} poll={item.poll} myUserId={myUserId} />
                       ) : item.interactive?.kind === 'list' ? (
@@ -362,7 +357,6 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                         </div>
                       )}
 
-                      {/* Reactions */}
                       {!isTodo && item.reactions.length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-1">
                           {item.reactions.map((r) => (
@@ -384,7 +378,6 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                         </div>
                       )}
 
-                      {/* Metadata & Honest Send State */}
                       <div className="flex items-center gap-1.5 mt-0.5 px-1 text-[10px] text-[var(--halo-text-secondary)]">
                         <span>{formatRelativeTime(item.timestamp)}</span>
                         {item.isEdited && <span>· edited</span>}
@@ -397,7 +390,6 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                       </div>
                     </div>
 
-                    {/* Hover message actions */}
                     {!item.isRedacted && (
                       <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center gap-0.5 self-center">
                         <Button
@@ -457,14 +449,12 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         )}
       </div>
 
-      {/* Typing indicator */}
       {activeRoom.typingUsers.length > 0 && (
         <div className="px-5 pb-1 text-xs text-[var(--halo-text-secondary)]">
           {activeRoom.typingUsers.join(', ')} {activeRoom.typingUsers.length === 1 ? 'is' : 'are'} typing…
         </div>
       )}
 
-      {/* Composer */}
       <div className="border-t border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] px-3 py-2.5">
         {(replyingTo || editingItem) && (
           <div className="mb-2 flex items-center justify-between rounded-lg bg-[var(--halo-bg-primary)] px-3 py-1.5 text-xs border border-[var(--halo-border)]">
@@ -490,7 +480,6 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
           </div>
         )}
 
-        {/* Halo Interactive Actions Drawer */}
         {actionsOpen && (
           <div className="mb-2.5 grid grid-cols-4 sm:grid-cols-7 gap-1.5 rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-2">
             {[
@@ -562,7 +551,6 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         </div>
       </div>
 
-      {/* Modals */}
       <HaloComposerModals
         roomId={activeRoomId}
         myUserId={myUserId}

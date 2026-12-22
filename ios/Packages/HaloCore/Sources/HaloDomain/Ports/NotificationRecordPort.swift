@@ -39,7 +39,6 @@ public protocol NotificationRecordPort: Sendable {
     func load() -> [NotificationRecord]?
     /// Adds the record; returns `false` if that event already had one (a duplicate push).
     @discardableResult func add(_ record: NotificationRecord) -> Bool
-    /// Removes all records for `room`.
     func clear(room: RoomID)
     /// Removes all records for any of `rooms` (left, hidden, or ignored-inviter rooms).
     func clear(rooms: Set<RoomID>)

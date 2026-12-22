@@ -41,7 +41,6 @@ public enum SessionKeychainRule {
         return session.userID == account
     }
 
-    /// The items a new or refreshed session is written to.
     public static func writeItems(for session: StoredSession, mirrorsLegacy: Bool) -> [KeychainItem] {
         mirrorsLegacy ? [.accountSession(session.userID), .session] : [.accountSession(session.userID)]
     }

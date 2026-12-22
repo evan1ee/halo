@@ -263,7 +263,6 @@ struct InteropTests {
         let pizza = try #require(initial.details.options.first { $0.text == "Pizza" })
         let sushi = try #require(initial.details.options.first { $0.text == "Sushi" })
 
-        // Account 1 votes Pizza.
         try await stage.timeline.votePoll(pollEventID: initial.eventID, answers: [pizza.id])
         try await stage.wait(30, "account 1 vote echoed") {
             guard let poll = currentPoll()?.details else { return false }
@@ -299,7 +298,6 @@ struct InteropTests {
                 && poll.totalVoters == 2
         }
 
-        // Creator ends the poll.
         let latest = try #require(currentPoll()?.details)
         try await stage.timeline.endPoll(pollEventID: initial.eventID, fallbackText: latest.endFallbackText())
         try await stage.wait(30, "poll ended") { currentPoll()?.details.ended == true }
@@ -317,7 +315,6 @@ struct InteropTests {
         let mediaPort = MatrixMediaPort(session: stage.session)
         let forwarder = ForwardCoordinator(timeline: timelinePort, media: mediaPort)
 
-        // Create two encrypted rooms (source + encrypted target) and join Account 1 to both.
         let encSource = try await stage.peer.makeEncryptedRoom()
         let encTarget = try await stage.peer.makeEncryptedRoom()
         let plainTarget = stage.room
@@ -339,7 +336,6 @@ struct InteropTests {
         let targetEncSession = try await openRoom(encTarget)
         let targetEncMirror = TimelineMirror(targetEncSession.items())
 
-        // Send a real PNG photo into Encrypted Room A.
         let png = try #require(Data(base64Encoded: Self.pixel))
         try await sourceSession.sendImage(OutgoingImage(
             data: png, filename: "secret.png", mimeType: "image/png", width: 1, height: 1, caption: "Top secret"
@@ -350,7 +346,6 @@ struct InteropTests {
         let sourcePhoto = try #require(sourceMirror.ownMedia(named: "Top secret", confirmedOnly: true))
         let sourceRef = try #require(sourcePhoto.source)
 
-        // Forward that encrypted photo simultaneously to Encrypted Room B and Unencrypted Room C.
         let photoOutcome = await forwarder.forward(
             .image(ref: sourceRef, filename: "secret.png", mimeType: "image/png", width: 1, height: 1, caption: "Top secret"),
             to: [encTarget, plainTarget]
@@ -375,14 +370,12 @@ struct InteropTests {
             $0["type"] as? String == "m.room.message" && (contents($0)?["body"] as? String) == "Top secret"
         })
 
-        // Verify Unencrypted Room C also received the photo with exact PNG bytes.
         try await stage.wait(30, "forwarded photo confirmed in plain target") {
             stage.mirror.ownMedia(named: "Top secret", confirmedOnly: true) != nil
         }
         let plainRef = try #require(stage.mirror.ownMedia(named: "Top secret", confirmedOnly: true)?.source)
         #expect(try await mediaPort.content(plainRef) == png)
 
-        // Also forward a location + sticker to both targets.
         let stickerURI = try await stage.peer.upload(png, type: "image/png")
         let locOutcome = await forwarder.forward(
             .location(OutgoingLocation(latitude: 52.5, longitude: 13.4, description: "Spot", isOwnLocation: false)),

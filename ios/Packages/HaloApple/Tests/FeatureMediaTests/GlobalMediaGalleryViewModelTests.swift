@@ -167,12 +167,10 @@ struct GlobalMediaGalleryViewModelTests {
         #expect(model.error == nil)
         #expect(model.availableRooms.map(\.name) == ["Design", "Family"])
 
-        // Month grouping: November 2026 (2 items) before October 2026 (1 item).
         #expect(model.sections.map(\.id) == ["2026-11", "2026-10"])
         #expect(model.sections[0].items.count == 2)
         #expect(model.sections[1].items.count == 1)
 
-        // Media-type filters.
         model.filter = .photos
         #expect(model.filteredItems.map(\.item.eventID.rawValue) == ["$e1"])
         model.filter = .videos
@@ -180,7 +178,6 @@ struct GlobalMediaGalleryViewModelTests {
         model.filter = .files
         #expect(model.filteredItems.map(\.item.eventID.rawValue) == ["$e3"])
 
-        // Room filter.
         model.filter = .all
         model.selectedRoomID = roomB
         #expect(model.filteredItems.map(\.item.eventID.rawValue) == ["$e3"])

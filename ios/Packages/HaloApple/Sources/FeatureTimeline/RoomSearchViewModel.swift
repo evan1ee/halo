@@ -22,7 +22,6 @@ public final class RoomSearchViewModel {
     }
 
     public private(set) var isPresented = false
-    /// What the user has typed into the in-room search field.
     public var query = "" {
         didSet {
             if query != oldValue { queryChanged() }
@@ -262,7 +261,6 @@ public final class RoomSearchViewModel {
             return
         }
 
-        // Ignore snapshots that aren't scoped to this room.
         guard snapshot.query.room == room else { return }
 
         isLoading = snapshot.isLoading

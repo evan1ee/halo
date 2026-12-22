@@ -99,13 +99,11 @@ struct RoomSearchNavigationTests {
         #expect(RoomSearchIndexNotice.describe(coverage: complete, status: indexingStatus, locale: locale) == nil)
         #expect(RoomSearchIndexNotice.describe(coverage: blocked, status: indexingStatus, locale: locale) == nil)
 
-        // Partial room actively indexing.
         let partial = RoomSearchCoverage(room: roomA, state: .partial, anchor: nil, oldest: nov2025)
         let partialNotice = RoomSearchIndexNotice.describe(coverage: partial, status: indexingStatus, locale: locale)
         #expect(partialNotice?.isIndexing == true)
         #expect(partialNotice?.text.contains("Searched back to") == true)
 
-        // Unstarted room while offline.
         let offlineStatus = SearchIndexStatus(phase: .paused(.offline), completeRooms: 0, totalRooms: 3)
         let offlineNotice = RoomSearchIndexNotice.describe(coverage: nil, status: offlineStatus, locale: locale)
         #expect(offlineNotice?.isOffline == true)

@@ -25,7 +25,6 @@ struct ChatsRouterTests {
         router.openRoom(roomA, focus: ev2)
         #expect(router.path == [.room(roomA, focus: ev2)])
 
-        // Opening a different room pushes it.
         router.openRoom(roomB)
         #expect(router.path == [.room(roomA, focus: ev2), .room(roomB, focus: nil)])
     }
@@ -69,7 +68,6 @@ struct ChatsRouterTests {
         restored.pruneInvalidRooms(joinedRoomIDs: [joinedRoom])
         #expect(restored.path == [.settings, .room(joinedRoom, focus: rootEvent)])
 
-        // Corrupt data leaves existing path untouched.
         restored.restorePath(from: Data("not-json".utf8))
         #expect(restored.path == [.settings, .room(joinedRoom, focus: rootEvent)])
     }

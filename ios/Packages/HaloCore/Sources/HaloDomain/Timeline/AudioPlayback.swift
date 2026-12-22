@@ -38,7 +38,6 @@ public enum AudioPlaybackRate: Double, CaseIterable, Sendable, Equatable {
 public enum WaveformResampler {
     /// MSC1767 encodes waveform amplitudes as integers in `0...1024`.
     public static let msc1767Scale: Float = 1024
-    /// Default visual bar count rendered in a timeline audio bubble.
     public static let defaultBarCount = 32
     /// Default sample count sent in outgoing MSC1767 voice messages (spec recommends 30–100).
     public static let outgoingSampleCount = 64

@@ -93,7 +93,6 @@ struct RoomSearchViewModelTests {
         roomSearch.query = "launch"
         await waitUntil { roomSearch.positionText == "1 of 2+" && !roomSearch.isJumping }
 
-        // Verified: SearchPort received room filter == roomA, and roomB's hit was excluded.
         #expect(searchPort.queries.allSatisfy { $0.room == roomA })
         #expect(roomSearch.highlightedEventID == (try EventID("$new")))
         #expect(timeline.highlightedRowID == "item-$new")
@@ -113,7 +112,6 @@ struct RoomSearchViewModelTests {
         #expect(timeline.highlightedRowID == "item-$old")
         #expect(!roomSearch.canStepPrevious && roomSearch.canStepNext)
 
-        // Step next (↓ newer) → $mid.
         roomSearch.stepNext()
         await waitUntil { roomSearch.positionText == "2 of 3" && !roomSearch.isJumping }
         #expect(roomSearch.highlightedEventID == (try EventID("$mid")))

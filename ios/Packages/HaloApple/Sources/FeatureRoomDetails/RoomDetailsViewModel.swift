@@ -113,7 +113,6 @@ public final class RoomDetailsViewModel: Identifiable {
         }
     }
 
-    /// Output of an on-demand encrypted room export.
     public struct EncryptedRoomExportResult: Sendable, Equatable {
         public let url: URL
         public let messageCount: Int

@@ -24,7 +24,6 @@ public enum CardFixtures {
         return envelope
     }
 
-    /// A card root from `issuer` to `recipient`.
     public static func root(id: String = "$card", at time: Int64 = 500_000, issuer: UserID = alice, recipient: UserID = bob,
                             title: String = "Breakfast in bed", description: String? = "Pancakes", category: CardModule.Category = .service,
                             artwork: String = "sunrise", emoji: String? = "🥞", expiresAt: Int64? = nil) throws -> InteractiveEvent {
@@ -35,7 +34,6 @@ public enum CardFixtures {
         return InteractiveEvent(eventID: try EventID(id), sender: issuer, timestamp: time, envelope: try envelope(of: message))
     }
 
-    /// One lifecycle step on `root` sent by `sender`.
     public static func step(_ op: CardModule.Op, on root: InteractiveEvent, by sender: UserID, at time: Int64, opID: String,
                             note: String? = nil, title: String = "Breakfast in bed") throws -> InteractiveEvent {
         let counterpart = sender == root.sender ? (try UserID(CardModule.decodeRoot(root.envelope)?.recipient ?? "")) : root.sender

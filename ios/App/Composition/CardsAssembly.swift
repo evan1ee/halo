@@ -12,7 +12,6 @@ import SwiftUI
 /// queue and the account's search index file, which holds the derived `card_event` rows; the search indexer, the file's only writer,
 /// repairs card rows from the server (resync).
 extension AppRoot {
-    /// Builds the coordinator when the account's search index exists.
     func attachCards(index: SearchIndexStore) {
         cards = CardCoordinator(sender: MatrixInteractiveSendPort(session: matrixSession), index: index, repairer: search)
     }
@@ -69,7 +68,6 @@ extension AppRoot {
     }
 }
 
-/// The Card Collection page pushed from the chat list's More menu.
 struct CardsScreen: View {
     @State private var model: CardCollectionViewModel?
     let openInChat: @MainActor (RoomID, EventID) -> Void

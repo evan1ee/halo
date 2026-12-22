@@ -97,7 +97,6 @@
   --halo-border-strong: rgba(242, 243, 245, 0.2);
 }
 
-/* High Contrast Accessibility Support */
 @media (prefers-contrast: more) {
   :root {
     --halo-bg-secondary: #ecedf0;

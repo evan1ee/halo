@@ -188,7 +188,6 @@ export function particlePosition(p: Particle, age: number): Point {
     x = p.origin.x + (motion.target.x - p.origin.x) * u;
     y = p.origin.y + (motion.target.y - p.origin.y) * u - Math.sin(u * Math.PI) * motion.arcHeight;
   } else if (motion.kind === 'bounce') {
-    // bounce
     x = p.origin.x + p.velocity.dx * age;
     if (p.gravity <= 0.001) {
       y = p.origin.y + p.velocity.dy * age;

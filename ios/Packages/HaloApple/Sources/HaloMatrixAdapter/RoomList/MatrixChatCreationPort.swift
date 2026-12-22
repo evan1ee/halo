@@ -3,7 +3,6 @@ import HaloDomain
 import HaloFoundation
 import MatrixRustSDK
 
-/// `ChatCreationPort` over `Client.searchUsers`, `getDmRoom` and `createRoom`.
 public final class MatrixChatCreationPort: ChatCreationPort {
     private let session: MatrixSessionPort
 

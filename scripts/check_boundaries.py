@@ -161,7 +161,6 @@ adapter_api_skipped = False
 
 
 def check_module_naming() -> None:
-    """Enforce Halo module naming conventions."""
     modules: list[tuple[str, Path]] = []
     for pkg in sorted(PACKAGES.iterdir()):
         if not pkg.is_dir() or pkg.name.startswith("."):
@@ -444,7 +443,6 @@ def check_msc4268_guard() -> None:
                 f"{rel}: calls `enableShareHistoryOnInvite` outside the `#if DEBUG` test-only hook in {MSC4268_TEST_ONLY_FILE}"
             )
         if rel == MSC4268_TEST_ONLY_FILE:
-            # Ensure no public initializer or property exposes sharesHistoryOnInvite.
             for m in re.finditer(r"^\s*public\s+(?:init|func|var|let)\b[^{]*", code, flags=re.M | re.S):
                 if "sharesHistoryOnInvite" in m.group(0):
                     violations.append(

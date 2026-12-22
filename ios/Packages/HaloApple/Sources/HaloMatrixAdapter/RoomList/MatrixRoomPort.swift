@@ -537,7 +537,6 @@ final class GalleryCollector: TimelineListener, Sendable {
     }
 }
 
-/// Paged room media gallery session over a filtered SDK timeline.
 private actor MatrixRoomMediaGallerySession: RoomMediaGallerySession {
     private let timeline: Timeline
     private let collector: GalleryCollector

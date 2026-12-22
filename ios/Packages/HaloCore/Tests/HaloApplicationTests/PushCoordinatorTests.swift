@@ -52,7 +52,7 @@ struct PushCoordinatorTests {
         #expect(await eventually { push.registrations.count == 1 })  // the session is ready now
         push.failNext()
         await coordinator.deviceTokenReceived(Data([1]))
-        #expect(push.registrations.count == 1)  // the registration failed
+        #expect(push.registrations.count == 1)
         await coordinator.retry()
         #expect(push.registrations.map(\.deviceToken) == [Data([0]), Data([1])])
         await coordinator.deviceTokenReceived(Data([2]))

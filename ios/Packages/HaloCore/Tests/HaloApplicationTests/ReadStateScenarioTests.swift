@@ -721,7 +721,7 @@ struct ReadStateScenarioTests {
         await rig.relaunch()
         await rig.settle()
         #expect(rig.port.receipts == [.init(room: r, event: id, isPrivate: false)])
-        #expect(rig.world.rooms[r]?.receipt == 0)  // the server now has the receipt
+        #expect(rig.world.rooms[r]?.receipt == 0)
     }
 
     @Test("S21: encrypted room, mentions-only, B mentions A: a mention shows although server counts stay 0; cleared by A1 or by A2's receipt")
@@ -889,7 +889,6 @@ struct ReadStateScenarioTests {
         try port.emit(.reset([]))
         #expect(await eventually { badgePort.history.last == [left] })
 
-        // Sync delivers `rooms.left` containing the room left on A2.
         port.emitLeft([left])
         #expect(await eventually { badgePort.history.last == [] && records.all().isEmpty })
     }
@@ -909,7 +908,6 @@ struct ReadStateScenarioTests {
         try port.emit(.reset([]))
         #expect(await eventually { badgePort.history.last == [roomX] })
 
-        // Account X signs out, account Y signs in with its own record store.
         await badge.reset()
         await badge.attach(records: recordsY)
         try port.emit(.reset([]))

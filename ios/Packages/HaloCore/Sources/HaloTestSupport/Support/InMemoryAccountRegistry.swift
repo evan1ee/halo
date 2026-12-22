@@ -2,7 +2,6 @@ import Foundation
 import HaloDomain
 import Synchronization
 
-/// `AccountRegistryPort` in memory.
 public final class InMemoryAccountRegistry: AccountRegistryPort {
     private let stored: Mutex<AccountRegistry>
 

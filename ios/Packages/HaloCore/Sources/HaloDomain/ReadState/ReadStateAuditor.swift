@@ -97,6 +97,5 @@ public struct AuditEvent: Sendable, Equatable {
 public protocol AuditEventPort: Sendable {
     func append(_ events: [AuditEvent]) async throws(HaloError)
     func all() async throws(HaloError) -> [AuditEvent]
-    /// How many unexplained events are stored.
     func unexplainedCount() async throws(HaloError) -> Int
 }

@@ -23,7 +23,6 @@ public final class MatrixStoragePort: StoragePort, Sendable {
         self.temporaryDirectory = temporaryDirectory
     }
 
-    /// Maps domain `MediaCacheRetention` to the SDK's `MediaRetentionPolicy`.
     static func sdkRetentionPolicy(for retention: MediaCacheRetention) -> MediaRetentionPolicy {
         MediaRetentionPolicy(
             maxCacheSize: retention.maxSize.bytes,

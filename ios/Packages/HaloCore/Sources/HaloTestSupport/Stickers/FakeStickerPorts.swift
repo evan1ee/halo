@@ -2,7 +2,6 @@ import HaloDomain
 import HaloFoundation
 import Synchronization
 
-/// In-memory `StickerPackPort`.
 public final class FakeStickerPacks: StickerPackPort {
     private struct State {
         var load = StickerPackLoad(packs: [])
@@ -18,7 +17,6 @@ public final class FakeStickerPacks: StickerPackPort {
     public func fail(with error: HaloError?) { state.withLock { $0.error = error } }
     /// The `currentRoom` of each call.
     public var requests: [RoomID?] { state.withLock { $0.asked } }
-    /// The packs `disable` was called with.
     public var disabled: [PackRef] { state.withLock { $0.disabled } }
 
     public func disable(_ ref: PackRef) async throws(HaloError) { state.withLock { $0.disabled.append(ref) } }

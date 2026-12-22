@@ -111,13 +111,10 @@ extension TimelineViewModel {
         }
     }
 
-    /// `true` when the composer can attach photos.
     public var canSendImages: Bool { imagePreparer != nil }
 
-    /// Maximum number of photos that can be attached together in one batch.
     public static let maxPendingPhotos = TimelineComposerModel.maxPendingPhotos
 
-    /// The first pending photo, or `nil` when none are attached.
     public var pendingPhoto: OutgoingImage? { composer.pendingPhoto }
 
     /// Prepares a picked photo and appends it to the composer's pending photos (up to `maxPendingPhotos`).
@@ -155,7 +152,6 @@ extension TimelineViewModel {
     /// `true` when the composer can attach videos with poster + caption.
     public var canSendVideos: Bool { videoPreparer != nil }
 
-    /// Maximum number of videos that can be attached together in one batch.
     public static let maxPendingVideos = TimelineComposerModel.maxPendingVideos
 
     /// Stages a video file from Gallery or Files off the main actor (poster thumbnail, portrait/landscape dimensions, duration)
@@ -544,7 +540,6 @@ extension TimelineViewModel {
         return await loadRoomEncrypted?()
     }
 
-    /// The card's small picture size, in pixels.
     static let linkPreviewImagePixels = 192
 
     func cachedLinkPreviewImage(for preview: LinkPreview) -> Data? {

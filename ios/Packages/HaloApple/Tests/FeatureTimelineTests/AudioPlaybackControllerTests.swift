@@ -114,13 +114,11 @@ struct AudioPlaybackControllerTests {
         #expect(engine.loaded.count == 1 && engine.loaded[0].isVoice)
         #expect(engine.playedRates == [1.0])
 
-        // Periodic time updates advance progress.
         engine.emit(.timeUpdated(5))
         #expect(controller.currentTime == 5)
         #expect(controller.progress(for: "row-1") == 0.25)
         #expect(controller.progress(for: "other-row") == 0)
 
-        // Speed cycling updates the playing engine immediately.
         controller.cycleRate()
         #expect(controller.rate == .onePointFive)
         controller.cycleRate()
@@ -143,7 +141,7 @@ struct AudioPlaybackControllerTests {
         #expect(controller.currentTime == 10)
 
         // Pause & resume preserve position and speed.
-        controller.cycleRate() // 1.5x
+        controller.cycleRate()
         controller.togglePlay(itemID: "row-1", announcedDuration: 20, isVoice: true, hasWaveform: true) { fileURL }
         #expect(controller.phase == .paused)
         #expect(engine.pausedCount == 1)
@@ -152,7 +150,6 @@ struct AudioPlaybackControllerTests {
         #expect(controller.phase == .playing)
         #expect(engine.playedRates.last == 1.5)
 
-        // Finishing resets state and deletes the temporary folder.
         engine.emit(.didFinish)
         #expect(controller.phase == .idle)
         #expect(controller.activeID == nil)
@@ -170,15 +167,12 @@ struct AudioPlaybackControllerTests {
         controller.togglePlay(itemID: "row-1", announcedDuration: 15, isVoice: true, hasWaveform: true) { fileURL }
         await waitUntil { controller.phase == .playing }
 
-        // Incoming call begins → pauses.
         engine.emit(.interruptedBegan)
         #expect(controller.phase == .paused)
 
-        // Call ends with shouldResume == true → resumes automatically.
         engine.emit(.interruptedEnded(shouldResume: true))
         #expect(controller.phase == .playing)
 
-        // Interruption ending with shouldResume == false stays paused.
         engine.emit(.interruptedBegan)
         #expect(controller.phase == .paused)
         engine.emit(.interruptedEnded(shouldResume: false))
@@ -228,18 +222,15 @@ struct AudioPlaybackControllerTests {
         }
         #expect(controller.phase == .failed("Can't reach the server."))
 
-        // Retrying the failed row loads and plays.
         let file = try makeTempAudioFile()
         controller.togglePlay(itemID: "row-err", announcedDuration: 8, isVoice: true, hasWaveform: true) { file }
         await waitUntil { controller.phase == .playing }
         #expect(controller.phase == .playing)
 
-        // Engine playback failure transitions to failed and deletes temp file.
         engine.emit(.failed("Couldn't play audio."))
         #expect(controller.phase == .failed("Couldn't play audio."))
         #expect(!FileManager.default.fileExists(atPath: file.deletingLastPathComponent().path))
 
-        // Cancelling an in-flight download leaves idle without error.
         let gate = AsyncStream<Void>.makeStream()
         controller.togglePlay(itemID: "row-cancel", announcedDuration: 5, isVoice: true, hasWaveform: true) {
             for await _ in gate.stream {}
@@ -304,7 +295,6 @@ struct AudioPlaybackControllerTests {
         )
         await vm.start()
 
-        // Send a voice recording with duration + waveform.
         await vm.sendVoice(data: Data([1, 2, 3, 4]), duration: 2.4, waveform: [0.2, 0.7, 0.5])
         let sent = port.sentFiles(in: room)
         #expect(sent.count == 1)
@@ -329,12 +319,10 @@ struct AudioPlaybackControllerTests {
         let wavURL = try makeRealWAVFile(durationSeconds: 0.6)
         defer { try? FileManager.default.removeItem(at: wavURL.deletingLastPathComponent()) }
 
-        // Real AVAssetReader waveform extraction off the main actor.
         let bars = await AudioWaveformExtractor.extract(from: wavURL, barCount: 16)
         #expect(bars?.count == 16)
         #expect((bars?.max() ?? 0) > 0.5)
 
-        // Real AVPlayer engine load + duration + play + rate + seek + pause + stop.
         let engine = AVAudioPlayerEngine()
         let (durations, durationContinuation) = AsyncStream<TimeInterval>.makeStream()
         engine.onEvent = { event in

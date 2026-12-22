@@ -27,7 +27,6 @@ public final class TimelineSelectionModel {
     public private(set) var isDeleting = false
     /// What the last action said that the person must read: the selection limit, or how many deletions failed. Cleared by the next change.
     public private(set) var report: String?
-    /// The delete confirmation is showing.
     public var confirmingDelete = false
     /// The forward sheet for the selection, while it is showing.
     public private(set) var forwardModel: ForwardViewModel?

@@ -171,7 +171,6 @@ struct KlipyClientTests {
             }
         }
 
-        // POST with Content-Type: application/json passes
         var validPost = URLRequest(url: apiURL)
         validPost.httpMethod = "POST"
         validPost.setValue("application/json", forHTTPHeaderField: "Content-Type")

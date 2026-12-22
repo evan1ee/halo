@@ -299,7 +299,6 @@ struct RefreshDelegateTests {
         #expect(beforeSave.accessToken == "tok-1")
         #expect(beforeSave.refreshToken == "ref-1")
 
-        // Mismatched user ID is rejected.
         #expect(throws: HaloError.notFound) { _ = try delegate.retrieveSessionFromKeychain(userId: "@bob:x") }
 
         // A token refresh persists synchronously via onRefresh (NSE path) and is visible to subsequent retrieves.

@@ -11,7 +11,6 @@ import HaloFoundation
 import HaloMatrixAdapter
 import HaloPlatform
 
-/// Feature view-model factories for chats, search, media gallery, profiles, timelines, and stickers.
 extension AppRoot {
     /// The "New chat" sheet; `onCreated` gets the room to open.
     func makeNewChat(onCreated: @escaping @MainActor (RoomID) -> Void) -> NewChatViewModel {
@@ -47,7 +46,6 @@ extension AppRoot {
         await roomCoordinator.rooms.first { $0.id == room }?.name
     }
 
-    /// The room info sheet for `room`.
     func makeRoomDetails(room: RoomID) -> RoomDetailsViewModel {
         let model = RoomDetailsViewModel(
             port: roomPort, room: room, images: ImagePreparer(maximumDimension: 512),

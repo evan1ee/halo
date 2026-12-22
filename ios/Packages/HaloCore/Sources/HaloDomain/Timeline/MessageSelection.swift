@@ -22,6 +22,5 @@ public enum MessageSelectionPolicy {
     /// The most messages one selection holds: a batch of redactions or forwards stays quick and its report readable.
     public static let limit = 50
 
-    /// Whether one more message may be added to a selection of `count`.
     public static func canAdd(toCount count: Int) -> Bool { count < limit }
 }

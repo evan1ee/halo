@@ -63,7 +63,7 @@ export interface UiPreferences {
 
 interface HaloDerivedSchema extends DBSchema {
   sessions: {
-    key: string; // userId
+    key: string;
     value: StoredSession;
   };
   readIntents: {

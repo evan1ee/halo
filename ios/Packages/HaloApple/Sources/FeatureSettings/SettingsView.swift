@@ -24,7 +24,6 @@ public enum MediaPreviewChoice: String, CaseIterable, Sendable, Identifiable {
     }
 }
 
-/// Settings screen: account, privacy, notifications, storage, about, and acknowledgements.
 /// "Verify this device" in Settings → Security: shown while the device needs the recovery key; the app supplies the screen.
 public struct VerifyDeviceAction {
     public let isNeeded: @MainActor () -> Bool
@@ -36,7 +35,6 @@ public struct VerifyDeviceAction {
     }
 }
 
-/// Configuration bundle for `SettingsView`.
 public struct SettingsConfiguration {
     public let version: String
     public let build: String

@@ -129,7 +129,7 @@ struct StickerLibraryTests {
         let (library, _, store, _) = make(packs: StickerPackLoad(packs: [pack(["a", "b"])]), prefs: remote)
         await library.load(currentRoom: nil)
         #expect(await library.isFavourite(sticker("a")))
-        await library.toggleFavourite(sticker("a").ref)  // removed
+        await library.toggleFavourite(sticker("a").ref)
         #expect(store.saves.last?.favourites.isEmpty == true)
         #expect(store.stored?.recents.map(\.sticker.shortcode) == ["b"])
         store.setRemote(store.stored)

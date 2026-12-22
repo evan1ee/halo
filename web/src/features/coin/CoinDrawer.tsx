@@ -44,13 +44,11 @@ export function CoinDrawer({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Create ledger form
   const [code, setCode] = useState('HALO');
   const [name, setName] = useState('Halo Coin');
   const [decimals, setDecimals] = useState(2);
   const [capStr, setCapStr] = useState('');
 
-  // Transfer / Mint form
   const [targetUser, setTargetUser] = useState(roomMembers.find((m) => m !== myUserId) ?? '');
   const [amountStr, setAmountStr] = useState('');
   const [memo, setMemo] = useState('');
@@ -232,7 +230,6 @@ export function CoinDrawer({
           </div>
         ) : (
           <div className="space-y-4">
-            {/* Status header */}
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--halo-radius-medium)] bg-[var(--halo-bg-secondary)] p-3.5">
               <div>
                 <div className="font-semibold text-base">
@@ -256,7 +253,6 @@ export function CoinDrawer({
               </HaloPill>
             </div>
 
-            {/* Balances */}
             <div className="space-y-1.5">
               <div className="text-xs font-semibold text-[var(--halo-text-secondary)]">Verified Balances</div>
               {ledger.balances.size === 0 ? (
@@ -275,7 +271,6 @@ export function CoinDrawer({
               )}
             </div>
 
-            {/* Pending Intents (Coordinator Settlement Queue) */}
             {ledger.pendingIntents.length > 0 && (
               <div className="space-y-1.5">
                 <div className="text-xs font-semibold text-[var(--halo-text-secondary)]">
@@ -310,7 +305,6 @@ export function CoinDrawer({
               </div>
             )}
 
-            {/* Transfer / Mint controls */}
             <div className="space-y-2 pt-2 border-t border-[var(--halo-border)]">
               <div className="text-xs font-semibold text-[var(--halo-text-secondary)]">
                 Transfer or Mint ({isCoordinatorDevice ? 'Coordinator Device Active' : `Coordinator: ${ledger.coordinator.device}`})

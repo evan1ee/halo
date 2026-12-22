@@ -69,7 +69,6 @@ public struct VideoPreparer: VideoPreparing {
         return outgoing
     }
 
-    /// Returns `true` when the container carries any GPS/location metadata item.
     public static func hasLocationMetadata(in asset: AVURLAsset) async -> Bool {
         let allItems = (try? await asset.load(.metadata)) ?? []  // best-effort: unreadable metadata treated as empty
         let commonItems = (try? await asset.load(.commonMetadata)) ?? []  // best-effort: unreadable metadata treated as empty

@@ -53,7 +53,6 @@ public final class DevicesSettingsModel {
 
     public init(actions: DevicesSettingsActions) { self.actions = actions }
 
-    /// The sessions other than this device.
     public var others: [DevicesSettingsActions.Row] { rows.filter { !$0.isCurrent } }
 
     /// Signs these sessions out (the alert has already closed). A wrong password asks again; success reloads the list.

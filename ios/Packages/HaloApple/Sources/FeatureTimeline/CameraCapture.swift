@@ -7,7 +7,6 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// Media returned by the in-composer system camera.
 public enum CameraCaptureResult: Sendable {
     case photo(data: Data, filename: String)
     /// Temporary video file copied out of `UIImagePickerController`'s ephemeral directory. Caller deletes its parent folder once staged.

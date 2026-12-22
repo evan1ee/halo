@@ -293,7 +293,6 @@ struct StickerPanelViewModelTests {
         let admitted = await model.animatedContent(for: animatedStickers[15], cell: nextCell)
         #expect(admitted != nil && model.activeAnimationCount == StickerPanelViewModel.maxSimultaneousAnimations)
 
-        // Closing the panel frees all slots.
         await model.stop()
         #expect(model.activeAnimationCount == 0)
     }

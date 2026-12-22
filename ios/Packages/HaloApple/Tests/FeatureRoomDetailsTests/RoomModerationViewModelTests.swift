@@ -45,7 +45,6 @@ struct RoomModerationViewModelTests {
         #expect(vm.moderationActions(for: admin) == .init(canRemove: true, canBan: true, canUnban: false))
         #expect(vm.moderationActions(for: member) == .init(canRemove: true, canBan: true, canUnban: false))
 
-        // Remove Bob with a reason.
         let removed = await vm.removeMember(member, reason: "Off-topic")
         #expect(removed)
         #expect(port.removedMembers.count == 1)
@@ -57,7 +56,6 @@ struct RoomModerationViewModelTests {
             Issue.record("expected loaded content")
         }
 
-        // Ban Milo Mod with a reason; moves to bannedMembers.
         let banned = await vm.banMember(mod, reason: "Spam")
         #expect(banned)
         #expect(port.bannedCalls.count == 1)
@@ -67,7 +65,6 @@ struct RoomModerationViewModelTests {
         let bannedMod = try #require(vm.bannedMembers.first)
         #expect(vm.moderationActions(for: bannedMod) == .init(canRemove: false, canBan: false, canUnban: true))
 
-        // Unban Milo Mod.
         let unbanned = await vm.unbanMember(bannedMod, reason: "Resolved")
         #expect(unbanned)
         #expect(port.unbannedCalls.count == 1)

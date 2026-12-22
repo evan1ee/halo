@@ -6,7 +6,6 @@ import HaloTestSupport
 import Testing
 @testable import FeatureTimeline
 
-/// Unit tests for the child models extracted from `TimelineViewModel` (audit F-08).
 @MainActor
 @Suite("TimelineViewModel child models (audit F-08)")
 struct TimelineChildModelsTests {

@@ -47,7 +47,6 @@ struct ForwardSheetTests {
         #expect(timeline.sentTexts(in: plainRoom).isEmpty)
         #expect(!vm.completed)
 
-        // Confirming sends to both rooms and completes.
         await vm.confirmForwardLeavingEncryption()
         #expect(vm.encryptionWarning == nil)
         #expect(vm.completed)

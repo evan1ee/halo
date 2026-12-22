@@ -50,7 +50,7 @@ struct SyncCoordinatorTests {
     func foregroundAndSession() async throws {
         let (coordinator, port, session, _) = try await make()
         await coordinator.setForeground(true)
-        #expect(port.startCalls == 0)  // no session yet
+        #expect(port.startCalls == 0)
         await signIn(session)
         await until(coordinator, .running)
         #expect(port.startCalls == 1)
@@ -79,7 +79,7 @@ struct SyncCoordinatorTests {
         await coordinator.setForeground(true)
         await until(coordinator, .running)
         port.report(.failed)
-        #expect(await eventually { sleeps.durations.withLock { $0 }.count == 1 && port.status == .running })  // restarted
+        #expect(await eventually { sleeps.durations.withLock { $0 }.count == 1 && port.status == .running })
         #expect(sleeps.durations.withLock { $0 } == [.seconds(1)])
         port.report(.failed)
         #expect(await eventually { sleeps.durations.withLock { $0 }.count == 2 && port.status == .running })

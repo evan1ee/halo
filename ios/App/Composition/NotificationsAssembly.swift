@@ -5,7 +5,6 @@ import HaloFoundation
 import HaloPlatform
 import UserNotifications
 
-/// Push gateway configuration and iOS notification permission status.
 extension AppRoot {
     static func pushConfiguration() -> (appID: String, gateway: URL)? {
         guard let appID = Bundle.main.object(forInfoDictionaryKey: "HaloPushAppID") as? String, !appID.isEmpty,

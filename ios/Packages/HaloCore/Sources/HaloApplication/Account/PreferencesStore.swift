@@ -143,7 +143,6 @@ public final class PreferencesStore {
         set { update { $0.recentEffects = newValue } }
     }
 
-    /// Stars `effect` in the effect picker, or un-stars it.
     public func setFavoriteEffect(_ effect: String, _ favorite: Bool) {
         var next = favoriteEffects.filter { $0 != effect }
         if favorite { next.append(effect) }

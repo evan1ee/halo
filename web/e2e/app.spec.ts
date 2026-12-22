@@ -8,15 +8,12 @@ test.describe('Halo Web App', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Sign in to Halo' })).toBeVisible();
 
-    // Local Synapse preset
     await page.getByRole('button', { name: /Local Synapse/i }).click();
     await expect(page.getByLabel('Homeserver')).toHaveValue('http://127.0.0.1:8008');
 
-    // Validation on empty credentials
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page.getByRole('alert')).toContainText('Please fill in');
 
-    // Theme toggle switches dark class on root
     const themeBtn = page.getByRole('button', { name: 'Toggle theme' });
     await themeBtn.click();
     await expect(page.locator('html')).toHaveClass(/dark/);

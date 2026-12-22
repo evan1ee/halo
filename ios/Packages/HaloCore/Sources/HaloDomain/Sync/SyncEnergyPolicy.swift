@@ -5,7 +5,6 @@ import Foundation
 /// Keeps live chat responsive under normal conditions while cutting unnecessary HTTP polls, radio wake-ups, and
 /// auxiliary work when Low Power Mode is on, the device is thermally stressed, or iOS reports no network path.
 public enum SyncEnergyPolicy {
-    /// Device conditions relevant to sync scheduling.
     public struct Conditions: Sendable, Equatable {
         public var lowPower: Bool
         /// Thermal state `.serious` or `.critical`.
@@ -20,7 +19,6 @@ public enum SyncEnergyPolicy {
         }
     }
 
-    /// Scheduling parameters derived from `Conditions`.
     public struct Schedule: Sendable, Equatable {
         /// Server long-poll timeout (`timeoutMs`) for `/sync`. Must stay below the SDK request timeout (15 s)
         /// so healthy long-polls never trip the half-open connection cutoff.

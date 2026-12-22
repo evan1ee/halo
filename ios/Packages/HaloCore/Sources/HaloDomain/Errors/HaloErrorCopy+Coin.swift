@@ -1,7 +1,6 @@
 import HaloFoundation
 
 extension HaloErrorCopy {
-    /// Halo Coin's own refusals.
     static func coin(_ error: HaloError) -> String {
         switch error {
         case .invalidInput("COIN_ROOM_NOT_ENCRYPTED"):

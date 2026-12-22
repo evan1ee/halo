@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Standard room list row.
 public struct RoomRow<AvatarContent: View>: View {
     private let name: String
     private let preview: String?

@@ -131,13 +131,11 @@ export function BadgesDrawer({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Create form
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [shape, setShape] = useState<BadgeShape>('medal');
   const [material, setMaterial] = useState<BadgeMaterial>('gold');
 
-  // Award form
   const [selectedBadgeId, setSelectedBadgeId] = useState('');
   const [recipient, setRecipient] = useState(roomMembers.find((m) => m !== myUserId) ?? '');
   const [message, setMessage] = useState('');

@@ -1,7 +1,6 @@
 import HaloDomain
 import HaloFoundation
 
-/// Coordinates storage measurements, media cache clearing, and media retention policy updates.
 public actor StorageCoordinator {
     private let port: any StoragePort
     private let currentRetention: @Sendable () async -> MediaCacheRetention
@@ -18,7 +17,6 @@ public actor StorageCoordinator {
         self.clearMemoryCaches = clearMemoryCaches
     }
 
-    /// Reads current on-device store sizes.
     public func sizes() async throws(HaloError) -> StoreSizeBreakdown {
         try await port.storeSizes()
     }
@@ -40,7 +38,6 @@ public actor StorageCoordinator {
         )
     }
 
-    /// Applies a new media cache retention policy to the SDK media store.
     public func applyRetention(_ retention: MediaCacheRetention) async throws(HaloError) {
         try await port.applyMediaRetention(retention)
     }

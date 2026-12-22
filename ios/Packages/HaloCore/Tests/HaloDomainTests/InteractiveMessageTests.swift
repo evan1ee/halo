@@ -80,7 +80,6 @@ struct InteractiveMessageTests {
         ]])
         #expect(InteractiveCodec.decode(event: noRelation) == nil)
         #expect(InteractiveCodec.decode(event: Self.updateEvent(op: "item.check", opID: "", data: [:])) == nil)
-        // Too large.
         let big = object(["kind": "organize.list", "v": 1, "data": ["title": String(repeating: "x", count: InteractiveCodec.maximumContentBytes)]])
         #expect(InteractiveCodec.decode(event: big) == nil)
     }

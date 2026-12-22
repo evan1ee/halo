@@ -31,7 +31,6 @@ public protocol StickerPrefsPort: Sendable {
     /// The stored prefs; `nil` if there are none, or if the stored data is from a newer version and must be left alone.
     func load() async throws(HaloError) -> StickerPrefs?
 
-    /// Writes `prefs` as the account data.
     func save(_ prefs: StickerPrefs) async throws(HaloError)
 }
 

@@ -18,7 +18,6 @@ public actor ShareCoordinator {
     /// The staged payloads waiting for a chat.
     public func pending() -> [SharePayload] { (try? inbox.pending()) ?? [] }
 
-    /// Removes a payload without sending it.
     public func dismiss(_ payload: SharePayload) {
         inbox.discard(payload)
     }

@@ -12,7 +12,6 @@ import Observation
 public final class TimelineCardModel {
     /// Sends and tracks steps; `nil` without a signed-in account's index (cards then still show, without buttons that send).
     public var coordinator: CardCoordinator?
-    /// The signed-in person.
     public var me: UserID?
     /// Opens the Card Collection (the app's route); `nil` hides "View in Collection".
     @ObservationIgnored public var openCollection: (@MainActor () -> Void)?
@@ -30,7 +29,6 @@ public final class TimelineCardModel {
 
     public init() {}
 
-    /// The room the cards of this timeline are in.
     public func attach(room: RoomID) { self.room = room }
 
     var hasPendingSteps: Bool { !progress.isEmpty }

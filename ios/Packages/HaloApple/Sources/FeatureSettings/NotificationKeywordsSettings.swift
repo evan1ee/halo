@@ -12,7 +12,6 @@ public final class NotificationKeywordsViewModel {
 
     public private(set) var keywords: [String] = []
     public private(set) var phase: Phase = .loading
-    /// What the person is typing.
     public var draft = ""
     /// Why the last change didn't happen, in words a person reads; `nil` when it did.
     public private(set) var error: String?

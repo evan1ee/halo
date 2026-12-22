@@ -136,7 +136,6 @@ public actor TimelineCoordinator {
         await earlier?.close()
     }
 
-    /// Back to the newest messages.
     public func returnToLive() async {
         guard let live = liveSession else { return }
         let focused = session
@@ -215,7 +214,6 @@ public actor TimelineCoordinator {
         try? await session.setTyping(isTyping)  // best-effort: typing notices and paging are not worth an error; the next one retries
     }
 
-    /// Event IDs currently pinned in the open room.
     public func pinnedEventIDs() async -> [EventID] {
         guard let session else { return [] }
         return await session.pinnedEventIDs()

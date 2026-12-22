@@ -161,7 +161,6 @@ public struct CoinIssue: Sendable, Hashable, Comparable {
     }
 }
 
-/// A position in the chain.
 public struct CoinChainPosition: Sendable, Hashable {
     public let seq: Int64
     public let hash: String

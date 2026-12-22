@@ -341,7 +341,6 @@ public enum SearchLiveEvent: Sendable, Equatable, Codable {
 /// What one sync response brought.
 public struct SearchLiveBatch: Sendable, Equatable {
     public var events: [SearchLiveEvent]
-    /// Rooms the response touched.
     public var touched: Set<RoomID>
     public var left: Set<RoomID>
     /// The first response after a start or a pause: any touched room may have missed messages.

@@ -85,7 +85,6 @@ public actor HaloBadgeService {
         try await transport.requireAnchorLevel(HaloBadgeProtocol.adminLevel, in: room)
     }
 
-    /// Returns the new badge's ID.
     @discardableResult
     public func createBadge(name: String, description: String, artwork: HaloBadgeArtwork, in room: RoomID) async throws(HaloError) -> String {
         try await requireAdmin(in: room)

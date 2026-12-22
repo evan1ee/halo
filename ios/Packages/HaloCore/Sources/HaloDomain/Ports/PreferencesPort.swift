@@ -26,7 +26,6 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
     public var privacyBlur: Bool
     /// Local cache of allowlisted bot user IDs (`one.mbm.halo.bot_allowlist`).
     public var botSenders: [String]
-    /// System / Light / Dark theme preference.
     public var appearance: AppAppearance
     /// Last marketing version (`CFBundleShortVersionString`) for which What's New was shown.
     public var lastSeenWhatsNewVersion: String?

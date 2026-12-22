@@ -62,7 +62,6 @@ public enum ForwardPayload: Sendable, Equatable {
         }
     }
 
-    /// SF Symbol name representing this payload kind.
     public var systemImage: String {
         switch self {
         case .text: "text.bubble"
