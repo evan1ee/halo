@@ -196,13 +196,13 @@ final class HaloUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
 
-        let helpButton = app.buttons["What's a homeserver?"]
+        let helpButton = app.buttons["I don't have an account"]
         guard helpButton.waitForExistence(timeout: 5) else {
             throw XCTSkip("App is already signed in; skipping signed-out onboarding audit.")
         }
 
         helpButton.tap()
-        let explanation = app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] %@", "homeserver")).firstMatch
+        let explanation = app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] %@", "from a provider")).firstMatch
         XCTAssertTrue(explanation.waitForExistence(timeout: 2))
 
         try audit(app)
@@ -301,10 +301,10 @@ final class HaloUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
 
-        guard app.buttons["What's a homeserver?"].waitForExistence(timeout: 5) else {
+        guard app.textFields["server-field"].waitForExistence(timeout: 5) else {
             throw XCTSkip("App is already signed in; the sign-in screen isn't shown.")
         }
-        let noAccount = app.buttons["No account yet?"]
+        let noAccount = app.buttons["I don't have an account"]
         XCTAssertTrue(noAccount.waitForExistence(timeout: 2), "The sign-in screen offers nothing to someone without an account")
 
         noAccount.tap()
@@ -369,7 +369,7 @@ final class HaloUITests: XCTestCase {
             let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Halo")).firstMatch
             XCTAssertTrue(title.waitForExistence(timeout: 5), "Expected either Sign in or Chats root screen")
             try check("sign-in")
-            let noAccount = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "No account yet?")).firstMatch
+            let noAccount = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "I don't have an account")).firstMatch
             if noAccount.exists {
                 noAccount.tap()
                 XCTAssertTrue(app.descendants(matching: .any)["provider-list"].waitForExistence(timeout: 2))
@@ -408,7 +408,7 @@ final class HaloUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
 
-        let serverField = app.textFields["Homeserver"]
+        let serverField = app.textFields["server-field"]
         if serverField.waitForExistence(timeout: 5) {
             serverField.tap()
             serverField.typeText(server)
@@ -715,7 +715,7 @@ final class HaloUITests: XCTestCase {
 
         // Add: the sign-in opens over the current account, which stays as it is.
         holdAvatar(for: "Add Account")
-        let homeserver = app.textFields["Homeserver"]
+        let homeserver = app.textFields["server-field"]
         XCTAssertTrue(homeserver.waitForExistence(timeout: 10), "Add Account shows sign-in")
         XCTAssertTrue(app.buttons["add-account-cancel"].exists, "Adding an account can be cancelled")
         homeserver.tap()
@@ -751,7 +751,7 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(other.exists)
         other.tap()
         XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 15), "Switching shows the other account's chats")
-        XCTAssertFalse(app.textFields["Homeserver"].exists, "Switching never asks to sign in again")
+        XCTAssertFalse(app.textFields["server-field"].exists, "Switching never asks to sign in again")
 
         // Remove the second account: the first stays signed in and on screen.
         openAccounts()
@@ -3875,7 +3875,7 @@ extension HaloUITests {
     @MainActor
     private func memoryAddAccount(_ app: XCUIApplication, server: String, user: String, password: String) {
         memoryHoldAvatar(app, for: "Add Account")
-        let homeserver = app.textFields["Homeserver"]
+        let homeserver = app.textFields["server-field"]
         XCTAssertTrue(homeserver.waitForExistence(timeout: 10))
         homeserver.tap()
         homeserver.typeText(server + "\n")
@@ -4075,7 +4075,7 @@ extension HaloUITests {
 
         // Add the second account, allowing notifications if asked, then go back to the first one.
         memoryHoldAvatar(app, for: "Add Account")
-        let homeserver = app.textFields["Homeserver"]
+        let homeserver = app.textFields["server-field"]
         XCTAssertTrue(homeserver.waitForExistence(timeout: 10))
         homeserver.tap()
         homeserver.typeText(server + "\n")

@@ -21,8 +21,8 @@ struct SignInContent: View {
     private enum Field { case server, username, password }
     @Bindable var model: AuthViewModel
     @FocusState private var focus: Field?
-    @State private var showingHomeserverHelp = false
     @State private var showingAccountHelp = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: HaloSpacing.l) {
@@ -37,10 +37,16 @@ struct SignInContent: View {
             case .launching, .busy:
                 ProgressView().padding(.top, 8)
             case .server:
-                Text("Fast, private Matrix messaging with an honest unread badge.", bundle: .module)
+                Text("Private messaging on Matrix", bundle: .module)
                     .font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                TextField(String(localized: "Homeserver", bundle: .module), text: $model.server)
+                VStack(alignment: .leading, spacing: HaloSpacing.s) {
+                    Text("Your Matrix address", bundle: .module)
+                        .font(HaloTypography.captionEmphasis)
+                        .accessibilityHidden(true)  // the field says it
+                    TextField(text: $model.server, prompt: Text(verbatim: "@you:example.org")) {
+                        Text("Your Matrix address", bundle: .module)
+                    }
                     .plainInput(.URL)
                     .font(HaloTypography.body)
                     .padding(HaloSpacing.m)
@@ -48,16 +54,16 @@ struct SignInContent: View {
                     .focused($focus, equals: .server)
                     .submitLabel(.continue)
                     .onSubmit { if model.canSubmitServer { Task { await model.submitServer() } } }
-                    .accessibilityLabel(String(localized: "Homeserver or Matrix ID", bundle: .module))
-                    .accessibilityHint(String(localized: "For example, matrix.org", bundle: .module))
-                DisclosureGroup(String(localized: "What's a homeserver?", bundle: .module), isExpanded: $showingHomeserverHelp) {
-                    Text("Matrix works like email: your account lives on a homeserver (the part after the colon in @you:example.org). Enter that domain to sign in.", bundle: .module)
+                    .accessibilityLabel(String(localized: "Your Matrix address", bundle: .module))
+                    .accessibilityHint(String(localized: "Or just your server, like example.org.", bundle: .module))
+                    .accessibilityIdentifier("server-field")
+                    Text("Or just your server, like example.org.", bundle: .module)
                         .font(HaloTypography.caption)
                         .foregroundStyle(HaloColor.textSecondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, HaloSpacing.xs)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityHidden(true)  // the field's hint says it
                 }
-                .font(HaloTypography.meta)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 Button { Task { await model.submitServer() } } label: { Text("Continue", bundle: .module).frame(maxWidth: .infinity) }
                     .buttonStyle(.haloPrimary)
                     .disabled(!model.canSubmitServer)
@@ -138,7 +144,7 @@ struct SignInContent: View {
         .onChange(of: model.screen, initial: true) { _, screen in
             switch screen {
             case .server: focus = .server
-            case .credentials(_, let supportsPassword, _): focus = supportsPassword ? .username : nil
+            case .credentials(_, let supportsPassword, _): focus = !supportsPassword ? nil : model.username.isEmpty ? .username : .password
             default: focus = nil
             }
         }
@@ -146,25 +152,34 @@ struct SignInContent: View {
 
     /// The way forward without an account: accounts are made with a provider, outside Halo.
     private var accountHelp: some View {
-        DisclosureGroup(String(localized: "No account yet?", bundle: .module), isExpanded: $showingAccountHelp) {
-            VStack(alignment: .leading, spacing: HaloSpacing.s) {
-                Text("You get a Matrix account from a provider, much like an email address. Create one on a provider's website, then enter its homeserver here. Halo doesn't create accounts.", bundle: .module)
-                    .foregroundStyle(HaloColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let url = AuthViewModel.providerListURL {
-                    Link(destination: url) {
-                        Label(String(localized: "See public providers", bundle: .module), systemImage: "arrow.up.right.square")
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    }
-                    .accessibilityIdentifier("provider-list")
-                    Text("The list is a community website that Halo doesn't run.", bundle: .module)
+        VStack(spacing: HaloSpacing.s) {
+            Button {
+                HaloMotion.animate(HaloMotion.standard(reduceMotion: reduceMotion)) { showingAccountHelp.toggle() }
+            } label: {
+                Text("I don't have an account", bundle: .module)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+            }
+            .accessibilityValue(showingAccountHelp ? String(localized: "Expanded", bundle: .module) : String(localized: "Collapsed", bundle: .module))
+            if showingAccountHelp {
+                VStack(alignment: .leading, spacing: HaloSpacing.s) {
+                    Text("You get a Matrix account from a provider, much like an email address. Create one on a provider's website, then enter the address you get here. Halo doesn't create accounts.", bundle: .module)
                         .foregroundStyle(HaloColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    if let url = AuthViewModel.providerListURL {
+                        Link(destination: url) {
+                            Label(String(localized: "See public providers", bundle: .module), systemImage: "arrow.up.right.square")
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        }
+                        .accessibilityIdentifier("provider-list")
+                        Text("The list is a community website that Halo doesn't run.", bundle: .module)
+                            .foregroundStyle(HaloColor.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .font(HaloTypography.caption)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .font(HaloTypography.caption)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, HaloSpacing.xs)
         }
         .font(HaloTypography.meta)
         .onChange(of: showingAccountHelp) { _, shown in

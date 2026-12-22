@@ -101,6 +101,16 @@
         }
       }
     },
+    "Collapsed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapsed"
+          }
+        }
+      }
+    },
     "Compare emojis" : {
       "localizations" : {
         "en" : {
@@ -231,12 +241,12 @@
         }
       }
     },
-    "Fast, private Matrix messaging with an honest unread badge." : {
+    "Expanded" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fast, private Matrix messaging with an honest unread badge."
+            "value" : "Expanded"
           }
         }
       }
@@ -247,16 +257,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Finish setting up Halo"
-          }
-        }
-      }
-    },
-    "For example, matrix.org" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "For example, matrix.org"
           }
         }
       }
@@ -311,22 +311,12 @@
         }
       }
     },
-    "Homeserver" : {
+    "I don't have an account" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Homeserver"
-          }
-        }
-      }
-    },
-    "Homeserver or Matrix ID" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Homeserver or Matrix ID"
+            "value" : "I don't have an account"
           }
         }
       }
@@ -361,32 +351,12 @@
         }
       }
     },
-    "Matrix works like email: your account lives on a homeserver (the part after the colon in @you:example.org). Enter that domain to sign in." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Matrix works like email: your account lives on a homeserver (the part after the colon in @you:example.org). Enter that domain to sign in."
-          }
-        }
-      }
-    },
     "Messages and mentions" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Messages and mentions"
-          }
-        }
-      }
-    },
-    "No account yet?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No account yet?"
           }
         }
       }
@@ -461,12 +431,32 @@
         }
       }
     },
+    "Or just your server, like example.org." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or just your server, like example.org."
+          }
+        }
+      }
+    },
     "Password" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Password"
+          }
+        }
+      }
+    },
+    "Private messaging on Matrix" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private messaging on Matrix"
           }
         }
       }
@@ -821,16 +811,6 @@
         }
       }
     },
-    "What's a homeserver?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What's a homeserver?"
-          }
-        }
-      }
-    },
     "You can always change these later in Settings." : {
       "localizations" : {
         "en" : {
@@ -841,12 +821,12 @@
         }
       }
     },
-    "You get a Matrix account from a provider, much like an email address. Create one on a provider's website, then enter its homeserver here. Halo doesn't create accounts." : {
+    "You get a Matrix account from a provider, much like an email address. Create one on a provider's website, then enter the address you get here. Halo doesn't create accounts." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You get a Matrix account from a provider, much like an email address. Create one on a provider's website, then enter its homeserver here. Halo doesn't create accounts."
+            "value" : "You get a Matrix account from a provider, much like an email address. Create one on a provider's website, then enter the address you get here. Halo doesn't create accounts."
           }
         }
       }
@@ -857,6 +837,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You're all set"
+          }
+        }
+      }
+    },
+    "Your Matrix address" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Matrix address"
           }
         }
       }

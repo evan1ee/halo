@@ -59,7 +59,16 @@ public final class AuthViewModel {
         await coordinator.start()
     }
 
-    public func submitServer() async { await coordinator.discover(server: server) }
+    /// Finds the server of what was typed: a full address (`@you:example.org`), whose name then fills the username, or a server.
+    public func submitServer() async {
+        let typed = server.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let address = try? UserID(typed) {  // best-effort: anything but an address is taken as a server
+            username = address.localpart
+            await coordinator.discover(server: address.serverName)
+        } else {
+            await coordinator.discover(server: typed)
+        }
+    }
 
     public func changeServer() async {
         password = ""

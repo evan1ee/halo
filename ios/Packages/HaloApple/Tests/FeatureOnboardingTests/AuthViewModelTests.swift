@@ -28,6 +28,25 @@ struct AuthViewModelTests {
         #expect(model.password.isEmpty)
     }
 
+    @Test("a full address finds its server and fills the username; a server alone leaves it empty")
+    func addressFindsServer() async throws {
+        let port = FakeSessionPort()
+        let url = try #require(URL(string: "https://example.org"))
+        port.addServer("example.org", ServerDetails(homeserverURL: url, supportsPassword: true, supportsOIDC: false, supportsNativeSlidingSync: true))
+        for (typed, username) in [(" @alice:example.org ", "alice"), ("example.org", "")] {
+            let coordinator = SessionCoordinator(port: port, keychain: InMemoryKeychain())
+            let model = AuthViewModel(coordinator: coordinator)
+            await coordinator.start()
+            model.server = typed
+            await model.submitServer()
+            guard case .choosingMethod(let details, _) = await coordinator.state else {
+                Issue.record("\(typed) found no server")
+                continue
+            }
+            #expect(details.homeserverURL == url && model.username == username)
+        }
+    }
+
     @Test("states map to screens; messages never contain server text or raw codes for known errors")
     func mapping() {
         let model = AuthViewModel(coordinator: SessionCoordinator(port: FakeSessionPort(), keychain: InMemoryKeychain()))
