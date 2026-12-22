@@ -100,7 +100,7 @@ public struct RoomListView<SearchResults: View>: View {
                     : (row: false, matches: [])
                 let showsCollections = listed.row || !listed.matches.isEmpty
                 let hasRoomSection = isLoaded && (trimmedQuery.isEmpty || !listRows.isEmpty || showsCollections)
-                List {
+                ScrollViewReader { proxy in List {
                     if hasRoomSection {
                         Section {
                             if listed.row { collectionsRow }
@@ -156,6 +156,12 @@ public struct RoomListView<SearchResults: View>: View {
                         EmptyState(icon: "bubble.left.and.bubble.right", title: Self.emptyTitle(model.effectiveFilter))
                     }
                 }
+                .onChange(of: model.isLowPriorityExpanded) { _, isExpanded in
+                    // The section ends the list, so its chats open behind the search bar. Without an anchor this scrolls only as
+                    // far as needed; three rows at most, so the header stays on screen.
+                    guard isExpanded, let row = model.lowPriorityRows.prefix(3).last else { return }
+                    HaloMotion.animate(HaloMotion.standard(reduceMotion: reduceMotion)) { proxy.scrollTo(row.id) }
+                } }
             }
         }
         .toolbar {
@@ -185,10 +191,8 @@ public struct RoomListView<SearchResults: View>: View {
         let isExpanded = model.isLowPriorityExpanded
         let hasUnread = model.lowPriorityRows.contains { $0.hasUnread || $0.display != .none }
         return Section {
-            if isExpanded {
-                ForEach(model.lowPriorityRows) { row in joinedRoomRow(row) }
-            }
-        } header: {
+            // A row, not the section's `header:`: a section that goes from no rows to some makes the `List` reload and lose its
+            // scroll position, so a tap at the end of a long list jumped away from the chats it opened.
             Button {
                 HaloMotion.animate(HaloMotion.standard(reduceMotion: reduceMotion)) { model.isLowPriorityExpanded.toggle() }
             } label: {
@@ -215,6 +219,10 @@ public struct RoomListView<SearchResults: View>: View {
             .accessibilityValue(isExpanded ? String(localized: "Expanded", bundle: .module) : String(localized: "Collapsed", bundle: .module))
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("low-priority-section")
+            .listRowSeparator(.hidden)
+            if isExpanded {
+                ForEach(model.lowPriorityRows) { row in joinedRoomRow(row) }
+            }
         }
     }
 
