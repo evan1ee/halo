@@ -49,6 +49,8 @@ public struct TimelineView: View {
     /// row never reports going away either (with `true` here the pill never showed after 40 unread messages).
     @State private var markerVisible = UnreadPill.markerOnScreenAtOpen
     @State private var bottomVisible = false
+    /// The last measured distance to the end; a reference, so scrolling doesn't redraw the chat for it.
+    @State private var measuredGap = MeasuredGap()
     /// The list follows its newest row (also when older history arrives above it) until the user scrolls away themselves.
     @State private var bottomFollow = BottomFollowState()
     /// In-flight programmatic jump-to-bottom task, cancelled on user touch or conflicting jump.
@@ -292,6 +294,7 @@ public struct TimelineView: View {
                         contentHeight: geometry.contentSize.height, bottomInset: geometry.contentInsets.bottom,
                         visibleMaxY: geometry.visibleRect.maxY)
                 } action: { _, value in
+                    measuredGap.value = value
                     let atBottom = value.isAtBottom
                     if atBottom != bottomVisible {
                         bottomVisible = atBottom
@@ -459,6 +462,7 @@ public struct TimelineView: View {
                                 proxy.scrollTo(target, anchor: .center)
                             }
                         }
+                        await confirmBottomAfterJump()
                         try? await Task.sleep(for: .seconds(1.5))
                         model.clearHighlight()
                     }
@@ -788,6 +792,17 @@ public struct TimelineView: View {
         return false
     }
 
+    /// A jump says the list leaves its end before it scrolls. When the message is on the last screen nothing moves, so no
+    /// measurement follows and "Jump to bottom" stayed over a list that was at its end.
+    private func confirmBottomAfterJump() async {
+        try? await Task.sleep(for: .milliseconds(350))  // the jump's animation has begun, or has nothing to do
+        while scrollMoving, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(50)) }
+        guard measuredGap.value?.isAtBottom == true, !bottomVisible || !model.isAtBottom else { return }
+        bottomVisible = true
+        model.setAtBottom(true)
+        bottomFollow.pinnedToBottom = true
+    }
+
     private func photoViewer(initial: TimelineViewModel.PhotoViewerItem) -> some View {
         let all = model.viewerPhotos
         let photos = all.isEmpty ? [initial] : all
@@ -871,6 +886,11 @@ struct BottomGap: Equatable {
     }
 
     var isAtBottom: Bool { gap <= 8 }
+}
+
+@MainActor
+private final class MeasuredGap {
+    var value: BottomGap?
 }
 
 struct PaginationTrigger: Hashable {

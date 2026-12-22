@@ -1071,6 +1071,30 @@ final class HaloUITests: XCTestCase {
         XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 3), "The message is found")
     }
 
+    /// Jumping to a message on the chat's last screen moves nothing, and left "Jump to bottom" over a list that was at its end.
+    @MainActor
+    func testJumpingToAMessageOnTheLastScreenShowsNoJumpButton() async throws {
+        let name = "Keyboard long room"
+        try await Self.fixtureRoom(named: name, messages: 60)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        guard chatsRoot(app).waitForExistence(timeout: 15) else { throw XCTSkip("App is signed out.") }
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("\(name) 58")
+        let hit = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'search-hit-' AND label CONTAINS %@", "\(name) 58")).firstMatch
+        XCTAssertTrue(hit.waitForExistence(timeout: 20), "The message is found")
+        hit.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["timeline"].waitForExistence(timeout: 10), "The hit opens its chat")
+        let newest = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "\(name) 60")).firstMatch
+        XCTAssertTrue(newest.waitForExistence(timeout: 10), "The newest message is on the same screen")
+        XCTAssertTrue(app.buttons["jump-to-bottom"].waitForNonExistence(timeout: 5), "The chat is at its end: there is nothing to jump to")
+        // It must not come back once the jump has settled.
+        XCTAssertFalse(app.buttons["jump-to-bottom"].waitForExistence(timeout: 3))
+    }
+
     /// In-chat search (MESSAGE_SEARCH FR-8, founder 2026-11-29): no bar at the top; the composer's field becomes "Search" with
     /// the keyboard up, the attach/emoji/mic controls give way to a close button, and closing gives the composer back with its
     /// draft. Search and the room avatar share one pill in the top bar.
