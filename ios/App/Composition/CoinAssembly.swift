@@ -75,7 +75,7 @@ extension AppRoot {
     }
 }
 
-/// The wallet page pushed from the chat list's More menu (debug builds), or one ledger with an entry marked (a notice's
+/// The wallet page pushed from the chat list's Points preset row (debug builds), or one ledger with an entry marked (a notice's
 /// "View in Wallet").
 struct CoinScreen: View {
     @State private var model: CoinWalletViewModel?

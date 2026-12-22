@@ -3,7 +3,7 @@ import Foundation
 import HaloFoundation
 import Testing
 
-/// The projection's write rules (docs/coin/CLIENT.md §5), which `SearchIndexStore` repeats in SQL.
+/// The projection's write rules, which `SearchIndexStore` repeats in SQL.
 @Suite("Coin projection (M27-3)")
 struct CoinProjectionTests {
     typealias F = CoinFixture

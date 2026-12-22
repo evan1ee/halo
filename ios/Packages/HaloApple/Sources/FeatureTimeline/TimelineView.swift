@@ -780,9 +780,6 @@ enum UnreadPill {
     }
 }
 
-/// How far the end of the list is below its visible part (≤ 0 at the bottom), and the content height, so a change of either
-/// reaches the scroll-geometry action. The visible rect reaches under the composer, so the end is the content plus the bottom
-/// inset; measured against the content alone, the newest row could sit half behind the composer and count as at the bottom.
 extension TimelineView {
     /// Applies the short-room margin for `value`, at most `ShortRoomAlignment.maximumChangesPerSecond` times a second.
     func updateShortRoomMargin(_ value: ShortRoomGeometry) {
@@ -802,6 +799,9 @@ extension TimelineView {
     }
 }
 
+/// How far the end of the list is below its visible part (≤ 0 at the bottom), and the content height, so a change of either
+/// reaches the scroll-geometry action. The visible rect reaches under the composer, so the end is the content plus the bottom
+/// inset; measured against the content alone, the newest row could sit half behind the composer and count as at the bottom.
 struct BottomGap: Equatable {
     let gap: Double
     let contentHeight: Double

@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 import Testing
 
-/// RFC 8785 subset (docs/coin/PROTOCOL.md §5): the same value must give the same bytes on every platform, and anything outside the
+/// RFC 8785 subset: the same value must give the same bytes on every platform, and anything outside the
 /// subset must be refused rather than approximated.
 @Suite("Coin canonical JSON (M27-1)")
 struct CoinCanonicalJSONTests {

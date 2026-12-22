@@ -6,7 +6,7 @@ import Synchronization
 import Testing
 @testable import HaloApplication
 
-/// `CoinService` (docs/coin/CLIENT.md §6): reading, sending, and the coordinator loop with one entry in flight per ledger.
+/// `CoinService`: reading, sending, and the coordinator loop with one entry in flight per ledger.
 @Suite("CoinService (M27-4)")
 struct CoinServiceTests {
     // swiftlint:disable force_try

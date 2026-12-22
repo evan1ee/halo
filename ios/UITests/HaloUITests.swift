@@ -1321,7 +1321,7 @@ final class HaloUITests: XCTestCase {
 
     // MARK: LifeShare (ADR-0029, LIFESHARE §5, §12)
 
-    /// A LifeShare message draws its card in the chat (not its text), and More → LifeShare opens the dashboard and its settings.
+    /// A LifeShare message draws its card in the chat (not its text), and the LifeShare preset row opens the dashboard and its settings.
     @MainActor
     func testLifeShareCardInChatAndDashboardFromMoreMenu() async throws {
         let name = "LifeShare fixture chat"
@@ -1373,7 +1373,7 @@ final class HaloUITests: XCTestCase {
     // MARK: Cards (ADR-0030, CARDS §11)
 
     /// More tab → Card opens the designer; a template and Send put the card in the chat with its Withdraw button, and the chat
-    /// list's More → Cards shows it under Sent (AC-CARD-1, FR-C1, FR-C2).
+    /// list's Cards preset row shows it under Sent (AC-CARD-1, FR-C1, FR-C2).
     @MainActor
     func testCardDesignerSendsCardAndCollectionShowsIt() async throws {
         let name = "Cards fixture chat"
@@ -2619,7 +2619,7 @@ final class HaloUITests: XCTestCase {
         returnToChatList(app)
     }
 
-    /// D197: More → Play → Lucky Wheel creates a wheel with weighted items; its card opens the spin sheet, where a spin lands on
+    /// D197: More → Play → Lucky Wheel creates a wheel with weighted items; its card expands inline, where a spin lands on
     /// a result drawn from the spin's event ID and the one allowed play is then used up.
     @MainActor
     func testLuckyWheelCreateSpinAndLimit() async throws {
@@ -2796,7 +2796,7 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(withMessage.waitForExistence(timeout: 20), "The chosen effect's card shows its message")
         shot("effect-with-message")
 
-        // M23-6: Decide opens the same poll form as the Poll tab, and the poll it sends shows in the room.
+        // M23-6: More → Poll opens the poll form, and the poll it sends shows in the room.
         openMore()
         if !app.buttons["more-poll-button"].isHittable { app.buttons["roll-dice-button"].swipeUp() }
         XCTAssertTrue(app.buttons["more-poll-button"].isHittable, "Poll is reachable in More")
@@ -3552,7 +3552,7 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(navBar.buttons.firstMatch.exists, "Expected native Back button on pushed Room info page")
         XCTAssertTrue(app.sheets.count == 0, "Room info must not be presented as a sheet")
 
-        // Scroll down and verify the list stays clipped below the navigation bar header.
+        // Scroll down and capture a screenshot below the navigation bar header.
         let list = app.collectionViews.firstMatch
         if list.exists {
             list.swipeUp(velocity: .default)

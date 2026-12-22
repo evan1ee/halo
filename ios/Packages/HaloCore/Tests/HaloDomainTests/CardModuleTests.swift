@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 import Testing
 
-/// `give.card` (docs/cards/PROTOCOL.md, ADR-0030): every transition, who may make it, expiry, duplicates, order and invalid
+/// `give.card` (ADR-0030): every transition, who may make it, expiry, duplicates, order and invalid
 /// input. All pure: the same events must give the same card on every device.
 @Suite("CardModule (M25)")
 struct CardModuleTests {

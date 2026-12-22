@@ -7,7 +7,7 @@ public protocol MediaPort: Sendable {
     /// Throws `.notFound` for media that no longer exists and `.network` while offline.
     func thumbnail(_ ref: MediaRef, width: Int, height: Int) async throws(HaloError) -> Data
 
-    /// The full content in memory, for images shown inline. Large files use `downloadToFile`.
+    /// The full content in memory, for images shown inline. Large files use `file(_:name:mimeType:in:)`.
     func content(_ ref: MediaRef) async throws(HaloError) -> Data
 
     /// The full content as a file in `directory` (which exists), named `name` (only its last path component is used), written to disk

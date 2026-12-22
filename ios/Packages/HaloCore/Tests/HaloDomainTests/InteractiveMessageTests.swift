@@ -3,7 +3,7 @@ import HaloDomain
 import HaloFoundation
 import Testing
 
-/// Interactive Messages domain (docs/interactive-message/PROTOCOL.md, ADR-0028): codec, reduction, kind modules.
+/// Interactive Messages domain (ADR-0028): codec, reduction, kind modules.
 @Suite("Interactive messages (M23-3)")
 struct InteractiveMessageTests {
     // MARK: Fixtures

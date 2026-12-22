@@ -100,7 +100,7 @@ public actor RoomListCoordinator {
     }
 
     /// The read inputs of every loaded room, now and after each change; latest value wins. Only the rooms the list has
-    /// loaded so far are included (the first page until the list pages further). `BadgeCoordinator` evaluates them.
+    /// loaded so far are included (the first page until the list pages further). `ReadStateCoordinator` evaluates them.
     public func readInputs() -> AsyncStream<[RoomReadInputs]> { readBroadcaster.subscribe(current: readInputsCache) }
 
     /// The visible rooms whenever any field of any room changed (a rename, a favourite, a new latest event), not only the read inputs.

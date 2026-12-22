@@ -172,8 +172,8 @@ public final class TimelineViewModel {
         get { composer.reactionTarget }
         set { composer.reactionTarget = newValue }
     }
-    /// The emoji offered by the picker (a fixed set; the quick row of the menu is `quickReactions`).
     public static let quickReactions = ["👍", "❤️", "😂"]
+    /// The emoji offered by the picker (a fixed set; the quick row of the menu is `quickReactions`).
     public static let pickerEmoji = [
         "👍", "👎", "❤️", "😂", "😮", "😢", "😡", "🎉", "🙏", "👏", "🔥", "💯", "✅", "❌", "👀", "🤔",
         "😀", "😅", "😉", "😍", "😘", "😎", "🥳", "😴", "🤯", "😬", "🙄", "🤗", "😇", "🤝", "💪", "🙌",

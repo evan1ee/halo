@@ -3,7 +3,7 @@ import HaloFoundation
 import Testing
 @testable import HaloDomain
 
-/// Seeded property tests P1–P6, P9–P11 of docs/testing/UNREAD_REGRESSION_TESTS.md §2. The seed is part of
+/// Seeded property tests P1–P6, P9–P11. The seed is part of
 /// every failure message.
 @Suite("ReadStatePolicy properties")
 struct ReadStatePropertyTests {

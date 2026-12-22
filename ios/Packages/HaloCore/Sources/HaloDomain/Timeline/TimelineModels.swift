@@ -1,8 +1,7 @@
 import Foundation
 import HaloFoundation
 
-/// A stable identity for a timeline row, from the upstream unique id. Survives local echo → remote
-/// Timeline paging state.
+/// A stable identity for a timeline row, from the upstream unique id. Survives local echo → remote.
 public struct TimelineItemID: Hashable, Sendable, CustomStringConvertible {
     public let rawValue: String
     public init(_ rawValue: String) { self.rawValue = rawValue }
@@ -108,7 +107,6 @@ public struct ReplyPreview: Sendable, Equatable {
     }
 }
 
-/// What an event renders as. Anything else is `.unsupported`.
 /// One reaction key on an event: the emoji, how many people used it, and whether
 /// the signed-in user is one of them.
 public struct ReactionSummary: Sendable, Equatable {
@@ -156,6 +154,7 @@ public enum SendFailure: Sendable, Equatable {
     }
 }
 
+/// What an event renders as. Anything else is `.unsupported`.
 public enum TimelineEventKind: Sendable, Equatable {
     case text(String, isEdited: Bool)
     case notice(String, isEdited: Bool)

@@ -6,7 +6,7 @@ import Synchronization
 import Testing
 @testable import HaloApplication
 
-// Scenarios S01–S24 of docs/testing/UNREAD_REGRESSION_TESTS.md §3.
+// Scenarios S01–S29 of the unread read-state regression suite.
 //
 // These run the real `ReadStatePolicy`, `ReadReceiptCoordinator` and `BadgeCoordinator` against `World`, an in-process
 // model of the parts of Synapse and of device A1's sync that the scenarios need (server counts after the user's newest
