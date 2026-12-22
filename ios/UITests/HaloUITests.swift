@@ -3312,6 +3312,12 @@ final class HaloUITests: XCTestCase {
         XCTAssertFalse(row.exists, "the section starts collapsed: its chats aren't listed")
         header.tap()
         XCTAssertTrue(row.waitForExistence(timeout: 5), "tapping the header lists the chat")
+        // A row behind the search bar still counts as hittable, so compare the frames.
+        let search = app.searchFields.firstMatch
+        let onScreen = NSPredicate { _, _ in row.exists && row.frame.maxY <= search.frame.minY }
+        await fulfillment(of: [XCTNSPredicateExpectation(predicate: onScreen, object: nil)], timeout: 5)
+        XCTAssertTrue(header.isHittable, "the header is still on screen")
+        XCTAssertLessThan(header.frame.maxY, row.frame.maxY, "the chat is below its header")
         header.tap()
         XCTAssertTrue(row.waitForNonExistence(timeout: 5), "tapping it again collapses the section")
         // Back to the top, where the ⋯ menu is (a long list needs several swipes, e.g. on a phone's real account).
