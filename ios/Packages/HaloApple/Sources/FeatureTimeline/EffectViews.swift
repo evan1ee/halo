@@ -203,17 +203,14 @@ extension PreferencesStore {
 /// A text-free floating effect emoji in the timeline: the effect's emoji over a soft semantic radial
 /// background glow with no bubble, text, play icon, or outer stroke ring. Tapping plays (or stops) the effect; when the
 /// effect carries an optional message (`root.text`), the message forms out of the effect's elements on screen instead of
-/// showing as a chat bubble. Someone else's effect offers an icon-only Liquid Glass **Send back** button beside it.
+/// showing as a chat bubble.
 struct EffectCardView: View {
     let root: EffectModule.Root
     let request: EffectRequest?
     let model: TimelineInteractiveModel?
     let preferences: PreferencesStore?
-    let isOwn: Bool
-    let sendBack: (() -> Void)?
     let replay: () -> Void
     @State private var replayTapCount = 0
-    @State private var sentBack = false
     @ScaledMetric(relativeTo: .title) private var emblemSize: CGFloat = 70
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var systemContrast
@@ -221,14 +218,11 @@ struct EffectCardView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(root: EffectModule.Root, request: EffectRequest? = nil, model: TimelineInteractiveModel? = nil, preferences: PreferencesStore? = nil,
-         isOwn: Bool = true, sendBack: (() -> Void)? = nil, replay: @escaping () -> Void) {
+    init(root: EffectModule.Root, request: EffectRequest? = nil, model: TimelineInteractiveModel? = nil, preferences: PreferencesStore? = nil, replay: @escaping () -> Void) {
         self.root = root
         self.request = request
         self.model = model
         self.preferences = preferences
-        self.isOwn = isOwn
-        self.sendBack = sendBack
         self.replay = replay
     }
 
@@ -246,15 +240,6 @@ struct EffectCardView: View {
     private var accentInk: Color { haloTone.foregroundColor(dark: dark, highContrast: contrast == .increased) }
 
     var body: some View {
-        HStack(alignment: .center, spacing: HaloSpacing.s) {
-            emblemButton
-            if let sendBack {
-                sendBackButton(action: sendBack)
-            }
-        }
-    }
-
-    private var emblemButton: some View {
         let baseScale: CGFloat = dynamicTypeSize.isAccessibilitySize ? 1.0 : 1.32
         let activeScale: CGFloat = (isPlaying && !reduceMotion) ? baseScale * 1.08 : baseScale
         return Button {
@@ -297,34 +282,6 @@ struct EffectCardView: View {
         .accessibilityLabel([name, root.text].compactMap(\.self).joined(separator: ", "))
         .accessibilityHint(isPlaying ? String(localized: "Stops the effect", bundle: .module) : String(localized: "Plays the effect again", bundle: .module))
         .accessibilityIdentifier("effect-card")
-    }
-
-    private func sendBackButton(action: @escaping () -> Void) -> some View {
-        Button {
-            sentBack = true
-            action()
-        } label: {
-            Image(systemName: "arrowshape.turn.up.left")
-                .font(HaloTypography.captionEmphasis)
-                .foregroundStyle(sentBack ? HaloColor.textSecondary : HaloColor.textPrimary)
-                .frame(width: 34, height: 34)
-                .haloGlass(in: Circle())
-                .overlay {
-                    Circle()
-                        .strokeBorder(
-                            HaloColor.textSecondary.opacity(contrast == .increased ? 0.5 : (dark ? 0.22 : 0.12)),
-                            lineWidth: contrast == .increased ? 1 : 0.75
-                        )
-                }
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Circle())
-        }
-        .buttonStyle(ScrollFriendlyTapButtonStyle())
-        .disabled(sentBack)
-        .opacity(sentBack ? 0.5 : 1)
-        .accessibilityLabel(String(localized: "Send back", bundle: .module))
-        .accessibilityHint(String(localized: "Sends the same effect back", bundle: .module))
-        .accessibilityIdentifier("effect-send-back")
     }
 }
 

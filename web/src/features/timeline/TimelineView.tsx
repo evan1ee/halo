@@ -35,7 +35,6 @@ import {
   WheelCard,
 } from '@/features/interactive/InteractiveCards';
 import { EffectCard } from '@/features/effects/EffectCard';
-import { buildEffectRootContent } from '@/domain/interactive/effect';
 import { HaloComposerModals, type ComposerModalKind } from '@/features/interactive/HaloComposerModals';
 import { CoinDrawer } from '@/features/coin/CoinDrawer';
 import { BadgesDrawer } from '@/features/badges/BadgesDrawer';
@@ -314,7 +313,6 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                         <EffectCard
                           effect={item.interactive.state}
                           sentMs={item.timestamp || undefined}
-                          isOwn={item.isOwn}
                           isPlaying={
                             playingEffect?.eventId === item.interactive.state.eventId ||
                             Boolean(playingInlineEffects[item.interactive.state.eventId])
@@ -324,13 +322,6 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                           onAppeared={effectCardAppeared}
                           onToggle={toggleEffect}
                           onInlineFinished={finishEffect}
-                          onSendBack={(ef) => {
-                            const content = buildEffectRootContent({
-                              effectId: ef.effect.id,
-                              intensity: ef.intensity,
-                            });
-                            void haloMatrix.sendCustomEvent(activeRoomId, 'm.room.message', content);
-                          }}
                         />
                       ) : item.interactive?.kind === 'card' ? (
                         <GiveCardWidget roomId={activeRoomId} card={item.interactive.state} myUserId={myUserId} />

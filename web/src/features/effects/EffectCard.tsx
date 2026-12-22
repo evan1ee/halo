@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import { Reply } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import type { EffectState, EffectTone } from '@/domain/interactive/effect';
 import { EffectPlayer } from './EffectPlayer';
 import { wireIntensityToPlayer } from './effectScript';
@@ -17,14 +16,12 @@ const TONE_GLOW_RGB: Record<EffectTone, string> = {
 export interface EffectCardProps {
   effect: EffectState;
   sentMs?: number;
-  isOwn: boolean;
   isPlaying: boolean;
   inlineRequest: EffectState | null;
   soundEnabled: boolean;
   onAppeared: (effect: EffectState, sentMs?: number) => void;
   onToggle: (effect: EffectState) => void;
   onInlineFinished: (effect: EffectState) => void;
-  onSendBack?: (effect: EffectState) => void;
 }
 
 /**
@@ -33,21 +30,17 @@ export interface EffectCardProps {
  * - Tapping plays (or stops) the effect.
  * - Optional message (`effect.text`) forms out of the effect's elements on screen instead of showing in a chat bubble.
  * - Inline effects (`sparkles` without text) play directly inside the emblem overlay.
- * - Someone else's effect offers a circular glass **Send back** button beside it.
  */
 export function EffectCard({
   effect,
   sentMs,
-  isOwn,
   isPlaying,
   inlineRequest,
   soundEnabled,
   onAppeared,
   onToggle,
   onInlineFinished,
-  onSendBack,
 }: EffectCardProps) {
-  const [sentBack, setSentBack] = useState(false);
   const appearedRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -100,23 +93,6 @@ export function EffectCard({
           />
         )}
       </button>
-
-      {!isOwn && onSendBack && (
-        <button
-          type="button"
-          disabled={sentBack}
-          onClick={() => {
-            setSentBack(true);
-            onSendBack(effect);
-          }}
-          aria-label="Send back"
-          title="Send the same effect back"
-          data-testid="effect-send-back"
-          className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-[var(--halo-border-subtle)] bg-[var(--halo-bg-elevated)]/85 text-[var(--halo-text-primary)] backdrop-blur-md transition hover:bg-[var(--halo-bg-tertiary)] disabled:opacity-50 disabled:cursor-default cursor-pointer"
-        >
-          <Reply className="h-4 w-4" />
-        </button>
-      )}
     </div>
   );
 }

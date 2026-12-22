@@ -8,7 +8,7 @@ import Testing
 @MainActor
 @Suite("Text-free floating EffectCardView (Proposal A, EFFECTS_ENGINE §5)")
 struct EffectCardRenderTests {
-    @Test("standalone, send-back, and captioned effect emblems render in Light, Dark, and High Contrast")
+    @Test("standalone and captioned effect emblems render in Light, Dark, and High Contrast")
     func renderEmblems() throws {
         let variants: [(ColorScheme, ColorSchemeContrast)] = [
             (.light, .standard),
@@ -18,9 +18,9 @@ struct EffectCardRenderTests {
 
         for (scheme, contrast) in variants {
             let preview = VStack(alignment: .trailing, spacing: HaloSpacing.m) {
-                EffectCardView(root: EffectModule.Root(effect: .firecrackerBurst), isOwn: true, replay: {})
-                EffectCardView(root: EffectModule.Root(effect: .surpriseParty), isOwn: false, sendBack: {}, replay: {})
-                EffectCardView(root: EffectModule.Root(effect: .celebrationBurst, text: "We shipped it!"), isOwn: true, replay: {})
+                EffectCardView(root: EffectModule.Root(effect: .firecrackerBurst), replay: {})
+                EffectCardView(root: EffectModule.Root(effect: .surpriseParty), replay: {})
+                EffectCardView(root: EffectModule.Root(effect: .celebrationBurst, text: "We shipped it!"), replay: {})
             }
             .padding(HaloSpacing.m)
             .frame(width: 340, alignment: .trailing)
