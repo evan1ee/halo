@@ -34,6 +34,8 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
     /// `true`: a Focus's Halo filter (Settings → Focus → Halo) narrows the chat list while that Focus is on.
     /// Default `false`: the chat list always shows every chat.
     public var followFocusFilter: Bool
+    /// `true` (default): the chat list starts with the "Your collections" row.
+    public var showsCollections: Bool
     /// `true`: reading older messages for search is paused. Messages that arrive are still added.
     public var searchHistoryPaused: Bool
     /// `true`: older messages are also read on mobile data. Default `false`.
@@ -85,6 +87,7 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
         lastSeenWhatsNewVersion: String? = nil,
         chatsInSystemSearch: Bool = false,
         followFocusFilter: Bool = false,
+        showsCollections: Bool = true,
         searchHistoryPaused: Bool = false,
         searchHistoryOnMobileData: Bool = false,
         mediaCacheRetention: MediaCacheRetention = .defaultPolicy,
@@ -127,6 +130,7 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
         self.lastSeenWhatsNewVersion = lastSeenWhatsNewVersion
         self.chatsInSystemSearch = chatsInSystemSearch
         self.followFocusFilter = followFocusFilter
+        self.showsCollections = showsCollections
         self.mediaCacheRetention = mediaCacheRetention
     }
 }

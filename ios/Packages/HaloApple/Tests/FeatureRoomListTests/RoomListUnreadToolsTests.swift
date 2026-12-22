@@ -132,7 +132,7 @@ struct RoomListUnreadToolsTests {
         #expect(await eventuallyUnread(failing, count: 2))
         failing.markers.failNextReceipts(with: [.network(retryable: true), .network(retryable: true)])
         await failing.model.markAllRead()
-        #expect(failing.model.actionError == "Some chats couldn't be marked as read. Try again.")
+        #expect(failing.model.actionError == "Some chats couldn't be marked as read.")
     }
 
     private func eventuallyUnread(_ rig: Rig, count: Int) async -> Bool {

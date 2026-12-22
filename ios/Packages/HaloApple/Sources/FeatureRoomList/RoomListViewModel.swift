@@ -59,24 +59,39 @@ public final class RoomListViewModel {
     }
 
     public struct SyncNotice: Equatable, Sendable {
+        /// Short enough for the header capsule.
+        public let title: String
+        /// The full sentence.
         public let text: String
         /// The SF Symbol shown beside the text.
         public let icon: String
+        /// `false` while Halo is just catching up.
+        public let isWarning: Bool
     }
 
-    public struct HeaderNotice: Identifiable, Equatable, Sendable {
+    /// What the chat list's header capsule says: one short status at a time.
+    public struct HeaderStatus: Equatable, Sendable {
         public enum Kind: Equatable, Sendable {
-            case actionError
-            case sync(isWarning: Bool)
+            case connection(isWarning: Bool)
             case focus
-            case invite(Row)
+            case invitations
         }
 
-        public let id: String
         public let kind: Kind
         public let icon: String
         public let title: String
-        public let detail: String
+        /// The full sentence for VoiceOver.
+        public let spoken: String
+        /// Pending invitations the title doesn't mention, shown as a count beside it.
+        public let otherInvitations: Int
+    }
+
+    /// A failed change to a chat, with what "Try again" repeats.
+    public struct ActionFailure: Identifiable {
+        /// New for every failure, so the same message failing twice is announced twice.
+        public let id: Int
+        public let message: String
+        fileprivate let retry: @MainActor () async -> Void
     }
 
     public private(set) var content: Content = .idle
@@ -116,48 +131,29 @@ public final class RoomListViewModel {
     /// Non-nil once trouble outlasted the grace period (`ConnectionStateMachine`); `nil` while launching, connecting or healthy.
     public private(set) var syncNotice: SyncNotice?
 
-    /// All active warnings, status notices, and pending invitations for the chat list's header capsule, highest priority first.
-    public var headerNotices: [HeaderNotice] {
-        var notices: [HeaderNotice] = []
-        if let actionError {
-            notices.append(HeaderNotice(
-                id: "action-error",
-                kind: .actionError,
-                icon: "exclamationmark.triangle.fill",
-                title: String(localized: "Warning", bundle: .module),
-                detail: actionError
-            ))
-        }
+    /// The header capsule's status. Trouble with the connection comes first (nothing else can be acted on meanwhile), then a
+    /// Focus narrowing the list, then invitations. `nil` hides the capsule.
+    public var headerStatus: HeaderStatus? {
+        let invites = inviteRows.count
         if let syncNotice {
-            notices.append(HeaderNotice(
-                id: "sync-notice",
-                kind: .sync(isWarning: syncNotice.icon != "arrow.triangle.2.circlepath"),
-                icon: syncNotice.icon,
-                title: String(localized: "Connection", bundle: .module),
-                detail: syncNotice.text
-            ))
+            return HeaderStatus(
+                kind: .connection(isWarning: syncNotice.isWarning), icon: syncNotice.icon,
+                title: syncNotice.title, spoken: syncNotice.text, otherInvitations: invites)
         }
         if isFocusFiltering, let chats = focusChats {
-            notices.append(HeaderNotice(
-                id: "focus-filter",
-                kind: .focus,
-                icon: "moon.fill",
-                title: String(localized: "Focus", bundle: .module),
-                detail: String(localized: "Showing \(chats.title.lowercased()) only", bundle: .module)
-            ))
+            let title = String(localized: "Showing \(chats.title.lowercased()) only", bundle: .module)
+            return HeaderStatus(kind: .focus, icon: "moon.fill", title: title, spoken: title, otherInvitations: invites)
         }
-        for row in inviteRows {
-            let detail = row.inviter.map { "\(row.name) · \($0)" } ?? row.name  // l10n:exempt: room name and inviter joined by separator
-            notices.append(HeaderNotice(
-                id: "invite:\(row.id.rawValue)",
-                kind: .invite(row),
-                icon: "envelope.open.fill",
-                title: String(localized: "Invitation", bundle: .module),
-                detail: detail
-            ))
-        }
-        return notices
+        guard invites > 0 else { return nil }
+        let title = String(localized: "\(invites) invitations", bundle: .module)
+        return HeaderStatus(kind: .invitations, icon: "envelope.open.fill", title: title, spoken: title, otherInvitations: 0)
     }
+
+    /// Whether the capsule opens something: a connection status alone has nothing to act on.
+    public var headerHasDetails: Bool { isFocusFiltering || !inviteRows.isEmpty }
+
+    /// Invitations being accepted or declined: their buttons wait for the server's answer.
+    public private(set) var answeringInvites: Set<RoomID> = []
 
     /// The list filter. Applied here to the rooms the coordinator holds; with classic sync every room is present.
     public var filter: RoomListFilter = .all {
@@ -272,10 +268,30 @@ public final class RoomListViewModel {
         return result
     }
 
-    /// Set when a swipe or invitation action fails; cleared by the next successful action or when dismissed.
-    public private(set) var actionError: String?
+    /// Set when a swipe, menu or invitation action fails; cleared by the next successful action, a retry or when dismissed.
+    public private(set) var actionFailure: ActionFailure?
+    private var failureCount = 0
 
-    public func dismissActionError() { actionError = nil }
+    public var actionError: String? { actionFailure?.message }
+
+    public func dismissActionError() { actionFailure = nil }
+
+    /// "Try again": repeats exactly the change that failed.
+    public func retryFailedAction() async {
+        guard let failure = actionFailure else { return }
+        actionFailure = nil
+        await failure.retry()
+    }
+
+    private func fail(_ message: String, retry: @escaping @MainActor () async -> Void) {
+        failureCount += 1
+        actionFailure = ActionFailure(id: failureCount, message: message, retry: retry)
+    }
+
+    /// The chat's name in a failure message.
+    private func spokenName(_ room: RoomID) -> String {
+        roomNamesByID[room] ?? String(localized: "this chat", bundle: .module)
+    }
 
     private let guardTaps = ActionGuard()
 
@@ -309,7 +325,7 @@ public final class RoomListViewModel {
     public func markRead(_ room: RoomID) async {
         guard let receipts else { return }
         let latest = await rooms.rooms.first { $0.id == room }?.latestEvent?.timestamp
-        await perform("read:\(room.rawValue)") { () async throws(HaloError) in try await receipts.markRoomRead(room, latestEventTime: latest) }
+        await perform("read:\(room.rawValue)", failure: String(localized: "Couldn't mark \(spokenName(room)) as read.", bundle: .module)) { () async throws(HaloError) in try await receipts.markRoomRead(room, latestEventTime: latest) }
     }
 
     /// "Mark all read" (chat-list menu): every chat that shows anything unread, low-priority ones included, through
@@ -320,24 +336,31 @@ public final class RoomListViewModel {
         isMarkingAllRead = true
         defer { isMarkingAllRead = false }
         let result = await readState.markAllRead()
-        actionError = result.failed > 0 ? String(localized: "Some chats couldn't be marked as read. Try again.", bundle: .module) : nil
+        if result.failed > 0 {
+            fail(String(localized: "Some chats couldn't be marked as read.", bundle: .module)) { [weak self] in await self?.markAllRead() }
+        } else {
+            actionFailure = nil
+        }
     }
 
     /// Swipe or menu: add or remove a chat from the low-priority section (`m.lowpriority`).
     public func toggleLowPriority(_ row: Row) async {
         guard let actions else { return }
-        await perform("lowpriority:\(row.id.rawValue)") { () async throws(HaloError) in try await actions.setLowPriority(!row.isLowPriority, in: row.id) }
+        let failure = row.isLowPriority
+            ? String(localized: "Couldn't remove \(row.name) from low priority.", bundle: .module)
+            : String(localized: "Couldn't move \(row.name) to low priority.", bundle: .module)
+        await perform("lowpriority:\(row.id.rawValue)", failure: failure) { () async throws(HaloError) in try await actions.setLowPriority(!row.isLowPriority, in: row.id) }
     }
 
     public func markUnread(_ room: RoomID) async {
         guard let receipts else { return }
-        await perform("unread:\(room.rawValue)") { () async throws(HaloError) in try await receipts.markRoomUnread(room) }
+        await perform("unread:\(room.rawValue)", failure: String(localized: "Couldn't mark \(spokenName(room)) as unread.", bundle: .module)) { () async throws(HaloError) in try await receipts.markRoomUnread(room) }
     }
 
     /// Accepts an invitation; the room then arrives as joined with the next sync.
     public func acceptInvite(_ room: RoomID) async {
         guard let actions else { return }
-        await perform("accept:\(room.rawValue)") { () async throws(HaloError) in try await actions.acceptInvite(room) }
+        await answer(room, failure: String(localized: "Couldn't join \(spokenName(room)).", bundle: .module)) { () async throws(HaloError) in try await actions.acceptInvite(room) }
     }
 
     /// What the user has asked to see of invitations, by room.
@@ -348,32 +371,52 @@ public final class RoomListViewModel {
         guard let actions else { return }
         do {
             invitePreviews[room] = try await actions.invitePreview(room)
-            actionError = nil
+            actionFailure = nil
         } catch {
-            actionError = String(localized: "The invitation's details couldn't be loaded.", bundle: .module)
+            fail(String(localized: "The invitation's details couldn't be loaded.", bundle: .module)) { [weak self] in await self?.previewInvite(room) }
         }
     }
 
     public func declineInvite(_ room: RoomID) async {
         guard let actions else { return }
-        await perform("decline:\(room.rawValue)") { () async throws(HaloError) in try await actions.declineInvite(room) }
+        await answer(room, failure: String(localized: "Couldn't decline the invitation to \(spokenName(room)).", bundle: .module)) { () async throws(HaloError) in try await actions.declineInvite(room) }
     }
 
     public func toggleFavourite(_ row: Row) async {
         guard let actions else { return }
-        await perform("favourite:\(row.id.rawValue)") { () async throws(HaloError) in try await actions.setFavourite(!row.isFavourite, in: row.id) }
+        let failure = row.isFavourite
+            ? String(localized: "Couldn't remove \(row.name) from favourites.", bundle: .module)
+            : String(localized: "Couldn't add \(row.name) to favourites.", bundle: .module)
+        await perform("favourite:\(row.id.rawValue)", failure: failure) { () async throws(HaloError) in try await actions.setFavourite(!row.isFavourite, in: row.id) }
     }
 
     /// Swipe: mute, or back to all messages when already muted.
     public func toggleMute(_ row: Row) async {
         guard let actions else { return }
-        await perform("mute:\(row.id.rawValue)") { () async throws(HaloError) in try await actions.setNotificationMode(row.isMuted ? .allMessages : .mute, in: row.id) }
+        let failure = row.isMuted
+            ? String(localized: "Couldn't unmute \(row.name).", bundle: .module)
+            : String(localized: "Couldn't mute \(row.name).", bundle: .module)
+        await perform("mute:\(row.id.rawValue)", failure: failure) { () async throws(HaloError) in try await actions.setNotificationMode(row.isMuted ? .allMessages : .mute, in: row.id) }
     }
 
-    /// Runs one change to a room; a second tap on the same one while it runs does nothing, and a failure is said.
-    private func perform(_ key: String, _ action: () async throws(HaloError) -> Void) async {
+    /// Accepts or declines an invitation. One key for both, so Decline can't overtake an Accept still on its way.
+    private func answer(_ room: RoomID, failure: String, _ action: @escaping @MainActor () async throws(HaloError) -> Void) async {
+        await perform("invite:\(room.rawValue)", failure: failure) { [weak self] () async throws(HaloError) in
+            self?.answeringInvites.insert(room)
+            defer { self?.answeringInvites.remove(room) }
+            try await action()
+        }
+    }
+
+    /// Runs one change to a room; a second tap on the same one while it runs does nothing, and a failure says what failed.
+    private func perform(_ key: String, failure: String, _ action: @escaping @MainActor () async throws(HaloError) -> Void) async {
         await guardTaps.run(key) {
-            do { try await action(); actionError = nil } catch { actionError = String(localized: "That didn't work. Try again.", bundle: .module) }
+            do {
+                try await action()
+                actionFailure = nil
+            } catch {
+                fail(failure) { [weak self] in await self?.perform(key, failure: failure, action) }
+            }
         }
     }
 
@@ -471,11 +514,11 @@ public final class RoomListViewModel {
         switch state {
         case .initializing, .connecting, .connected: nil
         case .reconnecting:
-            SyncNotice(text: String(localized: "Reconnecting…", bundle: .module), icon: "arrow.triangle.2.circlepath")
+            SyncNotice(title: String(localized: "Reconnecting…", bundle: .module), text: String(localized: "Reconnecting…", bundle: .module), icon: "arrow.triangle.2.circlepath", isWarning: false)
         case .offline(.noNetwork):
-            SyncNotice(text: String(localized: "Offline — waiting for network", bundle: .module), icon: "wifi.slash")
+            SyncNotice(title: String(localized: "Offline", bundle: .module), text: String(localized: "Offline — waiting for network", bundle: .module), icon: "wifi.slash", isWarning: true)
         case .offline(.serverUnreachable):
-            SyncNotice(text: String(localized: "Can't reach the server — retrying", bundle: .module), icon: "exclamationmark.icloud")
+            SyncNotice(title: String(localized: "Can't reach server", bundle: .module), text: String(localized: "Can't reach the server — retrying", bundle: .module), icon: "exclamationmark.icloud", isWarning: true)
         }
     }
 
@@ -510,6 +553,7 @@ public final class RoomListViewModel {
             allMatchingRows = []
             lowPriorityRows = []
             inviteRows = []
+            actionFailure = nil  // its retry would act on the next account
             hasUnreadChats = false
             isLowPriorityExpanded = false
             roomNamesByID = [:]

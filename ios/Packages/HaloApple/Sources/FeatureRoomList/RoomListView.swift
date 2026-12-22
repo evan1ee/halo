@@ -11,20 +11,17 @@ public struct RoomListView<SearchResults: View>: View {
     private let onSelect: (RoomID) -> Void
     private let selectedRoom: RoomID?
     private let onRoomInfo: ((RoomID) -> Void)?
-    private let onMediaGallery: (() -> Void)?
-    private let onLifeShare: (() -> Void)?
-    private let onCards: (() -> Void)?
-    private let onPoints: (() -> Void)?
+    private let collections: [RoomCollection]
+    private let showsCollectionsRow: Bool
+    private let onOpenCollections: () -> Void
+    private let onCollection: (RoomCollection) -> Void
     private let searchResults: SearchResults
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var previousTopIDs: [RoomID]?
-    @State private var showingHeaderNotices = false
-    @State private var activeNoticeIndex = 0
 
     /// `onSelect` is called when a room is tapped; `onRoomInfo` opens the room info page from a row's context menu;
-    /// `onMediaGallery` opens the preset non-Matrix Global Media Gallery entry; `onLifeShare`, `onCards` and `onPoints`
-    /// open LifeShare (ADR-0029), the Card Collection (ADR-0030) and the Coin wallet from preset rows of the same kind
-    /// (nil hides one);
+    /// `collections` are the features behind the "Your collections" row (`onOpenCollections`), which `showsCollectionsRow` hides;
+    /// a search still finds each by its title (`onCollection`);
     /// `searchQuery` filters rooms by name while typing and `searchResults` embeds a "Messages" section.
     /// Navigation itself belongs to the composition root.
     public init(
@@ -33,10 +30,10 @@ public struct RoomListView<SearchResults: View>: View {
         showsRoomMatches: Bool = true,
         selectedRoom: RoomID? = nil,
         onRoomInfo: ((RoomID) -> Void)? = nil,
-        onMediaGallery: (() -> Void)? = nil,
-        onLifeShare: (() -> Void)? = nil,
-        onCards: (() -> Void)? = nil,
-        onPoints: (() -> Void)? = nil,
+        collections: [RoomCollection] = [],
+        showsCollectionsRow: Bool = true,
+        onOpenCollections: @escaping () -> Void = {},
+        onCollection: @escaping (RoomCollection) -> Void = { _ in },
         onSelect: @escaping (RoomID) -> Void = { _ in },
         @ViewBuilder searchResults: () -> SearchResults
     ) {
@@ -45,10 +42,10 @@ public struct RoomListView<SearchResults: View>: View {
         self.showsRoomMatches = showsRoomMatches
         self.selectedRoom = selectedRoom
         self.onRoomInfo = onRoomInfo
-        self.onMediaGallery = onMediaGallery
-        self.onLifeShare = onLifeShare
-        self.onCards = onCards
-        self.onPoints = onPoints
+        self.collections = collections
+        self.showsCollectionsRow = showsCollectionsRow
+        self.onOpenCollections = onOpenCollections
+        self.onCollection = onCollection
         self.onSelect = onSelect
         self.searchResults = searchResults()
     }
@@ -57,82 +54,27 @@ public struct RoomListView<SearchResults: View>: View {
         model: RoomListViewModel,
         searchQuery: String = "",
         onRoomInfo: ((RoomID) -> Void)? = nil,
-        onMediaGallery: (() -> Void)? = nil,
         onSelect: @escaping (RoomID) -> Void = { _ in }
     ) where SearchResults == EmptyView {
         self.init(
             model: model,
             searchQuery: searchQuery,
             onRoomInfo: onRoomInfo,
-            onMediaGallery: onMediaGallery,
             onSelect: onSelect,
             searchResults: { EmptyView() }
         )
     }
 
-    /// One entry above the chats that isn't a chat: a feature across every chat.
-    struct Preset: Identifiable {
-        let id: String
-        let title: String
-        let detail: String
-        let symbol: String
-        let tone: FeatureIconTone
-        let action: () -> Void
-    }
-
-    private var presetEntries: [Preset] {
-        var entries: [Preset] = []
-        if let onMediaGallery {
-            entries.append(Preset(id: "preset-media-gallery", title: String(localized: "Media Gallery", bundle: .module),
-                                  detail: String(localized: "Photos, videos & files across rooms", bundle: .module),
-                                  symbol: "photo.on.rectangle.angled", tone: .blue, action: onMediaGallery))
+    private var collectionsRow: some View {
+        RoomCollectionRow(
+            title: RoomCollection.collectionsTitle,
+            detail: collections.map(\.title).formatted(.list(type: .and, width: .narrow))
+        ) {
+            RoomCollectionsIcon(collections: collections)
+        } action: {
+            onOpenCollections()
         }
-        if let onLifeShare {
-            entries.append(Preset(id: "preset-lifeshare", title: String(localized: "Daylog", bundle: .module),
-                                  detail: String(localized: "Today's signals and who you share them with", bundle: .module),
-                                  symbol: "heart.text.square", tone: .rose, action: onLifeShare))
-        }
-        if let onCards {
-            entries.append(Preset(id: "preset-cards", title: String(localized: "Cards", bundle: .module),
-                                  detail: String(localized: "Cards given and received, across rooms", bundle: .module),
-                                  symbol: "giftcard", tone: .violet, action: onCards))
-        }
-        if let onPoints {
-            entries.append(Preset(id: "preset-points", title: String(localized: "Points", bundle: .module),
-                                  detail: String(localized: "Your points and their history, across rooms", bundle: .module),
-                                  symbol: "circle.hexagongrid.fill", tone: .amber, action: onPoints))
-        }
-        return entries
-    }
-
-    /// A preset row: a soft-tinted feature squircle, the title with a chevron, and what it holds.
-    private func presetRow(_ preset: Preset) -> some View {
-        Button { preset.action() } label: {
-            HStack(alignment: .top, spacing: HaloSpacing.m) {
-                FeatureIconBadge(systemName: preset.symbol, tone: preset.tone, size: 52)
-                VStack(alignment: .leading, spacing: HaloSpacing.xs) {
-                    HStack {
-                        Text(preset.title)
-                            .font(HaloTypography.bodyEmphasis)
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(HaloTypography.captionEmphasis)
-                            .foregroundStyle(.tertiary)
-                    }
-                    // No line limit on either text: at large Dynamic Type they wrap instead of clipping.
-                    Text(preset.detail)
-                        .font(HaloTypography.meta)
-                        .foregroundStyle(HaloColor.textSecondary)
-                }
-                .alignmentGuide(.listRowSeparatorLeading) { dimensions in
-                    dimensions[.leading]
-                }
-            }
-            .padding(.vertical, HaloSpacing.xs)
-            .frame(minHeight: 56, alignment: .top)
-        }
-        .foregroundStyle(HaloColor.textPrimary)
-        .accessibilityIdentifier(preset.id)
+        .accessibilityIdentifier("preset-collections")
     }
 
     public var body: some View {
@@ -151,16 +93,25 @@ public struct RoomListView<SearchResults: View>: View {
                 let visibleRows = trimmedQuery.isEmpty
                     ? rows
                     : (showsRoomMatches ? model.matchingRows(for: trimmedQuery) : [])
-                let listRows = model.effectiveFilter == .invites ? visibleRows : visibleRows.filter { !$0.isInvite }
-                // Preset rows above the chats (Media Gallery, Cards, Points): in All only, and while searching only if the title matches.
-                let presets = presetEntries.filter { _ in model.effectiveFilter == .all && showsRoomMatches }
-                    .filter { trimmedQuery.isEmpty || $0.title.localizedCaseInsensitiveContains(trimmedQuery) }
-                let showMediaGallery = !presets.isEmpty
-                let hasRoomSection = isLoaded && (trimmedQuery.isEmpty || !listRows.isEmpty || showMediaGallery)
+                // Invitations wait in the header capsule; the Invites filter and a search by name list them here too.
+                let listRows = model.effectiveFilter == .invites || !trimmedQuery.isEmpty ? visibleRows : visibleRows.filter { !$0.isInvite }
+                let listed = showsRoomMatches
+                    ? RoomCollection.listed(collections, query: trimmedQuery, filter: model.effectiveFilter, showsRow: showsCollectionsRow)
+                    : (row: false, matches: [])
+                let showsCollections = listed.row || !listed.matches.isEmpty
+                let hasRoomSection = isLoaded && (trimmedQuery.isEmpty || !listRows.isEmpty || showsCollections)
                 List {
                     if hasRoomSection {
                         Section {
-                            ForEach(presets) { preset in presetRow(preset) }
+                            if listed.row { collectionsRow }
+                            ForEach(listed.matches) { collection in
+                                RoomCollectionRow(title: collection.title, detail: collection.detail) {
+                                    FeatureIconBadge(systemName: collection.symbol, tone: collection.tone, size: RoomListViewModel.rowAvatarSize)
+                                } action: {
+                                    onCollection(collection)
+                                }
+                                .accessibilityIdentifier(collection.id)
+                            }
                             ForEach(listRows) { row in
                                 if row.isInvite {
                                     RoomListInviteRow(row: row, model: model)
@@ -201,7 +152,7 @@ public struct RoomListView<SearchResults: View>: View {
                 .onAppear { LaunchTrace.note("rows:appear") }
                 .onDisappear { LaunchTrace.note("rows:disappear") }
                 .overlay {
-                    if isLoaded && trimmedQuery.isEmpty && listRows.isEmpty && !showMediaGallery && model.lowPriorityRows.isEmpty {
+                    if isLoaded && trimmedQuery.isEmpty && listRows.isEmpty && !showsCollections && model.lowPriorityRows.isEmpty {
                         EmptyState(icon: "bubble.left.and.bubble.right", title: Self.emptyTitle(model.effectiveFilter))
                     }
                 }
@@ -209,23 +160,19 @@ public struct RoomListView<SearchResults: View>: View {
         }
         .toolbar {
             ToolbarItem(placement: .principal) {
-                headerNoticeCapsule
+                RoomListHeaderCapsule(model: model)
             }
             .sharedBackgroundVisibility(.hidden)
         }
-        .sheet(isPresented: $showingHeaderNotices) {
-            RoomListNoticesSheet(model: model)
-        }
-        .onChange(of: model.headerNotices.map(\.id)) { oldIDs, newIDs in
-            if newIDs.isEmpty {
-                activeNoticeIndex = 0
-                showingHeaderNotices = false
-            } else if (newIDs.contains("action-error") && !oldIDs.contains("action-error"))
-                || (newIDs.contains("sync-notice") && !oldIDs.contains("sync-notice")) {
-                activeNoticeIndex = 0
-            } else if activeNoticeIndex >= newIDs.count {
-                activeNoticeIndex = newIDs.count - 1
+        .overlay(alignment: .bottom) {
+            if let failure = model.actionFailure {
+                RoomListFailureBar(model: model, failure: failure)
+                    .transition(HaloMotion.slide(from: .bottom, reduceMotion: reduceMotion))
             }
+        }
+        .animation(HaloMotion.standard(reduceMotion: reduceMotion), value: model.actionFailure?.id)
+        .onChange(of: model.actionFailure?.id) {
+            if let message = model.actionError { AccessibilityNotification.Announcement(message).post() }
         }
         .task { await model.start() }
         .onAppear { Task { await model.refresh() } }
@@ -298,73 +245,6 @@ public struct RoomListView<SearchResults: View>: View {
         }
     }
 
-    private static func noticeTint(for kind: RoomListViewModel.HeaderNotice.Kind) -> Color {
-        switch kind {
-        case .actionError: HaloColor.danger
-        case .sync(let isWarning): isWarning ? HaloColor.warning : HaloColor.textSecondary
-        case .focus, .invite: HaloColor.accent
-        }
-    }
-
-    @ViewBuilder private var headerNoticeCapsule: some View {
-        let notices = model.headerNotices
-        if !notices.isEmpty {
-            let index = min(max(activeNoticeIndex, 0), notices.count - 1)
-            let current = notices[index]
-            Button {
-                showingHeaderNotices = true
-            } label: {
-                HStack(spacing: HaloSpacing.xs) {
-                    Image(systemName: current.icon)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Self.noticeTint(for: current.kind))
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(notices.count == 1 ? current.title : String(localized: "\(current.title) \(index + 1)/\(notices.count)", bundle: .module))
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(HaloColor.textPrimary)
-                            .lineLimit(1)
-                            .haloNumericTextTransition(reduceMotion: reduceMotion)
-                        Text(current.detail)
-                            .font(.caption2)
-                            .foregroundStyle(HaloColor.textSecondary)
-                            .lineLimit(1)
-                            .id(current.id)
-                            .transition(HaloMotion.fade)
-                    }
-                    .frame(maxWidth: 180, alignment: .leading)
-                    .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: index)
-                }
-                .padding(.horizontal, HaloSpacing.m)
-                .padding(.vertical, HaloSpacing.xxs)
-                .frame(minHeight: HaloToolbarTitle.minimumHeight)
-                .contentShape(.capsule)
-                .glassEffect(.regular.interactive(), in: .capsule)
-                .accessibilityShowsLargeContentViewer()
-            }
-            .buttonStyle(.plain)
-            .highPriorityGesture(
-                DragGesture(minimumDistance: 20)
-                    .onEnded { value in
-                        guard notices.count > 1, abs(value.translation.width) > abs(value.translation.height) else { return }
-                        HaloMotion.animate(HaloMotion.snappy(reduceMotion: reduceMotion)) {
-                            if value.translation.width > 20 {
-                                activeNoticeIndex = (index + 1) % notices.count
-                            } else if value.translation.width < -20 {
-                                activeNoticeIndex = (index - 1 + notices.count) % notices.count
-                            }
-                        }
-                    }
-            )
-            .accessibilityLabel(
-                notices.count == 1
-                    ? String(localized: "\(current.title): \(current.detail)", bundle: .module)
-                    : String(localized: "\(current.title) \(index + 1) of \(notices.count): \(current.detail)", bundle: .module)
-            )
-            .accessibilityIdentifier(model.syncNotice != nil ? "sync-indicator" : "room-list-header-banner")
-        }
-    }
-
     private static func indicatorStyle(_ display: DisplayCount) -> UnreadIndicator.Style {
         switch display {
         case .none: .none
@@ -396,6 +276,7 @@ public struct RoomListView<SearchResults: View>: View {
         // reset the detail's stack on every tap, so the highlight and the selected trait are drawn here.
         let isOpen = selectedRoom == row.id
         content
+            .listRowInsets(RoomListMetrics.rowInsets)
             .accessibilityAddTraits(isOpen ? .isSelected : [])
             .listRowBackground(isOpen ? HaloColor.accent.opacity(0.18) : nil)
             .accessibilityAction(named: row.hasUnread ? String(localized: "Mark read", bundle: .module) : String(localized: "Mark unread", bundle: .module)) {

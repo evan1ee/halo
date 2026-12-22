@@ -205,4 +205,15 @@ struct ChatsRouterSplitTests {
         router.openRoomInfo(roomB)
         #expect(router.path == [.roomInfo(roomB)])
     }
+
+    @Test("Collections: a feature stacks on its page; on iPad the sidebar's row returns to the page instead of stacking a second")
+    func collections() {
+        var phone = ChatsRouter()
+        phone.push(.collections)
+        phone.push(.cards)
+        #expect(phone.path == [.collections, .cards])
+        var pad = ChatsRouter(path: [.collections, .cards], replacesDetail: true)
+        pad.push(.collections)
+        #expect(pad.path == [.collections])
+    }
 }

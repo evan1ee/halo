@@ -14,6 +14,8 @@ public enum ChatsRoute: Hashable, Codable, Sendable {
     case settings
     case stickerLibrary
     case activity
+    /// The features that gather things from every chat: Media Gallery, Daylog, Cards and Points.
+    case collections
     case globalMediaGallery
     /// LifeShare: today's signals, sharing and its settings (ADR-0029).
     case lifeShare
@@ -92,8 +94,10 @@ public struct ChatsRouter: Sendable, Equatable {
             path.append(route)
         case .thread(let room, let rootEvent, let focus):
             openThread(room: room, rootEvent: rootEvent, focus: focus)
-        case .settings, .stickerLibrary, .activity, .globalMediaGallery, .lifeShare, .cards, .coin, .coinLedger:
+        case .settings, .stickerLibrary, .activity, .collections, .globalMediaGallery, .lifeShare, .cards, .coin, .coinLedger:
             guard path.last != route else { return }
+            // iPad: the sidebar's row, tapped with one of its features open, goes back to the page instead of stacking a second.
+            if replacesDetail, route == .collections { path.removeAll() }
             // A destination opened from the sidebar replaces a room; one opened from another destination (Settings →
             // Stickers) stacks on it.
             if replacesDetail, case .room = path.last { path.removeAll() }
@@ -111,7 +115,7 @@ public struct ChatsRouter: Sendable, Equatable {
             switch route {
             case .room(let id, _), .roomInfo(let id), .roomBadges(let id), .thread(let id, _, _):
                 return id == room
-            case .settings, .stickerLibrary, .activity, .globalMediaGallery, .lifeShare, .cards, .coin, .coinLedger:
+            case .settings, .stickerLibrary, .activity, .collections, .globalMediaGallery, .lifeShare, .cards, .coin, .coinLedger:
                 return false
             }
         }
@@ -124,7 +128,7 @@ public struct ChatsRouter: Sendable, Equatable {
             switch route {
             case .room(let room, _), .roomInfo(let room), .roomBadges(let room), .thread(let room, _, _):
                 return !joinedRoomIDs.contains(room)
-            case .settings, .stickerLibrary, .activity, .globalMediaGallery, .lifeShare, .cards, .coin, .coinLedger:
+            case .settings, .stickerLibrary, .activity, .collections, .globalMediaGallery, .lifeShare, .cards, .coin, .coinLedger:
                 return false
             }
         }

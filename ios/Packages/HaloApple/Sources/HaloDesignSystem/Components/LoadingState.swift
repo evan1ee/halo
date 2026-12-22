@@ -154,6 +154,7 @@ public struct RoomListPlaceholderRows: View {
             LoadingState.placeholderRow(index: index, avatarSize: 52)
                 .frame(minHeight: 56, alignment: .top)
                 .alignmentGuide(.listRowSeparatorLeading) { _ in 52 + HaloSpacing.m }
+                .listRowInsets(EdgeInsets(top: 4, leading: HaloSpacing.l, bottom: 4, trailing: HaloSpacing.l))  // as the rows that replace it
                 .opacity(isDue ? 1 : 0)
                 .listRowSeparator(isDue ? .automatic : .hidden)
                 .redacted(reason: .placeholder)

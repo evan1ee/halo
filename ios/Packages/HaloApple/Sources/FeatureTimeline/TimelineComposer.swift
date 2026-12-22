@@ -82,7 +82,11 @@ struct Composer: View {
                 if voice.isRecording {
                     recordingField
                 } else {
-                    TextField(String(localized: "Message", bundle: .module), text: $model.draft, axis: .vertical)
+                    TextField(
+                        String(localized: "Message", bundle: .module), text: $model.draft,
+                        prompt: Text("Message", bundle: .module).foregroundStyle(HaloColor.textSecondary),  // the system's grey is too pale on glass
+                        axis: .vertical
+                    )
                         .lineLimit(1...6)
                         .textFieldStyle(.plain)
                         .focused($focused)

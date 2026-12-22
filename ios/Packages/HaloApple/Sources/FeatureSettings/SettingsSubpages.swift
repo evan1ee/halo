@@ -285,6 +285,7 @@ struct AppearanceAndEffectsSettingsView: View {
     @State private var effectVisualLevel: EffectVisualLevel
     @State private var effectReduceMotion: Bool
     @State private var effectEfficientQuality: Bool
+    @State private var showsCollections: Bool
 
     init(preferences: PreferencesStore, appearance: Binding<AppAppearance>, effectSound: Binding<Bool>, effectHaptics: Binding<Bool>,
          followFocusFilter: Binding<Bool>) {
@@ -298,6 +299,7 @@ struct AppearanceAndEffectsSettingsView: View {
         _effectVisualLevel = State(initialValue: preferences.effectVisualLevel)
         _effectReduceMotion = State(initialValue: preferences.effectReduceMotion)
         _effectEfficientQuality = State(initialValue: preferences.effectEfficientQuality)
+        _showsCollections = State(initialValue: preferences.showsCollections)
     }
 
     var body: some View {
@@ -313,6 +315,16 @@ struct AppearanceAndEffectsSettingsView: View {
                 Text("Appearance", bundle: .module)
             } footer: {
                 Text("Text size follows Dynamic Type.", bundle: .module)
+            }
+
+            Section {
+                Toggle(String(localized: "Show Your collections", bundle: .module), isOn: $showsCollections)
+                    .accessibilityIdentifier("show-collections")
+                    .onChange(of: showsCollections) { _, value in preferences.showsCollections = value }
+            } header: {
+                Text("Chat list", bundle: .module)
+            } footer: {
+                Text("The row above your chats that opens Media Gallery, Daylog and Cards. When it's hidden, search the chat list for their names to open them.", bundle: .module)
             }
 
             Section {

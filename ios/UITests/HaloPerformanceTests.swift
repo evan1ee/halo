@@ -216,7 +216,7 @@ final class HaloPerformanceTests: XCTestCase {
             let app = try requireSignedIn()
             Thread.sleep(forTimeInterval: settle)  // the top rooms start ahead and the chat list settles after the first rows
             for chat in [4, 4, 5, 0] {
-                let cell = app.collectionViews["room-list"].cells.element(boundBy: 1 + chat)  // after the Media Gallery entry
+                let cell = app.collectionViews["room-list"].cells.element(boundBy: 1 + chat)  // after the collections row
                 XCTAssertTrue(cell.waitForExistence(timeout: 5), "chat \(chat)")
                 cell.tap()
                 XCTAssertTrue(app.buttons["sticker-button"].waitForExistence(timeout: 15), "The room opened")
@@ -261,10 +261,10 @@ final class HaloPerformanceTests: XCTestCase {
 
     @MainActor
     private func rooms(_ app: XCUIApplication) -> XCUIElementQuery {
-        app.collectionViews["room-list"].cells.containing(NSPredicate(format: "label != 'Media Gallery'"))
+        app.collectionViews["room-list"].cells.containing(NSPredicate(format: "NOT label BEGINSWITH 'Your collections'"))
     }
 
-    /// Opens the `index`-th chat (after the Media Gallery entry), or the one called `name` when the list shows it.
+    /// Opens the `index`-th chat (after the collections row), or the one called `name` when the list shows it.
     @MainActor
     private func openRoom(_ app: XCUIApplication, _ index: Int, named name: String? = nil) {
         let cells = app.collectionViews.firstMatch.cells
