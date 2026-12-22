@@ -125,6 +125,16 @@
         }
       }
     },
+    "Can't play this file" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't play this file"
+          }
+        }
+      }
+    },
     "Can't play video" : {
       "localizations" : {
         "en" : {
@@ -221,6 +231,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't load photo"
+          }
+        }
+      }
+    },
+    "Couldn't load this file" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load this file"
           }
         }
       }
@@ -385,6 +405,16 @@
         }
       }
     },
+    "Loading %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading %@"
+          }
+        }
+      }
+    },
     "Loading conversations" : {
       "localizations" : {
         "en" : {
@@ -475,12 +505,32 @@
         }
       }
     },
+    "Open" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        }
+      }
+    },
     "Other" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Other"
+          }
+        }
+      }
+    },
+    "Pause" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
           }
         }
       }
@@ -521,6 +571,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Placeholder sent message"
+          }
+        }
+      }
+    },
+    "Play" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play"
+          }
+        }
+      }
+    },
+    "Position" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position"
           }
         }
       }
@@ -675,6 +745,16 @@
         }
       }
     },
+    "Share file" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share file"
+          }
+        }
+      }
+    },
     "Share media" : {
       "localizations" : {
         "en" : {
@@ -701,6 +781,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spam"
+          }
+        }
+      }
+    },
+    "This format can't be played here. You can still share the file." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This format can't be played here. You can still share the file."
           }
         }
       }

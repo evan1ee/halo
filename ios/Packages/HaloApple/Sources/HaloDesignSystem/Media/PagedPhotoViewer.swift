@@ -10,23 +10,28 @@ public struct PagedMediaItem: Identifiable, Hashable, Sendable {
     public let title: String
     public let caption: String?
     public let fallbackSymbol: String
-    public let isImage: Bool
+    public let kind: Kind
 
-    public init(id: String, title: String, caption: String? = nil, fallbackSymbol: String = "photo", isImage: Bool = true) {
+    public enum Kind: Hashable, Sendable { case photo, video, audio, file }
+    public var isImage: Bool { kind == .photo }
+
+    public init(id: String, title: String, caption: String? = nil, fallbackSymbol: String = "photo", kind: Kind = .photo) {
         self.id = id
         self.title = title
         self.caption = caption
         self.fallbackSymbol = fallbackSymbol
-        self.isImage = isImage
+        self.kind = kind
     }
 }
 
 /// Shared full-screen paged photo & media viewer used by both Timeline and Global Media Gallery.
 /// Supports VisionKit Live Text / Subject Lift / Visual Look Up, swipe-down dismiss, tap-to-hide chrome,
 /// Save to Photos, Copy, Share, and optional Halo-native actions (Reply, React, Save as Sticker, Jump to Message).
+/// Videos and audio play here and documents show here (`PagedFilePage`).
 /// Full-size photos are read and decoded straight from disk so viewing or swiping never holds whole files in memory.
 public struct PagedPhotoViewer: View {
     private let items: [PagedMediaItem]
+    private let initialID: String
     @State private var currentID: String
     @State private var isExporting = false
     @State private var exportedURL: URL?
@@ -61,6 +66,7 @@ public struct PagedPhotoViewer: View {
         onSaveAsSticker: ((Data, String) -> Void)? = nil
     ) {
         self.items = items
+        self.initialID = initialID
         _currentID = State(initialValue: initialID)
         self.loadImageFile = loadImageFile
         self.exportItem = exportItem
@@ -97,30 +103,7 @@ public struct PagedPhotoViewer: View {
 
                 TabView(selection: $currentID) {
                     ForEach(items) { item in
-                        PagedPhotoPage(
-                            item: item,
-                            existingFileURL: loadedFileByID[item.id],
-                            loadImageFile: loadImageFile,
-                            onLoaded: { url in
-                                if isDismissed {
-                                    Self.removeTemporaryFolder(of: url)
-                                    return
-                                }
-                                if let previous = loadedFileByID[item.id], previous != url {
-                                    Self.removeTemporaryFolder(of: previous)
-                                }
-                                loadedFileByID[item.id] = url
-                            },
-                            onSingleTap: {
-                                HaloMotion.animate(HaloMotion.gentle(reduceMotion: reduceMotion)) {
-                                    showsChrome.toggle()
-                                }
-                            },
-                            onZoomChange: { zoomed in
-                                isZoomed = zoomed
-                            }
-                        )
-                        .tag(item.id)
+                        page(item).tag(item.id)
                     }
                 }
                 #if os(iOS)
@@ -260,6 +243,52 @@ public struct PagedPhotoViewer: View {
         }
     }
 
+    @ViewBuilder private func page(_ item: PagedMediaItem) -> some View {
+        if item.isImage {
+            PagedPhotoPage(
+                item: item,
+                existingFileURL: loadedFileByID[item.id],
+                loadImageFile: loadImageFile,
+                onLoaded: { keep($0, for: item) },
+                onSingleTap: toggleChrome,
+                onZoomChange: { zoomed in
+                    isZoomed = zoomed
+                }
+            )
+        } else {
+            PagedFilePage(
+                item: item,
+                isCurrent: item.id == currentID,
+                opensItself: item.id == initialID,
+                showsControls: showsChrome,
+                fileURL: loadedFileByID[item.id],
+                load: exportItem,
+                onLoaded: { keep($0, for: item) },
+                onSingleTap: toggleChrome
+            )
+        }
+    }
+
+    private func keep(_ url: URL, for item: PagedMediaItem) {
+        if isDismissed {
+            Self.removeTemporaryFolder(of: url)
+            return
+        }
+        if let previous = loadedFileByID[item.id], previous != url {
+            Self.removeTemporaryFolder(of: previous)
+        }
+        loadedFileByID[item.id] = url
+    }
+
+    private func toggleChrome() {
+        HaloMotion.animate(HaloMotion.gentle(reduceMotion: reduceMotion)) {
+            showsChrome.toggle()
+        }
+    }
+
+    /// An open document scrolls up and down itself, so a downward swipe reads it instead of closing the viewer.
+    private var swipeDismisses: Bool { !isZoomed && !(currentItem?.kind == .file && currentFileURL != nil) }
+
     @ViewBuilder
     private var bottomChrome: some View {
         VStack(spacing: HaloSpacing.s) {
@@ -342,12 +371,12 @@ public struct PagedPhotoViewer: View {
     private var swipeDownToDismissGesture: some Gesture {
         DragGesture(minimumDistance: 12)
             .onChanged { value in
-                guard !isZoomed else { return }
+                guard swipeDismisses else { return }
                 guard value.translation.height > 0, value.translation.height > abs(value.translation.width) else { return }
                 dragOffset = value.translation.height
             }
             .onEnded { value in
-                guard !isZoomed else {
+                guard swipeDismisses else {
                     dragOffset = 0
                     return
                 }
@@ -428,22 +457,18 @@ private struct PagedPhotoPage: View {
     var body: some View {
         Group {
             #if canImport(UIKit)
-            if item.isImage {
-                if let image = viewerImage {
-                    ZoomableImageView(
-                        image: image,
-                        onSingleTap: onSingleTap,
-                        onZoomChange: onZoomChange
-                    )
-                } else if isLoading {
-                    ProgressView()
-                        .tint(HaloColor.mediaOverlayForeground)
-                        .accessibilityLabel(String(localized: "Loading photo", bundle: .module))
-                } else if loadFailed {
-                    errorView
-                } else {
-                    fallbackView
-                }
+            if let image = viewerImage {
+                ZoomableImageView(
+                    image: image,
+                    onSingleTap: onSingleTap,
+                    onZoomChange: onZoomChange
+                )
+            } else if isLoading {
+                ProgressView()
+                    .tint(HaloColor.mediaOverlayForeground)
+                    .accessibilityLabel(String(localized: "Loading photo", bundle: .module))
+            } else if loadFailed {
+                errorView
             } else {
                 fallbackView
             }
@@ -453,7 +478,6 @@ private struct PagedPhotoPage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task(id: LoadKey(id: item.id, token: reloadToken)) {
-            guard item.isImage else { return }
             loadFailed = false
             if let cachedURL = fileURL ?? existingFileURL {
                 fileURL = cachedURL

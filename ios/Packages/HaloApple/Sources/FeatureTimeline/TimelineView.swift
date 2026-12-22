@@ -793,7 +793,7 @@ public struct TimelineView: View {
         let photos = all.isEmpty ? [initial] : all
         let byID = Dictionary(uniqueKeysWithValues: photos.map { ($0.id, $0) })
         let items = photos.map {
-            PagedMediaItem(id: $0.id, title: $0.sender ?? String(localized: "Photo", bundle: .module), caption: $0.caption, fallbackSymbol: "photo", isImage: true)
+            PagedMediaItem(id: $0.id, title: $0.sender ?? String(localized: "Photo", bundle: .module), caption: $0.caption, fallbackSymbol: "photo")
         }
         return PagedPhotoViewer(
             items: items,

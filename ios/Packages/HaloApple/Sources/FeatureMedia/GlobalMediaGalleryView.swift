@@ -101,7 +101,7 @@ public struct GlobalMediaGalleryView: View {
                     title: item.item.attachment.body,
                     caption: "\(item.roomName) · \(item.item.senderName)",
                     fallbackSymbol: symbol,
-                    isImage: item.item.attachment.kind == .image
+                    kind: PagedMediaItem.Kind(item.item.attachment.kind)
                 )
             }
             PagedPhotoViewer(
@@ -375,6 +375,17 @@ public struct GlobalMediaGalleryView: View {
         .haloTopFade()
         #endif
         .accessibilityIdentifier("global-media-files")
+    }
+}
+
+private extension PagedMediaItem.Kind {
+    init(_ kind: MediaKind) {
+        self = switch kind {
+        case .image: .photo
+        case .video: .video
+        case .audio: .audio
+        case .file: .file
+        }
     }
 }
 

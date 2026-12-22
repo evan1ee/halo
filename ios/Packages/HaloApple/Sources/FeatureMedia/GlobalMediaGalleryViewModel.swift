@@ -1,5 +1,6 @@
 import Foundation
 import HaloApplication
+import HaloDesignSystem
 import HaloDomain
 import HaloFoundation
 import Observation
@@ -363,7 +364,8 @@ public final class GlobalMediaGalleryViewModel: Identifiable {
             .appendingPathComponent("halo-global-gallery-\(UUID().uuidString)", isDirectory: true)
         do {
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            let safeName = Self.safeMediaFilename(entry.item.attachment.body, defaultName: "media")
+            let safeName = MediaFileName.openable(
+                Self.safeMediaFilename(entry.item.attachment.body, defaultName: "media"), mimeType: entry.item.attachment.mimeType)
             return try await media.file(source, name: safeName, mimeType: entry.item.attachment.mimeType, in: dir)
         } catch {
             try? FileManager.default.removeItem(at: dir)

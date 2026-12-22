@@ -1,5 +1,6 @@
 import Foundation
 import HaloApplication
+import HaloDesignSystem
 import HaloDomain
 import HaloFoundation
 import Observation
@@ -132,7 +133,8 @@ public final class RoomDetailsViewModel: Identifiable {
         do {
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             let rawName = URL(fileURLWithPath: item.attachment.body).lastPathComponent
-            let name = rawName.isEmpty || rawName == "." || rawName == ".." ? "attachment" : rawName
+            let safeName = rawName.isEmpty || rawName == "." || rawName == ".." ? "attachment" : rawName
+            let name = MediaFileName.openable(safeName, mimeType: item.attachment.mimeType)
             return try await media.file(ref, name: name, mimeType: item.attachment.mimeType, in: dir)
         } catch {
             try? FileManager.default.removeItem(at: dir)

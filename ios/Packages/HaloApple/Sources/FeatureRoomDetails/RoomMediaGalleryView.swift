@@ -133,7 +133,7 @@ public struct RoomMediaGalleryView: View {
         return PagedPhotoViewer(
             items: items.map {
                 PagedMediaItem(
-                    id: $0.id, title: $0.attachment.body, caption: $0.senderName, fallbackSymbol: $0.symbol, isImage: $0.attachment.kind == .image)
+                    id: $0.id, title: $0.attachment.body, caption: $0.senderName, fallbackSymbol: $0.symbol, kind: $0.viewerKind)
             },
             initialID: item.id,
             loadImageFile: { [model] media in
@@ -204,6 +204,15 @@ struct RoomMediaTile: View {
 }
 
 extension RoomMediaItem {
+    var viewerKind: PagedMediaItem.Kind {
+        switch attachment.kind {
+        case .image: .photo
+        case .video: .video
+        case .audio: .audio
+        case .file: .file
+        }
+    }
+
     var symbol: String {
         switch attachment.kind {
         case .image: "photo"
