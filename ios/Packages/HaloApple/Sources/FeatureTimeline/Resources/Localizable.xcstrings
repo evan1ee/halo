@@ -833,16 +833,6 @@
         }
       }
     },
-    "Add a motion, an expression or a particle." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add a motion, an expression or a particle."
-          }
-        }
-      }
-    },
     "Add an answer" : {
       "localizations" : {
         "en" : {
@@ -943,16 +933,6 @@
         }
       }
     },
-    "Amazed" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Amazed"
-          }
-        }
-      }
-    },
     "Amount" : {
       "localizations" : {
         "en" : {
@@ -989,16 +969,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Answers"
-          }
-        }
-      }
-    },
-    "Applause" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Applause"
           }
         }
       }
@@ -1143,16 +1113,6 @@
         }
       }
     },
-    "Boing" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Boing"
-          }
-        }
-      }
-    },
     "Bold" : {
       "localizations" : {
         "en" : {
@@ -1169,26 +1129,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bomb Explosion"
-          }
-        }
-      }
-    },
-    "Boom" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Boom"
-          }
-        }
-      }
-    },
-    "Bounce In" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bounce In"
           }
         }
       }
@@ -1423,16 +1363,6 @@
         }
       }
     },
-    "Chime" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chime"
-          }
-        }
-      }
-    },
     "Choose from Files" : {
       "localizations" : {
         "en" : {
@@ -1513,32 +1443,12 @@
         }
       }
     },
-    "Confetti" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Confetti"
-          }
-        }
-      }
-    },
     "Continue article" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continue article"
-          }
-        }
-      }
-    },
-    "Cool" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cool"
           }
         }
       }
@@ -1863,16 +1773,6 @@
         }
       }
     },
-    "Designer" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Designer"
-          }
-        }
-      }
-    },
     "Details" : {
       "localizations" : {
         "en" : {
@@ -2043,16 +1943,6 @@
         }
       }
     },
-    "Editor" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Editor"
-          }
-        }
-      }
-    },
     "Effect" : {
       "localizations" : {
         "en" : {
@@ -2173,16 +2063,6 @@
         }
       }
     },
-    "Entrance" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrance"
-          }
-        }
-      }
-    },
     "Epic" : {
       "localizations" : {
         "en" : {
@@ -2263,16 +2143,6 @@
         }
       }
     },
-    "Excited" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Excited"
-          }
-        }
-      }
-    },
     "Expand panel" : {
       "localizations" : {
         "en" : {
@@ -2299,36 +2169,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Express"
-          }
-        }
-      }
-    },
-    "Expression" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Expression"
-          }
-        }
-      }
-    },
-    "Fade In" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fade In"
-          }
-        }
-      }
-    },
-    "Fanfare" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fanfare"
           }
         }
       }
@@ -2409,36 +2249,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fireworks"
-          }
-        }
-      }
-    },
-    "Flames" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flames"
-          }
-        }
-      }
-    },
-    "Flash" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flash"
-          }
-        }
-      }
-    },
-    "Float Up" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Float Up"
           }
         }
       }
@@ -2613,32 +2423,12 @@
         }
       }
     },
-    "Glow" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glow"
-          }
-        }
-      }
-    },
     "Go to new room" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Go to new room"
-          }
-        }
-      }
-    },
-    "Gong" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gong"
           }
         }
       }
@@ -2659,26 +2449,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Halo Emoji recipe as JSON (Schema 5). Halo sets the id, revision and author when you save."
-          }
-        }
-      }
-    },
-    "Haptic" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Haptic"
-          }
-        }
-      }
-    },
-    "Harp" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Harp"
           }
         }
       }
@@ -2723,16 +2493,6 @@
         }
       }
     },
-    "Heartbeat" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heartbeat"
-          }
-        }
-      }
-    },
     "Heartbreak" : {
       "localizations" : {
         "en" : {
@@ -2769,16 +2529,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ice shards burst from the centre into cold fog and drifting flakes"
-          }
-        }
-      }
-    },
-    "Identity" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Identity"
           }
         }
       }
@@ -2883,16 +2633,6 @@
         }
       }
     },
-    "Joyful" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Joyful"
-          }
-        }
-      }
-    },
     "Jump to bottom" : {
       "localizations" : {
         "en" : {
@@ -2973,16 +2713,6 @@
         }
       }
     },
-    "Laughing" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Laughing"
-          }
-        }
-      }
-    },
     "Layered flames rise with embers, smoke and shimmering heat" : {
       "localizations" : {
         "en" : {
@@ -2999,26 +2729,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Leave old room"
-          }
-        }
-      }
-    },
-    "Length" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Length"
-          }
-        }
-      }
-    },
-    "Lightning" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lightning"
           }
         }
       }
@@ -3155,16 +2865,6 @@
         }
       }
     },
-    "Long" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Long"
-          }
-        }
-      }
-    },
     "Long-press any message to pin it here." : {
       "localizations" : {
         "en" : {
@@ -3205,16 +2905,6 @@
         }
       }
     },
-    "Loving" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loving"
-          }
-        }
-      }
-    },
     "Lucky Wheel" : {
       "localizations" : {
         "en" : {
@@ -3231,16 +2921,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Magic"
-          }
-        }
-      }
-    },
-    "Main Colour" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Main Colour"
           }
         }
       }
@@ -3445,16 +3125,6 @@
         }
       }
     },
-    "Motion" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Motion"
-          }
-        }
-      }
-    },
     "Multiple answers" : {
       "localizations" : {
         "en" : {
@@ -3481,16 +3151,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "My location"
-          }
-        }
-      }
-    },
-    "Name" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Name"
           }
         }
       }
@@ -3781,16 +3441,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No votes yet"
-          }
-        }
-      }
-    },
-    "None" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "None"
           }
         }
       }
@@ -4145,32 +3795,12 @@
         }
       }
     },
-    "Particles and Light" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Particles and Light"
-          }
-        }
-      }
-    },
     "Pause %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pause %@"
-          }
-        }
-      }
-    },
-    "Performance" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Performance"
           }
         }
       }
@@ -4201,16 +3831,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Photo ready. Add a caption below, or send as is."
-          }
-        }
-      }
-    },
-    "Pick an emoji, how it moves, its sparkle, sound and haptic. It appears under Mine in Express." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pick an emoji, how it moves, its sparkle, sound and haptic. It appears under Mine in Express."
           }
         }
       }
@@ -4345,16 +3965,6 @@
         }
       }
     },
-    "Playful" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Playful"
-          }
-        }
-      }
-    },
     "Plays the effect again" : {
       "localizations" : {
         "en" : {
@@ -4435,16 +4045,6 @@
         }
       }
     },
-    "Pop" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pop"
-          }
-        }
-      }
-    },
     "Praying hands glow in golden rays as motes rise slowly" : {
       "localizations" : {
         "en" : {
@@ -4501,26 +4101,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prize"
-          }
-        }
-      }
-    },
-    "Proud" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proud"
-          }
-        }
-      }
-    },
-    "Pulse" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pulse"
           }
         }
       }
@@ -4987,16 +4567,6 @@
         }
       }
     },
-    "Rumble" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rumble"
-          }
-        }
-      }
-    },
     "Save" : {
       "localizations" : {
         "en" : {
@@ -5063,16 +4633,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search in chat"
-          }
-        }
-      }
-    },
-    "Second Colour" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Second Colour"
           }
         }
       }
@@ -5417,36 +4977,6 @@
         }
       }
     },
-    "Shimmer" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shimmer"
-          }
-        }
-      }
-    },
-    "Shockwave" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shockwave"
-          }
-        }
-      }
-    },
-    "Short" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Short"
-          }
-        }
-      }
-    },
     "Show card" : {
       "localizations" : {
         "en" : {
@@ -5537,56 +5067,6 @@
         }
       }
     },
-    "Sound" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sound"
-          }
-        }
-      }
-    },
-    "Sound and Haptics" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sound and Haptics"
-          }
-        }
-      }
-    },
-    "Sparkle Ping" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sparkle Ping"
-          }
-        }
-      }
-    },
-    "Sparkles" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sparkles"
-          }
-        }
-      }
-    },
-    "Sparks" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sparks"
-          }
-        }
-      }
-    },
     "Spin" : {
       "localizations" : {
         "en" : {
@@ -5667,16 +5147,6 @@
         }
       }
     },
-    "Squash and Stretch" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Squash and Stretch"
-          }
-        }
-      }
-    },
     "Status" : {
       "localizations" : {
         "en" : {
@@ -5727,32 +5197,12 @@
         }
       }
     },
-    "Still" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Still"
-          }
-        }
-      }
-    },
     "Stops the effect" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stops the effect"
-          }
-        }
-      }
-    },
-    "Strength" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Strength"
           }
         }
       }
@@ -5793,16 +5243,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Surprise!"
-          }
-        }
-      }
-    },
-    "Swell" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Swell"
           }
         }
       }
@@ -5853,16 +5293,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Take photo or video"
-          }
-        }
-      }
-    },
-    "Tap" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap"
           }
         }
       }
@@ -6027,16 +5457,6 @@
         }
       }
     },
-    "They play on the beat for people whose effect sound and haptics are on." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "They play on the beat for people whose effect sound and haptics are on."
-          }
-        }
-      }
-    },
     "They're still on this device. Try again in a moment." : {
       "localizations" : {
         "en" : {
@@ -6183,16 +5603,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This video is too large to open here yet (%@)."
-          }
-        }
-      }
-    },
-    "Thump" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thump"
           }
         }
       }
@@ -6397,16 +5807,6 @@
         }
       }
     },
-    "Up to %lld characters." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Up to %lld characters."
-          }
-        }
-      }
-    },
     "Update Halo to see this message as it was meant." : {
       "localizations" : {
         "en" : {
@@ -6433,16 +5833,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use emoji"
-          }
-        }
-      }
-    },
-    "Use one emoji." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use one emoji."
           }
         }
       }
@@ -6669,16 +6059,6 @@
         }
       }
     },
-    "Wiggle" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wiggle"
-          }
-        }
-      }
-    },
     "Wilting Rose" : {
       "localizations" : {
         "en" : {
@@ -6689,22 +6069,22 @@
         }
       }
     },
-    "Wind Chime" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wind Chime"
-          }
-        }
-      }
-    },
     "Write" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Write"
+          }
+        }
+      }
+    },
+    "Write a recipe and it appears under Mine in Express." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write a recipe and it appears under Mine in Express."
           }
         }
       }
@@ -6885,16 +6265,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your spin was sent. Its result shows as soon as the chat catches up."
-          }
-        }
-      }
-    },
-    "Zap" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zap"
           }
         }
       }

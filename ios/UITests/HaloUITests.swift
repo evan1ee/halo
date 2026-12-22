@@ -2826,7 +2826,7 @@ final class HaloUITests: XCTestCase {
         returnToChatList(app)
     }
 
-    /// Custom Halo Emoji: Express's "+" (beside the tab pill) opens the Designer; a saved emoji shows under Mine, sends as a
+    /// Custom Halo Emoji: Express's "+" (beside the tab pill) opens the recipe editor; a saved emoji shows under Mine, sends as a
     /// card with its own emoji, and can be edited and deleted from the keyboard.
     @MainActor
     func testExpressCreatesSendsEditsAndDeletesOwnHaloEmoji() async throws {
@@ -2847,37 +2847,29 @@ final class HaloUITests: XCTestCase {
             XCTAssertTrue(app.buttons["panel-tab-express"].waitForExistence(timeout: 5))
             app.buttons["panel-tab-express"].tap()
         }
-        let title = "Rocket \(Int.random(in: 1000...9999))"
+        let title = "My Halo Emoji"  // the starter recipe's name
 
         openExpress()
         let create = app.buttons["express-create"]
         XCTAssertTrue(create.waitForExistence(timeout: 3), "Express has a + beside the tab pill")
         shot("express-create")
         create.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["custom-effect-editor"].waitForExistence(timeout: 5), "+ opens the Designer")
-        XCTAssertFalse(app.buttons["custom-effect-save"].isEnabled, "Nothing to save without a name")
-        app.buttons["🚀"].firstMatch.tap()
-        let nameField = app.textFields["custom-effect-name"]
-        nameField.tap()
-        nameField.typeText(title + "\n")
-        // The Form builds rows lazily: the particle grid doesn't exist until it is scrolled into view.
-        let confetti = app.buttons["custom-effect-particle-confetti"]
-        for _ in 0..<4 where !(confetti.exists && confetti.isHittable) { app.swipeUp() }
-        confetti.tap()
+        XCTAssertTrue(app.textViews["custom-effect-script"].waitForExistence(timeout: 5), "+ opens the recipe editor")
         let save = app.buttons["custom-effect-save"]
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: save)
         await fulfillment(of: [enabled], timeout: 5)
-        XCTAssertTrue(save.isEnabled, "A valid design can be saved once the engine accepts it")
+        XCTAssertTrue(save.isEnabled, "The starter recipe can be saved once the engine accepts it")
         // The editor's identifier covers the preview's own, so the preview is found by its label.
         let preview = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Preview'")).firstMatch
         XCTAssertTrue(preview.waitForExistence(timeout: 3), "The design previews before saving")
-        shot("custom-effect-designer")
+        shot("custom-effect-editor")
         save.tap()
 
         XCTAssertTrue(app.buttons["express-shelf-mine"].waitForExistence(timeout: 5), "A saved Halo Emoji gets the Mine shelf")
         let tile = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'custom-effect-custom.' AND label == %@", title)).firstMatch
         XCTAssertTrue(tile.waitForExistence(timeout: 3), "The new Halo Emoji is on the Mine shelf")
         shot("express-mine")
+        let saved = app.buttons[tile.identifier]  // earlier runs may have left others of the same name
         tile.tap()
         XCTAssertTrue(app.buttons["custom-effect-send"].waitForExistence(timeout: 5), "Its tile opens a preview to send it")
         app.buttons["custom-effect-send"].tap()
@@ -2894,13 +2886,15 @@ final class HaloUITests: XCTestCase {
         let mine = app.buttons["express-shelf-mine"]
         XCTAssertTrue(mine.waitForExistence(timeout: 5), "Mine survives a restart")
         mine.tap()
-        XCTAssertTrue(tile.waitForExistence(timeout: 3))
-        tile.press(forDuration: 1)
+        XCTAssertTrue(saved.waitForExistence(timeout: 3))
+        saved.press(forDuration: 1)
         app.buttons["Edit"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["custom-effect-editor"].waitForExistence(timeout: 5), "Edit opens the Designer")
-        app.buttons["custom-effect-delete"].tap()
+        XCTAssertTrue(app.textViews["custom-effect-script"].waitForExistence(timeout: 5), "Edit opens the recipe")
+        let delete = app.buttons["custom-effect-delete"]
+        for _ in 0..<4 where !(delete.exists && delete.isHittable) { app.swipeUp() }
+        delete.tap()
         app.alerts.buttons["Delete"].firstMatch.tap()
-        XCTAssertTrue(tile.waitForNonExistence(timeout: 5), "A deleted Halo Emoji leaves the keyboard")
+        XCTAssertTrue(saved.waitForNonExistence(timeout: 5), "A deleted Halo Emoji leaves the keyboard")
         returnToChatList(app)
     }
 

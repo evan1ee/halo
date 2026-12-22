@@ -6,7 +6,7 @@ import Observation
 /// Observable store over `CustomEffectPort`: the person's own Halo Emoji, for the Express panel and the creation sheet.
 /// One instance per device, shared by every chat, so a save shows in every open panel at once.
 ///
-/// Only checks what the domain can (form rules, JSON shape, the 32 KB wire limit); the caller asks the engine whether the
+/// Only checks what the domain can (JSON shape, the 32 KB wire limit); the caller asks the engine whether the
 /// recipe plays (`HaloFXEngine.validate`) before calling `save`, because HaloCore does not link the engine.
 @MainActor @Observable
 public final class CustomEffectStore {
@@ -46,31 +46,16 @@ public final class CustomEffectStore {
         }
     }
 
-    /// Saves a design as a new effect, or as the next revision of `editing`.
-    @discardableResult
-    public func save(_ design: CustomEffectDesign, editing: EffectID? = nil) throws(HaloError) -> CustomEffect {
-        let (id, revision) = next(editing)
-        let recipe = try design.recipe(id: id, revision: revision, creatorID: creatorID())
-        return try store(CustomEffect(id: id, emoji: design.emoji, name: design.name.trimmingCharacters(in: .whitespacesAndNewlines),
-                                      recipe: recipe, design: design, revision: revision, createdAt: now(), updatedAt: now()))
-    }
-
-    /// Saves hand-written EffectScript (Schema 5 JSON) as a new effect, or as the next revision of `editing`.
+    /// Saves a recipe (Schema 5 JSON) as a new effect, or as the next revision of `editing`.
     @discardableResult
     public func save(script: String, editing: EffectID? = nil) throws(HaloError) -> CustomEffect {
         let (id, revision) = next(editing)
         let normalized = try CustomEffectScript.normalized(script, id: id, revision: revision, creatorID: creatorID())
-        return try store(CustomEffect(id: id, emoji: normalized.emoji, name: normalized.name, recipe: normalized.recipe, design: nil,
+        return try store(CustomEffect(id: id, emoji: normalized.emoji, name: normalized.name, recipe: normalized.recipe,
                                       revision: revision, createdAt: now(), updatedAt: now()))
     }
 
-    /// The recipe a design would save as, for previewing it before it is saved.
-    public func draftRecipe(_ design: CustomEffectDesign, editing: EffectID? = nil) throws(HaloError) -> String {
-        let (id, revision) = next(editing)
-        return try design.recipe(id: id, revision: revision, creatorID: library.creatorID ?? "cr_draft")
-    }
-
-    /// The recipe hand-written EffectScript would save as, for previewing and validating it before it is saved.
+    /// The recipe `script` would save as, for previewing and validating it before it is saved.
     public func draftRecipe(script: String, editing: EffectID? = nil) throws(HaloError) -> String {
         let (id, revision) = next(editing)
         return try CustomEffectScript.normalized(script, id: id, revision: revision, creatorID: library.creatorID ?? "cr_draft").recipe
@@ -103,7 +88,7 @@ public final class CustomEffectStore {
         var next = library
         var saved = effect
         if let index = next.effects.firstIndex(where: { $0.id == effect.id }) {
-            saved = CustomEffect(id: effect.id, emoji: effect.emoji, name: effect.name, recipe: effect.recipe, design: effect.design,
+            saved = CustomEffect(id: effect.id, emoji: effect.emoji, name: effect.name, recipe: effect.recipe,
                                  revision: effect.revision, createdAt: next.effects[index].createdAt, updatedAt: effect.updatedAt)
             next.effects[index] = saved
         } else {
