@@ -226,7 +226,10 @@ public struct HaloCardFace: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, HaloSpacing.xs)
             .background(Color.black.opacity(0.62))
+            .padding(.horizontal, -HaloSpacing.xl)  // longer than the card is wide, so the tilted ends still reach its sides
             .rotationEffect(.degrees(-16))
+            // Clip to the card, not to the ribbon's own box: rotation doesn't grow the box, which cut the ribbon to a wedge.
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: Self.corner, style: .continuous))
             .transition(.opacity)
     }
