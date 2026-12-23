@@ -23,6 +23,7 @@ struct UserDefaultsPreferencesStoreTests {
             appearance: .dark,
             chatsInSystemSearch: true,
             followFocusFilter: true,
+            showsCollections: false,
             mediaCacheRetention: MediaCacheRetention(maxSize: .mb500, expiry: .days7),
             recentEmoji: ["🚀", "🎉"],
             linkPreviews: true,
@@ -58,7 +59,7 @@ struct UserDefaultsPreferencesStoreTests {
         #expect(!fresh.privateReceipts && fresh.sendTypingNotices && fresh.privacyBlur)
         #expect(!fresh.appLockEnabled && fresh.appLockDelay == .oneMinute, "App Lock is off by default, with a one-minute delay (D147)")
         #expect(fresh.botSenders.isEmpty && fresh.appearance == .system)
-        #expect(!fresh.chatsInSystemSearch && !fresh.followFocusFilter)
+        #expect(!fresh.chatsInSystemSearch && !fresh.followFocusFilter && fresh.showsCollections)
         #expect(fresh.mediaCacheRetention == .defaultPolicy)
         // Link previews: both switches off, so no link ever leaves the app until the person opts in (D148).
         #expect(!fresh.linkPreviews && !fresh.linkPreviewsInEncryptedChats)

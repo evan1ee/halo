@@ -11,37 +11,7 @@
         }
       }
     },
-    "%@ %lld of %lld: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ %2$lld of %3$lld: %4$@"
-          }
-        }
-      }
-    },
-    "%@ %lld/%lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ %2$lld/%3$lld"
-          }
-        }
-      }
-    },
-    "%@: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@: %2$@"
-          }
-        }
-      }
-    },
-    "%lld Invitations" : {
+    "%lld invitations" : {
       "localizations" : {
         "en" : {
           "variations" : {
@@ -49,13 +19,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld Invitation"
+                  "value" : "%lld invitation"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld Invitations"
+                  "value" : "%lld invitations"
                 }
               }
             }
@@ -91,6 +61,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accept"
+          }
+        }
+      }
+    },
+    "Accept invitation to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accept invitation to %@"
           }
         }
       }
@@ -135,12 +115,12 @@
         }
       }
     },
-    "All clear" : {
+    "Can't reach server" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "All clear"
+            "value" : "Can't reach server"
           }
         }
       }
@@ -215,12 +195,32 @@
         }
       }
     },
-    "Connection" : {
+    "Couldn't add %@ to favourites." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connection"
+            "value" : "Couldn't add %@ to favourites."
+          }
+        }
+      }
+    },
+    "Couldn't decline the invitation to %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't decline the invitation to %@."
+          }
+        }
+      }
+    },
+    "Couldn't join %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't join %@."
           }
         }
       }
@@ -231,6 +231,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't load rooms"
+          }
+        }
+      }
+    },
+    "Couldn't mark %@ as read." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't mark %@ as read."
+          }
+        }
+      }
+    },
+    "Couldn't mark %@ as unread." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't mark %@ as unread."
+          }
+        }
+      }
+    },
+    "Couldn't move %@ to low priority." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't move %@ to low priority."
+          }
+        }
+      }
+    },
+    "Couldn't mute %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't mute %@."
+          }
+        }
+      }
+    },
+    "Couldn't remove %@ from favourites." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't remove %@ from favourites."
+          }
+        }
+      }
+    },
+    "Couldn't remove %@ from low priority." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't remove %@ from low priority."
+          }
+        }
+      }
+    },
+    "Couldn't unmute %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't unmute %@."
           }
         }
       }
@@ -265,22 +335,22 @@
         }
       }
     },
+    "Decline invitation to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decline invitation to %@"
+          }
+        }
+      }
+    },
     "Discard" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Discard"
-          }
-        }
-      }
-    },
-    "Dismiss" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dismiss"
           }
         }
       }
@@ -351,16 +421,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Find a person"
-          }
-        }
-      }
-    },
-    "Focus" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Focus"
           }
         }
       }
@@ -605,12 +665,12 @@
         }
       }
     },
-    "Notices" : {
+    "Offline" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notices"
+            "value" : "Offline"
           }
         }
       }
@@ -825,12 +885,12 @@
         }
       }
     },
-    "Some chats couldn't be marked as read. Try again." : {
+    "Some chats couldn't be marked as read." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Some chats couldn't be marked as read. Try again."
+            "value" : "Some chats couldn't be marked as read."
           }
         }
       }
@@ -841,16 +901,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "That didn't work"
-          }
-        }
-      }
-    },
-    "That didn't work. Try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That didn't work. Try again."
           }
         }
       }
@@ -881,6 +931,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Today's signals and who you share them with"
+          }
+        }
+      }
+    },
+    "Try again" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again"
           }
         }
       }
@@ -925,12 +985,12 @@
         }
       }
     },
-    "Warning" : {
+    "Waiting for the server" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Warning"
+            "value" : "Waiting for the server"
           }
         }
       }
@@ -945,12 +1005,32 @@
         }
       }
     },
+    "Your collections" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your collections"
+          }
+        }
+      }
+    },
     "Your points and their history, across rooms" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your points and their history, across rooms"
+          }
+        }
+      }
+    },
+    "this chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "this chat"
           }
         }
       }

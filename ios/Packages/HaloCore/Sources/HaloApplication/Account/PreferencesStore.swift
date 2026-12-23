@@ -56,6 +56,11 @@ public final class PreferencesStore {
         set { update { $0.followFocusFilter = newValue } }
     }
 
+    public var showsCollections: Bool {
+        get { snapshot.showsCollections }
+        set { update { $0.showsCollections = newValue } }
+    }
+
     public var searchHistoryPaused: Bool {
         get { snapshot.searchHistoryPaused }
         set { update { $0.searchHistoryPaused = newValue } }

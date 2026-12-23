@@ -373,6 +373,16 @@
         }
       }
     },
+    "Chat list" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat list"
+          }
+        }
+      }
+    },
     "Chats in Siri and Spotlight" : {
       "localizations" : {
         "en" : {
@@ -1713,6 +1723,16 @@
         }
       }
     },
+    "Show Your collections" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Your collections"
+          }
+        }
+      }
+    },
     "Show photos" : {
       "localizations" : {
         "en" : {
@@ -2009,6 +2029,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The password couldn't be changed. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "The row above your chats that opens Media Gallery, Daylog and Cards. When it's hidden, search the chat list for their names to open them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The row above your chats that opens Media Gallery, Daylog and Cards. When it's hidden, search the chat list for their names to open them."
           }
         }
       }

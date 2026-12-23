@@ -241,10 +241,10 @@ private struct RootView: View {
                         showsRoomMatches: searchModel.filter == .all,
                         selectedRoom: Self.isPad && horizontalSizeClass == .regular ? openRoom : nil,
                         onRoomInfo: { router.openRoomInfo($0) },
-                        onMediaGallery: { router.push(.globalMediaGallery) },
-                        onLifeShare: { router.push(.lifeShare) },
-                        onCards: { router.push(.cards) },
-                        onPoints: Self.pointsEntry { router.push(.coin) },
+                        collections: Self.collections,
+                        showsCollectionsRow: root.preferences.showsCollections,
+                        onOpenCollections: { router.push(.collections) },
+                        onCollection: { router.push(Self.route(for: $0)) },
                         onSelect: { room in
                             root.beginRoomOpen(chosen: room)
                             // The room's rows are made first, then its screen is pushed with them.
@@ -377,13 +377,22 @@ private struct RootView: View {
 
     private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
-    /// The chat list's Points row: debug builds only until founder legal sign-off on wallet copy (`docs/coin/LEGAL_COPY_DRAFT.md`).
-    private static func pointsEntry(_ open: @escaping () -> Void) -> (() -> Void)? {
+    /// What "Your collections" offers. Points: debug builds only until founder legal sign-off on wallet copy (`docs/coin/LEGAL_COPY_DRAFT.md`).
+    private static var collections: [RoomCollection] {
         #if DEBUG
-        open
+        RoomCollection.allCases
         #else
-        nil
+        RoomCollection.allCases.filter { $0 != .points }
         #endif
+    }
+
+    private static func route(for collection: RoomCollection) -> ChatsRoute {
+        switch collection {
+        case .mediaGallery: .globalMediaGallery
+        case .daylog: .lifeShare
+        case .cards: .cards
+        case .points: .coin
+        }
     }
 
     /// The room on screen (the last room on the path), `nil` on the chat list or a top-level destination.
@@ -779,7 +788,7 @@ private struct RootView: View {
                 Button {
                     Task { await root.roomList.markAllRead() }
                 } label: {
-                    Label("Mark all read", systemImage: "envelope.open")
+                    Label("Mark all read", systemImage: "checkmark.circle")
                 }
                 .disabled(!root.roomList.hasUnreadChats || root.roomList.isMarkingAllRead)
                 .accessibilityIdentifier("mark-all-read")
@@ -789,7 +798,7 @@ private struct RootView: View {
                     Label("New chat", systemImage: "square.and.pencil")
                 }
                 .accessibilityIdentifier("compose-chat")
-                // LifeShare, Cards and Points are rows above the chats, like Media Gallery.
+                // Media Gallery, Daylog, Cards and Points are behind the "Your collections" row above the chats.
                 Button {
                     Task { await openSavedMessages() }
                 } label: {
@@ -879,6 +888,8 @@ private struct RootView: View {
             BotActivityView(model: root.makeBotActivity()) { room, event in
                 router.openRoom(room, focus: event)
             }
+        case .collections:
+            RoomCollectionsView(collections: Self.collections) { router.push(Self.route(for: $0)) }
         case .globalMediaGallery:
             GlobalMediaGalleryScreen(root: root) { room, event in
                 router.openRoom(room, focus: event)
