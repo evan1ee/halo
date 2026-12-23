@@ -130,10 +130,11 @@ public struct CardActionsView: View {
         .disabled(isSending)
         .accessibilityIdentifier("card-action-\(op.rawValue)")
         switch prominence {
-        case .primary: label.buttonStyle(.haloPrimary(fillsWidth ? .compact : .small))
+        case .primary where fillsWidth: label.buttonStyle(.haloPrimarySolid(.compact))
+        case .primary: label.buttonStyle(.haloPrimary(.small))
         case .secondary: label.buttonStyle(.haloSecondary(fillsWidth ? .compact : .small))
         case .destructive where fillsWidth: label.buttonStyle(.haloSecondary(.compact))
-        case .destructive: label.buttonStyle(.bordered).tint(HaloColor.danger)
+        case .destructive: label.buttonStyle(.haloDestructive(.small))
         }
     }
 

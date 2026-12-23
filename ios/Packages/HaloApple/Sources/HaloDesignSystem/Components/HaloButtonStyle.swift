@@ -6,6 +6,8 @@ public enum HaloButtonRole: Equatable, Sendable {
     case primary
     /// Quiet recessed capsule for secondary or completed actions (e.g. "Pinned place", "See results").
     case secondary
+    /// Red ink on a faint red capsule, for a destructive step shown beside content (e.g. "Withdraw").
+    case destructive
 }
 
 /// Sizing presets for `HaloGlassButtonStyle`.
@@ -46,6 +48,9 @@ public enum HaloButtonMetrics {
         dark ? 0.08 : 0.055
     }
 
+    /// Faint on purpose: the system's bordered red tint left `Danger` text at 4.1:1 on its own fill.
+    public static let destructiveFillOpacity = 0.06
+
     public static func secondaryForegroundOpacity(highContrast: Bool) -> Double {
         highContrast ? 1.0 : 0.80
     }
@@ -59,6 +64,7 @@ public enum HaloButtonMetrics {
         case (.primary, true): return 0.18
         case (.secondary, false): return 0.07
         case (.secondary, true): return 0.10
+        case (.destructive, _): return 0
         }
     }
 }
@@ -74,20 +80,24 @@ import SwiftUI
 public struct HaloGlassButtonStyle: ButtonStyle {
     public let role: HaloButtonRole
     public let size: HaloButtonSize
+    /// Off for a button that is part of a card's content: glass belongs to controls floating over it.
+    public let usesGlass: Bool
 
-    public init(role: HaloButtonRole = .primary, size: HaloButtonSize = .regular) {
+    public init(role: HaloButtonRole = .primary, size: HaloButtonSize = .regular, usesGlass: Bool = true) {
         self.role = role
         self.size = size
+        self.usesGlass = usesGlass
     }
 
     public func makeBody(configuration: Configuration) -> some View {
-        BodyView(configuration: configuration, role: role, size: size)
+        BodyView(configuration: configuration, role: role, size: size, usesGlass: usesGlass)
     }
 
     private struct BodyView: View {
         let configuration: Configuration
         let role: HaloButtonRole
         let size: HaloButtonSize
+        let usesGlass: Bool
 
         @Environment(\.colorScheme) private var colorScheme
         @Environment(\.isEnabled) private var isEnabled
@@ -106,6 +116,14 @@ public struct HaloGlassButtonStyle: ButtonStyle {
             HaloAccessibility.reduceTransparency(environment: systemReduceTransparency, override: overrideReduceTransparency)
         }
 
+        private func foreground(highContrast: Bool) -> Color {
+            switch role {
+            case .primary: HaloColor.textPrimary
+            case .secondary: HaloColor.textPrimary.opacity(HaloButtonMetrics.secondaryForegroundOpacity(highContrast: highContrast))
+            case .destructive: HaloColor.danger
+            }
+        }
+
         var body: some View {
             let dark = colorScheme == .dark
             let highContrast = contrast == .increased
@@ -119,11 +137,7 @@ public struct HaloGlassButtonStyle: ButtonStyle {
             let baseLabel = configuration.label
                 .font(size == .small ? HaloTypography.meta.weight(.semibold) : HaloTypography.bodyEmphasis)
                 .lineLimit(1)
-                .foregroundStyle(
-                    role == .primary
-                        ? HaloColor.textPrimary
-                        : HaloColor.textPrimary.opacity(HaloButtonMetrics.secondaryForegroundOpacity(highContrast: highContrast))
-                )
+                .foregroundStyle(foreground(highContrast: highContrast))
                 .padding(.horizontal, size.horizontalPadding)
                 .padding(.vertical, size.verticalPadding)
                 .frame(minHeight: size.minHeight)
@@ -132,7 +146,7 @@ public struct HaloGlassButtonStyle: ButtonStyle {
             Group {
                 switch role {
                 case .primary:
-                    if reduceTransparency || highContrast {
+                    if !usesGlass || reduceTransparency || highContrast {
                         baseLabel
                             .background(HaloColor.bgElevated, in: Capsule())
                             .overlay {
@@ -160,6 +174,9 @@ public struct HaloGlassButtonStyle: ButtonStyle {
                         .overlay {
                             Capsule().strokeBorder(HaloColor.textPrimary.opacity(borderOpacity), lineWidth: stroke)
                         }
+                case .destructive:
+                    baseLabel
+                        .background(HaloColor.danger.opacity(HaloButtonMetrics.destructiveFillOpacity), in: Capsule())
                 }
             }
             .opacity(isEnabled ? (configuration.isPressed ? 0.78 : 1) : 0.42)
@@ -174,6 +191,10 @@ public extension ButtonStyle where Self == HaloGlassButtonStyle {
     static var haloPrimary: HaloGlassButtonStyle { HaloGlassButtonStyle(role: .primary, size: .regular) }
     /// Quiet recessed capsule for secondary or completed actions.
     static var haloSecondary: HaloGlassButtonStyle { HaloGlassButtonStyle(role: .secondary, size: .regular) }
+    /// The primary capsule with a solid fill, for a button inside a card.
+    static func haloPrimarySolid(_ size: HaloButtonSize) -> HaloGlassButtonStyle { HaloGlassButtonStyle(role: .primary, size: size, usesGlass: false) }
+    /// Red-ink capsule for a destructive step.
+    static func haloDestructive(_ size: HaloButtonSize) -> HaloGlassButtonStyle { HaloGlassButtonStyle(role: .destructive, size: size) }
     /// Tactile Liquid Glass capsule with explicit sizing.
     static func haloPrimary(_ size: HaloButtonSize) -> HaloGlassButtonStyle { HaloGlassButtonStyle(role: .primary, size: size) }
     /// Quiet recessed capsule with explicit sizing.
