@@ -571,11 +571,10 @@ struct SecuritySettingsView: View {
     }
 }
 
-// MARK: - Sub-Page 5: Chats, Media & Bots
+// MARK: - Sub-Page 5: Chats & Media
 
-struct ChatsMediaBotsSettingsView: View {
+struct ChatsMediaSettingsView: View {
     let preferences: PreferencesStore
-    let saveBotSenders: (@Sendable (_ old: [String], _ new: [String]) async -> [String]?)?
     let loadMediaPreviews: (@Sendable () async -> MediaPreviewChoice)?
     let saveMediaPreviews: (@Sendable (MediaPreviewChoice) async -> Bool)?
     @Binding var mediaPreviews: MediaPreviewChoice
@@ -584,12 +583,11 @@ struct ChatsMediaBotsSettingsView: View {
     @State private var showsCollections: Bool
 
     init(
-        preferences: PreferencesStore, saveBotSenders: (@Sendable (_ old: [String], _ new: [String]) async -> [String]?)?,
+        preferences: PreferencesStore,
         loadMediaPreviews: (@Sendable () async -> MediaPreviewChoice)?, saveMediaPreviews: (@Sendable (MediaPreviewChoice) async -> Bool)?,
         mediaPreviews: Binding<MediaPreviewChoice>, mediaPreviewsLoaded: Binding<Bool>
     ) {
         self.preferences = preferences
-        self.saveBotSenders = saveBotSenders
         self.loadMediaPreviews = loadMediaPreviews
         self.saveMediaPreviews = saveMediaPreviews
         _mediaPreviews = mediaPreviews
@@ -600,7 +598,7 @@ struct ChatsMediaBotsSettingsView: View {
     var body: some View {
         List {
             Section {
-                Toggle(String(localized: "Show Your collections", bundle: .module), isOn: $showsCollections)
+                Toggle(String(localized: "Show Services", bundle: .module), isOn: $showsCollections)
                     .accessibilityIdentifier("show-collections")
                     .onChange(of: showsCollections) { _, value in preferences.showsCollections = value }
             } header: {
@@ -644,10 +642,8 @@ struct ChatsMediaBotsSettingsView: View {
                     mediaPreviewsLoaded = true
                 }
             }
-
-            BotsSection(preferences: preferences, sync: saveBotSenders)
         }
-        .settingsSubpageChrome(title: String(localized: "Chats, Media & Bots", bundle: .module))
+        .settingsSubpageChrome(title: String(localized: "Chats & Media", bundle: .module))
     }
 }
 

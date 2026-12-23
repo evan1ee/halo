@@ -417,39 +417,6 @@ struct RoomListWarmTests {
         #expect(model.syncNotice == nil)
     }
 
-    @Test("allowlisted bot messages show a concise card preview and update on refresh (ROOM_LIST FR-3)")
-    func botCardPreview() async throws {
-        let roomID = try RoomID("!bot:x.org")
-        let botID = try UserID("@bot:x.org")
-        let summary = RoomSummary(
-            id: roomID, name: "Tasks", isDirect: false, isEncrypted: false, membership: .joined,
-            preview: LatestMessagePreview(
-                text: "📋 Work:", senderName: "TodoBot", isOwn: false, senderID: botID,
-                formattedBody: "📋 <b>Work:</b><br/>• [<b>#1</b>] Ship<br/>• [<b>#2</b>] <del>Plan</del> ✅"))
-        let coordinator = RoomListCoordinator(port: FakeRoomListPort(rooms: [summary]))
-        let readState = await makeReadState(rooms: coordinator)
-        let model = RoomListViewModel(
-            session: SessionCoordinator(port: FakeSessionPort(), keychain: InMemoryKeychain()),
-            rooms: coordinator, readState: readState)
-        await coordinator.start()
-        for await status in await coordinator.statuses() {
-            if case .loaded = status { await model.listChanged(status); break }
-        }
-        if case .loaded(_, let rows) = model.content {
-            #expect(rows.first?.preview == "TodoBot: 📋 Work:")
-        } else {
-            Issue.record("expected loaded room list")
-        }
-
-        model.botSenders = { [botID.rawValue] }
-        await model.refresh()
-        if case .loaded(_, let rows) = model.content {
-            #expect(rows.first?.preview == "TodoBot: Work · 1 open")
-        } else {
-            Issue.record("expected loaded room list")
-        }
-    }
-
     @Test("room list pages large accounts in slices of pageSize and resets visibleLimit on filter change")
     func roomListPaging() async throws {
         var summaries: [RoomSummary] = []
@@ -830,7 +797,7 @@ struct RoomListHeaderStatusTests {
         #expect(RoomCollection.listed(all, query: "", filter: .unread, showsRow: true) == (false, []))
         #expect(RoomCollection.listed([], query: "", filter: .all, showsRow: true) == (false, []))
         #expect(RoomCollection.listed(all, query: "card", filter: .all, showsRow: false) == (false, [.cards]))
-        #expect(RoomCollection.listed(all, query: "collections", filter: .all, showsRow: false) == (false, all))
+        #expect(RoomCollection.listed(all, query: "services", filter: .all, showsRow: false) == (false, all))
     }
 
     @Test("the collections row says how many cards wait, and nothing when none does")

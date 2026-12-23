@@ -43,55 +43,6 @@ struct TimelineChildModelsTests {
         #expect(composer.pendingMentions.map(\.user) == [alice.user])
     }
 
-    @Test("TimelineBotTaskModel tracks task state, sends one 👍 on source event, and clears timeouts on completion")
-    func botTaskModelStandaloneBehaviour() async throws {
-        let botState = TimelineBotTaskModel()
-        let botID = try UserID("@bot:x.org")
-        let sourceID = try EventID("$src1:x.org")
-        let doneID = try EventID("$done1:x.org")
-        botState.botSenders = [botID.rawValue]
-
-        let created = TimelineItem(id: TimelineItemID("1"), content: .event(TimelineEvent(
-            eventID: sourceID,
-            sender: botID,
-            senderName: "TodoBot",
-            timestamp: Date(timeIntervalSince1970: 100),
-            isOwn: false,
-            kind: .text("Added Task #1", isEdited: false),
-            formattedBody: "Added Task <b>#1</b> for Ann: <i>\"Ship release\"</i>"
-        )))
-        botState.update(items: [created], room: nil, isFocused: false)
-        #expect(botState.rowState(bot: botID.rawValue, id: "1") == .open)
-
-        var reacted: [(EventID, String)] = []
-        await botState.tick(
-            bot: botID.rawValue,
-            id: "1",
-            rows: [],
-            toggleReaction: { reacted.append(($0, $1)) },
-            onError: { Issue.record("unexpected error: \($0)") }
-        )
-        let first = try #require(reacted.first)
-        #expect(reacted.count == 1)
-        #expect(first.0 == sourceID && first.1 == "👍")
-        #expect(botState.rowState(bot: botID.rawValue, id: "1") == .pending)
-        #expect(!botState.timeouts.isEmpty)
-
-        // Completion cancels timeout and flips row to .completed.
-        let completed = TimelineItem(id: TimelineItemID("2"), content: .event(TimelineEvent(
-            eventID: doneID,
-            sender: botID,
-            senderName: "TodoBot",
-            timestamp: Date(timeIntervalSince1970: 120),
-            isOwn: false,
-            kind: .text("Completed Task #1", isEdited: false),
-            formattedBody: "📋 <b>T:</b><br/>• [<b>#1</b>] <del>Ship release</del> ✅<br/>"
-        )))
-        botState.update(items: [created, completed], room: nil, isFocused: false)
-        #expect(botState.rowState(bot: botID.rawValue, id: "1") == .completed)
-        #expect(botState.timeouts.isEmpty)
-    }
-
     @Test("TimelineMediaModel gates hidden previews and reveals per MediaRef")
     func mediaModelPreviewGating() {
         let mediaState = TimelineMediaModel()

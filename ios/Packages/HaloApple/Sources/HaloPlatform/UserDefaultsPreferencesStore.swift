@@ -13,7 +13,6 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
     public static let sendTypingNoticesKey = "halo.sendTypingNotices"
     public static let privacyBlurKey = "halo.privacyBlur"
     public static let appearanceKey = "halo.appearance"
-    public static let botSendersKey = "halo.botSenders"
     public static let lastSeenWhatsNewVersionKey = "halo.lastSeenWhatsNewVersion"
     public static let chatsInSystemSearchKey = "halo.chatsInSystemSearch"
     public static let followFocusFilterKey = "halo.followFocusFilter"
@@ -39,6 +38,14 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
 
     public init(defaults: UserDefaults = .standard) {
         box = Box(defaults: defaults)
+        Self.removeBotLists(from: defaults)
+    }
+
+    /// Earlier builds kept the allowlisted bot IDs here; nothing reads them now, so they must not outlive an account.
+    private static func removeBotLists(from defaults: UserDefaults) {
+        for key in defaults.dictionaryRepresentation().keys where key == "halo.botSenders" || key.hasPrefix("botSenders.v1.") {
+            defaults.removeObject(forKey: key)
+        }
     }
 
     public func load() -> PreferencesSnapshot {
@@ -49,7 +56,6 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
             privateReceipts: d.bool(forKey: Self.privateReceiptsKey),
             sendTypingNotices: d.object(forKey: Self.sendTypingNoticesKey) as? Bool ?? true,
             privacyBlur: d.object(forKey: Self.privacyBlurKey) as? Bool ?? true,
-            botSenders: d.stringArray(forKey: Self.botSendersKey) ?? [],
             appearance: AppAppearance(rawValue: d.string(forKey: Self.appearanceKey) ?? "") ?? .system,
             lastSeenWhatsNewVersion: d.string(forKey: Self.lastSeenWhatsNewVersionKey),
             chatsInSystemSearch: d.bool(forKey: Self.chatsInSystemSearchKey),
@@ -80,7 +86,6 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
         d.set(snapshot.privateReceipts, forKey: Self.privateReceiptsKey)
         d.set(snapshot.sendTypingNotices, forKey: Self.sendTypingNoticesKey)
         d.set(snapshot.privacyBlur, forKey: Self.privacyBlurKey)
-        d.set(snapshot.botSenders, forKey: Self.botSendersKey)
         d.set(snapshot.appearance.rawValue, forKey: Self.appearanceKey)
         d.set(snapshot.lastSeenWhatsNewVersion, forKey: Self.lastSeenWhatsNewVersionKey)
         d.set(snapshot.chatsInSystemSearch, forKey: Self.chatsInSystemSearchKey)

@@ -68,35 +68,4 @@ struct FieldCipherTests {
             _ = try await wrongStore.draft(for: room)
         }
     }
-
-    @Test("BotTaskStore encrypts title and detail at rest and round-trips cleanly")
-    func botTaskStoreEncryption() async throws {
-        let db = try database()
-        let cipher = try FieldCipher(keyData: Data(repeating: 0x42, count: 32))
-        let store = BotTaskStore(database: db, account: account, cipher: cipher)
-
-        let entry = BotTaskEntry(
-            key: .init(room: room, bot: "@bot:example.org", kind: .todo, id: "1"),
-            title: "Pay quarterly taxes",
-            status: .open,
-            sourceEventID: try EventID("$ev1"),
-            asOf: Date(timeIntervalSince1970: 100),
-            detail: "Assigned to Alice"
-        )
-        try await store.upsert([entry])
-
-        let raw: (String, String?)? = try await db.pool.read { db in
-            try Row.fetchOne(db, sql: "SELECT title, detail FROM bot_task WHERE account = ?", arguments: [account.rawValue])
-                .map { ($0["title"] as String, $0["detail"] as String?) }
-        }
-        #expect(raw?.0.hasPrefix(FieldCipher.versionPrefix) == true)
-        #expect(raw?.0.contains("quarterly taxes") == false)
-        #expect(raw?.1?.hasPrefix(FieldCipher.versionPrefix) == true)
-        #expect(raw?.1?.contains("Alice") == false)
-
-        let loaded = try await store.entries()
-        #expect(loaded.count == 1)
-        #expect(loaded[0].title == "Pay quarterly taxes")
-        #expect(loaded[0].detail == "Assigned to Alice")
-    }
 }

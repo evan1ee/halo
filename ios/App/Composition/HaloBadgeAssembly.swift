@@ -56,6 +56,44 @@ extension AppRoot {
 }
 
 extension AppRoot {
+    /// The Badge Collection screen's view model. Nil while signed out or without a database.
+    func makeHaloBadgeCollection() -> HaloBadgeCollectionViewModel? {
+        guard let haloBadges else { return nil }
+        let rooms = roomCoordinator, members = roomPort
+        let environment = HaloBadgeCollectionEnvironment(
+            rooms: { await rooms.rooms.filter { $0.membership == .joined }.map { HaloBadgeCollectionRoom(id: $0.id, name: $0.name ?? $0.id.rawValue) } },
+            displayName: { user, room in
+                let known = try? await members.members(room, limit: 500)  // best-effort: the ID's first part shows instead
+                return known?.first { $0.userID == user.rawValue }?.displayName
+            })
+        return HaloBadgeCollectionViewModel(service: haloBadges, environment: environment)
+    }
+}
+
+/// The Badge Collection, opened from "Services".
+struct HaloBadgeCollectionScreen: View {
+    @State private var model: HaloBadgeCollectionViewModel?
+    let openRoom: @MainActor (RoomID) -> Void
+
+    init(root: AppRoot, openRoom: @escaping @MainActor (RoomID) -> Void) {
+        _model = State(initialValue: root.makeHaloBadgeCollection())
+        self.openRoom = openRoom
+    }
+
+    var body: some View {
+        if let model {
+            HaloBadgeCollectionView(model: model, openRoom: openRoom)
+        } else {
+            ContentUnavailableView {
+                Label { Text("Badges aren't available") } icon: { Image(systemName: "rosette") }
+            } description: {
+                Text("Unlock your device or sign in again to see your badges.")
+            }
+        }
+    }
+}
+
+extension AppRoot {
     /// What a chat's timeline needs for badge notices: whether the award a notice names is a real anchored award of this
     /// room (a notice is only a hint anyone could send), and the way into the room's Badges page.
     func configureHaloBadges(_ model: TimelineViewModel, room: RoomID, openBadges: @escaping @MainActor () -> Void) {

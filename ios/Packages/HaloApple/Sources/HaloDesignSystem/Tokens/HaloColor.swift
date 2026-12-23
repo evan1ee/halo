@@ -32,7 +32,7 @@ public enum HaloColor {
     /// Count on the mention badge (`onMention`).
     public static let onMention = Color("OnMention", bundle: .module)
 
-    /// Bot completed, sent (`success`).
+    /// Completed, sent (`success`).
     public static let success = Color("Success", bundle: .module)
     /// Pending, unverified (`warning`, amber — distinct from `attention`).
     public static let warning = Color("Warning", bundle: .module)

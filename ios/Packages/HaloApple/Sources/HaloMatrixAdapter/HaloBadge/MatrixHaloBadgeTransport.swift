@@ -81,6 +81,15 @@ public final class MatrixHaloBadgeTransport: HaloBadgeTransportPort {
         } catch is ClientServerGET.Forbidden { throw .forbidden } catch { throw Self.mapWrite(error) }
     }
 
+    // MARK: Discovery
+
+    public func hasRecords(in room: RoomID) async -> Bool {
+        guard let matrixRoom = try? await session.room(room),  // best-effort: an unreadable room lists no badges
+              let states = try? await matrixRoom.stateEvents(eventType: stateEventTypeFromString(s: HaloBadgeEventType.anchor))  // best-effort: as above
+        else { return false }
+        return !states.isEmpty
+    }
+
     // MARK: Members
 
     public func members(of room: RoomID) async throws(HaloError) -> Set<UserID> {

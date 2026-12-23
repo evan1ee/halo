@@ -2,7 +2,7 @@ import Foundation
 import HaloFoundation
 
 /// Every interactive object in a loaded timeline and its current state.
-/// A pure function of the snapshot, recomputed on each change like `BotTaskTracker`: it never holds state that could go stale.
+/// A pure function of the snapshot, recomputed on each change: it never holds state that could go stale.
 public struct InteractiveTimelineState: Sendable, Equatable {
     public enum Object: Sendable, Equatable {
         case dice(DiceModule.Roll)

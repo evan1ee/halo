@@ -1,6 +1,5 @@
 import Foundation
 import HaloApplication
-import HaloBotRendering
 import HaloDesignSystem
 import HaloDomain
 import HaloFoundation
@@ -16,7 +15,6 @@ public final class TimelineViewModel {
 
     public internal(set) var content: Content = .opening
 
-    public let botState = TimelineBotTaskModel()
     /// Dice, effects and the other interactive messages of this room (ADR-0028).
     public let interactive: TimelineInteractiveModel
     /// Halo Cards in this room: steps sent from a card in the chat, and the history sheet (ADR-0030).
@@ -28,68 +26,6 @@ public final class TimelineViewModel {
     public let mediaState: TimelineMediaModel
     /// Selecting several messages to copy, forward or delete together.
     public let selection = TimelineSelectionModel()
-
-    /// User IDs of bots whose messages may become cards (Settings → Bots).
-    public var botSenders: Set<String> {
-        get { botState.botSenders }
-        set { botState.botSenders = newValue }
-    }
-    /// Reports a known bot's message whose formatted body no template recognised (by event ID; for the diagnostics count).
-    public var unrecognisedBotMessages: UnrecognisedBotMessages? {
-        get { botState.unrecognisedBotMessages }
-        set { botState.unrecognisedBotMessages = newValue }
-    }
-    /// Receives every snapshot of this room so the Activity index learns the bots' tasks.
-    public var botActivity: BotActivityCoordinator? {
-        get { botState.botActivity }
-        set { botState.botActivity = newValue }
-    }
-    /// What the room's bot messages say about tasks; recomputed with every snapshot.
-    public var botTasks: BotTaskTracker { botState.tasks }
-    var botTapped: Set<BotTaskTracker.Key> {
-        get { botState.tapped }
-        set { botState.tapped = newValue }
-    }
-    var botUnanswered: Set<BotTaskTracker.Key> {
-        get { botState.unanswered }
-        set { botState.unanswered = newValue }
-    }
-    var botTimeout: Duration {
-        get { botState.timeout }
-        set { botState.timeout = newValue }
-    }
-
-    public enum BotRowState: Equatable, Sendable {
-        /// Can be ticked.
-        case open
-        /// The 👍 was sent; waiting for the bot's confirmation.
-        case pending
-        /// No confirmation within the timeout; tapping again is allowed.
-        case noResponse
-        case completed
-        /// The creating message isn't known, so there is nothing to react to: read-only.
-        case unavailable
-    }
-
-    /// The state of one row of a bot's todo list.
-    public func botRowState(bot: String?, id: String) -> BotRowState {
-        botState.rowState(bot: bot, id: id)
-    }
-
-    /// Ticks a row: one 👍 on the message that created the task, never on the list. Ignored while pending,
-    /// done or unavailable, and no second 👍 is sent when the user already has one on that message.
-    public func tickBotTask(bot: String?, id: String) async {
-        let rows: [TimelineRow] = if case .live(let current, _, _, _) = content { current } else { [] }
-        await botState.tick(
-            bot: bot,
-            id: id,
-            rows: rows,
-            toggleReaction: { [coordinator] eventID, key in try await coordinator.openSession().toggleReaction(on: eventID, key: key) },
-            onError: { [composer] message in composer.sendError = message }
-        )
-    }
-
-    func botTimedOut(_ key: BotTaskTracker.Key) { botState.timedOut(key) }
 
     /// Whether typing notices are sent while the user composes (Settings → Privacy → Typing notices).
     public var sendsTypingNotices: @MainActor () -> Bool = { true }
@@ -202,7 +138,7 @@ public final class TimelineViewModel {
         set { mediaState.knownPhotoRefs = newValue }
     }
     /// The row made for each item the last time, reused while the item and its narrow external dependencies
-    /// (calendar day for dividers, bot membership for that sender, profiles for its readers, names for its send failure)
+    /// (calendar day for dividers, profiles for its readers, names for its send failure)
     /// are unchanged: a new member speaking maps one row, not the whole room.
     struct RowCacheEntry {
         let item: TimelineItem
@@ -457,7 +393,6 @@ public final class TimelineViewModel {
     isolated deinit {
         observation?.cancel()
         dwellTask?.cancel()
-        botState.cancelTimeouts()
     }
 
     // MARK: Read receipts
@@ -631,7 +566,6 @@ public final class TimelineViewModel {
             starting.cancel()
             await starting.value
         }
-        botState.cancelTimeouts()
         mediaState.stop()
         removePendingVideos()
         observation?.cancel()

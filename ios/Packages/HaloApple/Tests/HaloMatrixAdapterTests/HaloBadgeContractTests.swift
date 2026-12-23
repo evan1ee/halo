@@ -74,6 +74,8 @@ extension InteropTests {
             try await admin.snapshot(of: room).state.grants.first?.status == .accepted
         }
         #expect(try await member.snapshot(of: room).shelf.current.map(\.badgeID) == [badge])
+        // What the Badge Collection filters chats by, from the device's room state.
+        #expect(await member.hasRecords(in: room))
     }
 
     private func poll(_ what: String, _ done: () async throws -> Bool) async throws {

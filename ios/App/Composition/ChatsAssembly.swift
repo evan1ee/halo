@@ -82,9 +82,7 @@ extension AppRoot {
             videos: VideoPreparer(),
             readThrough: readThroughClosure
         )
-        model.unrecognisedBotMessages = unrecognisedBots
         model.interactive.ownUserID = signedInUser
-        model.botActivity = threadRoot == nil ? botActivity : nil
         model.sendsTypingNotices = { [preferences] in preferences.sendTypingNotices }
         model.preferences = preferences
         model.interactive.customEffects = customEffects
@@ -143,7 +141,6 @@ extension AppRoot {
 
     /// The settings a model reads when it is shown; set again on a model started ahead, as they may have changed meanwhile.
     private func configure(_ model: TimelineViewModel) {
-        model.botSenders = Set(botSenders)
         model.klipy = klipy.isAvailable ? klipy : nil
     }
 

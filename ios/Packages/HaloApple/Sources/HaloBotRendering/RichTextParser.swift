@@ -1,5 +1,4 @@
 import Foundation
-import HaloDomain
 import SwiftUI
 
 /// Structured, safe representation of Matrix HTML `formatted_body`:

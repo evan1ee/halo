@@ -21,7 +21,7 @@ public struct RoomListView<SearchResults: View>: View {
     @State private var previousTopIDs: [RoomID]?
 
     /// `onSelect` is called when a room is tapped; `onRoomInfo` opens the room info page from a row's context menu;
-    /// `collections` are the features behind the "Your collections" row (`onOpenCollections`), which `showsCollectionsRow` hides;
+    /// `collections` are the features behind the "Services" row (`onOpenCollections`), which `showsCollectionsRow` hides;
     /// `waitingCards` is how many cards need the person's answer, which the row then says;
     /// a search still finds each by its title (`onCollection`);
     /// `searchQuery` filters rooms by name while typing and `searchResults` embeds a "Messages" section.
@@ -75,7 +75,7 @@ public struct RoomListView<SearchResults: View>: View {
             detail: collections.map(\.title).formatted(.list(type: .and, width: .narrow)),
             notice: RoomCollection.waitingNotice(waitingCards)
         ) {
-            RoomCollectionsIcon(collections: collections)
+            FeatureIconBadge(systemName: "sparkles.rectangle.stack.fill", tone: .indigo, size: RoomListViewModel.rowAvatarSize)
         } action: {
             onOpenCollections()
         }

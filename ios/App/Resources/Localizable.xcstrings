@@ -93,16 +93,6 @@
         }
       }
     },
-    "Activity" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activity"
-          }
-        }
-      }
-    },
     "Add Account" : {
       "localizations" : {
         "en" : {
@@ -839,6 +829,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unlock your device or sign in again to see this room's badges."
+          }
+        }
+      }
+    },
+    "Unlock your device or sign in again to see your badges." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock your device or sign in again to see your badges."
           }
         }
       }

@@ -22,10 +22,6 @@ extension AppRoot {
                 guard let self else { return }
                 Task { await self.receipts.setPrivateReceipts(value) }
             },
-            saveBotSenders: { [weak self] old, new in
-                guard let self else { return nil }
-                return await self.saveBotSenders(from: old, to: new)
-            },
             loadMediaPreviews: { [weak self] in
                 guard let self else { return .always }
                 return await self.mediaPreviewChoice()
@@ -146,7 +142,6 @@ extension AppRoot {
             "Halo \(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))",  // l10n:exempt: diagnostics report stays English
             "iOS \(ProcessInfo.processInfo.operatingSystemVersionString)",
         ]
-        lines.append("Bot messages shown as plain text (no template matched), this launch: \(unrecognisedBots.count)")  // l10n:exempt: diagnostics report stays English
         if let auditPort {
             let events = (try? await auditPort.all().count).map(String.init) ?? "unavailable"  // best-effort: the closure's nil or false is the failure the Settings screen shows
             let unexplained = (try? await auditPort.unexplainedCount()).map(String.init) ?? "unavailable"  // best-effort: the closure's nil or false is the failure the Settings screen shows

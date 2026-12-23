@@ -34,7 +34,6 @@ public struct SettingsConfiguration {
     /// The app's one preference store (`PreferencesPort`); every toggle here writes through it, so the rest of the app sees the change at once.
     public let preferences: PreferencesStore
     public let onPrivateReceiptsChange: (Bool) -> Void
-    public let saveBotSenders: (@Sendable (_ old: [String], _ new: [String]) async -> [String]?)?
     public let loadMediaPreviews: (@Sendable () async -> MediaPreviewChoice)?
     public let saveMediaPreviews: (@Sendable (MediaPreviewChoice) async -> Bool)?
     public let initialProfile: SettingsProfileSummary?
@@ -67,7 +66,6 @@ public struct SettingsConfiguration {
         build: String,
         preferences: PreferencesStore,
         onPrivateReceiptsChange: @escaping (Bool) -> Void = { _ in },
-        saveBotSenders: (@Sendable (_ old: [String], _ new: [String]) async -> [String]?)? = nil,
         loadMediaPreviews: (@Sendable () async -> MediaPreviewChoice)? = nil,
         saveMediaPreviews: (@Sendable (MediaPreviewChoice) async -> Bool)? = nil,
         initialProfile: SettingsProfileSummary? = nil,
@@ -98,7 +96,6 @@ public struct SettingsConfiguration {
         self.build = build
         self.preferences = preferences
         self.onPrivateReceiptsChange = onPrivateReceiptsChange
-        self.saveBotSenders = saveBotSenders
         self.loadMediaPreviews = loadMediaPreviews
         self.saveMediaPreviews = saveMediaPreviews
         self.initialProfile = initialProfile
@@ -153,7 +150,6 @@ public struct SettingsView: View {
     private var onSignOut: () -> Void { config.onSignOut }
     private var preferences: PreferencesStore { config.preferences }
     private var onPrivateReceiptsChange: (Bool) -> Void { config.onPrivateReceiptsChange }
-    private var saveBotSenders: (@Sendable (_ old: [String], _ new: [String]) async -> [String]?)? { config.saveBotSenders }
     private var loadMediaPreviews: (@Sendable () async -> MediaPreviewChoice)? { config.loadMediaPreviews }
     private var saveMediaPreviews: (@Sendable (MediaPreviewChoice) async -> Bool)? { config.saveMediaPreviews }
     private var diagnostics: (@Sendable () async -> String)? { config.diagnostics }
@@ -299,9 +295,8 @@ public struct SettingsView: View {
                 }
 
                 NavigationLink {
-                    ChatsMediaBotsSettingsView(
+                    ChatsMediaSettingsView(
                         preferences: preferences,
-                        saveBotSenders: saveBotSenders,
                         loadMediaPreviews: loadMediaPreviews,
                         saveMediaPreviews: saveMediaPreviews,
                         mediaPreviews: $mediaPreviews,
@@ -311,7 +306,7 @@ public struct SettingsView: View {
                     SettingsHubRow(
                         systemImage: "bubble.left.and.bubble.right.fill",
                         tone: .teal,
-                        title: String(localized: "Chats, Media & Bots", bundle: .module)
+                        title: String(localized: "Chats & Media", bundle: .module)
                     )
                 }
                 .accessibilityIdentifier("settings-chats")
@@ -596,58 +591,6 @@ public struct SettingsView: View {
                 + breakdown.cryptoKeysBytes
                 + breakdown.haloDatabaseBytes
         }
-    }
-}
-
-/// Settings → Bots: the accounts whose recognised messages show as cards (synced via `one.mbm.halo.bot_allowlist`).
-struct BotsSection: View {
-    @State private var editor: BotListEditor
-    @State private var newBot = ""
-
-    init(preferences: PreferencesStore, sync: (@Sendable (_ old: [String], _ new: [String]) async -> [String]?)? = nil) {
-        _editor = State(initialValue: BotListEditor(senders: preferences.botSenders, store: { preferences.botSenders = $0 }, sync: sync))
-    }
-
-    static func looksLikeUserID(_ text: String) -> Bool {
-        text.hasPrefix("@") && text.contains(":") && !text.contains(" ") && text.count > 3 && !text.hasSuffix(":")
-    }
-
-    var body: some View {
-        Section {
-            ForEach(editor.senders, id: \.self) { Text($0).font(.callout) }
-                .onDelete { editor.remove(atOffsets: $0) }
-            HStack {
-                field
-                Button(String(localized: "Add", bundle: .module), action: add).buttonStyle(.borderless).disabled(!canAdd)
-            }
-        } header: {
-            Text("Bots", bundle: .module)
-        } footer: {
-            Text(editor.syncFailed
-                ? String(localized: "Saved on this device, but couldn't sync to your account. Check your connection and try again.", bundle: .module)
-                : String(localized: "Messages from these accounts that Halo recognises are shown as cards, with the original one tap away. Synced across your Halo devices.", bundle: .module))
-        }
-    }
-
-    private var trimmed: String { newBot.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var canAdd: Bool { Self.looksLikeUserID(trimmed) && !editor.senders.contains(trimmed) }
-
-    @ViewBuilder private var field: some View {
-        #if os(iOS)
-        TextField(String(localized: "@bot:server.org", bundle: .module), text: $newBot)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .submitLabel(.done)
-            .onSubmit(add)
-        #else
-        TextField(String(localized: "@bot:server.org", bundle: .module), text: $newBot).onSubmit(add)
-        #endif
-    }
-
-    private func add() {
-        guard canAdd else { return }
-        editor.add(trimmed)
-        newBot = ""
     }
 }
 

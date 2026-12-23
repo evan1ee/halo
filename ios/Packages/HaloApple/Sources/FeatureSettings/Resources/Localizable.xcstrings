@@ -21,16 +21,6 @@
         }
       }
     },
-    "@bot:server.org" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "@bot:server.org"
-          }
-        }
-      }
-    },
     "@room mentions" : {
       "localizations" : {
         "en" : {
@@ -251,22 +241,12 @@
         }
       }
     },
-    "Bots" : {
+    "Browse custom sticker packs and send them in any chat." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bots"
-          }
-        }
-      }
-    },
-    "Browse custom sticker packs and act on structured bot checklists right in the timeline." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Browse custom sticker packs and act on structured bot checklists right in the timeline."
+            "value" : "Browse custom sticker packs and send them in any chat."
           }
         }
       }
@@ -341,22 +321,22 @@
         }
       }
     },
+    "Chats & Media" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chats & Media"
+          }
+        }
+      }
+    },
     "Chats in Siri and Spotlight" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chats in Siri and Spotlight"
-          }
-        }
-      }
-    },
-    "Chats, Media & Bots" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chats, Media & Bots"
           }
         }
       }
@@ -547,6 +527,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Custom"
+          }
+        }
+      }
+    },
+    "Custom stickers" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom stickers"
           }
         }
       }
@@ -1091,16 +1081,6 @@
         }
       }
     },
-    "Messages from these accounts that Halo recognises are shown as cards, with the original one tap away. Synced across your Halo devices." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Messages from these accounts that Halo recognises are shown as cards, with the original one tap away. Synced across your Halo devices."
-          }
-        }
-      }
-    },
     "Messages that only your old key backup held can't be restored on any device. Messages already on a device that can read them stay." : {
       "localizations" : {
         "en" : {
@@ -1531,16 +1511,6 @@
         }
       }
     },
-    "Saved on this device, but couldn't sync to your account. Check your connection and try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saved on this device, but couldn't sync to your account. Check your connection and try again."
-          }
-        }
-      }
-    },
     "Search chats and messages in one place, swipe to reply or mark read, and double-tap to react." : {
       "localizations" : {
         "en" : {
@@ -1661,22 +1631,22 @@
         }
       }
     },
-    "Show Your collections" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show Your collections"
-          }
-        }
-      }
-    },
     "Show photos" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show photos"
+          }
+        }
+      }
+    },
+    "Show Services" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Services"
           }
         }
       }
@@ -1767,16 +1737,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sticker packs you enable appear here."
-          }
-        }
-      }
-    },
-    "Stickers & bot cards" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stickers & bot cards"
           }
         }
       }

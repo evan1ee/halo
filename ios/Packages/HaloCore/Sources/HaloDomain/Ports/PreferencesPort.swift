@@ -24,8 +24,6 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
     public var sendTypingNotices: Bool
     /// `true` (default): hide screen content in app switcher when inactive.
     public var privacyBlur: Bool
-    /// Local cache of allowlisted bot user IDs (`one.mbm.halo.bot_allowlist`).
-    public var botSenders: [String]
     public var appearance: AppAppearance
     /// Last marketing version (`CFBundleShortVersionString`) for which What's New was shown.
     public var lastSeenWhatsNewVersion: String?
@@ -82,7 +80,6 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
         privateReceipts: Bool = false,
         sendTypingNotices: Bool = true,
         privacyBlur: Bool = true,
-        botSenders: [String] = [],
         appearance: AppAppearance = .system,
         lastSeenWhatsNewVersion: String? = nil,
         chatsInSystemSearch: Bool = false,
@@ -125,7 +122,6 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
         self.privateReceipts = privateReceipts
         self.sendTypingNotices = sendTypingNotices
         self.privacyBlur = privacyBlur
-        self.botSenders = botSenders
         self.appearance = appearance
         self.lastSeenWhatsNewVersion = lastSeenWhatsNewVersion
         self.chatsInSystemSearch = chatsInSystemSearch

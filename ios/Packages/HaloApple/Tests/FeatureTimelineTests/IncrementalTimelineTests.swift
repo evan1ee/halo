@@ -64,14 +64,14 @@ struct IncrementalTimelineTests {
         #expect(rows(model) == fullRebuild(items, in: model))
     }
 
-    @Test("context invalidation is scoped per row: new member or unrelated bot leaves unaffected rows cached, while affected rows remap (audit P-5)")
+    @Test("context invalidation is scoped per row: new member leaves unaffected rows cached, while affected rows remap (audit P-5)")
     func scopedContextInvalidation() throws {
         let model = try model()
         let readerID = try UserID("@reader:x.org")
-        let botEvent = TimelineItem(id: TimelineItemID("bot-1"), content: .event(TimelineEvent(
-            eventID: try EventID("$bot1:x.org"),
-            sender: try UserID("@bot:x.org"),
-            senderName: "Bot",
+        let formattedEvent = TimelineItem(id: TimelineItemID("formatted-1"), content: .event(TimelineEvent(
+            eventID: try EventID("$formatted1:x.org"),
+            sender: try UserID("@ann:x.org"),
+            senderName: "Ann",
             timestamp: Date(timeIntervalSince1970: 5_000),
             isOwn: false,
             kind: .text("Hello", isEdited: false),
@@ -86,7 +86,7 @@ struct IncrementalTimelineTests {
             kind: .text("Read by Bob", isEdited: false),
             readReceipts: [ReadReceiptEntry(userID: readerID, timestamp: Date(timeIntervalSince1970: 5_100))]
         )))
-        var items = (1...50).map { message($0) } + [botEvent, readEvent]
+        var items = (1...50).map { message($0) } + [formattedEvent, readEvent]
         show(items, in: model)
         #expect(model.rowsMapped == 52)
 
@@ -95,13 +95,6 @@ struct IncrementalTimelineTests {
         items.append(message(51, sender: "@newcomer:x.org", name: "Newcomer"))
         show(items, in: model)
         #expect(model.rowsMapped == 1, "newcomer speaking should not drop the cache; mapped \(model.rowsMapped)")
-        #expect(rows(model) == fullRebuild(items, in: model))
-
-        // Enabling @bot:x.org only remaps the 1 formatted message from @bot:x.org.
-        model.rowsMapped = 0
-        model.botSenders = ["@bot:x.org"]
-        show(items, in: model)
-        #expect(model.rowsMapped == 1, "only @bot's formatted row should remap; mapped \(model.rowsMapped)")
         #expect(rows(model) == fullRebuild(items, in: model))
 
         // When @reader:x.org speaks with a display name, only the new message + the 1 row they read remap.

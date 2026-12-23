@@ -281,6 +281,16 @@
         }
       }
     },
+    "Badges you're awarded in any chat show up here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Badges you're awarded in any chat show up here."
+          }
+        }
+      }
+    },
     "By %@ · %@" : {
       "localizations" : {
         "en" : {
@@ -547,6 +557,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Newest first"
+          }
+        }
+      }
+    },
+    "No badges yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No badges yet"
           }
         }
       }
@@ -857,6 +877,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show"
+          }
+        }
+      }
+    },
+    "Some badges couldn't be loaded. Pull to try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some badges couldn't be loaded. Pull to try again."
           }
         }
       }

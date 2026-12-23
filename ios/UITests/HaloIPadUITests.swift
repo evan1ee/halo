@@ -78,14 +78,14 @@ final class HaloIPadUITests: XCTestCase {
         return initial.exists ? initial.label : nil
     }
 
-    /// Indexes of the first rows that are real chats (not the "Your collections" row) and can open a room with a composer.
+    /// Indexes of the first rows that are real chats (not the "Services" row) and can open a room with a composer.
     @MainActor
     private func openChat(_ app: XCUIApplication, at ordinal: Int) throws -> XCUIElement {
         let cells = chatRows(app)
         var seen = 0
         for index in 0..<min(cells.count, 12) {
             let cell = cells.element(boundBy: index)
-            if cell.staticTexts["Your collections"].exists { continue }
+            if cell.staticTexts["Services"].exists { continue }
             if seen == ordinal {
                 let initial = cell.staticTexts.firstMatch.label
                 cell.tap()

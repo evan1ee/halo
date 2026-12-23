@@ -19,7 +19,6 @@ struct UserDefaultsPreferencesStoreTests {
             privateReceipts: true,
             sendTypingNotices: false,
             privacyBlur: false,
-            botSenders: ["@todo:example.org"],
             appearance: .dark,
             chatsInSystemSearch: true,
             followFocusFilter: true,
@@ -54,11 +53,11 @@ struct UserDefaultsPreferencesStoreTests {
         let store = UserDefaultsPreferencesStore(defaults: defaults)
 
         // New install: receipts public (AC-SET-2), typing notices on (SETTINGS §3), app-switcher blur on (D61),
-        // no bots, appearance follows the system, Siri/Spotlight off (D88), Focus filters off (D104), media cache 1 GB / 30 days (D55).
+        // appearance follows the system, Siri/Spotlight off (D88), Focus filters off (D104), media cache 1 GB / 30 days (D55).
         let fresh = store.load()
         #expect(!fresh.privateReceipts && fresh.sendTypingNotices && fresh.privacyBlur)
         #expect(!fresh.appLockEnabled && fresh.appLockDelay == .oneMinute, "App Lock is off by default, with a one-minute delay (D147)")
-        #expect(fresh.botSenders.isEmpty && fresh.appearance == .system)
+        #expect(fresh.appearance == .system)
         #expect(!fresh.chatsInSystemSearch && !fresh.followFocusFilter && fresh.showsCollections)
         #expect(fresh.mediaCacheRetention == .defaultPolicy)
         // Link previews: both switches off, so no link ever leaves the app until the person opts in (D148).
@@ -68,15 +67,30 @@ struct UserDefaultsPreferencesStoreTests {
         // Values written by earlier builds under the `halo.*` keys stay readable; unknown enum values fall back to defaults.
         defaults.set(true, forKey: "halo.privateReadReceipts")
         defaults.set(false, forKey: "halo.sendTypingNotices")
-        defaults.set(["@bot:x.org"], forKey: "halo.botSenders")
         defaults.set("sepia", forKey: "halo.appearance")
         defaults.set("10tb", forKey: UserDefaultsPreferencesStore.mediaCacheMaxSizeKey)
         defaults.set("forever", forKey: UserDefaultsPreferencesStore.mediaCacheExpiryKey)
         defaults.set(["👍", "❤️"], forKey: "halo.emoji.recents")
         let stored = store.load()
         #expect(stored.recentEmoji == ["👍", "❤️"])
-        #expect(stored.privateReceipts && !stored.sendTypingNotices && stored.botSenders == ["@bot:x.org"])
+        #expect(stored.privateReceipts && !stored.sendTypingNotices)
         #expect(stored.appearance == .system)
         #expect(stored.mediaCacheRetention == .defaultPolicy)
+    }
+
+    @Test("the bot lists earlier builds stored are removed, other keys stay")
+    func removesBotLists() throws {
+        let suiteName = "one.mbm.halo.tests.prefs.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defaults.set(["@bot:x.org"], forKey: "halo.botSenders")
+        defaults.set(["@bot:x.org"], forKey: "botSenders.v1.abc")
+        defaults.set(true, forKey: "halo.privateReadReceipts")
+
+        _ = UserDefaultsPreferencesStore(defaults: defaults)
+
+        #expect(defaults.object(forKey: "halo.botSenders") == nil)
+        #expect(defaults.object(forKey: "botSenders.v1.abc") == nil)
+        #expect(defaults.bool(forKey: "halo.privateReadReceipts"))
     }
 }

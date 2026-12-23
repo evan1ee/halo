@@ -11,8 +11,8 @@ import Testing
 struct LinkPreviewTimelineTests {
     private let link = "https://example.org/post"
 
-    private func row(_ text: String, style: TimelineRow.Style = .message, confirmed: Bool = true, card: BotCard? = nil) throws -> TimelineRow {
-        TimelineRow(id: "r1", style: style, sender: "Alice", text: text, eventID: confirmed ? try EventID("$e1") : nil, card: card)
+    private func row(_ text: String, style: TimelineRow.Style = .message, confirmed: Bool = true) throws -> TimelineRow {
+        TimelineRow(id: "r1", style: style, sender: "Alice", text: text, eventID: confirmed ? try EventID("$e1") : nil)
     }
 
     @Test("a confirmed text message gets the first link; the others get none")
@@ -21,7 +21,7 @@ struct LinkPreviewTimelineTests {
         #expect(try row("read \(link) today", style: .ownMessage).linkPreviewLink?.absoluteString == link)
         #expect(try row("no link").linkPreviewLink == nil)
         #expect(try row(link, confirmed: false).linkPreviewLink == nil, "an unsent message is never looked up")
-        #expect(try row(link, style: .notice).linkPreviewLink == nil, "bots write notices")
+        #expect(try row(link, style: .notice).linkPreviewLink == nil, "automated senders write notices")
         #expect(try row(link, style: .emote).linkPreviewLink == nil)
         #expect(try row("https://static.klipy.com/a/b.gif").linkPreviewLink == nil, "a GIF plays inline")
         #expect(try row("https://matrix.to/#/@a:b.org").linkPreviewLink == nil)

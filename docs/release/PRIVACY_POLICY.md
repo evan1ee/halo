@@ -20,7 +20,7 @@ Data leaves your device only when required for the features you use:
 
 ## 3. On-Device Storage & Security
 - Session credentials and database encryption keys are stored in the iOS Keychain (`afterFirstUnlockThisDeviceOnly`, non-synchronizable).
-- Local drafts and bot-task titles in `halo.sqlite` are encrypted at rest with AES-256-GCM using a per-account Keychain key, in addition to iOS file protection (`completeUntilFirstUserAuthentication`).
+- Local drafts in `halo.sqlite` are encrypted at rest with AES-256-GCM using a per-account Keychain key, in addition to iOS file protection (`completeUntilFirstUserAuthentication`).
 - **On-device message search index:** Stored locally in `search-index.sqlite` with iOS `complete` file protection (unreadable while locked) and excluded from backups. Search queries never leave your device.
 - **Siri, Spotlight & Widgets (opt-in):** Off by default. If you enable **Chats in Siri and Spotlight**, up to 100 chat names and room IDs (no message text or avatars) are indexed locally for Siri, Spotlight, and the Unread Chats widget. Turning the setting off or signing out deletes them immediately.
 

@@ -19,7 +19,7 @@ struct HaloDatabaseTests {
         #expect(tables == ["halo_meta"])
         let second = try HaloDatabase(path: file)
         let applied = try second.pool.read { try String.fetchAll($0, sql: "SELECT identifier FROM grdb_migrations") }
-        #expect(applied == ["v1-meta", "v2-read-intent", "v3-draft", "v4-audit-event", "v5-bot-task", "v6-bot-task-source-redacted", "v7-notification-record", "v8-read-intent-order", "v9-bot-action", "v10-life-share", "v11-halo-badge-outbox", "v12-halo-badge-outbox-attempts"])
+        #expect(applied == ["v1-meta", "v2-read-intent", "v3-draft", "v4-audit-event", "v5-bot-task", "v6-bot-task-source-redacted", "v7-notification-record", "v8-read-intent-order", "v9-bot-action", "v10-life-share", "v11-halo-badge-outbox", "v12-halo-badge-outbox-attempts", "v13-drop-bot-tables"])
     }
 
     @Test("opening with file protection succeeds (the simulator and macOS don't report protection classes, so the class itself is checked on a device)")
@@ -79,7 +79,7 @@ struct HaloDatabaseTests {
     func upgradesFromEverySchema() throws {
         // Frozen: a registered migration is never edited or reordered (MIGRATIONS §1). A new one is added at the end, here too.
         let identifiers = HaloDatabase.migrator.migrations
-        #expect(identifiers == ["v1-meta", "v2-read-intent", "v3-draft", "v4-audit-event", "v5-bot-task", "v6-bot-task-source-redacted", "v7-notification-record", "v8-read-intent-order", "v9-bot-action", "v10-life-share", "v11-halo-badge-outbox", "v12-halo-badge-outbox-attempts"])
+        #expect(identifiers == ["v1-meta", "v2-read-intent", "v3-draft", "v4-audit-event", "v5-bot-task", "v6-bot-task-source-redacted", "v7-notification-record", "v8-read-intent-order", "v9-bot-action", "v10-life-share", "v11-halo-badge-outbox", "v12-halo-badge-outbox-attempts", "v13-drop-bot-tables"])
         for (index, version) in identifiers.enumerated() {
             let file = path()
             defer { for suffix in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: file + suffix) } }
@@ -103,6 +103,8 @@ struct HaloDatabaseTests {
             let database = try HaloDatabase(path: file)
             let applied = try database.pool.read { try String.fetchAll($0, sql: "SELECT identifier FROM grdb_migrations") }
             #expect(applied == identifiers, "from \(version) (\(index + 1) of \(identifiers.count))")
+            let botTables = try database.pool.read { try String.fetchAll($0, sql: "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('bot_task','bot_action')") }
+            #expect(botTables.isEmpty, "bot tables from \(version)")
             if tables.contains("draft") {
                 #expect(try database.pool.read { try String.fetchOne($0, sql: "SELECT body FROM draft WHERE room_id='!r:x'") } == "hello", "draft from \(version)")
             }

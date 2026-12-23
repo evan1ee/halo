@@ -1,5 +1,4 @@
 import CoreSpotlight
-import FeatureBotActivity
 import FeatureMedia
 import FeatureOnboarding
 import FeatureProfile
@@ -309,9 +308,6 @@ private struct RootView: View {
                         root.coldStart?.end()
                         root.coldStart = nil
                     }
-                    .onChange(of: root.roomList.content) {
-                        Task { await root.scanBotRooms() }
-                    }
                     .onChange(of: router.path, initial: true) { _, new in
                         // A room on screen isn't prepared again behind it.
                         root.coveredTimelines.screensChanged(Set(new))
@@ -379,7 +375,7 @@ private struct RootView: View {
 
     private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
-    /// What "Your collections" offers. Points: debug builds only until founder legal sign-off on wallet copy (`docs/coin/LEGAL_COPY_DRAFT.md`).
+    /// What "Services" offers. Points: debug builds only until founder legal sign-off on wallet copy (`docs/coin/LEGAL_COPY_DRAFT.md`).
     private static var collections: [RoomCollection] {
         #if DEBUG
         RoomCollection.allCases
@@ -393,6 +389,7 @@ private struct RootView: View {
         case .mediaGallery: .globalMediaGallery
         case .daylog: .lifeShare
         case .cards: .cards
+        case .badges: .badgeCollection
         case .points: .coin
         }
     }
@@ -800,7 +797,7 @@ private struct RootView: View {
                     Label("New chat", systemImage: "square.and.pencil")
                 }
                 .accessibilityIdentifier("compose-chat")
-                // Media Gallery, Daylog, Cards and Points are behind the "Your collections" row above the chats.
+                // Media Gallery, Daylog, Cards, Badges and Points are behind the "Services" row above the chats.
                 Button {
                     Task { await openSavedMessages() }
                 } label: {
@@ -813,14 +810,6 @@ private struct RootView: View {
                     Label("Left & Pending Chats", systemImage: "tray")
                 }
                 .accessibilityIdentifier("more-inactive-rooms")
-                if !root.botSenders.isEmpty {
-                    Button {
-                        router.push(.activity)
-                    } label: {
-                        Label("Activity", systemImage: "checklist")
-                    }
-                    .accessibilityIdentifier("more-activity")
-                }
             }
         } label: {
             Image(systemName: root.roomList.filter == .all ? "ellipsis.circle" : "ellipsis.circle.fill")
@@ -888,10 +877,6 @@ private struct RootView: View {
             }))
         case .stickerLibrary:
             StickerLibraryView(model: root.makeStickerLibrary())
-        case .activity:
-            BotActivityView(model: root.makeBotActivity()) { room, event in
-                router.openRoom(room, focus: event)
-            }
         case .collections:
             RoomCollectionsView(collections: Self.collections, waitingCards: root.waitingCards.count) { router.push(Self.route(for: $0)) }
         case .globalMediaGallery:
@@ -902,6 +887,8 @@ private struct RootView: View {
             LifeShareScreen(root: root)
         case .cards:
             CardsScreen(root: root) { room, event in router.openRoom(room, focus: event) }
+        case .badgeCollection:
+            HaloBadgeCollectionScreen(root: root) { router.push(.roomBadges($0)) }
         case .coin:
             CoinScreen(root: root)
         case .coinLedger(let ledger, let seq):

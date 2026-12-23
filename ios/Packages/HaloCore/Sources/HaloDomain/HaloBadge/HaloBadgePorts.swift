@@ -38,6 +38,9 @@ public protocol HaloBadgeTransportPort: Sendable {
     func canSetUp(in room: RoomID) async -> Bool
     /// The power level the room requires for anchors now; nil when it can't be read. 100 once "Set up Badges" ran.
     func anchorLevel(in room: RoomID) async -> Int64?
+    /// Whether the device's copy of room state holds any badge anchor. Local only: the collection asks this of every chat
+    /// before paying for a `read`. False when it can't be told.
+    func hasRecords(in room: RoomID) async -> Bool
     /// Joined members now.
     func members(of room: RoomID) async throws(HaloError) -> Set<UserID>
     /// Sends one badge event (encrypted in an encrypted room) and returns its event ID once the server accepted it.

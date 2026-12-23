@@ -4977,16 +4977,6 @@
         }
       }
     },
-    "Show card" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show card"
-          }
-        }
-      }
-    },
     "Show keyboard" : {
       "localizations" : {
         "en" : {
@@ -5013,16 +5003,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show more"
-          }
-        }
-      }
-    },
-    "Show original" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show original"
           }
         }
       }
@@ -5343,16 +5323,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tap to try again"
-          }
-        }
-      }
-    },
-    "That didn't work. Try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That didn't work. Try again."
           }
         }
       }

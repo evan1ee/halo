@@ -1080,32 +1080,6 @@ struct AdapterContractTests {
         return (session, try await session.signedInClient())
     }
 
-    @Test("Bot allowlist: the server's list is loaded before the first sync is stored, and an edit then keeps it and unknown keys (restored)")
-    func botAllowlist() async throws {
-        let cleanup = Cleanup.current
-        let (session, client) = try await freshSignIn()
-        _ = try await restoring([BotAllowlist.eventType], of: client, cleanup)
-        let kept = try UserID("@kept-bot:halo.localhost"), added = try UserID("@contract-bot:halo.localhost")
-        try await Self.accountData(client, BotAllowlist.eventType, put: Data(#"{"bots":["@kept-bot:halo.localhost"],"other":1,"version":1}"#.utf8))
-        let allowlist = MatrixBotAllowlistPort(session: session)
-        #expect(try await allowlist.load() == BotAllowlist(bots: [kept]))
-        // The editor of a new device starts empty: adding one must not drop the others, removing takes only that one.
-        #expect(try await allowlist.change(from: BotAllowlist(), to: BotAllowlist(bots: [added])) == BotAllowlist(bots: [kept, added]))
-        func server() async throws -> [String: Any]? {
-            try await Self.accountData(client, BotAllowlist.eventType).flatMap { try JSONSerialization.jsonObject(with: $0) as? [String: Any] }
-        }
-        #expect(try await server()?["bots"] as? [String] == [kept.rawValue, added.rawValue])
-        #expect(try await server()?["other"] as? Int == 1)
-        #expect(try await allowlist.change(from: BotAllowlist(bots: [added]), to: BotAllowlist()) == BotAllowlist(bots: [kept]))
-        #expect(try await server()?["bots"] as? [String] == [kept.rawValue])
-        // A newer Halo's data is left alone.
-        try await Self.accountData(client, BotAllowlist.eventType, put: Data(#"{"version":2}"#.utf8))
-        await #expect(throws: HaloError.unsupported("BOT_ALLOWLIST_NEWER_VERSION")) {
-            _ = try await allowlist.change(from: BotAllowlist(), to: BotAllowlist(bots: [added]))
-        }
-        #expect(try await server()?["version"] as? Int == 2)
-    }
-
     @Test("Saved Messages: the recorded room is opened, not created again, before the first sync is stored; a room that was left is replaced (restored)",
           .enabled(if: env["HALO_DEV_TIMELINE_ROOM"] != nil))
     func savedRoom() async throws {

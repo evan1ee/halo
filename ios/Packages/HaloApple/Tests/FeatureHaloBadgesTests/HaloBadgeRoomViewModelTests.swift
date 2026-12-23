@@ -157,3 +157,47 @@ struct HaloBadgeCollectTests {
         #expect(bob.shelf.current.map(\.id) == [accepted.id])
     }
 }
+
+@MainActor
+@Suite("HaloBadge collection across chats")
+struct HaloBadgeAllChatsTests {
+    @Test func listsOnlyChatsWithMyBadges() async throws {
+        let room = Room()
+        let alice = room.model(Room.alice)
+        await alice.load()
+        await alice.create(name: "Spark", description: "", template: HaloBadgeCatalog.entries[2].template)
+        let badge = try #require(alice.activeBadges.first).badgeID
+        await alice.award(badge, to: [Room.bob], message: "")
+        let quiet = try RoomID("!quiet:x.org")
+        room.server.join(Room.bob, quiet)
+
+        let launch = Room.id
+        func collection(_ user: UserID) -> HaloBadgeCollectionViewModel {
+            let service = HaloBadgeService(transport: FakeHaloBadgeTransport(server: room.server, user: user), outbox: FakeHaloBadgeOutbox())
+            return HaloBadgeCollectionViewModel(service: service, environment: HaloBadgeCollectionEnvironment(
+                rooms: { [HaloBadgeCollectionRoom(id: quiet, name: "Quiet"), HaloBadgeCollectionRoom(id: launch, name: "Launch Crew")] },
+                displayName: { _, _ in "Alice" }))
+        }
+
+        let bob = collection(Room.bob)
+        await bob.load()
+        #expect(!bob.isLoading)
+        #expect(bob.sections.map(\.room.name) == ["Launch Crew"])
+        let pending = try #require(bob.sections.first?.pending.first)
+        #expect(bob.issuerName(pending) == "Alice")
+        #expect(bob.sections.first?.collected.isEmpty == true)
+
+        let bobsRoom = room.model(Room.bob)
+        await bobsRoom.load()
+        await bobsRoom.respond(.accept, to: pending)
+        await bob.load()
+        #expect(bob.sections.first?.pending.isEmpty == true)
+        #expect(bob.sections.first?.collected.map(\.badgeID) == [badge])
+
+        // Carol has nothing of her own, though the chat has badges.
+        let carol = collection(Room.carol)
+        await carol.load()
+        #expect(carol.sections.isEmpty)
+        #expect(carol.unreadableRooms == 0)
+    }
+}

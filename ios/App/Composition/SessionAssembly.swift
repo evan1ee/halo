@@ -20,10 +20,6 @@ extension AppRoot {
                 current = user
                 signedInUser = user
                 accountHash.value = AccountHash.of(user)
-                botSendersBox.bind(user)
-                if botSendersBox.stored == nil, shell?.active === self || shell == nil {
-                    botSendersBox.current = preferences.botSenders  // legacy single-account install: the list was app-wide
-                }
                 let profile = await recordReadyAccount(user)
                 let fieldCipher: FieldCipher?
                 do {
@@ -38,7 +34,7 @@ extension AppRoot {
                     let dbPath = directory.appendingPathComponent("halo.sqlite").path
                     let (database, opened) = try HaloDatabase.openRecovering(path: dbPath)
                     if case .recovered = opened {
-                        // Kept as halo.sqlite.damaged; drafts, unsent read receipts and bot tasks were in it.
+                        // Kept as halo.sqlite.damaged; drafts and unsent read receipts were in it.
                         log.error("halo.sqlite was damaged and was rebuilt; the old file is kept")
                     }
                     let signal = DarwinSignal()
@@ -56,7 +52,6 @@ extension AppRoot {
                     attachLifeShare(database: database, account: user)
                     attachHaloBadges(database: database, account: user, cipher: fieldCipher)
                     await klipy.attach(KlipyShelfStore(account: user))
-                    await botActivity.attach(BotTaskStore(database: database, account: user, cipher: fieldCipher))
                     #if DEBUG
                     let log = log
                     let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
@@ -78,7 +73,6 @@ extension AppRoot {
                 let searchIndex = SearchIndexStore(directory: HaloShared.searchDirectory(for: user), cipher: fieldCipher, isReadable: { lock?.isReadable ?? true })
                 await search.attach(user) { searchIndex }
                 attachCards(index: searchIndex)
-                await syncBotAllowlist()
                 await shell?.scopeReady(self, user: user)
             case .signedOut:
                 guard !isAddingAccount else { continue }  // the "Add account" sheet: nothing of another account is touched
@@ -182,7 +176,6 @@ extension AppRoot {
         detachLifeShare()
         detachHaloBadges()
         detachCards()
-        await botActivity.reset()
         await stickers.reset()
         await klipy.reset()
         linkPreviews.reset()
@@ -192,8 +185,6 @@ extension AppRoot {
         roomListPort.clearEventTimeCache()
         await timelinePort.dropWarm()
         await search.detach(deletingIndex: true)
-        botSenders = []
-        botSendersBox.erase()
     }
 
     /// Updates foreground state for sync, read-state auditing, and the shared App Group flag checked by the NSE.
