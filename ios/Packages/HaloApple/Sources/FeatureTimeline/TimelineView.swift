@@ -496,76 +496,80 @@ public struct TimelineView: View {
                 }
                 // When scrolled up, offer a floating button (or "↓ N new" pill) to return to the newest row.
                 .overlay(alignment: .bottomTrailing) {
-                    if landed, model.isFocused || !model.isAtBottom || !bottomVisible, let last = rows.last?.id {
-                        Button {
-                            jumpToBottomTask?.cancel()
-                            if model.isFocused {
+                    ZStack {
+                        if landed, model.isFocused || !model.isAtBottom || !bottomVisible, let last = rows.last?.id {
+                            Button {
+                                jumpToBottomTask?.cancel()
+                                if model.isFocused {
+                                    bottomFollow.beginJumpToBottom()
+                                    Task {
+                                        await model.returnToNewest()
+                                        bottomFollow.cancelJumpToBottom()
+                                    }
+                                    return
+                                }
                                 bottomFollow.beginJumpToBottom()
-                                Task {
-                                    await model.returnToNewest()
-                                    bottomFollow.cancelJumpToBottom()
-                                }
-                                return
-                            }
-                            bottomFollow.beginJumpToBottom()
-                            model.setAtBottom(true)
-                            let wasMoving = scrollMoving
-                            let initialTarget = model.lastRowID ?? last
-                            if wasMoving {
-                                // Interrupt in-flight deceleration/animation synchronously on the tap frame.
-                                proxy.scrollTo(initialTarget, anchor: .bottom)
-                            }
-                            jumpToBottomTask = Task { @MainActor in
-                                defer { bottomFollow.cancelJumpToBottom() }
+                                model.setAtBottom(true)
+                                let wasMoving = scrollMoving
+                                let initialTarget = model.lastRowID ?? last
                                 if wasMoving {
-                                    try? await Task.sleep(for: .milliseconds(50))
+                                    // Interrupt in-flight deceleration/animation synchronously on the tap frame.
+                                    proxy.scrollTo(initialTarget, anchor: .bottom)
+                                }
+                                jumpToBottomTask = Task { @MainActor in
+                                    defer { bottomFollow.cancelJumpToBottom() }
+                                    if wasMoving {
+                                        try? await Task.sleep(for: .milliseconds(50))
+                                    } else {
+                                        HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) {
+                                            proxy.scrollTo(model.lastRowID ?? last, anchor: .bottom)
+                                        }
+                                        try? await Task.sleep(for: .milliseconds(120))
+                                    }
+                                    for _ in 0..<8 {
+                                        if Task.isCancelled || bottomVisible || !bottomFollow.jumpingToBottom { break }
+                                        HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) {
+                                            proxy.scrollTo(model.lastRowID ?? last, anchor: .bottom)
+                                        }
+                                        try? await Task.sleep(for: .milliseconds(100))
+                                    }
+                                }
+                            } label: {
+                                if model.isFocused {
+                                    Label(String(localized: "Newest", bundle: .module), systemImage: "arrow.down")
+                                        .font(HaloTypography.meta.weight(.bold))
+                                        .foregroundStyle(HaloColor.textPrimary)
+                                        .padding(.horizontal, HaloSpacing.m)
+                                        .padding(.vertical, HaloSpacing.s)
+                                        .contentShape(.capsule)
+                                        .glassEffect(.regular.interactive(), in: .capsule)
+                                } else if model.newSinceDetached > 0 {
+                                    Label(String(localized: "\(model.newSinceDetached) new", bundle: .module), systemImage: "arrow.down")
+                                        .font(HaloTypography.meta.weight(.bold))
+                                        .foregroundStyle(HaloColor.textPrimary)
+                                        .padding(.horizontal, HaloSpacing.m)
+                                        .padding(.vertical, HaloSpacing.s)
+                                        .contentShape(.capsule)
+                                        .glassEffect(.regular.interactive(), in: .capsule)
                                 } else {
-                                    HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) {
-                                        proxy.scrollTo(model.lastRowID ?? last, anchor: .bottom)
-                                    }
-                                    try? await Task.sleep(for: .milliseconds(120))
-                                }
-                                for _ in 0..<8 {
-                                    if Task.isCancelled || bottomVisible || !bottomFollow.jumpingToBottom { break }
-                                    HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) {
-                                        proxy.scrollTo(model.lastRowID ?? last, anchor: .bottom)
-                                    }
-                                    try? await Task.sleep(for: .milliseconds(100))
+                                    Image(systemName: "arrow.down")
+                                        .font(HaloTypography.meta.weight(.bold))
+                                        .foregroundStyle(HaloColor.textPrimary)
+                                        .frame(width: 34, height: 34)
+                                        .contentShape(.circle)
+                                        .glassEffect(.regular.interactive(), in: .circle)
+                                        .frame(width: 44, height: 44)
                                 }
                             }
-                        } label: {
-                            if model.isFocused {
-                                Label(String(localized: "Newest", bundle: .module), systemImage: "arrow.down")
-                                    .font(HaloTypography.meta.weight(.bold))
-                                    .foregroundStyle(HaloColor.textPrimary)
-                                    .padding(.horizontal, HaloSpacing.m)
-                                    .padding(.vertical, HaloSpacing.s)
-                                    .contentShape(.capsule)
-                                    .glassEffect(.regular.interactive(), in: .capsule)
-                            } else if model.newSinceDetached > 0 {
-                                Label(String(localized: "\(model.newSinceDetached) new", bundle: .module), systemImage: "arrow.down")
-                                    .font(HaloTypography.meta.weight(.bold))
-                                    .foregroundStyle(HaloColor.textPrimary)
-                                    .padding(.horizontal, HaloSpacing.m)
-                                    .padding(.vertical, HaloSpacing.s)
-                                    .contentShape(.capsule)
-                                    .glassEffect(.regular.interactive(), in: .capsule)
-                            } else {
-                                Image(systemName: "arrow.down")
-                                    .font(HaloTypography.meta.weight(.bold))
-                                    .foregroundStyle(HaloColor.textPrimary)
-                                    .frame(width: 34, height: 34)
-                                    .contentShape(.circle)
-                                    .glassEffect(.regular.interactive(), in: .circle)
-                                    .frame(width: 44, height: 44)
-                            }
+                            .buttonStyle(.plain)
+                            .padding(.trailing, HaloSpacing.s)
+                            .padding(.bottom, HaloSpacing.m)
+                            .accessibilityLabel(model.isFocused ? String(localized: "Back to the newest messages", bundle: .module) : model.newSinceDetached > 0 ? String(localized: "\(model.newSinceDetached) new messages, jump to bottom", bundle: .module) : String(localized: "Jump to bottom", bundle: .module))
+                            .accessibilityIdentifier("jump-to-bottom")
+                            .transition(HaloMotion.scalePop(reduceMotion: reduceMotion))
                         }
-                        .buttonStyle(.plain)
-                        .padding(.trailing, HaloSpacing.s)
-                        .padding(.bottom, HaloSpacing.m)
-                        .accessibilityLabel(model.isFocused ? String(localized: "Back to the newest messages", bundle: .module) : model.newSinceDetached > 0 ? String(localized: "\(model.newSinceDetached) new messages, jump to bottom", bundle: .module) : String(localized: "Jump to bottom", bundle: .module))
-                        .accessibilityIdentifier("jump-to-bottom")
                     }
+                    .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: landed && (model.isFocused || !model.isAtBottom || !bottomVisible))
                 }
                 }
             }
@@ -625,33 +629,38 @@ public struct TimelineView: View {
             .sharedBackgroundVisibility(.hidden)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let banner = model.lifecycleBanner, roomSearch?.isPresented != true {
-                RoomLifecycleBanner(
-                    state: banner,
-                    isWorking: model.isActingOnLifecycle,
-                    errorMessage: model.lifecycleError,
-                    onOpenSuccessor: { id in onOpenSuccessor?(id) },
-                    onLeaveAndForget: { Task { await model.runLeaveAndForget() } },
-                    onForget: { Task { await model.runForgetRoom() } },
-                    onCancelKnock: { Task { await model.runCancelKnock() } }
-                )
-            } else if model.selection.isSelecting {
-                // Several messages are being selected: the bar replaces the composer until Cancel or the action is done.
-                SelectionBar(selection: model.selection)
-            } else {
-                VStack(spacing: 0) {
-                    Composer(
-                        model: model, input: input, choosingFile: $choosingFile,
-                        search: roomSearch, onOpenThreadMessage: openThreadMessageHandler)
-                    #if canImport(UIKit)
-                    ComposerPanelArea(controller: input) { panel in
-                        ComposerPanelContent(
-                            panel: panel, model: model, input: input, gifPanel: gifPanel, stickerPanel: stickerPanel,
-                            lifeShare: lifeShare, cardDesigner: cardDesigner, choosingFile: $choosingFile)
+            ZStack(alignment: .bottom) {
+                if let banner = model.lifecycleBanner, roomSearch?.isPresented != true {
+                    RoomLifecycleBanner(
+                        state: banner,
+                        isWorking: model.isActingOnLifecycle,
+                        errorMessage: model.lifecycleError,
+                        onOpenSuccessor: { id in onOpenSuccessor?(id) },
+                        onLeaveAndForget: { Task { await model.runLeaveAndForget() } },
+                        onForget: { Task { await model.runForgetRoom() } },
+                        onCancelKnock: { Task { await model.runCancelKnock() } }
+                    )
+                } else if model.selection.isSelecting {
+                    // Several messages are being selected: the bar replaces the composer until Cancel or the action is done.
+                    SelectionBar(selection: model.selection)
+                        .transition(HaloMotion.fade)
+                } else {
+                    VStack(spacing: 0) {
+                        Composer(
+                            model: model, input: input, choosingFile: $choosingFile,
+                            search: roomSearch, onOpenThreadMessage: openThreadMessageHandler)
+                        #if canImport(UIKit)
+                        ComposerPanelArea(controller: input) { panel in
+                            ComposerPanelContent(
+                                panel: panel, model: model, input: input, gifPanel: gifPanel, stickerPanel: stickerPanel,
+                                lifeShare: lifeShare, cardDesigner: cardDesigner, choosingFile: $choosingFile)
+                        }
+                        #endif
                     }
-                    #endif
+                    .transition(HaloMotion.fade)
                 }
             }
+            .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: model.selection.isSelecting)
         }
         #if canImport(UIKit)
         // The area under the composer holds the keyboard's height itself (`ComposerPanelMetrics.areaHeight`), so the system

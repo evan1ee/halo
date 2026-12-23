@@ -228,7 +228,7 @@ struct EffectPicker: View {
             }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.haloPress)
         .accessibilityAddTraits(selected ? [.isSelected] : [])
         .accessibilityIdentifier("effect-choice-\(effect.rawValue)")
     }

@@ -943,6 +943,8 @@ private struct TimelineScreen: View {
     @State private var lifeSharePanel: LifeSharePanel?
     @State private var stickerToSave: PendingStickerSave?
     @State private var title = ""
+    /// The room has finished arriving (no navigation transition in flight over it).
+    @State private var isOnScreen = false
     @Binding private var pendingRoomSearch: RoomID?
     @Binding private var inspectorRoom: RoomID?
     @Environment(\.dismiss) private var dismiss
@@ -1060,41 +1062,31 @@ private struct TimelineScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         .toolbar {
-            // Search and Room info share one glass capsule (founder, 2026-11-29): one pill, two buttons.
             ToolbarItem(placement: .topBarTrailing) {
-                HStack(spacing: 0) {
-                    Button {
-                        if roomSearch.isPresented { roomSearch.close() } else { roomSearch.open() }
-                    } label: {
-                        Image(systemName: "magnifyingglass")
-                            .font(.body.weight(.medium))
-                            .foregroundStyle(roomSearch.isPresented ? HaloColor.accent : HaloColor.textPrimary)
-                            .frame(width: 44, height: 44)
-                            .contentShape(.rect)
+                Button { toggleRoomInfo() } label: {
+                    AvatarView(name: title, ref: roomAvatar, size: 30, showsOuterFrame: false) { [roomList = root.roomList] in
+                        await roomList.avatarData($0)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Search in chat")
-                    .accessibilityIdentifier("room-search-button")
-                    Button { toggleRoomInfo() } label: {
-                        AvatarView(name: title, ref: roomAvatar, size: 30, showsOuterFrame: false) { [roomList = root.roomList] in
-                            await roomList.avatarData($0)
-                        }
-                        .frame(width: 44, height: 44)
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Chat info")
-                    .accessibilityIdentifier("roomInfo")
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
                 }
-                .padding(.horizontal, 2)
-                .glassEffect(.regular.interactive(), in: .capsule)
+                .buttonStyle(.plain)
+                .accessibilityLabel("Chat info")
+                .accessibilityIdentifier("roomInfo")
+                .glassEffect(.regular.interactive(), in: .circle)
             }
             .sharedBackgroundVisibility(.hidden)
         }
         .onChange(of: pendingRoomSearch, initial: true) { _, target in
             guard target == room else { return }
             pendingRoomSearch = nil
-            roomSearch.open()
+            roomSearch.open(holdingFocus: !isOnScreen)
+        }
+        .background {
+            ScreenAppearance { onScreen in
+                isOnScreen = onScreen
+                if onScreen { roomSearch.releaseFocus() }
+            }
         }
         .onChange(of: inspectorRoom) { _, new in
             // A rename made in the inspector shows in the title when it closes.

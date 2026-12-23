@@ -343,7 +343,7 @@ public struct SettingsView: View {
                             showsDisclosureChevron: true
                         )
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.haloPressRow)
                     .accessibilityIdentifier("settings-sticker-library")
                 } else if let stickerPacks {
                     NavigationLink {

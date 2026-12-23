@@ -148,7 +148,7 @@ struct MessageInfoContent: View {
                             Button(action: onViewEditHistory) {
                                 infoRow(title: String(localized: "Edited", bundle: .module), value: String(localized: "View edit history", bundle: .module), valueColor: HaloColor.accent)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.haloPressRow)
                             .accessibilityIdentifier("message-info-edit-history")
                         } else {
                             infoRow(title: String(localized: "Edited", bundle: .module), value: String(localized: "Yes", bundle: .module))
@@ -183,7 +183,7 @@ struct MessageInfoContent: View {
                                     .foregroundStyle(HaloColor.accent)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.haloPressRow)
                             .accessibilityIdentifier("message-info-copy-event-id")
                             #endif
                         }
@@ -244,7 +244,7 @@ struct MessageInfoContent: View {
                             Spacer(minLength: 0)
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.haloPressRow)
                     .accessibilityIdentifier("message-info-view-source")
                 }
             }

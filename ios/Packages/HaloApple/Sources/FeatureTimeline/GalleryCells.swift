@@ -40,7 +40,7 @@ struct LibraryCell: View {
                 .overlay(alignment: .topTrailing) { check.padding(HaloSpacing.xs) }
                 .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.haloPress)
         .task(id: item.id) { image = await library.thumbnail(item.id, Int(160 * displayScale)) }
         .accessibilityLabel(item.isVideo
             ? String(localized: "Video, \(Self.length(item.duration))", bundle: .module)
@@ -87,7 +87,7 @@ struct GalleryActionTile: View {
             .background(HaloColor.textSecondary.opacity(0.12))
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.haloPress)
         .accessibilityLabel(title)
         .accessibilityIdentifier(identifier)
     }

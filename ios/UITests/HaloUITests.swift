@@ -1097,7 +1097,7 @@ final class HaloUITests: XCTestCase {
 
     /// In-chat search (MESSAGE_SEARCH FR-8, founder 2026-11-29): no bar at the top; the composer's field becomes "Search" with
     /// the keyboard up, the attach/emoji/mic controls give way to a close button, and closing gives the composer back with its
-    /// draft. Search and the room avatar share one pill in the top bar.
+    /// draft. It starts from Room info: the conversation's top bar has no search button.
     @MainActor
     func testInChatSearchTakesTheComposersPlace() throws {
         let app = XCUIApplication()
@@ -1120,13 +1120,10 @@ final class HaloUITests: XCTestCase {
         let draft = (composer.value as? String) ?? ""
         XCTAssertTrue(draft.hasSuffix("zq"), "The draft is typed")
 
-        let searchButton = app.buttons["room-search-button"]
-        let roomInfo = app.buttons["roomInfo"]
-        XCTAssertTrue(searchButton.exists && roomInfo.exists)
-        XCTAssertEqual(searchButton.frame.midY, roomInfo.frame.midY, accuracy: 2, "Search and Room info sit in one row")
-        XCTAssertLessThan(abs(roomInfo.frame.minX - searchButton.frame.maxX), 8, "Search and Room info are one pill, not two circles")
-
-        searchButton.tap()
+        XCTAssertFalse(app.buttons["room-search-button"].exists, "No search button in the conversation's top bar")
+        app.buttons["roomInfo"].tap()
+        XCTAssertTrue(app.buttons["roomMediaGallery"].waitForExistence(timeout: 5))
+        app.buttons["Search in chat"].firstMatch.tap()
         let field = app.textFields["room-search-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 3), "The composer becomes the search field")
         XCTAssertEqual(field.placeholderValue, "Search")
@@ -1191,6 +1188,11 @@ final class HaloUITests: XCTestCase {
         // Open pack creation from the sticker panel (+ button or empty-state button).
         let newPackButton = app.buttons["new-pack"].exists ? app.buttons["new-pack"] : app.buttons["New sticker pack"]
         XCTAssertTrue(newPackButton.waitForExistence(timeout: 3), "Expected New pack button in sticker panel")
+        if newPackButton.identifier == "new-pack" {
+            let pill = app.buttons["panel-tab-stickers"]
+            XCTAssertEqual(newPackButton.frame.midY, pill.frame.midY, accuracy: 6, "The + sits level with the tab pill")
+            XCTAssertGreaterThan(newPackButton.frame.minX, pill.frame.maxX, "The + sits after the tab pill")
+        }
         newPackButton.tap()
 
         XCTAssertTrue(app.navigationBars["New pack"].waitForExistence(timeout: 5), "New pack sheet should appear")
@@ -2654,7 +2656,8 @@ final class HaloUITests: XCTestCase {
         }
         func message(_ text: String) -> XCUIElement { app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch }
 
-        message(first).press(forDuration: 0.8)
+        // The row's frame spans the screen; a short own message's bubble, which takes the press, sits at its trailing end.
+        message(first).coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).press(forDuration: 0.8)
         let select = app.buttons["selectMessages"]
         XCTAssertTrue(select.waitForExistence(timeout: 3), "the action sheet offers Select")
         select.tap()
@@ -3764,6 +3767,28 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(roomInfoButton.waitForExistence(timeout: 5), "Tapping Back should return to the timeline")
         XCTAssertTrue(app.buttons["sticker-button"].exists, "Timeline composer should still be visible after Back")
 
+        returnToChatList(app)
+    }
+
+    /// Search from Room info: back in the chat, the search field takes focus and sits above the raised keyboard.
+    @MainActor
+    func testRoomInfoSearchRaisesTheKeyboard() throws {
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openFirstChat(app)
+        let roomInfoButton = app.buttons["roomInfo"]
+        XCTAssertTrue(roomInfoButton.waitForExistence(timeout: 5))
+        roomInfoButton.tap()
+        XCTAssertTrue(app.buttons["roomMediaGallery"].waitForExistence(timeout: 5))
+
+        app.buttons["Search in chat"].firstMatch.tap()
+        let field = app.textFields["room-search-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "The keyboard rises once the chat has arrived")
+        XCTAssertLessThanOrEqual(field.frame.maxY, app.keyboards.firstMatch.frame.minY, "The keyboard doesn't cover the field")
+
+        app.buttons["room-search-close"].tap()
         returnToChatList(app)
     }
 

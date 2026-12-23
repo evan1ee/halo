@@ -73,7 +73,7 @@ struct RoomDetailsHeroHeader<AvatarContent: View>: View {
                 } label: {
                     avatarWithCameraBadge
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.haloPress)
                 .accessibilityLabel(String(localized: "Choose photo", bundle: .module))
                 .accessibilityIdentifier("changeRoomPhoto")
             }
@@ -209,7 +209,7 @@ struct RoomDetailsQuickActionStrip: View {
                     title: String(localized: "Search", bundle: .module)
                 )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.haloPressRow)
             .modifier(RoomQuickActionTileModifier(highlightTone: nil))
             .accessibilityLabel(String(localized: "Search in chat", bundle: .module))
             .accessibilityIdentifier("roomDetailsSearch")
@@ -221,7 +221,7 @@ struct RoomDetailsQuickActionStrip: View {
         return Button(action: onToggleMute) {
             quickActionLabel(systemImage: isMuted ? "bell.slash.fill" : "bell.fill", title: title)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.haloPressRow)
         .modifier(RoomQuickActionTileModifier(highlightTone: isMuted ? .rose : nil))
         .accessibilityLabel(title)
         .accessibilityIdentifier("roomQuickMute")
@@ -236,7 +236,7 @@ struct RoomDetailsQuickActionStrip: View {
                     title: String(localized: "Invite", bundle: .module)
                 )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.haloPressRow)
             .modifier(RoomQuickActionTileModifier(highlightTone: nil))
             .accessibilityLabel(String(localized: "Invite someone", bundle: .module))
             .accessibilityIdentifier("inviteToRoom")
@@ -252,7 +252,7 @@ struct RoomDetailsQuickActionStrip: View {
                     title: String(localized: "Edit", bundle: .module)
                 )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.haloPressRow)
             .modifier(RoomQuickActionTileModifier(highlightTone: nil))
             .accessibilityLabel(String(localized: "Edit name and topic", bundle: .module))
             .accessibilityIdentifier("editRoom")

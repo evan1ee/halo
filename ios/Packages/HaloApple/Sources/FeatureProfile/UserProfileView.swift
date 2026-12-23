@@ -30,6 +30,7 @@ public struct UserProfileView: View {
                     list(profile, ignored: ignored)
                 }
             }
+                .haloLoadingFade(model.content == .loading)
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
@@ -223,7 +224,7 @@ struct UserProfileQuickActionStrip: View {
             Button(action: onMessage) {
                 tileLabel(systemImage: "bubble.left.fill", title: String(localized: "Message", bundle: .module))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.haloPressRow)
             .modifier(UserProfileQuickTileModifier())
             .accessibilityIdentifier("messageUser")
         }
@@ -236,7 +237,7 @@ struct UserProfileQuickActionStrip: View {
                 title: copied ? String(localized: "Copied", bundle: .module) : String(localized: "Copy ID", bundle: .module)
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.haloPressRow)
         .modifier(UserProfileQuickTileModifier())
         .accessibilityLabel(copied ? String(localized: "Copied", bundle: .module) : String(localized: "Copy user ID", bundle: .module))
         .accessibilityIdentifier("copyUserID")
@@ -248,7 +249,7 @@ struct UserProfileQuickActionStrip: View {
             ShareLink(item: shareURL) {
                 tileLabel(systemImage: "square.and.arrow.up", title: String(localized: "Share", bundle: .module))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.haloPressRow)
             .modifier(UserProfileQuickTileModifier())
             .accessibilityLabel(String(localized: "Share profile link", bundle: .module))
             .accessibilityIdentifier("shareUserLink")

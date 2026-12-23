@@ -208,7 +208,7 @@ struct MoreTab: View {
             }
             .contentShape(.rect)
         }
-        .buttonStyle(InteractiveTileButtonStyle())
+        .buttonStyle(.haloPress)
         .disabled(item.disabled)
         .accessibilityLabel(item.accessibilityLabel)
         .accessibilityIdentifier(item.id)
@@ -222,18 +222,6 @@ struct MoreTab: View {
             sending = false
             if sent { input.dismiss() }
         }
-    }
-}
-
-/// Tactile press state for interactive picker tiles; respects Reduce Motion.
-private struct InteractiveTileButtonStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
-            .opacity(configuration.isPressed ? 0.78 : 1)
-            .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: configuration.isPressed)
     }
 }
 

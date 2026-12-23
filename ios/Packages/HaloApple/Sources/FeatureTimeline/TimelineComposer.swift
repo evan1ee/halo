@@ -35,19 +35,26 @@ struct Composer: View {
     private var isSearching: Bool { search?.isPresented == true }
 
     var body: some View {
-        VStack(spacing: HaloSpacing.s) {
+        // A ZStack, so the leaving and arriving bars share one place while they cross-fade.
+        ZStack(alignment: .bottom) {
             if let search, search.isPresented {
                 RoomSearchInput(model: search, input: input, onOpenThreadMessage: onOpenThreadMessage)
+                    // No fade out: a leaving view stays where it was while the keyboard carries the message bar down.
+                    .transition(.asymmetric(insertion: .opacity, removal: .identity))
             } else {
-                if hasAccessoryRows {
-                    accessoryRows
-                        .padding(HaloSpacing.s)
-                        .glassEffect(.regular, in: .rect(cornerRadius: HaloRadius.bubble, style: .continuous))
-                        .transition(HaloMotion.slide(from: .bottom, reduceMotion: reduceMotion))
+                VStack(spacing: HaloSpacing.s) {
+                    if hasAccessoryRows {
+                        accessoryRows
+                            .padding(HaloSpacing.s)
+                            .glassEffect(.regular, in: .rect(cornerRadius: HaloRadius.bubble, style: .continuous))
+                            .transition(HaloMotion.slide(from: .bottom, reduceMotion: reduceMotion))
+                    }
+                    inputRow
                 }
-                inputRow
+                .transition(HaloMotion.fade)
             }
         }
+        .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: isSearching)
         .padding(.horizontal, HaloSpacing.s)
         .padding(.top, HaloSpacing.xs)
         .padding(.bottom, HaloSpacing.s)

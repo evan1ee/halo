@@ -50,6 +50,18 @@ public struct ComposerPanelArea<Content: View>: View {
     }
 }
 
+/// A panel's own "add" key, drawn by whoever draws the panel's tab pill so it sits level with it. The panel names it
+/// through `PanelCreateActionKey` (the value is its accessibility label; `nil` for no key) and is told of a tap through
+/// `panelCreateRequested`, which it sets back to false once handled.
+public struct PanelCreateActionKey: PreferenceKey {
+    public static let defaultValue: String? = nil
+    public static func reduce(value: inout String?, nextValue: () -> String?) { value = value ?? nextValue() }
+}
+
+public extension EnvironmentValues {
+    @Entry var panelCreateRequested: Binding<Bool> = .constant(false)
+}
+
 /// A floating capsule that switches a panel's tabs ("GIFs · Stickers · Emoji", "Gallery · File"), drawn as Liquid Glass.
 public struct PanelTabPill<Tab: Hashable & Identifiable>: View {
     public struct Item: Identifiable {

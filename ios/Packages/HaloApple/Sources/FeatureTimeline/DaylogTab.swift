@@ -65,7 +65,7 @@ struct DaylogTab: View {
             .background(HaloColor.bgElevated, in: .rect(cornerRadius: HaloRadius.medium, style: .continuous))
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.haloPressRow)
         .accessibilityIdentifier("daylog-tile-\(item.rawValue)")
     }
 

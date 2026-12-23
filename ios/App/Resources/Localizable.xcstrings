@@ -583,16 +583,6 @@
         }
       }
     },
-    "Search in chat" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search in chat"
-          }
-        }
-      }
-    },
     "Search index (%@ messages)" : {
       "localizations" : {
         "en" : {

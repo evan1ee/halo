@@ -75,7 +75,7 @@ public struct AccountSwitcherView: View {
                         } label: {
                             AccountSwitcherRowView(row: row)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.haloPressRow)
                         .accessibilityIdentifier("account-\(row.id.rawValue)")
                         .swipeActions(edge: .trailing) {
                             Button(String(localized: "Remove", bundle: .module), role: .destructive) { removing = row }

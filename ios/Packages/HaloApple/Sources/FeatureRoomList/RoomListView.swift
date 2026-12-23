@@ -224,7 +224,7 @@ public struct RoomListView<SearchResults: View>: View {
                 .frame(minHeight: 44)
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.haloPressRow)
             .textCase(nil)
             .accessibilityValue(isExpanded ? String(localized: "Expanded", bundle: .module) : String(localized: "Collapsed", bundle: .module))
             .accessibilityAddTraits(.isHeader)

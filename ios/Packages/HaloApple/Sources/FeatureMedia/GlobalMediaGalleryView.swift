@@ -60,6 +60,7 @@ public struct GlobalMediaGalleryView: View {
                 )
             }
         }
+        .haloLoadingFade(model.isLoading && model.items.isEmpty)
         .navigationTitle("")
         .searchable(text: $model.searchText, prompt: String(localized: "Search photos, files, rooms", bundle: .module))
         #if os(iOS)
@@ -256,7 +257,7 @@ public struct GlobalMediaGalleryView: View {
                                         await model.thumbnailData(for: entry.item.attachment, size: 400)
                                     }
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.haloPress)
                                 .accessibilityLabel("\(entry.item.attachment.body), \(entry.roomName)")
                             }
                         }
@@ -344,7 +345,7 @@ public struct GlobalMediaGalleryView: View {
                                 Spacer()
                             }
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.haloPressRow)
                         .onAppear { visibleSectionIDs.insert(section.id) }
                         .onDisappear { visibleSectionIDs.remove(section.id) }
                     }

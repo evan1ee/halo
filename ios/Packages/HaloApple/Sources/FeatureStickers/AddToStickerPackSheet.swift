@@ -106,6 +106,7 @@ public struct AddToStickerPackSheet: View {
                     }
                 }
             }
+                .haloLoadingFade(model.isLoading)
             .navigationTitle(String(localized: "Save as Sticker", bundle: .module))
             .navigationBarTitleDisplayMode(.inline)
             .sheet(item: $newPack, onDismiss: {

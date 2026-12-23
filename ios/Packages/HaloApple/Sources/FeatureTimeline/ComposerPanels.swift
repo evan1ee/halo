@@ -47,6 +47,9 @@ struct ExpressionPanel: View {
     @AppStorage("halo.composer.expressionTab.v2") private var stored = Tab.emoji.rawValue
     /// The Express "+" was tapped: Express opens its creation sheet and clears this.
     @State private var createEffectRequested = false
+    /// The sticker panel's "+": its label while the panel offers one, and whether it was tapped.
+    @State private var createPackLabel: String?
+    @State private var createPackRequested = false
 
     private var tabs: [Tab] {
         var tabs: [Tab] = [.emoji, .express]
@@ -67,7 +70,7 @@ struct ExpressionPanel: View {
             Group {
                 switch tab.wrappedValue {
                 case .gifs: gifPanel?()
-                case .stickers: stickerPanel?()
+                case .stickers: stickerPanel?().environment(\.panelCreateRequested, $createPackRequested)
                 case .emoji: EmojiPanel(model: model)
                 case .express: ExpressTab(model: model, input: input, createRequested: $createEffectRequested)
                 }
@@ -76,6 +79,7 @@ struct ExpressionPanel: View {
             // Grids scroll on under the home indicator, behind the pill, instead of stopping above a blank strip;
             // scroll views add the inset to their content, so the last row still clears the pill.
             .ignoresSafeArea(.container, edges: .bottom)
+            .onPreferenceChange(PanelCreateActionKey.self) { createPackLabel = $0 }
 
             // The pill hides while a panel's search field has the keyboard up.
             if tabs.count > 1, !input.state.panelSearching {
@@ -110,6 +114,10 @@ struct ExpressionPanel: View {
                         }
                         .padding(.trailing, HaloSpacing.m)
                         .accessibilityIdentifier("express-create")
+                    } else if tab.wrappedValue == .stickers, let createPackLabel {
+                        ComposerCircleButton(systemImage: "plus", label: createPackLabel) { createPackRequested = true }
+                            .padding(.trailing, HaloSpacing.m)
+                            .accessibilityIdentifier("new-pack")
                     }
                 }
                 .padding(.bottom, HaloSpacing.s)
@@ -234,7 +242,7 @@ struct EmojiPanel: View {
                         .frame(minWidth: 42, minHeight: 42)
                         .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.haloPress)
                 .accessibilityLabel(EmojiKeyboard.name(of: item) ?? item)
             }
         }

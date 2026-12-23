@@ -70,6 +70,7 @@ public struct RoomDetailsView: View {
             case .loaded(let details, let members): list(details, members)
             }
         }
+            .haloLoadingFade(model.content == .loading)
         .accessibilityIdentifier("roomDetailsPage")
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
@@ -185,7 +186,7 @@ public struct RoomDetailsView: View {
                             Image(systemName: "chevron.forward").font(HaloTypography.captionEmphasis).foregroundStyle(HaloColor.textSecondary)
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.haloPressRow)
                     .accessibilityIdentifier("roomBadges")
                 }
 
@@ -312,7 +313,7 @@ public struct RoomDetailsView: View {
                 Button { shownMember = member } label: {
                     memberIdentity(member, roleLabel: roleLabel)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.haloPressRow)
                 .foregroundStyle(HaloColor.textPrimary)
             } else {
                 memberIdentity(member, roleLabel: roleLabel)

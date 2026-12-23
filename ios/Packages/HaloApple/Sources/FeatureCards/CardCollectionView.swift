@@ -168,7 +168,7 @@ public struct CardCollectionView: View {
                         .frame(height: stacked ? height : nil)
                         .matchedTransitionSource(id: card.id, in: namespace)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.haloPress)
                 .zIndex(Double(index))
                 .accessibilityIdentifier("collection-card")
                 .accessibilityHint(String(localized: "Opens the card", bundle: .module))
@@ -268,7 +268,7 @@ private struct WaitingCardRow: View {
                 }
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.haloPressRow)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
             .accessibilityHint(String(localized: "Opens the card", bundle: .module))

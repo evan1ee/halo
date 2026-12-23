@@ -30,7 +30,7 @@ public struct HaloBadgeMemberStrip: View {
                                 }
                                 .frame(width: 72)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.haloPress)
                             .accessibilityLabel(HaloBadgeAccessibility.label(name: grant.name, template: grant.definition.definition.artwork.frame,
                                                                              awardedBy: model.name(of: grant.issuer), on: grant.issuedDate))
                         }

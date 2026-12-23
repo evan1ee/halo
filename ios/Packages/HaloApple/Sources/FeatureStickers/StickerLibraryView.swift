@@ -105,6 +105,7 @@ public struct StickerLibraryView: View {
                 }
             }
         }
+            .haloLoadingFade(model.isLoading)
         .haloTopFade(.grouped)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
@@ -316,7 +317,7 @@ public struct StickerPackDetailView: View {
                                             } label: {
                                                 StickerThumbnailTile(sticker: sticker, model: model, size: 80)
                                             }
-                                            .buttonStyle(.plain)
+                                            .buttonStyle(.haloPress)
                                             .disabled(model.isBusy)
 
                                             if isEditing {

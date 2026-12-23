@@ -61,6 +61,7 @@ public struct RoomMediaGalleryView: View {
                 EmptyState(icon: kind.symbol, title: kind.emptyTitle)
             }
         }
+        .haloLoadingFade(model.isLoadingGallery && model.galleryItems.isEmpty)
         .navigationTitle(String(localized: "Media & Files", bundle: .module))
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
@@ -76,7 +77,7 @@ public struct RoomMediaGalleryView: View {
                 Button { opened = item } label: {
                     RoomMediaTile(item: item) { await model.galleryThumbnailData(for: item, pixels: 400) }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.haloPress)
                 .accessibilityLabel(item.spokenTitle)
                 .accessibilityIdentifier("room-media-tile")
             }
@@ -106,7 +107,7 @@ public struct RoomMediaGalleryView: View {
                     .padding(.vertical, HaloSpacing.s)
                     .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.haloPressRow)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("room-media-file")
             }

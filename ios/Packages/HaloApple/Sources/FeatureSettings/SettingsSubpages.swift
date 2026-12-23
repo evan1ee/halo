@@ -242,7 +242,7 @@ struct SettingsVerifyDeviceBanner: View {
             }
             .padding(.vertical, HaloSpacing.xs)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.haloPressRow)
         .listRowBackground(tintBackground.opacity(dark ? 0.72 : 0.85))
         .accessibilityIdentifier("verify-device")
     }
@@ -690,7 +690,7 @@ struct AboutSettingsView: View {
                         title: String(localized: "What's New", bundle: .module)
                     )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.haloPressRow)
                 .accessibilityIdentifier("whats-new")
 
                 Button(action: onFeedback) {
@@ -700,7 +700,7 @@ struct AboutSettingsView: View {
                         title: String(localized: "Send feedback", bundle: .module)
                     )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.haloPressRow)
                 .accessibilityIdentifier("send-feedback")
 
                 if let privacyURL = URL(string: "https://halo.mbm.one/privacy") {
@@ -711,7 +711,7 @@ struct AboutSettingsView: View {
                             title: String(localized: "Privacy policy", bundle: .module)
                         )
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.haloPressRow)
                 }
                 if let supportURL = URL(string: "https://halo.mbm.one/support") {
                     Link(destination: supportURL) {
@@ -721,7 +721,7 @@ struct AboutSettingsView: View {
                             title: String(localized: "Support", bundle: .module)
                         )
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.haloPressRow)
                 }
                 NavigationLink {
                     AcknowledgementsView()

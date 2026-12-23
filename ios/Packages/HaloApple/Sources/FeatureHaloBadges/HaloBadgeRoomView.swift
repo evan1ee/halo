@@ -51,7 +51,7 @@ public struct HaloBadgeRoomView: View {
                 sectionTitle(Text("Waiting for you", bundle: .module))
                 ForEach(model.pending) { grant in
                     NavigationLink { HaloBadgePendingView(model: model, grantID: grant.id) } label: { HaloBadgePendingRow(model: model, grant: grant) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.haloPressRow)
                         .accessibilityIdentifier("badge-pending-\(grant.awardID)")
                 }
             }
@@ -86,7 +86,7 @@ public struct HaloBadgeRoomView: View {
                         NavigationLink { HaloBadgeDetailView(model: model, grantID: grant.id) } label: {
                             HaloBadgeTile(grant: grant, welcome: grant.id == model.recentlyCollected) { model.recentlyCollected = nil }
                         }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.haloPress)
                             .accessibilityIdentifier("badge-tile-\(grant.badgeID)")
                     }
                 }

@@ -119,7 +119,7 @@ struct NativeEmojiPicker: View {
     private func emojiButton(_ emoji: String) -> some View {
         Button(emoji) { onPick(emoji) }
             .font(.title2)
-            .buttonStyle(.plain)
+            .buttonStyle(.haloPress)
     }
 }
 
@@ -212,6 +212,7 @@ struct EditHistoryView: View {
                     }
                 }
             }
+                .haloLoadingFade(state == .loading)
             .navigationTitle(String(localized: "Edit history", bundle: .module))
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(String(localized: "Done", bundle: .module)) { dismiss() } } }
         }

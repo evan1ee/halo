@@ -29,7 +29,7 @@ public struct NewChatView: View {
                 NewChatErrorSection(message: model.errorText)
                 NewChatPeopleSection(model: model) { user in
                     Button { Task { await model.startChat(with: user) } } label: { NewChatPersonRow(user: user, model: model) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.haloPressRow)
                         .accessibilityIdentifier("newChatPerson-\(user.id.rawValue)")
                 }
             }
@@ -92,7 +92,7 @@ private struct NewGroupPeoplePage: View {
                             .accessibilityHidden(true)
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.haloPressRow)
                 .accessibilityAddTraits(picked ? .isSelected : [])
                 .accessibilityIdentifier("newGroupPerson-\(user.id.rawValue)")
             }
@@ -121,7 +121,7 @@ private struct NewGroupPeoplePage: View {
                         .frame(minHeight: 44)
                         .background(HaloColor.accent.opacity(0.16), in: .capsule)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.haloPress)
                     .accessibilityLabel(String(localized: "Remove \(user.title)", bundle: .module))
                 }
             }
