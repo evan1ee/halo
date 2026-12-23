@@ -23,6 +23,13 @@ struct CustomEffectTimelineTests {
         #expect(!engine.validate(Data(broken.utf8)).isPlayable)
     }
 
+    /// Before the first save there is no creator id yet; the editor enables Save only when the engine accepts the draft.
+    @Test func aFirstDraftIsAcceptedByTheEngine() throws {
+        let store = CustomEffectStore(port: EmptyCustomEffects())
+        let draft = try store.draftRecipe(script: CustomEffectScript.starter)
+        #expect(engine.validate(Data(draft.utf8)).problems == [])
+    }
+
     @Test func eachSendCarriesTheRecipeWithItsOwnSeed() async throws {
         let room = try RoomID("!r:x.org")
         let port = FakeTimelinePort()
@@ -48,4 +55,9 @@ struct CustomEffectTimelineTests {
         #expect(sent.first?.body == "🚀 sent Lift off")
         await model.stop()
     }
+}
+
+private struct EmptyCustomEffects: CustomEffectPort {
+    func load() throws(HaloError) -> CustomEffectLibrary { CustomEffectLibrary() }
+    func save(_ library: CustomEffectLibrary) throws(HaloError) {}
 }
