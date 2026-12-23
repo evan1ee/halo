@@ -58,8 +58,9 @@ struct NewerVersionCardView: View {
         }
         .padding(HaloSpacing.m)
         .frame(maxWidth: LifeCardMetrics.maxWidth, alignment: .leading)
-        .background(isOwn ? HaloColor.bubbleOwn : HaloColor.bubbleOther,
+        .background(HaloBubbleFill(isOwn: isOwn),
                     in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+        .haloBackdropBase(cornerRadius: HaloRadius.bubble)
         .accessibilityElement(children: .combine)
     }
 }

@@ -401,6 +401,16 @@
         }
       }
     },
+    "Colors for the messages you receive and send, in every chat. Only you see them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colors for the messages you receive and send, in every chat. Only you see them."
+          }
+        }
+      }
+    },
     "Continue" : {
       "localizations" : {
         "en" : {
@@ -1057,6 +1067,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mentions of my name"
+          }
+        }
+      }
+    },
+    "Message colors" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message colors"
           }
         }
       }

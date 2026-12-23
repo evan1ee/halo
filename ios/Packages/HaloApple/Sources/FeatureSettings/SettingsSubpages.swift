@@ -285,6 +285,12 @@ struct AppearanceAndEffectsSettingsView: View {
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("appearance")
                 .onChange(of: appearance) { _, value in preferences.appearance = value }
+                NavigationLink {
+                    MessageColorsSettingsView(preferences: preferences)
+                } label: {
+                    LabeledContent(String(localized: "Message colors", bundle: .module), value: preferences.messageColors.title)
+                }
+                .accessibilityIdentifier("message-colors")
             } header: {
                 Text("Appearance", bundle: .module)
             } footer: {

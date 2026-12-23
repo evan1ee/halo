@@ -113,6 +113,16 @@
         }
       }
     },
+    "Adding photo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adding photo"
+          }
+        }
+      }
+    },
     "All messages" : {
       "localizations" : {
         "en" : {
@@ -129,6 +139,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Audio"
+          }
+        }
+      }
+    },
+    "Background" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Background"
           }
         }
       }
@@ -763,6 +783,16 @@
         }
       }
     },
+    "None" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
+    },
     "Not encrypted" : {
       "localizations" : {
         "en" : {
@@ -779,6 +809,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notifications"
+          }
+        }
+      }
+    },
+    "Only you see this background, on this device." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only you see this background, on this device."
           }
         }
       }
@@ -839,6 +879,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pending join requests, left rooms and banned rooms appear here so you can manage or forget them."
+          }
+        }
+      }
+    },
+    "Photo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo"
           }
         }
       }
@@ -1049,6 +1099,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show more members"
+          }
+        }
+      }
+    },
+    "That photo couldn't be loaded. Try another one." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That photo couldn't be loaded. Try another one."
           }
         }
       }
@@ -1289,6 +1349,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You're already a member of this room."
+          }
+        }
+      }
+    },
+    "Your photo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your photo"
           }
         }
       }

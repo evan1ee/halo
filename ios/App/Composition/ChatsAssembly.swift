@@ -52,6 +52,7 @@ extension AppRoot {
             media: media, encryptor: CryptoKitRoomExportEncryptor()
         )
         model.reportContext = reportContext
+        model.backgrounds = roomBackgrounds
         return model
     }
 

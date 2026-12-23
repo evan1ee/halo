@@ -63,8 +63,9 @@ struct LifeCardFrame<Summary: View, Details: View>: View {
         }
         .padding(HaloSpacing.m)
         .frame(maxWidth: LifeCardMetrics.maxWidth, alignment: .leading)
-        .background(isOwn ? HaloColor.bubbleOwn : HaloColor.bubbleOther,
+        .background(HaloBubbleFill(isOwn: isOwn),
                     in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+        .haloBackdropBase(cornerRadius: HaloRadius.bubble)
         .contentShape(RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
         .onTapGesture(perform: toggle)
         .accessibilityElement(children: .ignore)

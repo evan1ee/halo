@@ -220,7 +220,7 @@ public final class RoomDetailsViewModel: Identifiable {
     }
 
     private let port: any RoomPort
-    private let room: RoomID
+    let room: RoomID
 
     private let images: (any ImagePreparing)?
     private let media: MediaLoader?
@@ -495,6 +495,9 @@ public final class RoomDetailsViewModel: Identifiable {
 
     /// Where reports go; set by the composition root. `nil` hides "Report room…".
     public var reportContext: ReportContext?
+
+    /// The account's room backgrounds; `nil` hides the row.
+    public var backgrounds: RoomBackgroundStore?
 
     /// A new report sheet for this room. Its "Also leave the room" switch leaves only after the report was sent.
     public func makeReport() -> ReportModel? {

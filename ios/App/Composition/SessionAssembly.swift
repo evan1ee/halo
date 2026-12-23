@@ -20,6 +20,7 @@ extension AppRoot {
                 current = user
                 signedInUser = user
                 accountHash.value = AccountHash.of(user)
+                roomBackgrounds.attach(FileRoomBackgroundStore(directory: FileRoomBackgroundStore.directory(for: user)))
                 let profile = await recordReadyAccount(user)
                 let fieldCipher: FieldCipher?
                 do {
@@ -166,6 +167,7 @@ extension AppRoot {
     }
 
     func resetAccountState() async {
+        roomBackgrounds.detach()
         await receipts.reset()
         await readState.setAudit(nil)
         auditPort = nil

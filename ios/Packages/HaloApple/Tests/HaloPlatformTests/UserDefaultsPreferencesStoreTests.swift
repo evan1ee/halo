@@ -20,6 +20,7 @@ struct UserDefaultsPreferencesStoreTests {
             sendTypingNotices: false,
             privacyBlur: false,
             appearance: .dark,
+            bubbleTheme: "ocean",
             chatsInSystemSearch: true,
             followFocusFilter: true,
             showsCollections: false,

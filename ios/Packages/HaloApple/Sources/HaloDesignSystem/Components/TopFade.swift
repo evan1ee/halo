@@ -40,6 +40,7 @@ public enum HaloTopFade {
 
 private struct HaloTopFadeModifier: ViewModifier {
     let surface: HaloTopFade.Surface
+    @Environment(\.hasRoomBackdrop) private var hasBackdrop
 
     func body(content: Content) -> some View {
         content
@@ -47,15 +48,26 @@ private struct HaloTopFadeModifier: ViewModifier {
             .overlay(alignment: .top) {
                 GeometryReader { proxy in
                     let height = proxy.safeAreaInsets.top
-                    LinearGradient(
-                        stops: HaloTopFade.stops.map { .init(color: surface.color.opacity($0.opacity), location: $0.location) },
-                        startPoint: .top, endPoint: .bottom
-                    )
+                    Group {
+                        if hasBackdrop {
+                            // No single colour to fade into: the messages blur into whatever the chat's backdrop shows there.
+                            Rectangle().fill(.ultraThinMaterial).mask { gradient(HaloColor.mediaBackdrop) }
+                        } else {
+                            gradient(surface.color)
+                        }
+                    }
                     .frame(height: height)
                     .offset(y: -height)
                 }
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
+    }
+
+    private func gradient(_ color: Color) -> LinearGradient {
+        LinearGradient(
+            stops: HaloTopFade.stops.map { .init(color: color.opacity($0.opacity), location: $0.location) },
+            startPoint: .top, endPoint: .bottom
+        )
     }
 }

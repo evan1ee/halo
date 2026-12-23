@@ -66,6 +66,7 @@ struct ThumbnailView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(.secondary.opacity(0.15))
+                    .haloBackdropBase(cornerRadius: 0)
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("show-photo")
@@ -92,6 +93,7 @@ struct ThumbnailView: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(.secondary.opacity(0.15))
+                    .haloBackdropBase(cornerRadius: 0)
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("media-failed")
@@ -216,6 +218,7 @@ struct FileTileView: View {
         .padding(10)
         .frame(maxWidth: 260, alignment: .leading)
         .background(.secondary.opacity(0.15), in: .rect(cornerRadius: 12))
+        .haloBackdropBase(cornerRadius: HaloRadius.medium)
         .modifier(OptionalFileDragModifier(file: file, model: model))
     }
 }

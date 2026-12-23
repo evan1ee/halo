@@ -13,6 +13,7 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
     public static let sendTypingNoticesKey = "halo.sendTypingNotices"
     public static let privacyBlurKey = "halo.privacyBlur"
     public static let appearanceKey = "halo.appearance"
+    public static let bubbleThemeKey = "halo.bubbleTheme"
     public static let lastSeenWhatsNewVersionKey = "halo.lastSeenWhatsNewVersion"
     public static let chatsInSystemSearchKey = "halo.chatsInSystemSearch"
     public static let followFocusFilterKey = "halo.followFocusFilter"
@@ -57,6 +58,7 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
             sendTypingNotices: d.object(forKey: Self.sendTypingNoticesKey) as? Bool ?? true,
             privacyBlur: d.object(forKey: Self.privacyBlurKey) as? Bool ?? true,
             appearance: AppAppearance(rawValue: d.string(forKey: Self.appearanceKey) ?? "") ?? .system,
+            bubbleTheme: d.string(forKey: Self.bubbleThemeKey) ?? "",
             lastSeenWhatsNewVersion: d.string(forKey: Self.lastSeenWhatsNewVersionKey),
             chatsInSystemSearch: d.bool(forKey: Self.chatsInSystemSearchKey),
             followFocusFilter: d.bool(forKey: Self.followFocusFilterKey),
@@ -87,6 +89,7 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
         d.set(snapshot.sendTypingNotices, forKey: Self.sendTypingNoticesKey)
         d.set(snapshot.privacyBlur, forKey: Self.privacyBlurKey)
         d.set(snapshot.appearance.rawValue, forKey: Self.appearanceKey)
+        d.set(snapshot.bubbleTheme, forKey: Self.bubbleThemeKey)
         d.set(snapshot.lastSeenWhatsNewVersion, forKey: Self.lastSeenWhatsNewVersionKey)
         d.set(snapshot.chatsInSystemSearch, forKey: Self.chatsInSystemSearchKey)
         d.set(snapshot.followFocusFilter, forKey: Self.followFocusFilterKey)

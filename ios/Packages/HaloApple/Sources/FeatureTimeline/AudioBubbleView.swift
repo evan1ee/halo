@@ -128,9 +128,10 @@ struct AudioBubbleView: View {
         .padding(.vertical, HaloSpacing.s)
         .frame(minWidth: 220, maxWidth: dynamicTypeSize.isAccessibilitySize ? 320 : 270, alignment: .leading)
         .background(
-            isOwn ? HaloColor.bubbleOwn : HaloColor.bubbleOther,
+            HaloBubbleFill(isOwn: isOwn),
             in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous)
         )
+        .haloBackdropBase(cornerRadius: HaloRadius.bubble)
         .opacity(row.status == nil ? 1 : 0.6)
         .accessibilityIdentifier("audio-bubble")
     }

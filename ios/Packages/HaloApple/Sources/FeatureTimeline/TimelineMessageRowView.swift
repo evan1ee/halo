@@ -46,7 +46,7 @@ struct RowView: View {
         }
     }
 
-    private var bubbleFill: Color { row.style == .ownMessage ? HaloColor.bubbleOwn : HaloColor.bubbleOther }
+    private var bubbleFill: HaloBubbleFill { HaloBubbleFill(isOwn: row.style == .ownMessage) }
 
     /// The message's words, without their bubble.
     @ViewBuilder private var messageText: some View {
@@ -69,6 +69,7 @@ struct RowView: View {
                         Text("\(chip.key) \(chip.count)").font(.caption)
                             .padding(.horizontal, 8).padding(.vertical, 3)
                             .background(chip.reactedByMe ? Color.accentColor.opacity(0.3) : Color.secondary.opacity(0.15), in: .capsule)
+                            .haloBackdropChip(cornerRadius: HaloRadius.bubble)
                     }
                     .buttonStyle(.plain)
                     .transition(HaloMotion.scalePop(reduceMotion: reduceMotion))
@@ -87,13 +88,14 @@ struct RowView: View {
                         if row.continuesRun { Color.clear.frame(width: 28, height: 1) } else { SenderAvatar(name: row.sender ?? "?", ref: row.avatar, model: model) }
                     }
                     VStack(alignment: row.style == .ownMessage ? .trailing : .leading, spacing: 2) {
-                        if let sender = row.sender, row.style == .message, !row.continuesRun { Text(sender).font(.caption).foregroundStyle(.secondary).timelineMetadata() }
+                        if let sender = row.sender, row.style == .message, !row.continuesRun { Text(sender).font(.caption).haloBackdropCaption().timelineMetadata() }
                         if let reply = row.reply, !quotesInTextBubble {
                             // No text bubble of its own to hold the quote (a photo, sticker, file…): the quote gets a small bubble above it.
                             ReplyQuoteCard(reply: reply) { Task { await model.jumpToReplyOriginal(from: row) } }
                                 .fixedSize(horizontal: false, vertical: true)
                                 .padding(HaloSpacing.xs)
                                 .background(bubbleFill, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+                                .haloBackdropBase(cornerRadius: HaloRadius.bubble)
                         }
                         VStack(alignment: row.style == .ownMessage ? .trailing : .leading, spacing: 2) {
                             if let image = row.image {
@@ -160,6 +162,7 @@ struct RowView: View {
                                     InteractiveCardView(row: row, object: object, model: model)
                                         .padding(HaloSpacing.m)
                                         .background(bubbleFill, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+                                .haloBackdropBase(cornerRadius: HaloRadius.bubble)
                                         .haloContrastBorder(cornerRadius: HaloRadius.bubble)
                                 }
                             }
@@ -201,12 +204,14 @@ struct RowView: View {
                                 }
                                 .padding(HaloSpacing.s)
                                 .background(bubbleFill, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+                                .haloBackdropBase(cornerRadius: HaloRadius.bubble)
                                 .opacity(row.status == nil ? 1 : 0.6)
                                 .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
                                 if row.needsNewerHalo {
                                     Text("Update Halo to see this message as it was meant.", bundle: .module)
                                         .font(.caption2)
                                         .foregroundStyle(HaloColor.textSecondary)
+                                        .haloBackdropChip()
                                 }
                             }
                             if let link = model.linkPreviewURL(for: row) {
@@ -237,6 +242,7 @@ struct RowView: View {
                                         .accessibilityIdentifier("incoming-receipts")
                                 }
                             }
+                            .haloBackdropChip()
                             .frame(minHeight: 16)
                         }
                         reactionBar
@@ -281,9 +287,10 @@ struct RowView: View {
                         if let richText = row.richText {
                             RichTextMessageView(document: richText, isOwn: false)
                                 .font(.callout)
+                                .haloBackdropChip()
                                 .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
                         } else {
-                            Text(row.styled ?? AttributedString(row.text)).font(.callout).foregroundStyle(.secondary)
+                            Text(row.styled ?? AttributedString(row.text)).font(.callout).haloBackdropCaption()
                                 .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
                         }
                     }
@@ -302,6 +309,7 @@ struct RowView: View {
             case .emote:
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.text).italic()
+                        .haloBackdropChip()
                         .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
                         .contentShape(.rect)
                         .modifier(ScrollSafeLongPressModifier(enabled: hasActions, onTrigger: triggerActions))
@@ -319,18 +327,18 @@ struct RowView: View {
                 // A deleted, unreadable or unknown message still belongs to its sender: a quiet outlined bubble on their side,
                 // with their name, instead of a full-width line of italics.
                 VStack(alignment: row.isOwn ? .trailing : .leading, spacing: 2) {
-                    if !row.isOwn, !row.continuesRun, let sender = row.sender { Text(sender).font(.caption).foregroundStyle(.secondary).timelineMetadata() }
+                    if !row.isOwn, !row.continuesRun, let sender = row.sender { Text(sender).font(.caption).haloBackdropCaption().timelineMetadata() }
                     Label(row.text, systemImage: Self.placeholderSymbol(row.placeholder))
-                        .font(.footnote).italic().foregroundStyle(.secondary)
+                        .font(.footnote).italic().haloBackdropCaption()
                         .padding(.horizontal, 10).padding(.vertical, 6)
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.secondary.opacity(0.4)))
                 }
                 .frame(maxWidth: .infinity, alignment: row.isOwn ? .trailing : .leading)
                 .padding(row.isOwn ? .leading : .trailing, 48)
             case .state, .marker:
-                Text(row.text).font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+                Text(row.text).font(.footnote).haloBackdropCaption().frame(maxWidth: .infinity)
             case .divider:
-                Text(row.text).font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+                Text(row.text).font(.caption).haloBackdropCaption().frame(maxWidth: .infinity)
             }
         }
         .sheet(isPresented: $showingActions) {

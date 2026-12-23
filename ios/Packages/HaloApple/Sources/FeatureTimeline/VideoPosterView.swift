@@ -66,10 +66,11 @@ struct VideoPosterView: View {
             }
         }
         .background(
-            video.caption != nil ? (isOwn ? HaloColor.bubbleOwn : HaloColor.bubbleOther) : .clear,
+            video.caption != nil ? AnyShapeStyle(HaloBubbleFill(isOwn: isOwn)) : AnyShapeStyle(.clear),
             in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous)
         )
         .clipShape(RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+        .haloBackdropBase(cornerRadius: HaloRadius.bubble, when: video.caption != nil)
         .opacity(row.status == nil ? 1 : 0.6)
         .accessibilityIdentifier("video-poster-card")
     }
