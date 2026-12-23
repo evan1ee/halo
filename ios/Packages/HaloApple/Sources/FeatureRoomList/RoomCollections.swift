@@ -5,7 +5,7 @@ import SwiftUI
 
 /// A feature that gathers one kind of thing from every chat, opened from the chat list's "Services" row.
 public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
-    case mediaGallery, daylog, cards, badges, points
+    case mediaGallery, daylog, cards, todos, expenses, badges, points
 
     /// The row's accessibility identifier.
     public var id: String {
@@ -13,6 +13,8 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
         case .mediaGallery: "preset-media-gallery"
         case .daylog: "preset-lifeshare"
         case .cards: "preset-cards"
+        case .todos: "preset-todos"
+        case .expenses: "preset-expenses"
         case .badges: "preset-badges"
         case .points: "preset-points"
         }
@@ -23,6 +25,8 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
         case .mediaGallery: String(localized: "Media Gallery", bundle: .module)
         case .daylog: String(localized: "Daylog", bundle: .module)
         case .cards: String(localized: "Cards", bundle: .module)
+        case .todos: String(localized: "To-dos", bundle: .module)
+        case .expenses: String(localized: "Expenses", bundle: .module)
         case .badges: String(localized: "Badges", bundle: .module)
         case .points: String(localized: "Points", bundle: .module)
         }
@@ -33,6 +37,8 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
         case .mediaGallery: String(localized: "Photos, videos & files across chats", bundle: .module)
         case .daylog: String(localized: "Today's signals and who you share them with", bundle: .module)
         case .cards: String(localized: "Cards given and received, across chats", bundle: .module)
+        case .todos: String(localized: "Checklists and to-dos, across chats", bundle: .module)
+        case .expenses: String(localized: "Shared expenses, across chats", bundle: .module)
         case .badges: String(localized: "Badges you were awarded, across chats", bundle: .module)
         case .points: String(localized: "Your points and their history, across chats", bundle: .module)
         }
@@ -43,6 +49,8 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
         case .mediaGallery: "photo.on.rectangle.angled"
         case .daylog: "heart.text.square"
         case .cards: "giftcard"
+        case .todos: "checklist"
+        case .expenses: "dollarsign.circle"
         case .badges: "rosette"
         case .points: "circle.hexagongrid.fill"
         }
@@ -53,6 +61,8 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
         case .mediaGallery: .blue
         case .daylog: .rose
         case .cards: .violet
+        case .todos: .indigo
+        case .expenses: .green
         case .badges: .teal
         case .points: .amber
         }

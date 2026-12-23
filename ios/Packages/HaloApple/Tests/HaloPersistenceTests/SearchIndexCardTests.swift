@@ -57,6 +57,31 @@ struct SearchIndexCardTests {
         try await store.card(room: try RoomID(room ?? roomA), root: try EventID(id))
     }
 
+    @Test("lists and their silent updates are read back for the collection, never as cards; a deleted update goes")
+    func listsAndTheirUpdates() async throws {
+        let stage = try Stage(), store = stage.store()
+        let list = ListModule.Root(title: "Trip", mode: .todo, items: [.init(id: "aaaaaa", text: "Tickets")])
+        let listRoot = try entry("$list", sender: alice, room: roomA, at: 10, envelope: try envelope(try ListModule.outgoingRoot(list)))
+        struct Check: Encodable { let item: String; let checked: Bool }
+        let tick = try ListModule.outgoingOperation(.check, data: Check(item: "aaaaaa", checked: true), root: try EventID("$list"), opID: "o1")
+        let content: [String: Any] = [
+            InteractiveCodec.contentKey: try JSONSerialization.jsonObject(with: tick.payload),
+            "m.relates_to": ["rel_type": "m.reference", "event_id": "$list"],
+        ]
+        let step = SearchInteractiveStep(
+            room: try RoomID(roomA), event: try EventID("$tick"), sender: try UserID(bob), timestamp: Date(timeIntervalSince1970: 11),
+            envelope: try #require(InteractiveCodec.decode(type: InteractiveCodec.updateEventType, content: content)))
+        try await store.apply([.live([.message(listRoot), .step(step)])])
+
+        let found = try await store.listsAndLedgers(limit: 10)
+        #expect(found.map(\.root.eventID.rawValue) == ["$list"])
+        #expect(found.first?.operations.map(\.eventID.rawValue) == ["$tick"])
+        #expect(try await store.cards(involving: try UserID(alice), after: nil, limit: 10).isEmpty)
+
+        try await store.apply([.live([.removed(try RoomID(roomA), try EventID("$tick"))])])
+        #expect(try await store.listsAndLedgers(limit: 10).first?.operations.isEmpty == true)
+    }
+
     @Test("live entries write card rows: the root with its parties, steps with their root, at the event's real time")
     func liveWrites() async throws {
         let stage = try Stage(), store = stage.store()
@@ -199,6 +224,6 @@ struct SearchIndexCardTests {
         #expect(try await store.statistics().messages == 0)
         try await store.apply(live(try root("$c")))
         #expect(try await card(store, "$c") != nil)
-        #expect(SearchIndexStore.schemaVersion == 4)  // schema 4 added coin_event (M27-3)
+        #expect(SearchIndexStore.schemaVersion == 5)  // schema 5 reads history again for lists and ledgers
     }
 }

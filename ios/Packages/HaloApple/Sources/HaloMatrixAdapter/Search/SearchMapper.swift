@@ -11,6 +11,8 @@ enum SearchMapper {
         case other(EventID, Date, threadRoot: EventID?)
         /// A Coin event: decrypted or redacted; an undecryptable one stays `undecryptable` and is read by the ledger repair.
         case coin(CoinEvent, Date)
+        /// A silent update of a list or ledger (or any indexed Interactive Message).
+        case step(SearchInteractiveStep)
         /// A date divider or marker.
         case none
 
@@ -19,6 +21,7 @@ enum SearchMapper {
             case .message(let entry): (entry.event, entry.timestamp, entry.threadRoot)
             case .undecryptable(let id, let time, let root), .other(let id, let time, let root): (id, time, root)
             case .coin(let event, let time): (event.eventID, time, nil)
+            case .step(let step): (step.event, step.timestamp, nil)
             case .none: nil
             }
         }
@@ -53,6 +56,10 @@ enum SearchMapper {
         case .unableToDecrypt: return .undecryptable(id, time, threadRoot: root)
         case .other, .redacted:
             if let coin = CoinEventExtractor.event(of: event, room: room), coin.payload != .undecryptable { return .coin(coin, time) }
+            if let envelope = InteractiveIndexPolicy.indexed(InteractiveEventExtractor.envelope(of: event)), envelope.role == .update,
+               let sender = try? UserID(event.sender) {
+                return .step(SearchInteractiveStep(room: room, event: id, sender: sender, timestamp: time, envelope: envelope))
+            }
             found = nil
         default: found = nil
         }

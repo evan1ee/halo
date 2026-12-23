@@ -38,7 +38,7 @@ struct SearchMapperTests {
         #expect(envelope.kind == .card && envelope.role == .root)
         #expect(SearchContent.parse(message: card)?.content?.body.contains("Breakfast in bed") == true)
         // Other kinds and plain messages carry nothing into the card index.
-        #expect(MatrixMessageIndexSource.interactive(in: card.replacingOccurrences(of: "give.card", with: "organize.list")) == nil)
+        #expect(MatrixMessageIndexSource.interactive(in: card.replacingOccurrences(of: "give.card", with: "play.dice")) == nil)
         #expect(MatrixMessageIndexSource.interactive(in: #"{"msgtype":"m.text","body":"hello"}"#) == nil)
     }
 

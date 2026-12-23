@@ -59,6 +59,8 @@ public enum ListModule {
         var usedIDs: Set<String>
 
         public var checkedCount: Int { items.filter(\.isChecked).count }
+        /// Nothing left to do: closed, or every item ticked. An empty open list still waits for its first item.
+        public var isDone: Bool { isClosed || (!items.isEmpty && checkedCount == items.count) }
     }
 
     public enum Op: String, Sendable, CaseIterable {

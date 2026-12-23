@@ -101,7 +101,7 @@ struct ListItemRow: View {
     let item: ListModule.Item
     let root: EventID
     let state: ListModule.State
-    let model: TimelineViewModel
+    let model: any InteractiveListHost
     let compact: Bool
     @State private var toggleCount = 0
     @Environment(\.colorScheme) private var colorScheme
@@ -256,7 +256,7 @@ typealias InteractiveMessageCoordinatorPending = InteractiveMessageCoordinator.P
 /// Failed own operations on a list, with Retry and Discard.
 struct ListFailures: View {
     let root: EventID
-    let model: TimelineViewModel
+    let model: any InteractiveListHost
 
     var body: some View {
         let failed = model.interactive.pending[root]?.filter { $0.failure != nil } ?? []
@@ -286,14 +286,13 @@ struct ListFailures: View {
 /// The whole list: every item, adding, removing (swipe), assigning (to-do lists), closing and reopening.
 struct ListDetailSheet: View {
     let root: EventID
-    let model: TimelineViewModel
+    let model: any InteractiveListHost
     @Environment(\.dismiss) private var dismiss
     @State private var newItem = ""
     @FocusState private var adding: Bool
 
     private var state: ListModule.State? {
-        guard case .live(let rows, _, _, _) = model.content,
-              case .list(let state) = rows.last(where: { $0.eventID == root })?.interactive else { return nil }
+        guard case .list(let state) = model.interactiveObject(root) else { return nil }
         return state
     }
 
@@ -303,16 +302,7 @@ struct ListDetailSheet: View {
                 if let state {
                     List {
                         Section {
-                            ForEach(state.items) { item in
-                                ListItemRow(item: item, root: root, state: state, model: model, compact: false)
-                                    .swipeActions {
-                                        if !state.isClosed {
-                                            Button(String(localized: "Remove", bundle: .module), role: .destructive) {
-                                                Task { await model.interactive.removeItem(item, from: root) }
-                                            }
-                                        }
-                                    }
-                            }
+                            ForEach(state.items.filter { !$0.isChecked }) { item in row(item, in: state) }
                             if !state.isClosed {
                                 HStack {
                                     TextField(String(localized: "Add an item", bundle: .module), text: $newItem)
@@ -337,6 +327,11 @@ struct ListDetailSheet: View {
                         } footer: {
                             ListFailures(root: root, model: model)
                         }
+                        if state.checkedCount > 0 {
+                            Section(String(localized: "Done", bundle: .module)) {
+                                ForEach(state.items.filter(\.isChecked)) { item in row(item, in: state) }
+                            }
+                        }
                     }
                     .navigationTitle(state.title)
                     .toolbar {
@@ -357,6 +352,17 @@ struct ListDetailSheet: View {
             }
             .onAppear { model.loadMembersIfNeeded() }
         }
+    }
+
+    private func row(_ item: ListModule.Item, in state: ListModule.State) -> some View {
+        ListItemRow(item: item, root: root, state: state, model: model, compact: false)
+            .swipeActions {
+                if !state.isClosed {
+                    Button(String(localized: "Remove", bundle: .module), role: .destructive) {
+                        Task { await model.interactive.removeItem(item, from: root) }
+                    }
+                }
+            }
     }
 
     private func add() {
@@ -464,7 +470,7 @@ enum ListText {
     }
 
     /// A member's display name when the room's members are loaded, else the user ID's local part.
-    @MainActor static func name(_ user: UserID, in model: TimelineViewModel) -> String {
+    @MainActor static func name(_ user: UserID, in model: any InteractiveListHost) -> String {
         if let member = model.members.first(where: { $0.user == user }), let name = member.displayName { return name }
         if let name = model.senderNames[user] { return name }
         let raw = user.rawValue.dropFirst()

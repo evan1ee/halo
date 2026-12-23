@@ -353,7 +353,7 @@ public actor SearchIndexer: CardIndexRepairPort, CoinIndexRepairPort {
     }
 
     private func notifySlice(_ slice: SearchHistorySlice, room: RoomID) {
-        guard !slice.entries.isEmpty || !slice.other.isEmpty, let onWrite else { return }
+        guard !slice.entries.isEmpty || !slice.other.isEmpty || !slice.steps.isEmpty, let onWrite else { return }
         Task { await onWrite([room]) }
     }
 

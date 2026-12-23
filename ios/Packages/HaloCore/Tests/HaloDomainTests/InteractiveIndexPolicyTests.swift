@@ -14,7 +14,7 @@ struct InteractiveIndexPolicyTests {
 
     @Test("a card root and a card step are read from the content JSON; other kinds and plain messages are not")
     func envelopes() throws {
-        #expect(InteractiveIndexPolicy.indexedKinds == [.card])
+        #expect(InteractiveIndexPolicy.indexedKinds == [.card, .list, .ledger])
         let root = try #require(InteractiveIndexPolicy.envelope(ofMessageContent: content(kind: "give.card")))
         #expect(root.role == .root && root.kind == .card && root.relatesTo == nil)
         let stepJSON = """
@@ -24,7 +24,8 @@ struct InteractiveIndexPolicyTests {
         let cardID = try EventID("$card")
         let step = try #require(InteractiveIndexPolicy.envelope(ofMessageContent: stepJSON))
         #expect(step.role == .notifyUpdate && step.op == "accept" && step.relatesTo == cardID)
-        #expect(InteractiveIndexPolicy.envelope(ofMessageContent: content(kind: "organize.list")) == nil)
+        #expect(InteractiveIndexPolicy.envelope(ofMessageContent: content(kind: "organize.list"))?.kind == .list)
+        #expect(InteractiveIndexPolicy.envelope(ofMessageContent: content(kind: "play.dice")) == nil)
         #expect(InteractiveIndexPolicy.envelope(ofMessageContent: #"{"msgtype":"m.text","body":"hello"}"#) == nil)
         #expect(InteractiveIndexPolicy.envelope(ofMessageContent: "not json one.mbm.halo.interactive") == nil)
     }

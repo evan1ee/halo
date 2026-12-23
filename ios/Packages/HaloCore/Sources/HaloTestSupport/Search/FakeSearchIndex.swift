@@ -215,6 +215,7 @@ public final class FakeSearchIndex: AccountSearchIndexPort, CoinIndexPort {
                     state.entries[event] = nil
                     state.coin.redact(event, in: room)
                 case .coin(let event): state.coin.apply(event)
+                case .step(let step): state.undecryptable[step.event] = nil
                 }
             }
         case .slice(let slice, let target):
@@ -222,11 +223,12 @@ public final class FakeSearchIndex: AccountSearchIndexPort, CoinIndexPort {
             for entry in slice.entries { put(entry, &state) }
             for event in slice.undecryptable { state.undecryptable[event] = target.room }
             for event in slice.coin { state.coin.apply(event) }
+            for step in slice.steps { state.undecryptable[step.event] = nil }
             switch target {
             case .history(let room):
                 state.coverage[room] = RoomSearchCoverage(room: room, state: slice.reachedStart ? .complete : .partial, anchor: slice.oldest, oldest: slice.oldestTime)
             case .gap(let room, _): state.gaps[room] = known || slice.reachedStart ? nil : slice.oldest
-            case .retry(_, let around): state.due.subtract(slice.entries.map(\.event) + slice.undecryptable + [around])
+            case .retry(_, let around): state.due.subtract(slice.entries.map(\.event) + slice.steps.map(\.event) + slice.undecryptable + [around])
             }
         case .check(let rooms): state.checks.formUnion(rooms.filter { state.coverage[$0] != nil })
         case .checked(let room, let gapFrom):

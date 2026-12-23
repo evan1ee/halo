@@ -1631,22 +1631,22 @@
         }
       }
     },
-    "Show photos" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show photos"
-          }
-        }
-      }
-    },
     "Show Services" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show Services"
+          }
+        }
+      }
+    },
+    "Show photos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show photos"
           }
         }
       }
