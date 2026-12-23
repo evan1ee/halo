@@ -629,7 +629,7 @@ public final class TimelineViewModel {
         guard let readThrough else { return nil }
         for item in items {
             guard case .event(let event) = item.content, !event.isOwn, event.timestamp > readThrough,
-                  event.interactive?.role != .update else { continue }  // an update has no row to mark (ADR-0028)
+                  !event.isInteractiveUpdate else { continue }  // an update has no row to mark (ADR-0028)
             switch event.kind {
             case .text, .notice, .emote, .media, .sticker, .location, .poll: return item.id.rawValue
             default: continue

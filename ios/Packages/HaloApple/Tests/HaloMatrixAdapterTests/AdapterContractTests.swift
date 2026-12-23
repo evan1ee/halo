@@ -1955,6 +1955,16 @@ final class TimelineMirror: Sendable {
         }
     }
 
+    /// The own events the server hasn't confirmed yet (local echoes).
+    func pendingEvents() -> [HaloDomain.TimelineEvent] {
+        items.withLock { items in
+            items.compactMap { item in
+                if case .event(let event) = item.content, event.isOwn, event.eventID == nil { return event }
+                return nil
+            }
+        }
+    }
+
     /// The own text message with this body, if the timeline holds it.
     func own(_ body: String) -> HaloDomain.TimelineEvent? {
         items.withLock { items in

@@ -91,6 +91,12 @@ public struct TimelineEvent: Sendable, Equatable {
         self.isOwn = isOwn
         self.kind = kind
     }
+
+    /// An Interactive Message update, which has no row of its own (ADR-0028). The type counts too: an own update that is
+    /// still a local echo has no readable `interactive` object yet.
+    public var isInteractiveUpdate: Bool {
+        interactive?.role == .update || eventType == InteractiveCodec.updateEventType
+    }
 }
 
 /// The quoted message of a reply. `snippet` is `nil` while the original isn't loaded (or can't be shown), so the UI

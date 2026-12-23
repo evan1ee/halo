@@ -696,6 +696,15 @@ struct TimelineViewModelTests {
         #expect(TimelineViewModel.firstUnreadItemID([try item("tick", at: 10, interactive: update)], readThrough: .distantPast) == nil)
     }
 
+    @Test("an own update still sending has only its event type, and already has no row")
+    func pendingInteractiveUpdateIsHidden() throws {
+        let model = try model()
+        let echo = TimelineItem(id: TimelineItemID("tick"), content: .event(TimelineEvent(
+            eventID: nil, sender: try UserID("@a:x.org"), senderName: nil, timestamp: Date(timeIntervalSince1970: 0), isOwn: true,
+            kind: .unsupported, sendState: .sending, localID: "txn", eventType: InteractiveCodec.updateEventType)))
+        #expect(model.buildRows([echo]).isEmpty)
+    }
+
     @Test("Coin's ledger events have no row; the transfer notice is what the chat shows (D190, amended)")
     func coinProtocolEventsAreHidden() throws {
         let model = try model()
