@@ -1,7 +1,7 @@
 import { MatrixError, type MatrixClient } from 'matrix-js-sdk';
 import { describe, expect, it, vi } from 'vitest';
 import lockfile from '../../../package-lock.json?raw';
-import { createAttachmentSend, MAX_ATTACHMENT_BYTES } from '../attachments';
+import { createAttachmentSend, decryptAttachment, MAX_ATTACHMENT_BYTES, mediaSource, type EncryptedFile as ReceivedFile } from '../attachments';
 
 const ROOM = '!room:example.org';
 const SECRET = 'the contents of a private file';
@@ -193,6 +193,58 @@ describe('limits and retry', () => {
 
     send.discard();
     expect(fake.cancelPendingEvent).toHaveBeenCalledWith(unsent);
+  });
+});
+
+describe('receiving', () => {
+  // Made with OpenSSL (`openssl enc -aes-256-ctr`), not with the engine under test.
+  const ciphertext = base64('mUcFrhtg3QRmmrfuRTdIo2Z9AM5Y/g==');
+  const file = (): ReceivedFile => ({
+    url: 'mxc://example.org/abc',
+    v: 'v2',
+    key: { kty: 'oct', key_ops: ['encrypt', 'decrypt'], alg: 'A256CTR', k: 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8', ext: true },
+    iv: 'Dw4NDAsKCQgAAAAAAAAAAA',
+    hashes: { sha256: 'u9gNKMftid3NxNl8Yc5XUfvTZVuG2adFq9dAInSfllk' },
+  });
+
+  it('decrypts a file another implementation encrypted', async () => {
+    expect(text(await decryptAttachment(ciphertext, file()))).toBe('halo attachment vector');
+  });
+
+  it('rejects a changed byte', async () => {
+    const changed = ciphertext.slice();
+    changed[3]! ^= 1;
+    await expect(decryptAttachment(changed, file())).rejects.toBeDefined();
+  });
+
+  it('decrypts what Halo sends', async () => {
+    const fake = fakeClient();
+    await createAttachmentSend(fake.client, ROOM, secretFile()).send();
+    const media = mediaSource(fake.sendEvent.mock.calls[0]![2]);
+    if (media?.kind !== 'encrypted') throw new Error('expected an encrypted file');
+    expect(text(await decryptAttachment(await readBytes(fake.uploadContent.mock.calls[0]![0]), media.file))).toBe(SECRET);
+  });
+
+  it('accepts a complete encrypted file, and a plain url', () => {
+    expect(mediaSource({ file: file() })).toEqual({ kind: 'encrypted', file: file() });
+    expect(mediaSource({ url: 'mxc://example.org/abc' })).toEqual({ kind: 'plain', url: 'mxc://example.org/abc' });
+    expect(mediaSource({ body: 'text' })).toBeUndefined();
+    expect(mediaSource({ url: 'https://example.org/track.png' })).toBeUndefined();
+  });
+
+  it.each<[string, unknown]>([
+    ['null', null],
+    ['a string', 'mxc://example.org/abc'],
+    ['no hash', { ...file(), hashes: {} }],
+    ['a short hash', { ...file(), hashes: { sha256: 'abc' } }],
+    ['version 1', { ...file(), v: 'v1' }],
+    ['another algorithm', { ...file(), key: { ...file().key, alg: 'A128CTR' } }],
+    ['no key', { ...file(), key: undefined }],
+    ['a short IV', { ...file(), iv: 'AAAA' }],
+    ['a web address', { ...file(), url: 'https://example.org/abc' }],
+    ['a path in the address', { ...file(), url: 'mxc://example.org/../abc' }],
+  ])('treats a file with %s as invalid, never falling back to url', (_name, broken) => {
+    expect(mediaSource({ file: broken, url: 'mxc://example.org/decoy' })).toEqual({ kind: 'invalid' });
   });
 });
 

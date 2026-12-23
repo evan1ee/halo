@@ -7,7 +7,7 @@
 | **Device Verification & Backup** | SAS / Cross-Signing / Recovery Key | Full | Supported | Self-verification trigger + recovery key backup restore |
 | **Read State & Badge Policy** | `ReadStatePolicy` (`E0`–`E6`), `BadgeCalculator`, `m.read` (unthreaded) | Full | Full | Exact deterministic port; `serverZero` never advances `readPosTs` |
 | **Core Messaging** | `m.room.message`, replies, `m.replace` edits, `m.reaction`, redactions, typing | Full | Full | Never reacts to `organize.list` messages (AGENTS.md §3) |
-| **Media Sharing** | `m.image`, `m.video`, `m.audio`, `m.file` | Full | Full | Authenticated `mxc://` fetch + image lightbox |
+| **Media Sharing** | `m.image`, `m.video`, `m.audio`, `m.file` | Full | Full | Authenticated `mxc://` fetch, encrypted attachments + image lightbox |
 | **Client-Side Search** | Derived local index (`searchIndex` in IndexedDB) | Full (FTS5) | Full | Indexes decrypted messages locally; `⌘K` / `Ctrl+K` modal |
 | **Polls** | MSC3381 (`m.poll.start` / `response` / `end`) | Full | Full | Disclosed & undisclosed polls, multi-select, end poll |
 | **Shared Todo / Checklist** | IMP v1 `organize.list` | Full | Full | Tombstones, creator/item permissions, close/reopen |

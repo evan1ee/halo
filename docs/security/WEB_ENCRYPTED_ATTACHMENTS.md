@@ -1,6 +1,6 @@
 # Encrypted attachments on Halo Web
 
-**Status: approved. Sending is implemented; receiving is not.** Level 3 in
+**Status: approved. Sending and receiving are implemented; the checks with iOS are not done.** Level 3 in
 [FEATURE_WORKFLOW.md](../development/FEATURE_WORKFLOW.md). Fixes item A1 of
 [REFACTOR_REVIEW.md](../development/REFACTOR_REVIEW.md). Once complete, the decision is recorded as ADR-0035 in
 [ARCHITECTURE_RATIONALE.md](../ARCHITECTURE_RATIONALE.md).
@@ -58,12 +58,14 @@ uninitialised WASM module; a test checks that only one version is installed.
 The key exists only in memory and inside the encrypted event. It is never logged, stored by Halo or put in a URL.
 
 ### Receiving
+`attachments.ts` parses and decrypts; `web/src/matrix/mediaCache.ts` downloads, picks the type and caches.
+
 1. The timeline item gets one `media` value in place of `mediaUrl`:
    `{ kind: 'plain', url } | { kind: 'encrypted', file } | { kind: 'invalid' }`.
 2. A strict parser accepts `content.file` only with an `mxc://` URL, `v2`, `A256CTR`, a key, an IV and a SHA-256 hash. If `file` is present but
    malformed, the result is `invalid`; it never falls back to `url`.
 3. Halo downloads the ciphertext, checks the hash and decrypts. On any failure it shows nothing of the file.
-4. Downloads over 50 MB are not decrypted automatically; the person presses a button first. The sender's stated size is only a hint,
+4. Files over 50 MB, encrypted or not, are not loaded automatically; the person presses a button first. The sender's stated size is only a hint,
    so the received length is checked too.
 
 ### Showing files safely
@@ -87,6 +89,8 @@ cleared on sign-out. A download that finishes after sign-out is discarded.
 | Encryption not ready | "Encryption isn't ready, so this file wasn't sent." with Retry |
 | Too large | The limit, before anything is uploaded |
 | Upload or send failed | An error with Retry (today failures are silent) |
+| Can't download | "This file couldn't be loaded." with Retry |
+| Over 50 MB | "Large file" with its stated size and "Load file" |
 | Can't verify or decrypt | "This file couldn't be decrypted." and no preview or download |
 
 ## Risks
@@ -115,8 +119,7 @@ cleared on sign-out. A download that finishes after sign-out is discarded.
 ## Stages
 
 1. **Done:** sending, with its errors and Retry.
-2. Receiving: decryption, the parser, the type list, the `media` value and the cache. Until then, encrypted attachments, your own
-   included, show on the web as their file name.
+2. **Done:** receiving: decryption, the parser, the type list, the `media` value and the cache.
 3. Live checks with iOS in both directions, ADR-0035, and removal of A1 from the review.
 
 ## Follow-ups

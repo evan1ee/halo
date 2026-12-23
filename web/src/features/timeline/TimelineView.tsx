@@ -345,7 +345,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                           {item.msgtype && ['m.image', 'm.video', 'm.audio', 'm.file'].includes(item.msgtype) && !item.isRedacted ? (
                             <MediaAttachment
                               msgtype={item.msgtype}
-                              mxcUrl={item.mediaUrl}
+                              media={item.media}
                               body={item.body}
                               mimetype={item.mediaMimetype}
                               size={item.mediaSize}

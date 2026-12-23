@@ -12,6 +12,7 @@ import {
 } from '@/domain/coin/protocol';
 import type { StoredSession } from '@/storage/haloDb';
 import { createAttachmentSend, type AttachmentSend } from './attachments';
+import { MediaCache, type MediaRequest, type OpenMedia } from './mediaCache';
 
 export interface LoginCredentials {
   homeserverUrl: string;
@@ -107,7 +108,7 @@ export async function loginWithPassword(creds: LoginCredentials): Promise<Stored
 export class HaloMatrixService {
   private client: MatrixClient | null = null;
   private cryptoReady = false;
-  private mediaCache = new Map<string, string>();
+  private readonly mediaCache = new MediaCache((mxcUrl, signal) => this.downloadMedia(mxcUrl, signal));
   private session: StoredSession | null = null;
 
   getClient(): MatrixClient | null {
@@ -175,9 +176,6 @@ export class HaloMatrixService {
         // ignore stop errors
       }
       this.client = null;
-    }
-    for (const url of this.mediaCache.values()) {
-      URL.revokeObjectURL(url);
     }
     this.mediaCache.clear();
     this.cryptoReady = false;
@@ -409,25 +407,16 @@ export class HaloMatrixService {
     );
   }
 
-  async fetchAuthenticatedMedia(mxcUrl: string): Promise<string | null> {
-    const cached = this.mediaCache.get(mxcUrl);
-    if (cached) return cached;
+  /** Downloads a file, decrypting it if needed. Throws `MediaError`; call `release` when it is no longer on screen. */
+  openMedia(request: MediaRequest): Promise<OpenMedia> {
+    return this.mediaCache.open(request);
+  }
+
+  private async downloadMedia(mxcUrl: string, signal: AbortSignal): Promise<Response> {
     const httpUrl = this.mxcToHttpUrl(mxcUrl);
     const token = this.session?.accessToken;
-    if (!httpUrl || !token) return null;
-
-    try {
-      const resp = await fetch(httpUrl, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!resp.ok) return null;
-      const blob = await resp.blob();
-      const objUrl = URL.createObjectURL(blob);
-      this.mediaCache.set(mxcUrl, objUrl);
-      return objUrl;
-    } catch {
-      return null;
-    }
+    if (!httpUrl || !token) throw new Error('No session to download media with.');
+    return fetch(httpUrl, { headers: { Authorization: `Bearer ${token}` }, signal });
   }
 
   async getDeviceSecurityInfo(): Promise<{
