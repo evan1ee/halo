@@ -1345,7 +1345,7 @@ final class HaloUITests: XCTestCase {
         }
         let created = try await call("POST", "/_matrix/client/v3/createRoom", token: token, body: creation)
         guard let room = created["room_id"] as? String else { throw XCTSkip("The test account can't create the room.") }
-        for index in 1...count {
+        for index in stride(from: 1, through: count, by: 1) {  // none for 0
             if count <= 5 { try await Task.sleep(for: .milliseconds(500)) }  // a burst right after the join was once missing from the app
             _ = try await call("PUT", "/_matrix/client/v3/rooms/\(encoded(room))/send/m.room.message/\(UUID().uuidString)", token: token,
                                body: ["msgtype": "m.text", "body": "\(name) \(index)"])
@@ -1442,8 +1442,9 @@ final class HaloUITests: XCTestCase {
     /// list's Cards preset row shows it under Sent (AC-CARD-1, FR-C1, FR-C2).
     @MainActor
     func testCardDesignerSendsCardAndCollectionShowsIt() async throws {
-        let name = "Cards fixture chat"
-        try await Self.fixtureRoom(named: name, messages: 1, invitingPeer: true)
+        // A new chat each run: cards from earlier runs would add their own Withdraw and Accept buttons to the screen.
+        let name = "Cards fixture chat \(Int.random(in: 1000...9999))"
+        try await Self.fixtureRoom(named: name, messages: 0, invitingPeer: true)
         let app = XCUIApplication()
         app.launch()
         dismissFirstRunSheets(app)
