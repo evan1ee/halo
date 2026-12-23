@@ -1301,7 +1301,8 @@ final class HaloUITests: XCTestCase {
     /// A room of the signed-in test account with `count` messages of its own ("<name> 1" … "<name> N"), created once on the
     /// dev homeserver and reused afterwards, so the keyboard checks don't depend on whatever the account's rooms hold.
     /// Skips when the homeserver settings (`HALO_UI_TEST_*`) aren't given.
-    private static func fixtureRoom(named name: String, messages count: Int, invitingPeer: Bool = false, encrypted: Bool = false) async throws {
+    private static func fixtureRoom(named name: String, messages count: Int, invitingPeer: Bool = false, encrypted: Bool = false,
+                                    location: Bool = false) async throws {
         let env = ProcessInfo.processInfo.environment
         // On a phone the test runner may have no Local Network access: `scripts/ui-fixtures.py prepare` makes these rooms from the Mac.
         if env["HALO_UI_TEST_FIXTURES"] == "prepared" { return }
@@ -1349,7 +1350,46 @@ final class HaloUITests: XCTestCase {
             _ = try await call("PUT", "/_matrix/client/v3/rooms/\(encoded(room))/send/m.room.message/\(UUID().uuidString)", token: token,
                                body: ["msgtype": "m.text", "body": "\(name) \(index)"])
         }
+        if location {
+            _ = try await call("PUT", "/_matrix/client/v3/rooms/\(encoded(room))/send/m.room.message/\(UUID().uuidString)", token: token,
+                               body: ["msgtype": "m.location", "body": "Ferry Building", "geo_uri": "geo:37.7955,-122.3937"])
+        }
         _ = try await call("POST", "/_matrix/client/v3/logout", token: token, body: [:])
+    }
+
+    /// A long press on a button inside a bubble opens the message menu only: lifting the finger must not also run the button
+    /// (the location card opening Maps). A tap still runs it.
+    @MainActor
+    func testLongPressOnBubbleButtonOpensOnlyTheMessageMenu() async throws {
+        let name = "Bubble press fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 1, location: true)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ferry Building")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "the location card is drawn")
+
+        card.press(forDuration: 1.0)
+        let menu = app.buttons["selectMessages"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 3), "the long press opens the message menu")
+        XCTAssertFalse(app.wait(for: .runningBackground, timeout: 6), "the long press must not also open Maps")
+
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()  // the dimmed area above the sheet closes it
+        XCTAssertTrue(menu.waitForNonExistence(timeout: 5))
+        card.tap()
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "a tap still opens the location")
+        XCUIApplication(bundleIdentifier: "com.apple.Maps").terminate()
+        app.activate()
+
+        // The same bubble wrapper still passes the double tap to the row.
+        let text = message(app, "\(name) 1")
+        XCTAssertTrue(text.waitForExistence(timeout: 10))
+        let chip = app.buttons["👍 1"]
+        let reacted = chip.exists
+        text.doubleTap()
+        XCTAssertTrue(reacted ? chip.waitForNonExistence(timeout: 10) : chip.waitForExistence(timeout: 10), "a double tap toggles 👍")
+        text.doubleTap()  // back as it was
     }
 
     // MARK: LifeShare (ADR-0029, LIFESHARE §5, §12)

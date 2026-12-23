@@ -202,14 +202,21 @@ struct ScrollFriendlyTapButtonStyle: ButtonStyle {
 
 /// Attaches a scroll-safe long-press gesture that never delays or blocks `UIScrollView` vertical panning and never
 /// mutates view state on touch-down (preventing the tap/scale flash when scrolling over images, maps, or messages).
+///
+/// While a recognized press is held the content is disabled: otherwise a `Button` inside the bubble (location, link preview,
+/// card) also fires when the finger lifts. A UIKit recognizer can't cancel it (`cancelsTouchesInView` has no effect on
+/// SwiftUI's own buttons).
 struct ScrollSafeLongPressModifier: ViewModifier {
     let enabled: Bool
     let onTrigger: () -> Void
+    @State private var held = false
 
     func body(content: Content) -> some View {
         #if canImport(UIKit)
         if enabled {
-            content.gesture(ScrollSafeLongPress(onTrigger: onTrigger))
+            content
+                .disabled(held)
+                .gesture(ScrollSafeLongPress(held: $held, onTrigger: onTrigger))
         } else {
             content
         }
@@ -225,6 +232,7 @@ struct ScrollSafeLongPressModifier: ViewModifier {
 
 #if canImport(UIKit)
 private struct ScrollSafeLongPress: UIGestureRecognizerRepresentable {
+    @Binding var held: Bool
     let onTrigger: () -> Void
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
@@ -242,8 +250,15 @@ private struct ScrollSafeLongPress: UIGestureRecognizerRepresentable {
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
-        if recognizer.state == .began {
+        switch recognizer.state {
+        case .began:
+            held = true
             onTrigger()
+        case .ended, .cancelled, .failed:
+            // On the next turn: the button under the finger handles the same lift and must still find itself disabled.
+            Task { @MainActor in held = false }
+        default:
+            break
         }
     }
 
