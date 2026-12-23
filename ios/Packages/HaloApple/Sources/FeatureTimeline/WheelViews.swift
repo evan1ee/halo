@@ -135,6 +135,9 @@ struct WheelCardView: View {
                     .foregroundStyle(HaloColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            // The tap-to-expand gestures are a shortcut for touch; the chevron is the control. Without this the texts
+            // under them count as tap targets far smaller than 44 pt.
+            .accessibilityRespondsToUserInteraction(false)
             Spacer(minLength: HaloSpacing.xs)
             Button {
                 toggleExpanded()
@@ -162,6 +165,7 @@ struct WheelCardView: View {
                     .font(HaloTypography.caption)
                     .foregroundStyle(HaloColor.textSecondary)
                     .lineLimit(2)
+                    .accessibilityRespondsToUserInteraction(false)
             }
             HStack(spacing: HaloSpacing.m) {
                 LuckyWheelView(segments: WheelText.segments(state), angle: restingAngle, showsLabels: false)
@@ -171,11 +175,13 @@ struct WheelCardView: View {
                         Text(text)
                             .font(HaloTypography.captionEmphasis)
                             .foregroundStyle(noneLeft ? HaloColor.textSecondary : wheelToneColor)
+                            .accessibilityRespondsToUserInteraction(false)
                             .accessibilityIdentifier("wheel-remaining")
                     } else {
                         Text(WheelText.plays(state.maxPlays))
                             .font(HaloTypography.captionEmphasis)
                             .foregroundStyle(wheelToneColor)
+                            .accessibilityRespondsToUserInteraction(false)
                             .accessibilityIdentifier("wheel-remaining")
                     }
                     if let latest {
@@ -183,6 +189,7 @@ struct WheelCardView: View {
                             .font(HaloTypography.meta)
                             .foregroundStyle(HaloColor.textPrimary)
                             .lineLimit(2)
+                            .accessibilityRespondsToUserInteraction(false)
                             .accessibilityIdentifier("wheel-latest")
                     }
                 }

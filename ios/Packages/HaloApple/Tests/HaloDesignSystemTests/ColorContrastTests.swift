@@ -132,6 +132,19 @@ struct ColorContrastTests {
         }
     }
 
+    @Test("A destructive button reads on its own faint red fill, over each screen background")
+    func destructiveButtonMeetsWCAGAA() throws {
+        for mode in Mode.allCases {
+            let danger = try resolve("Danger", mode: mode)
+            for bg in ["BgPrimary", "BgSecondary", "BgElevated"] {
+                var fill = danger
+                fill.a = HaloButtonMetrics.destructiveFillOpacity
+                let ratio = contrastRatio(danger, fill.over(try resolve(bg, mode: mode)))
+                #expect(ratio >= 4.5, "\(mode.rawValue): Danger on its fill over \(bg) is \(String(format: "%.2f", ratio)):1")
+            }
+        }
+    }
+
     @Test("Every semantic token asset exists in the bundle")
     func allTokensPresent() throws {
         let names = [
