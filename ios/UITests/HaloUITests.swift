@@ -1585,7 +1585,7 @@ final class HaloUITests: XCTestCase {
         app.swipeUp()
         shot("given-back")
 
-        // 5. The chat shows the transfer as a card (D190, amended), settled once this device's ledger has it; "View in Wallet"
+        // 5. The chat shows the transfer as a card (D190, amended), settled once this device's ledger has it; tapping it
         // opens the ledger with that entry marked.
         returnToChatList(app)
         if !chatsRoot(app).waitForExistence(timeout: 3) { returnToChatList(app) }
@@ -1598,8 +1598,8 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(settled.waitForExistence(timeout: 30), "The card is settled once the ledger has the entry")
         shot("notice")
         try audit(app, screen: "coin notice")
-        let wallet = app.buttons["coin-notice-wallet"].firstMatch
-        XCTAssertTrue(wallet.waitForExistence(timeout: 5), "A settled card offers View in Wallet")
+        let wallet = app.buttons.matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "coin-notice-summary", "30 \(code)")).firstMatch
+        XCTAssertTrue(wallet.waitForExistence(timeout: 5), "A settled card is a button that opens the wallet")
         wallet.tap()
         // An explorer-style page for the entry: amount, verified, hashes; it links on to the whole ledger with the entry marked.
         let entryPage = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@",

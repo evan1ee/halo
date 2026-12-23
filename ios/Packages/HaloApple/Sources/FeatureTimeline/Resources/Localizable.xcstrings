@@ -3445,6 +3445,16 @@
         }
       }
     },
+    "No results yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No results yet"
+          }
+        }
+      }
+    },
     "No spins left" : {
       "localizations" : {
         "en" : {
@@ -3995,16 +4005,6 @@
         }
       }
     },
-    "Points sent" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Points sent"
-          }
-        }
-      }
-    },
     "Poll" : {
       "localizations" : {
         "en" : {
@@ -4443,16 +4443,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Report…"
-          }
-        }
-      }
-    },
-    "Result" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Result"
           }
         }
       }
@@ -4983,6 +4973,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show keyboard"
+          }
+        }
+      }
+    },
+    "Show all results" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show all results"
+          }
+        }
+      }
+    },
+    "Show fewer results" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show fewer results"
           }
         }
       }
@@ -5597,6 +5607,16 @@
         }
       }
     },
+    "To %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To %@"
+          }
+        }
+      }
+    },
     "To record voice messages, allow Halo to use the microphone in Settings." : {
       "localizations" : {
         "en" : {
@@ -5613,6 +5633,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To take photos and videos, allow Halo to use the camera in Settings."
+          }
+        }
+      }
+    },
+    "To you" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To you"
           }
         }
       }
@@ -5969,16 +5999,6 @@
         }
       }
     },
-    "Wallet" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wallet"
-          }
-        }
-      }
-    },
     "Warm Hug" : {
       "localizations" : {
         "en" : {
@@ -6215,16 +6235,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You won “%@”"
-          }
-        }
-      }
-    },
-    "You won!" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You won!"
           }
         }
       }

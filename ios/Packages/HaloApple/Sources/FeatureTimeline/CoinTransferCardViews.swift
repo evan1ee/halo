@@ -4,8 +4,9 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// A Halo Coin transfer notice in its bubble: who sent whom how much, and what this device's own copy of the
-/// ledger says about it. Amounts and names are shown as the notice states them; "Settled" only once the ledger agrees.
+/// A Halo Coin transfer notice in its bubble, as one row: how much, to whom, and what this device's own copy of the
+/// ledger says about it. Amounts and names are shown as the notice states them; "Settled", the direction arrow and
+/// the sign only once the ledger agrees. A settled row opens the entry in the wallet.
 struct CoinTransferCardView: View {
     let row: TimelineRow
     let notice: CoinTransferModule.Notice
@@ -14,35 +15,20 @@ struct CoinTransferCardView: View {
     private var status: CoinTransferModule.Status { row.eventID.map { model.coin.status(of: $0) } ?? .checking }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: HaloSpacing.s) {
-            // One element for VoiceOver: what was sent, between whom, and its standing; the button stays its own.
-            VStack(alignment: .leading, spacing: HaloSpacing.s) {
-                Label { Text("Points sent", bundle: .module) } icon: { Image(systemName: "circle.hexagongrid") }
-                    .font(HaloTypography.meta.weight(.medium))
-                    .foregroundStyle(HaloColor.textSecondary)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: HaloSpacing.s) { person(notice.sender); arrow; person(notice.recipient) }
-                    VStack(alignment: .leading, spacing: HaloSpacing.xs) { person(notice.sender); arrow; person(notice.recipient) }
-                }
-                Text(verbatim: "\(CoinNotice.format(notice.amount, decimals: notice.decimals)) \(notice.code)")
-                    .font(HaloTypography.title.monospacedDigit())
-                CoinNoticeStatusLabel(status: status)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("coin-notice-summary")
+        Group {
             if status == .settled, let open = model.coin.openWallet, let ledger = notice.ledgerID {
-                Button { open(ledger, notice.seq) } label: {
-                    // At the largest text sizes the card is narrower than the words; the button style keeps labels on one line.
-                    ViewThatFits(in: .horizontal) {
-                        Text("View in Wallet", bundle: .module)
-                        Text("Wallet", bundle: .module)
-                    }
-                }
-                .accessibilityLabel(String(localized: "View in Wallet", bundle: .module))
-                    .buttonStyle(.haloPrimary(.compact))
-                    .accessibilityIdentifier("coin-notice-wallet")
+                // A tap gesture, not a `Button`: a button under the bubble's long press also fires when the finger lifts.
+                content(opens: true)
+                    .onTapGesture { open(ledger, notice.seq) }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityHint(Text("View in Wallet", bundle: .module))
+                    .accessibilityAction { open(ledger, notice.seq) }
+            } else {
+                content(opens: false).accessibilityElement(children: .combine)
             }
         }
+        .accessibilityIdentifier("coin-notice-summary")
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("coin-notice")
         .task(id: row.eventID) {
@@ -51,36 +37,56 @@ struct CoinTransferCardView: View {
         }
     }
 
-    private var arrow: some View {
-        Image(systemName: "arrow.right").foregroundStyle(HaloColor.textSecondary).accessibilityHidden(true)
-    }
-
-    @ViewBuilder
-    private func person(_ user: UserID?) -> some View {
-        if let user {
-            let name = model.cardName(of: user)
-            HStack(spacing: HaloSpacing.xs) {
-                // Only a picture: a 24 pt monogram's letter is too small for its tint's contrast, and the name says who anyway.
-                if let avatar = model.readerProfiles[user]?.avatar {
-                    SenderAvatar(name: name, ref: avatar, model: model, size: 24)
+    private func content(opens: Bool) -> some View {
+        // At the largest text sizes the icon and chevron give their width to the words.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: HaloSpacing.m) {
+                Image(systemName: symbol)
+                    .font(HaloTypography.headline)
+                    .foregroundStyle(tint)
+                    .padding(HaloSpacing.m)
+                    .background(Circle().fill(tint.opacity(0.14)).aspectRatio(1, contentMode: .fill))
+                    .accessibilityHidden(true)
+                words
+                if opens {
+                    Image(systemName: "chevron.forward")
+                        .font(HaloTypography.meta.weight(.semibold))
+                        .foregroundStyle(HaloColor.textSecondary)
+                        .accessibilityHidden(true)
                 }
-                Text(verbatim: name).font(HaloTypography.body.weight(.semibold)).lineLimit(2)
             }
+            words
         }
-    }
-}
-
-/// The notice's standing in this device's ledger, in words; never "settled" from the notice alone.
-struct CoinNoticeStatusLabel: View {
-    let status: CoinTransferModule.Status
-
-    var body: some View {
-        Label { Text(text) } icon: { Image(systemName: symbol) }
-            .font(HaloTypography.meta)
-            .foregroundStyle(status == .mismatch ? HaloColor.danger : status == .settled ? HaloColor.textSecondary : HaloColor.warning)
+        .contentShape(Rectangle())
     }
 
-    private var text: String {
+    private var words: some View {
+        VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
+            Text(verbatim: "\(sign)\(CoinNotice.format(notice.amount, decimals: notice.decimals)) \(notice.code)")
+                .font(HaloTypography.title.monospacedDigit())
+                .foregroundStyle(HaloColor.textPrimary)
+            Text(verbatim: "\(recipientText) · \(statusText)")
+                .font(HaloTypography.meta)
+                .foregroundStyle(status == .settled ? HaloColor.textSecondary : tint)
+        }
+        .multilineTextAlignment(.leading)
+    }
+
+    private var isToMe: Bool { notice.recipient != nil && notice.recipient == model.interactive.ownUserID }
+    private var isFromMe: Bool { notice.sender != nil && notice.sender == model.interactive.ownUserID }
+
+    private var recipientText: String {
+        if isToMe { return String(localized: "To you", bundle: .module) }
+        guard let recipient = notice.recipient else { return String(localized: "Points", bundle: .module) }
+        return String(localized: "To \(model.cardName(of: recipient))", bundle: .module)
+    }
+
+    private var sign: String {
+        guard status == .settled else { return "" }
+        return isToMe ? "+" : isFromMe ? "−" : ""
+    }
+
+    private var statusText: String {
         switch status {
         case .settled: String(localized: "Settled", bundle: .module)
         case .checking: String(localized: "Checking the ledger…", bundle: .module)
@@ -91,10 +97,18 @@ struct CoinNoticeStatusLabel: View {
 
     private var symbol: String {
         switch status {
-        case .settled: "checkmark.circle"
+        case .settled: isToMe ? "arrow.down.left" : isFromMe ? "arrow.up.right" : "arrow.right"
         case .checking: "clock"
-        case .unverifiable: "questionmark.circle"
+        case .unverifiable: "questionmark"
         case .mismatch: "exclamationmark.triangle"
+        }
+    }
+
+    private var tint: Color {
+        switch status {
+        case .settled: HaloColor.accent
+        case .checking, .unverifiable: HaloColor.warning
+        case .mismatch: HaloColor.danger
         }
     }
 }
