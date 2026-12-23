@@ -55,6 +55,8 @@ public actor TimelineCoordinator {
     private var generation = 0
     private var consecutiveFailures = 0
     private var diffsInSubscription = 0
+    /// Snapshots published so far: each one makes the screen map the whole timeline again (tests).
+    private(set) var publishCount = 0
     private var snapshot = Snapshot(items: [], isPaginating: false, reachedStart: false, paginationError: nil)
     private var typingSubscription: Task<Void, Never>?
     private var identitySubscription: Task<Void, Never>?
@@ -234,10 +236,10 @@ public actor TimelineCoordinator {
         diffsInSubscription = 0
         snapshot.items = []
         let current = generation
-        let diffs = session.items()
+        let batches = session.itemBatches()
         subscription = Task { [weak self] in
-            for await diff in diffs {
-                guard let self, await self.apply(diff, generation: current) else { return }
+            for await batch in batches {
+                guard let self, await self.apply(batch, generation: current) else { return }
             }
         }
     }
@@ -270,12 +272,15 @@ public actor TimelineCoordinator {
         if case .live = status { publish() }
     }
 
-    private func apply(_ diff: TimelineDiff, generation: Int) -> Bool {
+    /// Publishes once for the whole group: the screen maps every item per snapshot, and the states in between are never wanted.
+    private func apply(_ batch: [TimelineDiff], generation: Int) -> Bool {
         guard generation == self.generation else { return false }
         do {
-            try ListReducer.apply(diff, to: &snapshot.items)
-            diffsInSubscription += 1
-            if diffsInSubscription > 1 { consecutiveFailures = 0 }
+            for diff in batch {
+                try ListReducer.apply(diff, to: &snapshot.items)
+                diffsInSubscription += 1
+                if diffsInSubscription > 1 { consecutiveFailures = 0 }
+            }
             publish()
             return true
         } catch {
@@ -295,6 +300,7 @@ public actor TimelineCoordinator {
     /// authoritative signal (the SDK's pagination result can still say "more" for one more call).
     private func publish() {
         if snapshot.items.first?.content == .virtual(.timelineStart) { snapshot.reachedStart = true }
+        publishCount += 1
         status = .live(snapshot)
     }
 }

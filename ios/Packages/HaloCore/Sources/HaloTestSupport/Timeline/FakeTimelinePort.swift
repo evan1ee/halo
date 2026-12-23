@@ -9,7 +9,7 @@ public final class FakeTimelinePort: TimelinePort {
         var items: [TimelineItem] = []
         /// Older items that `paginateBackwards` prepends, oldest batch last.
         var older: [[TimelineItem]] = []
-        var continuations: [UUID: AsyncStream<TimelineDiff>.Continuation] = [:]
+        var continuations: [UUID: AsyncStream<[TimelineDiff]>.Continuation] = [:]
         var openSessions = 0
         var totalOpens = 0
         var sent: [String] = []
@@ -62,13 +62,18 @@ public final class FakeTimelinePort: TimelinePort {
     }
 
     public func emit(_ diff: TimelineDiff, in id: RoomID, validate: Bool = true) throws(HaloError) {
-        let continuations: [AsyncStream<TimelineDiff>.Continuation] = try rooms.withLock { (rooms) throws(HaloError) in
+        try emit(batch: [diff], in: id, validate: validate)
+    }
+
+    /// Several diffs delivered together, as the SDK delivers one change.
+    public func emit(batch: [TimelineDiff], in id: RoomID, validate: Bool = true) throws(HaloError) {
+        let continuations: [AsyncStream<[TimelineDiff]>.Continuation] = try rooms.withLock { (rooms) throws(HaloError) in
             guard var room = rooms[id] else { throw .notFound }
-            if validate { try ListReducer.apply(diff, to: &room.items) }
+            if validate { for diff in batch { try ListReducer.apply(diff, to: &room.items) } }
             rooms[id] = room
             return Array(room.continuations.values)
         }
-        for continuation in continuations { continuation.yield(diff) }
+        for continuation in continuations { continuation.yield(batch) }
     }
 
     /// Sets who is typing in the room and tells every open session.
@@ -248,21 +253,23 @@ public final class FakeTimelinePort: TimelinePort {
             self.room = room
         }
 
-        func items() -> AsyncStream<TimelineDiff> {
-            let (stream, continuation) = AsyncStream<TimelineDiff>.makeStream(bufferingPolicy: .unbounded)
+        func items() -> AsyncStream<TimelineDiff> { Self.oneByOne(itemBatches()) }
+
+        func itemBatches() -> AsyncStream<[TimelineDiff]> {
+            let (stream, continuation) = AsyncStream<[TimelineDiff]>.makeStream(bufferingPolicy: .unbounded)
             let id = UUID()
             let room = self.room
             let current = port.rooms.withLock { rooms -> [TimelineItem] in
                 rooms[room]?.continuations[id] = continuation
                 return rooms[room]?.items ?? []
             }
-            continuation.yield(.reset(current))
+            continuation.yield([.reset(current)])
             continuation.onTermination = { [port] _ in port.rooms.withLock { _ = $0[room]?.continuations.removeValue(forKey: id) } }
             return stream
         }
 
         func paginateBackwards(count: UInt16) async throws(HaloError) -> Bool {
-            let (batch, reachedStart, continuations): ([TimelineItem], Bool, [AsyncStream<TimelineDiff>.Continuation]) =
+            let (batch, reachedStart, continuations): ([TimelineItem], Bool, [AsyncStream<[TimelineDiff]>.Continuation]) =
                 port.rooms.withLock { rooms in
                     guard var state = rooms[room] else { return ([], true, []) }
                     state.paginateCalls += 1
@@ -272,9 +279,8 @@ public final class FakeTimelinePort: TimelinePort {
                     return (batch, state.older.isEmpty, Array(state.continuations.values))
                 }
             // Older events arrive as inserts at the front, oldest first, like the SDK's pagination diffs.
-            for (offset, item) in batch.enumerated() {
-                for continuation in continuations { continuation.yield(.insert(index: offset, item)) }
-            }
+            let inserts = batch.enumerated().map { TimelineDiff.insert(index: $0.offset, $0.element) }
+            if !inserts.isEmpty { for continuation in continuations { continuation.yield(inserts) } }
             return reachedStart
         }
 

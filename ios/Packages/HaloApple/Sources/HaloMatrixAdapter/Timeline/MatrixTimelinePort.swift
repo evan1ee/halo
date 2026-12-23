@@ -244,8 +244,10 @@ final class MatrixTimelineSession: TimelineSession {
         done?()
     }
 
-    func items() -> AsyncStream<HaloDomain.TimelineDiff> {
-        let (output, continuation) = AsyncStream<HaloDomain.TimelineDiff>.makeStream(bufferingPolicy: .unbounded)
+    func items() -> AsyncStream<HaloDomain.TimelineDiff> { Self.oneByOne(itemBatches()) }
+
+    func itemBatches() -> AsyncStream<[HaloDomain.TimelineDiff]> {
+        let (output, continuation) = AsyncStream<[HaloDomain.TimelineDiff]>.makeStream(bufferingPolicy: .unbounded)
         let handles = sendHandles
         let task = Task { [timeline, ownUserID] in
             let (raw, rawContinuation) = AsyncStream<[MatrixRustSDK.TimelineDiff]>.makeStream(bufferingPolicy: .unbounded)
@@ -255,7 +257,8 @@ final class MatrixTimelineSession: TimelineSession {
             // photo) never leaves the list (TimelineDiffCoalescer).
             var coalescer = TimelineDiffCoalescer()
             for await batch in raw {
-                for diff in coalescer.coalesce(batch.map { TimelineMapper.map($0, ownUserID: ownUserID, handles: handles) }) { continuation.yield(diff) }
+                let diffs = coalescer.coalesce(batch.map { TimelineMapper.map($0, ownUserID: ownUserID, handles: handles) })
+                if !diffs.isEmpty { continuation.yield(diffs) }
             }
             continuation.finish()
         }
