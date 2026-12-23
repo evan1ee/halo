@@ -25,7 +25,6 @@ let package = Package(
         .library(name: "FeatureProfile", targets: ["FeatureProfile"]),
         .library(name: "FeatureSearch", targets: ["FeatureSearch"]),
         .library(name: "FeatureStickers", targets: ["FeatureStickers"]),
-        .library(name: "FeatureBotActivity", targets: ["FeatureBotActivity"]),
         .library(name: "FeatureSettings", targets: ["FeatureSettings"]),
         .library(name: "FeatureLifeShare", targets: ["FeatureLifeShare"]),
         .library(name: "FeatureCards", targets: ["FeatureCards"]),
@@ -119,8 +118,7 @@ let package = Package(
                 "HaloDesignSystem",
                 .product(name: "HaloDomain", package: "HaloCore"),
                 .product(name: "HaloFoundation", package: "HaloCore"),
-            ],
-            resources: [.process("Resources")]
+            ]
         ),
         .testTarget(name: "HaloBotRenderingTests", dependencies: ["HaloBotRendering"]),
 
@@ -326,23 +324,6 @@ let package = Package(
             ]
         ),
 
-        .target(
-            name: "FeatureBotActivity",
-            dependencies: [
-                "HaloDesignSystem",
-                .product(name: "HaloApplication", package: "HaloCore"),
-                .product(name: "HaloDomain", package: "HaloCore"),
-                .product(name: "HaloFoundation", package: "HaloCore"),
-            ],
-            resources: [.process("Resources")]
-        ),
-        .testTarget(
-            name: "FeatureBotActivityTests",
-            dependencies: [
-                "FeatureBotActivity",
-                .product(name: "HaloTestSupport", package: "HaloCore"),
-            ]
-        ),
 
         .target(
             name: "FeatureSettings",

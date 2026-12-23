@@ -4,7 +4,7 @@ import Observation
 
 /// Observable store over `PreferencesPort`: the app's only reader and writer of device preferences.
 ///
-/// Settings, the root view and every coordinator share one instance, so a change (bot allowlist, appearance, privacy blur,
+/// Settings, the root view and every coordinator share one instance, so a change (appearance, privacy blur,
 /// receipt privacy) reaches the whole UI at once (no second store over the same keys).
 @MainActor @Observable
 public final class PreferencesStore {
@@ -29,11 +29,6 @@ public final class PreferencesStore {
     public var privacyBlur: Bool {
         get { snapshot.privacyBlur }
         set { update { $0.privacyBlur = newValue } }
-    }
-
-    public var botSenders: [String] {
-        get { snapshot.botSenders }
-        set { update { $0.botSenders = newValue } }
     }
 
     public var appearance: AppAppearance {

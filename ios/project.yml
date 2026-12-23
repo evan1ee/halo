@@ -57,8 +57,6 @@ targets:
       - package: HaloApple
         product: FeatureRoomDetails
       - package: HaloApple
-        product: FeatureBotActivity
-      - package: HaloApple
         product: FeatureSearch
       - package: HaloApple
         product: FeatureProfile

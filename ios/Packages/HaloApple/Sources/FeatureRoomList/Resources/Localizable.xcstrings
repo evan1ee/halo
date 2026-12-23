@@ -117,6 +117,26 @@
         }
       }
     },
+    "Badges" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Badges"
+          }
+        }
+      }
+    },
+    "Badges you were awarded, across chats" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Badges you were awarded, across chats"
+          }
+        }
+      }
+    },
     "Can't reach server" : {
       "localizations" : {
         "en" : {
@@ -857,6 +877,16 @@
         }
       }
     },
+    "Services" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Services"
+          }
+        }
+      }
+    },
     "Sharing" : {
       "localizations" : {
         "en" : {
@@ -1073,16 +1103,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You're only seeing %@."
-          }
-        }
-      }
-    },
-    "Your collections" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your collections"
           }
         }
       }

@@ -229,8 +229,6 @@ public final class RoomListViewModel {
     private let actions: (any RoomPort)?
     /// Told which rooms are at the top of the list, so their timelines can be prepared before they are opened.
     public var warm: (@Sendable ([RoomID]) async -> Void)?
-    /// User IDs whose recognised bot messages render concise card previews in the room list (Settings → Bots).
-    public var botSenders: @MainActor () -> Set<String> = { [] }
     private var warmedTop: [RoomID] = []
     private let media: MediaLoader?
 
@@ -310,7 +308,7 @@ public final class RoomListViewModel {
     /// Restarts the room-list subscription after a failure.
     public func retry() async { await rooms.start() }
 
-    /// Re-renders loaded rows (for example after returning from Settings → Bots so bot-card previews update).
+    /// Re-renders loaded rows (for example after returning from Settings).
     public func refresh() async {
         if case .loaded = lastStatus { await listChanged(lastStatus) }
     }
@@ -580,7 +578,6 @@ public final class RoomListViewModel {
             if case .loaded = content { return }
             content = .loading
         case .loaded(let count):
-            let bots = botSenders()
             let currentRooms = await rooms.rooms
             // A new sign-in has no rooms until its first sync response: "no rooms yet" would be a lie, so keep loading.
             if currentRooms.isEmpty, !syncArrived, restoredAtLaunch == false {
@@ -601,7 +598,7 @@ public final class RoomListViewModel {
                     display: state?.display ?? .none, hasUnread: state?.hasUnread ?? false,
                     isInvite: room.membership == .invited,
                     isFavourite: room.isFavourite, isMuted: room.read.mode == .mute, lastActivity: room.latestEvent?.timestamp,
-                    preview: room.preview?.line(isDirect: room.isDirect, botSenders: bots), avatar: room.avatar, inviter: room.inviter,
+                    preview: room.preview?.line(isDirect: room.isDirect), avatar: room.avatar, inviter: room.inviter,
                     isLowPriority: room.isLowPriority && room.membership == .joined)
             }
             let anyUnread = rows.contains { !$0.isInvite && ($0.hasUnread || $0.display != .none) }

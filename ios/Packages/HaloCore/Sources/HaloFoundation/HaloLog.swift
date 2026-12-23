@@ -4,7 +4,7 @@ import os
 import Synchronization
 
 public enum LogCategory: String, Sendable, CaseIterable {
-    case session, sync, readstate, outbox, push, nse, stickers, bot, db, ui
+    case session, sync, readstate, outbox, push, nse, stickers, db, ui
 }
 
 public enum LogLevel: Int, Sendable, Comparable {

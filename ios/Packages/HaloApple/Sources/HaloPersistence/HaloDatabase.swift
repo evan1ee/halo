@@ -28,7 +28,7 @@ public struct HaloDatabase: Sendable {
     public enum Opened: Sendable, Equatable {
         case clean
         /// The file was damaged or couldn't be migrated: it was kept at `keptCopy` and a new, empty database made.
-        /// What was only in it is lost: drafts, read receipts not yet sent, notification records, bot tasks.
+        /// What was only in it is lost: drafts, read receipts not yet sent, notification records.
         case recovered(keptCopy: URL)
     }
 
@@ -86,7 +86,7 @@ public struct HaloDatabase: Sendable {
 
     /// Every table that holds one account's rows (each has `account` as its first key column).
     static let accountTables = [
-        "read_intent", "draft", "audit_event", "bot_task", "notification_record", "bot_action", "life_share_policy", "life_share_record",
+        "read_intent", "draft", "audit_event", "notification_record", "life_share_policy", "life_share_record",
         "halo_badge_outbox",
     ]
 
@@ -221,6 +221,11 @@ public struct HaloDatabase: Sendable {
             try db.execute(sql: "ALTER TABLE halo_badge_outbox ADD COLUMN failures INTEGER NOT NULL DEFAULT 0")
             try db.execute(sql: "ALTER TABLE halo_badge_outbox ADD COLUMN created_at INTEGER")
             try db.execute(sql: "UPDATE halo_badge_outbox SET created_at = attempted_at")
+        }
+        migrator.registerMigration("v13-drop-bot-tables") { db in
+            // The bot features are gone; both tables only held data derived from Matrix messages.
+            try db.execute(sql: "DROP TABLE bot_task")
+            try db.execute(sql: "DROP TABLE bot_action")
         }
         return migrator
     }

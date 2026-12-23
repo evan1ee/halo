@@ -50,7 +50,7 @@ public struct HaloBadgeRoomView: View {
             VStack(alignment: .leading, spacing: HaloSpacing.s) {
                 sectionTitle(Text("Waiting for you", bundle: .module))
                 ForEach(model.pending) { grant in
-                    NavigationLink { HaloBadgePendingView(model: model, grantID: grant.id) } label: { HaloBadgePendingRow(model: model, grant: grant) }
+                    NavigationLink { HaloBadgePendingView(model: model, grantID: grant.id) } label: { HaloBadgePendingRow(grant: grant, issuerName: model.name(of: grant.issuer)) }
                         .buttonStyle(.haloPressRow)
                         .accessibilityIdentifier("badge-pending-\(grant.awardID)")
                 }
@@ -140,8 +140,8 @@ struct HaloBadgeShelfMenu: View {
 
 /// An award waiting for the person's answer, as a row on the Badges page.
 struct HaloBadgePendingRow: View {
-    let model: HaloBadgeRoomViewModel
     let grant: HaloBadgeGrant
+    let issuerName: String
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -171,7 +171,7 @@ extension HaloBadgePendingRow {
     private var words: some View {
         VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
             Text(grant.name).font(HaloTypography.bodyEmphasis).foregroundStyle(HaloColor.textPrimary)
-            Text("From \(model.name(of: grant.issuer))", bundle: .module).font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
+            Text("From \(issuerName)", bundle: .module).font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
         }
     }
 

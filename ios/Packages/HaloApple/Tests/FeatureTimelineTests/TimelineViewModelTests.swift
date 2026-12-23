@@ -47,62 +47,6 @@ struct TimelineViewModelTests {
         #expect(model.row(event(.media(MediaAttachment(kind: .file, body: "a.pdf", source: MediaRef(token: "f"))))).source?.body == "a.pdf")
     }
 
-    @Test("a message from an allowlisted bot becomes a card when a parser recognises it; anyone else's stays text")
-    func botCards() throws {
-        let model = try model()
-        let html = "Added Task <b>#7</b> for Ann: <i>\"Pay rent\"</i>"
-        func item(sender: String, html: String?) -> TimelineItem {
-            TimelineItem(id: TimelineItemID("id"), content: .event(TimelineEvent(
-                eventID: nil, sender: try? UserID(sender), senderName: "Bot", timestamp: Date(timeIntervalSince1970: 0), isOwn: false,
-                kind: .text("Added Task #7", isEdited: false), formattedBody: html)))
-        }
-        #expect(model.row(item(sender: "@bot:x.org", html: html)).card == nil)  // not on the allowlist
-        model.botSenders = ["@bot:x.org"]
-        #expect(model.row(item(sender: "@bot:x.org", html: html)).card == .taskAdded(id: "7", owner: "Ann", title: "Pay rent"))
-        #expect(model.row(item(sender: "@other:x.org", html: html)).card == nil)
-        #expect(model.row(item(sender: "@bot:x.org", html: "<b>hello</b>")).card == nil)  // no parser matches: plain formatted text
-        #expect(model.row(item(sender: "@bot:x.org", html: nil)).card == nil)
-    }
-
-    @Test("ticking a bot list row sends one 👍 to the task's creating message, waits, completes on the bot's list, and times out otherwise")
-    func tickingBotTasks() async throws {
-        let port = FakeTimelinePort()
-        let room = try RoomID("!r:x.org")
-        let bot = "@bot:x.org"
-        func item(_ id: String, _ html: String) throws -> TimelineItem {
-            TimelineItem(id: TimelineItemID(id), content: .event(TimelineEvent(
-                eventID: try EventID("$\(id)"), sender: try UserID(bot), senderName: "Bot", timestamp: Date(timeIntervalSince1970: 0), isOwn: false,
-                kind: .text("x", isEdited: false), formattedBody: html)))
-        }
-        let list = "📋 <b>T:</b><br/>• [<b>#1</b>] Milk<br/>• [<b>#2</b>] Rent<br/>"
-        port.addRoom(room, items: [try item("a", "Added Task <b>#1</b> for Ann: <i>\"Milk\"</i>"), try item("l", list)])
-        let model = TimelineViewModel(coordinator: TimelineCoordinator(port: port, room: room))
-        model.botSenders = [bot]
-        model.botTimeout = .milliseconds(50)
-        await model.start()
-        for _ in 0..<500_000 { if case .live = model.content { break }; await Task.yield() }
-
-        #expect(model.botRowState(bot: bot, id: "1") == .open)
-        #expect(model.botRowState(bot: bot, id: "2") == .unavailable)  // no creating message seen: read-only
-        await model.tickBotTask(bot: bot, id: "2")
-        #expect(model.botRowState(bot: bot, id: "2") == .unavailable)
-
-        await model.tickBotTask(bot: bot, id: "1")
-        #expect(model.botRowState(bot: bot, id: "1") == .pending)
-        await model.tickBotTask(bot: bot, id: "1")  // ignored while pending: no second 👍 (that would toggle it off)
-        // The 50 ms timeout passes; wait for it by polling (a fixed sleep was too short when the machine is busy).
-        for _ in 0..<200 where model.botRowState(bot: bot, id: "1") != .noResponse { try await Task.sleep(for: .milliseconds(25)) }
-        #expect(model.botRowState(bot: bot, id: "1") == .noResponse)
-
-        await model.tickBotTask(bot: bot, id: "1")  // again after the timeout: the 👍 is already there, none is sent
-        #expect(model.botRowState(bot: bot, id: "1") == .pending)
-
-        let done = "📋 <b>T:</b><br/>• [<b>#1</b>] <del>Milk</del> ✅<br/>• [<b>#2</b>] Rent<br/>"
-        try port.emit(.pushBack(try item("l2", done)), in: room)
-        for _ in 0..<500_000 where model.botRowState(bot: bot, id: "1") != .completed { await Task.yield() }
-        #expect(model.botRowState(bot: bot, id: "1") == .completed)
-    }
-
     @Test("undecryptable, deleted and unsupported events are shown honestly, never hidden")
     func placeholders() throws {
         let model = try model()
@@ -913,30 +857,6 @@ struct TimelineViewModelTests {
         guard case .failed? = vm.editHistory else { Issue.record("expected failure"); return }
     }
 
-    @Test("every snapshot feeds the Activity index with the allowlisted bots' task messages")
-    func feedsBotActivity() async throws {
-        let room = try RoomID("!r:x.org")
-        let bot = try UserID("@bot:x.org")
-        let item = TimelineItem(id: TimelineItemID("t1"), content: .event(TimelineEvent(
-            eventID: try EventID("$t1"), sender: bot, senderName: nil, timestamp: Date(timeIntervalSince1970: 10), isOwn: false,
-            kind: .text("Added Task #7", isEdited: false), formattedBody: "Added Task <b>#7</b> for me: <i>\"Buy milk\"</i>")))
-        let port = FakeTimelinePort()
-        port.addRoom(room, items: [item])
-        let store = FakeBotTaskPort()
-        let activity = BotActivityCoordinator(port: store)
-        let vm = TimelineViewModel(coordinator: TimelineCoordinator(port: port, room: room), room: room)
-        vm.botSenders = [bot.rawValue]
-        vm.botActivity = activity
-        await vm.start()
-        for _ in 0..<200_000 where vm.lastRowID != "t1" { await Task.yield() }
-        var entries = await activity.snapshot().entries
-        for _ in 0..<200_000 where entries.isEmpty {
-            await Task.yield()
-            entries = await activity.snapshot().entries
-        }
-        #expect(entries.count == 1 && entries[0].title == "Buy milk" && entries[0].key.id == "7")
-    }
-
     @Test("a shared location shows its description with a Maps link; bad geo URIs give no link and never crash")
     func locations() throws {
         let vm = TimelineViewModel(
@@ -1192,7 +1112,6 @@ private struct StubPreparer: ImagePreparing {
         #expect(!row("Waving", sticker: true).showsText)
         #expect(row("photo.jpg", image: nil).showsText)  // plain text that merely looks like a file name stays
     }
-
 }
 
 @MainActor
@@ -1221,30 +1140,10 @@ struct MediaPreviewPolicyTests {
         }
     }
 
-    @Test("a known bot's message that matches no template is counted once; one that matches, or a stranger's, is not")
-    func unrecognisedBotMessages() throws {
-        let room = try RoomID("!r:x.org")
-        let vm = TimelineViewModel(coordinator: TimelineCoordinator(port: FakeTimelinePort(), room: room))
-        let counter = UnrecognisedBotMessages()
-        vm.botSenders = ["@bot:x.org"]
-        vm.unrecognisedBotMessages = counter
-        func item(_ id: String, sender: String, html: String) throws -> TimelineItem {
-            TimelineItem(id: TimelineItemID(id), content: .event(TimelineEvent(
-                eventID: try EventID("$\(id)"), sender: try UserID(sender), senderName: "B", timestamp: Date(timeIntervalSince1970: 0), isOwn: false,
-                kind: .text("x", isEdited: false), formattedBody: html)))
-        }
-        _ = vm.row(try item("a", sender: "@bot:x.org", html: "<b>something new</b>"))
-        _ = vm.row(try item("a", sender: "@bot:x.org", html: "<b>something new</b>"))
-        _ = vm.row(try item("b", sender: "@bot:x.org", html: "Added Task <b>#1</b> for Ann: <i>\"Milk\"</i>"))
-        _ = vm.row(try item("c", sender: "@other:x.org", html: "<b>hi</b>"))
-        #expect(counter.count == 1)
-    }
-
-    @Test("notice and emote rows keep event ID, reactions, ownership and bot cards; files and stickers can't be edited")
+    @Test("notice and emote rows keep event ID, reactions, ownership; files and stickers can't be edited")
     func noticeEmoteAndEditGuard() throws {
         let room = try RoomID("!r:x.org")
         let vm = TimelineViewModel(coordinator: TimelineCoordinator(port: FakeTimelinePort(), room: room))
-        vm.botSenders = ["@bot:x.org"]
         let reaction = ReactionSummary(key: "👍", count: 1, reactedByMe: true)
 
         let n1 = try EventID("$n1"), e1 = try EventID("$e1"), f1 = try EventID("$f1"), t1 = try EventID("$t1")
@@ -1257,7 +1156,6 @@ struct MediaPreviewPolicyTests {
         #expect(notice.style == .notice)
         #expect(notice.eventID == n1)
         #expect(notice.reactions == [.init(key: "👍", count: 1, reactedByMe: true)])
-        #expect(notice.card == .taskAdded(id: "4", owner: "Ann", title: "Buy tea"))
         #expect(notice.styled != nil && !notice.canEdit)
 
         let emoteEvent = TimelineItem(id: TimelineItemID("e1"), content: .event(TimelineEvent(

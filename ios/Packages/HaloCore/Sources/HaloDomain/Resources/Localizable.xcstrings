@@ -51,32 +51,12 @@
         }
       }
     },
-    "%@ · %lld open" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$lld open"
-          }
-        }
-      }
-    },
     "%@ · Offline, searching messages on this device" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · Offline, searching messages on this device"
-          }
-        }
-      }
-    },
-    "%@ · all done" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · all done"
           }
         }
       }
@@ -1017,26 +997,6 @@
         }
       }
     },
-    "Deleted: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deleted: %@"
-          }
-        }
-      }
-    },
-    "Done: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Done: %@"
-          }
-        }
-      }
-    },
     "Enter a pack name." : {
       "localizations" : {
         "en" : {
@@ -1507,26 +1467,6 @@
         }
       }
     },
-    "Reminder #%@ (%@): %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reminder #%1$@ (%2$@): %3$@"
-          }
-        }
-      }
-    },
-    "Reminder #%@: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reminder #%1$@: %2$@"
-          }
-        }
-      }
-    },
     "Replied: " : {
       "localizations" : {
         "en" : {
@@ -1703,16 +1643,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "System"
-          }
-        }
-      }
-    },
-    "Task #%@: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Task #%1$@: %2$@"
           }
         }
       }

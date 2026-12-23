@@ -3,9 +3,9 @@ import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 
-/// A feature that gathers one kind of thing from every chat, opened from the chat list's "Your collections" row.
+/// A feature that gathers one kind of thing from every chat, opened from the chat list's "Services" row.
 public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
-    case mediaGallery, daylog, cards, points
+    case mediaGallery, daylog, cards, badges, points
 
     /// The row's accessibility identifier.
     public var id: String {
@@ -13,6 +13,7 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
         case .mediaGallery: "preset-media-gallery"
         case .daylog: "preset-lifeshare"
         case .cards: "preset-cards"
+        case .badges: "preset-badges"
         case .points: "preset-points"
         }
     }
@@ -22,6 +23,7 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
         case .mediaGallery: String(localized: "Media Gallery", bundle: .module)
         case .daylog: String(localized: "Daylog", bundle: .module)
         case .cards: String(localized: "Cards", bundle: .module)
+        case .badges: String(localized: "Badges", bundle: .module)
         case .points: String(localized: "Points", bundle: .module)
         }
     }
@@ -31,6 +33,7 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
         case .mediaGallery: String(localized: "Photos, videos & files across chats", bundle: .module)
         case .daylog: String(localized: "Today's signals and who you share them with", bundle: .module)
         case .cards: String(localized: "Cards given and received, across chats", bundle: .module)
+        case .badges: String(localized: "Badges you were awarded, across chats", bundle: .module)
         case .points: String(localized: "Your points and their history, across chats", bundle: .module)
         }
     }
@@ -40,6 +43,7 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
         case .mediaGallery: "photo.on.rectangle.angled"
         case .daylog: "heart.text.square"
         case .cards: "giftcard"
+        case .badges: "rosette"
         case .points: "circle.hexagongrid.fill"
         }
     }
@@ -49,6 +53,7 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
         case .mediaGallery: .blue
         case .daylog: .rose
         case .cards: .violet
+        case .badges: .teal
         case .points: .amber
         }
     }
@@ -67,10 +72,10 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
         cards > 0 ? String(localized: "\(cards) cards waiting for you", bundle: .module) : nil
     }
 
-    static var collectionsTitle: String { String(localized: "Your collections", bundle: .module) }
+    static var collectionsTitle: String { String(localized: "Services", bundle: .module) }
 }
 
-/// The page behind the chat list's "Your collections" row.
+/// The page behind the chat list's "Services" row.
 public struct RoomCollectionsView: View {
     private let collections: [RoomCollection]
     private let waitingCards: Int
@@ -97,7 +102,7 @@ public struct RoomCollectionsView: View {
         }
         .listStyle(.plain)
         .accessibilityIdentifier("collections")
-        .haloGlassHeader(Text("Your collections", bundle: .module))
+        .haloGlassHeader(Text("Services", bundle: .module))
     }
 }
 
@@ -144,30 +149,6 @@ struct RoomCollectionRow<Icon: View>: View {
         }
         .foregroundStyle(HaloColor.textPrimary)
         .listRowInsets(RoomListMetrics.rowInsets)
-    }
-}
-
-/// The collections' own icons, small, in one squircle the size of a chat's avatar.
-struct RoomCollectionsIcon: View {
-    let collections: [RoomCollection]
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    var body: some View {
-        let size = RoomListViewModel.rowAvatarSize
-        LazyVGrid(columns: Array(repeating: GridItem(.fixed(16), spacing: HaloSpacing.xs), count: 2), spacing: HaloSpacing.xs) {
-            ForEach(collections.prefix(4)) { collection in
-                Image(systemName: collection.symbol)
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundStyle(collection.tone.foregroundColor(dark: colorScheme == .dark, highContrast: contrast == .increased))
-                    .frame(width: 16, height: 16)
-            }
-        }
-        .frame(width: size, height: size)
-        .background(HaloColor.bgSecondary, in: .rect(cornerRadius: FeatureIconBadge.cornerRadius(for: size), style: .continuous))
-        .haloContrastBorder(cornerRadius: FeatureIconBadge.cornerRadius(for: size))
-        .accessibilityHidden(true)
     }
 }
 

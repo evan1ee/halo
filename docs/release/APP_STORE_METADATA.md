@@ -44,14 +44,14 @@ Check every store claim against the release candidate before submission (in-app 
 
 **Transmitted through Matrix infrastructure (user's chosen homeserver, push gateway, APNs):**
 - **End-to-end encrypted rooms:** messages, media, optional `m.location` / `m.audio` (temporary voice recording deleted after send), LifeShare cards, Halo Cards, and Halo Coin events are encrypted for room members' devices.
-- **Unencrypted Matrix surfaces (visible to the homeserver operator):** messages/media in unencrypted rooms, MSC2545 image packs and sticker media, room state events, `one.mbm.halo.*` account data (e.g., sticker preferences, bot allowlist), read receipts (public to room members or private to own devices), and typing notices (toggleable in Settings).
+- **Unencrypted Matrix surfaces (visible to the homeserver operator):** messages/media in unencrypted rooms, MSC2545 image packs and sticker media, room state events, `one.mbm.halo.*` account data (e.g., sticker preferences), read receipts (public to room members or private to own devices), and typing notices (toggleable in Settings).
 - **Link previews (off by default; separate opt-in for encrypted chats):** when enabled, requests `GET /_matrix/client/v1/media/preview_url` from the user's homeserver. The homeserver operator learns the previewed URL (including in encrypted chats if opted in); the target website sees only the homeserver, never the user's device IP.
 - **Push notifications:** Synapse → Sygnal push gateway → Apple APNs carries routing metadata only (`room_id`, `event_id`, and server counts stripped by Halo's pushkin); no message plaintext.
 
 **Transmitted to third parties:**
 - **KLIPY (`api.klipy.com`, `static*.klipy.com`) — only when GIF/sticker search is used (or when a recipient with media previews enabled loads a KLIPY link):** receives search text (`q`), region (`locale`), a random per-install UUID (`customer_id`, `halo.klipy.customerID` — never a Matrix user ID or access token, enforced at `KlipyClient`), share events (`registerShare`), and the device's IP address on direct API/CDN requests. The sent chat message containing the KLIPY URL remains E2EE inside encrypted rooms.
 - **Dormant Sentry crates (zero transmission):** Halo ships a custom build of `matrix-rust-sdk` (`ios/SDKVERSION.md`) compiled with upstream's `sentry` feature, so dormant `sentry` crates are linked into `MatrixSDKFFI.xcframework`. Halo passes `sentry_config = nil` at startup and never initializes Sentry or transmits crash/telemetry data.
-- **No analytics, advertising, or third-party crash SDKs.** Halo never transmits data to bots or AI services automatically; bot interactions occur only in rooms the user explicitly participates in.
+- **No analytics, advertising, or third-party crash SDKs.** Halo never transmits data to bots or AI services automatically.
 
 ### 4.2 App Store Nutrition Label Declarations
 - **Tracking:** None (`NSPrivacyTracking = false`, `NSPrivacyTrackingDomains = []` in all four `PrivacyInfo.xcprivacy` manifests).

@@ -65,6 +65,9 @@ public actor HaloBadgeService {
                                      canSetUp: canSetUp, restrictedToAdmins: anchorLevel.map { $0 >= HaloBadgeProtocol.adminLevel }, inFlight: inFlight)
     }
 
+    /// Whether anything was ever anchored in `room`; see `HaloBadgeTransportPort.hasRecords`.
+    public func hasRecords(in room: RoomID) async -> Bool { await transport.hasRecords(in: room) }
+
     /// Whether `award` is an anchored award of `room`: what a chat notice is checked against. Nil when the room can't be read now.
     /// Awards never stop being awards (a revoked one is still in history), so one read answers every notice it lists.
     public func isAward(_ award: EventID, in room: RoomID) async -> Bool? {

@@ -105,6 +105,8 @@ public final class FakeHaloBadgeServer: Sendable {
         }
     }
 
+    fileprivate func hasAnchors(_ room: RoomID) -> Bool { state.withLock { !($0.rooms[room]?.anchors.isEmpty ?? true) } }
+
     fileprivate func members(_ room: RoomID) -> Set<UserID> { state.withLock { $0.rooms[room]?.members ?? [] } }
 
     fileprivate func level(of user: UserID, in room: RoomID) -> (user: Int64, anchor: Int64) {
@@ -131,6 +133,7 @@ public final class FakeHaloBadgeTransport: HaloBadgeTransportPort {
 
     public func canSetUp(in room: RoomID) async -> Bool { server.level(of: user, in: room).user >= 100 }
     public func anchorLevel(in room: RoomID) async -> Int64? { server.anchorLevel(in: room) }
+    public func hasRecords(in room: RoomID) async -> Bool { server.hasAnchors(room) }
     public func members(of room: RoomID) async throws(HaloError) -> Set<UserID> { server.members(room) }
 
     public func send(_ event: HaloBadgeOutgoing, in room: RoomID) async throws(HaloError) -> EventID {

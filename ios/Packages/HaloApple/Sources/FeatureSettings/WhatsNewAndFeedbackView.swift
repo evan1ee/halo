@@ -36,9 +36,9 @@ public struct WhatsNewView: View {
                         detail: String(localized: "Search chats and messages in one place, swipe to reply or mark read, and double-tap to react.", bundle: .module)
                     )
                     featureRow(
-                        symbol: "checklist",
-                        title: String(localized: "Stickers & bot cards", bundle: .module),
-                        detail: String(localized: "Browse custom sticker packs and act on structured bot checklists right in the timeline.", bundle: .module)
+                        symbol: "face.smiling",
+                        title: String(localized: "Custom stickers", bundle: .module),
+                        detail: String(localized: "Browse custom sticker packs and send them in any chat.", bundle: .module)
                     )
                     featureRow(
                         symbol: "ladybug",

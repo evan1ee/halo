@@ -27,7 +27,6 @@ Status legend:
 | `R-14` / `V-PUSH-3` | Request Apple `com.apple.developer.usernotifications.filtering` entitlement; NSE currently falls back to silent empty passive content (`ios/NotificationService/NotificationService.swift:120`). | **Confirmed unresolved** |
 | `R-18` | Classic sync (`SyncSettingsV2`) exposes no sync filter / lazy-load members in pinned SDK `26.11.17-halo.2` (`MatrixSessionPort.swift`); requires upstream `matrix-rust-sdk` change + SDK bump. | **Confirmed unresolved** |
 | `R-21` | `MatrixTimelinePort.sendSticker` (`MatrixTimelinePort.swift:409`) still uses unqueued `room.sendRaw` (no offline retry). Halo's patched SDK now exposes `timeline.sendRawQueued`, so this can be migrated locally; upstreaming the patch is `IMQ-8`. | **Confirmed unresolved** |
-| `IMQ-3` | Founder superseding ADR decision to replace legacy HTML bot cards with Interactive Messages (`M23-9` / `IM-7`). | **Previously unresolved; current status unknown** |
 
 ## 3. Legal Approvals
 

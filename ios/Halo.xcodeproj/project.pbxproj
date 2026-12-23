@@ -10,11 +10,9 @@
 		0709582376634BA0D1452E33 /* FeatureHaloBadges in Frameworks */ = {isa = PBXBuildFile; productRef = 66C5EF496D7FB3055F794374 /* FeatureHaloBadges */; };
 		0AD3119E9FF90E8BDCE05574 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 083EDA135D1C20AAAFD7F996 /* InfoPlist.xcstrings */; };
 		0C1CAE82816D985693B4C8BF /* FeatureMedia in Frameworks */ = {isa = PBXBuildFile; productRef = 84318732D188D72FB105A06B /* FeatureMedia */; };
-		10757F510EC7D763B9EB1108 /* BotsAssembly.swift in Sources */ = {isa = PBXBuildFile; fileRef = E564C282FF13C235D2277912 /* BotsAssembly.swift */; };
 		123BF7EF1A3DD146A8963956 /* FeatureTimeline in Frameworks */ = {isa = PBXBuildFile; productRef = CA58B4AA249ADB3B7D52F822 /* FeatureTimeline */; };
 		22D698C75F1FEFFBCA4B0B5E /* HaloPerformanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 728AB519D86EE3790719F071 /* HaloPerformanceTests.swift */; };
 		253C81C533CBE8AE3CD5E51D /* ChatsAssembly.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F90361C223365FE98857942 /* ChatsAssembly.swift */; };
-		2671AABF618797A2A00490BA /* FeatureBotActivity in Frameworks */ = {isa = PBXBuildFile; productRef = C3E6E033024B8F8416C982EB /* FeatureBotActivity */; };
 		323260DCE629FBDF565C798C /* HaloApplication in Frameworks */ = {isa = PBXBuildFile; productRef = AB154E32EB9525625085214D /* HaloApplication */; };
 		33A4D652A3E52CE7ADAC6534 /* HaloFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 9D169F1A8B5F48E3F796009A /* HaloFoundation */; };
 		388D787EC818F68BE6FBAA1F /* HaloFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = B84FBDA7CBAD6737BE7C8ACE /* HaloFoundation */; };
@@ -179,7 +177,6 @@
 		DF7826C388270691B130BFEC /* HaloWidgetExtension.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = HaloWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		DF85FFBFF7DDA398E966C219 /* HaloBadgeAssembly.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HaloBadgeAssembly.swift; sourceTree = "<group>"; };
 		E3D88711EB462A1A12171D80 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
-		E564C282FF13C235D2277912 /* BotsAssembly.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotsAssembly.swift; sourceTree = "<group>"; };
 		E7755C85ABFB47907E05E9EA /* OpenChatIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenChatIntent.swift; sourceTree = "<group>"; };
 		EA92F2A6CA157BE383ECF58F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F442F5DD96857B90F62FE25D /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
@@ -209,7 +206,6 @@
 				75CAA59DD21250B3641AE203 /* FeatureStickers in Frameworks */,
 				C6BD8DC5AF51B09789033F38 /* FeatureSettings in Frameworks */,
 				A19909DE1ED1C7A18B7E875D /* FeatureRoomDetails in Frameworks */,
-				2671AABF618797A2A00490BA /* FeatureBotActivity in Frameworks */,
 				BFDC2DA771B6EF949662D118 /* FeatureSearch in Frameworks */,
 				B0DF08DDC3882C242B08FAA7 /* FeatureProfile in Frameworks */,
 				FAC5C5599739807117D94E61 /* FeatureLifeShare in Frameworks */,
@@ -265,7 +261,6 @@
 			isa = PBXGroup;
 			children = (
 				84105B3BBEA2372DC499F5DB /* AppServices.swift */,
-				E564C282FF13C235D2277912 /* BotsAssembly.swift */,
 				1D5687E219844D5542501FB8 /* CardsAssembly.swift */,
 				8F90361C223365FE98857942 /* ChatsAssembly.swift */,
 				23AA7AC4EBBDCB7F619AC1A6 /* CoinAssembly.swift */,
@@ -543,7 +538,6 @@
 				AAFD571766A64EDC98FF89D7 /* FeatureStickers */,
 				7D43312B40716CAB6D1A8628 /* FeatureSettings */,
 				E83C9C5FD8F85125B173BA61 /* FeatureRoomDetails */,
-				C3E6E033024B8F8416C982EB /* FeatureBotActivity */,
 				83A1C3851D85E1665CD115AC /* FeatureSearch */,
 				3BDDB895C117F6BA6757A63D /* FeatureProfile */,
 				707B69BCFA90B6293D82EE23 /* FeatureLifeShare */,
@@ -647,7 +641,6 @@
 			files = (
 				AB83EBCD52BA8ADAB584DA76 /* AppRoot.swift in Sources */,
 				A3801147B050F444683FDD38 /* AppServices.swift in Sources */,
-				10757F510EC7D763B9EB1108 /* BotsAssembly.swift in Sources */,
 				B5EB0FC8C309781F61EE380A /* CardsAssembly.swift in Sources */,
 				253C81C533CBE8AE3CD5E51D /* ChatsAssembly.swift in Sources */,
 				8B39511BC6615B13C65C5940 /* CoinAssembly.swift in Sources */,
@@ -1361,10 +1354,6 @@
 		BC90EC4EF562E7CAA4A5BDA2 /* HaloDesignSystem */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = HaloDesignSystem;
-		};
-		C3E6E033024B8F8416C982EB /* FeatureBotActivity */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = FeatureBotActivity;
 		};
 		CA58B4AA249ADB3B7D52F822 /* FeatureTimeline */ = {
 			isa = XCSwiftPackageProductDependency;

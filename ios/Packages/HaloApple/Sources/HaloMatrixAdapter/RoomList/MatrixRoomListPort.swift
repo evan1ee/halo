@@ -617,7 +617,6 @@ public final class MatrixRoomListPort: RoomListPort {
             return previewText(content).map {
                 LatestMessagePreview(
                     text: $0, senderName: displayName(profile), isOwn: isOwn,
-                    senderID: try? UserID(sender), formattedBody: TimelineMapper.formattedHTML(of: content),
                     isReply: isReply(content), mentionsMe: !isOwn && mentions(content, userID: ownUserID))
             }
         case .local(_, let sender, let profile, let content, _):
@@ -625,7 +624,6 @@ public final class MatrixRoomListPort: RoomListPort {
             return previewText(content).map {
                 LatestMessagePreview(
                     text: $0, senderName: displayName(profile), isOwn: true,
-                    senderID: try? UserID(sender), formattedBody: TimelineMapper.formattedHTML(of: content),
                     isReply: isReply(content), mentionsMe: false)
             }
         }
@@ -648,7 +646,7 @@ public final class MatrixRoomListPort: RoomListPort {
             String(localized: "\(from) sent \(stated.to.localpart) \(stated.amount)", bundle: .module)
         }
         return LatestMessagePreview(
-            text: sentence, senderName: name, isOwn: isOwn, senderID: try? UserID(sender),
+            text: sentence, senderName: name, isOwn: isOwn,
             isWholeSentence: isOwn || stated.from.rawValue == sender)
     }
 

@@ -108,14 +108,7 @@ struct VisualRegressionSuiteTests {
             statesAndBannersShowcase()
         })
 
-        // 3. Component: BotCardView (HaloBotRendering)
-        recorded.scenarios["component-bot-card"] = encode(try VisualRegressionHarness.verifyAllModes(
-            scenario: "component-bot-card"
-        ) {
-            botCardShowcase()
-        })
-
-        // 4. Key Screen: SignInView (S1 onboarding, including 520 pt iPad column)
+        // 3. Key Screen: SignInView (S1 onboarding, including 520 pt iPad column)
         let auth = makeSignInViewModel()
         recorded.scenarios["screen-sign-in"] = encode(try VisualRegressionHarness.verifyAllModes(
             scenario: "screen-sign-in",
@@ -125,7 +118,7 @@ struct VisualRegressionSuiteTests {
                 .background(HaloColor.bgPrimary)
         })
 
-        // 5. Key Screen: NotificationPrimingView (S14 onboarding)
+        // 4. Key Screen: NotificationPrimingView (S14 onboarding)
         recorded.scenarios["screen-notification-priming"] = encode(try VisualRegressionHarness.verifyAllModes(
             scenario: "screen-notification-priming",
             invariants: .centred
@@ -134,7 +127,7 @@ struct VisualRegressionSuiteTests {
                 .background(HaloColor.bgPrimary)
         })
 
-        // 6. Key Screen: RoomSearchInput (M20-11 in-room search, in the composer's place)
+        // 5. Key Screen: RoomSearchInput (M20-11 in-room search, in the composer's place)
         let (roomSearch, finishSearch) = try await makeRoomSearchViewModel()
         defer { finishSearch() }
         recorded.scenarios["screen-room-search-bar"] = encode(try VisualRegressionHarness.verifyAllModes(
@@ -145,7 +138,7 @@ struct VisualRegressionSuiteTests {
                 .background(HaloColor.bgPrimary)
         })
 
-        // 7. Key Screen: Timeline Rich Messages (RichTextMessageView + PollCardView + RoomLifecycleBanner)
+        // 6. Key Screen: Timeline Rich Messages (RichTextMessageView + PollCardView + RoomLifecycleBanner)
         let timeline = try makeTimelineViewModel()
         let richShowcase = try timelineRichShowcase(timeline: timeline)
         recorded.scenarios["screen-timeline-rich-messages"] = encode(try VisualRegressionHarness.verifyAllModes(
@@ -234,7 +227,7 @@ struct VisualRegressionSuiteTests {
                 .environment(\.locale, Locale(identifier: "en_US"))
         })
 
-        // 8. Key Screen: RoomPreviewCardContent (FeatureRoomDetails lifecycle preview)
+        // 7. Key Screen: RoomPreviewCardContent (FeatureRoomDetails lifecycle preview)
         let designRoomID = try RoomID("!design:example.org")
         recorded.scenarios["screen-room-preview"] = encode(try VisualRegressionHarness.verifyAllModes(
             scenario: "screen-room-preview",
@@ -398,38 +391,6 @@ struct VisualRegressionSuiteTests {
             .haloContrastBorder(cornerRadius: HaloRadius.medium)
 
             LoadingState(.rows(count: 2))
-        }
-        .padding(HaloSpacing.m)
-        .background(HaloColor.bgPrimary)
-    }
-
-    @ViewBuilder
-    private func botCardShowcase() -> some View {
-        let card = BotCard.todoList(
-            title: "Release Checklist",
-            rows: [
-                .init(id: "1", text: "Verify Light & Dark tokens", isDone: true),
-                .init(id: "2", text: "Run visual regression suite", isDone: false),
-                .init(id: "3", text: "Check RTL layout mirroring", isDone: false),
-                .init(id: "4", text: "Confirm bot heartbeat", isDone: false),
-            ]
-        )
-        VStack(alignment: .leading, spacing: HaloSpacing.m) {
-            BotCardView(
-                card: card,
-                state: { id in
-                    switch id {
-                    case "2": .pending
-                    case "4": .noResponse
-                    default: .open
-                    }
-                },
-                tick: { _ in }
-            )
-            .padding(HaloSpacing.m)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(HaloColor.bubbleOther, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
-            .haloContrastBorder(cornerRadius: HaloRadius.bubble)
         }
         .padding(HaloSpacing.m)
         .background(HaloColor.bgPrimary)

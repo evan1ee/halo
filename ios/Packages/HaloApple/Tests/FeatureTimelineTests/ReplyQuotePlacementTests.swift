@@ -7,8 +7,8 @@ import Testing
 struct ReplyQuotePlacementTests {
     private let quote = TimelineRow.Reply(eventID: nil, sender: "evan", snippet: "Remind me to set up the camera")
 
-    private func placesInBubble(_ row: TimelineRow, showingOriginal: Bool = false, klipy: Bool = true) -> Bool {
-        row.quotesReplyInTextBubble(showingOriginal: showingOriginal, showsKlipyMedia: klipy)
+    private func placesInBubble(_ row: TimelineRow, klipy: Bool = true) -> Bool {
+        row.quotesReplyInTextBubble(showsKlipyMedia: klipy)
     }
 
     @Test("a text reply, other's or own, quotes inside its bubble")

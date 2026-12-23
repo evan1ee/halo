@@ -475,7 +475,7 @@ final class HaloUITests: XCTestCase {
     /// show/hide toggle, not a back button: tapping it would hide the list.
     @MainActor
     private func returnToChatList(_ app: XCUIApplication) {
-        // Up to three levels: a collection's own page sits on "Your collections".
+        // Up to three levels: a collection's own page sits on "Services".
         for _ in 0..<3 {
             if chatsRoot(app).exists, chatsRoot(app).isHittable { return }
             let back = app.navigationBars.buttons.element(boundBy: 0)
@@ -615,7 +615,7 @@ final class HaloUITests: XCTestCase {
         var openedChat = false
         for index in 0..<min(cells.count, 5) {
             let cell = cells.element(boundBy: index)
-            if cell.staticTexts["Your collections"].exists { continue }
+            if cell.staticTexts["Services"].exists { continue }
             cell.tap()
             if app.buttons["sticker-button"].waitForExistence(timeout: 8) {
                 openedChat = true
@@ -997,7 +997,7 @@ final class HaloUITests: XCTestCase {
         for (kind, media, closeButton) in kinds {
             returnToChatList(app)
             let chat = app.collectionViews.firstMatch.buttons.matching(
-                NSPredicate(format: "label CONTAINS %@ AND NOT label BEGINSWITH 'Your collections'", kind)).firstMatch
+                NSPredicate(format: "label CONTAINS %@ AND NOT label BEGINSWITH 'Services'", kind)).firstMatch
             guard chat.waitForExistence(timeout: 5) else { continue }
             chat.tap()
             let query = app.descendants(matching: .any).matching(NSPredicate(format: media))
@@ -1385,7 +1385,7 @@ final class HaloUITests: XCTestCase {
         returnToChatList(app)
         if !chatsRoot(app).waitForExistence(timeout: 3) { returnToChatList(app) }
 
-        XCTAssertTrue(openPreset(app, "preset-lifeshare"), "Your collections has a LifeShare row")
+        XCTAssertTrue(openPreset(app, "preset-lifeshare"), "Services has a LifeShare row")
         XCTAssertTrue(app.descendants(matching: .any)["lifeshare-dashboard"].waitForExistence(timeout: 8), "LifeShare opens")
         assertGlassHeader(app, "Daylog")
         XCTAssertTrue(app.buttons["lifeshare-locate"].waitForExistence(timeout: 5) || app.buttons["lifeshare-share-location"].exists,
@@ -1448,7 +1448,14 @@ final class HaloUITests: XCTestCase {
 
         returnToChatList(app)
         if !chatsRoot(app).waitForExistence(timeout: 3) { returnToChatList(app) }
-        XCTAssertTrue(openPreset(app, "preset-cards"), "Your collections has a Cards row")
+        XCTAssertTrue(openPreset(app, "preset-badges"), "Services has a Badges row")
+        XCTAssertTrue(app.descendants(matching: .any)["badge-collection"].waitForExistence(timeout: 8), "The badge collection opens")
+        assertGlassHeader(app, "Badges")
+        shot("badge-collection")
+        try audit(app, screen: "badge collection")
+        returnToChatList(app)
+        if !chatsRoot(app).waitForExistence(timeout: 3) { returnToChatList(app) }
+        XCTAssertTrue(openPreset(app, "preset-cards"), "Services has a Cards row")
         XCTAssertTrue(app.descendants(matching: .any)["card-collection"].waitForExistence(timeout: 8), "The collection opens")
         assertGlassHeader(app, "Cards")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Sent")).firstMatch.tap()
@@ -1514,7 +1521,7 @@ final class HaloUITests: XCTestCase {
             return false
         }
 
-        // Points (the wallet) is behind "Your collections" in debug builds only (D190).
+        // Points (the wallet) is behind "Services" in debug builds only (D190).
         shot("chat-list-collections")
         guard openPreset(app, "preset-points") else { throw XCTSkip("No Points row: the wallet is in debug builds only (D190).") }
         XCTAssertTrue(app.descendants(matching: .any)["coin-wallet"].waitForExistence(timeout: 10), "The wallet opens")
@@ -1808,7 +1815,7 @@ final class HaloUITests: XCTestCase {
         }
     }
 
-    /// Opens one of "Your collections" (Media Gallery, LifeShare, Cards, Points; ROOM_LIST FR-9) from the row at the top of the
+    /// Opens one of "Services" (Media Gallery, LifeShare, Cards, Badges, Points; ROOM_LIST FR-9) from the row at the top of the
     /// chat list; false when it isn't there.
     @MainActor
     private func openPreset(_ app: XCUIApplication, _ id: String) -> Bool {
@@ -3210,7 +3217,7 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(row.waitForNonExistence(timeout: 10), "the keyword is gone after Remove")
     }
 
-    /// Settings → Chats, Media & Bots → "Show Your collections": off takes the row out of the chat list while a search still
+    /// Settings → Chats & Media → "Show Services": off takes the row out of the chat list while a search still
     /// finds each collection; on puts it back.
     @MainActor
     func testCollectionsRowHidesFromSettingsAndSearchStillFindsIt() throws {

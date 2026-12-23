@@ -94,8 +94,6 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     public var placeholder: Placeholder?
     /// Set for text messages and notices.
     public let source: Source?
-    /// A known bot's message read as a structured card; `nil` for everything else.
-    public let card: BotCard?
     /// The interactive object this message is the root of, with every loaded update applied (ADR-0028); `nil` for other
     /// messages. Set per snapshot, after the row cache, because it depends on other items.
     public var interactive: InteractiveTimelineState.Object?
@@ -267,19 +265,19 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
 
     /// Whether a plain text message consists solely of 1–3 native Unicode emoji and renders jumbo-sized without a bubble fill.
     public var isJumboEmoji: Bool {
-        showsText && image == nil && file == nil && audio == nil && video == nil && location == nil && poll == nil && card == nil && NativeEmoji.isEmojiOnly(text, maxCount: 3)
+        showsText && image == nil && file == nil && audio == nil && video == nil && location == nil && poll == nil && NativeEmoji.isEmojiOnly(text, maxCount: 3)
     }
 
     /// The KLIPY GIF or sticker this message is, when its whole text is one KLIPY media link.
     public var klipyURL: URL? {
-        guard style == .message || style == .ownMessage, showsText, image == nil, card == nil else { return nil }
+        guard style == .message || style == .ownMessage, showsText, image == nil else { return nil }
         return KlipyLink.mediaURL(in: text)
     }
 
     /// The web link a preview card is for: the first one in a confirmed plain text message. Never for
-    /// a notice (bots write those), a bot card, an emote, a photo or file caption, a GIF, a jumbo emoji, or a message still sending.
+    /// a notice (automated senders write those), an emote, a photo or file caption, a GIF, a jumbo emoji, or a message still sending.
     public var linkPreviewLink: URL? {
-        guard style == .message || style == .ownMessage, eventID != nil, showsText, image == nil, card == nil,
+        guard style == .message || style == .ownMessage, eventID != nil, showsText, image == nil,
               !isJumboEmoji, klipyURL == nil else { return nil }
         return LinkPreviewLinks.firstLink(in: text)
     }
@@ -304,11 +302,10 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     }
 
     /// Whether a reply's quote sits inside its text bubble: only when that bubble is all the message shows. A photo,
-    /// sticker, file, bot card, GIF or jumbo emoji has no bubble of its own around it, so its quote gets a small bubble above it.
-    /// `showingOriginal` and `showsKlipyMedia` are the row's display choices, which decide whether the text bubble is drawn.
-    public func quotesReplyInTextBubble(showingOriginal: Bool, showsKlipyMedia: Bool) -> Bool {
+    /// sticker, file, GIF or jumbo emoji has no bubble of its own around it, so its quote gets a small bubble above it.
+    /// `showsKlipyMedia` is the row's display choice, which decides whether the text bubble is drawn.
+    public func quotesReplyInTextBubble(showsKlipyMedia: Bool) -> Bool {
         guard reply != nil, image == nil, showsText, !isJumboEmoji else { return false }
-        if card != nil, !showingOriginal { return false }
         if klipyURL != nil, showsKlipyMedia { return false }
         return true
     }
@@ -362,10 +359,9 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
         id: String, style: Style, sender: String?, text: String, image: Image? = nil, status: String? = nil,
         eventID: EventID? = nil, isOwn: Bool = false, reactions: [Chip] = [], reply: Reply? = nil, styled: AttributedString? = nil,
         richText: RichTextDocument? = nil,
-        failedLocalID: String? = nil, isSticker: Bool = false, file: FileTile? = nil, audio: Audio? = nil, video: Video? = nil, location: Location? = nil, poll: PollDetails? = nil, forwardPayload: ForwardPayload? = nil, source: Source? = nil, card: BotCard? = nil, placeholder: Placeholder? = nil
+        failedLocalID: String? = nil, isSticker: Bool = false, file: FileTile? = nil, audio: Audio? = nil, video: Video? = nil, location: Location? = nil, poll: PollDetails? = nil, forwardPayload: ForwardPayload? = nil, source: Source? = nil, placeholder: Placeholder? = nil
     ) {
         self.placeholder = placeholder
-        self.card = card
         self.source = source
         self.forwardPayload = forwardPayload
         self.poll = poll

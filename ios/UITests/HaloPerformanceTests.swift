@@ -261,7 +261,7 @@ final class HaloPerformanceTests: XCTestCase {
 
     @MainActor
     private func rooms(_ app: XCUIApplication) -> XCUIElementQuery {
-        app.collectionViews["room-list"].cells.containing(NSPredicate(format: "NOT label BEGINSWITH 'Your collections'"))
+        app.collectionViews["room-list"].cells.containing(NSPredicate(format: "NOT label BEGINSWITH 'Services'"))
     }
 
     /// Opens the `index`-th chat (after the collections row), or the one called `name` when the list shows it.

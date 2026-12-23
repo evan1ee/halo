@@ -4,7 +4,7 @@ import HaloFoundation
 
 /// Where the app keeps one account's data on disk outside the Keychain.
 public struct AccountDataLocations: Sendable {
-    /// The SDK's stores and `halo/halo.sqlite` (records, drafts, read intents, audit, bot tasks).
+    /// The SDK's stores and `halo/halo.sqlite` (records, drafts, read intents, audit).
     public let stores: URL
     /// Items the share extension staged for the app.
     public let shareInbox: URL

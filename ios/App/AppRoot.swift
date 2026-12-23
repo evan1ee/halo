@@ -1,5 +1,4 @@
 import AppIntents
-import FeatureBotActivity
 import FeatureCards
 import FeatureOnboarding
 import FeatureRoomList
@@ -54,14 +53,6 @@ final class AppRoot {
     let klipy = KlipyCatalog(port: KlipyClient.configured())
     /// Link previews through the homeserver, asked only while Settings → Privacy → Link previews is on.
     let linkPreviews: LinkPreviewCoordinator
-    let botActivity: BotActivityCoordinator
-    /// Ticks from Activity; kept for the app's life so a pending tick survives leaving the screen.
-    lazy var botActions = BotActionCoordinator(
-        port: timelinePort,
-        activity: botActivity,
-        botSenders: { [botSendersBox] in Set(botSendersBox.current) }
-    )
-
     /// Chats open under a pushed page (Room info, a thread), closed when they leave the stack.
     let coveredTimelines = CoveredTimelines<ChatsRoute>()
     /// The timeline of a room chosen in the chat list, started before its screen is pushed.
@@ -88,7 +79,6 @@ final class AppRoot {
     /// Whether protected data (the search index file) is readable, and the lock/unlock calls into search.
     var searchLock: ProtectedData?
     let media: MediaLoader
-    let unrecognisedBots = UnrecognisedBotMessages()
     let previewPolicy: any MediaPreviewPolicyPort
     let roomPort: MatrixRoomPort
     let chatCreation: MatrixChatCreationPort
@@ -97,7 +87,6 @@ final class AppRoot {
     let notificationKeywordsPort: MatrixNotificationKeywordsPort
     let devicesPort: MatrixDevicesPort
     let passwordPort: MatrixAccountPasswordPort
-    let botAllowlistPort: MatrixBotAllowlistPort
     let storage: StorageCoordinator
     let search: MessageSearchEngine
     let roomCoordinator: RoomListCoordinator
@@ -151,17 +140,6 @@ final class AppRoot {
     /// The chats navigation of this account, kept while another account is on screen.
     var savedNavigation: ChatsRouter?
     var followTask: Task<Void, Never>?
-    /// This account's bot allowlist (`one.mbm.halo.bot_allowlist`), mirrored from its account data. Settings edits
-    /// `Preferences.botSenders`, which holds the list of the account on screen; the shell swaps it on a switch.
-    let botSendersBox = AccountBotSendersBox()
-    var botSenders: [String] {
-        get { shell?.active === self || shell == nil ? preferences.botSenders : botSendersBox.current }
-        set {
-            botSendersBox.current = newValue
-            if shell?.active === self || shell == nil { preferences.botSenders = newValue }
-        }
-    }
-
     /// - Parameters:
     ///   - services: what the process shares.
     ///   - account: the account this scope restores; `nil` restores whoever the legacy single-account session item holds
@@ -197,7 +175,6 @@ final class AppRoot {
         self.notificationKeywordsPort = MatrixNotificationKeywordsPort(session: session)
         self.devicesPort = MatrixDevicesPort(session: session)
         self.passwordPort = MatrixAccountPasswordPort(session: session)
-        botAllowlistPort = MatrixBotAllowlistPort(session: session)
 
         let recordsBox = activeRecords
         let roomListPort = MatrixRoomListPort(
@@ -235,7 +212,6 @@ final class AppRoot {
         readState = ReadStateCoordinator(rooms: roomCoordinator, port: SystemBadge(suiteName: suite, account: { [accountHash] in accountHash.value }), receipts: receipts)
 
         timelinePort = MatrixTimelinePort(session: session)
-        botActivity = BotActivityCoordinator(timelines: timelinePort)
         let media = MediaLoader(port: MatrixMediaPort(session: session))
         self.media = media
         let linkPreviews = LinkPreviewCoordinator(
@@ -297,7 +273,6 @@ final class AppRoot {
             inbox: FileShareInbox(directory: HaloShared.shareInboxDirectory()), timelines: timelinePort
         ))
         services.siriSend.coordinator = SiriSendCoordinator(session: sessionCoordinator, timelines: timelinePort)
-        roomList.botSenders = { [unowned self] in Set(botSenders) }
 
         // The adapter keeps the SDK timelines of the top rooms ready; skipped under Low Power Mode or thermal stress.
         roomList.warm = { [timelinePort, conditionsBox] rooms in
@@ -378,14 +353,12 @@ extension AppRoot {
 extension AppRoot {
     /// Another account comes on screen: this one stops its sync loop and live work and keeps its client.
     func park() async {
-        botSendersBox.current = preferences.botSenders  // edits made in Settings while on screen
         await setForeground(false)
         await sessionCoordinator.setMirrorsLegacy(false)
     }
 
     /// This account comes on screen: mirrors the legacy single-account session item so an older build would find it. The root view starts the rest.
     func becomeActive() async {
-        if let stored = botSendersBox.stored { preferences.botSenders = stored } else { botSendersBox.current = preferences.botSenders }
         await sessionCoordinator.setMirrorsLegacy(true)
     }
 
@@ -406,44 +379,6 @@ final class AccountHashBox: Sendable {
     var value: String? {
         get { state.withLock { $0 } }
         set { state.withLock { $0 = newValue } }
-    }
-}
-
-/// One account's bot allowlist, kept in the app's defaults under the account's hash.
-final class AccountBotSendersBox: Sendable {
-    private struct State { var key: String?; var value: [String] = [] }
-    private let state = Mutex(State())
-
-    /// Points at `account`'s stored list (`nil` when signed out).
-    func bind(_ account: UserID?) {
-        let key = account.map { "botSenders.v1.\(AccountHash.of($0))" }
-        let value = key.flatMap { UserDefaults.standard.stringArray(forKey: $0) } ?? []
-        state.withLock { $0 = State(key: key, value: value) }
-    }
-
-    /// Forgets the account's stored list (its account was removed) and points at none.
-    func erase() {
-        let key = state.withLock { state -> String? in
-            defer { state = State() }
-            return state.key
-        }
-        if let key { UserDefaults.standard.removeObject(forKey: key) }
-    }
-
-    /// The list stored for the account, or `nil` when none was stored yet.
-    var stored: [String]? {
-        state.withLock { $0.key }.flatMap { UserDefaults.standard.stringArray(forKey: $0) }
-    }
-
-    var current: [String] {
-        get { state.withLock { $0.value } }
-        set {
-            let key = state.withLock { state -> String? in
-                state.value = newValue
-                return state.key
-            }
-            if let key { UserDefaults.standard.set(newValue, forKey: key) }
-        }
     }
 }
 

@@ -17,7 +17,6 @@ extension TimelineViewModel {
             focusReachedEnd = snapshot.reachedEnd
             if !isFocused { readTracker.update(items: snapshot.items) }
             lastItems = snapshot.items
-            botState.update(items: snapshot.items, room: room, isFocused: isFocused)
 
             let scan = scanSnapshot(snapshot.items)
             readerProfiles = scan.profiles
@@ -226,11 +225,6 @@ extension TimelineViewModel {
         return result
     }
 
-    /// The card for a message from an allowlisted bot whose HTML a parser recognises.
-    func botCard(_ event: TimelineEvent) -> BotCard? {
-        botState.card(for: event)
-    }
-
     func plainSource(_ event: TimelineEvent, _ body: String) -> TimelineRow.Source {
         .init(sender: event.sender?.rawValue, eventID: event.eventID?.rawValue, body: body, formattedBody: event.formattedBody)
     }
@@ -241,7 +235,7 @@ extension TimelineViewModel {
     }
 
     /// Narrow external dependency fingerprint for one row: only changes that actually affect `item`
-    /// invalidate its cached row (day rollover for date dividers, bot allowlist for that sender, reader profiles for
+    /// invalidate its cached row (day rollover for date dividers, reader profiles for
     /// that event's readers, sender names for that event's send failure).
     private func rowContext(for item: TimelineItem, dayStart: Date) -> Int {
         switch item.content {
@@ -253,9 +247,6 @@ extension TimelineViewModel {
             return 0
         case .event(let event):
             var hasher = Hasher()
-            if event.formattedBody != nil, let sender = event.sender?.rawValue {
-                hasher.combine(botSenders.contains(sender))
-            }
             if !event.readReceipts.isEmpty {
                 for receipt in event.readReceipts {
                     hasher.combine(receipt.userID)
@@ -494,8 +485,7 @@ extension TimelineViewModel {
                     richText: parsedRich?.needsRichRendering == true ? parsedRich : nil,
                     failedLocalID: Self.failedID(event),
                     forwardPayload: .text(body),
-                    source: .init(sender: event.sender?.rawValue, eventID: event.eventID?.rawValue, body: body, formattedBody: event.formattedBody),
-                    card: botCard(event))
+                    source: .init(sender: event.sender?.rawValue, eventID: event.eventID?.rawValue, body: body, formattedBody: event.formattedBody))
             case .notice(let body, let edited):
                 let parsedRich = event.formattedBody.map { RichTextParser.parse($0, edited: edited) }
                 return TimelineRow(
@@ -504,7 +494,7 @@ extension TimelineViewModel {
                     styled: event.formattedBody.map { HTMLText.attributed($0) + AttributedString(edited ? " (edited)" : "") },
                     richText: parsedRich?.needsRichRendering == true ? parsedRich : nil,
                     forwardPayload: .text(body),
-                    source: plainSource(event, body), card: botCard(event))
+                    source: plainSource(event, body))
             case .emote(let body, let edited):
                 return TimelineRow(
                     id: id, style: .emote, sender: nil, text: edited ? "\(name) \(body) (edited)" : "\(name) \(body)",

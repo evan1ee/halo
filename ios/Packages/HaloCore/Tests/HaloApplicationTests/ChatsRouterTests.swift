@@ -40,9 +40,8 @@ struct ChatsRouterTests {
         router.push(.stickerLibrary)
         #expect(router.path == [.settings, .stickerLibrary])
 
-        router.push(.activity)
         router.push(.globalMediaGallery)
-        #expect(router.path == [.settings, .stickerLibrary, .activity, .globalMediaGallery])
+        #expect(router.path == [.settings, .stickerLibrary, .globalMediaGallery])
 
         router.popToRoot()
         #expect(router.path.isEmpty)
@@ -75,19 +74,16 @@ struct ChatsRouterTests {
     @Test("PreferencesStore reads, persists, and updates live through PreferencesPort (TD-02)")
     @MainActor
     func preferencesStoreRoundTrip() {
-        let fake = FakePreferencesPort(initial: PreferencesSnapshot(privateReceipts: true, botSenders: ["@bot:x.org"]))
+        let fake = FakePreferencesPort(initial: PreferencesSnapshot(privateReceipts: true))
         let store = PreferencesStore(port: fake)
 
         #expect(store.privateReceipts == true)
-        #expect(store.botSenders == ["@bot:x.org"])
         #expect(store.privacyBlur == true)
 
-        store.botSenders = ["@bot:x.org", "@todo:x.org"]
         store.appearance = .dark
         store.privacyBlur = false
 
         let saved = fake.load()
-        #expect(saved.botSenders == ["@bot:x.org", "@todo:x.org"])
         #expect(saved.appearance == .dark)
         #expect(saved.privacyBlur == false)
     }

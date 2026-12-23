@@ -1,6 +1,5 @@
 #if canImport(SwiftUI)
 import HaloApplication
-import HaloBotRendering
 import HaloDesignSystem
 import HaloDomain
 import HaloFoundation
@@ -24,7 +23,6 @@ struct RowView: View {
     @State private var showingActions = false
     /// A sent message is removed for everyone and can't be brought back: ask first.
     @State private var confirmingDelete = false
-    @State private var showingOriginal = false
     /// The report sheet being filled in.
     @State private var reporting: ReportModel?
     @State private var reactionHaptic = 0
@@ -60,7 +58,7 @@ struct RowView: View {
     }
 
     private var quotesInTextBubble: Bool {
-        row.quotesReplyInTextBubble(showingOriginal: showingOriginal, showsKlipyMedia: model.showsKlipyMedia)
+        row.quotesReplyInTextBubble(showsKlipyMedia: model.showsKlipyMedia)
     }
 
     @ViewBuilder private var reactionBar: some View {
@@ -181,21 +179,7 @@ struct RowView: View {
                                     isOwn: row.style == .ownMessage
                                 )
                             }
-                            if let card = row.card, !showingOriginal {
-                                BotCardView(
-                                    card: card,
-                                    state: { id in
-                                        switch model.botRowState(bot: row.source?.sender, id: id) {
-                                        case .open: .open
-                                        case .pending: .pending
-                                        case .completed: .completed
-                                        case .noResponse: .noResponse
-                                        case .unavailable: .unavailable
-                                        }
-                                    },
-                                    tick: { id in Task { await model.tickBotTask(bot: row.source?.sender, id: id) } })
-                                Button(String(localized: "Show original", bundle: .module)) { showingOriginal = true }.font(.caption2)
-                            } else if let url = row.klipyURL, model.showsKlipyMedia {
+                            if let url = row.klipyURL, model.showsKlipyMedia {
                                 KlipyMessageMedia(url: url, model: model)
                                     .opacity(row.status == nil ? 1 : 0.6)
                             } else if row.isJumboEmoji {
@@ -219,7 +203,6 @@ struct RowView: View {
                                 .background(bubbleFill, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
                                 .opacity(row.status == nil ? 1 : 0.6)
                                 .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
-                                if row.card != nil { Button(String(localized: "Show card", bundle: .module)) { showingOriginal = false }.font(.caption2) }
                                 if row.needsNewerHalo {
                                     Text("Update Halo to see this message as it was meant.", bundle: .module)
                                         .font(.caption2)
@@ -295,30 +278,13 @@ struct RowView: View {
             case .notice:
                 VStack(alignment: .leading, spacing: 2) {
                     Group {
-                        if let card = row.card, !showingOriginal {
-                            BotCardView(
-                                card: card,
-                                state: { id in
-                                    switch model.botRowState(bot: row.source?.sender, id: id) {
-                                    case .open: .open
-                                    case .pending: .pending
-                                    case .completed: .completed
-                                    case .noResponse: .noResponse
-                                    case .unavailable: .unavailable
-                                    }
-                                },
-                                tick: { id in Task { await model.tickBotTask(bot: row.source?.sender, id: id) } })
-                            Button(String(localized: "Show original", bundle: .module)) { showingOriginal = true }.font(.caption2)
+                        if let richText = row.richText {
+                            RichTextMessageView(document: richText, isOwn: false)
+                                .font(.callout)
+                                .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
                         } else {
-                            if let richText = row.richText {
-                                RichTextMessageView(document: richText, isOwn: false)
-                                    .font(.callout)
-                                    .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
-                            } else {
-                                Text(row.styled ?? AttributedString(row.text)).font(.callout).foregroundStyle(.secondary)
-                                    .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
-                            }
-                            if row.card != nil { Button(String(localized: "Show card", bundle: .module)) { showingOriginal = false }.font(.caption2) }
+                            Text(row.styled ?? AttributedString(row.text)).font(.callout).foregroundStyle(.secondary)
+                                .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
                         }
                     }
                     .contentShape(.rect)

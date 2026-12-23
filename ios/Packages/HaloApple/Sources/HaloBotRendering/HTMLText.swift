@@ -1,5 +1,4 @@
 import Foundation
-import HaloDomain
 import SwiftUI
 
 /// Turns the HTML subset Matrix clients send in `formatted_body` into styled text.
