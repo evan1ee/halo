@@ -39,6 +39,21 @@ struct TimelineCoordinatorTests {
         #expect(items(await wait(coordinator) { if case .live(let s) = $0 { s.items.count == 2 } else { false } }) == ["one", "two"])
     }
 
+    @Test("diffs delivered together are published once")
+    func publishesOncePerBatch() async throws {
+        let port = FakeTimelinePort()
+        let room = try RoomID("!r:x.org")
+        port.addRoom(room, items: [item("1", "one")])
+        let coordinator = TimelineCoordinator(port: port, room: room)
+        await coordinator.open()
+        _ = await wait(coordinator) { if case .live(let s) = $0 { s.items.count == 1 } else { false } }
+        let before = await coordinator.publishCount
+        try port.emit(batch: [.pushBack(item("2", "two")), .pushBack(item("3", "three")), .pushBack(item("4", "four"))], in: room)
+        let status = await wait(coordinator) { if case .live(let s) = $0 { s.items.count == 4 } else { false } }
+        #expect(items(status) == ["one", "two", "three", "four"])
+        #expect(await coordinator.publishCount - before == 1)
+    }
+
     @Test("an unknown room fails to open with notFound")
     func unknownRoom() async throws {
         let coordinator = TimelineCoordinator(port: FakeTimelinePort(), room: try RoomID("!nope:x.org"))

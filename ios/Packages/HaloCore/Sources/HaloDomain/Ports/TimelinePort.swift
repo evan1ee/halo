@@ -42,6 +42,10 @@ public protocol TimelineSession: Sendable {
     /// or an `.append` onto an empty list; a new call starts over from such a state.
     func items() -> AsyncStream<TimelineDiff>
 
+    /// The same diffs as `items()`, kept in the groups the source delivered them in, so a consumer can apply a whole group
+    /// before it redraws. A group is never empty.
+    func itemBatches() -> AsyncStream<[TimelineDiff]>
+
     /// Loads up to `count` older events. Returns `true` when the start of the room has been reached.
     func paginateBackwards(count: UInt16) async throws(HaloError) -> Bool
 
@@ -149,6 +153,12 @@ public protocol TimelineSession: Sendable {
 }
 
 extension TimelineSession {
+    /// A session that only knows single diffs delivers each as its own group.
+    public func itemBatches() -> AsyncStream<[TimelineDiff]> { relay(items()) { [[$0]] } }
+
+    /// `items()` for a session whose source is grouped.
+    public static func oneByOne(_ batches: AsyncStream<[TimelineDiff]>) -> AsyncStream<TimelineDiff> { relay(batches) { $0 } }
+
     public func redactionPermissions() async -> RedactionPermissions { .ownOnly }
     public func sendAnyway(localID: String) async throws(HaloError) { throw .unsupported("SEND_ANYWAY_NOT_SUPPORTED") }
     public func identityAlerts() -> AsyncStream<[IdentityAlert]> { AsyncStream { $0.finish() } }
@@ -161,4 +171,19 @@ extension TimelineSession {
     public func votePoll(pollEventID: EventID, answers: [String]) async throws(HaloError) { throw .unsupported("POLL_VOTE") }
     public func endPoll(pollEventID: EventID, fallbackText: String) async throws(HaloError) { throw .unsupported("POLL_END") }
     public func sendInteractive(_ message: OutgoingInteractive) async throws(HaloError) { throw .unsupported("INTERACTIVE") }
+}
+
+/// Passes a lossless stream on, one input becoming any number of outputs; ending the output ends the input.
+private func relay<Input: Sendable, Output: Sendable>(
+    _ input: AsyncStream<Input>, _ transform: @escaping @Sendable (Input) -> [Output]
+) -> AsyncStream<Output> {
+    let (output, continuation) = AsyncStream<Output>.makeStream(bufferingPolicy: .unbounded)
+    let task = Task {
+        for await value in input {
+            for element in transform(value) { continuation.yield(element) }
+        }
+        continuation.finish()
+    }
+    continuation.onTermination = { _ in task.cancel() }
+    return output
 }
