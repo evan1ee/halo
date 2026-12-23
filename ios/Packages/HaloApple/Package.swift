@@ -34,7 +34,7 @@ let package = Package(
     dependencies: [
         .package(path: "../HaloCore"),
         // The effects engine (Halo FX); private, cloned with your own git access. Bump in its own change (halo-emoji RELEASE_PROCESS).
-        .package(url: "https://github.com/evan1ee/halo-emoji.git", exact: "0.5.0"),
+        .package(url: "https://github.com/evan1ee/halo-emoji.git", exact: "0.6.0"),
         .package(url: "https://github.com/groue/GRDB.swift", exact: "7.12.0"),
         .package(url: "git@github.com:evan1ee/matrix-rust-components-swift.git", exact: "26.11.17-halo.2"),  // Halo build (ADR-0027); private, cloned with your own git access
     ],

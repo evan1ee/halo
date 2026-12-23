@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/evan1ee/halo-emoji.git",
       "state" : {
-        "revision" : "2e11413c0cc7183c741ab8b23103a3f91242b732",
-        "version" : "0.5.0"
+        "revision" : "2823995ca03e89eb76c4de3e7f2ac7bd7f4a5280",
+        "version" : "0.6.0"
       }
     },
     {

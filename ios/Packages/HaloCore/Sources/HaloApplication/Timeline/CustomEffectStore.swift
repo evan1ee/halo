@@ -12,6 +12,10 @@ import Observation
 public final class CustomEffectStore {
     public enum Phase: Sendable, Equatable { case loading, ready, failed(HaloError) }
 
+    /// Stands in for the author in a draft made before the first save. The engine refuses a malformed creator id (halo-emoji
+    /// S16), so it has the real shape: `cr_` and 26 base32 characters. Never stored or sent.
+    static let draftCreatorID = "cr_" + String(repeating: "a", count: 26)
+
     private let port: any CustomEffectPort
     private let now: () -> Date
     private let makeID: () -> EffectID
@@ -58,7 +62,7 @@ public final class CustomEffectStore {
     /// The recipe `script` would save as, for previewing and validating it before it is saved.
     public func draftRecipe(script: String, editing: EffectID? = nil) throws(HaloError) -> String {
         let (id, revision) = next(editing)
-        return try CustomEffectScript.normalized(script, id: id, revision: revision, creatorID: library.creatorID ?? "cr_draft").recipe
+        return try CustomEffectScript.normalized(script, id: id, revision: revision, creatorID: library.creatorID ?? Self.draftCreatorID).recipe
     }
 
     public func delete(_ id: EffectID) throws(HaloError) {
