@@ -110,7 +110,7 @@ public struct HaloReportForm: View {
                         }
                         .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.haloPressRow)
                     .accessibilityAddTraits(reason == option ? .isSelected : [])
                 }
                 if reason == .other {

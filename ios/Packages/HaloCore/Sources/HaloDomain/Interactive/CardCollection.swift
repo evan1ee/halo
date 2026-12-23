@@ -36,11 +36,8 @@ public struct IndexedCardEvents: Sendable, Equatable {
     }
 }
 
-/// The tabs of the Card Collection and which cards each shows. Pure.
-public enum CardCollectionTab: String, Sendable, CaseIterable, Identifiable {
-    case all, available, pending, used, expired
-    public var id: String { rawValue }
-
+/// How the Card Collection arranges cards. Pure.
+public enum CardCollection {
     /// Which side of the cards the collection shows.
     public enum Side: String, Sendable, CaseIterable, Identifiable {
         /// Cards given to me: my wallet.
@@ -50,30 +47,71 @@ public enum CardCollectionTab: String, Sendable, CaseIterable, Identifiable {
         public var id: String { rawValue }
     }
 
-    /// Whether `card` belongs on this tab at `now` (milliseconds). "All" shows every card, declined and withdrawn ones too.
-    public func contains(_ card: CollectedCard, at now: Int64) -> Bool {
-        let status = card.state.status(at: now)
-        switch self {
-        case .all: return true
-        case .available: return status == .accepted
-        case .pending: return status == .issued || status == .redeemed || status == .fulfilled
-        case .used: return status == .completed
-        case .expired: return status == .expired
+    /// Where a card belongs for one person. Every card has exactly one place.
+    public enum Group: String, Sendable, CaseIterable, Identifiable {
+        /// I have to accept or decline, fulfil, or confirm.
+        case waitingForMe
+        /// Accepted and not redeemed yet.
+        case ready
+        /// The other person has the next step.
+        case waitingForOther
+        case used
+        case expired
+        /// Declined or withdrawn.
+        case closed
+        public var id: String { rawValue }
+    }
+
+    /// What the collection lists: the cards still in play, or one kind of finished card.
+    public enum Filter: String, Sendable, CaseIterable, Identifiable {
+        case current, used, expired, closed
+        public var id: String { rawValue }
+
+        public var groups: [Group] {
+            switch self {
+            case .current: [.waitingForMe, .ready, .waitingForOther]
+            case .used: [.used]
+            case .expired: [.expired]
+            case .closed: [.closed]
+            }
         }
     }
 
-    /// The cards of `side` for `me`, on this tab, newest activity first (ties by root event ID, so the order is stable).
-    public static func cards(_ cards: [CollectedCard], side: Side, tab: CardCollectionTab, me: UserID, at now: Int64) -> [CollectedCard] {
-        cards.filter { card in
-            (side == .received ? card.state.recipient == me : card.state.issuer == me) && tab.contains(card, at: now)
-        }
-        .sorted { lhs, rhs in
-            lhs.lastActivity != rhs.lastActivity ? lhs.lastActivity > rhs.lastActivity : lhs.id.rawValue < rhs.id.rawValue
+    public struct Section: Sendable, Equatable, Identifiable {
+        public let group: Group
+        public let cards: [CollectedCard]
+        public var id: Group { group }
+    }
+
+    /// The place of `card` for `me` at `now` (milliseconds).
+    public static func group(of card: CollectedCard, me: UserID, at now: Int64) -> Group {
+        // Withdrawing and redeeming are choices, not answers someone waits for.
+        if card.state.allowedOperations(for: me, at: now).contains(where: { $0 != .cancel && $0 != .redeem }) { return .waitingForMe }
+        return switch card.state.status(at: now) {
+        case .accepted: .ready
+        case .issued, .redeemed, .fulfilled: .waitingForOther
+        case .completed: .used
+        case .expired: .expired
+        case .rejected, .cancelled: .closed
         }
     }
 
-    /// How many cards of `side` wait for `me` to act (accept/reject, confirm, or fulfil): the badge on the collection.
-    public static func needingAction(_ cards: [CollectedCard], me: UserID, at now: Int64) -> Int {
-        cards.filter { !$0.state.allowedOperations(for: me, at: now).filter { $0 != .cancel && $0 != .redeem }.isEmpty }.count
+    /// The cards of `side` in the groups of `filter`, empty groups left out; newest activity first (ties by root event ID, so
+    /// the order is stable).
+    public static func sections(_ cards: [CollectedCard], side: Side, filter: Filter, me: UserID, at now: Int64) -> [Section] {
+        let grouped = Dictionary(grouping: cards.filter { side == .received ? $0.state.recipient == me : $0.state.issuer == me }) {
+            group(of: $0, me: me, at: now)
+        }
+        return filter.groups.compactMap { group in
+            guard let found = grouped[group] else { return nil }
+            return Section(group: group, cards: found.sorted { lhs, rhs in
+                lhs.lastActivity != rhs.lastActivity ? lhs.lastActivity > rhs.lastActivity : lhs.id.rawValue < rhs.id.rawValue
+            })
+        }
+    }
+
+    /// How many cards wait for `me`, given or received.
+    public static func waitingCount(_ cards: [CollectedCard], me: UserID, at now: Int64) -> Int {
+        cards.count { group(of: $0, me: me, at: now) == .waitingForMe }
     }
 }

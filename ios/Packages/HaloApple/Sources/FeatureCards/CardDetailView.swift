@@ -22,7 +22,7 @@ public struct CardDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: HaloSpacing.l) {
                 HaloCardFace(model.face)
-                CardActionsView(plan: model.plan, progress: model.progress,
+                CardActionsView(plan: model.plan, progress: model.progress, fillsWidth: true,
                                 send: { op, note in Task { await model.perform(op, note: note) } },
                                 retry: { Task { await model.retry() } })
                     .frame(maxWidth: .infinity, alignment: .leading)

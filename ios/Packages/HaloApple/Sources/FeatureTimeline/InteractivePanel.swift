@@ -28,6 +28,7 @@ struct MoreTab: View {
     @State private var sending = false
     @State private var sendTapCount = 0
     @State private var composingPoll = false
+    @State private var writingArticle = false
     @State private var composingList = false
     @State private var composingLedger = false
     @State private var composingWheel = false
@@ -104,6 +105,15 @@ struct MoreTab: View {
                 tone: .blue,
                 disabled: false
             ) { composingPoll = true },
+            Item(
+                id: "more-article-button",
+                title: String(localized: "Article", bundle: .module),
+                accessibilityLabel: model.articleDraft.isEmpty
+                    ? String(localized: "Write an article", bundle: .module) : String(localized: "Continue article", bundle: .module),
+                glyph: .system("doc.richtext"),
+                tone: .violet,
+                disabled: false
+            ) { writingArticle = true },
         ])
         return list
     }
@@ -158,6 +168,9 @@ struct MoreTab: View {
                     .presentationDetents([.large])
             }
         }
+        .fullScreenCover(isPresented: $writingArticle) {
+            ArticleComposer(model: model) { input.dismiss() }
+        }
         .sheet(isPresented: $composingPoll) {
             PollComposer(model: model) { input.dismiss() }
                 .presentationDetents([.large])
@@ -195,7 +208,7 @@ struct MoreTab: View {
             }
             .contentShape(.rect)
         }
-        .buttonStyle(InteractiveTileButtonStyle())
+        .buttonStyle(.haloPress)
         .disabled(item.disabled)
         .accessibilityLabel(item.accessibilityLabel)
         .accessibilityIdentifier(item.id)
@@ -209,18 +222,6 @@ struct MoreTab: View {
             sending = false
             if sent { input.dismiss() }
         }
-    }
-}
-
-/// Tactile press state for interactive picker tiles; respects Reduce Motion.
-private struct InteractiveTileButtonStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
-            .opacity(configuration.isPressed ? 0.78 : 1)
-            .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: configuration.isPressed)
     }
 }
 

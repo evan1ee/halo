@@ -75,7 +75,7 @@ struct CoinHistoryRow: View {
                     Text(verbatim: "\(CoinAmountText.format(amount, decimals: currency.decimals)) \(currency.code)")
                         .font(HaloTypography.body.monospacedDigit())
                 }
-                Text(CoinEntryText.date(entry), style: .relative).font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
+                Text(CoinEntryText.date(entry), format: .relative(presentation: .named, unitsStyle: .abbreviated)).font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
             }
         }
     }
@@ -83,8 +83,8 @@ struct CoinHistoryRow: View {
     private func parties(_ summary: CoinEntrySummary) -> String? {
         switch (summary.from, summary.to) {
         case let (from?, to?): "\(CoinEntryText.name(from, model)) → \(CoinEntryText.name(to, model))"
-        case let (nil, to?): "→ \(CoinEntryText.name(to, model))"
-        case let (from?, nil): "\(CoinEntryText.name(from, model)) →"
+        case let (nil, to?): CoinEntryText.name(to, model)
+        case let (from?, nil): CoinEntryText.name(from, model)
         case (nil, nil): nil
         }
     }

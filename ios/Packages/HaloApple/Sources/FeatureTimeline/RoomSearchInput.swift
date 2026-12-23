@@ -62,7 +62,8 @@ public struct RoomSearchInput: View {
         .accessibilityIdentifier("room-search-bar")
         .onChange(of: fieldFocused) { _, focused in input?.fieldFocusChanged(focused) }
         .onChange(of: input?.state.wantsFieldFocus ?? false) { _, wants in if fieldFocused != wants { fieldFocused = wants } }
-        .onAppear { fieldFocused = true }
+        .onAppear { if !model.holdsFocus { fieldFocused = true } }
+        .onChange(of: model.holdsFocus) { _, holds in if !holds { fieldFocused = true } }
     }
 
     /// The composer's input row in search mode: the field with "Search" in it · ↑ ↓ · close, on the right where the mic / send

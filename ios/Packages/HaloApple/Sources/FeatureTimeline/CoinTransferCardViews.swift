@@ -31,7 +31,14 @@ struct CoinTransferCardView: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("coin-notice-summary")
             if status == .settled, let open = model.coin.openWallet, let ledger = notice.ledgerID {
-                Button { open(ledger, notice.seq) } label: { Text("View in Wallet", bundle: .module) }
+                Button { open(ledger, notice.seq) } label: {
+                    // At the largest text sizes the card is narrower than the words; the button style keeps labels on one line.
+                    ViewThatFits(in: .horizontal) {
+                        Text("View in Wallet", bundle: .module)
+                        Text("Wallet", bundle: .module)
+                    }
+                }
+                .accessibilityLabel(String(localized: "View in Wallet", bundle: .module))
                     .buttonStyle(.haloPrimary(.compact))
                     .accessibilityIdentifier("coin-notice-wallet")
             }

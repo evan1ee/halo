@@ -31,19 +31,20 @@ public enum HaloToolbarTitle {
 }
 
 public extension View {
-    /// The Media Gallery header: no bar background or scroll-edge blur, and the title in `haloToolbarTitle()`'s glass
+    /// The Media Gallery header: no bar background, content fading out under the clock (`haloTopFade`), and the title in `haloToolbarTitle()`'s glass
     /// capsule in the principal slot. The screen's own toolbar items still go in its `.toolbar`.
-    func haloGlassHeader(_ title: Text) -> some View {
-        modifier(HaloGlassHeaderModifier(title: title))
+    func haloGlassHeader(_ title: Text, surface: HaloTopFade.Surface = .plain) -> some View {
+        modifier(HaloGlassHeaderModifier(title: title, surface: surface))
     }
 }
 
 private struct HaloGlassHeaderModifier: ViewModifier {
     let title: Text
+    let surface: HaloTopFade.Surface
 
     func body(content: Content) -> some View {
         content
-            .scrollEdgeEffectHidden(true, for: .top)
+            .haloTopFade(surface)
             .navigationTitle("")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

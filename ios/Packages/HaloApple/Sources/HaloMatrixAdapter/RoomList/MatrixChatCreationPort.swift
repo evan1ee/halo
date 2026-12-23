@@ -17,9 +17,45 @@ public final class MatrixChatCreationPort: ChatCreationPort {
             let found = try await client.searchUsers(searchTerm: trimmed, limit: UInt64(limit))
             return found.results.compactMap { profile in
                 guard profile.userId != own, let id = try? UserID(profile.userId) else { return nil }
-                return UserSummary(id: id, displayName: profile.displayName)
+                return UserSummary(id: id, displayName: profile.displayName, avatar: MatrixRoomListPort.avatar(profile.avatarUrl))
             }
         } catch { throw ErrorMapper.map(error) }
+    }
+
+    public func recentPeople(limit: Int) async throws(HaloError) -> [UserSummary] {
+        let client = try await session.signedInClient()
+        let own = try await session.ownUserID()
+        var found: [(person: UserSummary, active: Date)] = []
+        for room in client.rooms() where room.membership() == .joined {
+            guard let info = try? await room.roomInfo(), info.isDirect, info.successorRoom == nil else { continue }  // best-effort: a chat that can't be read is left out
+            // A direct chat with more than one other person names a group, not somebody to write to.
+            let others = await Self.others(in: room, heroes: info.heroes, own: own)
+            guard others.count == 1, let person = others.first else { continue }
+            let active = MatrixRoomListPort.latestEvent(await room.latestEvent())?.timestamp ?? .distantPast
+            found.append((person, active))
+        }
+        var seen: Set<UserID> = []
+        return Array(found.sorted { $0.active > $1.active }.map(\.person).filter { seen.insert($0.id).inserted }.prefix(limit))
+    }
+
+    /// Who else is in the chat or invited to it. The room summary's heroes stay empty under classic sync (like its member
+    /// count), so the members this device already knows are the fallback.
+    private static func others(in room: Room, heroes: [RoomHero], own: String) async -> [UserSummary] {
+        func summary(_ id: String, _ name: String?, _ avatar: String?) -> UserSummary? {
+            guard id != own, let id = try? UserID(id) else { return nil }  // best-effort: a malformed ID can't be written to
+            return UserSummary(id: id, displayName: name, avatar: MatrixRoomListPort.avatar(avatar))
+        }
+        let named = heroes.compactMap { summary($0.userId, $0.displayName, $0.avatarUrl) }
+        if !named.isEmpty { return named }
+        guard let members = try? await room.membersNoSync() else { return [] }  // best-effort: the chat is left out of the list
+        var found: [UserSummary] = []
+        while let chunk = members.nextChunk(chunkSize: 100) {
+            for member in chunk where member.membership == .join || member.membership == .invite {
+                if let person = summary(member.userId, member.displayName, member.avatarUrl) { found.append(person) }
+            }
+            if found.count > 1 { break }
+        }
+        return found
     }
 
     public func startDirectChat(with user: UserID) async throws(HaloError) -> RoomID {

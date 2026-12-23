@@ -640,9 +640,22 @@ public final class TimelineViewModel {
         await coordinator.close()
     }
 
+    /// Another page covers the open chat: nothing plays, counts as seen or shows as typing behind it, but the timeline and the
+    /// reader's place stay.
+    public func cover() {
+        setActive(false)
+        mediaState.stop()
+        Task { await coordinator.setTyping(false) }
+    }
+
     public func retry() async {
         await stop()
         await start()
+    }
+
+    /// The ids of the rows shown, oldest first.
+    var rowIDs: [String] {
+        if case .live(let rows, _, _, _) = content { rows.map(\.id) } else { [] }
     }
 
     /// The id of the newest row on screen, or `nil` while there are none.

@@ -15,13 +15,6 @@ public enum MediaPreviewChoice: String, CaseIterable, Sendable, Identifiable {
         case .never: String(localized: "Never", bundle: .module)
         }
     }
-    var shortTitle: String {
-        switch self {
-        case .always: String(localized: "Always", bundle: .module)
-        case .privateRoomsOnly: String(localized: "Private only", bundle: .module)
-        case .never: String(localized: "Never", bundle: .module)
-        }
-    }
 }
 
 /// "Verify this device" in Settings → Security: shown while the device needs the recovery key; the app supplies the screen.
@@ -55,7 +48,6 @@ public struct SettingsConfiguration {
     public let diagnostics: (@Sendable () async -> String)?
     public let exportDiagnosticsZip: (@Sendable () async -> URL?)?
     public let reconcile: (@Sendable () async -> Void)?
-    public let unexplainedAuditCount: (@Sendable () async -> Int?)?
     public let storage: StorageSettingsActions?
     public let searchIndex: SearchIndexSettingsActions?
     public let security: (@MainActor () -> [StorageSize])?
@@ -89,7 +81,6 @@ public struct SettingsConfiguration {
         diagnostics: (@Sendable () async -> String)? = nil,
         exportDiagnosticsZip: (@Sendable () async -> URL?)? = nil,
         reconcile: (@Sendable () async -> Void)? = nil,
-        unexplainedAuditCount: (@Sendable () async -> Int?)? = nil,
         storage: StorageSettingsActions? = nil,
         searchIndex: SearchIndexSettingsActions? = nil,
         security: (@MainActor () -> [StorageSize])? = nil,
@@ -121,7 +112,6 @@ public struct SettingsConfiguration {
         self.diagnostics = diagnostics
         self.exportDiagnosticsZip = exportDiagnosticsZip
         self.reconcile = reconcile
-        self.unexplainedAuditCount = unexplainedAuditCount
         self.storage = storage
         self.searchIndex = searchIndex
         self.security = security
@@ -169,8 +159,6 @@ public struct SettingsView: View {
     private var diagnostics: (@Sendable () async -> String)? { config.diagnostics }
     private var exportDiagnosticsZip: (@Sendable () async -> URL?)? { config.exportDiagnosticsZip }
     private var reconcile: (@Sendable () async -> Void)? { config.reconcile }
-    private var unexplainedAuditCount: (@Sendable () async -> Int?)? { config.unexplainedAuditCount }
-    @State private var unexplainedCount: Int?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var makeProfileView: (@MainActor () -> AnyView)? { config.makeProfileView }
     private var stickerPacks: StickerPackSettingsActions? { config.stickerPacks }
@@ -233,9 +221,9 @@ public struct SettingsView: View {
         verifyDevice?.isNeeded() ?? false
     }
 
-    private var verificationPillState: SettingsVerificationPillState? {
-        guard verifyDevice != nil || security != nil else { return nil }
-        return needsDeviceVerification ? .unverified : .verified
+    /// An unverified device has its own card below, so the profile card doesn't repeat it.
+    private var showsVerifiedPill: Bool {
+        (verifyDevice != nil || security != nil) && !needsDeviceVerification
     }
 
     private var hasNotificationsSection: Bool {
@@ -252,7 +240,7 @@ public struct SettingsView: View {
 
     private var sessionCountSummary: String? {
         guard let sessionCount, sessionCount > 0 else { return nil }
-        return String(localized: "\(sessionCount) devices", bundle: .module)
+        return sessionCount.formatted()
     }
 
     private var storageSummary: String? {
@@ -267,16 +255,6 @@ public struct SettingsView: View {
             : nil
     }
 
-    private var diagnosticsSummary: String? {
-        guard let count = unexplainedCount, count == 0 else { return nil }
-        return String(localized: "0 unexplained", bundle: .module)
-    }
-
-    private var diagnosticsAttentionBadge: String? {
-        guard let count = unexplainedCount, count > 0 else { return nil }
-        return String(localized: "\(count) unexplained", bundle: .module)
-    }
-
     public var body: some View {
         List {
             if let makeProfileView {
@@ -286,7 +264,7 @@ public struct SettingsView: View {
                     } label: {
                         SettingsProfileHeroCard(
                             summary: profileSummary,
-                            verification: verificationPillState
+                            isVerified: showsVerifiedPill
                         )
                     }
                     .accessibilityIdentifier("profile")
@@ -297,63 +275,6 @@ public struct SettingsView: View {
                 Section {
                     SettingsVerifyDeviceBanner { verifying = true }
                 }
-            }
-
-            Section {
-                if let devices {
-                    NavigationLink {
-                        DevicesSettingsView(actions: devices)
-                    } label: {
-                        SettingsHubRow(
-                            systemImage: "laptopcomputer.and.iphone",
-                            tone: .blue,
-                            title: String(localized: "Sessions", bundle: .module),
-                            value: sessionCountSummary
-                        )
-                    }
-                    .accessibilityIdentifier("sessions")
-                }
-
-                if let onOpenStickers = config.onOpenStickers {
-                    Button(action: onOpenStickers) {
-                        SettingsHubRow(
-                            systemImage: "sparkles.rectangle.stack.fill",
-                            tone: .violet,
-                            title: String(localized: "Sticker library", bundle: .module),
-                            showsDisclosureChevron: true
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("settings-sticker-library")
-                } else if let stickerPacks {
-                    NavigationLink {
-                        StickerPackSettingsView(actions: stickerPacks)
-                    } label: {
-                        SettingsHubRow(
-                            systemImage: "face.smiling",
-                            tone: .violet,
-                            title: String(localized: "Sticker packs", bundle: .module)
-                        )
-                    }
-                }
-
-                NavigationLink {
-                    AppearanceAndEffectsSettingsView(
-                        preferences: preferences,
-                        appearance: $appearance,
-                        effectSound: $effectSound,
-                        effectHaptics: $effectHaptics,
-                        followFocusFilter: $followFocusFilter
-                    )
-                } label: {
-                    SettingsHubRow(
-                        systemImage: "paintpalette.fill",
-                        tone: .orange,
-                        title: String(localized: "Appearance & Effects", bundle: .module),
-                        value: appearance.title
-                    )
-                }
-                .accessibilityIdentifier("settings-appearance")
             }
 
             Section {
@@ -378,6 +299,67 @@ public struct SettingsView: View {
                 }
 
                 NavigationLink {
+                    ChatsMediaBotsSettingsView(
+                        preferences: preferences,
+                        saveBotSenders: saveBotSenders,
+                        loadMediaPreviews: loadMediaPreviews,
+                        saveMediaPreviews: saveMediaPreviews,
+                        mediaPreviews: $mediaPreviews,
+                        mediaPreviewsLoaded: $mediaPreviewsLoaded
+                    )
+                } label: {
+                    SettingsHubRow(
+                        systemImage: "bubble.left.and.bubble.right.fill",
+                        tone: .teal,
+                        title: String(localized: "Chats, Media & Bots", bundle: .module)
+                    )
+                }
+                .accessibilityIdentifier("settings-chats")
+
+                NavigationLink {
+                    AppearanceAndEffectsSettingsView(
+                        preferences: preferences,
+                        appearance: $appearance,
+                        effectSound: $effectSound,
+                        effectHaptics: $effectHaptics,
+                        followFocusFilter: $followFocusFilter
+                    )
+                } label: {
+                    SettingsHubRow(
+                        systemImage: "paintpalette.fill",
+                        tone: .orange,
+                        title: String(localized: "Appearance & Effects", bundle: .module),
+                        value: appearance.title
+                    )
+                }
+                .accessibilityIdentifier("settings-appearance")
+
+                if let onOpenStickers = config.onOpenStickers {
+                    Button(action: onOpenStickers) {
+                        SettingsHubRow(
+                            systemImage: "sparkles.rectangle.stack.fill",
+                            tone: .violet,
+                            title: String(localized: "Sticker library", bundle: .module),
+                            showsDisclosureChevron: true
+                        )
+                    }
+                    .buttonStyle(.haloPressRow)
+                    .accessibilityIdentifier("settings-sticker-library")
+                } else if let stickerPacks {
+                    NavigationLink {
+                        StickerPackSettingsView(actions: stickerPacks)
+                    } label: {
+                        SettingsHubRow(
+                            systemImage: "face.smiling",
+                            tone: .violet,
+                            title: String(localized: "Sticker packs", bundle: .module)
+                        )
+                    }
+                }
+            }
+
+            Section {
+                NavigationLink {
                     PrivacySettingsView(
                         preferences: preferences,
                         onPrivateReceiptsChange: onPrivateReceiptsChange,
@@ -392,10 +374,7 @@ public struct SettingsView: View {
                     SettingsHubRow(
                         systemImage: "hand.raised.fill",
                         tone: .indigo,
-                        title: String(localized: "Privacy", bundle: .module),
-                        value: privateReceipts
-                            ? String(localized: "Private", bundle: .module)
-                            : String(localized: "Standard", bundle: .module)
+                        title: String(localized: "Privacy", bundle: .module)
                     )
                 }
                 .accessibilityIdentifier("settings-privacy")
@@ -424,31 +403,25 @@ public struct SettingsView: View {
                             systemImage: "lock.shield.fill",
                             tone: .green,
                             title: String(localized: "Security", bundle: .module),
-                            value: securitySummary,
-                            showsWarningDot: needsDeviceVerification
+                            value: securitySummary
                         )
                     }
                     .accessibilityIdentifier("settings-security")
                 }
 
-                NavigationLink {
-                    ChatsMediaBotsSettingsView(
-                        preferences: preferences,
-                        saveBotSenders: saveBotSenders,
-                        loadMediaPreviews: loadMediaPreviews,
-                        saveMediaPreviews: saveMediaPreviews,
-                        mediaPreviews: $mediaPreviews,
-                        mediaPreviewsLoaded: $mediaPreviewsLoaded
-                    )
-                } label: {
-                    SettingsHubRow(
-                        systemImage: "bubble.left.and.bubble.right.fill",
-                        tone: .teal,
-                        title: String(localized: "Chats, Media & Bots", bundle: .module),
-                        value: mediaPreviewsLoaded ? mediaPreviews.shortTitle : nil
-                    )
+                if let devices {
+                    NavigationLink {
+                        DevicesSettingsView(actions: devices)
+                    } label: {
+                        SettingsHubRow(
+                            systemImage: "laptopcomputer.and.iphone",
+                            tone: .blue,
+                            title: String(localized: "Devices", bundle: .module),
+                            value: sessionCountSummary
+                        )
+                    }
+                    .accessibilityIdentifier("sessions")
                 }
-                .accessibilityIdentifier("settings-chats")
             }
 
             Section {
@@ -477,9 +450,7 @@ public struct SettingsView: View {
                         SettingsHubRow(
                             systemImage: "stethoscope",
                             tone: .blue,
-                            title: String(localized: "Diagnostics", bundle: .module),
-                            value: diagnosticsSummary,
-                            attentionBadge: diagnosticsAttentionBadge
+                            title: String(localized: "Diagnostics", bundle: .module)
                         )
                     }
                     .accessibilityIdentifier("diagnostics")
@@ -515,7 +486,7 @@ public struct SettingsView: View {
             }
         }
         .modifier(AccessibilityStackedLabels())
-        .scrollEdgeEffectHidden(true, for: .top)
+        .haloTopFade(.grouped)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
@@ -615,9 +586,6 @@ public struct SettingsView: View {
         if let loadMediaPreviews, !mediaPreviewsLoaded {
             mediaPreviews = await loadMediaPreviews()
             mediaPreviewsLoaded = true
-        }
-        if let unexplainedAuditCount {
-            unexplainedCount = await unexplainedAuditCount()
         }
         if let devices, let list = await devices.load() {
             sessionCount = list.count
@@ -887,7 +855,7 @@ public struct AcknowledgementsView: View {
                 }
             }
         }
-        .scrollEdgeEffectHidden(true, for: .top)
+        .haloTopFade(.grouped)
         .overlay {
             if !rustCrates.isEmpty, !hasMatches { ContentUnavailableView.search(text: query) }
         }

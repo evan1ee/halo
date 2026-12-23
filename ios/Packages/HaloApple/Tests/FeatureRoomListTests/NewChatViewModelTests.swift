@@ -139,3 +139,37 @@ struct NewChatViewModelTests {
         #expect(model.errorText == "You can't do that on this server.")
     }
 }
+
+extension NewChatViewModelTests {
+    @Test("before anything is typed the people already chatted with are listed; typing finds them first, without repeats")
+    func peopleFirst() async throws {
+        let ann = try user("@ann:x.org", "Ann"), annie = try user("@annie:x.org", "Annie"), me = try user("@me:x.org", "Me")
+        let model = NewChatViewModel(port: FakeChatCreationPort(directory: [annie, ann], people: [ann, me]), ownUserID: me.id, onCreated: { _ in })
+        await model.loadPeople()
+        #expect(model.listed == [ann])
+        model.query = "ann"
+        #expect(model.listed == [ann], "a known person shows at once, before the server answers")
+        await model.search()
+        #expect(model.listed == [ann, annie])
+    }
+
+    @Test("people that can't be read leave the search working and show no error")
+    func peopleFail() async throws {
+        let port = FakeChatCreationPort(people: [try user("@ann:x.org", "Ann")])
+        port.fail(with: .network(retryable: true))
+        let model = NewChatViewModel(port: port, onCreated: { _ in })
+        await model.loadPeople()
+        #expect(model.listed.isEmpty && model.errorText == nil)
+    }
+
+    @Test("picking people survives a search, and a new page starts clean")
+    func picking() async throws {
+        let ann = try user("@ann:x.org", "Ann")
+        let model = NewChatViewModel(port: FakeChatCreationPort(people: [ann]), onCreated: { _ in })
+        await model.loadPeople()
+        model.toggleInvite(ann)
+        model.query = "zed"
+        model.pageAppeared()
+        #expect(model.isQueryEmpty && model.isPicked(ann) && model.invited == [ann])
+    }
+}

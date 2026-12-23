@@ -139,6 +139,26 @@ public struct LoadingState: View {
     }
 }
 
+public extension View {
+    /// Fades from a loading placeholder to what was loaded, instead of swapping them in one frame. Apply it to the view
+    /// that chooses between the two.
+    func haloLoadingFade(_ isLoading: Bool) -> some View {
+        modifier(LoadingFade(isLoading: isLoading))
+    }
+}
+
+private struct LoadingFade: ViewModifier {
+    let isLoading: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        // The ZStack stays while `content` switches branches: an animation on a `Group` is copied to each branch, so a
+        // new branch would start with nothing to animate from.
+        ZStack { content }
+            .animation(HaloMotion.gentle(reduceMotion: reduceMotion), value: isLoading)
+    }
+}
+
 /// The chat list's loading rows, for use inside a `List`: the same measures as the real rows, redacted, and invisible for
 /// `LoadingState.roomListDelay` so chats that arrive quickly never flash a placeholder. The chat list keeps one `List` for
 /// loading and loaded, so the rows are replaced in place instead of the whole list being swapped.

@@ -176,6 +176,7 @@ public struct RoomPreviewSheet: View {
                     .scrollBounceBehavior(.basedOnSize)
                 }
             }
+                .haloLoadingFade(model.phase == .loading)
             .navigationTitle(String(localized: "Room", bundle: .module))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -509,6 +510,7 @@ public struct InactiveRoomsView: View {
                 }
             }
         }
+            .haloLoadingFade(model.isLoading && model.rooms.isEmpty)
         .navigationTitle(String(localized: "Left & Pending Rooms", bundle: .module))
         .navigationBarTitleDisplayMode(.inline)
         .task { await model.load() }

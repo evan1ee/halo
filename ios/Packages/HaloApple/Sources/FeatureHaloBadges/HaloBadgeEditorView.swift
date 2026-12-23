@@ -44,7 +44,7 @@ struct HaloBadgeEditorView: View {
                                     }
                                     .frame(width: 76)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.haloPress)
                                 .accessibilityLabel(HaloBadgeAccessibility.label(name: entry.suggestedName, template: entry.template))
                                 .accessibilityIdentifier("badge-template-\(entry.id)")
                             }
@@ -88,7 +88,7 @@ struct HaloBadgeEditorView: View {
                                 }
                                 .frame(width: 64)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.haloPress)
                             .accessibilityLabel(material.displayName)
                             .accessibilityAddTraits(material == template.material ? .isSelected : [])
                         }
@@ -109,7 +109,7 @@ struct HaloBadgeEditorView: View {
                                             in: RoundedRectangle(cornerRadius: HaloRadius.small))
                                 .foregroundStyle(symbol == template.symbol ? HaloColor.accent : HaloColor.textPrimary)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.haloPress)
                         .accessibilityLabel(Text(verbatim: symbol.replacingOccurrences(of: ".", with: " ")))
                         .accessibilityAddTraits(symbol == template.symbol ? .isSelected : [])
                     }

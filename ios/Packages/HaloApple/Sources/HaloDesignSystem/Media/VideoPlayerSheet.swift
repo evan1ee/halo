@@ -1,5 +1,4 @@
 #if canImport(SwiftUI)
-@preconcurrency import AVFoundation
 import AVKit
 import SwiftUI
 #if canImport(UIKit)
@@ -17,10 +16,7 @@ public struct VideoPlayerSheet: View {
     public let caption: String?
     public let onDismiss: @MainActor () -> Void
 
-    @State private var player: AVPlayer?
-    @State private var playbackFailed = false
-    @State private var statusObservation: NSKeyValueObservation?
-    @State private var failObserver: NSObjectProtocol?
+    @State private var playback = FilePlayback()
     @State private var toastMessage: String?
     @State private var toastTask: Task<Void, Never>?
     @Environment(\.dismiss) private var dismiss
@@ -44,7 +40,7 @@ public struct VideoPlayerSheet: View {
             ZStack(alignment: .bottom) {
                 HaloColor.mediaBackdrop.ignoresSafeArea()
 
-                if playbackFailed {
+                if playback.failed {
                     ContentUnavailableView {
                         Label(String(localized: "Can't play video", bundle: .module), systemImage: "exclamationmark.triangle")
                             .foregroundStyle(HaloColor.mediaOverlayForeground)
@@ -58,7 +54,7 @@ public struct VideoPlayerSheet: View {
                         .buttonStyle(.haloPrimary(.compact))
                     }
                     .padding(HaloSpacing.l)
-                } else if let player {
+                } else if let player = playback.player {
                     #if canImport(UIKit)
                     NativeAVPlayerView(player: player)
                         .ignoresSafeArea(edges: .bottom)
@@ -71,7 +67,7 @@ public struct VideoPlayerSheet: View {
                         .tint(HaloColor.mediaOverlayForeground)
                 }
 
-                if let caption, !caption.isEmpty, !playbackFailed {
+                if let caption, !caption.isEmpty, !playback.failed {
                     Text(caption)
                         .font(HaloTypography.meta)
                         .foregroundStyle(HaloColor.mediaOverlayForeground)
@@ -137,56 +133,13 @@ public struct VideoPlayerSheet: View {
         #if canImport(UIKit)
         .turnsWithPhone()
         #endif
-        .onAppear { startPlayback() }
+        .onAppear { playback.start(fileURL) }
         .onDisappear {
-            tearDownPlayback()
+            toastTask?.cancel()
+            toastTask = nil
+            playback.stop()
             onDismiss()
         }
-    }
-
-    private func startPlayback() {
-        guard player == nil else { return }
-        #if os(iOS)
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .moviePlayback, options: [])
-        try? session.setActive(true)
-        #endif
-        let item = AVPlayerItem(url: fileURL)
-        let avPlayer = AVPlayer(playerItem: item)
-        statusObservation = item.observe(\.status, options: [.new]) { observed, _ in
-            let status = observed.status
-            Task { @MainActor in
-                if status == .failed {
-                    playbackFailed = true
-                }
-            }
-        }
-        failObserver = NotificationCenter.default.addObserver(
-            forName: .AVPlayerItemFailedToPlayToEndTime, object: item, queue: .main
-        ) { _ in
-            MainActor.assumeIsolated {
-                playbackFailed = true
-            }
-        }
-        player = avPlayer
-        avPlayer.play()
-    }
-
-    private func tearDownPlayback() {
-        toastTask?.cancel()
-        toastTask = nil
-        statusObservation?.invalidate()
-        statusObservation = nil
-        if let failObserver {
-            NotificationCenter.default.removeObserver(failObserver)
-            self.failObserver = nil
-        }
-        player?.pause()
-        player?.replaceCurrentItem(with: nil)
-        player = nil
-        #if os(iOS)
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        #endif
     }
 
     #if canImport(UIKit)

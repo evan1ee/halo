@@ -165,6 +165,16 @@ struct RoomSearchViewModelTests {
         roomSearch.open()
         #expect(roomSearch.query.isEmpty, "a new search starts empty")
         roomSearch.close()
+        #expect(!roomSearch.holdsFocus, "a search opened on a screen already in view takes focus at once")
+
+        roomSearch.open(holdingFocus: true)
+        #expect(roomSearch.isPresented && roomSearch.holdsFocus, "the field is in place before the keyboard rises")
+        roomSearch.releaseFocus()
+        #expect(!roomSearch.holdsFocus)
+        roomSearch.close()
+        roomSearch.open(holdingFocus: true)
+        roomSearch.close()
+        #expect(!roomSearch.holdsFocus, "closing drops a hold that was never released")
         await timeline.stop()
     }
 

@@ -70,11 +70,11 @@ struct RoomDetailsComponentsTests {
 
         for (scheme, size, mode) in variants {
             let preview = RoomDetailsQuickActionStrip(
-                notificationMode: mode,
+                isMuted: mode == .mute,
                 canInvite: true,
                 canEditDetails: true,
                 onSearch: {},
-                onSelectNotificationMode: { _ in },
+                onToggleMute: {},
                 onInvite: {},
                 onEdit: {}
             )

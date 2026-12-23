@@ -15,6 +15,11 @@ struct ThumbnailSize: ViewModifier {
     let isSticker: Bool
     let aspectRatio: Double?
 
+    /// The narrowest shape drawn (width ÷ height). A phone screenshot at its own shape is taller than the visible part of the
+    /// chat, hiding who sent it and what was said around it; it is cropped here and the viewer shows all of it. Taken from the
+    /// announced shape, so the row's height still never changes when the picture loads.
+    static let narrowestShape = 0.8
+
     func body(content: Content) -> some View {
         if isSticker {
             content.frame(width: 160, height: 160)  // 160 pt keeps a sticker from filling the screen
@@ -23,7 +28,7 @@ struct ThumbnailSize: ViewModifier {
             // row never changes height when its picture loads: a lazy list that has to re-measure a row while it is being scrolled
             // to the newest message drops its measurements and lands near the top of the room.
             Color.clear
-                .aspectRatio(aspectRatio ?? 4 / 3, contentMode: .fit)
+                .aspectRatio(max(aspectRatio ?? 4 / 3, Self.narrowestShape), contentMode: .fit)
                 .frame(maxWidth: .infinity)
                 .overlay { content }
                 .contentShape(.rect)

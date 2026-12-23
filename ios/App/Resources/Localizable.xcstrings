@@ -163,6 +163,16 @@
         }
       }
     },
+    "Chat info" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat info"
+          }
+        }
+      }
+    },
     "Chats" : {
       "localizations" : {
         "en" : {
@@ -303,12 +313,12 @@
         }
       }
     },
-    "Left & Pending Rooms" : {
+    "Left & Pending Chats" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Left & Pending Rooms"
+            "value" : "Left & Pending Chats"
           }
         }
       }
@@ -569,16 +579,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search chats & messages"
-          }
-        }
-      }
-    },
-    "Search in chat" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search in chat"
           }
         }
       }
@@ -849,6 +849,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unlock your device or sign in again to see your points."
+          }
+        }
+      }
+    },
+    "Unnamed chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unnamed chat"
           }
         }
       }

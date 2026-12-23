@@ -187,6 +187,7 @@ extension AppRoot {
         await klipy.reset()
         linkPreviews.reset()
         preparedTimelines.dropAll()
+        coveredTimelines.dropAll()
         media.clearCache()  // synchronous (readers read without awaiting): another account's pictures must not paint
         roomListPort.clearEventTimeCache()
         await timelinePort.dropWarm()

@@ -7,6 +7,7 @@ import Synchronization
 public final class FakeChatCreationPort: ChatCreationPort {
     private struct State {
         var directory: [UserSummary]
+        var people: [UserSummary]
         var existing: [UserID: RoomID]
         var error: HaloError?
         var created: [(name: String, invite: [UserID])] = []
@@ -17,13 +18,21 @@ public final class FakeChatCreationPort: ChatCreationPort {
     }
     private let state: Mutex<State>
 
-    public init(directory: [UserSummary] = [], existing: [UserID: RoomID] = [:]) { state = Mutex(State(directory: directory, existing: existing)) }
+    public init(directory: [UserSummary] = [], people: [UserSummary] = [], existing: [UserID: RoomID] = [:]) {
+        state = Mutex(State(directory: directory, people: people, existing: existing))
+    }
 
     public func fail(with error: HaloError?) { state.withLock { $0.error = error } }
     public var createdRooms: [(name: String, invite: [UserID])] { state.withLock { $0.created } }
     public var joinedAddresses: [String] { state.withLock { $0.joined } }
     /// The people `startDirectChat` was called for, in order.
     public var startedChats: [UserID] { state.withLock { $0.started } }
+
+    public func recentPeople(limit: Int) async throws(HaloError) -> [UserSummary] {
+        let (people, error) = state.withLock { ($0.people, $0.error) }
+        if let error { throw error }
+        return Array(people.prefix(limit))
+    }
 
     public func searchUsers(_ term: String, limit: Int) async throws(HaloError) -> [UserSummary] {
         let (directory, error) = state.withLock { ($0.directory, $0.error) }

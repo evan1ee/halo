@@ -29,6 +29,7 @@ struct RowView: View {
     @State private var reporting: ReportModel?
     @State private var reactionHaptic = 0
     @State private var replyHaptic = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var hasActions: Bool { row.eventID != nil || row.failedLocalID != nil }
 
@@ -72,8 +73,10 @@ struct RowView: View {
                             .background(chip.reactedByMe ? Color.accentColor.opacity(0.3) : Color.secondary.opacity(0.15), in: .capsule)
                     }
                     .buttonStyle(.plain)
+                    .transition(HaloMotion.scalePop(reduceMotion: reduceMotion))
                 }
             }
+            .transition(HaloMotion.scalePop(reduceMotion: reduceMotion))
         }
     }
 
@@ -106,7 +109,10 @@ struct RowView: View {
                                     .accessibilityLabel(String(localized: "Image", bundle: .module))
                                 } else {
                                     ThumbnailView(image: image, model: model, isSticker: row.isSticker)
-                                        .accessibilityLabel(row.isSticker ? row.text : String(localized: "Image", bundle: .module))
+                                        .accessibilityLabel(
+                                            row.isSticker
+                                                ? StickerName.readable(row.text) ?? String(localized: "Sticker", bundle: .module)
+                                                : String(localized: "Image", bundle: .module))
                                 }
                             }
                             if let file = row.file {
@@ -226,7 +232,7 @@ struct RowView: View {
                         }
                         .contentShape(.rect)
                         .modifier(ScrollSafeLongPressModifier(enabled: hasActions, onTrigger: triggerActions))
-                        if model.isPinned(row) || row.delivery != nil || (row.endsRun && row.time != nil) {
+                        if model.isPinned(row) || row.shownDelivery != nil || (row.endsRun && row.time != nil) {
                             HStack(spacing: HaloSpacing.xs) {
                                 if model.isPinned(row) {
                                     Image(systemName: "pin.fill")
@@ -239,7 +245,7 @@ struct RowView: View {
                                 } else if row.endsRun, let time = row.time {
                                     Text(time).font(.caption2).foregroundStyle(HaloColor.textSecondary).timelineMetadata()
                                 }
-                                if let delivery = row.delivery {
+                                if let delivery = row.shownDelivery {
                                     DeliveryIndicator(delivery: delivery, row: row, model: model) { showingReaders = true }
                                 } else if row.style == .message, row.endsRun, row.seenBy > 0 {
                                     // Read receipts under others' end-of-run messages sit in the reserved 16 pt footer so height never jumps.
@@ -407,6 +413,8 @@ struct RowView: View {
                 .tint(HaloColor.accent)
             }
         }
+        // On the whole row, not the bar: the first chip arrives before the bar exists.
+        .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: row.reactions)
         .haloFeedback(.reaction, trigger: reactionHaptic)
         .haloFeedback(.swipeThreshold, trigger: replyHaptic)
         .alert(String(localized: "Delete this message for everyone?", bundle: .module), isPresented: $confirmingDelete) {

@@ -214,3 +214,23 @@ struct ViewportEdgeFollowTests {
         #expect(closed == -122)
     }
 }
+
+@Suite("HeldPlace")
+struct HeldPlaceTests {
+    /// Items: "Load earlier", a, b, c, d; the reader is at b.
+    private let place = HeldPlace(itemsBelow: 2, lastRowID: "d", top: 30)
+
+    @Test("the same row is found after history arrived above and messages below")
+    func findsTheRow() {
+        #expect(place.item(itemCount: 5, rowIDs: ["a", "b", "c", "d"]) == 2)
+        #expect(place.item(itemCount: 7, rowIDs: ["y", "z", "a", "b", "c", "d"]) == 4)
+        #expect(place.item(itemCount: 6, rowIDs: ["a", "b", "c", "d", "new"]) == 2)
+        #expect(place.item(itemCount: 6, rowIDs: ["y", "z", "a", "b", "c", "d"]) == 3, "the start of the chat has no Load earlier row")
+    }
+
+    @Test("no place when the rows were replaced")
+    func replacedRows() {
+        #expect(place.item(itemCount: 3, rowIDs: ["x", "y"]) == nil)
+        #expect(place.item(itemCount: 2, rowIDs: ["c", "d"]) == nil)
+    }
+}

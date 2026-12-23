@@ -50,7 +50,7 @@ public struct MessageSearchResultsSection: View {
                         Button { onSelect(row) } label: {
                             MessageSearchHitRow(row: row, model: model)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.haloPressRow)
                         .accessibilityElement(children: .combine)
                         .accessibilityAddTraits(.isButton)
                         .accessibilityIdentifier("search-hit-\(row.id)")
@@ -89,7 +89,7 @@ public struct MessageSearchResultsSection: View {
                             .frame(minHeight: 44)
                             .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.haloPress)
                     .accessibilityAddTraits(isOn ? .isSelected : [])
                     .accessibilityIdentifier("search-filter-\(filter.rawValue)")
                 }

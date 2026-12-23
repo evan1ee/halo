@@ -61,6 +61,17 @@ public struct CardFaceModel: Equatable, Sendable {
         }
     }
 
+    /// "Until Jan 31" for a card that can be used up to that day.
+    public var untilLine: String? {
+        guard status == .accepted, let expiresAt else { return nil }
+        return String(localized: "Until \(expiresAt.formatted(.dateTime.month(.abbreviated).day()))", bundle: .module)
+    }
+
+    /// The other person of a card on one side of the collection: "From Alex", "To Sam".
+    public func party(on side: CardCollection.Side) -> String {
+        side == .received ? String(localized: "From \(issuer)", bundle: .module) : String(localized: "To \(recipient)", bundle: .module)
+    }
+
     /// "From Alex · To Sam".
     public var fromTo: String { String(localized: "From \(issuer) · To \(recipient)", bundle: .module) }
 

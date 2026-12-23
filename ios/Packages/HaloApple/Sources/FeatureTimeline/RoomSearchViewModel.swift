@@ -22,6 +22,7 @@ public final class RoomSearchViewModel {
     }
 
     public private(set) var isPresented = false
+    public private(set) var holdsFocus = false
     public var query = "" {
         didSet {
             if query != oldValue { queryChanged() }
@@ -116,16 +117,24 @@ public final class RoomSearchViewModel {
     // MARK: Lifecycle
 
     /// Turns the composer into the in-room search field and begins observing search snapshots and indexing status.
-    public func open() {
+    ///
+    /// `holdingFocus`: the room is still sliding back into view, so the field doesn't take focus until `releaseFocus()`. A
+    /// keyboard raised during a navigation transition slides in sideways with the page instead of rising.
+    public func open(holdingFocus: Bool = false) {
         guard !isPresented else { return }
+        holdsFocus = holdingFocus
         isPresented = true
         startObserving()
     }
+
+    /// The room has arrived on screen: a field held back by `open(holdingFocus:)` may take focus.
+    public func releaseFocus() { holdsFocus = false }
 
     /// Gives the composer back (its draft untouched), stops observations, clears the active search query, and removes the highlight.
     public func close() {
         guard isPresented || !observations.isEmpty || !query.isEmpty else { return }
         isPresented = false
+        holdsFocus = false
         cancelAllWork()
         query = ""
         searchedQuery = ""

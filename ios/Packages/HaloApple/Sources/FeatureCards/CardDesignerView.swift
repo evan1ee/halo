@@ -136,7 +136,7 @@ public struct CardDesignerView: View {
                         } label: {
                             CardTemplateTile(template: template, selected: model.selectedTemplate == template)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.haloPress)
                         .accessibilityLabel(template.localizedTitle)
                         .accessibilityHint(template.localizedDescription)
                         .accessibilityAddTraits(model.selectedTemplate == template ? [.isSelected] : [])
@@ -298,7 +298,7 @@ public struct CardDesignerView: View {
                         } label: {
                             CardArtworkSwatch(artwork: artwork, selected: model.artwork == artwork)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.haloPress)
                         .accessibilityLabel(artwork.displayName)
                         .accessibilityAddTraits(model.artwork == artwork ? [.isSelected] : [])
                         .accessibilityIdentifier("card-artwork-\(artwork.rawValue)")
@@ -386,7 +386,7 @@ public struct CardDesignerView: View {
                                         }
                                     }
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.haloPress)
                             .accessibilityLabel(emoji)
                             .accessibilityAddTraits(selected ? [.isSelected] : [])
                         }
@@ -560,7 +560,7 @@ public struct CardDesignerView: View {
                                             }
                                         }
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.haloPress)
                                 .frame(minHeight: 44)
                                 .accessibilityAddTraits(active ? [.isSelected] : [])
                                 .accessibilityIdentifier("card-expiry-preset-\(preset.id)")

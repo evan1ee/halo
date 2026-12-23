@@ -92,7 +92,12 @@ struct RoomListHeaderCapsule: View {
     var body: some View {
         Group {
             if let status = model.headerStatus {
-                if model.headerHasDetails {
+                if status.kind == .filter {
+                    Button { model.showAllChats() } label: { label(status) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(spoken(status))
+                        .accessibilityHint(String(localized: "Shows all chats", bundle: .module))
+                } else if model.headerHasDetails {
                     Button { showingDetails = true } label: { label(status) }
                         .buttonStyle(.plain)
                         .accessibilityLabel(spoken(status))
@@ -106,7 +111,7 @@ struct RoomListHeaderCapsule: View {
                 }
             }
         }
-        .accessibilityIdentifier(model.syncNotice != nil ? "sync-indicator" : "room-list-header-banner")
+        .accessibilityIdentifier(Self.identifier(model.headerStatus?.kind))
         .onChange(of: model.headerHasDetails) { _, hasDetails in if !hasDetails { showingDetails = false } }
         // The failure shows above the search field, which the card would keep dimmed and out of VoiceOver's reach.
         .onChange(of: model.actionFailure?.id) { _, id in if id != nil { showingDetails = false } }
@@ -137,19 +142,32 @@ struct RoomListHeaderCapsule: View {
                 .font(HaloTypography.captionEmphasis)
                 .foregroundStyle(HaloColor.accent)
             }
+            if status.kind == .filter {
+                Image(systemName: "xmark")
+                    .font(HaloTypography.captionEmphasis)
+                    .foregroundStyle(HaloColor.textSecondary)
+            }
         }
         .font(.subheadline.weight(.semibold))
         .padding(.horizontal, HaloSpacing.m)
         .frame(minHeight: HaloToolbarTitle.minimumHeight)
         .contentShape(.capsule)
-        .glassEffect(model.headerHasDetails ? .regular.interactive() : .regular, in: .capsule)
+        .glassEffect(model.headerHasDetails || status.kind == .filter ? .regular.interactive() : .regular, in: .capsule)
         .accessibilityShowsLargeContentViewer()
+    }
+
+    private static func identifier(_ kind: RoomListViewModel.HeaderStatus.Kind?) -> String {
+        switch kind {
+        case .connection: "sync-indicator"
+        case .filter: "active-filter"
+        case .focus, .invitations, nil: "room-list-header-banner"
+        }
     }
 
     private static func tint(_ kind: RoomListViewModel.HeaderStatus.Kind) -> Color {
         switch kind {
         case .connection(let isWarning): isWarning ? HaloColor.warning : HaloColor.textSecondary
-        case .focus, .invitations: HaloColor.accent
+        case .focus, .filter, .invitations: HaloColor.accent
         }
     }
 }

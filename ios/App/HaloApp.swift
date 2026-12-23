@@ -243,6 +243,7 @@ private struct RootView: View {
                         onRoomInfo: { router.openRoomInfo($0) },
                         collections: Self.collections,
                         showsCollectionsRow: root.preferences.showsCollections,
+                        waitingCards: root.waitingCards.count,
                         onOpenCollections: { router.push(.collections) },
                         onCollection: { router.push(Self.route(for: $0)) },
                         onSelect: { room in
@@ -313,6 +314,7 @@ private struct RootView: View {
                     }
                     .onChange(of: router.path, initial: true) { _, new in
                         // A room on screen isn't prepared again behind it.
+                        root.coveredTimelines.screensChanged(Set(new))
                         root.preparedTimelines.screensChanged(Set(new.compactMap { if case .room(let room, _) = $0 { room } else { nil } }))
                     }
                     .onChange(of: router.path) { old, new in
@@ -808,7 +810,7 @@ private struct RootView: View {
                 Button {
                     showingInactiveRooms = true
                 } label: {
-                    Label("Left & Pending Rooms", systemImage: "tray")
+                    Label("Left & Pending Chats", systemImage: "tray")
                 }
                 .accessibilityIdentifier("more-inactive-rooms")
                 if !root.botSenders.isEmpty {
@@ -856,7 +858,9 @@ private struct RootView: View {
                 openCards: { router.push(.cards) },
                 openWallet: { ledger, seq in router.push(.coinLedger(ledger, seq: seq)) },
                 openBadges: { router.push(.roomBadges(room)) },
-                onRoomClosed: { router.removeRoom(room) }
+                onRoomClosed: { router.removeRoom(room) },
+                isCovered: router.path.last != route && router.path.contains(route),
+                staysOpen: { root.coveredTimelines.cover($0, for: route) }
             )
             // On iPad another chat replaces the room in place, and a screen keeps its `@State` view models while its identity
             // stands: without this the detail kept showing the first chat.
@@ -889,7 +893,7 @@ private struct RootView: View {
                 router.openRoom(room, focus: event)
             }
         case .collections:
-            RoomCollectionsView(collections: Self.collections) { router.push(Self.route(for: $0)) }
+            RoomCollectionsView(collections: Self.collections, waitingCards: root.waitingCards.count) { router.push(Self.route(for: $0)) }
         case .globalMediaGallery:
             GlobalMediaGalleryScreen(root: root) { room, event in
                 router.openRoom(room, focus: event)
@@ -939,6 +943,8 @@ private struct TimelineScreen: View {
     @State private var lifeSharePanel: LifeSharePanel?
     @State private var stickerToSave: PendingStickerSave?
     @State private var title = ""
+    /// The room has finished arriving (no navigation transition in flight over it).
+    @State private var isOnScreen = false
     @Binding private var pendingRoomSearch: RoomID?
     @Binding private var inspectorRoom: RoomID?
     @Environment(\.dismiss) private var dismiss
@@ -951,6 +957,8 @@ private struct TimelineScreen: View {
     private let openThreadMessage: @MainActor (EventID, EventID) -> Void
     private let openCards: @MainActor () -> Void
     private let onRoomClosed: @MainActor () -> Void
+    private let isCovered: Bool
+    private let staysOpen: @MainActor (TimelineViewModel) -> Bool
     /// The Card Designer of this chat, opened from the attachment panel's More tab.
     private let cardDesigner: CardDesignerPanel?
 
@@ -967,8 +975,12 @@ private struct TimelineScreen: View {
         openCards: @escaping @MainActor () -> Void = {},
         openWallet: @escaping @MainActor (EventID, Int64) -> Void = { _, _ in },
         openBadges: @escaping @MainActor () -> Void = {},
-        onRoomClosed: @escaping @MainActor () -> Void = {}
+        onRoomClosed: @escaping @MainActor () -> Void = {},
+        isCovered: Bool,
+        staysOpen: @escaping @MainActor (TimelineViewModel) -> Bool
     ) {
+        self.isCovered = isCovered
+        self.staysOpen = staysOpen
         self.openCards = openCards
         cardDesigner = root.makeCardDesignerPanel(room: room)
         self.openRoom = openRoom
@@ -1038,8 +1050,11 @@ private struct TimelineScreen: View {
             onRowsDrawn: {
                 root.roomFirstRows?.end()
                 root.roomFirstRows = nil
-            }
+            },
+            isCovered: isCovered,
+            staysOpen: { staysOpen(model) }
         )
+        .onAppear { root.coveredTimelines.uncover(model) }
         .sheet(item: $stickerToSave) { pending in
             AddToStickerPackSheet(model: root.makeStickerLibrary(), imageData: pending.data, filename: pending.filename)
         }
@@ -1047,47 +1062,37 @@ private struct TimelineScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         .toolbar {
-            // Search and Room info share one glass capsule (founder, 2026-11-29): one pill, two buttons.
             ToolbarItem(placement: .topBarTrailing) {
-                HStack(spacing: 0) {
-                    Button {
-                        if roomSearch.isPresented { roomSearch.close() } else { roomSearch.open() }
-                    } label: {
-                        Image(systemName: "magnifyingglass")
-                            .font(.body.weight(.medium))
-                            .foregroundStyle(roomSearch.isPresented ? HaloColor.accent : HaloColor.textPrimary)
-                            .frame(width: 44, height: 44)
-                            .contentShape(.rect)
+                Button { toggleRoomInfo() } label: {
+                    AvatarView(name: title, ref: roomAvatar, size: 30, showsOuterFrame: false) { [roomList = root.roomList] in
+                        await roomList.avatarData($0)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Search in chat")
-                    .accessibilityIdentifier("room-search-button")
-                    Button { toggleRoomInfo() } label: {
-                        AvatarView(name: title, ref: roomAvatar, size: 30, showsOuterFrame: false) { [roomList = root.roomList] in
-                            await roomList.avatarData($0)
-                        }
-                        .frame(width: 44, height: 44)
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Room info")
-                    .accessibilityIdentifier("roomInfo")
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
                 }
-                .padding(.horizontal, 2)
-                .glassEffect(.regular.interactive(), in: .capsule)
+                .buttonStyle(.plain)
+                .accessibilityLabel("Chat info")
+                .accessibilityIdentifier("roomInfo")
+                .glassEffect(.regular.interactive(), in: .circle)
             }
             .sharedBackgroundVisibility(.hidden)
         }
         .onChange(of: pendingRoomSearch, initial: true) { _, target in
             guard target == room else { return }
             pendingRoomSearch = nil
-            roomSearch.open()
+            roomSearch.open(holdingFocus: !isOnScreen)
+        }
+        .background {
+            ScreenAppearance { onScreen in
+                isOnScreen = onScreen
+                if onScreen { roomSearch.releaseFocus() }
+            }
         }
         .onChange(of: inspectorRoom) { _, new in
             // A rename made in the inspector shows in the title when it closes.
             if new == nil { Task { title = await root.roomName(room) ?? title } }
         }
-        .task { title = await root.roomName(room) ?? String(localized: "Unnamed room") }
+        .task { title = await root.roomName(room) ?? String(localized: "Unnamed chat") }
         .onAppear { Task { title = await root.roomName(room) ?? title } }
     }
 }

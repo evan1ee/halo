@@ -673,16 +673,6 @@
         }
       }
     },
-    "A longer message with headings, lists, quotes, links and code, written in Markdown." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A longer message with headings, lists, quotes, links and code, written in Markdown."
-          }
-        }
-      }
-    },
     "A meteor streaks in on fire and hits with a flash and a debris plume" : {
       "localizations" : {
         "en" : {
@@ -1069,6 +1059,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Audio position"
+          }
+        }
+      }
+    },
+    "Back to Daylog" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to Daylog"
           }
         }
       }
@@ -1709,6 +1709,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Current Location"
+          }
+        }
+      }
+    },
+    "Daylog" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daylog"
           }
         }
       }
@@ -3125,6 +3135,26 @@
         }
       }
     },
+    "Move the map" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move the map"
+          }
+        }
+      }
+    },
+    "Move the map to choose a place" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move the map to choose a place"
+          }
+        }
+      }
+    },
     "Multiple answers" : {
       "localizations" : {
         "en" : {
@@ -3191,16 +3221,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New Lucky Wheel"
-          }
-        }
-      }
-    },
-    "New article" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New article"
           }
         }
       }
@@ -3911,16 +3931,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pinned message: %@"
-          }
-        }
-      }
-    },
-    "Pinned place" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pinned place"
           }
         }
       }
@@ -4717,6 +4727,16 @@
         }
       }
     },
+    "Send %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send %@"
+          }
+        }
+      }
+    },
     "Send Now" : {
       "localizations" : {
         "en" : {
@@ -4757,12 +4777,12 @@
         }
       }
     },
-    "Send the pinned place" : {
+    "Send this place" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Send the pinned place"
+            "value" : "Send this place"
           }
         }
       }
@@ -5979,6 +5999,16 @@
         }
       }
     },
+    "Wallet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wallet"
+          }
+        }
+      }
+    },
     "Warm Hug" : {
       "localizations" : {
         "en" : {
@@ -6185,6 +6215,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You owe %@"
+          }
+        }
+      }
+    },
+    "You see exactly what they'll see before it's sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You see exactly what they'll see before it's sent."
           }
         }
       }

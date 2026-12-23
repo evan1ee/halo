@@ -53,7 +53,8 @@ public final class ComposerInputController {
         let window = Self.keyWindow
         let width = Double(window?.bounds.width ?? 0)
         let estimate = ComposerPanelMetrics.estimatedKeyboardOverlap(
-            windowHeight: Double(window?.bounds.height ?? 0), bottomInset: Double(window?.safeAreaInsets.bottom ?? 0))
+            windowWidth: width, windowHeight: Double(window?.bounds.height ?? 0),
+            bottomInset: Double(window?.safeAreaInsets.bottom ?? 0))
         return ComposerPanelMetrics.panelHeight(lastKeyboardOverlap: lastKeyboardOverlap ?? KeyboardHeightMemory.overlap(forWidth: width), estimate: estimate)
         #else
         return ComposerPanelMetrics.panelHeight(lastKeyboardOverlap: lastKeyboardOverlap)

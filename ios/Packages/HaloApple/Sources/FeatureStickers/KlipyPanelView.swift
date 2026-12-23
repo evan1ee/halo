@@ -51,6 +51,7 @@ public struct KlipyPanelView: View {
                         header(String(localized: "Trending", bundle: .module))
                     }
                     results
+                        .haloLoadingFade(model.phase == .idle || (model.phase == .loading && model.items.isEmpty))
                     Text("Powered by KLIPY", bundle: .module)
                         .font(HaloTypography.caption)
                         .foregroundStyle(HaloColor.textSecondary)
@@ -161,7 +162,7 @@ private struct KlipyCell: View {
             .clipShape(.rect(cornerRadius: isGIF ? HaloRadius.small : 0, style: .continuous))
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.haloPress)
         .disabled(model.isSending)
         .accessibilityLabel(item.title.isEmpty ? (isGIF ? String(localized: "GIF", bundle: .module) : String(localized: "Sticker", bundle: .module)) : item.title)
         .accessibilityHint(String(localized: "Sends it", bundle: .module))

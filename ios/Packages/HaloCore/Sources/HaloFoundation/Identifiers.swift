@@ -18,6 +18,9 @@ public struct UserID: MatrixIdentifier {
 }
 
 extension UserID {
+    /// The name before the first `:` (`@alice:example.org` → `alice`).
+    public var localpart: String { String(rawValue.dropFirst().prefix { $0 != ":" }) }
+
     /// The server name after the first `:` (`@alice:example.org` → `example.org`).
     public var serverName: String {
         rawValue.firstIndex(of: ":").map { String(rawValue[rawValue.index(after: $0)...]) } ?? ""

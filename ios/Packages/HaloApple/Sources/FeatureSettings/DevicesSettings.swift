@@ -149,6 +149,7 @@ struct DevicesSettingsView: View {
                 }
             }
         }
+            .haloLoadingFade(!model.loaded)
         .alert(String(localized: "Sign out \(model.pendingSignOut?.count == 1 ? String(localized: "this session", bundle: .module) : String(localized: "these sessions", bundle: .module))?", bundle: .module), isPresented: Binding(
             get: { model.pendingSignOut != nil }, set: { if !$0 { model.pendingSignOut = nil; password = "" } })) {
             SecureField(String(localized: "Account password", bundle: .module), text: $password)

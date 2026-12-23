@@ -105,7 +105,8 @@ public struct StickerLibraryView: View {
                 }
             }
         }
-        .scrollEdgeEffectHidden(true, for: .top)
+            .haloLoadingFade(model.isLoading)
+        .haloTopFade(.grouped)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
@@ -316,7 +317,7 @@ public struct StickerPackDetailView: View {
                                             } label: {
                                                 StickerThumbnailTile(sticker: sticker, model: model, size: 80)
                                             }
-                                            .buttonStyle(.plain)
+                                            .buttonStyle(.haloPress)
                                             .disabled(model.isBusy)
 
                                             if isEditing {
@@ -345,7 +346,7 @@ public struct StickerPackDetailView: View {
                     }
                     .padding(HaloSpacing.m)
                 }
-                .scrollEdgeEffectHidden(true, for: .top)
+                .haloTopFade(.grouped)
                 .navigationTitle("")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarBackgroundVisibility(.hidden, for: .navigationBar)

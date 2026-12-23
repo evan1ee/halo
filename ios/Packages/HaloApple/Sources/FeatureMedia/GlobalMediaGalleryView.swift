@@ -60,6 +60,7 @@ public struct GlobalMediaGalleryView: View {
                 )
             }
         }
+        .haloLoadingFade(model.isLoading && model.items.isEmpty)
         .navigationTitle("")
         .searchable(text: $model.searchText, prompt: String(localized: "Search photos, files, rooms", bundle: .module))
         #if os(iOS)
@@ -101,7 +102,7 @@ public struct GlobalMediaGalleryView: View {
                     title: item.item.attachment.body,
                     caption: "\(item.roomName) · \(item.item.senderName)",
                     fallbackSymbol: symbol,
-                    isImage: item.item.attachment.kind == .image
+                    kind: PagedMediaItem.Kind(item.item.attachment.kind)
                 )
             }
             PagedPhotoViewer(
@@ -256,7 +257,7 @@ public struct GlobalMediaGalleryView: View {
                                         await model.thumbnailData(for: entry.item.attachment, size: 400)
                                     }
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.haloPress)
                                 .accessibilityLabel("\(entry.item.attachment.body), \(entry.roomName)")
                             }
                         }
@@ -292,7 +293,7 @@ public struct GlobalMediaGalleryView: View {
             .padding(.vertical, 8)
         }
         #if os(iOS)
-        .scrollEdgeEffectHidden(true, for: .top)
+        .haloTopFade()
         #endif
         .accessibilityIdentifier("global-media-grid")
     }
@@ -344,7 +345,7 @@ public struct GlobalMediaGalleryView: View {
                                 Spacer()
                             }
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.haloPressRow)
                         .onAppear { visibleSectionIDs.insert(section.id) }
                         .onDisappear { visibleSectionIDs.remove(section.id) }
                     }
@@ -372,16 +373,26 @@ public struct GlobalMediaGalleryView: View {
             }
         }
         #if os(iOS)
-        .scrollEdgeEffectHidden(true, for: .top)
+        .haloTopFade()
         #endif
         .accessibilityIdentifier("global-media-files")
+    }
+}
+
+private extension PagedMediaItem.Kind {
+    init(_ kind: MediaKind) {
+        self = switch kind {
+        case .image: .photo
+        case .video: .video
+        case .audio: .audio
+        case .file: .file
+        }
     }
 }
 
 private struct GlobalMediaGridTile: View {
     let entry: GlobalMediaItem
     let load: @MainActor () async -> Data?
-    @State private var data: Data?
 
     private var previewRef: MediaRef? {
         switch entry.item.attachment.kind {
@@ -401,56 +412,17 @@ private struct GlobalMediaGridTile: View {
     }
 
     var body: some View {
-        HaloColor.bgSecondary
-            .aspectRatio(1, contentMode: .fit)
-            .overlay {
-                #if canImport(UIKit)
-                DecodedImage(data, maxPixel: ImagePipeline.Size.gridCell) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: { placeholder }
-                #else
-                placeholder
-                #endif
-            }
-            .clipped()
-            .contentShape(.rect)
-            .overlay(alignment: .bottomTrailing) {
-                if entry.item.attachment.kind == .video {
-                    Image(systemName: "video.fill")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(HaloColor.mediaOverlayForeground)
-                        .padding(4)
-                        .background(HaloColor.mediaOverlayBackground, in: RoundedRectangle(cornerRadius: HaloRadius.small))
-                        .padding(4)
-                }
-            }
-            .task(id: previewRef) {
-                data = nil
-                guard previewRef != nil else { return }
-                data = await load()
-            }
-    }
-
-    private var placeholder: some View {
-        ZStack {
-            if let hash = entry.item.attachment.blurhash,
-               let decoded = BlurHashDecoder.decode(hash, width: 24, height: 24) {
-                RGBAPlaceholderImage(width: decoded.width, height: decoded.height, rgba: decoded.rgba)
-            }
-            VStack(spacing: 4) {
-                Image(systemName: symbol)
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
-                if entry.item.attachment.kind == .file || entry.item.attachment.kind == .audio {
-                    Text(entry.item.attachment.body)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 6)
-                }
-            }
-        }
+        let attachment = entry.item.attachment
+        MediaGridTile(
+            symbol: symbol,
+            filename: attachment.kind == .file || attachment.kind == .audio ? attachment.body : nil,
+            isVideo: attachment.kind == .video,
+            reference: previewRef,
+            blur: {
+                attachment.blurhash.flatMap { BlurHashDecoder.decode($0, width: 24, height: 24) }
+                    .map { RGBAPlaceholderImage(width: $0.width, height: $0.height, rgba: $0.rgba) }
+            },
+            load: load)
     }
 }
 #endif

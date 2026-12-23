@@ -60,6 +60,19 @@ struct LatestEventMappingTests {
         }
     }
 
+    @Test("a Points notice reads as a sentence in short names; one that speaks for somebody else keeps its sender's name")
+    func pointsPreview() {
+        func line(_ sender: String, isOwn: Bool, _ body: String) -> String? {
+            let name = ProfileDetails.ready(displayName: "Ann", displayNameAmbiguous: false, avatarUrl: nil, status: nil, call: nil)
+            let content = message(.text(content: TextMessageContent(body: body, formatted: nil)))
+            return MatrixRoomListPort.preview(.remote(timestamp: 1, sender: sender, isOwn: isOwn, profile: name, content: content), ownUserID: "@me:x")?.line(isDirect: false)
+        }
+        #expect(line("@me:x", isOwn: true, "🪙 @me:x sent @bob:x 30 PTS") == "You sent bob 30 PTS")
+        #expect(line("@a:x", isOwn: false, "🪙 @a:x sent @me:x 30 PTS") == "Ann sent you 30 PTS")
+        #expect(line("@a:x", isOwn: false, "🪙 @me:x sent @a:x 30 PTS") == "Ann: You sent a 30 PTS")
+        #expect(line("@a:x", isOwn: false, "🪙 nothing sent here") == "Ann: 🪙 nothing sent here")
+    }
+
     @Test("the preview carries the sender's display name, user ID, HTML body and whether it is the user's own; invites and empty rooms have none")
     func previewSender() throws {
         let content = message(.text(content: TextMessageContent(body: "hi", formatted: nil)))

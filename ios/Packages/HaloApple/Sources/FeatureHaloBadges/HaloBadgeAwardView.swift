@@ -34,7 +34,7 @@ struct HaloBadgeAwardView: View {
             Section {
                 ForEach(candidates) { candidate in
                     Button { toggle(candidate) } label: { row(candidate) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.haloPressRow)
                         .disabled(candidate.eligibility != .eligible)
                         .accessibilityAddTraits(selected.contains(candidate.id) ? .isSelected : [])
                         .accessibilityIdentifier("badge-candidate-\(candidate.name)")

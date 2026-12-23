@@ -63,7 +63,7 @@ struct PinnedMessagesSheet: View {
                             .padding(.vertical, HaloSpacing.xxs)
                             .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.haloPressRow)
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             Button(role: .destructive) {
                                 Task { await model.unpin(eventID: pin.eventID) }

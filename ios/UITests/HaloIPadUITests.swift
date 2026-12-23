@@ -28,7 +28,7 @@ final class HaloIPadUITests: XCTestCase {
     private func launchSignedIn() throws -> XCUIApplication {
         let app = XCUIApplication()
         app.launch()
-        let server = app.textFields["Homeserver"]
+        let server = app.textFields["server-field"]
         if server.waitForExistence(timeout: 6) {
             server.tap()
             server.typeText(env["HALO_UI_TEST_HOMESERVER"] ?? "")

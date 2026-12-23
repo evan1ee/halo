@@ -196,13 +196,13 @@ final class HaloUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
 
-        let helpButton = app.buttons["What's a homeserver?"]
+        let helpButton = app.buttons["I don't have an account"]
         guard helpButton.waitForExistence(timeout: 5) else {
             throw XCTSkip("App is already signed in; skipping signed-out onboarding audit.")
         }
 
         helpButton.tap()
-        let explanation = app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] %@", "homeserver")).firstMatch
+        let explanation = app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] %@", "from a provider")).firstMatch
         XCTAssertTrue(explanation.waitForExistence(timeout: 2))
 
         try audit(app)
@@ -301,10 +301,10 @@ final class HaloUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
 
-        guard app.buttons["What's a homeserver?"].waitForExistence(timeout: 5) else {
+        guard app.textFields["server-field"].waitForExistence(timeout: 5) else {
             throw XCTSkip("App is already signed in; the sign-in screen isn't shown.")
         }
-        let noAccount = app.buttons["No account yet?"]
+        let noAccount = app.buttons["I don't have an account"]
         XCTAssertTrue(noAccount.waitForExistence(timeout: 2), "The sign-in screen offers nothing to someone without an account")
 
         noAccount.tap()
@@ -369,7 +369,7 @@ final class HaloUITests: XCTestCase {
             let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Halo")).firstMatch
             XCTAssertTrue(title.waitForExistence(timeout: 5), "Expected either Sign in or Chats root screen")
             try check("sign-in")
-            let noAccount = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "No account yet?")).firstMatch
+            let noAccount = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "I don't have an account")).firstMatch
             if noAccount.exists {
                 noAccount.tap()
                 XCTAssertTrue(app.descendants(matching: .any)["provider-list"].waitForExistence(timeout: 2))
@@ -408,7 +408,7 @@ final class HaloUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
 
-        let serverField = app.textFields["Homeserver"]
+        let serverField = app.textFields["server-field"]
         if serverField.waitForExistence(timeout: 5) {
             serverField.tap()
             serverField.typeText(server)
@@ -715,7 +715,7 @@ final class HaloUITests: XCTestCase {
 
         // Add: the sign-in opens over the current account, which stays as it is.
         holdAvatar(for: "Add Account")
-        let homeserver = app.textFields["Homeserver"]
+        let homeserver = app.textFields["server-field"]
         XCTAssertTrue(homeserver.waitForExistence(timeout: 10), "Add Account shows sign-in")
         XCTAssertTrue(app.buttons["add-account-cancel"].exists, "Adding an account can be cancelled")
         homeserver.tap()
@@ -751,7 +751,7 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(other.exists)
         other.tap()
         XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 15), "Switching shows the other account's chats")
-        XCTAssertFalse(app.textFields["Homeserver"].exists, "Switching never asks to sign in again")
+        XCTAssertFalse(app.textFields["server-field"].exists, "Switching never asks to sign in again")
 
         // Remove the second account: the first stays signed in and on screen.
         openAccounts()
@@ -1062,16 +1062,42 @@ final class HaloUITests: XCTestCase {
         files.tap()
         XCTAssertTrue(files.isSelected)
         app.buttons["search-filter-all"].tap()
-        XCTAssertTrue(files.waitForExistence(timeout: 5))
+        // The matching chats are listed again above the filters, which may put the filters far below the screen.
+        for _ in 0..<12 where !isClear(files) { drag(from: 0.45, to: 0.25) }
+        XCTAssertTrue(isClear(files), "The filters are still there")
         for _ in 0..<12 where clearHit() == nil { drag(from: 0.45, to: 0.25) }
         try XCTUnwrap(clearHit(), "A hit shows above the search field").tap()
         XCTAssertTrue(app.descendants(matching: .any)["timeline"].waitForExistence(timeout: 10), "The hit opens its chat")
         XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 3), "The message is found")
     }
 
+    /// Jumping to a message on the chat's last screen moves nothing, and left "Jump to bottom" over a list that was at its end.
+    @MainActor
+    func testJumpingToAMessageOnTheLastScreenShowsNoJumpButton() async throws {
+        let name = "Keyboard long room"
+        try await Self.fixtureRoom(named: name, messages: 60)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        guard chatsRoot(app).waitForExistence(timeout: 15) else { throw XCTSkip("App is signed out.") }
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("\(name) 58")
+        let hit = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'search-hit-' AND label CONTAINS %@", "\(name) 58")).firstMatch
+        XCTAssertTrue(hit.waitForExistence(timeout: 20), "The message is found")
+        hit.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["timeline"].waitForExistence(timeout: 10), "The hit opens its chat")
+        let newest = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "\(name) 60")).firstMatch
+        XCTAssertTrue(newest.waitForExistence(timeout: 10), "The newest message is on the same screen")
+        XCTAssertTrue(app.buttons["jump-to-bottom"].waitForNonExistence(timeout: 5), "The chat is at its end: there is nothing to jump to")
+        // It must not come back once the jump has settled.
+        XCTAssertFalse(app.buttons["jump-to-bottom"].waitForExistence(timeout: 3))
+    }
+
     /// In-chat search (MESSAGE_SEARCH FR-8, founder 2026-11-29): no bar at the top; the composer's field becomes "Search" with
     /// the keyboard up, the attach/emoji/mic controls give way to a close button, and closing gives the composer back with its
-    /// draft. Search and the room avatar share one pill in the top bar.
+    /// draft. It starts from Room info: the conversation's top bar has no search button.
     @MainActor
     func testInChatSearchTakesTheComposersPlace() throws {
         let app = XCUIApplication()
@@ -1094,13 +1120,10 @@ final class HaloUITests: XCTestCase {
         let draft = (composer.value as? String) ?? ""
         XCTAssertTrue(draft.hasSuffix("zq"), "The draft is typed")
 
-        let searchButton = app.buttons["room-search-button"]
-        let roomInfo = app.buttons["roomInfo"]
-        XCTAssertTrue(searchButton.exists && roomInfo.exists)
-        XCTAssertEqual(searchButton.frame.midY, roomInfo.frame.midY, accuracy: 2, "Search and Room info sit in one row")
-        XCTAssertLessThan(abs(roomInfo.frame.minX - searchButton.frame.maxX), 8, "Search and Room info are one pill, not two circles")
-
-        searchButton.tap()
+        XCTAssertFalse(app.buttons["room-search-button"].exists, "No search button in the conversation's top bar")
+        app.buttons["roomInfo"].tap()
+        XCTAssertTrue(app.buttons["roomMediaGallery"].waitForExistence(timeout: 5))
+        app.buttons["Search in chat"].firstMatch.tap()
         let field = app.textFields["room-search-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 3), "The composer becomes the search field")
         XCTAssertEqual(field.placeholderValue, "Search")
@@ -1165,6 +1188,11 @@ final class HaloUITests: XCTestCase {
         // Open pack creation from the sticker panel (+ button or empty-state button).
         let newPackButton = app.buttons["new-pack"].exists ? app.buttons["new-pack"] : app.buttons["New sticker pack"]
         XCTAssertTrue(newPackButton.waitForExistence(timeout: 3), "Expected New pack button in sticker panel")
+        if newPackButton.identifier == "new-pack" {
+            let pill = app.buttons["panel-tab-stickers"]
+            XCTAssertEqual(newPackButton.frame.midY, pill.frame.midY, accuracy: 6, "The + sits level with the tab pill")
+            XCTAssertGreaterThan(newPackButton.frame.minX, pill.frame.maxX, "The + sits after the tab pill")
+        }
         newPackButton.tap()
 
         XCTAssertTrue(app.navigationBars["New pack"].waitForExistence(timeout: 5), "New pack sheet should appear")
@@ -1340,27 +1368,20 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 20), "The sleep message draws its card")
         XCTAssertFalse(message(app, "😴 Slept").exists, "The card replaces the fallback text")
 
-        // The chat's own way in (D163): attachment panel → Share, which opens on Location, with LifeShare's signals beside it.
+        // The chat's own way in: attachment panel → Daylog, a tile for each signal.
         app.buttons["attachment-button"].tap()
-        XCTAssertTrue(app.buttons["attach-tab-share"].waitForExistence(timeout: 3), "The attachment panel has Share")
-        XCTAssertFalse(app.buttons["attach-tab-location"].exists, "Location lives inside Share, not as its own tab")
-        app.buttons["attach-tab-share"].tap()
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let allow = springboard.buttons["Allow While Using App"]
-        if allow.waitForExistence(timeout: 2) { allow.tap() }
-        XCTAssertTrue(app.buttons["send-pinned-location"].waitForExistence(timeout: 5), "Share opens on the location view")
-        let sleepChip = app.buttons["share-chip-sleep"]
-        XCTAssertTrue(sleepChip.waitForExistence(timeout: 3), "Share offers LifeShare's signals")
-        sleepChip.tap()
+        XCTAssertTrue(app.buttons["attach-tab-daylog"].waitForExistence(timeout: 3), "The attachment panel has Daylog")
+        app.buttons["attach-tab-daylog"].tap()
+        let sleepTile = app.buttons["daylog-tile-sleep"]
+        XCTAssertTrue(sleepTile.waitForExistence(timeout: 3), "Daylog offers Sleep")
+        sleepTile.tap()
         XCTAssertTrue(app.descendants(matching: .any)["lifeshare-panel-sleep"].waitForExistence(timeout: 8), "Sleep shows inline")
-        XCTAssertEqual(sleepChip.label, "Sleep", "Icon-only chips keep their names for VoiceOver")
         let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "share-sleep"
+        screenshot.name = "daylog-sleep"
         screenshot.lifetime = .keepAlways
         add(screenshot)
-        XCTAssertTrue(app.buttons["share-chip-location"].isHittable, "Location is one tap back")
-        app.buttons["share-chip-location"].tap()
-        XCTAssertTrue(app.buttons["send-pinned-location"].waitForExistence(timeout: 5))
+        app.buttons["daylog-back"].tap()
+        XCTAssertTrue(sleepTile.waitForExistence(timeout: 5), "Back shows the tiles again")
         returnToChatList(app)
         if !chatsRoot(app).waitForExistence(timeout: 3) { returnToChatList(app) }
 
@@ -1743,7 +1764,13 @@ final class HaloUITests: XCTestCase {
         guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
         if app.buttons["focus-show-all"].exists { app.buttons["focus-show-all"].tap() }
         let row = app.collectionViews.firstMatch.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ",")).firstMatch
-        guard row.waitForExistence(timeout: 60) else { throw XCTSkip("The signed-in account doesn't have the room \(name).") }
+        // A chat made just now arrives at the top; one an earlier run made may be far down the lazy list.
+        if !row.waitForExistence(timeout: 10) {
+            for _ in 0..<15 where !row.exists { app.collectionViews.firstMatch.swipeUp() }
+        }
+        guard row.waitForExistence(timeout: 30) else { throw XCTSkip("The signed-in account doesn't have the room \(name).") }
+        // A row behind the search field at the bottom still counts as hittable, and a tap there lands in the field.
+        for _ in 0..<4 where !row.isHittable || row.frame.maxY > app.frame.height * 0.85 { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
         row.tap()
         XCTAssertTrue(app.buttons["sticker-button"].waitForExistence(timeout: 8), "\(name): the room opens with its composer")
         _ = app.staticTexts["settle"].waitForExistence(timeout: 1.5)
@@ -1915,6 +1942,35 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(app.buttons["jump-to-bottom"].exists, "The conversation didn't jump to the newest message")
         XCTAssertTrue(grown.exists, "The message the reader had above the composer is still on screen")
         XCTAssertEqual(composer.frame.minY - grown.frame.maxY, before.gap, accuracy: 1.5, "It stays just as far above the composer")
+    }
+
+    /// Chat info and back: the reader is still at the message they were reading, not at the newest one.
+    @MainActor
+    func testComingBackFromChatInfoKeepsThePlace() async throws {
+        try await Self.fixtureRoom(named: "Keyboard long room", messages: 60)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: "Keyboard long room")
+        let composer = app.descendants(matching: .any)["composer"].firstMatch
+        XCTAssertTrue(composer.waitForExistence(timeout: 5))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)))
+        _ = app.staticTexts["settle"].waitForExistence(timeout: 1.5)
+        XCTAssertTrue(app.buttons["jump-to-bottom"].waitForExistence(timeout: 3), "Scrolled up into history")
+        let rows = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Keyboard long room '"))
+        let middle = try XCTUnwrap(rows.allElementsBoundByIndex.min { abs($0.frame.midY - app.frame.midY) < abs($1.frame.midY - app.frame.midY) })
+        let label = middle.label, top = middle.frame.minY
+
+        app.buttons["roomInfo"].tap()
+        XCTAssertTrue(app.buttons["roomQuickMute"].waitForExistence(timeout: 10), "Chat info opens")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(composer.waitForExistence(timeout: 5))
+        _ = app.staticTexts["settle"].waitForExistence(timeout: 1.5)
+        let same = app.staticTexts.matching(NSPredicate(format: "label == %@", label)).firstMatch
+        XCTAssertTrue(same.exists, "The message being read is still on screen")
+        XCTAssertEqual(same.frame.minY, top, accuracy: 2, "…in the same place")
+        returnToChatList(app)
     }
 
     /// Landscape: the composer and the newest message stay above the keyboard. An iPhone keeps rooms upright (only a
@@ -2202,8 +2258,12 @@ final class HaloUITests: XCTestCase {
             photo.tap()
             XCTAssertTrue(app.buttons["remove-photo"].waitForNonExistence(timeout: 5), "Unchecked, it leaves the strip")
         }
-        // Gallery · File · Share · Express · Article · More (D100, D154, D163: Poll lives in More, not as a second tab).
-        XCTAssertFalse(app.buttons["attach-tab-poll"].exists, "Poll is in More, not duplicated in the attachment bar")
+        // Named tabs: Gallery · File · Location · Daylog · More, with Poll and Article inside More.
+        for (tab, title) in [("gallery", "Gallery"), ("file", "File"), ("location", "Location"), ("daylog", "Daylog"), ("more", "More")] {
+            XCTAssertTrue(app.buttons["attach-tab-\(tab)"].isHittable, "\(title) is on screen without scrolling")
+            XCTAssertEqual(app.buttons["attach-tab-\(tab)"].label, title)
+        }
+        XCTAssertFalse(app.buttons["attach-tab-article"].exists, "Article is in More, not a tab of its own")
         // The pill stays where it is whatever the tab holds (a taller File tab once grew the panel and pushed it down).
         let pillY = app.buttons["attach-tab-file"].frame.midY
         app.buttons["attach-tab-file"].tap()
@@ -2212,9 +2272,10 @@ final class HaloUITests: XCTestCase {
         XCTAssertFalse(app.buttons["paste-image-button"].exists, "No Paste image button: images paste into the message field")
         XCTAssertLessThan(app.buttons["file-button"].frame.width, app.frame.width * 0.75, "Choose from Files is sized to its label")
         shot("6b-file")
-        app.buttons["attach-tab-article"].tap()
-        XCTAssertTrue(app.buttons["write-article-button"].waitForExistence(timeout: 3))
-        XCTAssertEqual(app.buttons["attach-tab-file"].frame.midY, pillY, accuracy: 1, "The pill doesn't move on Article")
+        app.buttons["attach-tab-daylog"].tap()
+        XCTAssertTrue(app.buttons["daylog-tile-sleep"].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.buttons["attach-tab-file"].frame.midY, pillY, accuracy: 1, "The pill doesn't move on Daylog")
+        shot("6c-daylog")
         app.buttons["attach-tab-more"].tap()
         XCTAssertTrue(app.buttons["more-poll-button"].waitForExistence(timeout: 3))
         if !app.buttons["more-poll-button"].isHittable { app.buttons["roll-dice-button"].swipeUp() }
@@ -2233,9 +2294,10 @@ final class HaloUITests: XCTestCase {
         app.buttons["Cancel"].tap()  // nothing is sent
         XCTAssertTrue(question.waitForNonExistence(timeout: 3))
         // Article (D101): Markdown editor with a formatting bar and a preview; closing keeps the draft.
-        app.buttons["attach-tab-article"].tap()
-        XCTAssertTrue(app.buttons["write-article-button"].waitForExistence(timeout: 3))
-        app.buttons["write-article-button"].tap()
+        let writeArticle = app.buttons["more-article-button"]
+        XCTAssertTrue(writeArticle.waitForExistence(timeout: 3))
+        if !writeArticle.isHittable { app.buttons["roll-dice-button"].swipeUp() }
+        writeArticle.tap()
         let articleEditor = app.textViews["article-editor"]
         XCTAssertTrue(articleEditor.waitForExistence(timeout: 3), "The article editor opens")
         XCTAssertFalse(app.buttons["article-send"].isEnabled, "An empty article can't be sent")
@@ -2256,12 +2318,13 @@ final class HaloUITests: XCTestCase {
         shot("6e-article-preview")
         app.buttons["article-close"].tap()  // nothing is sent
         XCTAssertTrue(articleEditor.waitForNonExistence(timeout: 3))
-        XCTAssertEqual(app.buttons["write-article-button"].label, "Continue article", "Closing keeps the article")
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        app.buttons["attach-tab-share"].tap()
+        app.buttons["attach-tab-location"].tap()
         let allow = springboard.buttons["Allow While Using App"]
         if allow.waitForExistence(timeout: 3) { allow.tap() }
-        XCTAssertTrue(app.buttons["send-pinned-location"].waitForExistence(timeout: 5), "Location tab offers the pinned place")
+        let sendPin = app.buttons["send-pinned-location"]
+        XCTAssertTrue(sendPin.waitForExistence(timeout: 5), "Location tab offers the pinned place")
+        XCTAssertFalse(sendPin.isEnabled, "No place can be sent before the map was moved")
         _ = app.staticTexts["map-settle"].waitForExistence(timeout: 3)
         shot("6d-location")
 
@@ -2593,7 +2656,8 @@ final class HaloUITests: XCTestCase {
         }
         func message(_ text: String) -> XCUIElement { app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch }
 
-        message(first).press(forDuration: 0.8)
+        // The row's frame spans the screen; a short own message's bubble, which takes the press, sits at its trailing end.
+        message(first).coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).press(forDuration: 0.8)
         let select = app.buttons["selectMessages"]
         XCTAssertTrue(select.waitForExistence(timeout: 3), "the action sheet offers Select")
         select.tap()
@@ -2974,6 +3038,7 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(newItem.waitForExistence(timeout: 5), "Open list shows the whole list")
         newItem.tap()
         newItem.typeText("Passports")
+        _ = app.staticTexts["settle"].waitForExistence(timeout: 1.5)  // the keyboard pulls the sheet up: a tap meanwhile misses Add
         app.buttons["list-add"].tap()
         XCTAssertTrue(app.staticTexts["1 of 3 done"].waitForExistence(timeout: 20) || app.staticTexts["1 OF 3 DONE"].exists,
                       "The added item arrives")
@@ -3145,7 +3210,7 @@ final class HaloUITests: XCTestCase {
         XCTAssertTrue(row.waitForNonExistence(timeout: 10), "the keyword is gone after Remove")
     }
 
-    /// Settings → Appearance & Effects → "Show Your collections": off takes the row out of the chat list while a search still
+    /// Settings → Chats, Media & Bots → "Show Your collections": off takes the row out of the chat list while a search still
     /// finds each collection; on puts it back.
     @MainActor
     func testCollectionsRowHidesFromSettingsAndSearchStillFindsIt() throws {
@@ -3158,9 +3223,9 @@ final class HaloUITests: XCTestCase {
 
         func setShown(_ shown: Bool) {
             chatsRoot(app).tap()
-            let appearance = app.buttons["settings-appearance"]
-            XCTAssertTrue(appearance.waitForExistence(timeout: 5))
-            appearance.tap()
+            let chats = app.buttons["settings-chats"]
+            XCTAssertTrue(chats.waitForExistence(timeout: 5))
+            chats.tap()
             let toggle = app.switches["show-collections"].firstMatch
             XCTAssertTrue(toggle.waitForExistence(timeout: 5))
             if (toggle.value as? String == "1") != shown {
@@ -3188,6 +3253,62 @@ final class HaloUITests: XCTestCase {
         search.typeText("Daylog")
         XCTAssertTrue(app.buttons["preset-lifeshare"].waitForExistence(timeout: 5), "a search still finds a hidden collection")
         XCTAssertFalse(row.exists)
+    }
+
+    // MARK: New chat and the active filter
+
+    /// The sheet lists people first; a new group picks people, then asks for its name. Nothing is created here.
+    @MainActor
+    func testNewChatPagesAndActiveFilterCapsule() throws {
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        if !chatsRoot(app).waitForExistence(timeout: 4) { returnToChatList(app) }
+        guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
+
+        app.buttons["more-menu"].tap()
+        let newChat = app.buttons["New chat"]  // menu items carry no identifier
+        XCTAssertTrue(newChat.waitForExistence(timeout: 5))
+        newChat.tap()
+        XCTAssertTrue(app.textFields["newChatSearch"].waitForExistence(timeout: 5))
+        let group = app.buttons["newGroup"]
+        XCTAssertTrue(group.waitForExistence(timeout: 3))
+        let person = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'newChatPerson-'")).firstMatch
+        let hasPeople = person.waitForExistence(timeout: 5)
+        let sheet = XCTAttachment(screenshot: app.screenshot())
+        sheet.name = "new-chat"
+        sheet.lifetime = .keepAlways
+        add(sheet)
+        group.tap()
+        XCTAssertTrue(app.textFields["newGroupSearch"].waitForExistence(timeout: 5))
+        if hasPeople {
+            let pick = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'newGroupPerson-'")).firstMatch
+            pick.tap()
+            XCTAssertTrue(pick.isSelected, "a picked person is marked")
+        }
+        app.buttons["newGroupNext"].tap()
+        let name = app.textFields["newRoomName"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["createRoom"].isEnabled, "a group needs a name")
+        name.typeText("Trip")
+        XCTAssertTrue(app.buttons["createRoom"].isEnabled)
+        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["joinWithAddress"].tap()
+        XCTAssertTrue(app.textFields["joinRoomAddress"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["joinRoomButton"].isEnabled)
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.textFields["newChatSearch"].waitForNonExistence(timeout: 5))
+
+        app.buttons["more-menu"].tap()
+        XCTAssertTrue(app.buttons["Unread"].waitForExistence(timeout: 5))
+        app.buttons["Unread"].tap()
+        let capsule = app.buttons["active-filter"]
+        XCTAssertTrue(capsule.waitForExistence(timeout: 5), "the active filter shows in the header")
+        XCTAssertEqual(capsule.label, "Showing only Unread")
+        capsule.tap()
+        XCTAssertTrue(capsule.waitForNonExistence(timeout: 5), "tapping it shows every chat again")
     }
 
     // MARK: App Lock (M20-15, D147)
@@ -3464,12 +3585,15 @@ final class HaloUITests: XCTestCase {
 
         // 1. Live send: pinned location.
         app.buttons["attachment-button"].tap()
-        XCTAssertTrue(app.buttons["attach-tab-share"].waitForExistence(timeout: 5))
-        app.buttons["attach-tab-share"].tap()
+        XCTAssertTrue(app.buttons["attach-tab-location"].waitForExistence(timeout: 5))
+        app.buttons["attach-tab-location"].tap()
         let allow = springboard.buttons["Allow While Using App"]
         if allow.waitForExistence(timeout: 3) { allow.tap() }
         let sendPin = app.buttons["send-pinned-location"]
         XCTAssertTrue(sendPin.waitForExistence(timeout: 8), "Location tab should offer send-pinned-location")
+        app.maps.firstMatch.swipeLeft()  // a place exists only once the map was moved
+        let chosen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: sendPin)
+        XCTAssertEqual(XCTWaiter().wait(for: [chosen], timeout: 8), .completed, "Moving the map chooses a place")
         sendPin.tap()
         XCTAssertTrue(sendPin.waitForNonExistence(timeout: 5), "Location panel should dismiss after sending")
         _ = app.staticTexts["settle"].waitForExistence(timeout: 2)
@@ -3502,10 +3626,12 @@ final class HaloUITests: XCTestCase {
         // 3. Live send: Markdown article.
         let articleHeading = "Device Article \(stamp)"
         app.buttons["attachment-button"].tap()
-        XCTAssertTrue(app.buttons["attach-tab-article"].waitForExistence(timeout: 5))
-        app.buttons["attach-tab-article"].tap()
-        XCTAssertTrue(app.buttons["write-article-button"].waitForExistence(timeout: 5))
-        app.buttons["write-article-button"].tap()
+        XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 5))
+        app.buttons["attach-tab-more"].tap()
+        let writeArticle = app.buttons["more-article-button"]
+        XCTAssertTrue(writeArticle.waitForExistence(timeout: 5))
+        if !writeArticle.isHittable { app.buttons["roll-dice-button"].swipeUp() }
+        writeArticle.tap()
         let articleEditor = app.textViews["article-editor"]
         XCTAssertTrue(articleEditor.waitForExistence(timeout: 5))
         articleEditor.tap()
@@ -3644,6 +3770,28 @@ final class HaloUITests: XCTestCase {
         returnToChatList(app)
     }
 
+    /// Search from Room info: back in the chat, the search field takes focus and sits above the raised keyboard.
+    @MainActor
+    func testRoomInfoSearchRaisesTheKeyboard() throws {
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openFirstChat(app)
+        let roomInfoButton = app.buttons["roomInfo"]
+        XCTAssertTrue(roomInfoButton.waitForExistence(timeout: 5))
+        roomInfoButton.tap()
+        XCTAssertTrue(app.buttons["roomMediaGallery"].waitForExistence(timeout: 5))
+
+        app.buttons["Search in chat"].firstMatch.tap()
+        let field = app.textFields["room-search-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "The keyboard rises once the chat has arrived")
+        XCTAssertLessThanOrEqual(field.frame.maxY, app.keyboards.firstMatch.frame.minY, "The keyboard doesn't cover the field")
+
+        app.buttons["room-search-close"].tap()
+        returnToChatList(app)
+    }
+
     /// The unread count SpringBoard holds for Halo's icon, 0 for none. Read from the icon's accessibility value ("3 new
     /// items"), which is there even while a Focus hides badges on the Home Screen. Halo's widget is also an "icon" labelled
     /// "Halo" and comes first; its value is "Widget". `nil` when the icon isn't on the Home Screen.
@@ -3776,7 +3924,7 @@ extension HaloUITests {
     @MainActor
     private func memoryAddAccount(_ app: XCUIApplication, server: String, user: String, password: String) {
         memoryHoldAvatar(app, for: "Add Account")
-        let homeserver = app.textFields["Homeserver"]
+        let homeserver = app.textFields["server-field"]
         XCTAssertTrue(homeserver.waitForExistence(timeout: 10))
         homeserver.tap()
         homeserver.typeText(server + "\n")
@@ -3976,7 +4124,7 @@ extension HaloUITests {
 
         // Add the second account, allowing notifications if asked, then go back to the first one.
         memoryHoldAvatar(app, for: "Add Account")
-        let homeserver = app.textFields["Homeserver"]
+        let homeserver = app.textFields["server-field"]
         XCTAssertTrue(homeserver.waitForExistence(timeout: 10))
         homeserver.tap()
         homeserver.typeText(server + "\n")

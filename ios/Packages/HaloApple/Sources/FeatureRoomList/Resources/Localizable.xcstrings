@@ -1,12 +1,34 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "#room:server or !id:server" : {
+    "#name:server" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "#room:server or !id:server"
+            "value" : "#name:server"
+          }
+        }
+      }
+    },
+    "%lld cards waiting for you" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld card waiting for you"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cards waiting for you"
+                }
+              }
+            }
           }
         }
       }
@@ -75,26 +97,6 @@
         }
       }
     },
-    "Add to room" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add to room"
-          }
-        }
-      }
-    },
-    "Added" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Added"
-          }
-        }
-      }
-    },
     "All" : {
       "localizations" : {
         "en" : {
@@ -155,12 +157,22 @@
         }
       }
     },
-    "Cards given and received, across rooms" : {
+    "Cards given and received, across chats" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cards given and received, across rooms"
+            "value" : "Cards given and received, across chats"
+          }
+        }
+      }
+    },
+    "Chat info" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat info"
           }
         }
       }
@@ -225,12 +237,12 @@
         }
       }
     },
-    "Couldn't load rooms" : {
+    "Couldn't load chats" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn't load rooms"
+            "value" : "Couldn't load chats"
           }
         }
       }
@@ -305,12 +317,12 @@
         }
       }
     },
-    "Create room" : {
+    "Create" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Create room"
+            "value" : "Create"
           }
         }
       }
@@ -355,22 +367,12 @@
         }
       }
     },
-    "Enter a Matrix room alias (#room:server) or room ID (!id:server) to join directly." : {
+    "Enter a full address, like #room:server or !id:server." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enter a Matrix room alias (#room:server) or room ID (!id:server) to join directly."
-          }
-        }
-      }
-    },
-    "Enter a full room address, like #room:server or !id:server." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter a full room address, like #room:server or !id:server."
+            "value" : "Enter a full address, like #room:server or !id:server."
           }
         }
       }
@@ -415,22 +417,22 @@
         }
       }
     },
-    "Find a person" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Find a person"
-          }
-        }
-      }
-    },
     "Focus: showing %@ only" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Focus: showing %@ only"
+          }
+        }
+      }
+    },
+    "Group name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Group name"
           }
         }
       }
@@ -465,22 +467,22 @@
         }
       }
     },
-    "Inviting " : {
+    "Join" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inviting "
+            "value" : "Join"
           }
         }
       }
     },
-    "Join room" : {
+    "Join with an address" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Join room"
+            "value" : "Join with an address"
           }
         }
       }
@@ -575,12 +577,12 @@
         }
       }
     },
-    "Name the room, then create it. To invite people, find them above and tap \"Add to room\". Messages are encrypted." : {
+    "Name the group" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Name the room, then create it. To invite people, find them above and tap \"Add to room\". Messages are encrypted."
+            "value" : "Name the group"
           }
         }
       }
@@ -595,12 +597,42 @@
         }
       }
     },
+    "New group" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New group"
+          }
+        }
+      }
+    },
+    "Next" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next"
+          }
+        }
+      }
+    },
     "No chats match." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No chats match."
+          }
+        }
+      }
+    },
+    "No chats yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No chats yet"
           }
         }
       }
@@ -625,12 +657,12 @@
         }
       }
     },
-    "No group rooms" : {
+    "No group chats" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No group rooms"
+            "value" : "No group chats"
           }
         }
       }
@@ -655,16 +687,6 @@
         }
       }
     },
-    "No rooms yet" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No rooms yet"
-          }
-        }
-      }
-    },
     "Offline" : {
       "localizations" : {
         "en" : {
@@ -685,22 +707,12 @@
         }
       }
     },
-    "Or create a private room" : {
+    "Only people who are invited can join. Messages are encrypted." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Or create a private room"
-          }
-        }
-      }
-    },
-    "Or join a room by address" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Or join a room by address"
+            "value" : "Only people who are invited can join. Messages are encrypted."
           }
         }
       }
@@ -715,12 +727,32 @@
         }
       }
     },
-    "Photos, videos & files across rooms" : {
+    "People you chat with" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Photos, videos & files across rooms"
+            "value" : "People you chat with"
+          }
+        }
+      }
+    },
+    "Photos, videos & files across chats" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos, videos & files across chats"
+          }
+        }
+      }
+    },
+    "Pick people, then name it" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick people, then name it"
           }
         }
       }
@@ -755,32 +787,22 @@
         }
       }
     },
+    "Remove %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %@"
+          }
+        }
+      }
+    },
     "Remove from low priority" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove from low priority"
-          }
-        }
-      }
-    },
-    "Room info" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Room info"
-          }
-        }
-      }
-    },
-    "Room name" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Room name"
           }
         }
       }
@@ -865,12 +887,12 @@
         }
       }
     },
-    "Show more rooms" : {
+    "Show more chats" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show more rooms"
+            "value" : "Show more chats"
           }
         }
       }
@@ -885,12 +907,42 @@
         }
       }
     },
+    "Showing only %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Showing only %@"
+          }
+        }
+      }
+    },
+    "Shows all chats" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows all chats"
+          }
+        }
+      }
+    },
     "Some chats couldn't be marked as read." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Some chats couldn't be marked as read."
+          }
+        }
+      }
+    },
+    "Someone in the chat can give you its address. It starts with # or !." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone in the chat can give you its address. It starts with # or !."
           }
         }
       }
@@ -995,12 +1047,32 @@
         }
       }
     },
+    "Will be invited" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Will be invited"
+          }
+        }
+      }
+    },
     "Yesterday" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yesterday"
+          }
+        }
+      }
+    },
+    "You're only seeing %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're only seeing %@."
           }
         }
       }
@@ -1015,12 +1087,12 @@
         }
       }
     },
-    "Your points and their history, across rooms" : {
+    "Your points and their history, across chats" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your points and their history, across rooms"
+            "value" : "Your points and their history, across chats"
           }
         }
       }

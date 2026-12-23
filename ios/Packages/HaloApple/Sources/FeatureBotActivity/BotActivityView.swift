@@ -29,6 +29,7 @@ public struct BotActivityView: View {
             case .loaded: content
             }
         }
+            .haloLoadingFade(model.phase == .loading)
         .navigationTitle(String(localized: "Activity", bundle: .module))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.large)
@@ -80,7 +81,7 @@ public struct BotActivityView: View {
                     HStack(alignment: .top, spacing: 12) {
                         if item.canTick || item.tickState != nil { tickControl(item) }
                         Button { open(item.key.room, item.sourceEventID) } label: { row(item) }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.haloPressRow)
                     }
                     .contextMenu {
                         #if canImport(UIKit)

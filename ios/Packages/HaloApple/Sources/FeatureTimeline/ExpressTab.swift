@@ -205,7 +205,7 @@ struct ExpressTab: View {
             }
             .contentShape(.rect)
         }
-        .buttonStyle(ExpressTileButtonStyle())
+        .buttonStyle(.haloPress)
         .disabled(sending)
         .contextMenu {
             Text(EffectText.name(effect))
@@ -272,7 +272,7 @@ struct ExpressTab: View {
                 .frame(maxWidth: .infinity, minHeight: 56)
                 .contentShape(.rect)
         }
-        .buttonStyle(ExpressTileButtonStyle())
+        .buttonStyle(.haloPress)
         .disabled(sending)
         .contextMenu {
             Text(effect.name)
@@ -327,18 +327,6 @@ struct ExpressTab: View {
             sending = false
             if sent { input.dismiss() }
         }
-    }
-}
-
-/// Tactile press state for Express tiles; respects Reduce Motion.
-private struct ExpressTileButtonStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.95 : 1)
-            .opacity(configuration.isPressed ? 0.8 : 1)
-            .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: configuration.isPressed)
     }
 }
 #endif

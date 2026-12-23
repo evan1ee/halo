@@ -34,7 +34,7 @@ public struct CoinWalletView: View {
             }
             Section { CoinLegalFooter() }
         }
-        .haloGlassHeader(Text("Points", bundle: .module))
+        .haloGlassHeader(Text("Points", bundle: .module), surface: .grouped)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { creating = true } label: {

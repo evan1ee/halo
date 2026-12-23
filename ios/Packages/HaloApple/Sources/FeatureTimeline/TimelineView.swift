@@ -24,6 +24,8 @@ public struct TimelineView: View {
     private let onRoomClosed: (@MainActor () -> Void)?
     private let onFirstRows: (@MainActor () -> Void)?
     private let onRowsDrawn: (@MainActor () -> Void)?
+    private let isCovered: Bool
+    private let staysOpen: @MainActor () -> Bool
     /// How long the landing check waits for the first layout, and between its two looks at the newest row (previously 80 and
     /// 60 ms, about the whole of the ~150 ms between the push and the room appearing). Each is about a frame or two: the list has
     /// already opened at the bottom (`defaultScrollAnchor`), so the second look only guards against row heights settling.
@@ -36,6 +38,10 @@ public struct TimelineView: View {
     @State private var showingPinnedMessages = false
     @State private var activePinIndex = 0
     @State private var headerVisible = false
+    /// The newest row the list already followed: shown again after a covering page, the chat must not scroll to it once more.
+    @State private var followedTail: String?
+    /// Where the reader was when a page covered the chat; `nil` while the chat is on top or shows its newest message.
+    @State private var heldPlace: HeldPlace?
     /// History is only loaded after the opening scroll: rows prepended before it would push the landing row out of place.
     @State private var landed = false
     /// Whether the unread marker row and the newest row are on screen (the marker is above the viewport when it isn't, and the newest is).
@@ -43,6 +49,8 @@ public struct TimelineView: View {
     /// row never reports going away either (with `true` here the pill never showed after 40 unread messages).
     @State private var markerVisible = UnreadPill.markerOnScreenAtOpen
     @State private var bottomVisible = false
+    /// The last measured distance to the end; a reference, so scrolling doesn't redraw the chat for it.
+    @State private var measuredGap = MeasuredGap()
     /// The list follows its newest row (also when older history arrives above it) until the user scrolls away themselves.
     @State private var bottomFollow = BottomFollowState()
     /// In-flight programmatic jump-to-bottom task, cancelled on user touch or conflicting jump.
@@ -88,6 +96,10 @@ public struct TimelineView: View {
     /// - Parameter onOpenCardCollection: opens the Card Collection from a card's "View in Collection".
     /// - Parameter onFirstRows: the rows are visible at the newest message for the first time (`room-open` signpost).
     /// - Parameter onRowsDrawn: the list draws rows for the first time, before its landing is confirmed (`room-first-rows` signpost).
+    /// - Parameter isCovered: a pushed page is over this chat, or about to be.
+    /// - Parameter staysOpen: asked when the screen disappears: `true` while the chat is only covered by a pushed page. The
+    ///   timeline then stays open so the reader comes back to the same place, and the caller closes it if the chat goes away
+    ///   while covered (`CoveredTimelines`).
     /// - Parameter onOpenThread: opens a focused thread sheet for the chosen root event.
     public init(
         model: TimelineViewModel,
@@ -103,7 +115,9 @@ public struct TimelineView: View {
         onOpenSuccessor: (@MainActor (RoomID) -> Void)? = nil,
         onRoomClosed: (@MainActor () -> Void)? = nil,
         onFirstRows: (@MainActor () -> Void)? = nil,
-        onRowsDrawn: (@MainActor () -> Void)? = nil
+        onRowsDrawn: (@MainActor () -> Void)? = nil,
+        isCovered: Bool = false,
+        staysOpen: @escaping @MainActor () -> Bool = { false }
     ) {
         self.model = model
         self.roomSearch = roomSearch
@@ -119,6 +133,8 @@ public struct TimelineView: View {
         self.onRoomClosed = onRoomClosed
         self.onFirstRows = onFirstRows
         self.onRowsDrawn = onRowsDrawn
+        self.isCovered = isCovered
+        self.staysOpen = staysOpen
     }
 
     public var body: some View {
@@ -218,7 +234,7 @@ public struct TimelineView: View {
                     }
                 }
                 .listStyle(.plain)
-                .scrollEdgeEffectHidden(true, for: .top)
+                .haloTopFade()
                 // A finger dragging the conversation closes the keyboard or panel (the drag gesture below). The list itself
                 // never dismisses the keyboard: a programmatic move (a short room's margin changing as the keyboard rises)
                 // would count as a scroll, and with interactive dismissal the composer could not follow the finger (it
@@ -278,6 +294,7 @@ public struct TimelineView: View {
                         contentHeight: geometry.contentSize.height, bottomInset: geometry.contentInsets.bottom,
                         visibleMaxY: geometry.visibleRect.maxY)
                 } action: { _, value in
+                    measuredGap.value = value
                     let atBottom = value.isAtBottom
                     if atBottom != bottomVisible {
                         bottomVisible = atBottom
@@ -313,6 +330,7 @@ public struct TimelineView: View {
                     #endif
                     scrollInteracting = phase == .interacting
                     if phase == .interacting {
+                        heldPlace = nil
                         jumpToBottomTask?.cancel()
                         jumpToBottomTask = nil
                         prependAnchorTask?.cancel()
@@ -325,7 +343,23 @@ public struct TimelineView: View {
                         }
                     }
                 }
+                #if canImport(UIKit)
+                .onChange(of: isCovered) { _, covered in
+                    if covered, landed, !bottomVisible, let last = rows.last?.id {
+                        heldPlace = scrollHandle.currentPlace(lastRowID: last)
+                    } else if !covered {
+                        restoreHeldPlace(in: rows, release: true)
+                    }
+                }
+                .onAppear { restoreHeldPlace(in: rows, release: !isCovered) }
+                #endif
                 .onChange(of: PrependedAnchor.firstStableID(in: rows)) { oldFirst, newFirst in
+                    guard heldPlace == nil else {
+                        #if canImport(UIKit)
+                        restoreHeldPlace(in: rows, release: false)
+                        #endif
+                        return
+                    }
                     if let anchor = PrependedAnchor.anchor(
                         oldFirst: oldFirst,
                         newFirst: newFirst,
@@ -396,7 +430,9 @@ public struct TimelineView: View {
                 .task(id: rows.last?.id) {
                     // A new last row scrolls into view when already at the bottom or when the user just sent it; when
                     // scrolled up reading history, stay put so the "↓ N new" pill lets the user jump down on their own.
-                    guard landed, !model.isFocused, let last = rows.last, model.isAtBottom || last.isOwn else { return }
+                    guard let last = rows.last, last.id != followedTail else { return }
+                    followedTail = last.id
+                    guard landed, !model.isFocused, model.isAtBottom || last.isOwn else { return }
                     for step in 0..<3 {
                         HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) { proxy.scrollTo(last.id, anchor: .bottom) }
                         try? await Task.sleep(for: .milliseconds(step == 0 ? 200 : 250))
@@ -404,6 +440,7 @@ public struct TimelineView: View {
                 }
                 .onChange(of: model.jumpRequest) { _, target in
                     guard let target else { return }
+                    heldPlace = nil
                     jumpToBottomTask?.cancel()
                     jumpToBottomTask = nil
                     prependAnchorTask?.cancel()
@@ -425,6 +462,7 @@ public struct TimelineView: View {
                                 proxy.scrollTo(target, anchor: .center)
                             }
                         }
+                        await confirmBottomAfterJump()
                         try? await Task.sleep(for: .seconds(1.5))
                         model.clearHighlight()
                     }
@@ -458,76 +496,80 @@ public struct TimelineView: View {
                 }
                 // When scrolled up, offer a floating button (or "↓ N new" pill) to return to the newest row.
                 .overlay(alignment: .bottomTrailing) {
-                    if landed, model.isFocused || !model.isAtBottom || !bottomVisible, let last = rows.last?.id {
-                        Button {
-                            jumpToBottomTask?.cancel()
-                            if model.isFocused {
+                    ZStack {
+                        if landed, model.isFocused || !model.isAtBottom || !bottomVisible, let last = rows.last?.id {
+                            Button {
+                                jumpToBottomTask?.cancel()
+                                if model.isFocused {
+                                    bottomFollow.beginJumpToBottom()
+                                    Task {
+                                        await model.returnToNewest()
+                                        bottomFollow.cancelJumpToBottom()
+                                    }
+                                    return
+                                }
                                 bottomFollow.beginJumpToBottom()
-                                Task {
-                                    await model.returnToNewest()
-                                    bottomFollow.cancelJumpToBottom()
-                                }
-                                return
-                            }
-                            bottomFollow.beginJumpToBottom()
-                            model.setAtBottom(true)
-                            let wasMoving = scrollMoving
-                            let initialTarget = model.lastRowID ?? last
-                            if wasMoving {
-                                // Interrupt in-flight deceleration/animation synchronously on the tap frame.
-                                proxy.scrollTo(initialTarget, anchor: .bottom)
-                            }
-                            jumpToBottomTask = Task { @MainActor in
-                                defer { bottomFollow.cancelJumpToBottom() }
+                                model.setAtBottom(true)
+                                let wasMoving = scrollMoving
+                                let initialTarget = model.lastRowID ?? last
                                 if wasMoving {
-                                    try? await Task.sleep(for: .milliseconds(50))
+                                    // Interrupt in-flight deceleration/animation synchronously on the tap frame.
+                                    proxy.scrollTo(initialTarget, anchor: .bottom)
+                                }
+                                jumpToBottomTask = Task { @MainActor in
+                                    defer { bottomFollow.cancelJumpToBottom() }
+                                    if wasMoving {
+                                        try? await Task.sleep(for: .milliseconds(50))
+                                    } else {
+                                        HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) {
+                                            proxy.scrollTo(model.lastRowID ?? last, anchor: .bottom)
+                                        }
+                                        try? await Task.sleep(for: .milliseconds(120))
+                                    }
+                                    for _ in 0..<8 {
+                                        if Task.isCancelled || bottomVisible || !bottomFollow.jumpingToBottom { break }
+                                        HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) {
+                                            proxy.scrollTo(model.lastRowID ?? last, anchor: .bottom)
+                                        }
+                                        try? await Task.sleep(for: .milliseconds(100))
+                                    }
+                                }
+                            } label: {
+                                if model.isFocused {
+                                    Label(String(localized: "Newest", bundle: .module), systemImage: "arrow.down")
+                                        .font(HaloTypography.meta.weight(.bold))
+                                        .foregroundStyle(HaloColor.textPrimary)
+                                        .padding(.horizontal, HaloSpacing.m)
+                                        .padding(.vertical, HaloSpacing.s)
+                                        .contentShape(.capsule)
+                                        .glassEffect(.regular.interactive(), in: .capsule)
+                                } else if model.newSinceDetached > 0 {
+                                    Label(String(localized: "\(model.newSinceDetached) new", bundle: .module), systemImage: "arrow.down")
+                                        .font(HaloTypography.meta.weight(.bold))
+                                        .foregroundStyle(HaloColor.textPrimary)
+                                        .padding(.horizontal, HaloSpacing.m)
+                                        .padding(.vertical, HaloSpacing.s)
+                                        .contentShape(.capsule)
+                                        .glassEffect(.regular.interactive(), in: .capsule)
                                 } else {
-                                    HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) {
-                                        proxy.scrollTo(model.lastRowID ?? last, anchor: .bottom)
-                                    }
-                                    try? await Task.sleep(for: .milliseconds(120))
-                                }
-                                for _ in 0..<8 {
-                                    if Task.isCancelled || bottomVisible || !bottomFollow.jumpingToBottom { break }
-                                    HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) {
-                                        proxy.scrollTo(model.lastRowID ?? last, anchor: .bottom)
-                                    }
-                                    try? await Task.sleep(for: .milliseconds(100))
+                                    Image(systemName: "arrow.down")
+                                        .font(HaloTypography.meta.weight(.bold))
+                                        .foregroundStyle(HaloColor.textPrimary)
+                                        .frame(width: 34, height: 34)
+                                        .contentShape(.circle)
+                                        .glassEffect(.regular.interactive(), in: .circle)
+                                        .frame(width: 44, height: 44)
                                 }
                             }
-                        } label: {
-                            if model.isFocused {
-                                Label(String(localized: "Newest", bundle: .module), systemImage: "arrow.down")
-                                    .font(HaloTypography.meta.weight(.bold))
-                                    .foregroundStyle(HaloColor.textPrimary)
-                                    .padding(.horizontal, HaloSpacing.m)
-                                    .padding(.vertical, HaloSpacing.s)
-                                    .contentShape(.capsule)
-                                    .glassEffect(.regular.interactive(), in: .capsule)
-                            } else if model.newSinceDetached > 0 {
-                                Label(String(localized: "\(model.newSinceDetached) new", bundle: .module), systemImage: "arrow.down")
-                                    .font(HaloTypography.meta.weight(.bold))
-                                    .foregroundStyle(HaloColor.textPrimary)
-                                    .padding(.horizontal, HaloSpacing.m)
-                                    .padding(.vertical, HaloSpacing.s)
-                                    .contentShape(.capsule)
-                                    .glassEffect(.regular.interactive(), in: .capsule)
-                            } else {
-                                Image(systemName: "arrow.down")
-                                    .font(HaloTypography.meta.weight(.bold))
-                                    .foregroundStyle(HaloColor.textPrimary)
-                                    .frame(width: 34, height: 34)
-                                    .contentShape(.circle)
-                                    .glassEffect(.regular.interactive(), in: .circle)
-                                    .frame(width: 44, height: 44)
-                            }
+                            .buttonStyle(.plain)
+                            .padding(.trailing, HaloSpacing.s)
+                            .padding(.bottom, HaloSpacing.m)
+                            .accessibilityLabel(model.isFocused ? String(localized: "Back to the newest messages", bundle: .module) : model.newSinceDetached > 0 ? String(localized: "\(model.newSinceDetached) new messages, jump to bottom", bundle: .module) : String(localized: "Jump to bottom", bundle: .module))
+                            .accessibilityIdentifier("jump-to-bottom")
+                            .transition(HaloMotion.scalePop(reduceMotion: reduceMotion))
                         }
-                        .buttonStyle(.plain)
-                        .padding(.trailing, HaloSpacing.s)
-                        .padding(.bottom, HaloSpacing.m)
-                        .accessibilityLabel(model.isFocused ? String(localized: "Back to the newest messages", bundle: .module) : model.newSinceDetached > 0 ? String(localized: "\(model.newSinceDetached) new messages, jump to bottom", bundle: .module) : String(localized: "Jump to bottom", bundle: .module))
-                        .accessibilityIdentifier("jump-to-bottom")
                     }
+                    .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: landed && (model.isFocused || !model.isAtBottom || !bottomVisible))
                 }
                 }
             }
@@ -587,33 +629,38 @@ public struct TimelineView: View {
             .sharedBackgroundVisibility(.hidden)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let banner = model.lifecycleBanner, roomSearch?.isPresented != true {
-                RoomLifecycleBanner(
-                    state: banner,
-                    isWorking: model.isActingOnLifecycle,
-                    errorMessage: model.lifecycleError,
-                    onOpenSuccessor: { id in onOpenSuccessor?(id) },
-                    onLeaveAndForget: { Task { await model.runLeaveAndForget() } },
-                    onForget: { Task { await model.runForgetRoom() } },
-                    onCancelKnock: { Task { await model.runCancelKnock() } }
-                )
-            } else if model.selection.isSelecting {
-                // Several messages are being selected: the bar replaces the composer until Cancel or the action is done.
-                SelectionBar(selection: model.selection)
-            } else {
-                VStack(spacing: 0) {
-                    Composer(
-                        model: model, input: input, choosingFile: $choosingFile,
-                        search: roomSearch, onOpenThreadMessage: openThreadMessageHandler)
-                    #if canImport(UIKit)
-                    ComposerPanelArea(controller: input) { panel in
-                        ComposerPanelContent(
-                            panel: panel, model: model, input: input, gifPanel: gifPanel, stickerPanel: stickerPanel,
-                            lifeShare: lifeShare, cardDesigner: cardDesigner, choosingFile: $choosingFile)
+            ZStack(alignment: .bottom) {
+                if let banner = model.lifecycleBanner, roomSearch?.isPresented != true {
+                    RoomLifecycleBanner(
+                        state: banner,
+                        isWorking: model.isActingOnLifecycle,
+                        errorMessage: model.lifecycleError,
+                        onOpenSuccessor: { id in onOpenSuccessor?(id) },
+                        onLeaveAndForget: { Task { await model.runLeaveAndForget() } },
+                        onForget: { Task { await model.runForgetRoom() } },
+                        onCancelKnock: { Task { await model.runCancelKnock() } }
+                    )
+                } else if model.selection.isSelecting {
+                    // Several messages are being selected: the bar replaces the composer until Cancel or the action is done.
+                    SelectionBar(selection: model.selection)
+                        .transition(HaloMotion.fade)
+                } else {
+                    VStack(spacing: 0) {
+                        Composer(
+                            model: model, input: input, choosingFile: $choosingFile,
+                            search: roomSearch, onOpenThreadMessage: openThreadMessageHandler)
+                        #if canImport(UIKit)
+                        ComposerPanelArea(controller: input) { panel in
+                            ComposerPanelContent(
+                                panel: panel, model: model, input: input, gifPanel: gifPanel, stickerPanel: stickerPanel,
+                                lifeShare: lifeShare, cardDesigner: cardDesigner, choosingFile: $choosingFile)
+                        }
+                        #endif
                     }
-                    #endif
+                    .transition(HaloMotion.fade)
                 }
             }
+            .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: model.selection.isSelecting)
         }
         #if canImport(UIKit)
         // The area under the composer holds the keyboard's height itself (`ComposerPanelMetrics.areaHeight`), so the system
@@ -691,6 +738,7 @@ public struct TimelineView: View {
         // A model started ahead of this screen becomes an opened room now; for any other model this does nothing.
         .onAppear {
             model.present()
+            model.setActive(scenePhase == .active)
             model.cards.openCollection = onOpenCardCollection
         }
         .task { await model.start() }
@@ -709,10 +757,34 @@ public struct TimelineView: View {
             prependAnchorTask?.cancel()
             prependAnchorTask = nil
             roomSearch?.close()
-            model.setActive(false)
-            Task { await model.stop() }
+            if staysOpen() {
+                model.cover()
+            } else {
+                model.setActive(false)
+                Task { await model.stop() }
+            }
         }
     }
+
+    #if canImport(UIKit)
+    /// Puts the reader back where they were before a page covered the chat. Again after a moment: rows that arrived meanwhile
+    /// may reach the list only after it is back on screen. A place is kept through a swipe back that is abandoned.
+    private func restoreHeldPlace(in rows: [TimelineRow], release: Bool) {
+        guard let place = heldPlace else { return }
+        let rowIDs = rows.map(\.id)
+        scrollHandle.restore(place, rowIDs: rowIDs)
+        guard release, scrollHandle.scrollView != nil else { return }  // still off screen: `onAppear` comes next
+        prependAnchorTask?.cancel()
+        prependAnchorTask = Task {
+            for delay in [16, 48, 120] {
+                try? await Task.sleep(for: .milliseconds(delay))  // best-effort: cancelled when the reader scrolls
+                guard !Task.isCancelled else { return }
+                scrollHandle.restore(place, rowIDs: model.rowIDs)
+            }
+            heldPlace = nil
+        }
+    }
+    #endif
 
     /// Opens a search match inside a thread; without a thread-message handler the thread opens at its root.
     private var openThreadMessageHandler: (@MainActor (EventID, EventID) -> Void)? {
@@ -729,12 +801,23 @@ public struct TimelineView: View {
         return false
     }
 
+    /// A jump says the list leaves its end before it scrolls. When the message is on the last screen nothing moves, so no
+    /// measurement follows and "Jump to bottom" stayed over a list that was at its end.
+    private func confirmBottomAfterJump() async {
+        try? await Task.sleep(for: .milliseconds(350))  // the jump's animation has begun, or has nothing to do
+        while scrollMoving, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(50)) }
+        guard measuredGap.value?.isAtBottom == true, !bottomVisible || !model.isAtBottom else { return }
+        bottomVisible = true
+        model.setAtBottom(true)
+        bottomFollow.pinnedToBottom = true
+    }
+
     private func photoViewer(initial: TimelineViewModel.PhotoViewerItem) -> some View {
         let all = model.viewerPhotos
         let photos = all.isEmpty ? [initial] : all
         let byID = Dictionary(uniqueKeysWithValues: photos.map { ($0.id, $0) })
         let items = photos.map {
-            PagedMediaItem(id: $0.id, title: $0.sender ?? String(localized: "Photo", bundle: .module), caption: $0.caption, fallbackSymbol: "photo", isImage: true)
+            PagedMediaItem(id: $0.id, title: $0.sender ?? String(localized: "Photo", bundle: .module), caption: $0.caption, fallbackSymbol: "photo")
         }
         return PagedPhotoViewer(
             items: items,
@@ -812,6 +895,11 @@ struct BottomGap: Equatable {
     }
 
     var isAtBottom: Bool { gap <= 8 }
+}
+
+@MainActor
+private final class MeasuredGap {
+    var value: BottomGap?
 }
 
 struct PaginationTrigger: Hashable {

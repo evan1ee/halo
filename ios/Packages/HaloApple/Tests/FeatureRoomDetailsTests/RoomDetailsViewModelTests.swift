@@ -111,7 +111,7 @@ extension RoomDetailsViewModelTests {
         let (port, model, _) = try fixture()
         await model.load()
         #expect(await model.saveDetails(name: "  ", topic: "x") == false)
-        #expect(port.detailEdits.isEmpty && model.actionError == "The room needs a name.")
+        #expect(port.detailEdits.isEmpty && model.actionError == "The chat needs a name.")
         #expect(await model.saveDetails(name: " Renamed ", topic: "") == true)
         #expect(port.detailEdits.first?.name == "Renamed")
         guard case .loaded(let details, _) = model.content else { Issue.record("not loaded"); return }
@@ -262,7 +262,15 @@ extension RoomDetailsViewModelTests {
         let encryptor = ReverseEncryptor()
         let model = RoomDetailsViewModel(port: port, room: id, encryptor: encryptor)
 
+        #expect(!model.canExportEncryptedRoom, "nothing is offered before the chat's encryption is known")
+        await model.load()
         #expect(model.canExportEncryptedRoom)
+        let open = RoomDetailsViewModel(
+            port: FakeRoomPort(details: RoomDetails(id: id, name: "Open", topic: nil, isDirect: false, isEncrypted: false, joinedMemberCount: 2, notificationMode: .allMessages)),
+            room: id, encryptor: encryptor)
+        await open.load()
+        #expect(!open.canExportEncryptedRoom, "an encrypted export of an unencrypted chat promises too much")
+
 
         // Short passphrase is rejected before writing anything.
         let rejected = await model.exportEncryptedRoom(passphrase: "short")
@@ -316,5 +324,56 @@ extension RoomDetailsViewModelTests {
         await model.refresh()
         guard case .loaded(let finalDetails, _) = model.content else { Issue.record("not loaded"); return }
         #expect(finalDetails.canEditDetails && finalDetails.canInvite)
+    }
+}
+
+extension RoomDetailsViewModelTests {
+    @Test("the info page shows the four newest photos and videos; the media page groups them by month and keeps files apart")
+    func recentPhotosAndMonths() async throws {
+        let id = try RoomID("!m:x.org")
+        let kinds: [MediaKind] = [.image, .file, .video, .image, .audio, .image, .image]
+        let items = try kinds.enumerated().map { index, kind in
+            RoomMediaItem(
+                eventID: try EventID("$m\(index)"), senderName: "Ann",
+                timestamp: Date(timeIntervalSince1970: 1_767_225_600 - Double(index) * 20 * 86_400),  // 1 Jan 2026, then every 20 days back
+                attachment: MediaAttachment(kind: kind, body: "f\(index)", source: MediaRef(token: "t\(index)")))
+        }
+        let details = RoomDetails(id: id, name: "Trips", topic: nil, isDirect: false, isEncrypted: true, joinedMemberCount: 2, notificationMode: .allMessages)
+        let model = RoomDetailsViewModel(port: FakeRoomPort(details: details, gallery: items), room: id)
+        await model.loadRecentMedia()
+        #expect(model.recentPhotos.map(\.eventID.rawValue) == ["$m0", "$m2", "$m3", "$m5"])
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = .gmt
+        #expect(model.months(of: .photos, calendar: utc).map(\.id) == ["2026-01", "2025-11", "2025-09"])
+        #expect(model.months(of: .files, calendar: utc).flatMap(\.items).map(\.attachment.body) == ["f1"])
+    }
+
+    @Test("older media still loads after the info page showed the newest and let its session go")
+    func mediaPageAfterInfoPage() async throws {
+        let id = try RoomID("!m:x.org")
+        let items = try (0..<40).map { index in
+            RoomMediaItem(
+                eventID: try EventID("$m\(index)"), senderName: "Ann", timestamp: Date(timeIntervalSince1970: Double(1_000 - index)),
+                attachment: MediaAttachment(kind: .image, body: "p\(index)", source: MediaRef(token: "t\(index)")))
+        }
+        let details = RoomDetails(id: id, name: "Trips", topic: nil, isDirect: false, isEncrypted: true, joinedMemberCount: 2, notificationMode: .allMessages)
+        let model = RoomDetailsViewModel(port: FakeRoomPort(details: details, gallery: items), room: id)
+        await model.loadRecentMedia()
+        #expect(model.galleryItems.count == 30 && model.hasMoreGallery)
+        await model.openGallery()
+        await model.loadMoreGallery()
+        #expect(model.galleryItems.count == 40)
+        await model.leaveGallery()
+        #expect(model.galleryItems.count == 40, "going back keeps what the info page shows")
+    }
+
+    @Test("Mute switches off, and back to what was set before")
+    func muteRestoresMode() async throws {
+        let (port, model, _) = try fixture()
+        await model.load()
+        await model.setNotificationMode(.mentionsAndKeywords)
+        await model.toggleMute()
+        await model.toggleMute()
+        #expect(port.modeChanges == [.mentionsAndKeywords, .mute, .mentionsAndKeywords])
     }
 }

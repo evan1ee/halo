@@ -38,12 +38,6 @@ public struct SettingsProfileSummary: Sendable, Equatable {
     }
 }
 
-/// Device verification badge state shown inside the Settings Profile Hero card.
-enum SettingsVerificationPillState: Equatable {
-    case verified
-    case unverified
-}
-
 // MARK: - Shared Hub & Sub-Page Chrome
 
 /// Applies Halo's inline navigation bar chrome and AX5 stacked label rule to every Settings sub-page.
@@ -53,7 +47,7 @@ struct SettingsSubpageChrome: ViewModifier {
     func body(content: Content) -> some View {
         content
             .modifier(AccessibilityStackedLabels())
-            .scrollEdgeEffectHidden(true, for: .top)
+            .haloTopFade(.grouped)
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
@@ -73,14 +67,12 @@ extension View {
     }
 }
 
-/// Standard Settings hub row: `28×28` semantic `FeatureIconBadge` + title + optional trailing status value, warning dot, or badge.
+/// Standard Settings hub row: `28×28` semantic `FeatureIconBadge` + title + optional trailing status value.
 struct SettingsHubRow: View {
     let systemImage: String
     let tone: FeatureIconTone
     let title: String
     var value: String?
-    var showsWarningDot: Bool = false
-    var attentionBadge: String?
     var showsDisclosureChevron: Bool = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -111,22 +103,9 @@ struct SettingsHubRow: View {
 
     @ViewBuilder
     private var trailingContent: some View {
-        if showsWarningDot || attentionBadge != nil || (value != nil && value?.isEmpty == false) || showsDisclosureChevron {
+        if value?.isEmpty == false || showsDisclosureChevron {
             HStack(spacing: HaloSpacing.xs) {
-                if showsWarningDot {
-                    Circle()
-                        .fill(HaloColor.warning)
-                        .frame(width: 10, height: 10)
-                        .accessibilityHidden(true)
-                }
-                if let attentionBadge {
-                    Text(attentionBadge)
-                        .font(HaloTypography.captionEmphasis)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, HaloSpacing.xxs)
-                        .background(HaloColor.attention, in: Capsule())
-                        .foregroundStyle(HaloColor.onAttention)
-                } else if let value, !value.isEmpty {
+                if let value, !value.isEmpty {
                     Text(value)
                         .font(HaloTypography.meta)
                         .foregroundStyle(HaloColor.textSecondary)
@@ -143,10 +122,11 @@ struct SettingsHubRow: View {
     }
 }
 
-/// Profile Hero card at the top of Settings: avatar, display name, `@handle`, and device verification pill.
+/// Profile Hero card at the top of Settings: avatar, display name, `@handle`, and a pill once this device is verified.
 struct SettingsProfileHeroCard: View {
     let summary: SettingsProfileSummary
-    let verification: SettingsVerificationPillState?
+    /// Whether to say this device is verified; nothing is said when it isn't.
+    let isVerified: Bool
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var systemContrast
@@ -179,8 +159,8 @@ struct SettingsProfileHeroCard: View {
                         .foregroundStyle(HaloColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if let verification {
-                    verificationPill(verification)
+                if isVerified {
+                    verifiedPill
                         .padding(.top, HaloSpacing.xxs)
                 }
             }
@@ -188,22 +168,18 @@ struct SettingsProfileHeroCard: View {
         .padding(.vertical, HaloSpacing.xs)
     }
 
-    private func verificationPill(_ state: SettingsVerificationPillState) -> some View {
+    private var verifiedPill: some View {
         let dark = colorScheme == .dark
         let highContrast = contrast == .increased
-        let pillTone: FeatureIconTone = state == .verified ? .teal : .orange
+        let pillTone: FeatureIconTone = .teal
         let bgColor = pillTone.backgroundColor(dark: dark)
         let fgColor = pillTone.foregroundColor(dark: dark, highContrast: highContrast)
-        let iconName = state == .verified ? "checkmark.shield.fill" : "exclamationmark.triangle.fill"
-        let text = state == .verified
-            ? String(localized: "Verified device", bundle: .module)
-            : String(localized: "Device unverified", bundle: .module)
 
         return HStack(spacing: HaloSpacing.xs) {
-            Image(systemName: iconName)
+            Image(systemName: "checkmark.shield.fill")
                 .font(HaloTypography.captionEmphasis)
                 .accessibilityHidden(true)
-            Text(text)
+            Text("Verified device", bundle: .module)
                 .font(HaloTypography.captionEmphasis)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -266,7 +242,7 @@ struct SettingsVerifyDeviceBanner: View {
             }
             .padding(.vertical, HaloSpacing.xs)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.haloPressRow)
         .listRowBackground(tintBackground.opacity(dark ? 0.72 : 0.85))
         .accessibilityIdentifier("verify-device")
     }
@@ -285,7 +261,6 @@ struct AppearanceAndEffectsSettingsView: View {
     @State private var effectVisualLevel: EffectVisualLevel
     @State private var effectReduceMotion: Bool
     @State private var effectEfficientQuality: Bool
-    @State private var showsCollections: Bool
 
     init(preferences: PreferencesStore, appearance: Binding<AppAppearance>, effectSound: Binding<Bool>, effectHaptics: Binding<Bool>,
          followFocusFilter: Binding<Bool>) {
@@ -299,7 +274,6 @@ struct AppearanceAndEffectsSettingsView: View {
         _effectVisualLevel = State(initialValue: preferences.effectVisualLevel)
         _effectReduceMotion = State(initialValue: preferences.effectReduceMotion)
         _effectEfficientQuality = State(initialValue: preferences.effectEfficientQuality)
-        _showsCollections = State(initialValue: preferences.showsCollections)
     }
 
     var body: some View {
@@ -315,16 +289,6 @@ struct AppearanceAndEffectsSettingsView: View {
                 Text("Appearance", bundle: .module)
             } footer: {
                 Text("Text size follows Dynamic Type.", bundle: .module)
-            }
-
-            Section {
-                Toggle(String(localized: "Show Your collections", bundle: .module), isOn: $showsCollections)
-                    .accessibilityIdentifier("show-collections")
-                    .onChange(of: showsCollections) { _, value in preferences.showsCollections = value }
-            } header: {
-                Text("Chat list", bundle: .module)
-            } footer: {
-                Text("The row above your chats that opens Media Gallery, Daylog and Cards. When it's hidden, search the chat list for their names to open them.", bundle: .module)
             }
 
             Section {
@@ -617,9 +581,34 @@ struct ChatsMediaBotsSettingsView: View {
     @Binding var mediaPreviews: MediaPreviewChoice
     @Binding var mediaPreviewsLoaded: Bool
     @State private var mediaPreviewsFailed = false
+    @State private var showsCollections: Bool
+
+    init(
+        preferences: PreferencesStore, saveBotSenders: (@Sendable (_ old: [String], _ new: [String]) async -> [String]?)?,
+        loadMediaPreviews: (@Sendable () async -> MediaPreviewChoice)?, saveMediaPreviews: (@Sendable (MediaPreviewChoice) async -> Bool)?,
+        mediaPreviews: Binding<MediaPreviewChoice>, mediaPreviewsLoaded: Binding<Bool>
+    ) {
+        self.preferences = preferences
+        self.saveBotSenders = saveBotSenders
+        self.loadMediaPreviews = loadMediaPreviews
+        self.saveMediaPreviews = saveMediaPreviews
+        _mediaPreviews = mediaPreviews
+        _mediaPreviewsLoaded = mediaPreviewsLoaded
+        _showsCollections = State(initialValue: preferences.showsCollections)
+    }
 
     var body: some View {
         List {
+            Section {
+                Toggle(String(localized: "Show Your collections", bundle: .module), isOn: $showsCollections)
+                    .accessibilityIdentifier("show-collections")
+                    .onChange(of: showsCollections) { _, value in preferences.showsCollections = value }
+            } header: {
+                Text("Chat list", bundle: .module)
+            } footer: {
+                Text("The row above your chats that opens Media Gallery, Daylog and Cards. When it's hidden, search the chat list for their names to open them.", bundle: .module)
+            }
+
             if loadMediaPreviews != nil, saveMediaPreviews != nil {
                 Section {
                     Picker(String(localized: "Show photos", bundle: .module), selection: $mediaPreviews) {
@@ -646,7 +635,7 @@ struct ChatsMediaBotsSettingsView: View {
                     Text(
                         mediaPreviewsFailed
                             ? String(localized: "That couldn't be saved. Check your connection and try again.", bundle: .module)
-                            : String(localized: "Photos that aren't shown wait for a tap. Applies to rooms you open from now on, on all your devices.", bundle: .module)
+                            : String(localized: "Photos that aren't shown wait for a tap. Applies to chats you open from now on, on all your devices.", bundle: .module)
                     )
                 }
                 .task {
@@ -701,7 +690,7 @@ struct AboutSettingsView: View {
                         title: String(localized: "What's New", bundle: .module)
                     )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.haloPressRow)
                 .accessibilityIdentifier("whats-new")
 
                 Button(action: onFeedback) {
@@ -711,7 +700,7 @@ struct AboutSettingsView: View {
                         title: String(localized: "Send feedback", bundle: .module)
                     )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.haloPressRow)
                 .accessibilityIdentifier("send-feedback")
 
                 if let privacyURL = URL(string: "https://halo.mbm.one/privacy") {
@@ -722,7 +711,7 @@ struct AboutSettingsView: View {
                             title: String(localized: "Privacy policy", bundle: .module)
                         )
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.haloPressRow)
                 }
                 if let supportURL = URL(string: "https://halo.mbm.one/support") {
                     Link(destination: supportURL) {
@@ -732,7 +721,7 @@ struct AboutSettingsView: View {
                             title: String(localized: "Support", bundle: .module)
                         )
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.haloPressRow)
                 }
                 NavigationLink {
                     AcknowledgementsView()

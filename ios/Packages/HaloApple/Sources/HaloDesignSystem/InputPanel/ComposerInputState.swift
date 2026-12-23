@@ -132,14 +132,21 @@ public enum ComposerPanelMetrics {
         return min(overlap, maximumHeight)
     }
 
-    /// The docked keyboard's height above the bottom safe area before it has ever been seen at this width. Fitted to
-    /// measured portrait iPhones with the suggestion bar (iPhone 16, 852 pt: 294.1; iPhone Air, 912 pt: 312.3, both with a
-    /// 34 pt home-indicator inset); a fixed 38 % of the window was 4.3 pt short on the iPhone 16, which moved the message
-    /// field when the first panel gave way to the keyboard. Once the keyboard has shown, its real height is remembered
-    /// (`KeyboardHeightMemory`) and used instead.
-    public static func estimatedKeyboardOverlap(windowHeight: Double, bottomInset: Double) -> Double {
-        guard windowHeight > 0 else { return 0 }
-        return max(0, windowHeight * 0.3027 + 70.2 - bottomInset)
+    /// The docked keyboard's height above the bottom safe area before it has ever been seen at this width. A portrait iPhone's
+    /// keyboard comes in a few fixed sizes that go by the screen's width, not its height. Measured with the suggestion bar on
+    /// iOS 27: iPhone 13 mini (375 wide) 303; iPhone 16, 17e and 17 (390–402) 294; iPhone Air 312.3, 16 Plus and 18 Pro Max
+    /// (430–440) 313; iPhone SE, without a home indicator, 261. A formula on the height was 6.7 pt too tall on the iPhone 17,
+    /// so the message field moved when the first panel gave way to the keyboard. Landscape and iPad keep that rough formula.
+    /// Once the keyboard has shown, its real height is remembered (`KeyboardHeightMemory`) and used instead.
+    public static func estimatedKeyboardOverlap(windowWidth: Double, windowHeight: Double, bottomInset: Double) -> Double {
+        guard windowWidth > 0, windowHeight > 0 else { return 0 }
+        guard windowWidth < windowHeight, windowWidth < 500 else { return max(0, windowHeight * 0.3027 + 70.2 - bottomInset) }
+        guard bottomInset > 0 else { return 261 }
+        return switch windowWidth {
+        case ..<390: 303
+        case ..<414: 294
+        default: 313
+        }
     }
 
     /// The height of the area under the composer right now: Halo owns all of it, the system keyboard included (the

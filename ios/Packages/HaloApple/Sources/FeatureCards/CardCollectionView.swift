@@ -5,8 +5,8 @@ import HaloDomain
 import HaloFoundation
 import SwiftUI
 
-/// The Card Collection: Received or Sent, the five tabs, and the cards stacked like a wallet. Tapping one opens
-/// its detail with a zoom transition.
+/// The Card Collection: Received or Sent, the cards that wait for the person's answer first with their buttons, then the rest
+/// stacked like a wallet. Finished cards are behind the filter button. Tapping a card opens its detail with a zoom transition.
 public struct CardCollectionView: View {
     @Bindable var model: CardCollectionViewModel
     let openInChat: @MainActor (RoomID, EventID) -> Void
@@ -15,7 +15,7 @@ public struct CardCollectionView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// A card shows this much of its height when another is stacked on it: enough for its chips, emoji and title.
+    /// A card shows this much of its height when another is stacked on it: enough for who gave it, its emoji and title.
     private static let visibleFraction: CGFloat = 0.7
 
     public init(model: CardCollectionViewModel, openInChat: @escaping @MainActor (RoomID, EventID) -> Void) {
@@ -25,17 +25,15 @@ public struct CardCollectionView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            header
+            sidePicker
             content
         }
         .background(HaloColor.bgPrimary)
         .haloGlassHeader(Text("Cards", bundle: .module))
+        .toolbar { ToolbarItem(placement: .primaryAction) { filterMenu } }
         .navigationDestination(item: $opened) { root in
             if let card = model.card(root) {
-                CardDetailView(model: CardDetailViewModel(card: card, coordinator: model.coordinator, me: model.me,
-                                                          name: { [model] in model.name(of: $0) },
-                                                          onChanged: { [model] in Task { await model.load() } }),
-                               changes: model.changes, openInChat: openInChat)
+                CardDetailView(model: model.detail(card), changes: model.changes, openInChat: openInChat)
                     .navigationTransition(.zoom(sourceID: root, in: namespace))
             }
         }
@@ -45,51 +43,67 @@ public struct CardCollectionView: View {
 
     // MARK: Header
 
-    private var header: some View {
-        VStack(spacing: HaloSpacing.s) {
-            Picker(String(localized: "Side", bundle: .module), selection: $model.side) {
-                ForEach(CardCollectionTab.Side.allCases) { side in
-                    Text(sideTitle(side)).tag(side)
-                }
-            }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("card-side-picker")
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: HaloSpacing.s) {
-                    ForEach(CardCollectionTab.allCases) { tab in
-                        Button { model.tab = tab } label: {
-                            Text(tabTitle(tab))
-                                .font(HaloTypography.meta.weight(.semibold))
-                                .padding(.horizontal, HaloSpacing.m)
-                                .padding(.vertical, HaloSpacing.xs + 2)
-                                .foregroundStyle(model.tab == tab ? HaloColor.onAccent : HaloColor.textPrimary)
-                                .background(model.tab == tab ? HaloColor.accent : HaloColor.bgElevated, in: .capsule)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(model.tab == tab ? [.isSelected] : [])
-                        .accessibilityIdentifier("card-tab-\(tab.rawValue)")
-                    }
-                }
+    private var sidePicker: some View {
+        Picker(String(localized: "Side", bundle: .module), selection: $model.side) {
+            ForEach(CardCollection.Side.allCases) { side in
+                Text(sideTitle(side)).tag(side)
             }
         }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("card-side-picker")
         .padding(.horizontal, HaloSpacing.l)
         .padding(.vertical, HaloSpacing.s)
     }
 
-    private func sideTitle(_ side: CardCollectionTab.Side) -> String {
+    /// The side that isn't shown says when a card waits there; the shown one has its own section for them.
+    private func sideTitle(_ side: CardCollection.Side) -> String {
         let name = side == .received ? String(localized: "Received", bundle: .module) : String(localized: "Sent", bundle: .module)
-        let waiting = model.needingAction(side)
-        return waiting > 0 ? String(localized: "\(name) (\(waiting))", bundle: .module) : name
+        let waiting = side == model.side ? 0 : model.waiting(side)
+        return waiting > 0 ? String(localized: "\(name) · \(waiting) waiting", bundle: .module) : name
     }
 
-    private func tabTitle(_ tab: CardCollectionTab) -> String {
-        switch tab {
-        case .all: String(localized: "All", bundle: .module)
-        case .available: String(localized: "Available", bundle: .module)
-        case .pending: String(localized: "Pending", bundle: .module)
+    private var filterMenu: some View {
+        Menu {
+            Picker(String(localized: "Show", bundle: .module), selection: $model.filter) {
+                ForEach(CardCollection.Filter.allCases) { filter in
+                    Label(filterTitle(filter), systemImage: filterSymbol(filter)).tag(filter)
+                }
+            }
+        } label: {
+            Image(systemName: "line.3.horizontal.decrease")
+                .foregroundStyle(model.filter == .current ? HaloColor.textPrimary : HaloColor.accent)
+        }
+        .accessibilityLabel(String(localized: "Filter cards", bundle: .module))
+        .accessibilityValue(filterTitle(model.filter))
+        .accessibilityIdentifier("card-filter")
+    }
+
+    private func filterTitle(_ filter: CardCollection.Filter) -> String {
+        switch filter {
+        case .current: String(localized: "Current", bundle: .module)
         case .used: String(localized: "Used", bundle: .module)
         case .expired: String(localized: "Expired", bundle: .module)
+        case .closed: String(localized: "Declined or withdrawn", bundle: .module)
+        }
+    }
+
+    private func filterSymbol(_ filter: CardCollection.Filter) -> String {
+        switch filter {
+        case .current: "wallet.pass"
+        case .used: "checkmark.seal"
+        case .expired: "clock"
+        case .closed: "xmark.circle"
+        }
+    }
+
+    private func sectionTitle(_ group: CardCollection.Group) -> String {
+        switch group {
+        case .waitingForMe: String(localized: "Waiting for you", bundle: .module)
+        case .ready: model.side == .received ? String(localized: "Ready to use", bundle: .module) : String(localized: "Not used yet", bundle: .module)
+        case .waitingForOther: String(localized: "Waiting for others", bundle: .module)
+        case .used: filterTitle(.used)
+        case .expired: filterTitle(.expired)
+        case .closed: filterTitle(.closed)
         }
     }
 
@@ -112,27 +126,27 @@ public struct CardCollectionView: View {
                 Button(String(localized: "Try again", bundle: .module)) { Task { await model.refresh() } }
             }
         case .loaded:
-            if model.visible.isEmpty { emptyState } else { wallet }
+            if model.sections.isEmpty { emptyState } else { wallet }
         }
     }
 
     private var wallet: some View {
         GeometryReader { proxy in
-            let width = max(proxy.size.width - HaloSpacing.l * 2, 0)
-            let height = width / HaloCardFace.aspectRatio
-            let stacked = !dynamicTypeSize.isAccessibilitySize
+            let height = max(proxy.size.width - HaloSpacing.l * 2, 0) / HaloCardFace.aspectRatio
             ScrollView {
-                LazyVStack(spacing: stacked ? -(height * (1 - Self.visibleFraction)) : HaloSpacing.l) {
-                    ForEach(Array(model.visible.enumerated()), id: \.element.id) { index, card in
-                        Button { opened = card.id } label: {
-                            HaloCardFace(model.faceModel(card))
-                                .frame(height: stacked ? height : nil)
-                                .matchedTransitionSource(id: card.id, in: namespace)
+                LazyVStack(alignment: .leading, spacing: HaloSpacing.m) {
+                    ForEach(model.sections) { section in
+                        Text("\(sectionTitle(section.group)) · \(section.cards.count)", bundle: .module)
+                            .font(HaloTypography.headline)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("card-section-\(section.group.rawValue)")
+                        if section.group == .waitingForMe {
+                            ForEach(section.cards) { card in
+                                WaitingCardRow(collection: model, card: card, namespace: namespace) { opened = card.id }
+                            }
+                        } else {
+                            stack(section.cards, height: height)
                         }
-                        .buttonStyle(.plain)
-                        .zIndex(Double(index))
-                        .accessibilityIdentifier("collection-card")
-                        .accessibilityHint(String(localized: "Opens the card", bundle: .module))
                     }
                 }
                 .padding(.horizontal, HaloSpacing.l)
@@ -140,8 +154,27 @@ public struct CardCollectionView: View {
                 .padding(.bottom, HaloSpacing.xxl)
             }
             .refreshable { await model.refresh() }
-            .animation(HaloMotion.standard(reduceMotion: reduceMotion), value: model.visible.map(\.id))
+            .animation(HaloMotion.standard(reduceMotion: reduceMotion), value: model.sections.map { $0.cards.map(\.id) })
         }
+    }
+
+    /// Cards overlapping like in a wallet.
+    private func stack(_ cards: [CollectedCard], height: CGFloat) -> some View {
+        let stacked = !dynamicTypeSize.isAccessibilitySize
+        return LazyVStack(spacing: stacked ? -(height * (1 - Self.visibleFraction)) : HaloSpacing.l) {
+            ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
+                Button { opened = card.id } label: {
+                    HaloCardFace(model.faceModel(card), stackedOn: model.side)
+                        .frame(height: stacked ? height : nil)
+                        .matchedTransitionSource(id: card.id, in: namespace)
+                }
+                .buttonStyle(.haloPress)
+                .zIndex(Double(index))
+                .accessibilityIdentifier("collection-card")
+                .accessibilityHint(String(localized: "Opens the card", bundle: .module))
+            }
+        }
+        .padding(.bottom, HaloSpacing.s)
     }
 
     @ViewBuilder private var emptyState: some View {
@@ -158,26 +191,97 @@ public struct CardCollectionView: View {
         .accessibilityIdentifier("card-collection-empty")
     }
 
+    /// "No cards yet" only when there is none at all: finished cards are behind the filter.
+    private var hasFinished: Bool {
+        CardCollection.Filter.allCases.contains { filter in
+            filter != .current && !CardCollection.sections(model.cards, side: model.side, filter: filter, me: model.me, at: model.nowMilliseconds).isEmpty
+        }
+    }
+
     private func emptyTitle(received: Bool) -> String {
-        switch model.tab {
-        case .all: received ? String(localized: "No cards yet", bundle: .module) : String(localized: "You haven't given any cards", bundle: .module)
-        case .available: String(localized: "Nothing available", bundle: .module)
-        case .pending: String(localized: "Nothing pending", bundle: .module)
+        switch model.filter {
+        case .current where hasFinished: String(localized: "No current cards", bundle: .module)
+        case .current: received ? String(localized: "No cards yet", bundle: .module) : String(localized: "You haven't given any cards", bundle: .module)
         case .used: String(localized: "No used cards", bundle: .module)
         case .expired: String(localized: "No expired cards", bundle: .module)
+        case .closed: String(localized: "No declined or withdrawn cards", bundle: .module)
         }
     }
 
     private func emptyDescription(received: Bool) -> String {
-        switch model.tab {
-        case .all:
+        switch model.filter {
+        case .current where hasFinished: String(localized: "Used, expired and declined cards are behind the filter button.", bundle: .module)
+        case .current:
             received ? String(localized: "Cards that people give you appear here.", bundle: .module)
                 : String(localized: "Open a chat, tap the attachment button, then More and Card to give one.", bundle: .module)
-        case .available: String(localized: "Accepted cards you can redeem show up here.", bundle: .module)
-        case .pending: String(localized: "Cards waiting for an answer or for someone to keep a promise show up here.", bundle: .module)
         case .used: String(localized: "Cards that were kept and confirmed move here.", bundle: .module)
         case .expired: String(localized: "Cards that ran out before they were used move here.", bundle: .module)
+        case .closed: String(localized: "Cards that were declined or taken back move here.", bundle: .module)
         }
+    }
+}
+
+/// A card that waits for the person's answer, with its buttons in place; a tap on the card opens it.
+private struct WaitingCardRow: View {
+    let collection: CardCollectionViewModel
+    let card: CollectedCard
+    let namespace: Namespace.ID
+    let open: () -> Void
+    @State private var steps: CardDetailViewModel
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    init(collection: CardCollectionViewModel, card: CollectedCard, namespace: Namespace.ID, open: @escaping () -> Void) {
+        self.collection = collection
+        self.card = card
+        self.namespace = namespace
+        self.open = open
+        _steps = State(initialValue: collection.detail(card))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: HaloSpacing.m) {
+            Button(action: open) {
+                (dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: HaloSpacing.s))
+                    : AnyLayout(HStackLayout(spacing: HaloSpacing.m))) {
+                    let face = collection.faceModel(card)
+                    CardArtworkView(face.artwork)
+                        .frame(width: 74, height: 48)
+                        .overlay { if let emoji = face.emoji { Text(emoji).font(.title2).dynamicTypeSize(...DynamicTypeSize.xxLarge) } }
+                        .clipShape(.rect(cornerRadius: HaloRadius.small, style: .continuous))
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
+                        Text(face.title)
+                            .font(HaloTypography.bodyEmphasis)
+                            .foregroundStyle(HaloColor.textPrimary)
+                        Text(collection.waitingLine(card))
+                            .font(HaloTypography.meta)
+                            .foregroundStyle(HaloColor.textSecondary)
+                        if let expiry = face.expiryLine {
+                            Text(expiry)
+                                .font(HaloTypography.meta)
+                                .foregroundStyle(HaloColor.textSecondary)
+                        }
+                    }
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.haloPressRow)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint(String(localized: "Opens the card", bundle: .module))
+            .accessibilityIdentifier("waiting-card")
+
+            CardActionsView(plan: steps.plan, progress: steps.progress, fillsWidth: true,
+                            send: { op, note in Task { await steps.perform(op, note: note) } },
+                            retry: { Task { await steps.retry() } })
+        }
+        .padding(HaloSpacing.m)
+        .background(HaloColor.bgSecondary, in: .rect(cornerRadius: HaloRadius.medium, style: .continuous))
+        .matchedTransitionSource(id: card.id, in: namespace)
+        .task(id: collection.revision) { await steps.reload() }
     }
 }
 

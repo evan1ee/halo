@@ -21,48 +21,6 @@
         }
       }
     },
-    "%lld devices" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld device"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld devices"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld unexplained" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld unexplained"
-          }
-        }
-      }
-    },
-    "0 unexplained" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "0 unexplained"
-          }
-        }
-      }
-    },
     "@bot:server.org" : {
       "localizations" : {
         "en" : {
@@ -633,12 +591,12 @@
         }
       }
     },
-    "Device unverified" : {
+    "Devices" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Device unverified"
+            "value" : "Devices"
           }
         }
       }
@@ -1333,12 +1291,12 @@
         }
       }
     },
-    "Photos that aren't shown wait for a tap. Applies to rooms you open from now on, on all your devices." : {
+    "Photos that aren't shown wait for a tap. Applies to chats you open from now on, on all your devices." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Photos that aren't shown wait for a tap. Applies to rooms you open from now on, on all your devices."
+            "value" : "Photos that aren't shown wait for a tap. Applies to chats you open from now on, on all your devices."
           }
         }
       }
@@ -1369,26 +1327,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Privacy policy"
-          }
-        }
-      }
-    },
-    "Private" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Private"
-          }
-        }
-      }
-    },
-    "Private only" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Private only"
           }
         }
       }
@@ -1799,16 +1737,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sound volume"
-          }
-        }
-      }
-    },
-    "Standard" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Standard"
           }
         }
       }

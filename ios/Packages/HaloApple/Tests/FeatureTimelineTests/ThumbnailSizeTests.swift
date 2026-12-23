@@ -30,10 +30,16 @@ struct ThumbnailSizeTests {
 
     @Test("a photo with an announced size keeps that shape whatever the picture turns out to be")
     func announcedSizeKeepsBox() {
-        let placeholder = size(Rectangle().fill(.gray).modifier(ThumbnailSize(isSticker: false, aspectRatio: 0.5)))
-        let loaded = size(Image(uiImage: widePicture).resizable().scaledToFit().modifier(ThumbnailSize(isSticker: false, aspectRatio: 0.5)))
-        #expect(placeholder == CGSize(width: 400, height: 800))
+        let placeholder = size(Rectangle().fill(.gray).modifier(ThumbnailSize(isSticker: false, aspectRatio: 0.8)))
+        let loaded = size(Image(uiImage: widePicture).resizable().scaledToFit().modifier(ThumbnailSize(isSticker: false, aspectRatio: 0.8)))
+        #expect(placeholder == CGSize(width: 400, height: 500))
         #expect(loaded == placeholder)
+    }
+
+    @Test("a tall screenshot is capped, so one picture doesn't fill the whole screen")
+    func tallPictureIsCapped() {
+        let tall = size(Rectangle().fill(.gray).modifier(ThumbnailSize(isSticker: false, aspectRatio: 0.46)))
+        #expect(tall == CGSize(width: 400, height: 500))
     }
 }
 #endif

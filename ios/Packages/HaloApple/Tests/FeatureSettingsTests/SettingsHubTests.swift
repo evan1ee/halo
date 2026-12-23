@@ -34,14 +34,14 @@ struct SettingsHubTests {
     func settingsHubComponentsLightDarkAX5Render() {
         let summary = SettingsProfileSummary(displayName: "Alex Lin", userID: "@alex:halo.mbm.one")
 
-        let variants: [(ColorScheme, DynamicTypeSize, SettingsVerificationPillState)] = [
-            (.light, .large, .verified),
-            (.dark, .large, .unverified),
-            (.light, .accessibility5, .unverified),
+        let variants: [(ColorScheme, DynamicTypeSize, Bool)] = [
+            (.light, .large, true),
+            (.dark, .large, false),
+            (.light, .accessibility5, false),
         ]
-        for (scheme, size, pill) in variants {
+        for (scheme, size, isVerified) in variants {
             let preview = VStack(alignment: .leading, spacing: HaloSpacing.m) {
-                SettingsProfileHeroCard(summary: summary, verification: pill)
+                SettingsProfileHeroCard(summary: summary, isVerified: isVerified)
                 SettingsVerifyDeviceBanner(onVerify: {})
                 SettingsHubRow(
                     systemImage: "bell.badge.fill",
@@ -53,14 +53,12 @@ struct SettingsHubTests {
                     systemImage: "lock.shield.fill",
                     tone: .green,
                     title: "Security & App Lock",
-                    value: "App Lock on",
-                    showsWarningDot: true
+                    value: "App Lock on"
                 )
                 SettingsHubRow(
                     systemImage: "stethoscope",
                     tone: .blue,
-                    title: "Diagnostics",
-                    attentionBadge: "2 unexplained"
+                    title: "Diagnostics"
                 )
             }
             .padding(HaloSpacing.m)

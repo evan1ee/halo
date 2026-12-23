@@ -123,6 +123,27 @@ enum ViewportEdgeFollow {
     }
 }
 
+/// The row a reader was at when another page covered the chat, so the same row is shown on return.
+///
+/// Older history also arrives while the chat is covered: Room info loads it to find the chat's photos, and both share the
+/// room's timeline. A list off screen ignores `scrollTo`, kept its offset and so came back some 20 messages away.
+struct HeldPlace: Equatable {
+    /// List items below the held one. Counted from the end because history arrives above, where the "Load earlier" row, day
+    /// dividers and merged rows also come and go.
+    let itemsBelow: Int
+    /// The newest row then; rows after it arrived while the chat was covered.
+    let lastRowID: String
+    /// The held item's top, relative to the content offset.
+    let top: Double
+
+    /// The held row's item among `itemCount` list items now, or `nil` when it can't be told any more.
+    func item(itemCount: Int, rowIDs: [String]) -> Int? {
+        guard let last = rowIDs.lastIndex(of: lastRowID) else { return nil }
+        let item = itemCount - 1 - itemsBelow - (rowIDs.count - 1 - last)
+        return (0..<itemCount).contains(item) ? item : nil
+    }
+}
+
 /// Coordinates bottom-pinning and programmatic jump-to-bottom so tapping the floating down-arrow during an ongoing
 /// deceleration or scroll animation isn't immediately cancelled by intermediate non-bottom geometry callbacks.
 struct BottomFollowState: Equatable {
@@ -268,6 +289,32 @@ final class TimelineScrollViewHandle {
         guard let scrollView else { return }
         scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: y), animated: false)
         last = TimelineViewport(scrollView)
+    }
+
+    /// The row in the middle of what the reader sees, to `restore` later. Not the topmost: the first loaded row changes
+    /// height once an older message of the same sender is above it.
+    func currentPlace(lastRowID: String) -> HeldPlace? {
+        guard let list = scrollView as? UICollectionView, list.numberOfSections == 1 else { return nil }
+        let visible = list.bounds.inset(by: list.adjustedContentInset)
+        let shown = list.indexPathsForVisibleItems.compactMap { list.layoutAttributesForItem(at: $0) }
+        guard let middle = shown.min(by: { abs($0.frame.midY - visible.midY) < abs($1.frame.midY - visible.midY) }) else { return nil }
+        return HeldPlace(
+            itemsBelow: list.numberOfItems(inSection: 0) - 1 - middle.indexPath.item, lastRowID: lastRowID,
+            top: Double(middle.frame.minY - list.contentOffset.y))
+    }
+
+    /// Puts the row of `place` back where it was.
+    func restore(_ place: HeldPlace, rowIDs: [String]) {
+        guard let list = scrollView as? UICollectionView, list.numberOfSections == 1,
+              let item = place.item(itemCount: list.numberOfItems(inSection: 0), rowIDs: rowIDs) else { return }
+        // Rows not laid out yet have estimated heights: each pass lays out the rows around the place and corrects it.
+        for _ in 0..<4 {
+            guard let row = list.layoutAttributesForItem(at: IndexPath(item: item, section: 0)) else { return }
+            let target = Double(row.frame.minY) - place.top
+            guard abs(target - Double(list.contentOffset.y)) > 0.5 else { return }
+            setOffsetY(target)
+            list.layoutIfNeeded()
+        }
     }
 
     /// The viewport may have moved: SwiftUI changed the list's bottom inset (its geometry callback reports each frame of

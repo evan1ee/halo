@@ -34,7 +34,7 @@ final class HaloPerformanceTests: XCTestCase {
     @MainActor
     func test0SignIn() throws {
         let app = launch()
-        let server = app.textFields["Homeserver"]
+        let server = app.textFields["server-field"]
         if server.waitForExistence(timeout: 8) {
             guard let address = env["HALO_PERF_SERVER"], let user = env["HALO_PERF_USER"], let password = env["HALO_PERF_PASSWORD"] else {
                 throw XCTSkip("Signed out, and no account to sign in with.")

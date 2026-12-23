@@ -12,6 +12,8 @@ import SwiftUI
 /// taller instead of clipping.
 public struct HaloCardFace: View {
     let model: CardFaceModel
+    /// The collection side it is stacked on: only its upper part shows, so the top line says who gave or got it.
+    let side: CardCollection.Side?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -22,7 +24,10 @@ public struct HaloCardFace: View {
     @State private var shimmerDone = false
     private static let corner: CGFloat = 22
 
-    public init(_ model: CardFaceModel) { self.model = model }
+    public init(_ model: CardFaceModel, stackedOn side: CardCollection.Side? = nil) {
+        self.model = model
+        self.side = side
+    }
 
     private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
     private var ink: Color { model.artwork.usesDarkText ? Color.black.opacity(0.86) : .white }
@@ -87,13 +92,13 @@ public struct HaloCardFace: View {
         VStack(alignment: .leading, spacing: HaloSpacing.xs) {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .center, spacing: HaloSpacing.xs) {
-                    chip(symbol: model.category.symbolName, text: model.category.displayName)
+                    leadingTop
                     Spacer(minLength: HaloSpacing.xs)
-                    chip(symbol: nil, text: CardText.status(model.status)).foregroundStyle(statusInk)
+                    chip(symbol: nil, text: statusText).foregroundStyle(statusInk)
                 }
                 VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
-                    chip(symbol: model.category.symbolName, text: model.category.displayName)
-                    chip(symbol: nil, text: CardText.status(model.status)).foregroundStyle(statusInk)
+                    leadingTop
+                    chip(symbol: nil, text: statusText).foregroundStyle(statusInk)
                 }
             }
             Spacer(minLength: HaloSpacing.xxs)
@@ -136,6 +141,18 @@ public struct HaloCardFace: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
+
+    @ViewBuilder private var leadingTop: some View {
+        if let side {
+            Text(model.party(on: side))
+                .font(.caption.weight(.semibold))
+                .lineLimit(isLarge ? nil : 1)
+        } else {
+            chip(symbol: model.category.symbolName, text: model.category.displayName)
+        }
+    }
+
+    private var statusText: String { (side == nil ? nil : model.untilLine) ?? CardText.status(model.status) }
 
     private func chip(symbol: String?, text: String) -> some View {
         HStack(spacing: HaloSpacing.xxs) {
@@ -209,7 +226,10 @@ public struct HaloCardFace: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, HaloSpacing.xs)
             .background(Color.black.opacity(0.62))
+            .padding(.horizontal, -HaloSpacing.xl)  // longer than the card is wide, so the tilted ends still reach its sides
             .rotationEffect(.degrees(-16))
+            // Clip to the card, not to the ribbon's own box: rotation doesn't grow the box, which cut the ribbon to a wedge.
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: Self.corner, style: .continuous))
             .transition(.opacity)
     }

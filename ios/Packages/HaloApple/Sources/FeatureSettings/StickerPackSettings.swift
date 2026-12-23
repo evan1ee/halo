@@ -88,6 +88,7 @@ public struct StickerPackSettingsView: View {
                 }
             }
         }
+            .haloLoadingFade(!model.loaded)
         .navigationTitle(String(localized: "Sticker packs", bundle: .module))
         .task { await model.load() }
     }

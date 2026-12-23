@@ -71,11 +71,14 @@ public struct LatestMessagePreview: Sendable, Equatable {
     public let isReply: Bool
     /// The message explicitly mentions the signed-in user or the whole room via `m.mentions`.
     public let mentionsMe: Bool
+    /// The text already says who did it ("Ann sent you 30 PTS"), so no name goes before it.
+    public let isWholeSentence: Bool
 
     public init(
         text: String, senderName: String?, isOwn: Bool, senderID: UserID? = nil, formattedBody: String? = nil,
-        isReply: Bool = false, mentionsMe: Bool = false
+        isReply: Bool = false, mentionsMe: Bool = false, isWholeSentence: Bool = false
     ) {
+        self.isWholeSentence = isWholeSentence
         self.text = text
         self.senderName = senderName
         self.isOwn = isOwn
@@ -89,6 +92,7 @@ public struct LatestMessagePreview: Sendable, Equatable {
     /// and bare text (or "Replied: …" / "Mentioned you: …") in a direct chat.
     /// For messages from an allowlisted bot whose HTML matches a template card, uses the card's summary instead of raw body text.
     public func line(isDirect: Bool, botSenders: Set<String> = []) -> String {
+        if isWholeSentence { return text }
         let body: String
         if !isOwn, let senderID, botSenders.contains(senderID.rawValue),
            let html = formattedBody, let card = BotTemplates.parse(html) {

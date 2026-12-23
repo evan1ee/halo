@@ -11,6 +11,7 @@ public struct StickerPanelView: View {
     let embedded: Bool
     @State private var newPack: NewPackViewModel?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.panelCreateRequested) private var createRequested
 
     public init(model: StickerPanelViewModel, embedded: Bool = false) {
         self.model = model
@@ -63,7 +64,8 @@ public struct StickerPanelView: View {
                 }
                 .padding(.horizontal, 10).padding(.vertical, 7)
                 .background(.secondary.opacity(0.12), in: .rect(cornerRadius: 10))
-                if model.canCreatePack {
+                // Embedded, the "+" sits beside the panel's tab pill instead.
+                if model.canCreatePack, !embedded {
                     Button { newPack = model.beginNewPack() } label: {
                         Image(systemName: "plus.circle")
                             .font(.title2)
@@ -97,57 +99,60 @@ public struct StickerPanelView: View {
                 Text("Some packs couldn't be loaded.", bundle: .module).font(.caption).foregroundStyle(.secondary)
                     .padding(.horizontal, 12).padding(.bottom, 6)
             }
-            if model.isLoading {
-                LoadingState(.grid(columns: 4, count: 8))
-                Spacer(minLength: 0)
-            } else if model.emptyMessage != nil {
-                if model.isSearching {
-                    ContentUnavailableView.search(text: model.query)
-                } else if model.snapshot.phase == .failed {
-                    ErrorState(
-                        title: String(localized: "Couldn't load stickers", bundle: .module),
-                        message: String(localized: "Check your connection and try again.", bundle: .module)
-                    ) {
-                        Task { await model.retryLoad() }
+            Group {
+                if model.isLoading {
+                    LoadingState(.grid(columns: 4, count: 8))
+                        .frame(maxHeight: .infinity, alignment: .top)
+                } else if model.emptyMessage != nil {
+                    if model.isSearching {
+                        ContentUnavailableView.search(text: model.query)
+                    } else if model.snapshot.phase == .failed {
+                        ErrorState(
+                            title: String(localized: "Couldn't load stickers", bundle: .module),
+                            message: String(localized: "Check your connection and try again.", bundle: .module)
+                        ) {
+                            Task { await model.retryLoad() }
+                        }
+                    } else {
+                        // Scrolls, with room below for the panel's floating tabs so they don't cover the button. In the
+                        // composer panel it is compact, without the big icon, so the button sits above the tabs unscrolled.
+                        ScrollView {
+                            if embedded {
+                                compactEmptyState
+                            } else {
+                                EmptyState(
+                                    icon: "face.smiling",
+                                    title: String(localized: "No sticker packs yet", bundle: .module),
+                                    message: String(localized: "Create a pack to send stickers here.", bundle: .module),
+                                    actionTitle: model.canCreatePack ? String(localized: "New sticker pack", bundle: .module) : nil,
+                                    onAction: model.canCreatePack ? { newPack = model.beginNewPack() } : nil
+                                )
+                            }
+                        }
+                        .contentMargins(.bottom, embedded ? ComposerPanelMetrics.tabPillClearance : 0, for: .scrollContent)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("sticker-empty-state")
                     }
                 } else {
-                    // Scrolls, with room below for the panel's floating tabs so they don't cover the button. In the
-                    // composer panel it is compact, without the big icon, so the button sits above the tabs unscrolled.
-                    ScrollView {
-                        if embedded {
-                            compactEmptyState
+                    List {
+                        if model.isSearching {
+                            grid(model.results)
+                                .listRowSeparator(.hidden)
+                                .listRowBackground(Color.clear)
+                                .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 8, trailing: 8))
                         } else {
-                            EmptyState(
-                                icon: "face.smiling",
-                                title: String(localized: "No sticker packs yet", bundle: .module),
-                                message: String(localized: "Create a pack to send stickers here.", bundle: .module),
-                                actionTitle: model.canCreatePack ? String(localized: "New sticker pack", bundle: .module) : nil,
-                                onAction: model.canCreatePack ? { newPack = model.beginNewPack() } : nil
-                            )
+                            section(String(localized: "Favourites", bundle: .module), model.snapshot.favourites)
+                            section(String(localized: "Recent", bundle: .module), model.snapshot.recents)
+                            ForEach(model.snapshot.packs) { pack in section(pack.displayName, pack.stickers) }
                         }
                     }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                    .scrollDismissesKeyboard(.immediately)
                     .contentMargins(.bottom, embedded ? ComposerPanelMetrics.tabPillClearance : 0, for: .scrollContent)
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("sticker-empty-state")
                 }
-            } else {
-                List {
-                    if model.isSearching {
-                        grid(model.results)
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
-                            .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 8, trailing: 8))
-                    } else {
-                        section(String(localized: "Favourites", bundle: .module), model.snapshot.favourites)
-                        section(String(localized: "Recent", bundle: .module), model.snapshot.recents)
-                        ForEach(model.snapshot.packs) { pack in section(pack.displayName, pack.stickers) }
-                    }
-                }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .scrollDismissesKeyboard(.immediately)
-                .contentMargins(.bottom, embedded ? ComposerPanelMetrics.tabPillClearance : 0, for: .scrollContent)
             }
+            .haloLoadingFade(model.isLoading)
         }
         .background(embedded ? Color.clear : HaloColor.bgPrimary)
         .presentationBackground(HaloColor.bgPrimary)
@@ -161,6 +166,13 @@ public struct StickerPanelView: View {
             Button(String(localized: "Cancel", bundle: .module), role: .cancel) { model.cancelNotice() }
         } message: {
             Text("Your messages in this room are end-to-end encrypted, but this sticker's image is not. Sticker images are stored as ordinary media on your homeserver, so who can see them depends on the homeserver's media storage and access controls. This applies to sticker images only, not to your other messages.", bundle: .module)
+        }
+        .preference(key: PanelCreateActionKey.self,
+                    value: embedded && model.canCreatePack ? String(localized: "New sticker pack", bundle: .module) : nil)
+        .onChange(of: createRequested.wrappedValue) { _, requested in
+            guard requested else { return }
+            newPack = model.beginNewPack()
+            createRequested.wrappedValue = false
         }
         .task { await model.start() }
         .onDisappear { Task { await model.stop() } }
@@ -213,9 +225,10 @@ private struct StickerCell: View {
             .frame(width: 72, height: 72)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.haloPress)
         .disabled(model.isSending)
-        .accessibilityLabel(sticker.body ?? sticker.shortcode)
+        .accessibilityLabel(
+            StickerName.readable(sticker.body ?? "") ?? StickerName.readable(sticker.shortcode) ?? String(localized: "Sticker", bundle: .module))
         .contextMenu(menuItems: {
             Button(model.isFavourite(sticker) ? String(localized: "Remove from favourites", bundle: .module) : String(localized: "Add to favourites", bundle: .module), systemImage: model.isFavourite(sticker) ? "star.slash" : "star") {
                 Task { await model.toggleFavourite(sticker) }
