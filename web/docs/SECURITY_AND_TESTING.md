@@ -3,6 +3,7 @@
 ## 1. Security & Privacy Guarantees
 
 - **End-to-End Encryption:** Powered by `@matrix-org/matrix-sdk-crypto-wasm` (Rust `matrix-sdk-crypto`). Room keys remain in browser-isolated IndexedDB crypto storage and are never sent to any third-party service.
+- **Encrypted Attachments:** In encrypted rooms, files are encrypted on this device before upload; the homeserver gets neither their content, name nor type. Nothing is uploaded when encryption isn't ready. Received encrypted attachments can't be opened yet. See [the design](../../docs/security/WEB_ENCRYPTED_ATTACHMENTS.md).
 - **No Extra Backend:** Halo Web talks directly to the user's Matrix homeserver.
 - **Halo Coin Authority:** Only encrypted timeline events in encrypted rooms are accepted (`isEncrypted === true`). Coordinator ops are pinned to `(coordinator.user, coordinator.device)`; unresolved forks freeze the ledger.
 - **Halo Badge Authority:** Admin definitions, awards, and revocations are verified against cleartext power-level-gated `one.mbm.halo.badge.anchor` state events using salted RFC 8785 Canonical JSON SHA-256 hashes.

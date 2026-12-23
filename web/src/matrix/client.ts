@@ -11,6 +11,7 @@ import {
   COIN_EVENT_TYPES,
 } from '@/domain/coin/protocol';
 import type { StoredSession } from '@/storage/haloDb';
+import { createAttachmentSend, type AttachmentSend } from './attachments';
 
 export interface LoginCredentials {
   homeserverUrl: string;
@@ -257,30 +258,8 @@ export class HaloMatrixService {
     await client.redactEvent(roomId, eventId, undefined, reason ? { reason } : undefined);
   }
 
-  async sendMediaFile(roomId: string, file: File): Promise<string> {
-    const client = this.requireClient();
-    const upload = await client.uploadContent(file, {
-      name: file.name,
-      type: file.type || 'application/octet-stream',
-    });
-    const mxcUrl = upload.content_uri;
-    const isImage = file.type.startsWith('image/');
-    const isVideo = file.type.startsWith('video/');
-    const isAudio = file.type.startsWith('audio/');
-    const msgtype = isImage ? 'm.image' : isVideo ? 'm.video' : isAudio ? 'm.audio' : 'm.file';
-
-    const content: Record<string, unknown> = {
-      msgtype,
-      body: file.name,
-      url: mxcUrl,
-      info: {
-        mimetype: file.type || 'application/octet-stream',
-        size: file.size,
-      },
-    };
-
-    const resp = await client.sendEvent(roomId, 'm.room.message' as never, content as never);
-    return resp.event_id;
+  createAttachmentSend(roomId: string, file: File): AttachmentSend {
+    return createAttachmentSend(this.requireClient(), roomId, file);
   }
 
   async sendCustomEvent(
