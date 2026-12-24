@@ -1,5 +1,6 @@
 import { encodeCanonicalJsonBytes, MAX_SAFE_CANONICAL_INT } from '../canonicalJson';
-import { isValidMatrixUserId } from '../interactive/envelope';
+import { isValidMatrixEventId, isValidMatrixUserId } from '../identifiers';
+import { hasAtMost, isReadableText } from '../text';
 import {
   COIN_EVENT_TYPES,
   COIN_MAX_CHECKPOINT_ACCOUNTS,
@@ -76,15 +77,6 @@ const TYPE_OF_OP: Record<CoinOperation['op'], string> = {
   checkpoint: COIN_EVENT_TYPES.checkpoint,
 };
 
-const graphemes = new Intl.Segmenter('en', { granularity: 'grapheme' });
-
-/** Length as iOS counts it: what a person sees as one character is one, however many code units it takes. */
-function characterCount(text: string): number {
-  let count = 0;
-  for (const _segment of graphemes.segment(text)) count += 1;
-  return count;
-}
-
 function asObject(value: unknown): Json | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Json) : null;
 }
@@ -121,29 +113,21 @@ function isInteger(value: unknown, minimum: number, maximum = MAX_SAFE_CANONICAL
   return typeof value === 'number' && Number.isInteger(value) && value >= minimum && value <= maximum;
 }
 
-function isUser(value: unknown): value is string {
-  return typeof value === 'string' && isValidMatrixUserId(value);
-}
-
-function isEventId(value: unknown): value is string {
-  return typeof value === 'string' && value.length > 1 && value.startsWith('$');
-}
-
 function isName(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0 && characterCount(value) <= COIN_MAX_NAME_LENGTH;
+  return isReadableText(value, COIN_MAX_NAME_LENGTH);
 }
 
 /** An optional text field is valid when absent or non-empty and at most 200 characters. */
 function isOptionalText(value: unknown): value is string | undefined {
   return (
     value === undefined ||
-    (typeof value === 'string' && value.length > 0 && characterCount(value) <= COIN_MAX_TEXT_LENGTH)
+    (typeof value === 'string' && value.length > 0 && hasAtMost(value, COIN_MAX_TEXT_LENGTH))
   );
 }
 
 function decodeCoordinator(value: unknown): CoinCoordinator | null {
   const coordinator = asObject(value);
-  if (!coordinator || !isUser(coordinator.user) || typeof coordinator.device !== 'string' || !coordinator.device) {
+  if (!coordinator || !isValidMatrixUserId(coordinator.user) || typeof coordinator.device !== 'string' || !coordinator.device) {
     return null;
   }
   return { user: coordinator.user, device: coordinator.device };
@@ -170,11 +154,11 @@ export function decodeCoinGenesis(content: Json): CoinGenesis | null {
 export function decodeCoinIntent(content: Json, sender: string, ledger: string): CoinIntent | null {
   if (!isReadable(content) || !belongsTo(content, ledger)) return null;
   const { op_id: opId, amount, memo, expires_at: expiresAt, action, to } = content;
-  if (typeof opId !== 'string' || opId.length === 0 || characterCount(opId) > 64) return null;
+  if (typeof opId !== 'string' || opId.length === 0 || !hasAtMost(opId, 64)) return null;
   if (!isValidCoinAmount(amount) || !isOptionalText(memo)) return null;
   if (expiresAt !== undefined && !isInteger(expiresAt, 1)) return null;
   const terms = { opId, amount, memo, expiresAt };
-  if (action === 'transfer') return isUser(to) && to !== sender ? { ...terms, action, to } : null;
+  if (action === 'transfer') return isValidMatrixUserId(to) && to !== sender ? { ...terms, action, to } : null;
   if (action === 'burn') return to === undefined ? { ...terms, action } : null;
   return null;
 }
@@ -195,15 +179,15 @@ function decodeOperation(content: Json): CoinOperation | null {
       return isValidCoinAccount(to) && isValidCoinAmount(amount) ? { op, to, amount } : null;
     case 'reward':
     case 'system_transfer':
-      return isUser(to) && isValidCoinAmount(amount) && isOptionalText(content.reason) ? { op, to, amount } : null;
+      return isValidMatrixUserId(to) && isValidCoinAmount(amount) && isOptionalText(content.reason) ? { op, to, amount } : null;
     case 'transfer':
-      return isEventId(intent) && isUser(from) && isUser(to) && from !== to && isValidCoinAmount(amount)
+      return isValidMatrixEventId(intent) && isValidMatrixUserId(from) && isValidMatrixUserId(to) && from !== to && isValidCoinAmount(amount)
         ? { op, intent, from, to, amount }
         : null;
     case 'burn':
-      return isEventId(intent) && isUser(from) && isValidCoinAmount(amount) ? { op, intent, from, amount } : null;
+      return isValidMatrixEventId(intent) && isValidMatrixUserId(from) && isValidCoinAmount(amount) ? { op, intent, from, amount } : null;
     case 'reject':
-      return isEventId(intent) && REJECT_REASONS.has(content.reason)
+      return isValidMatrixEventId(intent) && REJECT_REASONS.has(content.reason)
         ? { op, intent, reason: content.reason as CoinRejectReason }
         : null;
     case 'update': {

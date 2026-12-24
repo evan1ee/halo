@@ -173,9 +173,10 @@ public enum ListModule {
     }
 
     static func isValidDate(_ date: String) -> Bool {
-        let parts = date.split(separator: "-")
-        guard parts.count == 3, parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
-              let month = Int(parts[1]), let day = Int(parts[2]), Int(parts[0]) != nil else { return false }
+        // Digits only: `Int` also takes a sign, and dropping empty parts would let `2027--01-01` through, which other clients refuse.
+        let parts = date.split(separator: "-", omittingEmptySubsequences: false)
+        guard parts.map(\.utf8.count) == [4, 2, 2], parts.allSatisfy({ $0.utf8.allSatisfy { (0x30...0x39).contains($0) } }),
+              let month = Int(parts[1]), let day = Int(parts[2]) else { return false }
         return (1...12).contains(month) && (1...31).contains(day)
     }
 

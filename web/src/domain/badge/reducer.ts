@@ -1,15 +1,15 @@
 import { compareUtf8 } from '../canonicalJson';
-import { isValidMatrixUserId } from '../interactive/envelope';
+import { BADGE_EVENT_TYPES, computeBadgeAnchorHash, type BadgeTemplateArtwork } from './protocol';
 import {
-  BADGE_EVENT_TYPES,
-  BADGE_PROTOCOL_VERSION,
-  computeBadgeAnchorHash,
-  isValidBadgeIdentifier,
-  isValidBadgeSymbol,
-  normalizeBadgeMaterial,
-  normalizeBadgeShape,
-  type BadgeTemplateArtwork,
-} from './protocol';
+  decodeBadgeAnchor,
+  decodeBadgeAward,
+  decodeBadgeDefinition,
+  decodeBadgeResponse,
+  decodeBadgeRevoke,
+  parseBadgeAnchorKey,
+  type BadgeAwardContent,
+  type BadgeRevokeContent,
+} from './wire';
 
 export interface RawBadgeEvent {
   eventId: string;
@@ -58,302 +58,170 @@ export interface RoomBadgeState {
   problems: Array<{ stateKey: string; reason: string }>;
 }
 
-function compareMoment(
-  a: { originServerTs: number; eventId: string },
-  b: { originServerTs: number; eventId: string },
-): number {
+type Moment = { originServerTs: number; eventId: string };
+
+function compareMoment(a: Moment, b: Moment): number {
   return a.originServerTs - b.originServerTs || compareUtf8(a.eventId, b.eventId);
 }
 
-function parseArtwork(raw: unknown): BadgeTemplateArtwork {
-  const fallback: BadgeTemplateArtwork = { shape: 'medal', material: 'gold', symbol: 'star.fill' };
-  if (!raw || typeof raw !== 'object') return fallback;
-  const rec = raw as Record<string, unknown>;
-  const tpl = (rec.template ?? (rec.image as Record<string, unknown> | undefined)?.frame) as
-    | Record<string, unknown>
-    | undefined;
-  if (!tpl || typeof tpl !== 'object') return fallback;
-  const symbol = typeof tpl.symbol === 'string' && isValidBadgeSymbol(tpl.symbol) ? tpl.symbol : 'star.fill';
-  return {
-    shape: normalizeBadgeShape(tpl.shape),
-    material: normalizeBadgeMaterial(tpl.material),
-    symbol,
-  };
+/** An anchor counts only when the event it names is unchanged and was sent by the same person. */
+async function isVouchedFor(target: RawBadgeEvent, anchor: RawBadgeEvent, hash: string): Promise<boolean> {
+  if (target.sender !== anchor.sender) return false;
+  try {
+    const { roomId, sender, type, content } = target;
+    return (await computeBadgeAnchorHash({ roomId, sender, eventType: type, content })) === hash;
+  } catch {
+    return false; // Not canonical JSON, so no client could have written a hash of it.
+  }
 }
 
+/** The status a grant had at `moment`. `transitions` are in order, the first from when it was awarded. */
+function statusAt(transitions: Array<{ at: Moment; status: BadgeGrantStatus }>, moment: Moment): BadgeGrantStatus {
+  return transitions.filter((transition) => compareMoment(transition.at, moment) <= 0).at(-1)?.status ?? 'pending';
+}
+
+/** The room's badges and awards, the same as iOS `HaloBadgeReducer`: shared cases in docs/conformance/badge_v1.json. */
 export async function reduceRoomBadges(
   roomId: string,
   anchorEvents: RawBadgeEvent[],
   timelineEvents: RawBadgeEvent[],
 ): Promise<RoomBadgeState> {
   const byId = new Map<string, RawBadgeEvent>();
-  for (const ev of timelineEvents) byId.set(ev.eventId, ev);
+  for (const event of timelineEvents) {
+    if (event.roomId === roomId && !byId.has(event.eventId)) byId.set(event.eventId, event);
+  }
 
-  const sortedAnchors = [...anchorEvents]
-    .filter((a) => a.type === BADGE_EVENT_TYPES.anchor && typeof a.stateKey === 'string')
-    .sort((a, b) => compareUtf8(a.stateKey!, b.stateKey!));
+  const problems: RoomBadgeState['problems'] = [];
+  const revisions = new Map<string, BadgeDefinition[]>();
+  const awards: Array<{ ev: RawBadgeEvent; stateKey: string; award: BadgeAwardContent }> = [];
+  const revokes: Array<{ ev: RawBadgeEvent; revoke: BadgeRevokeContent }> = [];
 
-  const problems: Array<{ stateKey: string; reason: string }> = [];
-  const definitionsByBadge = new Map<string, BadgeDefinition[]>();
-  const definitionByEventId = new Map<string, BadgeDefinition>();
-  const verifiedAwards: Array<{
-    ev: RawBadgeEvent;
-    awardId: string;
-    badgeId: string;
-    definitionEventId: string;
-    recipients: string[];
-    message?: string;
-  }> = [];
-  const verifiedRevokes: Array<{
-    ev: RawBadgeEvent;
-    awardId: string;
-    recipient: string;
-    reason?: string;
-  }> = [];
+  const anchors = anchorEvents
+    .filter((anchor) => anchor.type === BADGE_EVENT_TYPES.anchor && anchor.roomId === roomId)
+    .sort((a, b) => compareUtf8(a.stateKey ?? '', b.stateKey ?? ''));
 
-  for (const anchor of sortedAnchors) {
-    const sk = anchor.stateKey!;
-    const ac = anchor.content;
-    if (
-      ac.v !== BADGE_PROTOCOL_VERSION ||
-      typeof ac.event_id !== 'string' ||
-      typeof ac.hash !== 'string'
-    ) {
-      problems.push({ stateKey: sk, reason: 'malformed' });
+  for (const anchor of anchors) {
+    const stateKey = anchor.stateKey ?? '';
+    const key = parseBadgeAnchorKey(stateKey);
+    const named = decodeBadgeAnchor(anchor.content);
+    if (!key || !named) continue; // Not a key or content Halo writes.
+
+    const target = byId.get(named.eventId);
+    if (!target || target.isRedacted || target.isUndecryptable) {
+      problems.push({ stateKey, reason: !target ? 'missing' : target.isRedacted ? 'removed' : 'waitingForKeys' });
+      continue;
+    }
+    if (target.type !== BADGE_EVENT_TYPES[key.kind] || !(await isVouchedFor(target, anchor, named.hash))) {
+      problems.push({ stateKey, reason: 'changed' });
       continue;
     }
 
-    const target = byId.get(ac.event_id);
-    if (!target) {
-      problems.push({ stateKey: sk, reason: 'missing' });
-      continue;
-    }
-    if (target.isRedacted) {
-      problems.push({ stateKey: sk, reason: 'removed' });
-      continue;
-    }
-    if (target.isUndecryptable) {
-      problems.push({ stateKey: sk, reason: 'waitingForKeys' });
-      continue;
-    }
-    if (target.sender !== anchor.sender) {
-      problems.push({ stateKey: sk, reason: 'changed' });
-      continue;
-    }
-
-    const computedHash = await computeBadgeAnchorHash({
-      roomId,
-      sender: target.sender,
-      eventType: target.type,
-      content: target.content,
-    });
-    if (computedHash !== ac.hash) {
-      problems.push({ stateKey: sk, reason: 'changed' });
-      continue;
-    }
-
-    const tc = target.content;
-    if (sk.startsWith('def:') && target.type === BADGE_EVENT_TYPES.definition) {
-      const parts = sk.split(':');
-      const badgeId = parts[1] ?? '';
-      const rev = Number(parts[2]);
-      if (
-        parts.length !== 3 ||
-        !isValidBadgeIdentifier(badgeId) ||
-        !Number.isInteger(rev) ||
-        rev < 1 ||
-        tc.badge_id !== badgeId ||
-        tc.rev !== rev ||
-        typeof tc.name !== 'string' ||
-        tc.name.trim().length < 1 ||
-        tc.name.trim().length > 48
-      ) {
-        problems.push({ stateKey: sk, reason: 'malformed' });
-        continue;
+    let matches: boolean | null;
+    if (key.kind === 'definition') {
+      const definition = decodeBadgeDefinition(target.content);
+      matches = definition && definition.badgeId === key.badgeId && definition.rev === key.rev;
+      if (definition && matches) {
+        const list = revisions.get(key.badgeId) ?? [];
+        list.push({ ...definition, eventId: target.eventId, sender: target.sender, timestamp: target.originServerTs });
+        revisions.set(key.badgeId, list);
       }
-      const def: BadgeDefinition = {
-        eventId: target.eventId,
-        badgeId,
-        rev,
-        status: tc.status === 'archived' ? 'archived' : 'active',
-        name: tc.name.trim(),
-        description: typeof tc.description === 'string' ? tc.description.slice(0, 500) : '',
-        artwork: parseArtwork(tc.artwork),
-        sender: target.sender,
-        timestamp: target.originServerTs,
-      };
-      const list = definitionsByBadge.get(badgeId) ?? [];
-      list.push(def);
-      definitionsByBadge.set(badgeId, list);
-      definitionByEventId.set(def.eventId, def);
-    } else if (sk.startsWith('award:') && target.type === BADGE_EVENT_TYPES.award) {
-      const awardId = sk.slice('award:'.length);
-      const badgeId = typeof tc.badge_id === 'string' ? tc.badge_id : '';
-      const defId = typeof tc.definition === 'string' ? tc.definition : '';
-      const rawRecipients = Array.isArray(tc.recipients) ? tc.recipients : [];
-      const recipients = rawRecipients.filter(
-        (r): r is string => typeof r === 'string' && isValidMatrixUserId(r),
-      );
-      if (
-        !isValidBadgeIdentifier(awardId) ||
-        tc.award_id !== awardId ||
-        !isValidBadgeIdentifier(badgeId) ||
-        !defId ||
-        recipients.length < 1 ||
-        recipients.length > 50
-      ) {
-        problems.push({ stateKey: sk, reason: 'malformed' });
-        continue;
-      }
-      verifiedAwards.push({
-        ev: target,
-        awardId,
-        badgeId,
-        definitionEventId: defId,
-        recipients: Array.from(new Set(recipients)),
-        message: typeof tc.message === 'string' ? tc.message.slice(0, 1000) : undefined,
-      });
-    } else if (sk.startsWith('revoke:') && target.type === BADGE_EVENT_TYPES.revoke) {
-      const rest = sk.slice('revoke:'.length);
-      const idx = rest.indexOf(':');
-      const awardId = idx > 0 ? rest.slice(0, idx) : '';
-      const recipient = idx > 0 ? rest.slice(idx + 1) : '';
-      if (tc.award_id !== awardId || tc.recipient !== recipient) {
-        problems.push({ stateKey: sk, reason: 'malformed' });
-        continue;
-      }
-      verifiedRevokes.push({
-        ev: target,
-        awardId,
-        recipient,
-        reason: typeof tc.reason === 'string' ? tc.reason.slice(0, 500) : undefined,
-      });
+    } else if (key.kind === 'award') {
+      const award = decodeBadgeAward(target.content);
+      matches = award && award.awardId === key.awardId;
+      if (award && matches) awards.push({ ev: target, stateKey, award });
     } else {
-      problems.push({ stateKey: sk, reason: 'malformed' });
+      const revoke = decodeBadgeRevoke(target.content);
+      matches = revoke && revoke.awardId === key.awardId && revoke.recipient === key.recipient;
+      if (revoke && matches) revokes.push({ ev: target, revoke });
     }
+    if (!matches) problems.push({ stateKey, reason: matches === null ? 'malformed' : 'changed' });
   }
 
-  const latestDefinitions = new Map<string, BadgeDefinition>();
-  for (const [badgeId, revs] of definitionsByBadge) {
-    revs.sort((a, b) => a.rev - b.rev);
-    latestDefinitions.set(badgeId, revs[revs.length - 1]!);
+  const definitions = new Map<string, BadgeDefinition>();
+  for (const [badgeId, list] of revisions) {
+    list.sort((a, b) => a.rev - b.rev);
+    definitions.set(badgeId, list[list.length - 1]!);
   }
 
-  // Collect responses (no anchor needed)
-  const responses = timelineEvents.filter(
-    (ev) => !ev.isRedacted && !ev.isUndecryptable && ev.type === BADGE_EVENT_TYPES.response,
-  );
-
-  // Process awards in Moment order
-  verifiedAwards.sort((a, b) => compareMoment(a.ev, b.ev));
+  // A response needs no anchor: its sender is the recipient.
+  const responses = [...byId.values()].flatMap((ev) => {
+    if (ev.type !== BADGE_EVENT_TYPES.response || ev.isRedacted || ev.isUndecryptable) return [];
+    const response = decodeBadgeResponse(ev.content);
+    return response ? [{ ev, response }] : [];
+  });
 
   const grants: BadgeGrant[] = [];
+  /** By badge and recipient, how the grant that holds the badge went: a later award is checked against it. */
+  const holders = new Map<string, Array<{ at: Moment; status: BadgeGrantStatus }>>();
 
-  for (const aw of verifiedAwards) {
-    const pinnedDef = definitionByEventId.get(aw.definitionEventId);
-    if (!pinnedDef || pinnedDef.badgeId !== aw.badgeId) {
-      problems.push({ stateKey: `award:${aw.awardId}`, reason: 'unknownBadge' });
-      continue;
-    }
-
-    const revs = definitionsByBadge.get(aw.badgeId) ?? [];
-    const revsAsOfAward = revs.filter(
-      (d) =>
-        compareMoment(
-          { originServerTs: d.timestamp, eventId: d.eventId },
-          aw.ev,
-        ) <= 0,
+  awards.sort((a, b) => compareMoment(a.ev, b.ev));
+  for (const { ev, stateKey, award } of awards) {
+    const known = (revisions.get(award.badgeId) ?? []).filter(
+      (revision) => compareMoment({ originServerTs: revision.timestamp, eventId: revision.eventId }, ev) <= 0,
     );
-    const latestAsOf = revsAsOfAward[revsAsOfAward.length - 1];
-    if (!latestAsOf || latestAsOf.status !== 'active') {
-      problems.push({ stateKey: `award:${aw.awardId}`, reason: 'archivedBadge' });
+    const definition = known.find((revision) => revision.eventId === award.definitionEventId);
+    if (!definition) {
+      problems.push({ stateKey, reason: 'unknownBadge' });
+      continue;
+    }
+    if (known[known.length - 1]!.status !== 'active') {
+      problems.push({ stateKey, reason: 'archivedBadge' });
       continue;
     }
 
-    for (const recipient of aw.recipients) {
-      const alreadyActive = grants.some(
-        (g) =>
-          g.badgeId === aw.badgeId &&
-          g.recipient === recipient &&
-          (g.status === 'pending' || g.status === 'accepted'),
-      );
+    for (const recipient of award.recipients) {
+      const grant: BadgeGrant = {
+        awardEventId: ev.eventId,
+        awardId: award.awardId,
+        badgeId: award.badgeId,
+        definition,
+        issuer: ev.sender,
+        recipient,
+        message: award.message,
+        issuedAt: ev.originServerTs,
+        status: 'pending',
+      };
+      grants.push(grant);
 
-      if (alreadyActive) {
-        grants.push({
-          awardEventId: aw.ev.eventId,
-          awardId: aw.awardId,
-          badgeId: aw.badgeId,
-          definition: pinnedDef,
-          issuer: aw.ev.sender,
-          recipient,
-          message: aw.message,
-          issuedAt: aw.ev.originServerTs,
-          status: 'duplicate',
-        });
+      // Whether they held it when this was awarded. What happened to the earlier award afterwards doesn't change that.
+      const holderKey = `${award.badgeId}|${recipient}`;
+      const held = holders.get(holderKey);
+      const heldStatus = held && statusAt(held, ev);
+      if (heldStatus === 'pending' || heldStatus === 'accepted') {
+        grant.status = 'duplicate';
         continue;
       }
 
-      type Step =
-        | { kind: 'answer'; answer: 'accept' | 'decline'; ev: RawBadgeEvent }
-        | { kind: 'revoke'; reason?: string; ev: RawBadgeEvent };
+      const steps = [
+        ...responses
+          .filter(({ ev: answer, response }) => answer.sender === recipient && response.awardEventId === ev.eventId)
+          .map(({ ev: at, response }) => ({ at, answer: response.answer, reason: undefined })),
+        ...revokes
+          .filter(({ revoke }) => revoke.awardEventId === ev.eventId && revoke.awardId === award.awardId && revoke.recipient === recipient)
+          .map(({ ev: at, revoke }) => ({ at, answer: null, reason: revoke.reason })),
+      ]
+        .filter(({ at }) => compareMoment(at, ev) >= 0)
+        .sort((a, b) => compareMoment(a.at, b.at));
 
-      const steps: Step[] = [];
-
-      for (const r of responses) {
-        if (r.sender !== recipient) continue;
-        if (r.content.award !== aw.ev.eventId) continue;
-        const rel = r.content['m.relates_to'] as Record<string, unknown> | undefined;
-        if (rel?.event_id && rel.event_id !== aw.ev.eventId) continue;
-        if (compareMoment(r, aw.ev) < 0) continue;
-        if (r.content.answer === 'accept' || r.content.answer === 'decline') {
-          steps.push({ kind: 'answer', answer: r.content.answer, ev: r });
+      const transitions: Array<{ at: Moment; status: BadgeGrantStatus }> = [{ at: ev, status: 'pending' }];
+      for (const { at, answer, reason } of steps) {
+        if (answer && grant.status === 'pending') {
+          // The first answer wins, whichever device it came from.
+          grant.status = answer === 'accept' ? 'accepted' : 'declined';
+        } else if (!answer && (grant.status === 'pending' || grant.status === 'accepted')) {
+          grant.wasAcceptedBeforeRevoke = grant.status === 'accepted';
+          grant.revokeReason = reason;
+          grant.status = 'revoked';
+        } else {
+          continue;
         }
+        transitions.push({ at, status: grant.status });
       }
-
-      for (const rv of verifiedRevokes) {
-        if (rv.awardId !== aw.awardId || rv.recipient !== recipient) continue;
-        if (compareMoment(rv.ev, aw.ev) < 0) continue;
-        steps.push({ kind: 'revoke', reason: rv.reason, ev: rv.ev });
-      }
-
-      steps.sort((a, b) => compareMoment(a.ev, b.ev));
-
-      let status: BadgeGrantStatus = 'pending';
-      let wasAcceptedBeforeRevoke: boolean | undefined;
-      let revokeReason: string | undefined;
-
-      for (const step of steps) {
-        if (step.kind === 'answer' && status === 'pending') {
-          status = step.answer === 'accept' ? 'accepted' : 'declined';
-        } else if (step.kind === 'revoke' && (status === 'pending' || status === 'accepted')) {
-          wasAcceptedBeforeRevoke = status === 'accepted';
-          revokeReason = step.reason;
-          status = 'revoked';
-        }
-      }
-
-      grants.push({
-        awardEventId: aw.ev.eventId,
-        awardId: aw.awardId,
-        badgeId: aw.badgeId,
-        definition: pinnedDef,
-        issuer: aw.ev.sender,
-        recipient,
-        message: aw.message,
-        issuedAt: aw.ev.originServerTs,
-        status,
-        wasAcceptedBeforeRevoke,
-        revokeReason,
-      });
+      holders.set(holderKey, transitions);
     }
   }
 
-  return {
-    roomId,
-    definitions: latestDefinitions,
-    grants,
-    problems,
-  };
+  return { roomId, definitions, grants, problems };
 }
 
 /**
