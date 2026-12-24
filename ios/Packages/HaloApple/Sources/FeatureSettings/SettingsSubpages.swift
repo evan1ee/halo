@@ -252,6 +252,7 @@ struct SettingsVerifyDeviceBanner: View {
 
 struct AppearanceAndEffectsSettingsView: View {
     let preferences: PreferencesStore
+    let appIcon: AppIconActions?
     @Binding var appearance: AppAppearance
     @Binding var effectSound: Bool
     @Binding var effectHaptics: Bool
@@ -262,9 +263,10 @@ struct AppearanceAndEffectsSettingsView: View {
     @State private var effectReduceMotion: Bool
     @State private var effectEfficientQuality: Bool
 
-    init(preferences: PreferencesStore, appearance: Binding<AppAppearance>, effectSound: Binding<Bool>, effectHaptics: Binding<Bool>,
+    init(preferences: PreferencesStore, appIcon: AppIconActions?, appearance: Binding<AppAppearance>, effectSound: Binding<Bool>, effectHaptics: Binding<Bool>,
          followFocusFilter: Binding<Bool>) {
         self.preferences = preferences
+        self.appIcon = appIcon
         _appearance = appearance
         _effectSound = effectSound
         _effectHaptics = effectHaptics
@@ -295,6 +297,22 @@ struct AppearanceAndEffectsSettingsView: View {
                 Text("Appearance", bundle: .module)
             } footer: {
                 Text("Text size follows Dynamic Type.", bundle: .module)
+            }
+
+            if let appIcon {
+                Section {
+                    NavigationLink {
+                        AppIconSettingsView(actions: appIcon)
+                    } label: {
+                        LabeledContent(
+                            String(localized: "App icon", bundle: .module),
+                            value: AppIconViewModel.choice(named: appIcon.currentName())?.title ?? ""
+                        )
+                    }
+                    .accessibilityIdentifier("app-icon")
+                } header: {
+                    Text("App icon", bundle: .module)
+                }
             }
 
             Section {

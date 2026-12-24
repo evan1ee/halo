@@ -52,6 +52,8 @@ public struct SettingsConfiguration {
     public let security: (@MainActor () -> [StorageSize])?
     /// App Lock's switch and delay in Settings → Security; `nil` hides the rows.
     public let appLock: AppLockCoordinator?
+    /// The app icon picker in Appearance & Effects; `nil` hides it.
+    public let appIcon: AppIconActions?
     public let setUpRecovery: (@MainActor () async -> Result<String, SettingsMessage>)?
     public let replaceRecovery: (@MainActor () async -> Result<String, SettingsMessage>)?
     public let resetIdentity: IdentityResetActions?
@@ -83,6 +85,7 @@ public struct SettingsConfiguration {
         searchIndex: SearchIndexSettingsActions? = nil,
         security: (@MainActor () -> [StorageSize])? = nil,
         appLock: AppLockCoordinator? = nil,
+        appIcon: AppIconActions? = nil,
         setUpRecovery: (@MainActor () async -> Result<String, SettingsMessage>)? = nil,
         replaceRecovery: (@MainActor () async -> Result<String, SettingsMessage>)? = nil,
         resetIdentity: IdentityResetActions? = nil,
@@ -113,6 +116,7 @@ public struct SettingsConfiguration {
         self.searchIndex = searchIndex
         self.security = security
         self.appLock = appLock
+        self.appIcon = appIcon
         self.setUpRecovery = setUpRecovery
         self.replaceRecovery = replaceRecovery
         self.resetIdentity = resetIdentity
@@ -314,6 +318,7 @@ public struct SettingsView: View {
                 NavigationLink {
                     AppearanceAndEffectsSettingsView(
                         preferences: preferences,
+                        appIcon: config.appIcon,
                         appearance: $appearance,
                         effectSound: $effectSound,
                         effectHaptics: $effectHaptics,
