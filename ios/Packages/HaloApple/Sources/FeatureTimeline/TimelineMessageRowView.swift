@@ -101,7 +101,7 @@ struct RowView: View {
                             if let image = row.image {
                                 // Use a no-highlight Button inside `List` so vertical scroll pan gestures starting on an
                                 // image pass straight through to `UIScrollView` without triggering a tap/press effect.
-                                if !row.isSticker, model.showsPreview(of: image) {
+                                if !row.isSticker, model.mediaState.showsPreview(of: image) {
                                     Button { onOpenPhoto?(row.id) } label: {
                                         ThumbnailView(image: image, model: model, isSticker: false)
                                     }
@@ -118,10 +118,10 @@ struct RowView: View {
                             if let file = row.file {
                                 FileTileView(
                                     file: file,
-                                    isOpening: model.openingRow == row.id,
+                                    isOpening: model.mediaState.openingRow == row.id,
                                     model: model,
-                                    open: { Task { await model.openFile(row) } },
-                                    cancel: { model.cancelOpenFile() }
+                                    open: { Task { await model.mediaState.openFile(row) } },
+                                    cancel: { model.mediaState.cancelOpenFile() }
                                 )
                             }
                             if let audio = row.audio {
@@ -136,11 +136,11 @@ struct RowView: View {
                                 VideoPosterView(
                                     row: row,
                                     video: video,
-                                    isOpening: model.openingVideoRow == row.id,
+                                    isOpening: model.mediaState.openingVideoRow == row.id,
                                     model: model,
                                     isOwn: row.style == .ownMessage,
-                                    open: { Task { await model.openVideo(row) } },
-                                    cancel: { model.cancelOpenVideo() }
+                                    open: { Task { await model.mediaState.openVideo(row) } },
+                                    cancel: { model.mediaState.cancelOpenVideo() }
                                 )
                             }
                             if let location = row.location {
@@ -250,7 +250,7 @@ struct RowView: View {
                     .frame(maxWidth: .infinity, alignment: row.style == .ownMessage ? .trailing : .leading)
                     .accessibilityActions {
                         if row.eventID != nil {
-                            Button(String(localized: "Reply", bundle: .module)) { model.beginReply(row) }
+                            Button(String(localized: "Reply", bundle: .module)) { model.composer.beginReply(row) }
                             if row.canForward, model.canForward {
                                 Button(String(localized: "Forward", bundle: .module)) { model.beginForward(row) }
                             }
@@ -259,9 +259,9 @@ struct RowView: View {
                             }
                             Button(String(localized: "Message info", bundle: .module)) { showingInfo = true }
                             Button(String(localized: "React thumbs up", bundle: .module)) { Task { await model.toggleReaction(on: row, key: "👍") } }
-                            Button(String(localized: "More reactions", bundle: .module)) { model.beginReactionPicker(row) }
+                            Button(String(localized: "More reactions", bundle: .module)) { model.composer.beginReactionPicker(row) }
                             if row.isOwn {
-                                if row.canEdit { Button(String(localized: "Edit", bundle: .module)) { model.beginEdit(row) } }
+                                if row.canEdit { Button(String(localized: "Edit", bundle: .module)) { model.composer.beginEdit(row) } }
                                 Button(String(localized: "Delete", bundle: .module)) { confirmingDelete = true }
                             }
                         } else if row.failedLocalID != nil {
@@ -380,7 +380,7 @@ struct RowView: View {
             if row.eventID != nil {
                 Button {
                     replyHaptic += 1
-                    model.beginReply(row)
+                    model.composer.beginReply(row)
                 } label: {
                     Label(String(localized: "Reply", bundle: .module), systemImage: "arrowshape.turn.up.left")
                 }
@@ -467,7 +467,7 @@ private struct MessageActionsSheet: View {
                     }
                     Button {
                         dismiss()
-                        model.beginReactionPicker(row)
+                        model.composer.beginReactionPicker(row)
                     } label: {
                         Image(systemName: "face.smiling")
                             .font(.title3)
@@ -487,7 +487,7 @@ private struct MessageActionsSheet: View {
                     VStack(spacing: 0) {
                         actionRow(String(localized: "Reply", bundle: .module), systemImage: "arrowshape.turn.up.left") {
                             dismiss()
-                            model.beginReply(row)
+                            model.composer.beginReply(row)
                         }
                         if row.canForward, model.canForward {
                             actionRow(String(localized: "Forward", bundle: .module), systemImage: "arrowshape.turn.up.right") {
@@ -519,7 +519,7 @@ private struct MessageActionsSheet: View {
                         if row.audio != nil || row.video != nil {
                             actionRow(String(localized: "Open file", bundle: .module), systemImage: "square.and.arrow.up") {
                                 dismiss()
-                                Task { await model.openFile(row) }
+                                Task { await model.mediaState.openFile(row) }
                             }
                         }
                         if let image = row.image, let onSaveAsSticker {
@@ -530,16 +530,16 @@ private struct MessageActionsSheet: View {
                                 Task {
                                     let loaded: Data?
                                     if isSticker {
-                                        if let full = await model.stickerContent(for: image) {
+                                        if let full = await model.mediaState.stickerContent(for: image) {
                                             loaded = full
                                         } else {
-                                            loaded = await model.thumbnail(for: image)
+                                            loaded = await model.mediaState.thumbnail(for: image)
                                         }
                                     } else {
-                                        if let full = await model.fullImageData(for: image) {
+                                        if let full = await model.mediaState.fullImageData(for: image) {
                                             loaded = full
                                         } else {
-                                            loaded = await model.thumbnail(for: image)
+                                            loaded = await model.mediaState.thumbnail(for: image)
                                         }
                                     }
                                     if let loaded {
@@ -572,7 +572,7 @@ private struct MessageActionsSheet: View {
                         if row.isOwn, row.canEdit {
                             actionRow(String(localized: "Edit", bundle: .module), systemImage: "pencil") {
                                 dismiss()
-                                model.beginEdit(row)
+                                model.composer.beginEdit(row)
                             }
                         }
                         if row.isOwn {
@@ -653,7 +653,7 @@ struct SenderAvatar: View {
             .task(id: ref) {
                 data = nil
                 guard let ref else { return }
-                data = await model.avatarData(ref)
+                data = await model.mediaState.avatarData(ref)
             }
     }
 }

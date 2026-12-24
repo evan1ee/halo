@@ -135,7 +135,7 @@ struct RoomSearchViewModelTests {
             timeZone: .gmt
         )
         await timeline.start()
-        timeline.draft = "half-written reply"
+        timeline.composer.draft = "half-written reply"
 
         let coordinator = SearchCoordinator(port: FakeSearchPort(corpus: [
             try makeHit(room: roomA, id: "$one", body: "launch plan", ts: 100),
@@ -154,13 +154,13 @@ struct RoomSearchViewModelTests {
         #expect(roomSearch.showsStatusRows, "no matches is said above the field")
         roomSearch.query = "launch"
         await waitUntil { roomSearch.positionText == "1 of 1" && !roomSearch.isJumping }
-        #expect(timeline.draft == "half-written reply", "the search field has its own text")
+        #expect(timeline.composer.draft == "half-written reply", "the search field has its own text")
 
         roomSearch.close()
         #expect(!roomSearch.isPresented)
         #expect(roomSearch.query.isEmpty)
         #expect(!roomSearch.showsStatusRows)
-        #expect(timeline.draft == "half-written reply", "closing search gives the composer back with its draft")
+        #expect(timeline.composer.draft == "half-written reply", "closing search gives the composer back with its draft")
 
         roomSearch.open()
         #expect(roomSearch.query.isEmpty, "a new search starts empty")

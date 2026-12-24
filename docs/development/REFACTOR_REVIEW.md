@@ -31,14 +31,10 @@ transport and status mapping. The devices list and keywords go straight to `unau
   so it must bypass the refresh path.
 
 ### B6. Slim `TimelineViewModel` (large effort, medium risk)
-Child models exist, but about 49 members only forward to `composer` or `mediaState`, so the split has not reduced the surface. Another
-12 dependencies are set after `init`, and a missed one silently hides a feature.
+The room lifecycle has its own model, and views use the child models directly. What is left:
 
-- Extract `TimelineLifecycleModel` (banner, leave, forget, cancel request): self-contained, five closures.
 - Extract `TimelineNavigationModel` (landing, jumping, focus, unread marker, detached count). It interacts with receipts, so do it alone.
-- Pass a `TimelineDependencies` value to `init` in place of the optional closures.
-- Point views at the child models directly and delete the forwarders, one child at a time.
-- Move `collapsingStateRuns` and `groupingRuns` to the tests: production uses only `buildRows`, and they are its test oracle.
+- Pass a `TimelineDependencies` value to `init` in place of the optional closures set afterwards: a missed one silently hides a feature.
 
 ## C. Looked at and best left alone
 
@@ -50,4 +46,4 @@ Child models exist, but about 49 members only forward to `composer` or `mediaSta
 
 ## Suggested order
 
-1. B2, then B6 in steps.
+1. B2, then the rest of B6.

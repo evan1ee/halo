@@ -161,18 +161,18 @@ struct TimelineViewModelTests {
         await model.start()
         for _ in 0..<500_000 { if case .live = model.content { break }; await Task.yield() }
 
-        model.draft = "  "
-        #expect(!model.canSend)
-        model.draft = "hello"
-        #expect(model.canSend)
+        model.composer.draft = "  "
+        #expect(!model.composer.canSend)
+        model.composer.draft = "hello"
+        #expect(model.composer.canSend)
         await model.send()
-        #expect(model.draft.isEmpty && model.sendError == nil)
+        #expect(model.composer.draft.isEmpty && model.composer.sendError == nil)
         #expect(port.sentTexts(in: room) == ["hello"])
 
         await model.stop()  // closed timeline: the send is refused, the text must survive
-        model.draft = "kept"
+        model.composer.draft = "kept"
         await model.send()
-        #expect(model.draft == "kept" && model.sendError != nil)
+        #expect(model.composer.draft == "kept" && model.composer.sendError != nil)
     }
 
     @Test("reactions, edit and delete drive the timeline through the coordinator; edit mode round-trips the text")
@@ -185,7 +185,7 @@ struct TimelineViewModelTests {
         func rows() -> [TimelineRow] { if case .live(let rows, _, _, _) = model.content { rows } else { [] } }
         for _ in 0..<500_000 { if case .live = model.content { break }; await Task.yield() }
 
-        model.draft = "my message"
+        model.composer.draft = "my message"
         await model.send()
         for _ in 0..<500_000 where rows().first?.eventID == nil { await Task.yield() }
         let sent = try #require(rows().first)
@@ -195,11 +195,11 @@ struct TimelineViewModelTests {
         for _ in 0..<500_000 where rows().first?.reactions.isEmpty != false { await Task.yield() }
         #expect(rows().first?.reactions == [.init(key: "👍", count: 1, reactedByMe: true)])
 
-        model.beginEdit(rows()[0])
-        #expect(model.editing != nil && model.draft == "my message")
-        model.draft = "changed"
+        model.composer.beginEdit(rows()[0])
+        #expect(model.composer.editing != nil && model.composer.draft == "my message")
+        model.composer.draft = "changed"
         await model.send()
-        #expect(model.editing == nil && model.draft.isEmpty)
+        #expect(model.composer.editing == nil && model.composer.draft.isEmpty)
         for _ in 0..<500_000 where rows().first?.text != "changed (edited)" { await Task.yield() }
         #expect(rows().first?.text == "changed (edited)")
 
@@ -218,24 +218,24 @@ struct TimelineViewModelTests {
         func rows() -> [TimelineRow] { if case .live(let rows, _, _, _) = model.content { rows } else { [] } }
         for _ in 0..<500_000 { if case .live = model.content { break }; await Task.yield() }
 
-        model.draft = "original"
+        model.composer.draft = "original"
         await model.send()
         for _ in 0..<500_000 where rows().first?.eventID == nil { await Task.yield() }
         let original = try #require(rows().first)
 
-        model.beginReply(original)
-        model.cancelReply()
-        #expect(model.replyingTo == nil)
-        model.beginReply(original)
-        model.draft = "answer"
+        model.composer.beginReply(original)
+        model.composer.cancelReply()
+        #expect(model.composer.replyingTo == nil)
+        model.composer.beginReply(original)
+        model.composer.draft = "answer"
         await model.send()
-        #expect(model.replyingTo == nil && model.draft.isEmpty)
+        #expect(model.composer.replyingTo == nil && model.composer.draft.isEmpty)
         for _ in 0..<500_000 where rows().count < 2 || rows()[1].eventID == nil { await Task.yield() }
         #expect(rows()[1].text == "answer" && rows()[1].reply?.snippet == "original")
 
         // An unconfirmed row can't be replied to.
-        model.beginReply(TimelineRow(id: "x", style: .ownMessage, sender: nil, text: "pending"))
-        #expect(model.replyingTo == nil)
+        model.composer.beginReply(TimelineRow(id: "x", style: .ownMessage, sender: nil, text: "pending"))
+        #expect(model.composer.replyingTo == nil)
     }
 
     @Test("a text message with an HTML body gets styled text; a plain one doesn't; edits keep the suffix")
@@ -260,16 +260,16 @@ struct TimelineViewModelTests {
         await model.start()
         func rows() -> [TimelineRow] { if case .live(let rows, _, _, _) = model.content { rows } else { [] } }
         for _ in 0..<500_000 { if case .live = model.content { break }; await Task.yield() }
-        model.draft = "pick"
+        model.composer.draft = "pick"
         await model.send()
         for _ in 0..<500_000 where rows().first?.eventID == nil { await Task.yield() }
 
-        model.beginReactionPicker(TimelineRow(id: "x", style: .message, sender: nil, text: "pending"))
-        #expect(model.reactionTarget == nil)
-        model.beginReactionPicker(try #require(rows().first))
-        #expect(model.reactionTarget != nil)
+        model.composer.beginReactionPicker(TimelineRow(id: "x", style: .message, sender: nil, text: "pending"))
+        #expect(model.composer.reactionTarget == nil)
+        model.composer.beginReactionPicker(try #require(rows().first))
+        #expect(model.composer.reactionTarget != nil)
         await model.pickReaction("🎉")
-        #expect(model.reactionTarget == nil)
+        #expect(model.composer.reactionTarget == nil)
         for _ in 0..<500_000 where rows().first?.reactions.isEmpty != false { await Task.yield() }
         #expect(rows().first?.reactions == [.init(key: "🎉", count: 1, reactedByMe: true)])
         #expect(Set(TimelineViewModel.pickerEmoji).count == TimelineViewModel.pickerEmoji.count)
@@ -307,8 +307,8 @@ struct TimelineViewModelTests {
     func foreign() throws {
         let model = try model()
         let row = model.row(event(.text("theirs", isEdited: false)))
-        model.beginEdit(row)
-        #expect(model.editing == nil)
+        model.composer.beginEdit(row)
+        #expect(model.composer.editing == nil)
     }
 
     @Test("the newest visible confirmed event is reported as read once the app is active; nothing while inactive")
@@ -414,20 +414,20 @@ struct TimelineViewModelTests {
                 coordinator: TimelineCoordinator(port: port, room: room), room: room, drafts: drafts, locale: Locale(identifier: "en_US"), timeZone: .gmt)
         }
         let first = make()
-        first.draft = "not sent yet"
+        first.composer.draft = "not sent yet"
         for _ in 0..<200_000 where store.stored[room] == nil { await Task.yield() }
         #expect(store.stored[room] == "not sent yet")
 
         let second = make()  // the screen is opened again
         await second.start()
-        #expect(second.draft == "not sent yet")
+        #expect(second.composer.draft == "not sent yet")
         await second.stop()
 
         let target = TimelineRow(id: "x", style: .ownMessage, sender: nil, text: "old text", eventID: try EventID("$e"), isOwn: true)
-        second.beginEdit(target)
-        #expect(second.draft == "old text")
-        second.cancelEdit()
-        #expect(second.draft == "not sent yet")
+        second.composer.beginEdit(target)
+        #expect(second.composer.draft == "old text")
+        second.composer.cancelEdit()
+        #expect(second.composer.draft == "not sent yet")
         for _ in 0..<2000 { await Task.yield() }
         #expect(store.stored[room] == "not sent yet")  // the edit text never replaced the draft
     }
@@ -444,23 +444,23 @@ struct TimelineViewModelTests {
         await model.start()
         for _ in 0..<200_000 { if case .live = model.content { break }; await Task.yield() }
 
-        model.draft = "hello a@b"  // not at a word start
-        #expect(model.mentionQuery == nil)
-        model.draft = "hello @al"
-        #expect(model.mentionQuery == "al")
-        for _ in 0..<200_000 where model.members.isEmpty { await Task.yield() }
-        #expect(model.mentionSuggestions == [alice])
-        model.draft = "hello @"
-        #expect(model.mentionSuggestions == [alice, bob])
+        model.composer.draft = "hello a@b"  // not at a word start
+        #expect(model.composer.mentionQuery == nil)
+        model.composer.draft = "hello @al"
+        #expect(model.composer.mentionQuery == "al")
+        for _ in 0..<200_000 where model.composer.members.isEmpty { await Task.yield() }
+        #expect(model.composer.mentionSuggestions == [alice])
+        model.composer.draft = "hello @"
+        #expect(model.composer.mentionSuggestions == [alice, bob])
 
-        model.draft = "hello @al"
-        model.pickMention(alice)
-        #expect(model.draft == "hello @Alice ")
-        #expect(model.mentionQuery == nil)
-        model.draft += "welcome"
+        model.composer.draft = "hello @al"
+        model.composer.pickMention(alice)
+        #expect(model.composer.draft == "hello @Alice ")
+        #expect(model.composer.mentionQuery == nil)
+        model.composer.draft += "welcome"
         await model.send()
         #expect(port.sentMentions(in: room) == [[alice.user]])
-        #expect(model.draft.isEmpty)
+        #expect(model.composer.draft.isEmpty)
         await model.stop()
     }
 
@@ -473,9 +473,9 @@ struct TimelineViewModelTests {
         let model = TimelineViewModel(coordinator: TimelineCoordinator(port: port, room: room), locale: Locale(identifier: "en_US"), timeZone: .gmt)
         await model.start()
         for _ in 0..<200_000 { if case .live = model.content { break }; await Task.yield() }
-        model.draft = "@"
-        model.pickMention(alice)
-        model.draft = "never mind"
+        model.composer.draft = "@"
+        model.composer.pickMention(alice)
+        model.composer.draft = "never mind"
         await model.send()
         #expect(port.sentMentions(in: room) == [[]])
         await model.stop()
@@ -506,12 +506,12 @@ struct TimelineViewModelTests {
         for _ in 0..<200_000 { if case .live = model.content { break }; await Task.yield() }
 
         await model.sendImage(data: Data("png".utf8), filename: "a.png")
-        #expect(port.sentImages(in: room).map(\.filename) == ["a.png"] && model.sendError == nil && !model.isSendingImage)
+        #expect(port.sentImages(in: room).map(\.filename) == ["a.png"] && model.composer.sendError == nil && !model.composer.isSendingImage)
         await model.sendImage(data: Data("text".utf8), filename: "a.txt")
-        #expect(model.sendError == "That file isn't a picture." && port.sentImages(in: room).count == 1)
+        #expect(model.composer.sendError == "That file isn't a picture." && port.sentImages(in: room).count == 1)
         port.failNextImage(with: .network(retryable: true), in: room)
         await model.sendImage(data: Data("png".utf8), filename: "b.png")
-        #expect(model.sendError == "Can't reach the server. The picture wasn't sent.")
+        #expect(model.composer.sendError == "Can't reach the server. The picture wasn't sent.")
         await model.stop()
 
         let plain = TimelineViewModel(coordinator: TimelineCoordinator(port: port, room: room), locale: Locale(identifier: "en_US"), timeZone: .gmt)
@@ -527,27 +527,27 @@ struct TimelineViewModelTests {
         await model.start()
         for _ in 0..<200_000 { if case .live = model.content { break }; await Task.yield() }
 
-        #expect(!model.canSend)
+        #expect(!model.composer.canSend)
         await model.attachPhoto(data: Data("png".utf8), filename: "a.png")
-        #expect(model.pendingPhoto?.filename == "a.png" && model.canSend)  // a photo alone can be sent
+        #expect(model.composer.pendingPhoto?.filename == "a.png" && model.composer.canSend)  // a photo alone can be sent
         #expect(port.sentImages(in: room).isEmpty)  // nothing is sent by picking
-        model.removePendingPhoto()
-        #expect(model.pendingPhoto == nil && !model.canSend)
+        model.composer.removePendingPhoto()
+        #expect(model.composer.pendingPhoto == nil && !model.composer.canSend)
 
         await model.attachPhoto(data: Data("png".utf8), filename: "b.png")
-        model.draft = "  Sunset at the pier  "
+        model.composer.draft = "  Sunset at the pier  "
         port.failNextImage(with: .network(retryable: true), in: room)
         await model.send()
-        #expect(model.sendError == "Can't reach the server. The picture wasn't sent.")
-        #expect(model.pendingPhoto != nil && model.draft == "  Sunset at the pier  ")  // nothing typed or picked is lost
+        #expect(model.composer.sendError == "Can't reach the server. The picture wasn't sent.")
+        #expect(model.composer.pendingPhoto != nil && model.composer.draft == "  Sunset at the pier  ")  // nothing typed or picked is lost
         await model.send()
-        #expect(port.sentImages(in: room).map(\.caption) == ["Sunset at the pier"] && model.pendingPhoto == nil && model.draft.isEmpty)
+        #expect(port.sentImages(in: room).map(\.caption) == ["Sunset at the pier"] && model.composer.pendingPhoto == nil && model.composer.draft.isEmpty)
 
         await model.attachPhoto(data: Data("png".utf8), filename: "c.png")
         await model.send()  // no text: no caption
         #expect(port.sentImages(in: room).last?.caption == nil)
         await model.attachPhoto(data: Data("text".utf8), filename: "a.txt")
-        #expect(model.sendError == "That file isn't a picture." && model.pendingPhoto == nil)
+        #expect(model.composer.sendError == "That file isn't a picture." && model.composer.pendingPhoto == nil)
         await model.stop()
     }
 
@@ -756,13 +756,13 @@ struct TimelineViewModelTests {
         let port = FakeMediaPort()
         let small = MediaRef(token: "small"), big = MediaRef(token: "big")
         port.add(small, data: Data([1, 2, 3]))
-        port.add(big, data: Data(count: TimelineViewModel.stickerAutoplayLimit + 1))
+        port.add(big, data: Data(count: TimelineMediaModel.stickerAutoplayLimit + 1))
         let vm = TimelineViewModel(
             coordinator: TimelineCoordinator(port: FakeTimelinePort(), room: try RoomID("!r:x.org")), media: MediaLoader(port: port),
             locale: Locale(identifier: "en_US"), timeZone: TimeZone(identifier: "UTC") ?? .gmt)
-        #expect(await vm.stickerContent(for: .init(ref: small, aspectRatio: 1)) == Data([1, 2, 3]))
-        #expect(await vm.stickerContent(for: .init(ref: big, aspectRatio: 1)) == nil)
-        #expect(await vm.stickerContent(for: .init(ref: MediaRef(token: "gone"), aspectRatio: 1)) == nil)
+        #expect(await vm.mediaState.stickerContent(for: .init(ref: small, aspectRatio: 1)) == Data([1, 2, 3]))
+        #expect(await vm.mediaState.stickerContent(for: .init(ref: big, aspectRatio: 1)) == nil)
+        #expect(await vm.mediaState.stickerContent(for: .init(ref: MediaRef(token: "gone"), aspectRatio: 1)) == nil)
     }
 
     @Test("someone else's message carries the sender's picture, your own does not, and the bytes load small")
@@ -782,8 +782,8 @@ struct TimelineViewModelTests {
         }
         #expect(vm.row(try item(own: false)).avatar == ref)
         #expect(vm.row(try item(own: true)).avatar == nil)
-        #expect(await vm.avatarData(ref) == Data([9, 8]))
-        #expect(await vm.avatarData(MediaRef(token: "missing")) == nil)
+        #expect(await vm.mediaState.avatarData(ref) == Data([9, 8]))
+        #expect(await vm.mediaState.avatarData(MediaRef(token: "missing")) == nil)
     }
 
     @Test("confirmed own and others' messages show Seen / Seen by N from other people's receipts; unsent messages do not (M20-9)")
@@ -1041,7 +1041,7 @@ struct TimelineViewModelTests {
         #expect(port.openSessions(in: room) == 1, "the focused timeline is closed, the live one is the same")
         // Sending from an older place goes to the newest messages.
         #expect(await vm.jump(toEvent: try EventID("$old")))
-        vm.draft = "hello"
+        vm.composer.draft = "hello"
         await vm.send()
         while vm.isFocused { await Task.yield() }
         // A message that is gone is said, and what is shown stays.
@@ -1067,14 +1067,14 @@ struct TimelineViewModelTests {
         func row(_ name: String, size: Int? = nil) -> TimelineRow {
             vm.row(event(.media(MediaAttachment(kind: .file, body: name, source: ref, size: size))))
         }
-        await vm.openFile(row("../../evil.txt"))
-        let url = try #require(vm.openedFile?.url)
+        await vm.mediaState.openFile(row("../../evil.txt"))
+        let url = try #require(vm.mediaState.openedFile?.url)
         #expect(url.lastPathComponent == "evil.txt" && url.path.contains("halo-open-"))
         #expect(try Data(contentsOf: url) == Data("hello".utf8))
-        vm.closeFile()
-        #expect(vm.openedFile == nil && !FileManager.default.fileExists(atPath: url.path))
-        await vm.openFile(row("big.bin", size: TimelineViewModel.openSizeLimit + 1))
-        #expect(vm.openedFile == nil && vm.openFileError?.contains("too large") == true)
+        vm.mediaState.closeFile()
+        #expect(vm.mediaState.openedFile == nil && !FileManager.default.fileExists(atPath: url.path))
+        await vm.mediaState.openFile(row("big.bin", size: TimelineMediaModel.openSizeLimit + 1))
+        #expect(vm.mediaState.openedFile == nil && vm.mediaState.openFileError?.contains("too large") == true)
     }
 
     @Test("a picked file is sent as it is; too large or empty files and a failing send give honest messages")
@@ -1089,14 +1089,14 @@ struct TimelineViewModelTests {
         for _ in 0..<200_000 { if case .live = vm.content { break }; await Task.yield() }
         await vm.sendFile(data: Data("hello".utf8), filename: "plan.pdf", mimeType: "application/pdf")
         #expect(port.sentFiles(in: room) == [OutgoingFile(data: Data("hello".utf8), filename: "plan.pdf", mimeType: "application/pdf")])
-        #expect(vm.sendError == nil && !vm.isSendingFile)
+        #expect(vm.composer.sendError == nil && !vm.composer.isSendingFile)
         await vm.sendFile(data: Data(), filename: "empty.txt", mimeType: "text/plain")
-        #expect(vm.sendError == "That file is empty.")
+        #expect(vm.composer.sendError == "That file is empty.")
         await vm.sendFile(data: Data("x".utf8), filename: "a/b.txt", mimeType: "text/plain")
-        #expect(vm.sendError == "That file can't be sent.")
+        #expect(vm.composer.sendError == "That file can't be sent.")
         port.failNextFile(in: room, with: .network(retryable: true))
         await vm.sendFile(data: Data("x".utf8), filename: "n.txt", mimeType: "text/plain")
-        #expect(vm.sendError == "Can't reach the server. The file wasn't sent.")
+        #expect(vm.composer.sendError == "Can't reach the server. The file wasn't sent.")
         #expect(port.sentFiles(in: room).count == 1)
         #expect(OutgoingFile(data: Data(), filename: "a", mimeType: "audio/mp4").kind == .audio)
         #expect(OutgoingFile(data: Data(), filename: "a", mimeType: "video/mp4").kind == .video)
@@ -1138,14 +1138,14 @@ struct MediaPreviewPolicyTests {
     func hidesUntilTapped() async throws {
         let off = try make(allowed: false)
         await off.start()
-        #expect(off.previewsHidden && !off.showsPreview(of: image))
-        off.revealPreview(of: image)
-        #expect(off.showsPreview(of: image))
-        #expect(!off.showsPreview(of: .init(ref: MediaRef(token: "m2"), aspectRatio: nil)))
+        #expect(off.mediaState.previewsHidden && !off.mediaState.showsPreview(of: image))
+        off.mediaState.revealPreview(of: image)
+        #expect(off.mediaState.showsPreview(of: image))
+        #expect(!off.mediaState.showsPreview(of: .init(ref: MediaRef(token: "m2"), aspectRatio: nil)))
         for allowed in [true, nil] as [Bool?] {
             let on = try make(allowed: allowed)
             await on.start()
-            #expect(!on.previewsHidden && on.showsPreview(of: image))
+            #expect(!on.mediaState.previewsHidden && on.mediaState.showsPreview(of: image))
         }
     }
 
@@ -1180,21 +1180,21 @@ struct MediaPreviewPolicyTests {
             timestamp: Date(timeIntervalSince1970: 30), isOwn: true,
             kind: .media(MediaAttachment(kind: .file, body: "notes.pdf", source: MediaRef(token: "m1")))))))
         #expect(!ownFile.canEdit)
-        vm.beginEdit(ownFile)
-        #expect(vm.editing == nil)
+        vm.composer.beginEdit(ownFile)
+        #expect(vm.composer.editing == nil)
 
         let ownText = vm.row(TimelineItem(id: TimelineItemID("t1"), content: .event(TimelineEvent(
             eventID: t1, sender: try UserID("@me:x.org"), senderName: "Me",
             timestamp: Date(timeIntervalSince1970: 40), isOwn: true,
             kind: .text("literal (edited) inside", isEdited: true)))))
         #expect(ownText.canEdit)
-        vm.beginEdit(ownText)
-        #expect(vm.editing == t1 && vm.draft == "literal (edited) inside")
+        vm.composer.beginEdit(ownText)
+        #expect(vm.composer.editing == t1 && vm.composer.draft == "literal (edited) inside")
 
-        vm.reportFileTooLarge()
-        #expect(vm.sendError != nil)
-        vm.dismissSendError()
-        #expect(vm.sendError == nil)
+        vm.composer.reportFileTooLarge()
+        #expect(vm.composer.sendError != nil)
+        vm.composer.dismissSendError()
+        #expect(vm.composer.sendError == nil)
     }
 
     @Test("disabling typing notices suppresses outgoing typing events while still clearing an active one (SETTINGS §3)")
@@ -1207,18 +1207,18 @@ struct MediaPreviewPolicyTests {
         await vm.start()
         for _ in 0..<200_000 { if case .live = vm.content { break }; await Task.yield() }
 
-        vm.draft = "hello"
+        vm.composer.draft = "hello"
         for _ in 0..<100 { await Task.yield() }
         #expect(port.typingCalls(in: room).isEmpty)
 
         vm.sendsTypingNotices = { true }
-        vm.draft = "hello!"
+        vm.composer.draft = "hello!"
         for _ in 0..<200_000 where port.typingCalls(in: room) != [true] { await Task.yield() }
         #expect(port.typingCalls(in: room) == [true])
 
         // Disabling mid-draft still sends `false` when the draft clears so others aren't left seeing "typing…".
         vm.sendsTypingNotices = { false }
-        vm.draft = ""
+        vm.composer.draft = ""
         for _ in 0..<200_000 where port.typingCalls(in: room) != [true, false] { await Task.yield() }
         #expect(port.typingCalls(in: room) == [true, false])
 
@@ -1310,21 +1310,21 @@ struct MediaPreviewPolicyTests {
         #expect(rows.first { $0.id == "e1" }?.isJumboEmoji == true)
         #expect(rows.first { $0.id == "e2" }?.isJumboEmoji == false)
 
-        vm.draft = "ship it :rock"
-        let rocket = try #require(vm.emojiSuggestions.first { $0.emoji == "🚀" })
-        vm.pickEmojiSuggestion(rocket)
-        #expect(vm.draft == "ship it 🚀 ")
-        #expect(vm.recentEmoji.first == "🚀")
+        vm.composer.draft = "ship it :rock"
+        let rocket = try #require(vm.composer.emojiSuggestions.first { $0.emoji == "🚀" })
+        vm.composer.pickEmojiSuggestion(rocket)
+        #expect(vm.composer.draft == "ship it 🚀 ")
+        #expect(vm.composer.recentEmoji.first == "🚀")
 
-        vm.insertEmoji("🎉")
-        #expect(vm.draft == "ship it 🚀 🎉")
-        #expect(vm.recentEmoji.first == "🎉")
+        vm.composer.insertEmoji("🎉")
+        #expect(vm.composer.draft == "ship it 🚀 🎉")
+        #expect(vm.composer.recentEmoji.first == "🎉")
 
         let target = try #require(rows.first { $0.id == "e2" })
-        vm.beginReactionPicker(target)
+        vm.composer.beginReactionPicker(target)
         let picked = await vm.pickCustomReaction(from: "🫶")
-        #expect(picked && vm.reactionTarget == nil)
-        #expect(vm.recentEmoji.first == "🫶")
+        #expect(picked && vm.composer.reactionTarget == nil)
+        #expect(vm.composer.recentEmoji.first == "🫶")
         let rejected = await vm.pickCustomReaction(from: "not emoji")
         #expect(!rejected)
 
@@ -1334,8 +1334,8 @@ struct MediaPreviewPolicyTests {
         vm.preferences = store
         let other = TimelineViewModel(coordinator: TimelineCoordinator(port: port, room: room))
         other.preferences = store
-        vm.insertEmoji("🍕")
-        #expect(other.recentEmoji == ["🍕"])
+        vm.composer.insertEmoji("🍕")
+        #expect(other.composer.recentEmoji == ["🍕"])
         #expect(prefs.load().recentEmoji == ["🍕"])
 
         await vm.stop()
@@ -1356,14 +1356,14 @@ struct MediaPreviewPolicyTests {
             (data: png, filename: "two.jpg"),
             (data: png, filename: "three.jpg"),
         ])
-        #expect(vm.pendingPhotos.count == 3)
-        vm.removePendingPhoto(at: 1)
-        #expect(vm.pendingPhotos.map(\.filename) == ["one.jpg", "three.jpg"])
+        #expect(vm.composer.pendingPhotos.count == 3)
+        vm.composer.removePendingPhoto(at: 1)
+        #expect(vm.composer.pendingPhotos.map(\.filename) == ["one.jpg", "three.jpg"])
 
-        vm.draft = "Trip photos"
+        vm.composer.draft = "Trip photos"
         await vm.send()
-        #expect(vm.pendingPhotos.isEmpty)
-        #expect(vm.draft.isEmpty)
+        #expect(vm.composer.pendingPhotos.isEmpty)
+        #expect(vm.composer.draft.isEmpty)
         let sent = port.sentImages(in: room)
         #expect(sent.count == 2)
         #expect(sent[0].filename == "one.jpg" && sent[0].caption == "Trip photos")
@@ -1408,15 +1408,15 @@ struct MediaPreviewPolicyTests {
         #expect(photos[0].sender == "Alice" && photos[0].caption == "beach.jpg")
         #expect(photos[1].sender == "You" && photos[1].caption == "sunset")
 
-        let fullFile = try #require(await vm.fullImageFile(for: photos[0].image, filename: "beach.jpg"))
+        let fullFile = try #require(await vm.mediaState.fullImageFile(for: photos[0].image, filename: "beach.jpg"))
         #expect(try Data(contentsOf: fullFile) == Data("beach-bytes".utf8))
         #expect(mediaPort.fileCalls == 1 && mediaPort.contentCalls == 0, "viewer loads full photos via MediaPort.file, not content")
         try? FileManager.default.removeItem(at: fullFile.deletingLastPathComponent())
 
-        let full = await vm.fullImageData(for: photos[0].image)
+        let full = await vm.mediaState.fullImageData(for: photos[0].image)
         #expect(full == Data("beach-bytes".utf8))
 
-        let exported = try #require(await vm.exportViewerPhoto(photos[1]))
+        let exported = try #require(await vm.mediaState.exportViewerPhoto(photos[1]))
         #expect(exported.lastPathComponent == "sunset.jpg")
         #expect(try Data(contentsOf: exported) == Data("sunset-bytes".utf8))
         #expect(mediaPort.contentCalls == 0, "export streams via MediaPort.file, never content")
@@ -1447,14 +1447,14 @@ struct MediaPreviewPolicyTests {
             Issue.record("expected video row"); return
         }
 
-        let openTask = Task { await vm.openFile(row) }
-        for _ in 0..<10_000 { if vm.openingRow == "v1" { break }; await Task.yield() }
-        #expect(vm.openingRow == "v1")
-        vm.cancelOpenFile()
+        let openTask = Task { await vm.mediaState.openFile(row) }
+        for _ in 0..<10_000 { if vm.mediaState.openingRow == "v1" { break }; await Task.yield() }
+        #expect(vm.mediaState.openingRow == "v1")
+        vm.mediaState.cancelOpenFile()
         await openTask.value
-        #expect(vm.openingRow == nil)
-        #expect(vm.openedFile == nil)
-        #expect(vm.openFileError == nil)
+        #expect(vm.mediaState.openingRow == nil)
+        #expect(vm.mediaState.openedFile == nil)
+        #expect(vm.mediaState.openFileError == nil)
 
         await vm.stop()
     }
@@ -1494,15 +1494,15 @@ struct MediaPreviewPolicyTests {
             Issue.record("expected 3 photo rows"); return
         }
 
-        let t1 = await vm.thumbnail(for: try #require(rows[0].image))
+        let t1 = await vm.mediaState.thumbnail(for: try #require(rows[0].image))
         #expect(t1 == Data("precomputed-thumb".utf8))
         #expect(mediaPort.contentCalls == 1 && mediaPort.thumbnailCalls == 0)
 
-        let t2 = await vm.thumbnail(for: try #require(rows[1].image))
+        let t2 = await vm.mediaState.thumbnail(for: try #require(rows[1].image))
         #expect(t2 == Data("own-cached-file".utf8))
         #expect(mediaPort.contentCalls == 2 && mediaPort.thumbnailCalls == 0)
 
-        let t3 = await vm.thumbnail(for: try #require(rows[2].image))
+        let t3 = await vm.mediaState.thumbnail(for: try #require(rows[2].image))
         #expect(t3 == Data("server-thumb".utf8))
         #expect(mediaPort.thumbnailCalls == 1)
 

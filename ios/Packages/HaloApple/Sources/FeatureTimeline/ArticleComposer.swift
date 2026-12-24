@@ -3,12 +3,12 @@ import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 
-/// Full-screen Markdown editor with a formatting bar and a preview. The text lives in `model.articleDraft`, so closing
+/// Full-screen Markdown editor with a formatting bar and a preview. The text lives in `model.composer.articleDraft`, so closing
 /// the editor keeps it; Send goes through the ordinary text path.
 struct ArticleComposer: View {
     enum Mode: String, Hashable { case write, preview }
 
-    @Bindable var model: TimelineViewModel
+    let model: TimelineViewModel
     let onSent: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var mode = Mode.write
@@ -16,7 +16,7 @@ struct ArticleComposer: View {
     @State private var sending = false
     @FocusState private var editorFocused: Bool
 
-    private var count: Int { model.articleDraft.count }
+    private var count: Int { model.composer.articleDraft.count }
     private var tooLong: Bool { count > ArticleMarkdown.maximumLength }
 
     var body: some View {
@@ -33,10 +33,10 @@ struct ArticleComposer: View {
 
                 switch mode {
                 case .write: editor
-                case .preview: ArticlePreview(markdown: model.articleDraft)
+                case .preview: ArticlePreview(markdown: model.composer.articleDraft)
                 }
 
-                if let error = model.sendError, !sending {
+                if let error = model.composer.sendError, !sending {
                     Text(error)
                         .font(HaloTypography.meta)
                         .foregroundStyle(HaloColor.danger)
@@ -54,7 +54,7 @@ struct ArticleComposer: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(String(localized: "Send", bundle: .module)) { send() }
-                        .disabled(!ArticleMarkdown.canSend(model.articleDraft) || sending)
+                        .disabled(!ArticleMarkdown.canSend(model.composer.articleDraft) || sending)
                         .accessibilityIdentifier("article-send")
                 }
             }
@@ -65,13 +65,13 @@ struct ArticleComposer: View {
     private var editor: some View {
         VStack(spacing: 0) {
             ZStack(alignment: .topLeading) {
-                TextEditor(text: $model.articleDraft, selection: $selection)
+                TextEditor(text: Bindable(model.composer).articleDraft, selection: $selection)
                     .font(HaloTypography.code)
                     .scrollContentBackground(.hidden)
                     .focused($editorFocused)
                     .padding(.horizontal, HaloSpacing.m)
                     .accessibilityIdentifier("article-editor")
-                if model.articleDraft.isEmpty {
+                if model.composer.articleDraft.isEmpty {
                     Text("# Title\n\nWrite in Markdown: **bold**, _italic_, `code`, [links](https://), lists and > quotes.", bundle: .module)
                         .font(HaloTypography.code)
                         .foregroundStyle(HaloColor.textSecondary)
@@ -126,14 +126,14 @@ struct ArticleComposer: View {
 
     /// Runs a formatting-bar action on the editor's selection (the end of the text when there is none).
     private func apply(_ format: ArticleMarkdown.Format) {
-        let text = model.articleDraft
+        let text = model.composer.articleDraft
         var range = text.count..<text.count
         if case .selection(let indices)? = selection?.indices,
            indices.lowerBound >= text.startIndex, indices.upperBound <= text.endIndex {
             range = text.distance(from: text.startIndex, to: indices.lowerBound)..<text.distance(from: text.startIndex, to: indices.upperBound)
         }
         let result = ArticleMarkdown.apply(format, to: text, selection: range)
-        model.articleDraft = result.text
+        model.composer.articleDraft = result.text
         let new = result.text
         let lower = new.index(new.startIndex, offsetBy: result.selection.lowerBound)
         let upper = new.index(new.startIndex, offsetBy: result.selection.upperBound)

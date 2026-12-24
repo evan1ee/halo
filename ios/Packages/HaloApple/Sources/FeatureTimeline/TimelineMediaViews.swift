@@ -51,15 +51,15 @@ struct ThumbnailView: View {
         self.model = model
         self.isSticker = isSticker
         // A rebuilt view (scrolled back into view, list reset) paints the picture already loaded, on its first frame.
-        _data = State(initialValue: model.cachedThumbnail(for: image))
+        _data = State(initialValue: model.mediaState.cachedThumbnail(for: image))
     }
 
     var body: some View {
         Group {
             #if canImport(UIKit)
-            if !isSticker, !model.showsPreview(of: image) {
+            if !isSticker, !model.mediaState.showsPreview(of: image) {
                 // The account's media preview setting asks for a tap first; nothing is downloaded until then.
-                Button { model.revealPreview(of: image) } label: {
+                Button { model.mediaState.revealPreview(of: image) } label: {
                     VStack(spacing: 6) {
                         Image(systemName: "photo").font(.title2)
                         Text("Tap to show photo", bundle: .module).font(.footnote)
@@ -113,16 +113,16 @@ struct ThumbnailView: View {
         }
         .modifier(ThumbnailSize(isSticker: isSticker, aspectRatio: image.aspectRatio))
         .clipShape(.rect(cornerRadius: isSticker ? 0 : 12))
-        .task(id: LoadKey(shown: model.showsPreview(of: image), attempt: attempt)) {
-            guard isSticker || model.showsPreview(of: image) else { return }
-            let loaded = await model.thumbnail(for: image)
+        .task(id: LoadKey(shown: model.mediaState.showsPreview(of: image), attempt: attempt)) {
+            guard isSticker || model.mediaState.showsPreview(of: image) else { return }
+            let loaded = await model.mediaState.thumbnail(for: image)
             guard !Task.isCancelled else { return }
             // A failed reload never blanks a picture that is already showing.
             if let loaded { data = loaded }
             #if canImport(UIKit)
             failed = data.flatMap(UIImage.init(data:)) == nil
             // A sticker may be a GIF or animated WebP: fetch the whole file and play it, unless motion is reduced.
-            if isSticker, !failed, StickerImage.motionAllowed, let full = await model.stickerContent(for: image), StickerImage.isAnimated(full) {
+            if isSticker, !failed, StickerImage.motionAllowed, let full = await model.mediaState.stickerContent(for: image), StickerImage.isAnimated(full) {
                 animated = full
             }
             #endif
@@ -230,7 +230,7 @@ private struct OptionalFileDragModifier: ViewModifier {
     func body(content: Content) -> some View {
         if TimelineDragExtractor.allowsFileDrag(size: file.size) {
             content.draggable(DraggedTimelineFile(filename: file.name) {
-                try await model.downloadFileToTemp(file)
+                try await model.mediaState.downloadFileToTemp(file)
             })
         } else {
             content

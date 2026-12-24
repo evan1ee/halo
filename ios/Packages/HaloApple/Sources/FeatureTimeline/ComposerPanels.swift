@@ -104,7 +104,7 @@ struct ExpressionPanel: View {
                 .frame(maxWidth: .infinity)
                 .overlay(alignment: .trailing) {
                     if tab.wrappedValue == .emoji {
-                        ComposerCircleButton(systemImage: "delete.left", label: String(localized: "Delete", bundle: .module)) { model.deleteBackward() }
+                        ComposerCircleButton(systemImage: "delete.left", label: String(localized: "Delete", bundle: .module)) { model.composer.deleteBackward() }
                             .padding(.trailing, HaloSpacing.m)
                             .accessibilityIdentifier("emoji-delete")
                     } else if tab.wrappedValue == .express, model.interactive.customEffects != nil {
@@ -158,7 +158,7 @@ struct EmojiPanel: View {
     }
 
     /// The filter on show: the chosen one while it exists (Recently used is empty until an emoji is used).
-    private var current: Filter? { filter == .recent && model.recentEmoji.isEmpty ? nil : filter }
+    private var current: Filter? { filter == .recent && model.composer.recentEmoji.isEmpty ? nil : filter }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -173,12 +173,12 @@ struct EmojiPanel: View {
                         if search.trimmingCharacters(in: .whitespaces).isEmpty {
                             switch current {
                             case .recent?:
-                                section(String(localized: "Recently used", bundle: .module), model.recentEmoji)
+                                section(String(localized: "Recently used", bundle: .module), model.composer.recentEmoji)
                             case .section(let only)?:
                                 section(only.title, EmojiKeyboard.emoji(in: only))
                             case nil:
-                                if !model.recentEmoji.isEmpty {
-                                    section(String(localized: "Recently used", bundle: .module), model.recentEmoji)
+                                if !model.composer.recentEmoji.isEmpty {
+                                    section(String(localized: "Recently used", bundle: .module), model.composer.recentEmoji)
                                 }
                                 ForEach(EmojiKeyboard.Section.allCases) { section in
                                     self.section(section.title, EmojiKeyboard.emoji(in: section))
@@ -206,7 +206,7 @@ struct EmojiPanel: View {
 
     /// The category filters, inside the search bar and scrolling sideways: one at a time, as in Express.
     @ViewBuilder private var categoryFilters: some View {
-        if !model.recentEmoji.isEmpty {
+        if !model.composer.recentEmoji.isEmpty {
             filterChip(.recent, title: String(localized: "Recently used", bundle: .module), symbol: "clock", identifier: "emoji-category-recent")
         }
         ForEach(EmojiKeyboard.Section.allCases) { section in
@@ -236,7 +236,7 @@ struct EmojiPanel: View {
     private func grid(_ emoji: [String]) -> some View {
         LazyVGrid(columns: columns, spacing: HaloSpacing.xs) {
             ForEach(emoji, id: \.self) { item in
-                Button { model.insertEmoji(item) } label: {
+                Button { model.composer.insertEmoji(item) } label: {
                     Text(item)
                         .font(HaloTypography.title)
                         .frame(minWidth: 42, minHeight: 42)
@@ -359,8 +359,8 @@ private struct GalleryTab: View {
     static let gap: CGFloat = 2
 
     private var remaining: Int {
-        let totalPending = model.pendingPhotos.count + model.pendingVideos.count
-        return max(1, TimelineViewModel.maxPendingPhotos - totalPending + attached.count)
+        let totalPending = model.composer.pendingPhotos.count + model.composer.pendingVideos.count
+        return max(1, TimelineComposerModel.maxPendingPhotos - totalPending + attached.count)
     }
 
     var body: some View {
@@ -456,7 +456,7 @@ private struct GalleryTab: View {
             .presentationDragIndicator(.visible)
         }
         .onChange(of: selection) { _, new in Task { await sync(to: new) } }
-        .onChange(of: model.pendingPhotos.count + model.pendingVideos.count) { _, count in
+        .onChange(of: model.composer.pendingPhotos.count + model.composer.pendingVideos.count) { _, count in
             // Sent, or an item removed from the strip: the picker's checkmarks can no longer be matched, so they reset.
             if count < attached.count {
                 attached = []
@@ -499,14 +499,14 @@ private struct GalleryTab: View {
             guard checked.contains(id) else { continue }  // unchecked again while an earlier item loaded
             switch await library.load(id) {
             case .photo(let data, let filename)?:
-                let before = model.pendingPhotos.count
+                let before = model.composer.pendingPhotos.count
                 await model.attachPhoto(data: data, filename: filename)
-                if model.pendingPhotos.count > before { attached.append(AttachedItem(id: id, isVideo: false)) }
+                if model.composer.pendingPhotos.count > before { attached.append(AttachedItem(id: id, isVideo: false)) }
             case .video(let fileURL, let filename, let mimeType)?:
                 defer { try? FileManager.default.removeItem(at: fileURL.deletingLastPathComponent()) }  // best-effort: temporary copy
-                let before = model.pendingVideos.count
+                let before = model.composer.pendingVideos.count
                 await model.attachVideo(fileURL: fileURL, filename: filename, mimeType: mimeType)
-                if model.pendingVideos.count > before { attached.append(AttachedItem(id: id, isVideo: true)) }
+                if model.composer.pendingVideos.count > before { attached.append(AttachedItem(id: id, isVideo: true)) }
             case nil:
                 checked.removeAll { $0 == id }  // couldn't be read (an iCloud original offline): not shown as checked
             }
@@ -516,14 +516,14 @@ private struct GalleryTab: View {
     /// Removes attached items whose identifiers aren't in `ids` from the end of their pending strips.
     private func removeUnchecked(keeping ids: Set<String>) {
         let attachedPhotos = attached.filter { !$0.isVideo }
-        let photoBase = max(0, model.pendingPhotos.count - attachedPhotos.count)
+        let photoBase = max(0, model.composer.pendingPhotos.count - attachedPhotos.count)
         for (offset, entry) in attachedPhotos.enumerated().reversed() where !ids.contains(entry.id) {
-            model.removePendingPhoto(at: photoBase + offset)
+            model.composer.removePendingPhoto(at: photoBase + offset)
         }
         let attachedVideos = attached.filter(\.isVideo)
-        let videoBase = max(0, model.pendingVideos.count - attachedVideos.count)
+        let videoBase = max(0, model.composer.pendingVideos.count - attachedVideos.count)
         for (offset, entry) in attachedVideos.enumerated().reversed() where !ids.contains(entry.id) {
-            model.removePendingVideo(at: videoBase + offset)
+            model.composer.removePendingVideo(at: videoBase + offset)
         }
         attached.removeAll { !ids.contains($0.id) }
     }
@@ -553,14 +553,14 @@ private struct GalleryTab: View {
                 defer { try? FileManager.default.removeItem(at: picked.url.deletingLastPathComponent()) }
                 let ext = picked.url.pathExtension
                 let mime = UTType(filenameExtension: ext)?.preferredMIMEType ?? "video/mp4"
-                let before = model.pendingVideos.count
+                let before = model.composer.pendingVideos.count
                 await model.attachVideo(fileURL: picked.url, filename: picked.url.lastPathComponent, mimeType: mime)
-                if model.pendingVideos.count > before { attached.append(AttachedItem(id: id, isVideo: true)) }
+                if model.composer.pendingVideos.count > before { attached.append(AttachedItem(id: id, isVideo: true)) }
             } else {
                 guard let data = try? await item.loadTransferable(type: Data.self) else { continue }  // best-effort: an item the picker can't read is skipped
-                let before = model.pendingPhotos.count
+                let before = model.composer.pendingPhotos.count
                 await model.attachPhoto(data: data, filename: id.components(separatedBy: "/").first ?? "photo")
-                if model.pendingPhotos.count > before { attached.append(AttachedItem(id: id, isVideo: false)) }
+                if model.composer.pendingPhotos.count > before { attached.append(AttachedItem(id: id, isVideo: false)) }
             }
         }
     }
@@ -637,7 +637,7 @@ private struct FileTab: View {
                 Label(String(localized: "Choose from Files", bundle: .module), systemImage: "folder")
             }
             .buttonStyle(.haloPrimary)
-            .disabled(model.isSendingFile)
+            .disabled(model.composer.isSendingFile)
             .accessibilityIdentifier("file-button")
         }
     }
@@ -837,7 +837,7 @@ struct PollComposer: View {
                 } footer: {
                     Text("At least two. Swipe to remove one.", bundle: .module)
                 }
-                if let error = model.sendError, !sending {
+                if let error = model.composer.sendError, !sending {
                     Section { Text(error).foregroundStyle(HaloColor.danger) }
                 }
                 Section {

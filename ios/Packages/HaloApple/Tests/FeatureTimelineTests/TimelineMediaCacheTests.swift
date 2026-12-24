@@ -39,12 +39,12 @@ struct TimelineMediaCacheTests {
         let loader = MediaLoader(port: port)
         let photo = TimelineRow.Image(ref: remote, aspectRatio: 1.5)
         let first = try model(media: loader)
-        #expect(first.cachedThumbnail(for: photo) == nil, "nothing loaded yet")
-        #expect(await first.thumbnail(for: photo) == Data([5]))
+        #expect(first.mediaState.cachedThumbnail(for: photo) == nil, "nothing loaded yet")
+        #expect(await first.mediaState.thumbnail(for: photo) == Data([5]))
         let reopened = try model(media: loader)
-        #expect(reopened.cachedThumbnail(for: photo) == Data([5]), "the row's first frame has the picture, no placeholder")
+        #expect(reopened.mediaState.cachedThumbnail(for: photo) == Data([5]), "the row's first frame has the picture, no placeholder")
         loader.clearCache()  // memory warning or sign-out
-        #expect(reopened.cachedThumbnail(for: photo) == nil)
+        #expect(reopened.mediaState.cachedThumbnail(for: photo) == nil)
     }
 
     @Test("a view model hands out what it loaded, and carries a photo over to its confirmed reference without loading")
@@ -54,21 +54,21 @@ struct TimelineMediaCacheTests {
         let loader = MediaLoader(port: port)
         let model = try model(media: loader)
         let echo = TimelineRow.Image(ref: local, aspectRatio: 1.5), confirmed = TimelineRow.Image(ref: remote, aspectRatio: 1.5)
-        #expect(await model.thumbnail(for: echo) == Data([7]))
-        #expect(model.cachedThumbnail(for: echo) == Data([7]) && model.cachedThumbnail(for: confirmed) == nil)
+        #expect(await model.mediaState.thumbnail(for: echo) == Data([7]))
+        #expect(model.mediaState.cachedThumbnail(for: echo) == Data([7]) && model.mediaState.cachedThumbnail(for: confirmed) == nil)
         model.mediaState.adoptChangedPhotoReferences(rows: [photoRow(id: "1", ref: local)])
         model.mediaState.adoptChangedPhotoReferences(rows: [photoRow(id: "1", ref: remote)])
-        #expect(model.cachedThumbnail(for: confirmed) == Data([7]))
-        #expect(await model.thumbnail(for: confirmed) == Data([7]))
+        #expect(model.mediaState.cachedThumbnail(for: confirmed) == Data([7]))
+        #expect(await model.mediaState.thumbnail(for: confirmed) == Data([7]))
         #expect(port.thumbnailCalls == 1, "the confirmed reference was never fetched")
-        #expect(await model.thumbnail(for: .init(ref: MediaRef(token: "other"), aspectRatio: nil)) == nil)
+        #expect(await model.mediaState.thumbnail(for: .init(ref: MediaRef(token: "other"), aspectRatio: nil)) == nil)
     }
 
     @Test("without a media loader nothing is known")
     func noLoader() async throws {
         let model = try model(media: nil)
         let photo = TimelineRow.Image(ref: remote, aspectRatio: nil)
-        #expect(model.cachedThumbnail(for: photo) == nil)
-        #expect(await model.thumbnail(for: photo) == nil)
+        #expect(model.mediaState.cachedThumbnail(for: photo) == nil)
+        #expect(await model.mediaState.thumbnail(for: photo) == nil)
     }
 }

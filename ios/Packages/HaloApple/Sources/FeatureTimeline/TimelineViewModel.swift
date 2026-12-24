@@ -36,32 +36,6 @@ public final class TimelineViewModel {
     /// Link previews; `nil` shows none. Asked only while Settings → Privacy → Link previews is on.
     public var linkPreviews: LinkPreviewCoordinator?
 
-    /// The Article editor's text: kept while the editor is closed, cleared once the article was sent.
-    public var articleDraft: String {
-        get { composer.articleDraft }
-        set { composer.articleDraft = newValue }
-    }
-
-    /// The message being typed. Cleared only once the send was accepted, so a failure never loses the text.
-    public var draft: String {
-        get { composer.draft }
-        set { composer.draft = newValue }
-    }
-
-    /// People that can be mentioned in this room; loaded the first time the user types `@`.
-    public var members: [RoomMember] {
-        get { composer.members }
-        set { composer.members = newValue }
-    }
-    var pendingMentions: [Mention] {
-        get { composer.pendingMentions }
-        set { composer.pendingMentions = newValue }
-    }
-
-    public var mentionQuery: String? { composer.mentionQuery }
-    public var mentionSuggestions: [RoomMember] { composer.mentionSuggestions }
-    public func pickMention(_ member: RoomMember) { composer.pickMention(member) }
-
     func loadMembersIfNeeded() {
         guard !composer.membersRequested else { return }
         composer.membersRequested = true
@@ -70,10 +44,6 @@ public final class TimelineViewModel {
         }
     }
 
-    public var emojiSuggestions: [NativeEmoji.Entry] { composer.emojiSuggestions }
-    public func pickEmojiSuggestion(_ entry: NativeEmoji.Entry) { composer.pickEmojiSuggestion(entry) }
-    public func insertEmoji(_ emoji: String) { composer.insertEmoji(emoji) }
-    public var recentEmoji: [String] { composer.recentEmoji }
     /// The device preferences that keep the emoji recents; `nil` keeps them in memory for this model only.
     public var preferences: PreferencesStore? {
         get { composer.preferences }
@@ -82,7 +52,6 @@ public final class TimelineViewModel {
             interactive.preferences = newValue
         }
     }
-    func recordRecentEmoji(_ emoji: String) { composer.recordRecentEmoji(emoji) }
 
     /// "Alice is typing…", or `nil` when nobody else is.
     public internal(set) var typingText: String?
@@ -90,26 +59,8 @@ public final class TimelineViewModel {
     public internal(set) var identityNotices: [IdentityNotice] = []
     /// Names of the loaded timeline's senders, for the reasons a send was refused.
     var senderNames: [UserID: String] = [:]
-    public var isSending: Bool {
-        get { composer.isSending }
-        set { composer.isSending = newValue }
-    }
-    public var sendError: String? {
-        get { composer.sendError }
-        set { composer.sendError = newValue }
-    }
     /// Double-tap protection for changes to messages.
     let actions = ActionGuard()
-    /// The own message being edited, or `nil` when the composer writes a new message.
-    public var editing: EventID? {
-        get { composer.editing }
-        set { composer.editing = newValue }
-    }
-    /// The message an emoji is being picked for, or `nil` when the picker is closed.
-    public var reactionTarget: TimelineRow? {
-        get { composer.reactionTarget }
-        set { composer.reactionTarget = newValue }
-    }
     public static let quickReactions = ["👍", "❤️", "😂"]
     /// The emoji offered by the picker (a fixed set; the quick row of the menu is `quickReactions`).
     public static let pickerEmoji = [
@@ -117,28 +68,10 @@ public final class TimelineViewModel {
         "😀", "😅", "😉", "😍", "😘", "😎", "🥳", "😴", "🤯", "😬", "🙄", "🤗", "😇", "🤝", "💪", "🙌",
         "👋", "✌️", "👌", "🤞", "🫡", "🫶", "💔", "💙", "💚", "⭐️", "✨", "🚀", "☕️", "🍕", "🎂", "🌈",
     ]
-    /// The message the next send replies to, or `nil`.
-    public var replyingTo: TimelineRow? {
-        get { composer.replyingTo }
-        set { composer.replyingTo = newValue }
-    }
-
-    public var canSend: Bool { composer.canSend }
 
     let coordinator: TimelineCoordinator
     let media: MediaLoader?
-    /// Owns inline playback of voice messages and audio files for this room so playback survives scrolling.
-    public var audioPlayer: AudioPlaybackController { mediaState.audioPlayer }
     let previewsAllowed: (@Sendable () async -> Bool)?
-    /// `true` when the account's media preview setting asks for a tap before photos in this room are shown.
-    public var previewsHidden: Bool {
-        get { mediaState.previewsHidden }
-        set { mediaState.previewsHidden = newValue }
-    }
-    var knownPhotoRefs: [String: MediaRef] {
-        get { mediaState.knownPhotoRefs }
-        set { mediaState.knownPhotoRefs = newValue }
-    }
     /// The row made for each item the last time, reused while the item and its narrow external dependencies
     /// (calendar day for dividers, profiles for its readers, names for its send failure)
     /// are unchanged: a new member speaking maps one row, not the whole room.
@@ -436,7 +369,7 @@ public final class TimelineViewModel {
         // The saved draft is not needed to show messages: restore it while the timeline opens.
         let draftRestored = Task { await restoreDraft() }
         readThroughAtOpen = await readThrough?()
-        if let previewsAllowed { previewsHidden = await !previewsAllowed() }
+        if let previewsAllowed { mediaState.previewsHidden = await !previewsAllowed() }
         landed = false
         receiptsWait = initialEvent != nil
         isFocused = false
@@ -492,7 +425,7 @@ public final class TimelineViewModel {
         let position = await readThrough?()
         readThroughAtOpen = position
         if landed, !isFocused { unreadMarkerID = Self.firstUnreadItemID(lastItems, readThrough: position) }
-        if let previewsAllowed { previewsHidden = await !previewsAllowed() }
+        if let previewsAllowed { mediaState.previewsHidden = await !previewsAllowed() }
     }
 
     func restoreDraft() async {
@@ -503,7 +436,7 @@ public final class TimelineViewModel {
 
     func saveDraft() {
         guard let drafts, let room else { return }
-        let text = draft
+        let text = composer.draft
         Task { await drafts.save(text, for: room) }
     }
 
@@ -515,7 +448,7 @@ public final class TimelineViewModel {
             await starting.value
         }
         mediaState.stop()
-        removePendingVideos()
+        composer.removePendingVideos()
         observation?.cancel()
         observation = nil
         clearedMarkedUnread = false
@@ -688,35 +621,9 @@ public final class TimelineViewModel {
 
     public func clearHighlight() { highlightedRowID = nil }
 
-
-    // MARK: Action & media state (forwarded to owned child models; poll/edit state stays here)
+    // MARK: Polls and edit history
     var readerProfiles: [UserID: (name: String?, avatar: MediaRef?)] = [:]
-    public var openedFile: OpenedFile? { mediaState.openedFile }
-    public var openingRow: String? { mediaState.openingRow }
-    public var openedVideo: OpenedVideo? { mediaState.openedVideo }
-    public var openingVideoRow: String? { mediaState.openingVideoRow }
-    public var openFileError: String? { mediaState.openFileError }
     public internal(set) var editHistory: EditHistoryState?
-    public var isSendingImage: Bool {
-        get { composer.isSendingImage }
-        set { composer.isSendingImage = newValue }
-    }
-    public var pendingPhotos: [OutgoingImage] {
-        get { composer.pendingPhotos }
-        set { composer.pendingPhotos = newValue }
-    }
-    public var isSendingVideo: Bool {
-        get { composer.isSendingVideo }
-        set { composer.isSendingVideo = newValue }
-    }
-    public var pendingVideos: [OutgoingFile] {
-        get { composer.pendingVideos }
-        set { composer.pendingVideos = newValue }
-    }
-    public var isSendingFile: Bool {
-        get { composer.isSendingFile }
-        set { composer.isSendingFile = newValue }
-    }
     /// Poll votes sent by this device and waiting for the server echo.
     public internal(set) var pendingPollVotes: [EventID: [String]] = [:]
     /// Own polls whose `m.poll.end` is waiting for server confirmation.
