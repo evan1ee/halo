@@ -22,14 +22,6 @@ All of them (A1 to A8) are fixed.
 
 ## B. Refactoring opportunities, ranked
 
-### B2. One authenticated HTTP client in the adapter (small effort, medium risk)
-`ClientServerGET` refreshes an expired token on a 401. Password, devices and keywords each build their own request, URL check,
-transport and status mapping. The devices list and keywords go straight to `unauthorized` on a 401, with no refresh and retry.
-
-- Extend `ClientServerGET` to a `ClientServerRequest` with method and body, and one status-to-`HaloError` mapping.
-- Extract the two-step password authentication shared by change password and sign out devices. Its first 401 is a challenge,
-  so it must bypass the refresh path.
-
 ### B6. Slim `TimelineViewModel` (large effort, medium risk)
 The room lifecycle has its own model, and views use the child models directly. What is left:
 
@@ -46,4 +38,4 @@ The room lifecycle has its own model, and views use the child models directly. W
 
 ## Suggested order
 
-1. B2, then the rest of B6.
+1. The rest of B6.
