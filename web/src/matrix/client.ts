@@ -13,6 +13,7 @@ import {
 import type { StoredSession } from '@/storage/haloDb';
 import { createAttachmentSend, type AttachmentSend } from './attachments';
 import { MediaCache, type MediaRequest, type OpenMedia } from './mediaCache';
+import { recover, RecoveryError, RecoveryKeyHolder, type RecoveryResult } from './recovery';
 
 export interface LoginCredentials {
   homeserverUrl: string;
@@ -110,6 +111,8 @@ export class HaloMatrixService {
   private cryptoReady = false;
   private readonly mediaCache = new MediaCache((mxcUrl, signal) => this.downloadMedia(mxcUrl, signal));
   private session: StoredSession | null = null;
+  private recoveryKey = new RecoveryKeyHolder();
+  private recovering: MatrixClient | null = null;
 
   getClient(): MatrixClient | null {
     return this.client;
@@ -126,6 +129,9 @@ export class HaloMatrixService {
   async startSession(session: StoredSession): Promise<MatrixClient> {
     await this.stop();
     this.session = session;
+    // One per session, so an attempt that outlives its session can't touch the next one's key.
+    const recoveryKey = new RecoveryKeyHolder();
+    this.recoveryKey = recoveryKey;
 
     const safePrefix = `halo_${session.userId.replace(/[^a-zA-Z0-9]/g, '_')}`;
     const createClient = (store: Parameters<typeof sdk.createClient>[0]['store']) =>
@@ -136,6 +142,7 @@ export class HaloMatrixService {
         deviceId: session.deviceId,
         store,
         timelineSupport: true,
+        cryptoCallbacks: { getSecretStorageKey: recoveryKey.getSecretStorageKey },
       });
 
     let client: MatrixClient;
@@ -176,6 +183,7 @@ export class HaloMatrixService {
       this.client = null;
     }
     this.mediaCache.clear();
+    this.recoveryKey.clear();
     this.cryptoReady = false;
     this.session = null;
   }
@@ -443,8 +451,9 @@ export class HaloMatrixService {
         crossSigningReady = false;
       }
       try {
-        const backup = await crypto.checkKeyBackupAndEnable();
-        keyBackupActive = Boolean(backup);
+        await crypto.checkKeyBackupAndEnable();
+        // A backup that exists but isn't trusted is not in use.
+        keyBackupActive = (await crypto.getActiveSessionBackupVersion()) !== null;
       } catch {
         keyBackupActive = false;
       }
@@ -483,14 +492,16 @@ export class HaloMatrixService {
     await crypto.requestOwnUserVerification();
   }
 
-  async restoreBackupWithRecoveryKey(recoveryKey: string): Promise<{ imported: number; total: number }> {
+  /** Verifies this browser and restores older messages with the account's recovery key or passphrase. */
+  async recover(input: string, onProgress?: (done: number, total: number) => void): Promise<RecoveryResult> {
     const client = this.requireClient();
-    const crypto = client.getCrypto();
-    if (!crypto) throw new Error('E2EE crypto is not initialized.');
-    const backupInfo = await crypto.getKeyBackupInfo();
-    if (!backupInfo) throw new Error('No key backup found on this homeserver.');
-    const res = await crypto.restoreKeyBackupWithPassphrase(recoveryKey);
-    return { imported: res.imported, total: res.total };
+    if (this.recovering === client) throw new RecoveryError('busy');
+    this.recovering = client;
+    try {
+      return await recover(client, this.recoveryKey, input, { isActive: () => this.client === client, onProgress });
+    } finally {
+      if (this.recovering === client) this.recovering = null;
+    }
   }
 
   private requireClient(): MatrixClient {

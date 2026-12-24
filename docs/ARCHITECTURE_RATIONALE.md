@@ -68,6 +68,12 @@ Preserves only the *why* and rejected alternatives that cannot be inferred from 
 3. **Rejected:** Our own WebCrypto version (key handling the audited engine already does), `matrix-encrypt-attachment` (another dependency for something in the bundle), falling back to an unencrypted upload.
 4. **Consequence of changing:** A second copy of the engine is a separate, uninitialised module; falling back to `url` when `file` is malformed shows unverified files; showing HTML or SVG lets a sender run script in Halo's origin.
 
+## ADR-0036 — Recovery Key on Halo Web
+1. **Decision:** The recovery key, or the passphrase it was made from, unlocks the account's secret storage. From there Halo Web verifies the browser and restores the message backup. Recovery only reads secret storage; the key is held in memory for one attempt. Full design: [docs/security/WEB_RECOVERY_KEY.md](security/WEB_RECOVERY_KEY.md).
+2. **Reason:** The key opens secret storage, not the backup, so passing it to the backup could never work. Halo iOS verifies the device with the same key.
+3. **Rejected:** Decoding the key and using it on the backup (tested, doesn't match), restoring without verifying, a fallback for accounts without secret storage.
+4. **Consequence of changing:** Calling `bootstrapCrossSigning` without checking that every signing secret is stored under this key makes the SDK create a new identity and overwrite secret storage.
+
 ## ADR-0037 — Points Ledgers on Halo Web
 1. **Decision:** Halo Web reads a ledger's events from the server by relation, judges them with the iOS rules, and shows balances or writes entries only when the result allows it. Both reducers are checked against `docs/coin/conformance/coin_reducer_v1.json`, which iOS writes. Full design: [docs/coin/WEB_LEDGER.md](coin/WEB_LEDGER.md).
 2. **Reason:** The web judged only the loaded messages and ignored entries it couldn't read, so an old balance looked confirmed and a second ledger could be created or the first one forked.
