@@ -37,6 +37,7 @@ import { decodeLifeShare, type LifeShareSnapshot } from '@/domain/lifeshare/code
 import { mediaSource, type MediaSource } from '@/matrix/attachments';
 import { haloMatrix } from '@/matrix/client';
 import { CoinHistory, type CoinRoomView } from '@/matrix/coinHistory';
+import { ReadReceipts } from '@/matrix/readReceipts';
 import { HaloStorage, type ReadIntentRecord } from '@/storage/haloDb';
 import { useAuthStore } from './authStore';
 
@@ -116,6 +117,8 @@ interface MatrixStoreState {
   activeCoin: CoinRoomView | null;
   /** Reads and extends points ledgers; null while signed out. */
   coinHistory: CoinHistory | null;
+  /** Sends read positions; null while signed out. */
+  readReceipts: ReadReceipts | null;
   activeBadges: RoomBadgeState | null;
   isLoadingOlder: boolean;
   canPaginateOlder: boolean;
@@ -224,6 +227,9 @@ function mapMembership(m: string | undefined): Membership {
   return 'left';
 }
 
+/** Refreshes overlap: each gets a number, and an older one never replaces what a newer one has shown. */
+const timelineRefreshes = { started: 0, shown: 0 };
+
 export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
   rooms: [],
   totalBadgeCount: 0,
@@ -233,6 +239,7 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
   timeline: [],
   activeCoin: null,
   coinHistory: null,
+  readReceipts: null,
   activeBadges: null,
   isLoadingOlder: false,
   canPaginateOlder: false,
@@ -263,7 +270,7 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       }, 80);
     };
 
-    const onSync = (state: sdk.SyncState) => {
+    const onSync = (state: sdk.SyncState, previous: sdk.SyncState | null) => {
       const auth = useAuthStore.getState();
       if (state === sdk.SyncState.Prepared || state === sdk.SyncState.Syncing) {
         auth.setSyncState('syncing');
@@ -272,6 +279,9 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
         }
         scheduleRoomRefresh();
         scheduleTimelineRefresh();
+        void readReceipts.synced();
+        // Back online: what couldn't be sent doesn't wait for its next retry.
+        if (previous !== sdk.SyncState.Syncing) void readReceipts.flush();
       } else if (state === sdk.SyncState.Reconnecting || state === sdk.SyncState.Catchup) {
         auth.setSyncState('reconnecting');
       } else if (state === sdk.SyncState.Error) {
@@ -347,7 +357,9 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
     };
 
     const coinHistory = new CoinHistory(client, scheduleTimelineRefresh);
-    set({ coinHistory });
+    const readReceipts = new ReadReceipts(client, scheduleRoomRefresh);
+    set({ coinHistory, readReceipts });
+    void readReceipts.start();
     // After a gap in the sync the loaded messages no longer follow on from the ones before.
     const onTimelineReset = (room: Room | undefined) => {
       if (!room) return;
@@ -362,10 +374,11 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
     client.on(sdk.RoomEvent.AccountData, onRoomChange);
     client.on(sdk.RoomEvent.Name, onRoomChange);
     client.on(sdk.RoomEvent.MyMembership, onRoomChange);
-    client.on(sdk.RoomEvent.LocalEchoUpdated, (_ev, room) => {
+    const onLocalEchoUpdated = (_ev: MatrixEvent, room: Room) => {
       scheduleRoomRefresh();
       scheduleTimelineRefresh(room.roomId);
-    });
+    };
+    client.on(sdk.RoomEvent.LocalEchoUpdated, onLocalEchoUpdated);
     client.on(sdk.RoomMemberEvent.Typing, onTyping);
     const onDecrypted = (ev: MatrixEvent) => {
       notifyLiveEffect(ev, ev.getRoomId());
@@ -385,7 +398,8 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       if (roomRefreshTimer) clearTimeout(roomRefreshTimer);
       if (timelineRefreshTimer) clearTimeout(timelineRefreshTimer);
       coinHistory.dispose();
-      set({ coinHistory: null });
+      readReceipts.dispose();
+      set({ coinHistory: null, readReceipts: null });
       client.off(sdk.ClientEvent.Sync, onSync);
       client.off(sdk.RoomEvent.TimelineReset, onTimelineReset);
       client.off(sdk.RoomEvent.Timeline, onTimeline);
@@ -393,6 +407,7 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       client.off(sdk.RoomEvent.AccountData, onRoomChange);
       client.off(sdk.RoomEvent.Name, onRoomChange);
       client.off(sdk.RoomEvent.MyMembership, onRoomChange);
+      client.off(sdk.RoomEvent.LocalEchoUpdated, onLocalEchoUpdated);
       client.off(sdk.RoomMemberEvent.Typing, onTyping);
       client.off(sdk.MatrixEventEvent.Decrypted, onDecrypted);
     };
@@ -529,6 +544,8 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
     if (!client || !roomId) return;
     const room = client.getRoom(roomId);
     if (!room) return;
+    timelineRefreshes.started += 1;
+    const refresh = timelineRefreshes.started;
 
     const myUserId = client.getUserId() ?? '';
     const liveTimeline = room.getLiveTimeline();
@@ -814,6 +831,9 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       });
     }
 
+    // Reading took a while. Another room may be open by now, or a later refresh may have finished first.
+    if (get().activeRoomId !== roomId || haloMatrix.getClient() !== client || refresh < timelineRefreshes.shown) return;
+    timelineRefreshes.shown = refresh;
     set({
       timeline: items,
       activeCoin: coin,
@@ -838,38 +858,8 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
   },
 
   async markActiveRoomRead() {
-    const client = haloMatrix.getClient();
     const roomId = get().activeRoomId;
-    if (!client || !roomId) return;
-    const myUserId = client.getUserId();
-    const room = client.getRoom(roomId);
-    if (!myUserId || !room) return;
-
-    const events = room.getLiveTimeline().getEvents();
-    const latest = events[events.length - 1];
-    if (!latest || !latest.getId()) return;
-
-    // Write local monotonic read intent first for instant honest clearing (Rule E1)
-    await HaloStorage.upsertReadIntent({
-      userId: myUserId,
-      roomId,
-      eventId: latest.getId()!,
-      eventTs: latest.getTs() || Date.now(),
-      confirmed: false,
-      updatedAt: Date.now(),
-    });
-    await get().refreshRooms();
-
-    await haloMatrix.sendReadReceipt(latest);
-    await HaloStorage.upsertReadIntent({
-      userId: myUserId,
-      roomId,
-      eventId: latest.getId()!,
-      eventTs: latest.getTs() || Date.now(),
-      confirmed: true,
-      updatedAt: Date.now(),
-    });
-    await get().refreshRooms();
+    if (roomId) await get().readReceipts?.readToEnd(roomId);
   },
 
   setRoomFilter: (roomFilter) => set({ roomFilter }),

@@ -1,5 +1,5 @@
 import * as sdk from 'matrix-js-sdk';
-import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk';
+import type { MatrixClient, Room } from 'matrix-js-sdk';
 import {
   BADGE_EVENT_TYPES,
   BadgeAnchorKey,
@@ -333,14 +333,6 @@ export class HaloMatrixService {
   async sendTyping(roomId: string, isTyping: boolean, timeoutMs = 15_000): Promise<void> {
     if (!this.client) return;
     await this.client.sendTyping(roomId, isTyping, timeoutMs).catch(() => {});
-  }
-
-  /**
-   * Sends an unthreaded read receipt (matching Halo iOS D17).
-   */
-  async sendReadReceipt(event: MatrixEvent): Promise<void> {
-    if (!this.client) return;
-    await this.client.sendReadReceipt(event, undefined, false).catch(() => {});
   }
 
   async setRoomMarkedUnread(roomId: string, unread: boolean): Promise<void> {

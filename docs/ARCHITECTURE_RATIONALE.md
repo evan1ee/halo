@@ -73,3 +73,9 @@ Preserves only the *why* and rejected alternatives that cannot be inferred from 
 2. **Reason:** The web judged only the loaded messages and ignored entries it couldn't read, so an old balance looked confirmed and a second ledger could be created or the first one forked.
 3. **Rejected:** Patching the old reducer alone (it never received the missing entries), paging through the room's whole history, a WebAssembly build of the Swift reducer.
 4. **Consequence of changing:** Counting cleartext events or the unauthenticated `device_id` lets the homeserver write entries; changing rules on one platform makes two people see different balances.
+
+## ADR-0038 — Read Receipts on Halo Web Are an Outbox
+1. **Decision:** Halo Web stores a read position first, sends it as an unthreaded receipt until the server takes it, also after a reload, and calls it confirmed only after the next sync response. Rules: [docs/matrix/UNREAD_STATE.md](matrix/UNREAD_STATE.md), section 6.
+2. **Reason:** A failed receipt was ignored and still marked confirmed, so the room stayed unread on the person's other devices and nothing sent it again. The receipt was also limited to the main timeline, so thread messages stayed counted.
+3. **Rejected:** Undoing the local position when sending fails (the person did read it), confirming on the server's answer alone (the counts are still old, so the room flashes unread), a service worker for background sending (iOS doesn't promise that either).
+4. **Consequence of changing:** Confirming early turns the policy's `INTENT_STALE` rule into false unread rooms; threaded receipts bring back unread counts that opening the room can't clear.

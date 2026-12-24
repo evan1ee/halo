@@ -224,4 +224,54 @@ test.describe('Halo Web Live Synapse E2EE Integration', () => {
     await expect(page.getByText('Some entries were deleted')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('Verified Balances', { exact: true })).toHaveCount(0);
   });
+
+  test('keeps a read position that could not be sent, and sends it after a reload', async ({ page }) => {
+    test.setTimeout(90_000);
+    const roomName = `Receipts ${Date.now()}`;
+    const receiptUrl = /\/rooms\/[^/]+\/receipt\/m\.read\//;
+    const confirmed = (eventId: string) =>
+      page.evaluate(
+        (id) =>
+          new Promise<boolean | undefined>((resolve, reject) => {
+            const open = indexedDB.open('halo-web-derived');
+            open.onerror = () => reject(open.error);
+            open.onsuccess = () => {
+              const all = open.result.transaction('readIntents').objectStore('readIntents').getAll();
+              all.onsuccess = () => {
+                open.result.close();
+                resolve((all.result as Array<{ eventId: string; confirmed: boolean }>).find((row) => row.eventId === id)?.confirmed);
+              };
+            };
+          }),
+        eventId,
+      );
+
+    await signIn(page, process.env.HALO_TEST_USER ?? 'halowebtest', process.env.HALO_TEST_PASS ?? 'halo-web-test-pass');
+    await page.getByTitle('New Chat').click();
+    await page.getByPlaceholder(/Design Team/i).fill(roomName);
+    await page.getByRole('button', { name: 'Create', exact: true }).click();
+    await expect(page.getByRole('heading', { name: roomName })).toBeVisible({ timeout: 15_000 });
+    const sent = page.waitForResponse((response) => /\/send\/m\.room\.encrypted\//.test(response.url()) && response.ok());
+    await page.getByPlaceholder(new RegExp(`Message ${roomName}`)).fill('Read me');
+    await page.keyboard.press('Enter');
+    const eventId = ((await (await sent).json()) as { event_id: string }).event_id;
+
+    await page.route(receiptUrl, (route) => route.abort());
+    const isForMessage = (url: string) => receiptUrl.test(url) && decodeURIComponent(url).endsWith(eventId);
+    const failed = page.waitForEvent('requestfailed', (request) => isForMessage(request.url()));
+    await page.getByPlaceholder('Filter rooms…').fill(roomName);
+    // Opening the room again reads it to the end; repeated until the server's copy of the message has arrived.
+    await expect(async () => {
+      await page.getByRole('button', { name: new RegExp(roomName) }).first().click();
+      expect(await confirmed(eventId)).toBe(false);
+    }).toPass({ timeout: 15_000 });
+    await failed;
+
+    await page.unroute(receiptUrl);
+    const accepted = page.waitForResponse((response) => isForMessage(response.url()) && response.ok(), { timeout: 40_000 });
+    await page.reload();
+    // Unthreaded: no thread_id in the request.
+    expect((await accepted).request().postDataJSON()).toEqual({});
+    await expect.poll(() => confirmed(eventId), { timeout: 45_000 }).toBe(true);
+  });
 });
