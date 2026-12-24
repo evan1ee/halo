@@ -196,7 +196,9 @@ struct MoreTab: View {
                     .padding(.vertical, HaloSpacing.xs)
                 } else {
                     VStack(spacing: HaloSpacing.xs) {
-                        FeatureIconBadge(item.glyph, tone: item.tone, size: 52)
+                        // Kept in the button's accessibility tree (its own label is what VoiceOver reads): with the badge hidden,
+                        // the audit measures the title's contrast over the badge's pixels.
+                        FeatureIconBadge(item.glyph, tone: item.tone, size: 52).accessibilityHidden(false)
                         Text(item.title)
                             .font(HaloTypography.caption.weight(.medium))
                             .foregroundStyle(HaloColor.textPrimary)
