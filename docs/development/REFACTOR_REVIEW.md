@@ -40,12 +40,6 @@ transport and status mapping. The devices list and keywords go straight to `unau
 - Extract the two-step password authentication shared by change password and sign out devices. Its first 401 is a challenge,
   so it must bypass the refresh path.
 
-### B4. Shared conformance vectors for Coin, Badge, interactive messages and read state (medium effort, Level 3)
-Only effects have cross-platform vectors. The other reducers are hand-written twice, and A3 is what that drift looks like.
-
-- Export JSON vectors from the iOS fixtures into one shared folder and run them in both test suites, as the effects do.
-- Start with Coin: complete, incomplete, degraded, forked and takeover ledgers.
-
 ### B5. Break up `RootView` in `HaloApp.swift` (medium effort, medium risk)
 The file is 1,315 lines; `RootView.body` alone is about 310, with some 20 `@State` values and three separate `scenePhase` handlers.
 
@@ -84,5 +78,4 @@ and split by area. `HALO_UI_TESTS` in `scripts/prepush.sh` assumes one class nam
 ## Suggested order
 
 1. B1, B7, B8 and the file moves of B5: mechanical, one PR.
-2. B4; its Coin part is done.
-3. B2, then the rest of B5, then B6 in steps.
+2. B2, then the rest of B5, then B6 in steps.

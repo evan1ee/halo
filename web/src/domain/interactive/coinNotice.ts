@@ -1,4 +1,5 @@
-import { buildInteractiveRootContent, isValidMatrixUserId, type DecodedInteractiveEvent } from './envelope';
+import { isValidMatrixEventId, isValidMatrixUserId } from '../identifiers';
+import { buildInteractiveRootContent, type DecodedInteractiveEvent } from './envelope';
 import { formatCoinAmount, isValidCoinAmount, isValidCoinCode, isValidHex64 } from '../coin/protocol';
 import type { CoinLedgerState } from '../coin/reducer';
 
@@ -32,7 +33,7 @@ export function decodeCoinNotice(root: DecodedInteractiveEvent): CoinNotice | nu
   const decimals = typeof d.decimals === 'number' ? d.decimals : -1;
 
   if (
-    !ledger ||
+    !isValidMatrixEventId(ledger) ||
     !Number.isInteger(seq) ||
     seq < 1 ||
     !isValidHex64(hash) ||

@@ -1,7 +1,8 @@
+import { isValidMatrixUserId } from '../identifiers';
+import { hasAtMost, isOptionalText, isReadableText } from '../text';
 import {
   buildInteractiveRootContent,
   buildInteractiveUpdateContent,
-  isValidMatrixUserId,
   selectInteractiveOperations,
   type DecodedInteractiveEvent,
 } from './envelope';
@@ -95,28 +96,21 @@ export function reduceCard(
   const cardId = typeof data.card_id === 'string' ? data.card_id : '';
   const template = typeof data.template === 'string' ? data.template : '';
   const rawCategory = typeof data.category === 'string' ? data.category : '';
-  const title = typeof data.title === 'string' ? data.title.trim() : '';
+  const { title, description } = data;
   const recipient = typeof data.recipient === 'string' ? data.recipient : '';
 
   if (
     !CARD_ID_REGEX.test(cardId) ||
     template.length < 1 ||
-    template.length > 64 ||
+    !hasAtMost(template, 64) ||
     rawCategory.length < 1 ||
-    rawCategory.length > 32 ||
-    !title ||
-    title.length > 80 ||
+    !hasAtMost(rawCategory, 32) ||
+    !isReadableText(title, 80) ||
+    !isOptionalText(description, 500) ||
     !isValidMatrixUserId(recipient) ||
     recipient === root.sender
   ) {
     return null;
-  }
-
-  let description: string | undefined;
-  if (typeof data.description === 'string') {
-    const t = data.description.trim();
-    if (t.length > 500) return null;
-    if (t.length > 0) description = t;
   }
 
   let expiresAt: number | undefined;
@@ -127,18 +121,15 @@ export function reduceCard(
     expiresAt = data.expires_at;
   }
 
-  if (data.uses !== undefined && data.uses !== 1) {
+  if ((data.uses ?? 1) !== 1) {
     return null;
   }
 
   const rawArt = data.art as Record<string, unknown> | undefined;
   if (!rawArt || typeof rawArt !== 'object' || typeof rawArt.template !== 'string') return null;
-  if (rawArt.template.length < 1 || rawArt.template.length > 64) return null;
-  let artEmoji: string | undefined;
-  if (typeof rawArt.emoji === 'string') {
-    if (rawArt.emoji.length > 8) return null;
-    artEmoji = rawArt.emoji;
-  }
+  if (rawArt.template.length < 1 || !hasAtMost(rawArt.template, 64)) return null;
+  const artEmoji = rawArt.emoji;
+  if (!isOptionalText(artEmoji, 8)) return null;
 
   const category: CardCategory = (CARD_CATEGORIES as readonly string[]).includes(rawCategory)
     ? (rawCategory as CardCategory)
@@ -157,11 +148,10 @@ export function reduceCard(
     const op = opEv.envelope.op as CardOpName;
     const sender = opEv.sender;
     const ts = opEv.originServerTs;
-    const rawNote = opEv.envelope.data.note;
-    const note =
-      typeof rawNote === 'string' && rawNote.trim().length > 0
-        ? rawNote.trim().slice(0, 200)
-        : undefined;
+    const { note } = opEv.envelope.data;
+    // A silent step would change the card without telling the other person. A step with a bad note counts for nothing, on every
+    // client, or the two people would see the card in different states.
+    if (opEv.role !== 'notifyUpdate' || !isOptionalText(note, 200)) continue;
 
     const notExpired = expiresAt === undefined || ts <= expiresAt;
     let nextPhase: CardPhase | null = null;
@@ -184,7 +174,7 @@ export function reduceCard(
 
     if (nextPhase) {
       phase = nextPhase;
-      history.push({ op, sender, timestamp: ts, note });
+      history.push({ op, sender, timestamp: ts, note: note ?? undefined });
     }
   }
 
@@ -194,8 +184,8 @@ export function reduceCard(
     template,
     category,
     title,
-    description,
-    art: { template: rawArt.template, emoji: artEmoji },
+    description: description ?? undefined,
+    art: { template: rawArt.template, emoji: artEmoji ?? undefined },
     issuer,
     recipient,
     issuedAt: root.originServerTs,

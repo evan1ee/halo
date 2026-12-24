@@ -1,4 +1,6 @@
 import { compareUtf8 } from '../canonicalJson';
+import { isValidMatrixEventId } from '../identifiers';
+import { hasAtMost } from '../text';
 
 export const INTERACTIVE_CONTENT_KEY = 'one.mbm.halo.interactive';
 export const INTERACTIVE_UPDATE_EVENT_TYPE = 'one.mbm.halo.interactive.update';
@@ -48,12 +50,6 @@ export function isValidItemId(id: string): boolean {
   return ITEM_ID_REGEX.test(id);
 }
 
-export function isValidMatrixUserId(userId: string): boolean {
-  if (!userId.startsWith('@') || userId.length < 4 || userId.length > 255) return false;
-  const colonIdx = userId.indexOf(':');
-  return colonIdx > 1 && colonIdx < userId.length - 1;
-}
-
 export function isValidIsoDate(dateStr: string): boolean {
   const m = DATE_YYYY_MM_DD_REGEX.exec(dateStr);
   if (!m) return false;
@@ -89,19 +85,21 @@ export function decodeInteractiveEvent(
   }
 
   const refEventId =
-    relates && relates.rel_type === 'm.reference' && typeof relates.event_id === 'string'
+    relates && relates.rel_type === 'm.reference' && isValidMatrixEventId(relates.event_id)
       ? relates.event_id
       : undefined;
 
-  const op = typeof envObj.op === 'string' ? envObj.op : undefined;
-  const opId = typeof envObj.op_id === 'string' ? envObj.op_id : undefined;
+  // Of the wrong type is malformed, not missing: read as missing, an operation could pass for a root.
+  const op = envObj.op ?? undefined;
+  const opId = envObj.op_id ?? undefined;
+  if ((op !== undefined && typeof op !== 'string') || (opId !== undefined && typeof opId !== 'string')) return null;
 
   let role: InteractiveRole;
   if (event.type === INTERACTIVE_UPDATE_EVENT_TYPE) {
     role = 'update';
   } else if (event.type === 'm.room.message') {
     const msgtype = typeof content.msgtype === 'string' ? content.msgtype : '';
-    if (!refEventId && !op) {
+    if (!refEventId && op === undefined) {
       if (msgtype !== 'm.text' && msgtype !== 'm.notice') return null;
       role = 'root';
     } else if (refEventId) {
@@ -116,7 +114,7 @@ export function decodeInteractiveEvent(
   if (role !== 'root') {
     if (!refEventId) return null;
     if (!op || op.length === 0) return null;
-    if (!opId || opId.length < 1 || opId.length > 64) return null;
+    if (!opId || !hasAtMost(opId, 64)) return null;
   }
 
   const fallbackBody = typeof content.body === 'string' ? content.body : '';

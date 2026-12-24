@@ -1,9 +1,10 @@
 import { compareUtf8 } from '../canonicalJson';
+import { isValidMatrixUserId } from '../identifiers';
+import { isReadableText } from '../text';
 import {
   buildInteractiveRootContent,
   buildInteractiveUpdateContent,
   isValidItemId,
-  isValidMatrixUserId,
   selectInteractiveOperations,
   type DecodedInteractiveEvent,
 } from './envelope';
@@ -63,6 +64,32 @@ const CURRENCY_REGEX = /^[A-Z]{3}$/;
 
 export function isValidCurrency(code: string): boolean {
   return CURRENCY_REGEX.test(code);
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+}
+
+/** The split of an expense someone sent, or null when it isn't one. `computeSplitShares` checks what it says. */
+function parseSplit(raw: unknown): LedgerSplit | null {
+  const split = asRecord(raw);
+  if (split?.type === 'equal') {
+    const { between } = split;
+    const isList = Array.isArray(between) && between.every((user) => typeof user === 'string');
+    return isList ? { type: 'equal', between } : null;
+  }
+  if (split?.type === 'amounts') {
+    const shares = asRecord(split.shares);
+    const isAmounts = shares !== null && Object.values(shares).every((share) => typeof share === 'number');
+    return isAmounts ? { type: 'amounts', shares: shares as Record<string, number> } : null;
+  }
+  return null;
+}
+
+/** Which entry a void names. Either key will do: the operation says whether it is an expense or a settlement. */
+function voidedId(data: Record<string, unknown>): string | null {
+  const id = data.expense ?? data.settlement;
+  return typeof id === 'string' ? id : null;
 }
 
 export function computeSplitShares(amountMinor: number, split: LedgerSplit): Map<string, number> | null {
@@ -160,14 +187,15 @@ export function reduceLedger(
 ): LedgerState | null {
   if (root.envelope.kind !== LEDGER_KIND || root.envelope.version !== 1) return null;
   const data = root.envelope.data;
-  const title = typeof data.title === 'string' ? data.title.trim() : '';
+  const title = data.title;
   const currency = typeof data.currency === 'string' ? data.currency : '';
-  if (!title || title.length > LEDGER_MAX_TEXT_LENGTH || !isValidCurrency(currency)) {
+  if (!isReadableText(title, LEDGER_MAX_TEXT_LENGTH) || !isValidCurrency(currency)) {
     return null;
   }
 
   const entries: LedgerEntry[] = [];
-  const usedIds = new Set<string>();
+  const usedExpenseIds = new Set<string>();
+  const usedSettlementIds = new Set<string>();
   const balances = new Map<string, number>();
 
   const ops = selectInteractiveOperations(root, candidates);
@@ -178,34 +206,33 @@ export function reduceLedger(
 
     if (op === 'expense.add') {
       if (entries.length >= LEDGER_MAX_ENTRIES) continue;
-      const exp = opData.expense as Record<string, unknown> | undefined;
-      if (!exp || typeof exp !== 'object') continue;
+      const exp = asRecord(opData.expense);
+      if (!exp) continue;
       const id = typeof exp.id === 'string' ? exp.id : '';
       const payer = typeof exp.payer === 'string' ? exp.payer : '';
       const amountMinor = typeof exp.amount_minor === 'number' ? exp.amount_minor : -1;
-      const description = typeof exp.description === 'string' ? exp.description.trim() : '';
-      const rawSplit = exp.split as LedgerSplit | undefined;
+      const description = exp.description;
+      const split = parseSplit(exp.split);
       if (
         !isValidItemId(id) ||
-        usedIds.has(id) ||
+        usedExpenseIds.has(id) ||
         !isValidMatrixUserId(payer) ||
-        !description ||
-        description.length > LEDGER_MAX_TEXT_LENGTH ||
-        !rawSplit
+        !isReadableText(description, LEDGER_MAX_TEXT_LENGTH) ||
+        !split
       ) {
         continue;
       }
-      const shares = computeSplitShares(amountMinor, rawSplit);
+      const shares = computeSplitShares(amountMinor, split);
       if (!shares) continue;
 
-      usedIds.add(id);
+      usedExpenseIds.add(id);
       entries.push({
         kind: 'expense',
         id,
         payer,
         amountMinor,
         description,
-        split: rawSplit,
+        split,
         addedBy: sender,
         timestamp: opEv.originServerTs,
         voided: false,
@@ -216,15 +243,15 @@ export function reduceLedger(
       }
     } else if (op === 'settle.add') {
       if (entries.length >= LEDGER_MAX_ENTRIES) continue;
-      const s = opData.settlement as Record<string, unknown> | undefined;
-      if (!s || typeof s !== 'object') continue;
+      const s = asRecord(opData.settlement);
+      if (!s) continue;
       const id = typeof s.id === 'string' ? s.id : '';
       const from = typeof s.from === 'string' ? s.from : '';
       const to = typeof s.to === 'string' ? s.to : '';
       const amountMinor = typeof s.amount_minor === 'number' ? s.amount_minor : -1;
       if (
         !isValidItemId(id) ||
-        usedIds.has(id) ||
+        usedSettlementIds.has(id) ||
         !isValidMatrixUserId(from) ||
         !isValidMatrixUserId(to) ||
         from === to ||
@@ -235,7 +262,7 @@ export function reduceLedger(
       ) {
         continue;
       }
-      usedIds.add(id);
+      usedSettlementIds.add(id);
       entries.push({
         kind: 'settlement',
         id,
@@ -249,7 +276,7 @@ export function reduceLedger(
       addBalance(balances, from, amountMinor);
       addBalance(balances, to, -amountMinor);
     } else if (op === 'expense.void') {
-      const id = typeof opData.expense === 'string' ? opData.expense : '';
+      const id = voidedId(opData);
       const entry = entries.find((e) => e.kind === 'expense' && e.id === id);
       if (!entry || entry.kind !== 'expense' || entry.voided) continue;
       if (sender !== entry.addedBy && sender !== root.sender) continue;
@@ -261,7 +288,7 @@ export function reduceLedger(
         addBalance(balances, member, share);
       }
     } else if (op === 'settle.void') {
-      const id = typeof opData.settlement === 'string' ? opData.settlement : '';
+      const id = voidedId(opData);
       const entry = entries.find((e) => e.kind === 'settlement' && e.id === id);
       if (!entry || entry.kind !== 'settlement' || entry.voided) continue;
       if (sender !== entry.addedBy && sender !== root.sender) continue;
