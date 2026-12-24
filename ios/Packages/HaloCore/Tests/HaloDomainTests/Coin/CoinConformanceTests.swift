@@ -47,7 +47,7 @@ struct CoinConformanceTests {
     func vectors() throws {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        let vectors = Self.basics() + Self.unreadable() + Self.forks() + Self.intents() + Self.limits()
+        let vectors = Self.basics() + Self.unreadable() + Self.forks() + Self.unproven() + Self.intents() + Self.limits()
         #expect(Set(vectors.map(\.name)).count == vectors.count)
         let data = try encoder.encode(vectors) + Data("\n".utf8)
         var root = URL(fileURLWithPath: #filePath)
@@ -161,7 +161,7 @@ struct CoinConformanceTests {
         var counter = right
         counter.append(.resolve(abandon: [left.head]), id: "counter")
         var taken = base
-        taken.append(.takeover(CoinCoordinator(user: F.bob, device: F.bobDevice), abandon: [left.head]), id: "take", device: nil)
+        taken.append(.takeover(CoinCoordinator(user: F.bob, device: F.bobDevice), abandon: [left.head]), id: "take", device: F.aliceOtherDevice)
         taken.append(.mint(to: CoinAccount(F.carol), amount: 3), id: "bm", by: F.bob, device: F.bobDevice)
         var stranger = base
         stranger.append(.takeover(CoinCoordinator(user: F.eve, device: F.eveDevice), abandon: []), id: "evetake", by: F.eve, device: F.eveDevice)
@@ -178,6 +178,45 @@ struct CoinConformanceTests {
             Vector("only the issuer takes over", stranger.events),
             Vector("only the pinned device writes", otherDevice.events),
             Vector("the same entry twice is a duplicate", left.events + [copy]),
+        ]
+    }
+
+    /// Events marked `unproven`: the sending device isn't known to be the sender's. Without the mark an event is proven.
+    static func unproven() -> [Vector] {
+        let base = minted(10)
+        let eve = CoinCoordinator(user: F.eve, device: F.eveDevice)
+        var takeover = base, resolve = base, mint = base, deviceless = base, real = base, stranger = base, otherDevice = base
+        takeover.append(.takeover(eve, abandon: []), id: "take", device: F.eveDevice)
+        takeover.append(.mint(to: CoinAccount(F.eve), amount: 99), id: "loot", by: F.eve, device: F.eveDevice)
+        resolve.append(.resolve(abandon: [String(repeating: "a", count: 64)]), id: "resolve", device: F.eveDevice)
+        mint.append(.mint(to: CoinAccount(F.eve), amount: 99), id: "mint")
+        deviceless.append(.mint(to: CoinAccount(F.eve), amount: 99), id: "nodev", device: nil)
+        real.append(.mint(to: CoinAccount(F.bob), amount: 5), id: "real")
+        stranger.append(.takeover(eve, abandon: []), id: "stranger", by: F.eve, device: F.eveDevice)
+        otherDevice.append(.mint(to: CoinAccount(F.eve), amount: 9), id: "pad", device: F.aliceOtherDevice)
+        var forked = base, right = base
+        forked.append(.mint(to: CoinAccount(F.bob), amount: 5), id: "left")
+        right.append(.mint(to: CoinAccount(F.carol), amount: 5), id: "right")
+        let forkEvents = base.events + forked.events.suffix(1) + right.events.suffix(1)
+        forked.append(.resolve(abandon: [right.head]), id: "fix", device: F.eveDevice)
+        var orphan = CoinChain()
+        orphan.append(.resolve(abandon: [String(repeating: "a", count: 64)]), id: "orphan", device: F.eveDevice, seq: 2, prev: String(repeating: "0", count: 64))
+        let (settled, intent) = transfer()
+        let take = takeover.events[1]
+        return [
+            Vector("unproven takeover", base.events + [take.unproven()] + takeover.events.suffix(1)),
+            Vector("the same takeover proven later", base.events + [take.unproven(), take]),
+            Vector("unproven resolve", base.events + [resolve.events[1].unproven()]),
+            Vector("unproven resolve leaves a fork frozen", forkEvents + [forked.events[2].unproven()]),
+            Vector("unproven mint naming the pinned device", base.events + [mint.events[1].unproven()]),
+            Vector("unproven mint from an unknown device", base.events + [deviceless.events[1].unproven()]),
+            Vector("a proven entry beats an unproven takeover", real.events + [take.unproven()]),
+            Vector("an unproven entry of a stranger or another device", base.events + [stranger.events[1].unproven(), otherDevice.events[1].unproven()]),
+            Vector("unproven entry behind a gap", base.events + [orphan.events[0].unproven()]),
+            Vector("unproven entry behind a gap the chain has passed", real.events + [orphan.events[0].unproven()]),
+            Vector("unproven request", minted().events + [intent.unproven()]),
+            Vector("settlement of an unproven request", settled.events + [intent.unproven()]),
+            Vector("unproven genesis is no ledger", genesis: F.genesis().unproven(), base.events),
         ]
     }
 

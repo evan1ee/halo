@@ -38,6 +38,11 @@ export interface RawCoinEvent {
   state: 'content' | 'redacted' | 'undecryptable';
   /** Empty unless `state` is `content`. */
   content: Record<string, unknown>;
+  /**
+   * The sending device isn't known to be `sender`'s: not signed by their identity, or that identity changed and this person hasn't
+   * accepted it. Being encrypted isn't enough: anyone with the account's password can add a device, and the server can swap an identity.
+   */
+  unproven?: boolean;
 }
 
 /** How far a ledger can be trusted. The reducer gives only complete, incomplete, degraded and frozen. */
@@ -75,7 +80,9 @@ export type CoinIssueReason =
   | 'fork'
   | 'abandoned'
   | 'duplicate'
-  | 'unknownDevice';
+  | 'unknownDevice'
+  /** May be real, so an entry isn't skipped; may be forged, so it changes nothing. A proven entry in the same place beats it. */
+  | 'unprovenSender';
 
 export interface CoinIssue {
   eventId: string;
@@ -121,6 +128,11 @@ export interface CoinLedgerState {
   issues: CoinIssue[];
   /** Where the ledger forked, when frozen. */
   forkPoint?: CoinPosition;
+  /**
+   * Nothing but unproven entries keeps this ledger from being complete. The coordinator may then write the next entry, which beats
+   * them; otherwise one forged event would stop the ledger for good.
+   */
+  isHeldByUnprovenOnly: boolean;
 }
 
 interface ChainItem {
@@ -152,6 +164,8 @@ interface Walk {
   /** Entries that can't be decided yet: what follows them isn't a gap of its own. */
   blocked: Set<string>;
   incomplete: boolean;
+  /** Stopped at an entry whose sender isn't proven; counts as incomplete. */
+  unproven: boolean;
   degraded: boolean;
   forkPoint?: CoinPosition;
 }
@@ -204,14 +218,15 @@ function byTimeThenId(a: RawCoinEvent, b: RawCoinEvent): number {
   return a.originServerTs - b.originServerTs || compareUtf8(a.eventId, b.eventId);
 }
 
-/** One copy per event: a redacted copy wins (the event is redacted now), then a readable one. */
+/** One copy per event: a redacted copy wins (the event is redacted now), then a readable one, a proven one first. */
 export function preferredCoinEvent(a: RawCoinEvent, b: RawCoinEvent): RawCoinEvent {
-  const rank = { redacted: 2, content: 1, undecryptable: 0 };
-  return rank[b.state] > rank[a.state] ? b : a;
+  const rank = (event: RawCoinEvent) =>
+    event.state === 'redacted' ? 3 : event.state === 'undecryptable' ? 0 : event.unproven ? 1 : 2;
+  return rank(b) > rank(a) ? b : a;
 }
 
 function readGenesis(event: RawCoinEvent): CoinGenesis | null {
-  if (event.type !== COIN_EVENT_TYPES.config || event.relatesTo !== undefined || event.state !== 'content') return null;
+  if (event.unproven || event.type !== COIN_EVENT_TYPES.config || event.relatesTo !== undefined || event.state !== 'content') return null;
   return decodeCoinGenesis(event.content);
 }
 
@@ -300,8 +315,10 @@ class Reduction {
     if (isCoinEdit(event.content)) return this.issues.add(event.eventId, 'edited');
     if (event.type === COIN_EVENT_TYPES.intent) {
       const intent = decodeCoinIntent(event.content, event.sender, this.ledger);
-      if (intent) this.intents.set(event.eventId, { event, intent });
-      else this.issues.add(event.eventId, 'malformed');
+      if (!intent) this.issues.add(event.eventId, 'malformed');
+      // Never pending, so the coordinator can't settle a request its member didn't make.
+      else if (event.unproven) this.issues.add(event.eventId, 'unprovenSender');
+      else this.intents.set(event.eventId, { event, intent });
       return;
     }
     const entry = decodeCoinEntry(event.type, event.content, this.ledger);
@@ -335,11 +352,19 @@ class Reduction {
         authors: new Set([genesis.sender, decoded.coordinator.user]),
         blocked: new Set(),
         incomplete: false,
+        unproven: false,
         degraded: false,
       },
       issues,
     );
     this.classifyLeftovers(result);
+    const status = result.forkPoint
+      ? 'frozen'
+      : result.degraded
+        ? 'degraded'
+        : result.incomplete || result.unproven
+          ? 'incomplete'
+          : 'complete';
     return {
       roomId: genesis.roomId,
       genesisEventId: this.ledger,
@@ -353,15 +378,10 @@ class Reduction {
       balances: result.balances,
       entries: result.entries,
       pendingIntents: this.pendingAfter(result),
-      status: result.forkPoint
-        ? 'frozen'
-        : result.degraded
-          ? 'degraded'
-          : result.incomplete
-            ? 'incomplete'
-            : 'complete',
+      status,
       issues: issues.sorted(),
       forkPoint: result.forkPoint,
+      isHeldByUnprovenOnly: status === 'incomplete' && !result.incomplete,
     };
   }
 
@@ -370,8 +390,14 @@ class Reduction {
     for (;;) {
       const valid = new Map<string, { item: ChainItem; commit: Commit }>();
       let isBlocked = false;
+      const unproven: string[] = [];
       for (const item of this.children.get(current.head.hash) ?? []) {
         this.visited.add(item.hash);
+        if (item.event.unproven && item.entry.seq === current.head.seq + 1 && this.mayFollow(item, current)) {
+          unproven.push(item.hash);
+          issues.add(item.event.eventId, 'unprovenSender');
+          continue;
+        }
         const outcome =
           item.entry.seq === current.head.seq + 1 ? this.judge(item, current, issues) : invalid('wrongSequence');
         if (outcome.kind === 'valid') {
@@ -388,12 +414,13 @@ class Reduction {
           this.invalidHashes.add(item.hash);
         }
       }
-      if (isBlocked) {
-        current.incomplete = true;
+      const branches = [...valid.values()];
+      if (isBlocked || branches.length === 0) {
+        if (isBlocked) current.incomplete = true;
+        else current.unproven = unproven.length > 0;
+        for (const hash of unproven) current.blocked.add(hash);
         return current;
       }
-      const branches = [...valid.values()];
-      if (branches.length === 0) return current;
       if (branches.length > 1) return this.fork(current, branches, issues);
       branches[0]!.commit(current);
     }
@@ -427,6 +454,21 @@ class Reduction {
     return point;
   }
 
+  /**
+   * Whether `item`, whose sender isn't proven, could be the next entry if it were: the right user, on the coordinator's device where
+   * that counts (or on one this device can't tell), in the right epoch. If not, `judge` says what is wrong with it.
+   */
+  private mayFollow({ event, entry }: ChainItem, walk: Walk): boolean {
+    const { op } = entry.operation;
+    if (op === 'takeover' || op === 'resolve') {
+      if (event.sender !== this.genesis.sender) return false;
+    } else {
+      if (event.sender !== walk.coordinator.user) return false;
+      if (event.senderDevice !== undefined && event.senderDevice !== walk.coordinator.device) return false;
+    }
+    return entry.epoch === walk.epoch + (startsEpoch(entry.operation) ? 1 : 0);
+  }
+
   /** Whether `item` may follow `walk`, and what it changes. Nothing is changed until the commit runs. */
   private judge(item: ChainItem, walk: Walk, issues: Issues): Outcome {
     const { event, entry } = item;
@@ -440,8 +482,7 @@ class Reduction {
       if (event.senderDevice === undefined) return { kind: 'blocked', reason: 'unknownDevice' };
       if (event.senderDevice !== walk.coordinator.device) return invalid('unauthorized');
     }
-    const startsEpoch = operation.op === 'takeover' || operation.op === 'authority';
-    if (entry.epoch !== walk.epoch + (startsEpoch ? 1 : 0)) return invalid('wrongEpoch');
+    if (entry.epoch !== walk.epoch + (startsEpoch(operation) ? 1 : 0)) return invalid('wrongEpoch');
 
     const outcome = this.judgeOperation(operation, event, walk, issues);
     if (outcome.kind !== 'valid') return outcome;
@@ -567,6 +608,12 @@ class Reduction {
       if (this.visited.has(item.hash) || !result.authors.has(item.event.sender)) continue;
       const cause = this.causeOfGap(item, byHash, result.blocked);
       if (!cause) continue;
+      if (item.event.unproven) {
+        // An unproven entry can't damage a ledger. It still says something is missing, until the chain has passed its place.
+        this.issues.add(item.event.eventId, 'unprovenSender');
+        if (cause === 'unknownPredecessor' && item.entry.seq > result.head.seq) result.unproven = true;
+        continue;
+      }
       this.issues.add(item.event.eventId, cause);
       if (cause === 'invalidPredecessor') result.degraded = true;
       else result.incomplete = true;
@@ -616,6 +663,11 @@ class Reduction {
         timestamp: event.originServerTs,
       }));
   }
+}
+
+/** Whether the ledger has another coordinator after this entry. */
+function startsEpoch(operation: CoinOperation): boolean {
+  return operation.op === 'takeover' || operation.op === 'authority';
 }
 
 function consume(intentId: string, key?: string): Commit {

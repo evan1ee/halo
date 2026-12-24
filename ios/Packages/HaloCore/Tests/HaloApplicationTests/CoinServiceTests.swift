@@ -57,7 +57,7 @@ struct CoinServiceTests {
             let n = count.withLock { $0 += 1; return $0 }
             let event = try #require(CoinEvent.decoded(
                 eventID: try EventID(id ?? "$e\(n)"), room: CoinServiceTests.room, sender: sender, senderDevice: device,
-                timestamp: clock.withLock { $0 } + Int64(n), type: outgoing.type.rawValue, contentJSON: outgoing.contentJSON))
+                timestamp: clock.withLock { $0 } + Int64(n), type: outgoing.type.rawValue, contentJSON: outgoing.contentJSON, isProven: true))
             try await index.apply([.live([.coin(event)])])
             return event
         }

@@ -223,10 +223,68 @@ struct CoinReducerTests {
         tail.append(.mint(to: CoinAccount(F.bob), amount: 10), id: "ok")
         tail.append(.mint(to: CoinAccount(F.bob), amount: 1), id: "nodev", device: nil)
         #expect(try reduce(tail.events).status == .incomplete)
-        // The issuer's own entries are valid from any device, so an unknown one doesn't block them.
-        var take = CoinChain()
-        take.append(.takeover(CoinCoordinator(user: F.bob, device: F.bobDevice), abandon: []), id: "take", device: nil)
-        #expect(try reduce(take.events).status == .complete)
+    }
+
+    @Test("An unproven entry decides nothing: the walk stops before it, whatever it says")
+    func unprovenEntry() throws {
+        var base = CoinChain()
+        base.append(.mint(to: CoinAccount(F.bob), amount: 10), id: "ok")
+        let operations: [CoinWire.Operation] = [
+            .takeover(CoinCoordinator(user: F.eve, device: F.eveDevice), abandon: []), .resolve(abandon: [String(repeating: "a", count: 64)]),
+            .mint(to: CoinAccount(F.eve), amount: 1_000), .authority(CoinCoordinator(user: F.eve, device: F.eveDevice)),
+        ]
+        for operation in operations {
+            var forged = base
+            let event = forged.append(operation, id: "forged")
+            forged.append(.mint(to: CoinAccount(F.eve), amount: 5), id: "after")
+            let state = try reduce(base.events + [event.unproven()] + forged.events.suffix(1).map { $0.unproven() })
+            #expect(state.status == .incomplete && state.isHeldByUnprovenOnly && state.head.eventID == F.id("ok"), "\(operation)")
+            #expect(state.coordinator == F.coordinator && state.supply == 10 && reasons(state, "forged") == [.unprovenSender])
+            // Proven later, for example because the device was signed: it counts, and the better copy wins in any order.
+            #expect(try reduce(base.events + [event, event.unproven()]).head.eventID == F.id("forged"))
+            #expect(try reduce(base.events + [event.unproven(), event]).head.eventID == F.id("forged"))
+        }
+    }
+
+    @Test("A proven entry beats an unproven one in the same place, so a forged one can't stop a ledger for good")
+    func provenBeatsUnproven() throws {
+        var base = CoinChain()
+        base.append(.mint(to: CoinAccount(F.bob), amount: 10), id: "ok")
+        var forged = base, real = base
+        forged.append(.takeover(CoinCoordinator(user: F.eve, device: F.eveDevice), abandon: []), id: "forged", device: F.eveDevice)
+        forged.append(.resolve(abandon: [String(repeating: "a", count: 64)]), id: "child", device: F.eveDevice)
+        forged.append(.resolve(abandon: [String(repeating: "a", count: 64)]), id: "orphan", device: F.eveDevice, seq: 3, prev: String(repeating: "0", count: 64))
+        real.append(.mint(to: CoinAccount(F.bob), amount: 1), id: "r2")
+        real.append(.mint(to: CoinAccount(F.bob), amount: 1), id: "r3")
+        let state = try reduce(real.events + forged.events.suffix(3).map { $0.unproven() })
+        #expect(state.status == .complete && state.head.eventID == F.id("r3") && state.coordinator == F.coordinator)
+        #expect(reasons(state, "forged") == [.unprovenSender] && reasons(state, "child") == [.unprovenSender])
+        // Ahead of the chain, it still says that something may be missing.
+        #expect(try reduce(base.events + forged.events.suffix(1).map { $0.unproven() }).status == .incomplete)
+    }
+
+    @Test("An unproven entry that couldn't be next anyway holds nothing up")
+    func unprovenAndWrong() throws {
+        var chain = CoinChain()
+        chain.append(.mint(to: CoinAccount(F.bob), amount: 10), id: "ok")
+        var stranger = chain, otherDevice = chain, oldEpoch = chain
+        stranger.append(.takeover(CoinCoordinator(user: F.eve, device: F.eveDevice), abandon: []), id: "eve", by: F.eve, device: F.eveDevice)
+        otherDevice.append(.mint(to: CoinAccount(F.bob), amount: 1), id: "pad", device: F.aliceOtherDevice)
+        oldEpoch.append(.mint(to: CoinAccount(F.bob), amount: 1), id: "epoch", epoch: 4)
+        let state = try reduce(chain.events + [stranger, otherDevice, oldEpoch].flatMap { $0.events.suffix(1) }.map { $0.unproven() })
+        #expect(state.status == .complete)
+        #expect(reasons(state, "eve") == [.unauthorized] && reasons(state, "pad") == [.unauthorized] && reasons(state, "epoch") == [.wrongEpoch])
+    }
+
+    @Test("An unproven request is never pending and backs no settlement; an unproven genesis is no ledger")
+    func unprovenRequestAndGenesis() throws {
+        let (chain, intents) = basicChain()
+        let forged = intents.map { $0.unproven() }
+        let waiting = try reduce(Array(chain.events.prefix(1)) + forged)
+        #expect(waiting.pendingIntents.isEmpty && waiting.status == .complete && reasons(waiting, "i1") == [.unprovenSender])
+        let settled = try reduce(chain.events + forged)
+        #expect(settled.status == .incomplete && !settled.isHeldByUnprovenOnly && settled.balance(of: bob) == 100)
+        #expect(CoinReducer.reduce(genesis: F.genesis().unproven(), events: []) == nil)
     }
 
     @Test("An entry in the wrong epoch or with the wrong sequence number doesn't apply")

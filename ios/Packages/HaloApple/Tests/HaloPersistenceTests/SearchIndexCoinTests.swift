@@ -29,13 +29,13 @@ struct SearchIndexCoinTests {
         let out = CoinOutgoing.genesis(CoinWire.Genesis(currency: CoinCurrency(code: "STAR", name: "Stars", decimals: 0), supplyCap: nil,
                                                         coordinator: CoinCoordinator(user: alice, device: device)))
         let genesis = try #require(CoinEvent.decoded(eventID: ledger, room: room, sender: alice, senderDevice: device, timestamp: 1,
-                                                     type: out.type.rawValue, contentJSON: out.contentJSON))
+                                                     type: out.type.rawValue, contentJSON: out.contentJSON, isProven: true))
         var prev = out.hash(sender: alice, room: room, ledger: nil), events: [CoinEvent] = []
         for (seq, amount) in [(Int64(1), Int64(10)), (2, 5)] {
             let entry = CoinOutgoing.entry(CoinWire.Entry(seq: seq, prev: prev, epoch: 0, operation: .mint(to: CoinAccount(alice), amount: amount)),
                                            ledger: ledger)
             events.append(try #require(CoinEvent.decoded(eventID: try EventID("$m\(seq)"), room: room, sender: alice, senderDevice: device,
-                                                         timestamp: seq + 1, type: entry.type.rawValue, contentJSON: entry.contentJSON)))
+                                                         timestamp: seq + 1, type: entry.type.rawValue, contentJSON: entry.contentJSON, isProven: true)))
             prev = entry.hash(sender: alice, room: room, ledger: ledger)
         }
         return (genesis, events)
