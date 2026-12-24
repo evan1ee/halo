@@ -373,6 +373,16 @@
         }
       }
     },
+    "Not available" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not available"
+          }
+        }
+      }
+    },
     "Not available now" : {
       "localizations" : {
         "en" : {
@@ -719,6 +729,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign in again to see your cards."
+          }
+        }
+      }
+    },
+    "Sign in again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in again."
           }
         }
       }

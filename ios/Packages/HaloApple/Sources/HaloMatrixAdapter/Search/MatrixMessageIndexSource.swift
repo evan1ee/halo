@@ -15,7 +15,7 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
     private static let unsettled: Duration = .milliseconds(750)
 
     private struct Raw: Sendable {
-        enum Kind: Sendable { case message, poll, encrypted, redaction, coin }
+        enum Kind: Sendable { case message, poll, encrypted, redaction, coin, step }
         let room: RoomID
         let kind: Kind
         let event: EventID
@@ -115,7 +115,11 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
                 handles.append(listen(room, id, .roomRedaction, .redaction))
             }
             let needsConfig = needsPolls && !state.withLock { $0.coinConfig.contains(id) }
-            if needsPolls { handles.append(listen(room, id, .unstablePollStart, .poll)) }
+            if needsPolls {
+                handles.append(listen(room, id, .unstablePollStart, .poll))
+                // Ticks and expenses are their own event type; like polls, only the most recent rooms get the listener.
+                handles.append(listen(room, id, messageLikeEventTypeFromString(s: InteractiveCodec.updateEventType), .step))
+            }
             if needsConfig { handles.append(listenCoin(room, id, .config)) }
             state.withLock { state in
                 state.handles[id, default: []] += handles
@@ -219,6 +223,10 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
         switch event.kind {
         case .encrypted: return .undecryptable(event.room, event.event)
         case .coin: return event.coin.map { .coin($0) }
+        case .step:
+            guard let envelope = InteractiveIndexPolicy.envelope(ofUpdateContent: event.json), let sender = try? UserID(event.sender) else { return nil }
+            return .step(SearchInteractiveStep(room: event.room, event: event.event, sender: sender,
+                                               timestamp: TimelineMapper.date(event.timestamp), envelope: envelope))
         case .redaction:
             // Older room versions keep the deleted event's ID outside the content, where only the typed event has it.
             guard let room = try? await session.room(event.room), let full = try? await room.loadOrFetchEvent(eventId: event.event.rawValue),  // best-effort: a read; the caller falls back to a default and nothing changes
@@ -270,6 +278,11 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
         guard let room = try? await session.room(id), let name = try? await room.memberDisplayName(userId: user) else { return nil }  // best-effort: a read; the caller falls back to a default and nothing changes
         state.withLock { $0.names[id, default: [:]][user] = name }
         return name
+    }
+
+    /// Coin's events and interactive updates, on top of the SDK's defaults.
+    static func historyFilter() -> TimelineFilter {
+        .includeCustom(eventTypes: CoinEventExtractor.eventTypes + [InteractiveCodec.updateEventType], msgtypes: [], allCustomMsgtypes: false)
     }
 
     // MARK: From the server
@@ -353,7 +366,7 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
     private func read(_ room: Room, _ id: RoomID, from event: EventID, pages: Int, waitsForKeys: Bool) async throws -> SearchHistorySlice {
         let timeline = try await room.timelineWithConfiguration(configuration: TimelineConfiguration(
             focus: .event(eventId: event.rawValue, numContextEvents: 0, threadMode: .automatic(hideThreadedEvents: false)),
-            filter: CoinEventExtractor.filter(), internalIdPrefix: "search", dateDividerMode: .monthly, trackReadReceipts: .disabled, reportUtds: false))
+            filter: Self.historyFilter(), internalIdPrefix: "search", dateDividerMode: .monthly, trackReadReceipts: .disabled, reportUtds: false))
         let mirror = HistoryMirror(room: id)
         let handle = await timeline.addListener(listener: mirror)
         defer { handle.cancel() }
@@ -483,6 +496,7 @@ final class HistoryMirror: TimelineListener, Sendable {
             case .undecryptable(let id, _, _): slice.undecryptable.append(id)
             case .other(let id, _, _): slice.other.append(id)
             case .coin(let event, _): slice.coin.append(event)
+            case .step(let step): slice.steps.append(step)
             case .none: break
             }
         }

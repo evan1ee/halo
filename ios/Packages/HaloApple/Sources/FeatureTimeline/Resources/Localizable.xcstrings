@@ -543,6 +543,16 @@
         }
       }
     },
+    "+%lld more" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld more"
+          }
+        }
+      }
+    },
     "1 spin each" : {
       "localizations" : {
         "en" : {
@@ -1869,6 +1879,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Done"
+          }
+        }
+      }
+    },
+    "Done (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done (%lld)"
           }
         }
       }
@@ -3465,6 +3485,16 @@
         }
       }
     },
+    "No to-dos yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No to-dos yet"
+          }
+        }
+      }
+    },
     "No votes yet" : {
       "localizations" : {
         "en" : {
@@ -3595,6 +3625,16 @@
         }
       }
     },
+    "Nothing for you to settle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing for you to settle"
+          }
+        }
+      }
+    },
     "Nothing here yet" : {
       "localizations" : {
         "en" : {
@@ -3631,6 +3671,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
+          }
+        }
+      }
+    },
+    "Ones sent in your chats appear here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ones sent in your chats appear here."
           }
         }
       }
@@ -4967,16 +5017,6 @@
         }
       }
     },
-    "Show keyboard" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show keyboard"
-          }
-        }
-      }
-    },
     "Show all results" : {
       "localizations" : {
         "en" : {
@@ -4993,6 +5033,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show fewer results"
+          }
+        }
+      }
+    },
+    "Show in chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in chat"
+          }
+        }
+      }
+    },
+    "Show keyboard" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show keyboard"
           }
         }
       }
@@ -5667,6 +5727,16 @@
         }
       }
     },
+    "To-dos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To-dos"
+          }
+        }
+      }
+    },
     "Today" : {
       "localizations" : {
         "en" : {
@@ -5783,6 +5853,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unlimited spins"
+          }
+        }
+      }
+    },
+    "Unlock to see your expenses" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock to see your expenses"
+          }
+        }
+      }
+    },
+    "Unlock to see your to-dos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock to see your to-dos"
           }
         }
       }
@@ -6205,6 +6295,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You owe %@"
+          }
+        }
+      }
+    },
+    "You owe %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You owe %1$@ %2$@"
           }
         }
       }

@@ -31,6 +31,13 @@ public protocol CardIndexPort: Sendable {
     func card(room: RoomID, root: EventID) async throws(HaloError) -> IndexedCardEvents?
 }
 
+/// Lists and ledgers from every chat, read from the same derived rows as the cards.
+public protocol ListIndexPort: Sendable {
+    /// List and ledger roots with every operation the index has for each, newest root first, at most `limit` roots.
+    /// Throws `.storage(.unavailable)` while the file can't be opened (locked phone).
+    func listsAndLedgers(limit: Int) async throws(HaloError) -> [IndexedCardEvents]
+}
+
 /// One card to bring in line with the server: its root and the IDs of the steps the index holds for it.
 public struct CardResyncRequest: Sendable, Equatable {
     public let room: RoomID

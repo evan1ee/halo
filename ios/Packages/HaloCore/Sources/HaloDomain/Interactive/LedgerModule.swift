@@ -144,6 +144,26 @@ public enum LedgerModule {
         public var settleUp: [Transfer] { LedgerModule.settleUp(balances) }
     }
 
+    /// Where one person stands in a ledger.
+    public enum Standing: Sendable, Equatable {
+        case settled
+        /// Nothing to pay or receive, while others still have.
+        case square
+        case owed(Int64)
+        /// `to` is nil when it is owed to more than one person.
+        case owes(Int64, to: UserID?)
+    }
+
+    public static func standing(of user: UserID, balances: [UserID: Int64]) -> Standing {
+        let balance = balances[user] ?? 0
+        if balance > 0 { return .owed(balance) }
+        if balance < 0 {
+            let creditors = settleUp(balances).filter { $0.from == user }
+            return .owes(-balance, to: creditors.count == 1 ? creditors.first?.to : nil)
+        }
+        return balances.values.allSatisfy { $0 == 0 } ? .settled : .square
+    }
+
     // MARK: Splits and balances (pure integer math)
 
     /// Each member's share of `expense`, or nil when the split is invalid. Equal splits give the remainder (amount mod

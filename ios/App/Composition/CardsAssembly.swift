@@ -13,6 +13,7 @@ import SwiftUI
 /// repairs card rows from the server (resync).
 extension AppRoot {
     func attachCards(index: SearchIndexStore) {
+        listIndex = index
         cards = CardCoordinator(sender: MatrixInteractiveSendPort(session: matrixSession), index: index, repairer: search)
         if let cards, let me = signedInUser { waitingCards.start(coordinator: cards, me: me, changes: Self.cardChanges(search)) }
     }
@@ -29,6 +30,25 @@ extension AppRoot {
     func detachCards() {
         waitingCards.stop()
         cards = nil
+        listIndex = nil
+    }
+
+    /// The To-dos or Expenses screen's view model. Nil without a signed-in account.
+    func makeListCollection(_ kind: ListCollectionViewModel.Kind) -> ListCollectionViewModel? {
+        guard let listIndex, let me = signedInUser else { return nil }
+        let rooms = roomCoordinator, members = roomPort, search = search
+        let environment = ListCollectionEnvironment(
+            chatName: { room in await rooms.rooms.first { $0.id == room }?.name },
+            members: { room in
+                let known = (try? await members.members(room, limit: 500)) ?? []  // best-effort: nobody to assign to until it reads
+                return known.compactMap { member in
+                    guard !member.isBanned, let id = try? UserID(member.userID) else { return nil }
+                    return RoomMember(user: id, displayName: member.displayName)
+                }
+            },
+            changes: { Self.cardChanges(search) })
+        return ListCollectionViewModel(kind: kind, index: listIndex, sender: MatrixInteractiveSendPort(session: matrixSession), repairer: search, me: me,
+                                       environment: environment)
     }
 
     /// What a chat's timeline needs to send the steps of the cards in it.
@@ -90,6 +110,24 @@ struct CardsScreen: View {
         } else {
             ContentUnavailableView("Cards aren't available", systemImage: "wallet.pass",
                                    description: Text("Sign in again to see your cards."))
+        }
+    }
+}
+
+struct ListsScreen: View {
+    @State private var model: ListCollectionViewModel?
+    let openInChat: @MainActor (RoomID, EventID) -> Void
+
+    init(root: AppRoot, kind: ListCollectionViewModel.Kind, openInChat: @escaping @MainActor (RoomID, EventID) -> Void) {
+        _model = State(initialValue: root.makeListCollection(kind))
+        self.openInChat = openInChat
+    }
+
+    var body: some View {
+        if let model {
+            ListCollectionView(model: model, openInChat: openInChat)
+        } else {
+            ContentUnavailableView("Not available", systemImage: "checklist", description: Text("Sign in again."))
         }
     }
 }

@@ -20,19 +20,26 @@ public actor InteractiveMessageCoordinator {
         public var listOp: ListModule.Op? { ListModule.Op(rawValue: op) }
     }
 
-    private let session: @Sendable () async throws(HaloError) -> any TimelineSession
+    private let sendMessage: @Sendable (OutgoingInteractive) async throws(HaloError) -> Void
     private var random: AnyGenerator
     private let makeOpID: @Sendable () -> String
     private var pending: [String: PendingOperation] = [:]
     private var sequence = 0
 
+    /// `send` queues a message into the room: the collection has no open timeline of it.
+    public init(send: @escaping @Sendable (OutgoingInteractive) async throws(HaloError) -> Void,
+                random: any RandomNumberGenerator & Sendable = SystemRandomNumberGenerator(),
+                makeOpID: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() }) {
+        self.sendMessage = send
+        self.random = AnyGenerator(base: random)
+        self.makeOpID = makeOpID
+    }
+
     /// `session` gives the room's open timeline each time it sends: the view model reopens it after a gap.
     public init(session: @escaping @Sendable () async throws(HaloError) -> any TimelineSession,
                 random: any RandomNumberGenerator & Sendable = SystemRandomNumberGenerator(),
                 makeOpID: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() }) {
-        self.session = session
-        self.random = AnyGenerator(base: random)
-        self.makeOpID = makeOpID
+        self.init(send: { message throws(HaloError) in try await session().sendInteractive(message) }, random: random, makeOpID: makeOpID)
     }
 
     // MARK: Roots
@@ -40,21 +47,21 @@ public actor InteractiveMessageCoordinator {
     @discardableResult
     public func rollDice(count: Int, sides: Int) async throws(HaloError) -> DiceModule.Roll {
         let roll = try DiceModule.roll(count: count, sides: sides, using: &random)
-        try await session().sendInteractive(try DiceModule.outgoing(roll))
+        try await sendMessage(try DiceModule.outgoing(roll))
         return roll
     }
 
     /// Sends `effect` with a fresh seed, so every client plays the same show; `intensity` travels with it.
     public func sendEffect(_ effect: EffectID, text: String?, intensity: EffectIntensity = .normal) async throws(HaloError) {
         let seed = UInt32.random(in: .min ... .max, using: &random)
-        try await session().sendInteractive(try EffectModule.outgoing(effect, text: text, intensity: intensity, seed: seed))
+        try await sendMessage(try EffectModule.outgoing(effect, text: text, intensity: intensity, seed: seed))
     }
 
     /// Sends a custom Halo Emoji's recipe whole, with its own fresh seed: each send is a take of its own, and every client
     /// plays that take the same (halo-emoji ADR-0013, ADR-0031).
     public func sendCustomEffect(_ effect: CustomEffect, text: String?, intensity: EffectIntensity = .normal) async throws(HaloError) {
         let seed = UInt32.random(in: .min ... .max, using: &random)
-        try await session().sendInteractive(try EffectModule.outgoingCustomRecipe(effect.id, recipeJSON: effect.recipe, text: text,
+        try await sendMessage(try EffectModule.outgoingCustomRecipe(effect.id, recipeJSON: effect.recipe, text: text,
                                                                                   intensity: intensity, seed: seed))
     }
 
@@ -67,7 +74,7 @@ public actor InteractiveMessageCoordinator {
             rootItems.append(.init(id: id, text: text))
         }
         let root = ListModule.Root(title: title.trimmingCharacters(in: .whitespacesAndNewlines), mode: mode, items: rootItems)
-        try await session().sendInteractive(try ListModule.outgoingRoot(root))
+        try await sendMessage(try ListModule.outgoingRoot(root))
     }
 
     // MARK: Lucky Wheel
@@ -86,7 +93,7 @@ public actor InteractiveMessageCoordinator {
         let text = description?.trimmingCharacters(in: .whitespacesAndNewlines)
         let root = WheelModule.Root(title: title.trimmingCharacters(in: .whitespacesAndNewlines),
                                     description: text?.isEmpty == false ? text : nil, items: wheelItems, maxPlays: maxPlays)
-        try await session().sendInteractive(try WheelModule.outgoingRoot(root))
+        try await sendMessage(try WheelModule.outgoingRoot(root))
     }
 
     /// Spins the wheel at `wheel` and returns the spin's `op_id`: its result is known once the spin is in the timeline (the
@@ -100,7 +107,7 @@ public actor InteractiveMessageCoordinator {
         let opID = makeOpID()
         let message = try WheelModule.outgoingSpin(wheel: wheel, opID: opID)
         try await track(opID, root: wheel, op: WheelModule.Op.spin.rawValue, item: nil, checked: nil) { () async throws(HaloError) in
-            try await session().sendInteractive(message)
+            try await sendMessage(message)
         }
         return opID
     }
@@ -136,7 +143,7 @@ public actor InteractiveMessageCoordinator {
         if let assignee, assignee != me {
             let opID = makeOpID()
             try await track(opID, root: root, op: ListModule.Op.assign.rawValue, item: item.id, checked: nil) { () async throws(HaloError) in
-                try await session().sendInteractive(try ListModule.outgoingAssignment(item: item, to: assignee, assigneeName: assigneeName, root: root, opID: opID))
+                try await sendMessage(try ListModule.outgoingAssignment(item: item, to: assignee, assigneeName: assigneeName, root: root, opID: opID))
             }
         } else {
             try await send(.assign, data: AssignData(item: item.id, assignee: assignee?.rawValue), root: root, item: item.id)
@@ -166,7 +173,7 @@ public actor InteractiveMessageCoordinator {
         let opID = makeOpID()
         let message = try ListModule.outgoingOperation(op, data: data, root: root, opID: opID)
         try await track(opID, root: root, op: op.rawValue, item: item, checked: checked) { () async throws(HaloError) in
-            try await session().sendInteractive(message)
+            try await sendMessage(message)
         }
     }
 
@@ -174,7 +181,7 @@ public actor InteractiveMessageCoordinator {
 
     public func createLedger(title: String, currency: String) async throws(HaloError) {
         let root = LedgerModule.Root(title: title.trimmingCharacters(in: .whitespacesAndNewlines), currency: currency.uppercased())
-        try await session().sendInteractive(try LedgerModule.outgoingRoot(root))
+        try await sendMessage(try LedgerModule.outgoingRoot(root))
     }
 
     /// Adds an expense paid by `payer`, split as `split`; its ID is made here.
@@ -184,7 +191,7 @@ public actor InteractiveMessageCoordinator {
         let opID = makeOpID()
         let message = try LedgerModule.outgoingExpense(expense, root: root, opID: opID)
         try await track(opID, root: root, op: LedgerModule.Op.addExpense.rawValue, item: expense.id, checked: nil) { () async throws(HaloError) in
-            try await session().sendInteractive(message)
+            try await sendMessage(message)
         }
     }
 
@@ -194,7 +201,7 @@ public actor InteractiveMessageCoordinator {
         let opID = makeOpID()
         let message = try LedgerModule.outgoingSettlement(settlement, root: root, opID: opID)
         try await track(opID, root: root, op: LedgerModule.Op.addSettlement.rawValue, item: settlement.id, checked: nil) { () async throws(HaloError) in
-            try await session().sendInteractive(message)
+            try await sendMessage(message)
         }
     }
 
@@ -203,7 +210,7 @@ public actor InteractiveMessageCoordinator {
         let message = try LedgerModule.outgoingVoid(entry, root: root, opID: opID)
         let op: LedgerModule.Op = if case .expense = entry.value { .voidExpense } else { .voidSettlement }
         try await track(opID, root: root, op: op.rawValue, item: entry.id, checked: nil) { () async throws(HaloError) in
-            try await session().sendInteractive(message)
+            try await sendMessage(message)
         }
     }
 

@@ -111,6 +111,8 @@ final class AppRoot {
     var lifeShare: LifeShareCoordinator?
     /// Halo Cards for the signed-in account; `nil` while signed out. Built with the account's search index.
     var cards: CardCoordinator?
+    /// The same index, for To-dos and Expenses.
+    var listIndex: (any ListIndexPort)?
     /// How many cards wait for an answer, for the chat list.
     let waitingCards = WaitingCardsModel()
     /// Halo Badge for the signed-in account; `nil` while signed out or without a database.

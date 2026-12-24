@@ -207,6 +207,16 @@
         }
       }
     },
+    "Checklists and to-dos, across chats" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checklists and to-dos, across chats"
+          }
+        }
+      }
+    },
     "Clear search" : {
       "localizations" : {
         "en" : {
@@ -403,6 +413,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Expanded"
+          }
+        }
+      }
+    },
+    "Expenses" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expenses"
           }
         }
       }
@@ -887,6 +907,16 @@
         }
       }
     },
+    "Shared expenses, across chats" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shared expenses, across chats"
+          }
+        }
+      }
+    },
     "Sharing" : {
       "localizations" : {
         "en" : {
@@ -1003,6 +1033,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The room list couldn't be loaded."
+          }
+        }
+      }
+    },
+    "To-dos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To-dos"
           }
         }
       }

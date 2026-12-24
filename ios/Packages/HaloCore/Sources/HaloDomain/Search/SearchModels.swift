@@ -292,9 +292,12 @@ public struct SearchHistorySlice: Sendable, Equatable, Codable {
     public var reachedStart: Bool
     /// Coin events among the slice's events, for the `coin_event` projection.
     public var coin: [CoinEvent]
+    /// Interactive updates among the slice's events, for the `card_event` rows.
+    public var steps: [SearchInteractiveStep]
 
     public init(entries: [SearchIndexEntry] = [], undecryptable: [EventID] = [], other: [EventID] = [], oldest: EventID? = nil, oldestTime: Date? = nil,
-                reachedStart: Bool = false, coin: [CoinEvent] = []) {
+                reachedStart: Bool = false, coin: [CoinEvent] = [], steps: [SearchInteractiveStep] = []) {
+        self.steps = steps
         self.entries = entries
         self.undecryptable = undecryptable
         self.other = other
@@ -304,9 +307,9 @@ public struct SearchHistorySlice: Sendable, Equatable, Codable {
         self.coin = coin
     }
 
-    private enum CodingKeys: String, CodingKey { case entries, undecryptable, other, oldest, oldestTime, reachedStart, coin }
+    private enum CodingKeys: String, CodingKey { case entries, undecryptable, other, oldest, oldestTime, reachedStart, coin, steps }
 
-    /// Held operations written before Coin existed have no `coin`.
+    /// Held operations written before Coin or interactive updates existed have no `coin` or `steps`.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(entries: try container.decode([SearchIndexEntry].self, forKey: .entries),
@@ -314,10 +317,29 @@ public struct SearchHistorySlice: Sendable, Equatable, Codable {
                   other: try container.decode([EventID].self, forKey: .other), oldest: try container.decodeIfPresent(EventID.self, forKey: .oldest),
                   oldestTime: try container.decodeIfPresent(Date.self, forKey: .oldestTime),
                   reachedStart: try container.decode(Bool.self, forKey: .reachedStart),
-                  coin: try container.decodeIfPresent([CoinEvent].self, forKey: .coin) ?? [])
+                  coin: try container.decodeIfPresent([CoinEvent].self, forKey: .coin) ?? [],
+                  steps: try container.decodeIfPresent([SearchInteractiveStep].self, forKey: .steps) ?? [])
     }
 
-    public var eventCount: Int { entries.count + undecryptable.count + other.count }
+    public var eventCount: Int { entries.count + undecryptable.count + other.count + steps.count }
+}
+
+/// A silent update of an indexed Interactive Message (a tick, an added item, an expense): kept beside its root, never searched.
+public struct SearchInteractiveStep: Sendable, Equatable, Codable {
+    public let room: RoomID
+    public let event: EventID
+    public let sender: UserID
+    /// `origin_server_ts`, unclamped: reduction orders by it.
+    public let timestamp: Date
+    public let envelope: InteractiveEnvelope
+
+    public init(room: RoomID, event: EventID, sender: UserID, timestamp: Date, envelope: InteractiveEnvelope) {
+        self.room = room
+        self.event = event
+        self.sender = sender
+        self.timestamp = timestamp
+        self.envelope = envelope
+    }
 }
 
 /// Something sync brought, as the index needs it.
@@ -328,12 +350,14 @@ public enum SearchLiveEvent: Sendable, Equatable, Codable {
     case removed(RoomID, EventID)
     /// A Coin event: kept in `coin_event`, never searched.
     case coin(CoinEvent)
+    case step(SearchInteractiveStep)
 
     public var room: RoomID {
         switch self {
         case .message(let entry): entry.room
         case .edit(let room, _, _, _), .undecryptable(let room, _), .removed(let room, _): room
         case .coin(let event): event.room
+        case .step(let step): step.room
         }
     }
 }

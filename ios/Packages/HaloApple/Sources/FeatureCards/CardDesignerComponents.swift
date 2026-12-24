@@ -152,6 +152,9 @@ struct CardTemplateTile: View {
                 .multilineTextAlignment(.center)
                 .frame(width: 108)
         }
+        // The button carries the label and hint. Left as a child, the title is audited as a text node the size of the whole
+        // tile, so its contrast is measured against the artwork and fails although the label colours pass.
+        .accessibilityElement(children: .ignore)
     }
 
     @ViewBuilder

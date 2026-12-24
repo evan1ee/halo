@@ -389,6 +389,8 @@ private struct RootView: View {
         case .mediaGallery: .globalMediaGallery
         case .daylog: .lifeShare
         case .cards: .cards
+        case .todos: .todos
+        case .expenses: .expenses
         case .badges: .badgeCollection
         case .points: .coin
         }
@@ -887,6 +889,12 @@ private struct RootView: View {
             LifeShareScreen(root: root)
         case .cards:
             CardsScreen(root: root) { room, event in router.openRoom(room, focus: event) }
+        case .todos:
+            ListsScreen(root: root, kind: .todos) { room, event in router.openRoom(room, focus: event) }
+                .id(route)
+        case .expenses:
+            ListsScreen(root: root, kind: .expenses) { room, event in router.openRoom(room, focus: event) }
+                .id(route)
         case .badgeCollection:
             HaloBadgeCollectionScreen(root: root) { router.push(.roomBadges($0)) }
         case .coin:

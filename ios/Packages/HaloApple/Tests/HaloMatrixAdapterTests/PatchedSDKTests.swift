@@ -165,7 +165,14 @@ extension InteropTests {
         #expect(rootContent["m.relates_to"] == nil)
 
         struct Check: Encodable { let item: String; let checked: Bool }
+        // Held in the queue, so the local echo can be looked at: it has no JSON, and must still be known as an update.
+        let client = try await stage.session.signedInClient()
+        await client.enableAllSendQueues(enable: false)
         try await stage.timeline.sendInteractive(try ListModule.outgoingOperation(.check, data: Check(item: "k3f9q2", checked: true), root: root, opID: "op-1"))
+        try await stage.wait(60, "the tick's local echo") { !stage.mirror.pendingEvents().isEmpty }
+        let echo = try #require(stage.mirror.pendingEvents().first)
+        #expect(echo.eventType == Self.updateType && echo.isInteractiveUpdate, "a pending update has no row: \(echo)")
+        await client.enableAllSendQueues(enable: true)
         try await stage.wait(60, "the update on the server") {
             try await stage.peer.events(in: stage.room).contains { Self.isUpdate($0, root: root.rawValue, encrypted: false) }
         }

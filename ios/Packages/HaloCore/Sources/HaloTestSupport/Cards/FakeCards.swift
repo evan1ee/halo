@@ -38,7 +38,7 @@ public final class FakeInteractiveSendPort: InteractiveSendPort, Sendable {
 
 /// In-memory `CardIndexPort` over events added by the test; honours the cursor and the limit like the real index
 /// (newest root first, by time and event ID). `fail` makes every read throw, as a locked phone does.
-public final class FakeCardIndex: CardIndexPort, Sendable {
+public final class FakeCardIndex: CardIndexPort, ListIndexPort, Sendable {
     private struct State {
         var roots: [RoomID: [InteractiveEvent]] = [:]
         var steps: [RoomID: [InteractiveEvent]] = [:]
@@ -94,6 +94,16 @@ public final class FakeCardIndex: CardIndexPort, Sendable {
         try state.withLock { state throws(HaloError) in
             if let failure = state.failure { throw failure }
             return state.roots[room]?.first { $0.eventID == root }.map { Self.card($0, in: room, state) }
+        }
+    }
+
+    public func listsAndLedgers(limit: Int) async throws(HaloError) -> [IndexedCardEvents] {
+        try state.withLock { state throws(HaloError) in
+            if let failure = state.failure { throw failure }
+            let found = state.roots.flatMap { room, roots in
+                roots.filter { $0.envelope.kind == ListModule.kind || $0.envelope.kind == LedgerModule.kind }.map { Self.card($0, in: room, state) }
+            }
+            return Array(found.sorted { $0.root.timestamp > $1.root.timestamp }.prefix(max(limit, 0)))
         }
     }
 

@@ -160,7 +160,7 @@ struct LedgerCardView: View {
 }
 
 enum LedgerText {
-    @MainActor static func transfer(_ transfer: LedgerModule.Transfer, currency: String, model: TimelineViewModel) -> String {
+    @MainActor static func transfer(_ transfer: LedgerModule.Transfer, currency: String, model: any InteractiveListHost) -> String {
         let me = model.interactive.ownUserID
         let from = transfer.from == me ? String(localized: "You", bundle: .module) : ListText.name(transfer.from, in: model)
         let to = transfer.to == me ? String(localized: "you", bundle: .module) : ListText.name(transfer.to, in: model)
@@ -171,14 +171,13 @@ enum LedgerText {
 /// The whole ledger: who pays whom, every entry (voided ones struck through, swipe to void), Add expense.
 struct LedgerSheet: View {
     let root: EventID
-    let model: TimelineViewModel
+    let model: any InteractiveListHost
     @Environment(\.dismiss) private var dismiss
     @State private var addingExpense = false
     @State private var settleFeedback = 0
 
     private var state: LedgerModule.State? {
-        guard case .live(let rows, _, _, _) = model.content,
-              case .ledger(let state) = rows.last(where: { $0.eventID == root })?.interactive else { return nil }
+        guard case .ledger(let state) = model.interactiveObject(root) else { return nil }
         return state
     }
     private var me: UserID? { model.interactive.ownUserID }
@@ -263,7 +262,7 @@ struct LedgerSheet: View {
 struct LedgerEntryRow: View {
     let entry: LedgerModule.Entry
     let currency: String
-    let model: TimelineViewModel
+    let model: any InteractiveListHost
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -304,7 +303,7 @@ struct ExpenseComposer: View {
 
     let root: EventID
     let currency: String
-    let model: TimelineViewModel
+    let model: any InteractiveListHost
     @Environment(\.dismiss) private var dismiss
     @State private var amount: Decimal?
     @State private var description = ""

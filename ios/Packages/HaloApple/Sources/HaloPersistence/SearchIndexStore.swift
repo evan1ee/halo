@@ -12,9 +12,9 @@ import Synchronization
 /// Rationale (ADR-0024): Halo maintains its own FTS5 index instead of enabling `matrix-rust-sdk`'s built-in Tantivy index
 /// because 1,000-room benchmarks measured `42.1 s` first sync with the SDK index vs `11.8 s` without it, and the SDK's
 /// `runSearchBackfill` cannot be throttled independently of sync. Do not switch back without re-measuring at scale.
-public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, CoinIndexPort, CoinOutboxPort {
+public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, ListIndexPort, CoinIndexPort, CoinOutboxPort {
     /// Any other version is deleted.
-    static let schemaVersion = 4
+    static let schemaVersion = 5
 
     private struct State {
         var pool: DatabasePool?
@@ -335,6 +335,7 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, Coin
             try db.execute(sql: "DELETE FROM pending WHERE room = ? AND event_id = ?", arguments: [id, event.rawValue])
             try redactCoin(event, room: id, db)
         case .coin(let event): try putCoin(event, room: try roomRow(event.room, db), db)
+        case .step(let step): try upsert(step, room: try roomRow(step.room, db), db)
         }
     }
 
@@ -344,11 +345,12 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, Coin
         // Before anything of the slice is written: whether it reaches messages the index knew.
         var meetsKnown = false
         if case .gap = target, let oldest = slice.entries.first?.event ?? slice.undecryptable.first {
-            meetsKnown = try isKnown(oldest, room: room, db) || (anchor.map { known in (slice.entries.map(\.event) + slice.undecryptable + slice.other).contains { $0.rawValue == known } } ?? false)
+            meetsKnown = try isKnown(oldest, room: room, db) || (anchor.map { known in (slice.entries.map(\.event) + slice.steps.map(\.event) + slice.undecryptable + slice.other).contains { $0.rawValue == known } } ?? false)
         }
         for entry in slice.entries { try upsert(entry, stamp: stamp, db) }
         for event in slice.undecryptable { try pend(event, room: room, stamp: stamp, db) }
         for event in slice.coin { try putCoin(event, room: room, db) }
+        for step in slice.steps { try upsert(step, room: room, db) }
         for event in slice.other {
             try db.execute(sql: "DELETE FROM event WHERE room = ? AND event_id = ?", arguments: [room, event.rawValue])
             try db.execute(sql: "DELETE FROM card_event WHERE room = ? AND event_id = ?", arguments: [room, event.rawValue])
@@ -374,7 +376,7 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, Coin
             }
         case .retry(_, let around):
             // Asked for and not in the answer: it is gone or not readable any more; later attempts come less often.
-            if !slice.undecryptable.contains(around), !slice.entries.contains(where: { $0.event == around }) { try pend(around, room: room, stamp: stamp, db, onlyKnown: true) }
+            if !slice.undecryptable.contains(around), !slice.entries.contains(where: { $0.event == around }), !slice.steps.contains(where: { $0.event == around }) { try pend(around, room: room, stamp: stamp, db, onlyKnown: true) }
         }
     }
 
@@ -391,17 +393,28 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, Coin
                 room, sender, entry.event.rawValue, entry.threadRoot?.rawValue, timestamp, entry.content.kind.rawValue, entry.content.body, encodeAttachment(entry.content.attachment), entry.indexText, stamp,
             ])
         try db.cachedStatement(sql: "DELETE FROM pending WHERE room = ? AND event_id = ?").execute(arguments: [room, entry.event.rawValue])
-        if let envelope = entry.interactive { try upsertCard(entry, envelope, room: room, db) }
+        if let envelope = entry.interactive {
+            try upsertCard(event: entry.event, sender: entry.sender, timestamp: entry.timestamp, envelope, room: room, db)
+        }
     }
 
     /// The card row of an event: roots name their party, steps the root they belong to. The time is the event's own `origin_server_ts`,
     /// never clamped like the search ordering: card reduction sorts by it and every device must agree. A root that isn't a valid card isn't kept.
-    private static func upsertCard(_ entry: SearchIndexEntry, _ envelope: InteractiveEnvelope, room: Int64, _ db: Database) throws {
+    private static func upsert(_ step: SearchInteractiveStep, room: Int64, _ db: Database) throws {
+        try db.cachedStatement(sql: "DELETE FROM pending WHERE room = ? AND event_id = ?").execute(arguments: [room, step.event.rawValue])
+        try upsertCard(event: step.event, sender: step.sender, timestamp: step.timestamp, step.envelope, room: room, db)
+    }
+
+    private static func upsertCard(event: EventID, sender: UserID, timestamp: Date, _ envelope: InteractiveEnvelope, room: Int64, _ db: Database) throws {
         let rootID: String, issuer: String?, recipient: String?
-        if envelope.role == .root {
+        if envelope.role == .root, envelope.kind != CardModule.kind {
+            // Lists and ledgers belong to the chat, not to two parties: no issuer or recipient, so card queries never see them.
+            guard ListModule.decodeRoot(envelope) != nil || LedgerModule.decodeRoot(envelope) != nil else { return }
+            (rootID, issuer, recipient) = (event.rawValue, nil, nil)
+        } else if envelope.role == .root {
             // A card to oneself is invalid: the reducer would show fallback text, so nothing is kept.
-            guard let root = CardModule.decodeRoot(envelope), root.recipient != entry.sender.rawValue else { return }
-            (rootID, issuer, recipient) = (entry.event.rawValue, entry.sender.rawValue, root.recipient)
+            guard let root = CardModule.decodeRoot(envelope), root.recipient != sender.rawValue else { return }
+            (rootID, issuer, recipient) = (event.rawValue, sender.rawValue, root.recipient)
         } else {
             guard let related = envelope.relatesTo else { return }
             (rootID, issuer, recipient) = (related.rawValue, nil, nil)
@@ -413,7 +426,7 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, Coin
               root_id = excluded.root_id, role = excluded.role, sender = excluded.sender, ts = excluded.ts, kind = excluded.kind, version = excluded.version,
               op = excluded.op, op_id = excluded.op_id, data = excluded.data, issuer = excluded.issuer, recipient = excluded.recipient
             """).execute(arguments: [
-                room, entry.event.rawValue, rootID, envelope.role.rawValue, entry.sender.rawValue, milliseconds(entry.timestamp), envelope.kind.rawValue,
+                room, event.rawValue, rootID, envelope.role.rawValue, sender.rawValue, milliseconds(timestamp), envelope.kind.rawValue,
                 envelope.version, envelope.op, envelope.opID, envelope.data, issuer, recipient,
             ])
     }
@@ -709,6 +722,18 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, Coin
             return try await pool.read { db in
                 let roots = try Row.fetchAll(db, sql: sql, arguments: values).compactMap(Self.cardEvent)
                 return try Self.assemble(roots, db)
+            }
+        } catch { throw map(error) }
+    }
+
+    public func listsAndLedgers(limit: Int) async throws(HaloError) -> [IndexedCardEvents] {
+        guard limit > 0 else { return [] }
+        let pool = try await database()
+        let sql = "\(Self.cardColumns) WHERE c.role = 'root' AND c.kind IN (?, ?) ORDER BY c.ts DESC, c.event_id DESC LIMIT ?"  // l10n:exempt: SQL
+        do {
+            return try await pool.read { db in
+                let arguments: StatementArguments = [ListModule.kind.rawValue, LedgerModule.kind.rawValue, limit]
+                return try Self.assemble(try Row.fetchAll(db, sql: sql, arguments: arguments).compactMap(Self.cardEvent), db)
             }
         } catch { throw map(error) }
     }
