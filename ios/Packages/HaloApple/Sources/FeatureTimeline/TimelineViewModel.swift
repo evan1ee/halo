@@ -11,6 +11,10 @@ public final class TimelineViewModel {
         case opening
         case live(rows: [TimelineRow], isPaginating: Bool, canLoadEarlier: Bool, paginationError: String?)
         case failed(String)
+
+        var lastRowID: String? {
+            if case .live(let rows, _, _, _) = self { rows.last?.id } else { nil }
+        }
     }
 
     public internal(set) var content: Content = .opening
@@ -26,6 +30,8 @@ public final class TimelineViewModel {
     /// Whether this room can still be used, and whether it is encrypted.
     public let lifecycle: TimelineLifecycleModel
     public let mediaState: TimelineMediaModel
+    /// Where the reader is in the list, and jumping to a message.
+    public let navigation: TimelineNavigationModel
     /// Selecting several messages to copy, forward or delete together.
     public let selection = TimelineSelectionModel()
 
@@ -146,31 +152,8 @@ public final class TimelineViewModel {
     var dwellTask: Task<Void, Never>?
     var pendingCandidate: EventID?
     let readThrough: (@Sendable () async -> Date?)?
-    /// The time up to which the user had read the room when it was opened (nil: unknown, then the timeline opens at the bottom).
-    var readThroughAtOpen: Date?
-    var landed = false
-    /// Pages loaded at open to find a message when the loaded history holds only room events (a join): without it a room
-    /// whose newest events are state events never lands, and history only loads after landing.
-    var openingPages = 0
-    static let maxOpeningPages = 10
-    /// The row to bring to the top of the screen once, right after the timeline first shows items (the first unread message).
-    public internal(set) var landingRow: String?
-    /// `true` when `landingRow` is the first unread message (shown at the top); `false` when it is the newest row (shown at the bottom).
-    public internal(set) var landingIsUnread = false
-    /// The first message that was unread when the room was opened: the "Jump to unread" pill leads back to it for as
-    /// long as the room stays open (the SDK's own "New messages" row moves with the fully-read marker). `nil` when nothing was unread or the position is unknown.
-    public internal(set) var unreadMarkerID: String?
-    /// Set by `jumpToReplyOriginal`; the view scrolls to this row and clears it with `jumpHandled`.
-    public internal(set) var jumpRequest: String?
-    /// The row a reply jump just landed on; shown highlighted until `clearHighlight`.
-    public internal(set) var highlightedRowID: String?
-    /// `true` while the newest row is in view; `false` when the user scrolled up to read history.
-    public internal(set) var isAtBottom = true
-    /// Number of incoming messages appended while the user is scrolled up (`!isAtBottom`). Cleared on returning to the bottom.
-    public internal(set) var newSinceDetached = 0
     /// Event IDs currently pinned in the room (`m.room.pinned_events`).
     public internal(set) var pinnedEventIDs: [EventID] = []
-    var trackedTailID: String?
 
     /// How long an event must stay visible before it counts as seen.
     public static let seenDwell: Duration = .milliseconds(500)
@@ -190,6 +173,7 @@ public final class TimelineViewModel {
         dependencies: TimelineDependencies? = nil
     ) {
         self.coordinator = coordinator
+        navigation = TimelineNavigationModel(coordinator: coordinator)
         self.lifecycle = lifecycle ?? TimelineLifecycleModel()
         interactive = TimelineInteractiveModel(
             messages: InteractiveMessageCoordinator(session: { [coordinator] () async throws(HaloError) in try await coordinator.sendingSession() }),
@@ -242,6 +226,8 @@ public final class TimelineViewModel {
                 Task { [coordinator = self.coordinator] in await coordinator.setTyping(false) }
             }
         }
+        navigation.content = { [weak self] in self?.content ?? .opening }
+        navigation.onPlaced = { [weak self] in self?.reevaluateSeen() }
         configureSelection()
         if let dependencies { use(dependencies) }
     }
@@ -312,7 +298,7 @@ public final class TimelineViewModel {
     }
 
     func reevaluateSeen() {
-        guard receipts != nil, room != nil, !isFocused, !receiptsWait else { return }
+        guard receipts != nil, room != nil, !navigation.holdsReceipts else { return }
         let candidate = readTracker.candidate(isActive: isActive && isPresented)
         guard candidate?.event != pendingCandidate else { return }
         pendingCandidate = candidate?.event
@@ -360,7 +346,7 @@ public final class TimelineViewModel {
     /// A screen shown now would draw rows at the place it lands, or the failure, on its first frame.
     public var canShow: Bool {
         if case .failed = content { return true }
-        return landed
+        return navigation.landed
     }
 
     /// Calls `action` once `canShow` holds (at once if it does now).
@@ -380,17 +366,9 @@ public final class TimelineViewModel {
     private func opening() async {
         // The saved draft is not needed to show messages: restore it while the timeline opens.
         let draftRestored = Task { await restoreDraft() }
-        readThroughAtOpen = await readThrough?()
+        navigation.readThroughAtOpen = await readThrough?()
         if let previewsAllowed { mediaState.previewsHidden = await !previewsAllowed() }
-        landed = false
-        receiptsWait = initialEvent != nil
-        isFocused = false
-        openingPages = 0
-        landingRow = nil
-        unreadMarkerID = nil
-        isAtBottom = true
-        newSinceDetached = 0
-        trackedTailID = nil
+        navigation.reset()
         // A `stop()` that came while this was waiting cancels the start: nothing is followed or opened for a closed screen.
         guard !Task.isCancelled else { return await draftRestored.value }
         let statuses = await coordinator.statuses()
@@ -421,13 +399,8 @@ public final class TimelineViewModel {
         let presented = onPresented
         onPresented = nil
         presented?()
-        if landed, !isFocused, let newest = lastRowID {
-            landingRow = newest
-            trackedTailID = newest
-            isAtBottom = true
-            newSinceDetached = 0
-        }
-        if !isFocused { reportOwnMessage(lastItems) }
+        navigation.landAgain()
+        if !navigation.isFocused { reportOwnMessage(lastItems) }
         reevaluateSeen()
         clearMarkedUnreadIfVisible()
         Task { [weak self] in await self?.refreshAfterPresenting() }
@@ -435,8 +408,7 @@ public final class TimelineViewModel {
 
     private func refreshAfterPresenting() async {
         let position = await readThrough?()
-        readThroughAtOpen = position
-        if landed, !isFocused { unreadMarkerID = Self.firstUnreadItemID(lastItems, readThrough: position) }
+        navigation.updateReadPosition(position, items: lastItems)
         if let previewsAllowed { mediaState.previewsHidden = await !previewsAllowed() }
     }
 
@@ -487,151 +459,8 @@ public final class TimelineViewModel {
 
     /// The id of the newest row on screen, or `nil` while there are none.
     public var lastRowID: String? {
-        if case .live(let rows, _, _, _) = content { return rows.last?.id }
-        return nil
+        content.lastRowID
     }
-
-    /// The view has scrolled to the landing row.
-    public func landingShown() {
-        landingRow = nil
-        // Opened at a specific message (Activity → task): go there once the opening scroll is done.
-        if let target = initialEvent {
-            initialEvent = nil
-            Task {
-                await jump(toEvent: target)
-                reevaluateSeen()
-            }
-        }
-    }
-
-    /// Reports whether the newest row is currently visible (Detached state and "↓ N new" pill).
-    public func setAtBottom(_ atBottom: Bool) {
-        isAtBottom = atBottom
-        if atBottom { reachedBottomWhileFocused() }
-        if atBottom {
-            newSinceDetached = 0
-            trackedTailID = lastRowID
-        } else if trackedTailID == nil {
-            trackedTailID = lastRowID
-        }
-    }
-
-    /// The first message from someone else newer than `readThrough`; `nil` when
-    /// the read position is unknown or nothing is unread, in which case the timeline stays at the bottom.
-    nonisolated static func firstUnreadItemID(_ items: [TimelineItem], readThrough: Date?) -> String? {
-        guard let readThrough else { return nil }
-        for item in items {
-            guard case .event(let event) = item.content, !event.isOwn, event.timestamp > readThrough,
-                  !event.isInteractiveUpdate else { continue }  // an update has no row to mark (ADR-0028)
-            switch event.kind {
-            case .text, .notice, .emote, .media, .sticker, .location, .poll: return item.id.rawValue
-            default: continue
-            }
-        }
-        return nil
-    }
-
-    /// How many pages of history a reply jump may load to find its original.
-    static let maxJumpPages = 10
-
-    /// Scrolls to the message `row` replies to. When it isn't loaded yet, older pages are loaded one at a time
-    /// (up to `maxJumpPages`) until it appears. Returns `false` when it wasn't found (deleted, too far back, or the load failed).
-    @discardableResult
-    public func jumpToReplyOriginal(from row: TimelineRow) async -> Bool {
-        guard let target = row.reply?.eventID else { return false }
-        return await jump(toEvent: target)
-    }
-
-    /// Scrolls to the message with `target` and tints it. When it isn't loaded, the timeline is opened around it; where that isn't
-    /// possible (a thread, no network) older pages are loaded instead (up to `maxJumpPages`). `false`, with `jumpError`, when it isn't found.
-    @discardableResult
-    public func jump(toEvent target: EventID) async -> Bool {
-        defer { receiptsWait = false }
-        if show(target) { return true }
-        guard case .live = content else { return false }
-        isJumping = true
-        defer { isJumping = false }
-        do {
-            try await coordinator.focus(on: target)
-            // Its items reach `content` a moment later.
-            for _ in 0..<200 {
-                if show(target) { return true }
-                try? await Task.sleep(for: .milliseconds(10))
-            }
-            await coordinator.returnToLive()
-            jumpError = String(localized: "That message can't be shown.", bundle: .module)
-            return false
-        } catch {
-            if error == .notFound || error == .forbidden {
-                jumpError = String(localized: "That message isn't available any more.", bundle: .module)
-                return false
-            }
-            if await page(to: target) { return true }
-            if case .unsupported = error { return false }
-            jumpError = String(localized: "That message isn't on this device, and the server can't be reached.", bundle: .module)
-            return false
-        }
-    }
-
-    private func show(_ target: EventID) -> Bool {
-        guard case .live(let rows, _, _, _) = content, let row = rows.first(where: { $0.eventID == target }) else { return false }
-        jumpRequest = row.id
-        highlightedRowID = row.id
-        return true
-    }
-
-    private func page(to target: EventID) async -> Bool {
-        for _ in 0...Self.maxJumpPages {
-            if show(target) { return true }
-            guard case .live(let rows, _, let canLoadEarlier, _) = content, canLoadEarlier else { return false }
-            let before = rows.count
-            await loadEarlier()
-            // The page's diffs reach `content` a moment after the load returns.
-            for _ in 0..<5_000 {
-                if case .live(let now, false, _, _) = content, now.count != before { break }
-                if case .live(_, false, false, _) = content { break }
-                await Task.yield()
-            }
-        }
-        return false
-    }
-
-    /// `true` while the timeline shows the messages around an older one; nothing is marked as read then.
-    public internal(set) var isFocused = false
-    /// A message outside the loaded ones is being looked up.
-    public internal(set) var isJumping = false
-    /// Why a jump failed, until dismissed.
-    public internal(set) var jumpError: String?
-    /// Opened at an older message: what is on screen until the jump is done was not chosen by the reader.
-    var receiptsWait = false
-    var focusReachedEnd = false
-
-    public func dismissJumpError() { jumpError = nil }
-
-    /// Back to the newest messages, landing there like a newly opened room.
-    public func returnToNewest() async {
-        guard isFocused else { return }
-        landed = false
-        landingRow = nil
-        isAtBottom = true
-        newSinceDetached = 0
-        await coordinator.returnToLive()
-    }
-
-    /// The end of the loaded messages is on screen: newer ones follow, and after the last one the live timeline.
-    func reachedBottomWhileFocused() {
-        // Not while the list is still being placed at the message that was jumped to.
-        guard isFocused, !isJumping, jumpRequest == nil, highlightedRowID == nil else { return }
-        let atEnd = focusReachedEnd
-        Task { if atEnd { await returnToNewest() } else { await coordinator.paginateForwards() } }
-    }
-
-    /// The message to scroll to once the timeline has landed (set by whoever opens the room at a specific event, e.g. Activity).
-    public var initialEvent: EventID?
-
-    public func jumpHandled() { jumpRequest = nil }
-
-    public func clearHighlight() { highlightedRowID = nil }
 
     // MARK: Polls and edit history
     var readerProfiles: [UserID: (name: String?, avatar: MediaRef?)] = [:]

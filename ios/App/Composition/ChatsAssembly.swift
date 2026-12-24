@@ -164,7 +164,7 @@ extension AppRoot {
             return started
         }
         let model = makeTimeline(room: room)
-        model.initialEvent = jumpTo
+        model.navigation.initialEvent = jumpTo
         return model
     }
 

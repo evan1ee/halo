@@ -12,7 +12,7 @@ struct ThreadScreen: View {
         self.root = root
         self.room = room
         let timeline = root.makeTimeline(room: room, threadRoot: rootEvent)
-        timeline.initialEvent = jumpTo
+        timeline.navigation.initialEvent = jumpTo
         _model = State(initialValue: timeline)
     }
 
