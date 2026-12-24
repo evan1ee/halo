@@ -98,7 +98,7 @@ public struct HaloBadgeRoomView: View {
                 sectionTitle(Text("From before you left", bundle: .module))
                 LazyVGrid(columns: columns, spacing: HaloSpacing.m) {
                     ForEach(model.shelf.pastMembership) { grant in
-                        HaloBadgeTile(grant: grant).opacity(0.6)
+                        HaloBadgeTile(grant: grant, treatment: .muted, isInteractive: false)
                     }
                 }
             }

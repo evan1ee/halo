@@ -125,11 +125,19 @@ export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomS
             <div className="font-semibold text-sm leading-tight truncate">Halo</div>
             <div className="text-[11px] text-[var(--halo-text-secondary)] truncate flex items-center gap-1">
               <span
+                role="img"
+                aria-label={
+                  syncState === 'syncing'
+                    ? 'Connected'
+                    : syncState === 'connecting' || syncState === 'reconnecting'
+                      ? 'Connecting'
+                      : 'Connection error'
+                }
                 className={cn(
                   'inline-block h-1.5 w-1.5 rounded-full',
                   syncState === 'syncing'
                     ? 'bg-[var(--halo-success)]'
-                    : syncState === 'reconnecting'
+                    : syncState === 'connecting' || syncState === 'reconnecting'
                       ? 'bg-[var(--halo-warning)]'
                       : 'bg-[var(--halo-danger)]',
                 )}
@@ -139,16 +147,16 @@ export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomS
           </div>
         </div>
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="iconSm" onClick={onOpenSearch} title="Search messages (⌘K)">
+          <Button variant="ghost" size="iconSm" onClick={onOpenSearch} aria-label="Search messages" title="Search messages (⌘K)">
             <Search className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="iconSm" onClick={onOpenCards} title="Halo Cards Collection">
+          <Button variant="ghost" size="iconSm" onClick={onOpenCards} aria-label="Halo Cards Collection" title="Halo Cards Collection">
             <CreditCard className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="iconSm" onClick={() => setShowNewRoom(true)} title="New Chat">
+          <Button variant="ghost" size="iconSm" onClick={() => setShowNewRoom(true)} aria-label="New Chat" title="New Chat">
             <Plus className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="iconSm" onClick={onOpenSettings} title="Settings & Security">
+          <Button variant="ghost" size="iconSm" onClick={onOpenSettings} aria-label="Settings and Security" title="Settings & Security">
             <Settings className="h-4 w-4" />
           </Button>
         </div>
@@ -161,8 +169,19 @@ export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomS
             value={roomQuery}
             onChange={(e) => setRoomQuery(e.target.value)}
             placeholder="Filter rooms…"
-            className="h-8 pl-8 text-xs bg-[var(--halo-bg-primary)]"
+            aria-label="Filter rooms"
+            className="h-8 pl-8 pr-8 text-xs bg-[var(--halo-bg-primary)]"
           />
+          {roomQuery && (
+            <button
+              type="button"
+              onClick={() => setRoomQuery('')}
+              aria-label="Clear room filter"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--halo-text-secondary)] hover:text-[var(--halo-text-primary)] cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -325,24 +344,21 @@ function RoomRow({
 
   return (
     <div
-      role="button"
-      tabIndex={0}
-      onClick={onSelect}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onSelect();
-        }
-      }}
       className={cn(
-        'flex items-center gap-3 rounded-[var(--halo-radius-medium)] px-2.5 py-2 transition-colors cursor-pointer select-none',
+        'relative flex items-center gap-3 rounded-[var(--halo-radius-medium)] px-2.5 py-2 transition-colors select-none',
         selected
           ? 'bg-[var(--halo-bg-elevated)] shadow-xs border border-[var(--halo-border)]'
           : 'hover:bg-[var(--halo-bg-primary)]/70 border border-transparent',
       )}
     >
-      <HaloAvatar name={room.name} seed={room.roomId} mxcUrl={room.avatarMxc} size="md" />
-      <div className="min-w-0 flex-1">
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-label={room.name}
+        className="absolute inset-0 rounded-[var(--halo-radius-medium)] cursor-pointer"
+      />
+      <HaloAvatar name={room.name} seed={room.roomId} mxcUrl={room.avatarMxc} size="md" className="relative z-10 pointer-events-none" />
+      <div className="relative z-10 min-w-0 flex-1 pointer-events-none">
         <div className="flex items-center justify-between gap-2">
           <span
             className={cn(
@@ -362,11 +378,11 @@ function RoomRow({
 
         <div className="flex items-center justify-between gap-2 mt-0.5">
           {isInvite ? (
-            <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-1.5 pointer-events-auto">
               <Button size="small" variant="accent" onClick={onAcceptInvite} className="h-6 px-2 text-[11px]">
                 <Check className="h-3 w-3" /> Accept
               </Button>
-              <Button size="small" variant="secondary" onClick={onDeclineInvite} className="h-6 px-2 text-[11px]">
+              <Button size="small" variant="danger" onClick={onDeclineInvite} className="h-6 px-2 text-[11px]">
                 <X className="h-3 w-3" /> Decline
               </Button>
             </div>

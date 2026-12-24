@@ -92,8 +92,8 @@ struct NotificationKeywordsView: View {
                 list
             }
         }
-            .haloLoadingFade(model.phase == .loading)
-        .navigationTitle(String(localized: "Keywords", bundle: .module))
+        .haloLoadingFade(model.phase == .loading)
+        .settingsSubpageChrome(title: String(localized: "Keywords", bundle: .module))
         .task { await model.load() }
     }
 

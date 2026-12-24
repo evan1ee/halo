@@ -110,7 +110,7 @@ struct HaloBadgeEditorView: View {
                                 .foregroundStyle(symbol == template.symbol ? HaloColor.accent : HaloColor.textPrimary)
                         }
                         .buttonStyle(.haloPress)
-                        .accessibilityLabel(Text(verbatim: symbol.replacingOccurrences(of: ".", with: " ")))
+                        .accessibilityLabel(Self.symbolLabel(symbol))
                         .accessibilityAddTraits(symbol == template.symbol ? .isSelected : [])
                     }
                 }
@@ -165,6 +165,42 @@ struct HaloBadgeEditorView: View {
             await model.create(name: name, description: description, template: template)
         }
         if saved { dismiss() }
+    }
+
+    private static func symbolLabel(_ symbol: String) -> String {
+        switch symbol {
+        case "star.fill": String(localized: "Star", bundle: .module)
+        case "heart.fill": String(localized: "Heart", bundle: .module)
+        case "bolt.fill": String(localized: "Lightning", bundle: .module)
+        case "flame.fill": String(localized: "Flame", bundle: .module)
+        case "leaf.fill": String(localized: "Leaf", bundle: .module)
+        case "crown.fill": String(localized: "Crown", bundle: .module)
+        case "trophy.fill": String(localized: "Trophy", bundle: .module)
+        case "moon.stars.fill": String(localized: "Moon and stars", bundle: .module)
+        case "sun.max.fill": String(localized: "Sun", bundle: .module)
+        case "sparkles": String(localized: "Sparkles", bundle: .module)
+        case "lightbulb.fill": String(localized: "Lightbulb", bundle: .module)
+        case "book.closed.fill": String(localized: "Book", bundle: .module)
+        case "music.note": String(localized: "Music note", bundle: .module)
+        case "paintbrush.pointed.fill": String(localized: "Paintbrush", bundle: .module)
+        case "camera.fill": String(localized: "Camera", bundle: .module)
+        case "gamecontroller.fill": String(localized: "Game controller", bundle: .module)
+        case "mountain.2.fill": String(localized: "Mountains", bundle: .module)
+        case "hands.sparkles.fill": String(localized: "Clean hands", bundle: .module)
+        case "hand.wave.fill": String(localized: "Waving hand", bundle: .module)
+        case "hand.thumbsup.fill": String(localized: "Thumbs up", bundle: .module)
+        case "person.2.fill": String(localized: "People", bundle: .module)
+        case "globe.europe.africa.fill": String(localized: "Globe", bundle: .module)
+        case "graduationcap.fill": String(localized: "Graduation cap", bundle: .module)
+        case "figure.run": String(localized: "Runner", bundle: .module)
+        case "cup.and.saucer.fill": String(localized: "Coffee cup", bundle: .module)
+        case "fork.knife": String(localized: "Fork and knife", bundle: .module)
+        case "gift.fill": String(localized: "Gift", bundle: .module)
+        case "rosette": String(localized: "Rosette", bundle: .module)
+        case "medal.fill": String(localized: "Medal", bundle: .module)
+        case "checkmark.seal.fill": String(localized: "Verified seal", bundle: .module)
+        default: symbol.replacingOccurrences(of: ".", with: " ")
+        }
     }
 }
 #endif

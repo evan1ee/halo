@@ -33,9 +33,18 @@ enum InteractiveSend {
         do { json = String(decoding: try JSONSerialization.data(withJSONObject: extra), as: UTF8.self) } catch {
             throw .invalidInput("INTERACTIVE_ENCODING")
         }
+        var pendingToken: UInt64?
         do {
             switch message.role {
             case .root, .notifyUpdate:
+                if message.role == .root,
+                   let envelope = InteractiveCodec.decode(
+                       type: "m.room.message",
+                       content: ["msgtype": "m.text", "body": message.body, InteractiveCodec.contentKey: object]
+                   ) {
+                    // Registered before awaiting send so synchronous local echoes render the card on frame 1.
+                    pendingToken = InteractiveEventExtractor.rememberSent(body: message.body, envelope: envelope)
+                }
                 // Plain text (no Markdown), `m.mentions` always present (empty for roots), the Halo object merged in.
                 let content = try messageEventContentNew(msgtype: .text(content: TextMessageContent(body: message.body, formatted: nil)))
                     .withMentions(mentions: Mentions(userIds: message.mentions.map(\.rawValue), room: false))
@@ -45,7 +54,11 @@ enum InteractiveSend {
                 _ = try await timeline.sendRawQueued(eventType: InteractiveCodec.updateEventType, contentJson: json)
             }
         } catch let error as HaloError {
+            if let pendingToken { InteractiveEventExtractor.forgetSent(body: message.body, token: pendingToken) }
             throw error
-        } catch { throw ErrorMapper.map(error) }
+        } catch {
+            if let pendingToken { InteractiveEventExtractor.forgetSent(body: message.body, token: pendingToken) }
+            throw ErrorMapper.map(error)
+        }
     }
 }

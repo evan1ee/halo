@@ -138,6 +138,19 @@ public struct SleepCardView: View {
         if LifeCardFormat.isTheirTimeDifferent(snapshot, viewer: viewerTimeZone) {
             parts.append(String(localized: "Their time", bundle: .module))
         }
+        if isExpanded {
+            if let score = sleep.score, score.source == .halo {
+                parts.append(String(localized: "Score breakdown based on duration, bedtime, and interruptions", bundle: .module))
+            }
+            if sleep.asleepMinutes > 0 {
+                for chip in LifeCardFormat.sleepChips(sleep) {
+                    if let minutes = chip.minutes {
+                        let pct = Int((Double(minutes) / Double(sleep.asleepMinutes) * 100).rounded())
+                        parts.append("\(chip.stage.lifeName) \(pct)%")
+                    }
+                }
+            }
+        }
         return parts.joined(separator: ". ")
     }
 }

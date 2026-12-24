@@ -121,12 +121,12 @@
         }
       }
     },
-    "Active sessions for your account appear here." : {
+    "Active devices for your account appear here." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Active sessions for your account appear here."
+            "value" : "Active devices for your account appear here."
           }
         }
       }
@@ -411,6 +411,26 @@
         }
       }
     },
+    "Close anyway" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close anyway"
+          }
+        }
+      }
+    },
+    "Close without copying?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close without copying?"
+          }
+        }
+      }
+    },
     "Collecting…" : {
       "localizations" : {
         "en" : {
@@ -471,22 +491,22 @@
         }
       }
     },
+    "Couldn't load devices" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load devices"
+          }
+        }
+      }
+    },
     "Couldn't load keywords" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't load keywords"
-          }
-        }
-      }
-    },
-    "Couldn't load sessions" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't load sessions"
           }
         }
       }
@@ -511,12 +531,12 @@
         }
       }
     },
-    "Couldn't update sessions" : {
+    "Couldn't update devices" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn't update sessions"
+            "value" : "Couldn't update devices"
           }
         }
       }
@@ -731,6 +751,16 @@
         }
       }
     },
+    "Enter your current password to continue." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter your current password to continue."
+          }
+        }
+      }
+    },
     "Enter your recovery key to read encrypted history." : {
       "localizations" : {
         "en" : {
@@ -741,22 +771,22 @@
         }
       }
     },
-    "Every place this account is signed in. Swipe a session to sign it out." : {
+    "Every place this account is signed in. Swipe a device to sign it out." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Every place this account is signed in. Swipe a session to sign it out."
+            "value" : "Every place this account is signed in. Swipe a device to sign it out."
           }
         }
       }
     },
-    "Every place this account is signed in. To sign a session out, use your account page." : {
+    "Every place this account is signed in. To sign a device out, use your account page." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Every place this account is signed in. To sign a session out, use your account page."
+            "value" : "Every place this account is signed in. To sign a device out, use your account page."
           }
         }
       }
@@ -841,6 +871,16 @@
         }
       }
     },
+    "Go back" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go back"
+          }
+        }
+      }
+    },
     "Group chats" : {
       "localizations" : {
         "en" : {
@@ -867,6 +907,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Halo %1$@ (%2$@) feedback"
+          }
+        }
+      }
+    },
+    "Halo can't show this recovery key again. Make sure you saved it somewhere safe." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halo can't show this recovery key again. Make sure you saved it somewhere safe."
           }
         }
       }
@@ -1211,6 +1261,16 @@
         }
       }
     },
+    "No devices" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No devices"
+          }
+        }
+      }
+    },
     "No keywords yet." : {
       "localizations" : {
         "en" : {
@@ -1227,16 +1287,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No packs added"
-          }
-        }
-      }
-    },
-    "No sessions" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No sessions"
           }
         }
       }
@@ -1451,6 +1501,16 @@
         }
       }
     },
+    "Recovery key copied" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recovery key copied"
+          }
+        }
+      }
+    },
     "Reduce effect motion" : {
       "localizations" : {
         "en" : {
@@ -1631,16 +1691,6 @@
         }
       }
     },
-    "Sessions" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sessions"
-          }
-        }
-      }
-    },
     "Set up recovery key" : {
       "localizations" : {
         "en" : {
@@ -1761,12 +1811,12 @@
         }
       }
     },
-    "Sign out all other sessions" : {
+    "Sign out all other devices" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign out all other sessions"
+            "value" : "Sign out all other devices"
           }
         }
       }
@@ -1777,6 +1827,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign out of Halo?"
+          }
+        }
+      }
+    },
+    "Signing out…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signing out…"
           }
         }
       }
@@ -2431,12 +2491,12 @@
         }
       }
     },
-    "Your other sessions stay signed in." : {
+    "Your other devices stay signed in." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your other sessions stay signed in."
+            "value" : "Your other devices stay signed in."
           }
         }
       }
@@ -2461,22 +2521,22 @@
         }
       }
     },
-    "these sessions" : {
+    "these devices" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "these sessions"
+            "value" : "these devices"
           }
         }
       }
     },
-    "this session" : {
+    "this device" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "this session"
+            "value" : "this device"
           }
         }
       }

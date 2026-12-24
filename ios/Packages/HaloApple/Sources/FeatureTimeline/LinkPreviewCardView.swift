@@ -82,6 +82,7 @@ struct LinkPreviewCardView: View {
             .background(HaloBubbleFill(isOwn: isOwn))
             .clipShape(RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
             .haloBackdropBase(cornerRadius: HaloRadius.medium)
+            .haloContrastBorder(cornerRadius: HaloRadius.medium)
         }
         .buttonStyle(ScrollFriendlyTapButtonStyle())
         .accessibilityElement(children: .ignore)

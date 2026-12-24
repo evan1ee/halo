@@ -47,23 +47,12 @@ public struct StickerPanelView: View {
     public var body: some View {
         @Bindable var model = model
         VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                HStack(spacing: 6) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
-                    TextField(String(localized: "Search stickers", bundle: .module), text: $model.query, axis: .vertical)
-                        .lineLimit(1...2)
-                        .textFieldStyle(.plain)
-                        .accessibilityIdentifier("sticker-search")
-                    if !model.query.isEmpty {
-                        Button { model.query = "" } label: {
-                            Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(String(localized: "Clear search", bundle: .module))
-                    }
-                }
-                .padding(.horizontal, 10).padding(.vertical, 7)
-                .background(.secondary.opacity(0.12), in: .rect(cornerRadius: 10))
+            HStack(spacing: HaloSpacing.s) {
+                PanelSearchField(
+                    text: $model.query,
+                    placeholder: String(localized: "Search stickers", bundle: .module),
+                    identifier: "sticker-search"
+                )
                 // Embedded, the "+" sits beside the panel's tab pill instead.
                 if model.canCreatePack, !embedded {
                     Button { newPack = model.beginNewPack() } label: {
@@ -77,7 +66,7 @@ public struct StickerPanelView: View {
                 }
             }
             // Room for the sheet's drag indicator above the search field.
-            .padding(.horizontal, 12).padding(.top, embedded ? 8 : 28).padding(.bottom, 8)
+            .padding(.horizontal, HaloSpacing.m).padding(.top, embedded ? HaloSpacing.s : 28).padding(.bottom, HaloSpacing.s)
             if let error = model.sendError {
                 HaloBanner(
                     tone: .danger,
@@ -182,9 +171,10 @@ public struct StickerPanelView: View {
         if !stickers.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text(title)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(HaloColor.textPrimary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .font(HaloTypography.captionEmphasis)
+                    .textCase(.uppercase)
+                    .foregroundStyle(HaloColor.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .center)
                     .accessibilityAddTraits(.isHeader)
                 grid(stickers)
             }
@@ -211,9 +201,17 @@ private struct StickerCell: View {
     /// The full file of an animated sticker while its cell is on screen; `nil` otherwise, so memory is freed on scroll.
     @State private var animated: Data?
     @State private var animationCell = UUID()
+    @State private var sendTrigger = 0
 
     var body: some View {
-        Button { Task { if await model.tap(sticker) { onSent() } } } label: {
+        Button {
+            Task {
+                if await model.tap(sticker) {
+                    sendTrigger += 1
+                    onSent()
+                }
+            }
+        } label: {
             Group {
                 #if canImport(UIKit)
                 // A UIKit view inside a button label takes the touch for itself, so the button never fired for animated stickers.
@@ -223,6 +221,7 @@ private struct StickerCell: View {
                 #endif
             }
             .frame(width: 72, height: 72)
+            .haloFeedback(.send, trigger: sendTrigger)
             .contentShape(.rect)
         }
         .buttonStyle(.haloPress)

@@ -95,9 +95,12 @@ export function HaloComposerModals({
   const [cardDesc, setCardDesc] = useState('');
   const [cardCategory, setCardCategory] = useState<CardCategory>('gift');
   const [cardEmoji, setCardEmoji] = useState('☕');
-  const [cardRecipient, setCardRecipient] = useState(
-    roomMembers.find((m) => m !== myUserId) ?? '',
-  );
+  const [cardRecipientDraft, setCardRecipientDraft] = useState<{ roomId: string; value: string } | null>(null);
+  const cardRecipient =
+    cardRecipientDraft?.roomId === roomId
+      ? cardRecipientDraft.value
+      : (roomMembers.find((m) => m !== myUserId) ?? '');
+  const setCardRecipient = (value: string) => setCardRecipientDraft({ roomId, value });
 
   async function submitPoll() {
     const cleanOpts = pollOpts.map((o) => o.trim()).filter(Boolean);
@@ -289,7 +292,7 @@ export function HaloComposerModals({
           <>
             <DialogHeader>
               <DialogTitle>Shared Todo / Checklist</DialogTitle>
-              <DialogDescription>Real-time collaborative list via Halo IMP v1 (`organize.list`).</DialogDescription>
+              <DialogDescription>Real-time collaborative list for everyone in the chat.</DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
               <div className="flex gap-2">
@@ -345,7 +348,7 @@ export function HaloComposerModals({
           <>
             <DialogHeader>
               <DialogTitle>Lucky Wheel &amp; Coin Flip</DialogTitle>
-              <DialogDescription>Provably deterministic SHA-256 draw (`play.wheel`), 100% compatible with Halo iOS.</DialogDescription>
+              <DialogDescription>Provably fair draw compatible with Halo iOS.</DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
               <Button variant="secondary" size="compact" className="w-full" disabled={busy} onClick={() => void submitWheel(true)}>
@@ -380,7 +383,7 @@ export function HaloComposerModals({
           <>
             <DialogHeader>
               <DialogTitle>Roll Dice</DialogTitle>
-              <DialogDescription>Roll 1–5 dice with 4–100 sides (`play.dice`).</DialogDescription>
+              <DialogDescription>Roll 1–5 dice with 4–100 sides.</DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
@@ -505,7 +508,7 @@ export function HaloComposerModals({
                   onClick={() => setEffectCategory('all')}
                   className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
                     effectCategory === 'all'
-                      ? 'bg-[var(--halo-accent)] text-white'
+                      ? 'bg-[var(--halo-accent)] text-[var(--halo-on-accent)]'
                       : 'bg-[var(--halo-bg-secondary)] text-[var(--halo-text-secondary)]'
                   }`}
                 >
@@ -518,7 +521,7 @@ export function HaloComposerModals({
                     onClick={() => setEffectCategory(cat)}
                     className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
                       effectCategory === cat
-                        ? 'bg-[var(--halo-accent)] text-white'
+                        ? 'bg-[var(--halo-accent)] text-[var(--halo-on-accent)]'
                         : 'bg-[var(--halo-bg-secondary)] text-[var(--halo-text-secondary)]'
                     }`}
                   >
@@ -567,7 +570,7 @@ export function HaloComposerModals({
           <>
             <DialogHeader>
               <DialogTitle>Send Halo Card</DialogTitle>
-              <DialogDescription>Issue a redeemable promise or gift card (`give.card`).</DialogDescription>
+              <DialogDescription>Issue a redeemable promise or gift card.</DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
               <div className="flex gap-2">

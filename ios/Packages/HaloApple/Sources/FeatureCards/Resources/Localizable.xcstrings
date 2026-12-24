@@ -581,16 +581,6 @@
         }
       }
     },
-    "Try again" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Try again"
-          }
-        }
-      }
-    },
     "Unlock your phone and they appear here." : {
       "localizations" : {
         "en" : {

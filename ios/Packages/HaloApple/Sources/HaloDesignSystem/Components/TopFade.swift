@@ -41,6 +41,7 @@ public enum HaloTopFade {
 private struct HaloTopFadeModifier: ViewModifier {
     let surface: HaloTopFade.Surface
     @Environment(\.hasRoomBackdrop) private var hasBackdrop
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
         content
@@ -50,8 +51,12 @@ private struct HaloTopFadeModifier: ViewModifier {
                     let height = proxy.safeAreaInsets.top
                     Group {
                         if hasBackdrop {
-                            // No single colour to fade into: the messages blur into whatever the chat's backdrop shows there.
-                            Rectangle().fill(.ultraThinMaterial).mask { gradient(HaloColor.mediaBackdrop) }
+                            if reduceTransparency {
+                                gradient(HaloColor.bgPrimary)
+                            } else {
+                                // No single colour to fade into: the messages blur into whatever the chat's backdrop shows there.
+                                Rectangle().fill(.ultraThinMaterial).mask { gradient(HaloColor.mediaBackdrop) }
+                            }
                         } else {
                             gradient(surface.color)
                         }

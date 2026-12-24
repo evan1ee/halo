@@ -9,17 +9,25 @@ struct ReplyQuoteCard: View {
     let open: () -> Void
 
     var body: some View {
+        let snippet = reply.snippet ?? String(localized: "Original message unavailable", bundle: .module)
         Button(action: open) {
-            VStack(alignment: .leading, spacing: 1) {
-                if let name = reply.sender {
-                    Text(name).font(.subheadline.weight(.semibold)).lineLimit(1)
+            HStack(spacing: HaloSpacing.s) {
+                RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                    .fill(HaloColor.accent)
+                    .frame(width: 2.5)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    if let name = reply.sender {
+                        Text(name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    }
+                    Text(snippet)
+                        .font(.subheadline)
+                        .lineLimit(2)
                 }
-                Text(reply.snippet ?? String(localized: "Original message unavailable", bundle: .module))
-                    .font(.subheadline)
-                    .lineLimit(2)
             }
             .foregroundStyle(HaloColor.textPrimary)
             .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, HaloSpacing.s)
             .padding(.vertical, HaloSpacing.xs + HaloSpacing.xxs)
@@ -27,7 +35,12 @@ struct ReplyQuoteCard: View {
             .contentShape(.rect)
         }
         .buttonStyle(ScrollFriendlyTapButtonStyle())
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            reply.sender.map { String(localized: "Replying to \($0): \(snippet)", bundle: .module) }
+                ?? String(localized: "Replying to: \(snippet)", bundle: .module)
+        )
+        .accessibilityHint(String(localized: "Jumps to original message", bundle: .module))
         .accessibilityIdentifier("reply-quote")
     }
 }

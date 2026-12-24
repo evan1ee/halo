@@ -16,9 +16,11 @@ public struct RoomListView<SearchResults: View>: View {
     private let waitingCards: Int
     private let onOpenCollections: () -> Void
     private let onCollection: (RoomCollection) -> Void
+    private let onNewChat: (() -> Void)?
     private let searchResults: SearchResults
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var previousTopIDs: [RoomID]?
+    @State private var feedbackTrigger = 0
 
     /// `onSelect` is called when a room is tapped; `onRoomInfo` opens the room info page from a row's context menu;
     /// `collections` are the features behind the "Services" row (`onOpenCollections`), which `showsCollectionsRow` hides;
@@ -37,6 +39,7 @@ public struct RoomListView<SearchResults: View>: View {
         waitingCards: Int = 0,
         onOpenCollections: @escaping () -> Void = {},
         onCollection: @escaping (RoomCollection) -> Void = { _ in },
+        onNewChat: (() -> Void)? = nil,
         onSelect: @escaping (RoomID) -> Void = { _ in },
         @ViewBuilder searchResults: () -> SearchResults
     ) {
@@ -50,6 +53,7 @@ public struct RoomListView<SearchResults: View>: View {
         self.waitingCards = waitingCards
         self.onOpenCollections = onOpenCollections
         self.onCollection = onCollection
+        self.onNewChat = onNewChat
         self.onSelect = onSelect
         self.searchResults = searchResults()
     }
@@ -142,6 +146,25 @@ public struct RoomListView<SearchResults: View>: View {
                     if isLoaded && trimmedQuery.isEmpty && !model.lowPriorityRows.isEmpty {
                         lowPrioritySection
                     }
+                    if isLoaded && trimmedQuery.isEmpty && listRows.isEmpty && showsCollections && model.lowPriorityRows.isEmpty {
+                        let filter = model.effectiveFilter
+                        Section {
+                            EmptyState(
+                                icon: "bubble.left.and.bubble.right", title: Self.emptyTitle(filter),
+                                message: filter == .all
+                                    ? String(localized: "Start an encrypted conversation or join with an address.", bundle: .module)
+                                    : String(localized: "You're only seeing \(filter.title).", bundle: .module),
+                                actionTitle: filter == .all
+                                    ? (onNewChat != nil ? String(localized: "New chat", bundle: .module) : nil)
+                                    : String(localized: "Show all chats", bundle: .module)
+                            ) {
+                                if filter == .all { onNewChat?() } else { model.showAllChats() }
+                            }
+                            .padding(.vertical, HaloSpacing.xl)
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                        }
+                    }
                     if isLoaded {
                         searchResults
                     } else {
@@ -161,9 +184,15 @@ public struct RoomListView<SearchResults: View>: View {
                         let filter = model.effectiveFilter
                         EmptyState(
                             icon: "bubble.left.and.bubble.right", title: Self.emptyTitle(filter),
-                            message: filter == .all ? nil : String(localized: "You're only seeing \(filter.title).", bundle: .module),
-                            actionTitle: filter == .all ? nil : String(localized: "Show all chats", bundle: .module)
-                        ) { model.showAllChats() }
+                            message: filter == .all
+                                ? String(localized: "Start an encrypted conversation or join with an address.", bundle: .module)
+                                : String(localized: "You're only seeing \(filter.title).", bundle: .module),
+                            actionTitle: filter == .all
+                                ? (onNewChat != nil ? String(localized: "New chat", bundle: .module) : nil)
+                                : String(localized: "Show all chats", bundle: .module)
+                        ) {
+                            if filter == .all { onNewChat?() } else { model.showAllChats() }
+                        }
                     }
                 }
                 .onChange(of: model.isLowPriorityExpanded) { _, isExpanded in
@@ -187,6 +216,7 @@ public struct RoomListView<SearchResults: View>: View {
             }
         }
         .animation(HaloMotion.standard(reduceMotion: reduceMotion), value: model.actionFailure?.id)
+        .haloFeedback(.reaction, trigger: feedbackTrigger)
         .onChange(of: model.actionFailure?.id) {
             if let message = model.actionError { AccessibilityNotification.Announcement(message).post() }
         }
@@ -316,21 +346,31 @@ public struct RoomListView<SearchResults: View>: View {
                 Task { await model.toggleLowPriority(row) }
             }
             .swipeActions(edge: .leading) {
-                Button { Task { await model.markRead(row.id) } } label: {
-                    Label(String(localized: "Read", bundle: .module), systemImage: "envelope.open")
+                Button {
+                    feedbackTrigger += 1
+                    Task {
+                        if row.hasUnread { await model.markRead(row.id) } else { await model.markUnread(row.id) }
+                    }
+                } label: {
+                    Label(
+                        row.hasUnread ? String(localized: "Read", bundle: .module) : String(localized: "Unread", bundle: .module),
+                        systemImage: row.hasUnread ? "envelope.open" : "envelope.badge"
+                    )
                 }
-                .tint(HaloColor.accent)
-                Button { Task { await model.toggleFavourite(row) } } label: {
+                .tint(row.hasUnread ? HaloColor.accent : HaloColor.attention)
+                Button {
+                    feedbackTrigger += 1
+                    Task { await model.toggleFavourite(row) }
+                } label: {
                     Label(row.isFavourite ? String(localized: "Unfavourite", bundle: .module) : String(localized: "Favourite", bundle: .module), systemImage: row.isFavourite ? "star.slash" : "star.fill")
                 }
                 .tint(HaloColor.warning)
             }
             .swipeActions(edge: .trailing) {
-                Button { Task { await model.markUnread(row.id) } } label: {
-                    Label(String(localized: "Unread", bundle: .module), systemImage: "envelope.badge")
-                }
-                .tint(HaloColor.attention)
-                Button { Task { await model.toggleMute(row) } } label: {
+                Button {
+                    feedbackTrigger += 1
+                    Task { await model.toggleMute(row) }
+                } label: {
                     Label(row.isMuted ? String(localized: "Unmute", bundle: .module) : String(localized: "Mute", bundle: .module), systemImage: row.isMuted ? "bell" : "bell.slash")
                 }
                 .tint(HaloColor.textSecondary)
@@ -339,18 +379,28 @@ public struct RoomListView<SearchResults: View>: View {
                 if let onRoomInfo {
                     Button(String(localized: "Chat info", bundle: .module), systemImage: "info.circle") { onRoomInfo(row.id) }
                 }
-                Button(String(localized: "Mark as read", bundle: .module), systemImage: "envelope.open") { Task { await model.markRead(row.id) } }
-                Button(String(localized: "Mark as unread", bundle: .module), systemImage: "envelope.badge") { Task { await model.markUnread(row.id) } }
+                Button(
+                    row.hasUnread ? String(localized: "Mark as read", bundle: .module) : String(localized: "Mark as unread", bundle: .module),
+                    systemImage: row.hasUnread ? "envelope.open" : "envelope.badge"
+                ) {
+                    feedbackTrigger += 1
+                    Task {
+                        if row.hasUnread { await model.markRead(row.id) } else { await model.markUnread(row.id) }
+                    }
+                }
                 Button(row.isFavourite ? String(localized: "Unfavourite", bundle: .module) : String(localized: "Favourite", bundle: .module), systemImage: row.isFavourite ? "star.slash" : "star") {
+                    feedbackTrigger += 1
                     Task { await model.toggleFavourite(row) }
                 }
                 Button(row.isMuted ? String(localized: "Unmute", bundle: .module) : String(localized: "Mute", bundle: .module), systemImage: row.isMuted ? "bell" : "bell.slash") {
+                    feedbackTrigger += 1
                     Task { await model.toggleMute(row) }
                 }
                 Button(
                     row.isLowPriority ? String(localized: "Remove from low priority", bundle: .module) : String(localized: "Low priority", bundle: .module),
                     systemImage: row.isLowPriority ? "arrow.up.circle" : "arrow.down.circle"
                 ) {
+                    feedbackTrigger += 1
                     Task { await model.toggleLowPriority(row) }
                 }
                 .accessibilityIdentifier("row-low-priority")

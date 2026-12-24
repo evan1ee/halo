@@ -183,6 +183,16 @@
         }
       }
     },
+    "Action failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action failed"
+          }
+        }
+      }
+    },
     "Add a note (optional)" : {
       "localizations" : {
         "en" : {

@@ -19,8 +19,10 @@
   --halo-mention: #d6336c;
   --halo-on-mention: #ffffff;
   --halo-success: #237a35;
+  --halo-on-success: #ffffff;
   --halo-warning: #8a6100;
   --halo-danger: #c92a2a;
+  --halo-on-danger: #ffffff;
 
   /* Message Bubbles */
   --halo-bubble-own: rgba(91, 75, 219, 0.14);
@@ -79,8 +81,10 @@
   --halo-mention: #f06595;
   --halo-on-mention: #111317;
   --halo-success: #51cf66;
+  --halo-on-success: #111317;
   --halo-warning: #fcc419;
   --halo-danger: #ff6b6b;
+  --halo-on-danger: #111317;
 
   /* Message Bubbles */
   --halo-bubble-own: rgba(140, 127, 240, 0.28);
@@ -106,8 +110,10 @@
     --halo-attention: #9a3208;
     --halo-mention: #ad2253;
     --halo-success: #1a6029;
+    --halo-on-success: #ffffff;
     --halo-warning: #6b4b00;
     --halo-danger: #a31d1d;
+    --halo-on-danger: #ffffff;
     --halo-bubble-own: rgba(66, 51, 186, 0.2);
     --halo-bubble-other: #ecedf0;
     --halo-bubble-quote: rgba(255, 255, 255, 0.95);
@@ -127,8 +133,10 @@
     --halo-attention: #ff9457;
     --halo-mention: #f785ad;
     --halo-success: #73de84;
+    --halo-on-success: #000000;
     --halo-warning: #ffd44d;
     --halo-danger: #ff8f8f;
+    --halo-on-danger: #000000;
     --halo-bubble-own: rgba(167, 157, 246, 0.36);
     --halo-bubble-other: #121418;
     --halo-bubble-quote: rgba(255, 255, 255, 0.14);

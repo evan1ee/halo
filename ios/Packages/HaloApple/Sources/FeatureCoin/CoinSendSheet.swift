@@ -111,7 +111,8 @@ public struct CoinSendSheet: View {
                         recipient = member.id
                         amountFocused = true
                     } label: {
-                        HStack {
+                        HStack(spacing: HaloSpacing.s) {
+                            AvatarCircle(name: member.name, imageData: nil, size: 30, showsOuterFrame: false)
                             Text(verbatim: member.name).foregroundStyle(HaloColor.textPrimary)
                             Spacer(minLength: HaloSpacing.s)
                             if recipient == member.id {
@@ -125,8 +126,8 @@ public struct CoinSendSheet: View {
             }
             Section(String(localized: "Amount", bundle: .module)) {
                 HStack(alignment: .firstTextBaseline) {
-                    TextField(String(localized: "Amount", bundle: .module), text: $amount, axis: .vertical)
-                        .keyboardType(.decimalPad)
+                    TextField(String(localized: "Amount", bundle: .module), text: $amount)
+                        .keyboardType(currency.decimals > 0 ? .decimalPad : .numberPad)
                         .font(HaloTypography.title.monospacedDigit())
                         .focused($amountFocused)
                         .accessibilityIdentifier("coin-amount")
@@ -140,6 +141,13 @@ public struct CoinSendSheet: View {
                 Text("The person who runs these points settles each request. The chat shows it once it's settled.", bundle: .module)
                     .font(HaloTypography.meta)
                 CoinLegalFooter()
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button(String(localized: "Done", bundle: .module)) { amountFocused = false }
             }
         }
     }

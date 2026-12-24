@@ -121,9 +121,23 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                   {secInfo?.crossSigningReady ? 'Verified' : 'Not verified'}
                 </HaloPill>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span>Device ID</span>
-                <code className="font-mono text-[11px]">{session?.deviceId}</code>
+                <span className="inline-flex items-center gap-1.5">
+                  <code className="font-mono text-[11px]">{session?.deviceId}</code>
+                  {session?.deviceId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(session.deviceId);
+                        setStatusMsg('Device ID copied.');
+                      }}
+                      className="text-[11px] text-[var(--halo-accent)] hover:underline cursor-pointer"
+                    >
+                      Copy
+                    </button>
+                  )}
+                </span>
               </div>
             </div>
 
@@ -158,7 +172,10 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
           </section>
 
           {statusMsg && (
-            <div className="rounded-lg border border-[var(--halo-accent)]/30 bg-[var(--halo-accent)]/10 px-3 py-2 text-xs">
+            <div
+              role="status"
+              className="rounded-lg border border-[var(--halo-accent)]/30 bg-[var(--halo-accent)]/10 px-3 py-2 text-xs"
+            >
               {statusMsg}
             </div>
           )}
@@ -171,6 +188,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
               size="compact"
               variant="danger"
               onClick={() => {
+                if (!window.confirm('Sign out of Halo Web? Make sure your recovery key is saved.')) return;
                 onOpenChange(false);
                 void logout();
               }}

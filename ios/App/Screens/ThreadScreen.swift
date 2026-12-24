@@ -17,7 +17,7 @@ struct ThreadScreen: View {
     }
 
     var body: some View {
-        TimelineView(model: model, backdrop: root.roomBackgrounds.backdrop(for: room))
+        TimelineView(model: model, backdrop: root.roomBackgrounds.backdrop(for: room), showsPinnedBanner: false)
             .navigationTitle("Thread")
             .navigationBarTitleDisplayMode(.inline)
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)

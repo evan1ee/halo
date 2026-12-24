@@ -4,21 +4,21 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--halo-accent)] disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium transition-all motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--halo-accent)] disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none',
   {
     variants: {
       variant: {
         // Halo Liquid Glass primary capsule (parity with iOS HaloGlassButtonStyle .haloPrimary)
         primary:
-          'halo-glass text-[var(--halo-text-primary)] rounded-full hover:brightness-97 active:scale-[0.98]',
+          'halo-glass text-[var(--halo-text-primary)] rounded-full hover:brightness-97 dark:hover:brightness-115 active:scale-[0.98] motion-reduce:active:scale-100',
         accent:
-          'bg-[var(--halo-accent)] text-[var(--halo-on-accent)] rounded-full hover:opacity-92 active:scale-[0.98]',
+          'bg-[var(--halo-accent)] text-[var(--halo-on-accent)] rounded-full hover:opacity-92 active:scale-[0.98] motion-reduce:active:scale-100',
         secondary:
-          'bg-[var(--halo-secondary-bg)] border border-[var(--halo-secondary-border)] text-[var(--halo-text-primary)] rounded-full hover:brightness-95 active:scale-[0.98]',
+          'bg-[var(--halo-secondary-bg)] border border-[var(--halo-secondary-border)] text-[var(--halo-text-primary)] rounded-full hover:brightness-95 dark:hover:brightness-115 active:scale-[0.98] motion-reduce:active:scale-100',
         ghost:
           'bg-transparent text-[var(--halo-text-primary)] rounded-lg hover:bg-[var(--halo-secondary-bg)]',
         danger:
-          'bg-[var(--halo-danger)] text-white rounded-full hover:opacity-92 active:scale-[0.98]',
+          'bg-[var(--halo-danger)] text-[var(--halo-on-danger)] rounded-full hover:opacity-92 active:scale-[0.98] motion-reduce:active:scale-100',
         outline:
           'border border-[var(--halo-border-strong)] bg-transparent text-[var(--halo-text-primary)] rounded-xl hover:bg-[var(--halo-secondary-bg)]',
       },

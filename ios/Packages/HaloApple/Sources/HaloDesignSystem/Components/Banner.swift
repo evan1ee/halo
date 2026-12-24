@@ -94,10 +94,11 @@ public struct HaloBanner: View {
             Button(action: onDismiss) {
                 Image(systemName: "xmark")
                     .font(HaloTypography.captionEmphasis)
-                    .frame(minWidth: 28, minHeight: 28)
+                    .frame(minWidth: 44, minHeight: 44)
                     .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .padding(-HaloSpacing.s)
+            .buttonStyle(.haloPress)
             .foregroundStyle(HaloColor.textSecondary)
             .accessibilityLabel(String(localized: "Dismiss", bundle: .module))
         }

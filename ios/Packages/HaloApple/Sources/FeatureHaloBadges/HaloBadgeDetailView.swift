@@ -95,7 +95,7 @@ public struct HaloBadgeDetailView: View {
 
             if model.isAdmin && grant.status.isActive {
                 Button(role: .destructive) { revoking = true } label: { Text("Revoke Badge", bundle: .module) }
-                    .buttonStyle(.haloSecondary)
+                    .buttonStyle(.haloDestructive(.regular))
                     .accessibilityIdentifier("badge-revoke")
             }
         }
@@ -205,7 +205,11 @@ public struct HaloBadgePendingView: View {
                     HaloBadgeErrorLine(message: model.actionError)
                     VStack(spacing: HaloSpacing.s) {
                         Button { Task { await accept(grant) } } label: {
-                            Text("Accept Badge", bundle: .module).frame(maxWidth: .infinity)
+                            HStack(spacing: HaloSpacing.s) {
+                                if model.isWorking { ProgressView().controlSize(.small) }
+                                Text("Accept Badge", bundle: .module)
+                            }
+                            .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.haloPrimary)
                         .accessibilityIdentifier("badge-accept")
@@ -218,6 +222,8 @@ public struct HaloBadgePendingView: View {
                     .disabled(model.isWorking || collected)
                 }
                 .opacity(detailsShown && !collected ? 1 : 0)
+                .allowsHitTesting(detailsShown && !collected)
+                .accessibilityHidden(!detailsShown || collected)
                 .offset(y: detailsShown || reduceMotion ? 0 : 12)
             }
             .padding(HaloSpacing.l)

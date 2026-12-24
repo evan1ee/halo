@@ -16,6 +16,7 @@ interface AuthState {
   cryptoReady: boolean;
   error: string | null;
   preferences: UiPreferences;
+  resolvedTheme: 'light' | 'dark';
 
   bootstrap: () => Promise<void>;
   login: (creds: LoginCredentials) => Promise<void>;
@@ -25,15 +26,36 @@ interface AuthState {
   updatePreferences: (patch: Partial<Omit<UiPreferences, 'id'>>) => Promise<void>;
 }
 
-function applyThemeToDom(theme: UiPreferences['theme']): void {
-  if (typeof document === 'undefined') return;
-  const root = document.documentElement;
+let themeMediaListener: ((e: MediaQueryListEvent) => void) | null = null;
+
+function resolveTheme(theme: UiPreferences['theme']): 'light' | 'dark' {
   const prefersDark =
     typeof window !== 'undefined' &&
-    window.matchMedia &&
-    window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const isDark = theme === 'dark' || (theme === 'system' && prefersDark);
-  root.classList.toggle('dark', isDark);
+    Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+  return theme === 'dark' || (theme === 'system' && prefersDark) ? 'dark' : 'light';
+}
+
+function applyThemeToDom(theme: UiPreferences['theme']): 'light' | 'dark' {
+  const resolved = resolveTheme(theme);
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.toggle('dark', resolved === 'dark');
+  }
+  if (typeof window !== 'undefined' && window.matchMedia) {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (themeMediaListener) {
+      mq.removeEventListener('change', themeMediaListener);
+      themeMediaListener = null;
+    }
+    if (theme === 'system') {
+      themeMediaListener = (e) => {
+        const next: 'light' | 'dark' = e.matches ? 'dark' : 'light';
+        document.documentElement.classList.toggle('dark', next === 'dark');
+        useAuthStore.setState({ resolvedTheme: next });
+      };
+      mq.addEventListener('change', themeMediaListener);
+    }
+  }
+  return resolved;
 }
 
 let bootstrapping: Promise<void> | null = null;
@@ -52,6 +74,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     sendOnEnter: true,
     effectSound: true,
   },
+  resolvedTheme: resolveTheme('system'),
 
   bootstrap() {
     // One start for all callers: two at once open the same stores, and one of the clients ends up without encryption.
@@ -63,10 +86,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     async function start(): Promise<void> {
       if (get().initialized) return;
       const prefs = await HaloStorage.getPreferences();
-      applyThemeToDom(prefs.theme);
+      const resolvedTheme = applyThemeToDom(prefs.theme);
 
       const sessions = await HaloStorage.listSessions();
-      set({ preferences: prefs, sessions });
+      set({ preferences: prefs, resolvedTheme, sessions });
 
       if (sessions.length > 0) {
         const latest = [...sessions].sort((a, b) => b.createdAt - a.createdAt)[0]!;
@@ -154,8 +177,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   async updatePreferences(patch) {
     const next: UiPreferences = { ...get().preferences, ...patch, id: 'default' };
-    applyThemeToDom(next.theme);
+    const resolvedTheme = applyThemeToDom(next.theme);
     await HaloStorage.savePreferences(next);
-    set({ preferences: next });
+    set({ preferences: next, resolvedTheme });
   },
 }));

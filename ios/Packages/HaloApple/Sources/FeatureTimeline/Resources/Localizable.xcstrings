@@ -271,6 +271,16 @@
         }
       }
     },
+    "%@. Tap to retry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Tap to retry"
+          }
+        }
+      }
+    },
     "%lld Pinned Messages" : {
       "localizations" : {
         "en" : {
@@ -1273,6 +1283,16 @@
         }
       }
     },
+    "Cancel reply" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel reply"
+          }
+        }
+      }
+    },
     "Cancel request" : {
       "localizations" : {
         "en" : {
@@ -1329,6 +1349,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Changes playback speed"
+          }
+        }
+      }
+    },
+    "Check your audio device and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check your audio device and try again."
           }
         }
       }
@@ -1633,6 +1663,16 @@
         }
       }
     },
+    "Couldn't record voice message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't record voice message"
+          }
+        }
+      }
+    },
     "Couldn't save the recorded video." : {
       "localizations" : {
         "en" : {
@@ -1919,6 +1959,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Double-tap play to start listening"
+          }
+        }
+      }
+    },
+    "Double-tap to react" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-tap to react"
+          }
+        }
+      }
+    },
+    "Double-tap to remove reaction" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-tap to remove reaction"
           }
         }
       }
@@ -2699,6 +2759,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jumps to an older matching message"
+          }
+        }
+      }
+    },
+    "Jumps to original message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jumps to original message"
           }
         }
       }
@@ -4477,6 +4547,26 @@
         }
       }
     },
+    "Replying to %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replying to %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Replying to: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replying to: %@"
+          }
+        }
+      }
+    },
     "Report message" : {
       "localizations" : {
         "en" : {
@@ -4623,6 +4713,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save"
+          }
+        }
+      }
+    },
+    "Save edit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save edit"
           }
         }
       }

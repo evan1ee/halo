@@ -236,31 +236,39 @@ public struct RoomDetailsView: View {
                 }
             }
 
-            if let error = model.actionError {
-                Section {
-                    HStack(spacing: HaloSpacing.s) {
-                        Text(error).foregroundStyle(HaloColor.danger)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("roomActionError")
-                        Spacer()
-                        Button { model.dismissActionError() } label: { Image(systemName: "xmark").font(HaloTypography.caption.weight(.semibold)) }
-                            .buttonStyle(.plain)
-                            .foregroundStyle(HaloColor.textSecondary)
-                            .accessibilityLabel(String(localized: "Dismiss", bundle: .module))
-                    }
-                }
-            }
-
             Section {
                 if model.reportContext != nil {
                     Button(String(localized: "Report chat…", bundle: .module), role: .destructive) { reporting = model.makeReport() }
                         .accessibilityIdentifier("reportRoom")
                         .accessibilityLabel(String(localized: "Report chat", bundle: .module))
                 }
-                Button(String(localized: "Leave chat", bundle: .module), role: .destructive) { model.confirmsLeave = true }
-                    .accessibilityIdentifier("leaveRoom")
+                Button(role: .destructive) {
+                    model.confirmsLeave = true
+                } label: {
+                    HStack {
+                        Text(model.isLeaving ? String(localized: "Leaving chat…", bundle: .module) : String(localized: "Leave chat", bundle: .module))
+                        if model.isLeaving {
+                            Spacer()
+                            ProgressView().controlSize(.small)
+                        }
+                    }
+                }
+                .disabled(model.isLeaving)
+                .accessibilityIdentifier("leaveRoom")
             }
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let error = model.actionError {
+                HaloBanner(
+                    tone: .danger,
+                    icon: "exclamationmark.triangle.fill",
+                    message: error,
+                    onDismiss: { model.dismissActionError() }
+                )
+                .accessibilityIdentifier("roomActionError")
+            }
+        }
+        .haloFeedback(.failure, trigger: model.actionError)
         .contentMargins(.top, 0, for: .scrollContent)
         .photosPicker(isPresented: $showingPhotoPicker, selection: $picked, matching: .images)
         .sheet(item: $reporting) { report in RoomReportSheet(model: report) }

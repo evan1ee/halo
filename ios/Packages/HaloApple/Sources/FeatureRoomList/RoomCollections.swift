@@ -124,6 +124,7 @@ struct RoomCollectionRow<Icon: View>: View {
     let notice: String?
     @ViewBuilder let icon: Icon
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(title: String, detail: String, notice: String? = nil, @ViewBuilder icon: () -> Icon, action: @escaping () -> Void) {
         self.title = title
@@ -134,28 +135,31 @@ struct RoomCollectionRow<Icon: View>: View {
     }
 
     var body: some View {
+        let isAccessibility = dynamicTypeSize.isAccessibilitySize
         Button(action: action) {
-            HStack(alignment: .top, spacing: HaloSpacing.m) {
+            HStack(alignment: isAccessibility ? .top : .center, spacing: HaloSpacing.m) {
                 icon
                 VStack(alignment: .leading, spacing: HaloSpacing.xs) {
                     HStack {
                         Text(title)
                             .font(HaloTypography.bodyEmphasis)
+                            .lineLimit(isAccessibility ? nil : 1)
                         Spacer()
                         Image(systemName: "chevron.right")
                             .font(HaloTypography.captionEmphasis)
                             .foregroundStyle(.tertiary)
                             .accessibilityHidden(true)
                     }
-                    // No line limit on either text: at large Dynamic Type they wrap instead of clipping.
+                    // One line at standard Dynamic Type to match chat rows; wraps at accessibility sizes.
                     Text(notice ?? detail)
-                        .font(notice == nil ? HaloTypography.meta : HaloTypography.meta.weight(.semibold))
+                        .font(notice == nil ? HaloTypography.subheadline : HaloTypography.subheadline.weight(.semibold))
                         .foregroundStyle(notice == nil ? HaloColor.textSecondary : HaloColor.accent)
+                        .lineLimit(isAccessibility ? nil : 1)
                 }
                 .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             }
             .padding(.vertical, HaloSpacing.xs)
-            .frame(minHeight: 56, alignment: .top)
+            .frame(minHeight: 56, alignment: isAccessibility ? .top : .center)
         }
         .foregroundStyle(HaloColor.textPrimary)
         .listRowInsets(RoomListMetrics.rowInsets)

@@ -54,15 +54,14 @@ public struct CardActionsView: View {
                     }
                 }
                 if case .failed(_, let message) = progress {
-                    HStack(spacing: HaloSpacing.s) {
-                        Text(message)
-                            .font(HaloTypography.caption)
-                            .foregroundStyle(HaloColor.danger)
-                            .accessibilityIdentifier("card-step-error")
-                        Button(String(localized: "Retry", bundle: .module), action: retry)
-                            .font(HaloTypography.captionEmphasis)
-                            .accessibilityIdentifier("card-step-retry")
-                    }
+                    ErrorState(
+                        layout: .inline,
+                        title: String(localized: "Action failed", bundle: .module),
+                        message: message,
+                        retryTitle: String(localized: "Retry", bundle: .module),
+                        onRetry: retry
+                    )
+                    .accessibilityIdentifier("card-step-error")
                 }
             }
             .sheet(item: $noting) { request in
@@ -133,7 +132,7 @@ public struct CardActionsView: View {
         case .primary where fillsWidth: label.buttonStyle(.haloPrimarySolid(.compact))
         case .primary: label.buttonStyle(.haloPrimary(.small))
         case .secondary: label.buttonStyle(.haloSecondary(fillsWidth ? .compact : .small))
-        case .destructive where fillsWidth: label.buttonStyle(.haloSecondary(.compact))
+        case .destructive where fillsWidth: label.buttonStyle(.haloDestructive(.compact))
         case .destructive: label.buttonStyle(.haloDestructive(.small))
         }
     }

@@ -99,7 +99,7 @@ struct SelectionBar: View {
         }
         .padding(.horizontal, HaloSpacing.l)
         .padding(.vertical, HaloSpacing.s)
-        .background(.bar)
+        .haloBarBackground()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("selection-bar")
         .alert(

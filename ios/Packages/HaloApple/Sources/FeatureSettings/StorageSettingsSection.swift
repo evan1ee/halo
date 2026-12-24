@@ -140,6 +140,8 @@ public struct StorageSettingsSection: View {
             if selectedMaxSize != updated.maxSize { selectedMaxSize = updated.maxSize }
             if selectedExpiry != updated.expiry { selectedExpiry = updated.expiry }
         }
+        .haloFeedback(.success, trigger: model.statusMessage)
+        .haloFeedback(.failure, trigger: model.errorMessage)
         .alert(String(localized: "Clear media cache?", bundle: .module), isPresented: $confirmingClear) {
             Button(String(localized: "Clear cache", bundle: .module), role: .destructive) {
                 Task { await model.clearMediaCache() }
@@ -174,10 +176,10 @@ public struct StorageSettingsSection: View {
             }
         case .loaded(let breakdown):
             StorageUsageBarRow(breakdown: breakdown)
-            sizeRow(title: String(localized: "Media cache", bundle: .module), bytes: breakdown.mediaCacheBytes, id: "storage-media-cache")
-            sizeRow(title: String(localized: "Messages & room state", bundle: .module), bytes: breakdown.messagesBytes, id: "storage-messages")
-            sizeRow(title: String(localized: "Encryption keys", bundle: .module), bytes: breakdown.cryptoKeysBytes, id: "storage-crypto-keys")
-            sizeRow(title: String(localized: "Halo database", bundle: .module), bytes: breakdown.haloDatabaseBytes, id: "storage-halo-db")
+            sizeRow(title: String(localized: "Media cache", bundle: .module), bytes: breakdown.mediaCacheBytes, tone: .amber, id: "storage-media-cache")
+            sizeRow(title: String(localized: "Messages & room state", bundle: .module), bytes: breakdown.messagesBytes, tone: .blue, id: "storage-messages")
+            sizeRow(title: String(localized: "Halo database", bundle: .module), bytes: breakdown.haloDatabaseBytes, tone: .violet, id: "storage-halo-db")
+            sizeRow(title: String(localized: "Encryption keys", bundle: .module), bytes: breakdown.cryptoKeysBytes, tone: .green, id: "storage-crypto-keys")
         }
 
         Picker(String(localized: "Keep media up to", bundle: .module), selection: $selectedMaxSize) {
@@ -236,8 +238,8 @@ public struct StorageSettingsSection: View {
     }
 
     @ViewBuilder
-    private func sizeRow(title: String, bytes: Int64, id: String) -> some View {
-        StorageSizeRow(title: title, formatted: StorageSettingsViewModel.formatBytes(bytes), identifier: id)
+    private func sizeRow(title: String, bytes: Int64, tone: FeatureIconTone, id: String) -> some View {
+        StorageSizeRow(title: title, formatted: StorageSettingsViewModel.formatBytes(bytes), tone: tone, identifier: id)
     }
 
     private var footerText: String {
@@ -319,16 +321,32 @@ private struct StorageUsageBarRow: View {
 private struct StorageSizeRow: View {
     let title: String
     let formatted: String
+    let tone: FeatureIconTone
     let identifier: String
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.haloColorSchemeContrastOverride) private var overrideContrast
+
+    private var dotColor: Color {
+        let contrast = HaloAccessibility.colorSchemeContrast(environment: systemContrast, override: overrideContrast)
+        return tone.foregroundColor(dark: colorScheme == .dark, highContrast: contrast == .increased)
+    }
 
     var body: some View {
+        let titleLabel = HStack(spacing: HaloSpacing.s) {
+            Circle()
+                .fill(dotColor)
+                .frame(width: 8, height: 8)
+                .accessibilityHidden(true)
+            Text(title)
+                .font(HaloTypography.body)
+                .foregroundStyle(HaloColor.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
         if typeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
-                Text(title)
-                    .font(HaloTypography.body)
-                    .foregroundStyle(HaloColor.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
+                titleLabel
                 Text(formatted)
                     .font(HaloTypography.meta)
                     .foregroundStyle(HaloColor.textSecondary)
@@ -337,8 +355,13 @@ private struct StorageSizeRow: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier(identifier)
         } else {
-            LabeledContent(title, value: formatted)
-                .accessibilityIdentifier(identifier)
+            LabeledContent {
+                Text(formatted)
+                    .monospacedDigit()
+            } label: {
+                titleLabel
+            }
+            .accessibilityIdentifier(identifier)
         }
     }
 }

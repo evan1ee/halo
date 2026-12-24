@@ -17,11 +17,14 @@ export function UnreadIndicator({ display, confidence, className }: UnreadIndica
   if (display.kind === 'none') return null;
 
   if (display.kind === 'mentions') {
+    const label = `${display.value} mention${display.value === 1 ? '' : 's'}${confidence === 'approximate' ? ' (approximate)' : ''}`;
     return (
       <span
-        title={`${display.value} mention${display.value === 1 ? '' : 's'}`}
+        role="img"
+        aria-label={label}
+        title={label}
         className={cn(
-          'inline-flex min-w-[20px] h-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold bg-[var(--halo-mention)] text-[var(--halo-on-mention)]',
+          'inline-flex min-w-[20px] h-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold bg-[var(--halo-mention)] text-[var(--halo-on-mention)] tabular-nums',
           confidence === 'approximate' && 'ring-2 ring-[var(--halo-mention)]/35',
           className,
         )}
@@ -32,11 +35,15 @@ export function UnreadIndicator({ display, confidence, className }: UnreadIndica
   }
 
   if (display.kind === 'count') {
+    const label = `${display.value} unread${confidence === 'approximate' ? ' (approximate)' : ''}`;
     return (
       <span
-        title={`${display.value} unread`}
+        role="img"
+        aria-label={label}
+        title={label}
         className={cn(
-          'inline-flex min-w-[20px] h-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold bg-[var(--halo-attention)] text-[var(--halo-on-attention)]',
+          'inline-flex min-w-[20px] h-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold bg-[var(--halo-attention)] text-[var(--halo-on-attention)] tabular-nums',
+          confidence === 'approximate' && 'ring-2 ring-[var(--halo-attention)]/35',
           className,
         )}
       >
@@ -45,9 +52,12 @@ export function UnreadIndicator({ display, confidence, className }: UnreadIndica
     );
   }
 
+  const label = confidence === 'approximate' ? 'Approximate unread messages' : 'Unread';
   return (
     <span
-      title={confidence === 'approximate' ? 'Approximate unread messages' : 'Unread'}
+      role="img"
+      aria-label={label}
+      title={label}
       className={cn(
         'inline-block h-2.5 w-2.5 rounded-full bg-[var(--halo-attention)]',
         confidence === 'approximate' && 'ring-3 ring-[var(--halo-attention)]/30',

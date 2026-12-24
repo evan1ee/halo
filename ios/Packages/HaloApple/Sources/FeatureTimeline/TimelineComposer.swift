@@ -24,6 +24,7 @@ struct Composer: View {
     var onOpenThreadMessage: (@MainActor (EventID, EventID) -> Void)?
     @FocusState private var focused: Bool
     @State private var sendTrigger = 0
+    @State private var voiceHaptic = 0
     @State private var voice = VoiceRecorder()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -60,6 +61,13 @@ struct Composer: View {
         .padding(.bottom, HaloSpacing.s)
         .animation(HaloMotion.standard(reduceMotion: reduceMotion), value: hasAccessoryRows)
         .haloFeedback(.send, trigger: sendTrigger)
+        .haloFeedback(.reaction, trigger: voiceHaptic)
+        .onChange(of: model.replyingTo?.id) { _, id in
+            if id != nil, !isSearching { focused = true }
+        }
+        .onChange(of: model.editing) { _, id in
+            if id != nil, !isSearching { focused = true }
+        }
         // The message field leaving for the search field is not the keyboard going away: the search field reports its own focus.
         .onChange(of: focused) { _, isFocused in if !isSearching { input.fieldFocusChanged(isFocused) } }
         // While searching, the search field answers the controller's focus requests itself.
@@ -81,7 +89,10 @@ struct Composer: View {
     /// Send sits outside the field so a long message keeps the field's width (founder: "right side … is empty").
     private var inputRow: some View {
         HStack(alignment: .bottom, spacing: HaloSpacing.s) {
-            ComposerCircleButton(systemImage: "paperclip", label: String(localized: "Attach", bundle: .module)) { input.toggle(.attachments) }
+            ComposerCircleButton(systemImage: input.state.panel == .attachments ? "keyboard" : "paperclip", label: String(localized: "Attach", bundle: .module)) { input.toggle(.attachments) }
+                .foregroundStyle(input.state.panel == .attachments ? HaloColor.accent : HaloColor.textPrimary)
+                .disabled(voice.isRecording)
+                .opacity(voice.isRecording ? 0.35 : 1)
                 .accessibilityIdentifier("attachment-button")
                 .accessibilityValue(input.state.panel == .attachments ? String(localized: "Open", bundle: .module) : "")
 
@@ -122,7 +133,14 @@ struct Composer: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(input.state.showsKeyboardToggle(for: .expression) ? String(localized: "Show keyboard", bundle: .module) : String(localized: "Emoji, stickers and GIFs", bundle: .module))
                     .accessibilityIdentifier("sticker-button")
-                    .accessibilityShowsLargeContentViewer()
+                    .accessibilityShowsLargeContentViewer {
+                        Label(
+                            input.state.showsKeyboardToggle(for: .expression)
+                                ? String(localized: "Show keyboard", bundle: .module)
+                                : String(localized: "Emoji, stickers and GIFs", bundle: .module),
+                            systemImage: input.state.showsKeyboardToggle(for: .expression) ? "keyboard" : "face.smiling"
+                        )
+                    }
                 }
             }
             .frame(minHeight: 44)
@@ -141,7 +159,11 @@ struct Composer: View {
                     .accessibilityIdentifier("voice-send-button")
                     .transition(HaloMotion.scalePop(reduceMotion: reduceMotion))
             } else if model.canSend {
-                ComposerCircleButton(systemImage: "paperplane.fill", label: String(localized: "Send", bundle: .module), prominent: true) {
+                ComposerCircleButton(
+                    systemImage: model.editing != nil ? "checkmark" : "paperplane.fill",
+                    label: model.editing != nil ? String(localized: "Save edit", bundle: .module) : String(localized: "Send", bundle: .module),
+                    prominent: true
+                ) {
                     sendTrigger += 1
                     Task { await model.send() }
                 }
@@ -161,6 +183,11 @@ struct Composer: View {
         } message: {
             Text("To record voice messages, allow Halo to use the microphone in Settings.", bundle: .module)
         }
+        .alert(String(localized: "Couldn't record voice message", bundle: .module), isPresented: Binding(get: { voice.phase == .failed }, set: { if !$0 { voice.dismissProblem() } })) {
+            Button(String(localized: "OK", bundle: .module), role: .cancel) {}
+        } message: {
+            Text("Check your audio device and try again.", bundle: .module)
+        }
     }
 
     /// The right button: ↑ / ↓ while a panel is open, the mic otherwise.
@@ -179,27 +206,45 @@ struct Composer: View {
             input.toggleExpanded()
         } else {
             model.audioPlayer.stop()
+            voiceHaptic += 1
             Task { await voice.start() }
         }
     }
 
-    /// While recording, the field shows a red dot, the time and Cancel.
+    /// While recording, the field shows a pulsing red dot, time, live waveform levels, and Cancel.
     private var recordingField: some View {
         HStack(spacing: HaloSpacing.s) {
-            Circle().fill(HaloColor.danger).frame(width: 10, height: 10)
+            Image(systemName: "circle.fill")
+                .font(.caption2)
+                .foregroundStyle(HaloColor.danger)
                 .haloSymbolPulse(reduceMotion: reduceMotion)
                 .accessibilityHidden(true)
             Text(VoiceRecorder.clock(voice.elapsed))
                 .font(HaloTypography.body.monospacedDigit())
                 .foregroundStyle(HaloColor.textPrimary)
                 .accessibilityLabel(String(localized: "Recording, \(VoiceRecorder.clock(voice.elapsed))", bundle: .module))
-            Spacer()
-            Button(String(localized: "Cancel", bundle: .module)) { voice.cancel() }
+            HStack(spacing: 2) {
+                let bars = Array(voice.recentLevels.suffix(12))
+                ForEach(0..<12, id: \.self) { index in
+                    let sample = index < bars.count ? bars[index] : 0.12
+                    Capsule()
+                        .fill(HaloColor.danger.opacity(index < bars.count ? 0.9 : 0.25))
+                        .frame(width: 3, height: max(4, CGFloat(sample) * 20))
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityHidden(true)
+            Button(String(localized: "Cancel", bundle: .module)) {
+                voiceHaptic += 1
+                voice.cancel()
+            }
                 .font(HaloTypography.bodyEmphasis)
                 .foregroundStyle(HaloColor.danger)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
                 .accessibilityIdentifier("voice-cancel-button")
         }
-        .padding(.horizontal, HaloSpacing.l)
+        .padding(.horizontal, HaloSpacing.m)
         .frame(minHeight: 44)
     }
 
@@ -226,7 +271,7 @@ struct Composer: View {
                         .font(HaloTypography.caption)
                         .accessibilityIdentifier("identity-accept-button")
                 }
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("identity-notice")
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -234,7 +279,13 @@ struct Composer: View {
                 HStack(spacing: HaloSpacing.s) {
                     Text(error).font(HaloTypography.caption).foregroundStyle(HaloColor.danger)
                     Spacer()
-                    Button { model.dismissSendError() } label: { Image(systemName: "xmark").font(HaloTypography.caption) }
+                    Button { model.dismissSendError() } label: {
+                        Image(systemName: "xmark")
+                            .font(HaloTypography.caption)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(.rect)
+                    }
+                        .padding(-HaloSpacing.s)
                         .buttonStyle(.plain)
                         .foregroundStyle(HaloColor.textSecondary)
                         .accessibilityLabel(String(localized: "Dismiss", bundle: .module))
@@ -247,27 +298,63 @@ struct Composer: View {
                 HStack {
                     Label(String(localized: "Editing message", bundle: .module), systemImage: "pencil").font(HaloTypography.caption)
                     Spacer()
-                    Button(String(localized: "Cancel", bundle: .module)) { model.cancelEdit() }.font(HaloTypography.caption)
+                    Button(String(localized: "Cancel", bundle: .module)) { model.cancelEdit() }
+                        .font(HaloTypography.captionEmphasis)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(.rect)
+                        .padding(-HaloSpacing.s)
                 }
             }
             if let target = model.replyingTo {
-                HStack {
-                    Label(String(localized: "Replying to \(target.sender ?? String(localized: "message", bundle: .module))", bundle: .module), systemImage: "arrowshape.turn.up.left").font(HaloTypography.caption).lineLimit(1)
+                HStack(spacing: HaloSpacing.s) {
+                    RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                        .fill(HaloColor.accent)
+                        .frame(width: 3, height: 28)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(String(localized: "Replying to \(target.sender ?? String(localized: "message", bundle: .module))", bundle: .module))
+                            .font(HaloTypography.captionEmphasis)
+                            .foregroundStyle(HaloColor.accent)
+                            .lineLimit(1)
+                        if !target.text.isEmpty {
+                            Text(target.text)
+                                .font(HaloTypography.caption)
+                                .foregroundStyle(HaloColor.textSecondary)
+                                .lineLimit(1)
+                        }
+                    }
                     Spacer()
-                    Button(String(localized: "Cancel", bundle: .module)) { model.cancelReply() }.font(HaloTypography.caption)
+                    Button { model.cancelReply() } label: {
+                        Image(systemName: "xmark")
+                            .font(HaloTypography.captionEmphasis)
+                            .foregroundStyle(HaloColor.textSecondary)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(.rect)
+                    }
+                    .padding(-HaloSpacing.s)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(String(localized: "Cancel reply", bundle: .module))
                 }
             }
-            ForEach(model.mentionSuggestions) { member in
-                Button { model.pickMention(member) } label: {
-                    HStack {
-                        Text(member.mentionName)
-                        Spacer()
-                        Text(member.user.rawValue).font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary)
+            if !model.mentionSuggestions.isEmpty {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ForEach(model.mentionSuggestions) { member in
+                            Button { model.pickMention(member) } label: {
+                                HStack {
+                                    Text(member.mentionName).lineLimit(1)
+                                    Spacer()
+                                    Text(member.user.rawValue).font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary).lineLimit(1)
+                                }
+                                .frame(minHeight: 44)
+                                .contentShape(.rect)
+                            }
+                            .buttonStyle(.haloPressRow)
+                            .accessibilityIdentifier("mention-suggestion")
+                        }
                     }
-                    .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("mention-suggestion")
+                .frame(maxHeight: 200)
             }
             if !model.emojiSuggestions.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
