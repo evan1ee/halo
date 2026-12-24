@@ -121,7 +121,6 @@ export const ReadStatePolicy = {
         confidence: 'exact',
         badgeCount: 1,
         readPosTs: inputs.localIntent,
-        notifiedThroughTs: inputs.localIntent,
         reasons,
       };
     }
@@ -135,7 +134,6 @@ export const ReadStatePolicy = {
         confidence: 'exact',
         badgeCount: 0,
         readPosTs: inputs.localIntent,
-        notifiedThroughTs: inputs.localIntent,
         reasons,
       };
     }
@@ -157,12 +155,11 @@ export const ReadStatePolicy = {
     );
 
     let intentCovers = false;
-    if (inputs.localIntent !== undefined && latest !== undefined) {
-      if (inputs.localIntentEventID && latest.eventID) {
-        intentCovers = inputs.localIntentEventID === latest.eventID;
-      } else {
-        intentCovers = latest.timestamp <= inputs.localIntent;
-      }
+    if (latest?.eventID && inputs.localIntentEventID) {
+      // The event ID decides when both are known, whatever the clocks say.
+      intentCovers = inputs.localIntentEventID === latest.eventID;
+    } else if (latest && inputs.localIntent !== undefined) {
+      intentCovers = latest.timestamp <= inputs.localIntent;
     }
 
     const ownLatest = Boolean(latest?.senderIsSelf) && unconfirmedNotified.length === 0;
@@ -373,7 +370,7 @@ export const BadgeCalculator = {
 
   totalFromMap(counts: Map<string, number>): number {
     let sum = 0;
-    for (const v of counts.values()) sum += v;
+    for (const v of counts.values()) sum += Math.max(v, 0);
     return sum;
   },
 };

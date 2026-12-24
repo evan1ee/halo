@@ -1,4 +1,5 @@
 import { sha256Bytes } from '../canonicalJson';
+import { isOptionalText, isReadableText } from '../text';
 import {
   buildInteractiveRootContent,
   buildInteractiveUpdateContent,
@@ -99,16 +100,9 @@ export async function reduceWheel(
 ): Promise<WheelState | null> {
   if (root.envelope.kind !== WHEEL_KIND || root.envelope.version !== 1) return null;
   const data = root.envelope.data;
-  const title = typeof data.title === 'string' ? data.title.trim() : '';
-  if (!title || title.length > 200 || !Array.isArray(data.items)) return null;
+  const { title, description } = data;
+  if (!isReadableText(title, 200) || !isOptionalText(description, 500) || !Array.isArray(data.items)) return null;
   if (data.items.length < WHEEL_MIN_ITEMS || data.items.length > WHEEL_MAX_ITEMS) return null;
-
-  let description: string | undefined;
-  if (typeof data.description === 'string') {
-    const trimmed = data.description.trim();
-    if (trimmed.length > 500) return null;
-    if (trimmed.length > 0) description = trimmed;
-  }
 
   let maxPlays: number | undefined;
   if (data.max_plays !== undefined && data.max_plays !== null) {
@@ -129,14 +123,14 @@ export async function reduceWheel(
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
     const obj = raw as Record<string, unknown>;
     const id = typeof obj.id === 'string' ? obj.id : '';
-    const label = typeof obj.label === 'string' ? obj.label.trim() : '';
+    const label = obj.label;
     const weight = typeof obj.weight === 'number' ? obj.weight : -1;
-    const lose = obj.lose === true;
+    const lose = obj.lose ?? false;
     if (
       !isValidItemId(id) ||
       seenIds.has(id) ||
-      !label ||
-      label.length > 80 ||
+      !isReadableText(label, 80) ||
+      typeof lose !== 'boolean' ||
       !Number.isInteger(weight) ||
       weight < 1 ||
       weight > WHEEL_MAX_WEIGHT
@@ -173,7 +167,7 @@ export async function reduceWheel(
   return {
     eventId: root.eventId,
     title,
-    description,
+    description: description ?? undefined,
     creator: root.sender,
     items,
     maxPlays,

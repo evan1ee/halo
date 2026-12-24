@@ -30,12 +30,6 @@ transport and status mapping. The devices list and keywords go straight to `unau
 - Extract the two-step password authentication shared by change password and sign out devices. Its first 401 is a challenge,
   so it must bypass the refresh path.
 
-### B4. Shared conformance vectors for Coin, Badge, interactive messages and read state (medium effort, Level 3)
-Only effects have cross-platform vectors. The other reducers are hand-written twice, and A3 is what that drift looks like.
-
-- Export JSON vectors from the iOS fixtures into one shared folder and run them in both test suites, as the effects do.
-- Start with Coin: complete, incomplete, degraded, forked and takeover ledgers.
-
 ### B6. Slim `TimelineViewModel` (large effort, medium risk)
 Child models exist, but about 49 members only forward to `composer` or `mediaState`, so the split has not reduced the surface. Another
 12 dependencies are set after `init`, and a missed one silently hides a feature.
@@ -62,5 +56,4 @@ and split by area. `HALO_UI_TESTS` in
 ## Suggested order
 
 1. B8.
-2. B4; its Coin part is done.
-3. B2, then B6 in steps.
+2. B2, then B6 in steps.

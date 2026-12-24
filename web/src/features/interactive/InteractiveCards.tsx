@@ -396,7 +396,7 @@ export function LedgerCard({
       ) : (
         <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
           {activeExpenses.slice(-5).map((e) => (
-            <div key={e.id} className="flex items-center justify-between text-xs py-1 border-b border-[var(--halo-border)]/50 last:border-0">
+            <div key={`${e.kind}:${e.id}`} className="flex items-center justify-between text-xs py-1 border-b border-[var(--halo-border)]/50 last:border-0">
               <span className="truncate pr-2">
                 {e.kind === 'expense' ? e.description : `Settled (${e.from.split(':')[0]} → ${e.to.split(':')[0]})`}
               </span>
