@@ -57,8 +57,8 @@ All items below are **Previously unresolved; current status unknown** (require p
 
 | Test / Suite | Notes | Status |
 |---|---|---|
-| `HaloUITests.testMessageSearchOpensAHit` (`ios/UITests/HaloUITests.swift:1030`) | Historically failed on `main` (2026-12-02 `V-SDKPATCH-3`, both prebuilt and patched SDKs, no clear hit); reproduced 2026-12-06 via `HALO_SIM="iPhone Air" scripts/prepush.sh`. | **Confirmed unresolved** |
-| `HaloUITests.testSignedInLaunchKeepsOneChatList` (`ios/UITests/HaloUITests.swift:802`) | Failed 2026-12-06 during full `HALO_SIM="iPhone Air" scripts/prepush.sh` run; **passed standalone** (`30.8 s`, `iPhone Air`). Baseline status prior to this tree is unverified (not classified as pre-existing without baseline evidence). | **Intermittent / load-sensitive failure (baseline unverified)** |
+| `ChatListUITests.testMessageSearchOpensAHit` | Historically failed on `main` (2026-12-02 `V-SDKPATCH-3`, both prebuilt and patched SDKs, no clear hit); reproduced 2026-12-06 via `HALO_SIM="iPhone Air" scripts/prepush.sh`. | **Confirmed unresolved** |
+| `LaunchUITests.testSignedInLaunchKeepsOneChatList` | Failed 2026-12-06 during full `HALO_SIM="iPhone Air" scripts/prepush.sh` run; **passed standalone** (`30.8 s`, `iPhone Air`). Baseline status prior to this tree is unverified (not classified as pre-existing without baseline evidence). | **Intermittent / load-sensitive failure (baseline unverified)** |
 | `HaloUITests` simulator & env isolation | Run with `HALO_SIM="iPhone Air"` (not unconfigured `iPhone 17`), and export **only** `TEST_RUNNER_HALO_UI_TEST_*` variables (never full `contract.env`; see [infra/dev/README.md](../../infra/dev/README.md)). | **Confirmed operational constraint** |
 | `AdapterContractTests` (`timeline` / `verifyInteractions`, `S29`) | Occasional timing/Synapse-rotation flakes noted historically; `scripts/contract-test.sh` enforces zero leftovers. | **Previously unresolved; current status unknown** |
 

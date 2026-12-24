@@ -46,11 +46,17 @@ if [[ "$(uname)" == Darwin ]] && command -v xcodebuild >/dev/null; then
   xcrun simctl bootstatus "$udid" -b >/dev/null 2>&1 &&
     xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences AutomaticMinimizationEnabled -bool NO ||
     skipped+=("software keyboard on $sim (the keyboard UI tests may skip)")
-  # HALO_UI_TESTS="testA testB" runs only those HaloUITests (the ones the change touches, founder 2026-11-30);
+  # HALO_UI_TESTS="testA testB" runs only those UI tests (the ones the change touches, founder 2026-11-30);
   # unset runs the whole target.
   ui_only=(-only-testing:HaloUITests)
   if [[ -n "${HALO_UI_TESTS:-}" ]]; then
-    ui_only=(); for t in $HALO_UI_TESTS; do ui_only+=("-only-testing:HaloUITests/HaloUITests/$t"); done
+    ui_only=()
+    for t in $HALO_UI_TESTS; do
+      # Each class has its own file, so the file that declares the test names its class.
+      file="$(grep -lE "func $t\(\)" ios/UITests/*.swift | head -1)"
+      if [[ -z "$file" ]]; then echo "prepush: no UI test is called $t" >&2; exit 2; fi
+      ui_only+=("-only-testing:HaloUITests/$(basename "$file" .swift)/$t")
+    done
     skipped+=("HaloUITests other than: $HALO_UI_TESTS")
   fi
   if [[ -f ios/Halo.xcodeproj/project.pbxproj ]]; then
