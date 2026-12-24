@@ -2134,6 +2134,89 @@ final class HaloUITests: XCTestCase {
         returnToChatList(app)
     }
 
+    /// Signs a fresh simulator in to the `infra/dev` homeserver when `HALO_UI_TEST_*` name an account.
+    @MainActor
+    private func signInIfAsked(_ app: XCUIApplication) {
+        let env = ProcessInfo.processInfo.environment
+        let serverField = app.textFields["server-field"]
+        guard let server = env["HALO_UI_TEST_HOMESERVER"], let user = env["HALO_UI_TEST_USER"],
+              let password = env["HALO_UI_TEST_PASSWORD"], serverField.waitForExistence(timeout: 10) else { return }
+        serverField.tap()
+        serverField.typeText(server + "\n")
+        let userField = app.textFields["Username"]
+        XCTAssertTrue(userField.waitForExistence(timeout: 15))
+        userField.tap()
+        userField.typeText(user)
+        app.secureTextFields["Password"].tap()
+        app.secureTextFields["Password"].typeText(password)
+        app.buttons["Sign in"].tap()
+        let skip = app.buttons["skip-notifications"]
+        for _ in 0..<60 where !chatsRoot(app).exists {
+            if skip.exists { skip.tap() }
+            _ = chatsRoot(app).waitForExistence(timeout: 0.5)
+        }
+    }
+
+    /// Settings → Appearance & Effects → App icon: preview, use, kept across a relaunch, and back to Halo's own.
+    @MainActor
+    func testAppIconChangesAndSurvivesRelaunch() throws {
+        let app = XCUIApplication()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        func shot(_ label: String, _ screenshot: XCUIScreenshot) {
+            let attachment = XCTAttachment(screenshot: screenshot)
+            attachment.name = label
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        func openIcons() throws {
+            guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
+            chatsRoot(app).tap()
+            XCTAssertTrue(app.buttons["settings-appearance"].waitForExistence(timeout: 5))
+            app.buttons["settings-appearance"].tap()
+            XCTAssertTrue(app.buttons["app-icon"].waitForExistence(timeout: 5))
+            app.buttons["app-icon"].tap()
+            XCTAssertTrue(app.buttons["app-icon-halo"].waitForExistence(timeout: 5))
+        }
+        func use(_ id: String) {
+            app.buttons["app-icon-\(id)"].tap()
+            let apply = app.buttons["app-icon-apply"]
+            if !apply.isEnabled { return }
+            apply.tap()
+            // iOS's own notice; Halo adds no dialog of its own.
+            let notice = springboard.buttons["OK"]
+            if notice.waitForExistence(timeout: 10) { notice.tap() } else if app.alerts.buttons["OK"].exists { app.alerts.buttons["OK"].tap() }
+            XCTAssertTrue(app.staticTexts["app-icon-status"].waitForExistence(timeout: 30))
+            XCTAssertEqual(app.staticTexts["app-icon-status"].label, "App icon changed.")
+        }
+        func homeScreen(_ label: String) {
+            XCUIDevice.shared.press(.home)
+            _ = springboard.icons["Halo"].waitForExistence(timeout: 5)
+            shot(label, springboard.screenshot())
+            app.activate()
+        }
+        app.launch()
+        signInIfAsked(app)
+        dismissFirstRunSheets(app)
+        try openIcons()
+        // Audited before any change: after one, the audit reports the status line's contrast although it is `textPrimary`
+        // on `bgSecondary`, a pair `ColorContrastTests` checks.
+        try audit(app, screen: "app icon")
+        use("halo")
+        use("ripple")
+        XCTAssertEqual(app.buttons["app-icon-ripple"].value as? String, "Current icon")
+        shot("app-icon-page", app.screenshot())
+        homeScreen("home-ripple")
+
+        app.terminate()
+        app.launch()
+        try openIcons()
+        XCTAssertEqual(app.buttons["app-icon-ripple"].value as? String, "Current icon", "iOS keeps the icon")
+        use("halo")  // the shared simulator keeps Halo's own icon
+        XCTAssertEqual(app.buttons["app-icon-halo"].value as? String, "Current icon")
+        homeScreen("home-default")
+        returnToChatList(app)
+    }
+
     /// Landscape: the composer and the newest message stay above the keyboard. An iPhone keeps rooms upright (only a
     /// picture or video turns, M21-8), so this runs on an iPad.
     @MainActor

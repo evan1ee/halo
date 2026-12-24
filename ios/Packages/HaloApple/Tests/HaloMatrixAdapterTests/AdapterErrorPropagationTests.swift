@@ -9,9 +9,9 @@ struct AdapterErrorPropagationTests {
     private let room = try! RoomID("!room:x.org")
     private let alice = try! UserID("@alice:x.org")
 
-    @Test("GalleryCollector surfaces reducer corruption as an error instead of silently returning missing media, and recovers on reset")
+    @Test("The media gallery surfaces reducer corruption as an error instead of silently returning missing media, and recovers on reset")
     func galleryCollectorPropagatesReducerError() throws {
-        let collector = GalleryCollector(ownUserID: alice.rawValue, sleep: { _ in })
+        let mirror = SDKTimelineMirror<TimelineItem> { TimelineMapper.map($0, ownUserID: "@alice:x.org") }
         let mediaItem = TimelineItem(
             id: TimelineItemID("m1"),
             content: .event(TimelineEvent(
@@ -25,20 +25,20 @@ struct AdapterErrorPropagationTests {
         )
 
         // Out-of-bounds removal on an empty list corrupts the stream.
-        collector.applyMapped([.remove(index: 5)])
+        mirror.apply([.remove(index: 5)])
         #expect(throws: HaloError.self) {
-            _ = try collector.mediaItemsNewestFirst()
+            _ = try mirror.mediaItemsNewestFirst()
         }
 
-        // A subsequent `.reset` cleanly restores the collector state.
-        collector.applyMapped([.reset([mediaItem])])
-        let items = try collector.mediaItemsNewestFirst()
+        // A subsequent `.reset` cleanly restores the mirror state.
+        mirror.apply([.reset([mediaItem])])
+        let items = try mirror.mediaItemsNewestFirst()
         #expect(items.map(\.eventID) == [try EventID("$m1")])
     }
 
-    @Test("HistoryMirror surfaces reducer corruption as an error instead of advancing the search anchor past dropped events, and recovers on reset")
+    @Test("The search history surfaces reducer corruption as an error instead of advancing the search anchor past dropped events, and recovers on reset")
     func historyMirrorPropagatesReducerError() throws {
-        let mirror = HistoryMirror(room: room)
+        let mirror = SDKTimelineMirror<SearchMapper.Item>(room: room)
         let entry = SearchIndexEntry(
             room: room,
             event: try EventID("$s1"),
@@ -49,12 +49,12 @@ struct AdapterErrorPropagationTests {
             content: SearchableContent(kind: .message, body: "indexed message")
         )
 
-        mirror.applyMapped([.remove(index: 42)])
+        mirror.apply([.remove(index: 42)])
         #expect(throws: HaloError.self) {
             _ = try mirror.slice(reachedStart: true)
         }
 
-        mirror.applyMapped([.reset([.message(entry)])])
+        mirror.apply([.reset([.message(entry)])])
         let slice = try mirror.slice(reachedStart: true)
         #expect(slice.entries == [entry])
         #expect(slice.reachedStart)

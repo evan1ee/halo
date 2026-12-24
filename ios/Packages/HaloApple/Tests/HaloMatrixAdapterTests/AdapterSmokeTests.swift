@@ -172,9 +172,9 @@ struct RoomListMappingTests {
         #expect(MatrixRoomListPort.rebuildPlan(batch: pushRules, hasBaseline: true) == .fullScan(forceAll: true, changed: nil))
     }
 
-    @Test("GalleryCollector.settle awaits asynchronous listener delivery before returning media items (M19-5)")
+    @Test("SDKTimelineMirror.settle awaits asynchronous listener delivery before returning media items (M19-5)")
     func galleryCollectorSettlesAsyncDiffs() async throws {
-        let collector = GalleryCollector(ownUserID: "@me:x.org", sleep: { _ in await Task.yield() })
+        let collector = SDKTimelineMirror<HaloDomain.TimelineItem>(sleep: { _ in await Task.yield() }, convert: { TimelineMapper.map($0, ownUserID: "@me:x.org") })
         let mediaEvent = HaloDomain.TimelineItem(
             id: TimelineItemID("g1"),
             content: .event(HaloDomain.TimelineEvent(
@@ -187,7 +187,7 @@ struct RoomListMappingTests {
 
         let delivery = Task {
             for _ in 0..<5 { await Task.yield() }
-            collector.applyMapped([.reset([mediaEvent])])
+            collector.apply([.reset([mediaEvent])])
         }
         await collector.settle(after: 0)
         await delivery.value

@@ -191,6 +191,26 @@
         }
       }
     },
+    "App icon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App icon"
+          }
+        }
+      }
+    },
+    "App icon changed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App icon changed."
+          }
+        }
+      }
+    },
     "Appearance" : {
       "localizations" : {
         "en" : {
@@ -521,6 +541,16 @@
         }
       }
     },
+    "Current icon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current icon"
+          }
+        }
+      }
+    },
     "Current password" : {
       "localizations" : {
         "en" : {
@@ -627,6 +657,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Done"
+          }
+        }
+      }
+    },
+    "Dusk" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dusk"
           }
         }
       }
@@ -1007,6 +1047,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lost your recovery key?"
+          }
+        }
+      }
+    },
+    "Meadow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meadow"
           }
         }
       }
@@ -1501,6 +1551,16 @@
         }
       }
     },
+    "Ripple" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripple"
+          }
+        }
+      }
+    },
     "Rooms and mentions" : {
       "localizations" : {
         "en" : {
@@ -1801,6 +1861,16 @@
         }
       }
     },
+    "Sunrise" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunrise"
+          }
+        }
+      }
+    },
     "Support" : {
       "localizations" : {
         "en" : {
@@ -1877,6 +1947,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "That retention setting couldn't be applied. Try again."
+          }
+        }
+      }
+    },
+    "The app icon couldn't be changed. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app icon couldn't be changed. Try again."
           }
         }
       }
@@ -2051,6 +2131,26 @@
         }
       }
     },
+    "This device doesn't support changing the app icon." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device doesn't support changing the app icon."
+          }
+        }
+      }
+    },
+    "Tide" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tide"
+          }
+        }
+      }
+    },
     "Total on device" : {
       "localizations" : {
         "en" : {
@@ -2117,6 +2217,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use mobile data"
+          }
+        }
+      }
+    },
+    "Use this icon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use this icon"
           }
         }
       }

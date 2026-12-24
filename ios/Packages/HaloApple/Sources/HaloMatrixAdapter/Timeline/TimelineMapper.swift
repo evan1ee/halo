@@ -6,20 +6,7 @@ import MatrixRustSDK
 /// Maps upstream timeline items to Halo's. Names that exist on both sides are written module-qualified.
 enum TimelineMapper {
     static func map(_ update: MatrixRustSDK.TimelineDiff, ownUserID: String, handles: SendHandleStore? = nil) -> HaloDomain.TimelineDiff {
-        func convert(_ item: MatrixRustSDK.TimelineItem) -> HaloDomain.TimelineItem { map(item, ownUserID: ownUserID, handles: handles) }
-        switch update {
-        case .append(let values): return .append(values.map(convert))
-        case .clear: return .clear
-        case .pushFront(let value): return .pushFront(convert(value))
-        case .pushBack(let value): return .pushBack(convert(value))
-        case .popFront: return .popFront
-        case .popBack: return .popBack
-        case .insert(let index, let value): return .insert(index: Int(index), convert(value))
-        case .set(let index, let value): return .set(index: Int(index), convert(value))
-        case .remove(let index): return .remove(index: Int(index))
-        case .truncate(let length): return .truncate(length: Int(length))
-        case .reset(let values): return .reset(values.map(convert))
-        }
+        HaloDomain.TimelineDiff(update) { map($0, ownUserID: ownUserID, handles: handles) }
     }
 
     static func map(_ item: MatrixRustSDK.TimelineItem, ownUserID: String, handles: SendHandleStore? = nil) -> HaloDomain.TimelineItem {

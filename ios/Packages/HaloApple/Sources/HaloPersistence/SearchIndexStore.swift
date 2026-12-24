@@ -23,9 +23,9 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
     }
 
     private let directory: URL
-    private let holding: SearchHoldingFile?
+    let holding: SearchHoldingFile?
     private let isReadable: @Sendable () -> Bool
-    private let now: @Sendable () -> Date
+    let now: @Sendable () -> Date
     private let state = Mutex(State())
 
     /// - Parameters:
@@ -39,7 +39,7 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
         holding = cipher.map { SearchHoldingFile(directory: directory, cipher: $0) }
     }
 
-    private var path: String { directory.appendingPathComponent("search-index.sqlite").path }
+    var path: String { directory.appendingPathComponent("search-index.sqlite").path }
 
     // MARK: Opening and locking
 
@@ -76,7 +76,7 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
         try? FileManager.default.removeItem(at: directory)
     }
 
-    private func database() async throws(HaloError) -> DatabasePool {
+    func database() async throws(HaloError) -> DatabasePool {
         let opened: (pool: DatabasePool, isNew: Bool) = try state.withLock { state throws(HaloError) in
             if let pool = state.pool { return (pool, false) }
             guard !state.suspended, isReadable() else { throw .storage(.unavailable) }
@@ -153,30 +153,6 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
         for table in ["coverage", "gap"] { try db.execute(sql: "DELETE FROM \(table) WHERE room IN (SELECT room FROM coin_event WHERE \(suspect))") }
         try db.execute(sql: "DELETE FROM coin_event WHERE \(suspect)")
         try db.execute(sql: "PRAGMA user_version = \(schemaVersion)")
-    }
-
-    /// The same rule for operations an older version held while the phone was locked, and the rooms to read again.
-    static func withoutSuspectCoin(_ operations: [SearchIndexOperation]) -> (kept: [SearchIndexOperation], rooms: Set<RoomID>) {
-        var rooms: Set<RoomID> = []
-        func isSuspect(_ event: CoinEvent) -> Bool {
-            guard event.senderDevice == nil, case .content = event.payload else { return false }
-            rooms.insert(event.room)
-            return true
-        }
-        let kept = operations.compactMap { operation -> SearchIndexOperation? in
-            switch operation {
-            case .live(let events):
-                return .live(events.filter { if case .coin(let event) = $0 { !isSuspect(event) } else { true } })
-            case .slice(var slice, let target):
-                slice.coin.removeAll(where: isSuspect)
-                return .slice(slice, target)
-            case .coinLedger(_, _, let read):
-                // Without some of its events the read would redact their rows, so it goes as a whole.
-                return ([read.genesis].compactMap { $0 } + read.events).filter(isSuspect).isEmpty ? operation : nil
-            case .check, .checked, .blocked, .removeRooms: return operation
-            }
-        }
-        return (kept, rooms)
     }
 
     /// Forgets how far these rooms were read, so the history lane starts again; what the index has of them stays.
@@ -276,7 +252,7 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
         removeFiles()
     }
 
-    private func map(_ error: any Error) -> HaloError {
+    func map(_ error: any Error) -> HaloError {
         switch error {
         case let error as HaloError: return error
         case is CancellationError: return .cancelled
@@ -449,76 +425,6 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
         }
     }
 
-    /// The card row of an event: roots name their party, steps the root they belong to. The time is the event's own `origin_server_ts`,
-    /// never clamped like the search ordering: card reduction sorts by it and every device must agree. A root that isn't a valid card isn't kept.
-    private static func upsert(_ step: SearchInteractiveStep, room: Int64, _ db: Database) throws {
-        try db.cachedStatement(sql: "DELETE FROM pending WHERE room = ? AND event_id = ?").execute(arguments: [room, step.event.rawValue])
-        try upsertCard(event: step.event, sender: step.sender, timestamp: step.timestamp, step.envelope, room: room, db)
-    }
-
-    private static func upsertCard(event: EventID, sender: UserID, timestamp: Date, _ envelope: InteractiveEnvelope, room: Int64, _ db: Database) throws {
-        let rootID: String, issuer: String?, recipient: String?
-        if envelope.role == .root, envelope.kind != CardModule.kind {
-            // Lists and ledgers belong to the chat, not to two parties: no issuer or recipient, so card queries never see them.
-            guard ListModule.decodeRoot(envelope) != nil || LedgerModule.decodeRoot(envelope) != nil else { return }
-            (rootID, issuer, recipient) = (event.rawValue, nil, nil)
-        } else if envelope.role == .root {
-            // A card to oneself is invalid: the reducer would show fallback text, so nothing is kept.
-            guard let root = CardModule.decodeRoot(envelope), root.recipient != sender.rawValue else { return }
-            (rootID, issuer, recipient) = (event.rawValue, sender.rawValue, root.recipient)
-        } else {
-            guard let related = envelope.relatesTo else { return }
-            (rootID, issuer, recipient) = (related.rawValue, nil, nil)
-        }
-        try db.cachedStatement(sql: """
-            INSERT INTO card_event (room, event_id, root_id, role, sender, ts, kind, version, op, op_id, data, issuer, recipient)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT (room, event_id) DO UPDATE SET
-              root_id = excluded.root_id, role = excluded.role, sender = excluded.sender, ts = excluded.ts, kind = excluded.kind, version = excluded.version,
-              op = excluded.op, op_id = excluded.op_id, data = excluded.data, issuer = excluded.issuer, recipient = excluded.recipient
-            """).execute(arguments: [
-                room, event.rawValue, rootID, envelope.role.rawValue, sender.rawValue, milliseconds(timestamp), envelope.kind.rawValue,
-                envelope.version, envelope.op, envelope.opID, envelope.data, issuer, recipient,
-            ])
-    }
-
-    // MARK: Coin writes: the rules of `CoinProjection`, against the same cases in `SearchIndexCoinTests`.
-
-    private static func coinRank(_ state: String) -> Int { state == "redacted" ? 2 : (state == "content" ? 1 : 0) }
-
-    /// A decrypted row is never replaced by an undecryptable copy; a redacted copy replaces any other. Rows without a ledger aren't kept.
-    private static func putCoin(_ event: CoinEvent, room: Int64, _ db: Database) throws {
-        guard let ledger = event.ledgerID else { return }
-        if let old = try String.fetchOne(db, sql: "SELECT state FROM coin_event WHERE room = ? AND event_id = ?", arguments: [room, event.eventID.rawValue]),
-           coinRank(event.storedState) < coinRank(old) { return }
-        try db.cachedStatement(sql: """
-            INSERT OR REPLACE INTO coin_event (room, event_id, ledger_id, relates_to, type, sender, device, ts, state, content)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """).execute(arguments: [
-                room, event.eventID.rawValue, ledger.rawValue, event.relatesTo?.rawValue, event.type, event.sender.rawValue, event.senderDevice?.rawValue,
-                event.timestamp, event.storedState, event.storedContent,
-            ])
-    }
-
-    /// The row keeps sender, type and relation and loses its content; a redacted genesis is deleted, which removes the ledger.
-    private static func redactCoin(_ event: EventID, room: Int64, _ db: Database) throws {
-        try db.execute(sql: "DELETE FROM coin_event WHERE room = ? AND event_id = ? AND relates_to IS NULL", arguments: [room, event.rawValue])
-        try db.execute(sql: "UPDATE coin_event SET state = 'redacted', content = NULL WHERE room = ? AND event_id = ?", arguments: [room, event.rawValue])
-    }
-
-    /// A ledger read from the server: rows it no longer relates (and doesn't list as missing) are redacted, unless it was truncated.
-    private static func replaceCoin(ledger: EventID, room: Int64, with read: CoinLedgerRead, _ db: Database) throws {
-        if let genesis = read.genesis { try putCoin(genesis, room: room, db) }
-        for event in read.events where event.relatesTo == ledger { try putCoin(event, room: room, db) }
-        guard !read.truncated else { return }
-        let listed = Set(read.events.map(\.eventID.rawValue)).union(read.missing.map(\.rawValue))
-        let rows = try String.fetchAll(db, sql: "SELECT event_id FROM coin_event WHERE room = ? AND relates_to = ? AND state <> 'redacted'",
-                                       arguments: [room, ledger.rawValue])
-        for id in rows where !listed.contains(id) {
-            try db.execute(sql: "UPDATE coin_event SET state = 'redacted', content = NULL WHERE room = ? AND event_id = ?", arguments: [room, id])
-        }
-    }
-
     /// Remembers a message without a key; seen again without one, the next attempt comes later.
     private static func pend(_ event: EventID, room: Int64, stamp: Int64, _ db: Database, onlyKnown: Bool = false) throws {
         let attempts = try Int.fetchOne(db, sql: "SELECT attempts FROM pending WHERE room = ? AND event_id = ? AND state = 0", arguments: [room, event.rawValue])
@@ -532,19 +438,19 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
             arguments: [room, event.rawValue, next, stamp + Int64(SearchIndexPolicy.retryDelay(attempts: next) * 1000)])
     }
 
-    private static func isKnown(_ event: EventID, room: Int64, _ db: Database) throws -> Bool {
+    static func isKnown(_ event: EventID, room: Int64, _ db: Database) throws -> Bool {
         try Bool.fetchOne(
             db, sql: "SELECT EXISTS (SELECT 1 FROM event WHERE room = ?1 AND event_id = ?2) OR EXISTS (SELECT 1 FROM pending WHERE room = ?1 AND event_id = ?2)",
             arguments: [room, event.rawValue]) ?? false
     }
 
-    private static func roomRow(_ room: RoomID, _ db: Database) throws -> Int64 {
+    static func roomRow(_ room: RoomID, _ db: Database) throws -> Int64 {
         if let id = try roomRow(room, create: false, db) { return id }
         try db.execute(sql: "INSERT INTO room (room_id) VALUES (?)", arguments: [room.rawValue])
         return db.lastInsertedRowID
     }
 
-    private static func roomRow(_ room: RoomID, create: Bool, _ db: Database) throws -> Int64? {
+    static func roomRow(_ room: RoomID, create: Bool, _ db: Database) throws -> Int64? {
         try Int64.fetchOne(db.cachedStatement(sql: "SELECT id FROM room WHERE room_id = ?"), arguments: [room.rawValue])
     }
 
@@ -559,13 +465,13 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
         return db.lastInsertedRowID
     }
 
-    private static func milliseconds(_ date: Date) -> Int64 { Int64((date.timeIntervalSince1970 * 1000).rounded()) }
-    private static func date(_ milliseconds: Int64) -> Date { Date(timeIntervalSince1970: Double(milliseconds) / 1000) }
+    static func milliseconds(_ date: Date) -> Int64 { Int64((date.timeIntervalSince1970 * 1000).rounded()) }
+    static func date(_ milliseconds: Int64) -> Date { Date(timeIntervalSince1970: Double(milliseconds) / 1000) }
     private static func encodeAttachment(_ attachment: SearchAttachment?) -> String? {
         guard let attachment, let data = try? JSONEncoder().encode(attachment) else { return nil }
         return String(decoding: data, as: UTF8.self)
     }
-    private static func decodeAttachment(_ json: String?) -> SearchAttachment? {
+    static func decodeAttachment(_ json: String?) -> SearchAttachment? {
         guard let json, !json.isEmpty else { return nil }
         return try? JSONDecoder().decode(SearchAttachment.self, from: Data(json.utf8))
     }
@@ -608,292 +514,5 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
         // Faster than deleting rows one by one, and nothing of them stays.
         discard()
         _ = try await database()
-    }
-
-    // MARK: Reading
-
-    public func hits(match: String, room: RoomID?, kinds: Set<SearchKind>, excluding: Set<UserID>, after cursor: SearchCursor?, limit: Int) async throws(HaloError) -> [SearchIndexHit] {
-        let pool = try await database()
-        // Deferred join: filter, sort and limit on row IDs first so `room`, `sender` and message bodies are read only for the `limit` winning rows.
-        var filterSQL = "WHERE event_fts MATCH ?"
-        var arguments: [(any DatabaseValueConvertible)?] = [match]
-        if let room {
-            filterSQL += " AND e.room = (SELECT id FROM room WHERE room_id = ?)"
-            arguments.append(room.rawValue)
-        }
-        if kinds.count < SearchKind.allCases.count {
-            filterSQL += " AND e.kind IN (\(kinds.map { String($0.rawValue) }.sorted().joined(separator: ",")))"  // l10n:exempt: SQL
-        }
-        if !excluding.isEmpty {
-            filterSQL += " AND e.sender NOT IN (SELECT id FROM sender WHERE user_id IN (\(databaseQuestionMarks(count: excluding.count))))"
-            for user in excluding { arguments.append(user.rawValue) }
-        }
-        if let cursor {
-            filterSQL += " AND (e.ts, e.id) < (?, ?)"  // l10n:exempt: SQL
-            arguments.append(cursor.timestamp)
-            arguments.append(cursor.row)
-        }
-        arguments.append(limit)
-        let statement = """
-            WITH matched AS (
-                SELECT e.id
-                FROM event_fts f JOIN event e ON e.id = f.rowid
-                \(filterSQL)
-                ORDER BY e.ts DESC, e.id DESC
-                LIMIT ?
-            )
-            SELECT e.id, r.room_id, s.user_id, s.name, e.event_id, e.thread_root, e.ts, e.kind, e.body, e.attachment, e.checked_at
-            FROM matched m
-            JOIN event e ON e.id = m.id
-            JOIN room r ON r.id = e.room
-            JOIN sender s ON s.id = e.sender
-            ORDER BY e.ts DESC, e.id DESC
-            """
-        let values = StatementArguments(arguments)
-        do {
-            return try await pool.read { db in
-                try Row.fetchAll(db, sql: statement, arguments: values).compactMap { row -> SearchIndexHit? in
-                    guard let room = try? RoomID(row["room_id"]), let event = try? EventID(row["event_id"]), let sender = try? UserID(row["user_id"]) else { return nil }
-                    let thread: String? = row["thread_root"]
-                    let attachmentJSON: String? = row["attachment"]
-                    return SearchIndexHit(
-                        entry: SearchIndexEntry(
-                            room: room, event: event, sender: sender, senderName: row["name"], threadRoot: thread.flatMap { try? EventID($0) }, timestamp: Self.date(row["ts"]),
-                            content: SearchableContent(
-                                kind: SearchKind(rawValue: row["kind"]) ?? .message,
-                                body: row["body"],
-                                attachment: Self.decodeAttachment(attachmentJSON))),
-                        cursor: SearchCursor(timestamp: row["ts"], row: row["id"]), checkedAt: Self.date(row["checked_at"]))
-                }
-            }
-        } catch { throw map(error) }
-    }
-
-    public func nextWork(rooms: [RoomID], limit: Int) async throws(HaloError) -> [SearchHistoryWork] {
-        let pool: DatabasePool
-        do { pool = try await database() } catch {
-            guard error == .storage(.unavailable), let holding else { throw error }
-            return Array(holding.plan().prefix(limit))
-        }
-        let stamp = Self.milliseconds(now())
-        do {
-            return try await pool.read { db in
-                let joined = Set(rooms)
-                func works(_ sql: String, _ arguments: StatementArguments = [], _ make: (RoomID, EventID?) -> SearchHistoryWork?) throws -> [SearchHistoryWork] {
-                    try Row.fetchAll(db, sql: sql, arguments: arguments).compactMap { row in
-                        guard let room = try? RoomID(row["room_id"]), joined.contains(room) else { return nil }
-                        let event: String? = row["event_id"]
-                        return make(room, event.flatMap { try? EventID($0) })
-                    }
-                }
-                var result = try works("SELECT r.room_id, NULL AS event_id FROM gap g JOIN room r ON r.id = g.room WHERE g.newer_event_id = '' LIMIT 100") { room, _ in .check(room) }
-                result += try works("SELECT r.room_id, g.newer_event_id AS event_id FROM gap g JOIN room r ON r.id = g.room WHERE g.newer_event_id <> '' LIMIT 100") { room, event in
-                    event.map { .gap(room, before: $0) }
-                }
-                // One per room: a slice around it usually answers for its neighbours too.
-                result += try works(
-                    "SELECT r.room_id, p.event_id, max(p.rowid) FROM pending p JOIN room r ON r.id = p.room WHERE p.state = 0 AND p.next_at <= ? GROUP BY p.room LIMIT 100",
-                    [stamp]) { room, event in event.map { .retry(room, around: $0) } }
-                if result.count >= limit { return Array(result.prefix(limit)) }
-                let coverage = try Self.coverage(db)
-                for room in rooms where result.count < limit {
-                    switch coverage[room]?.state {
-                    case nil: result.append(.start(room))
-                    case .partial?: result.append(coverage[room]?.anchor.map { .history(room, before: $0) } ?? .start(room))
-                    case .complete?, .blocked?: break
-                    }
-                }
-                return result
-            }
-        } catch { throw map(error) }
-    }
-
-    public func known(_ events: [EventID], in room: RoomID) async throws(HaloError) -> Set<EventID> {
-        guard !events.isEmpty else { return [] }
-        let pool = try await database()
-        do {
-            return try await pool.read { db in
-                guard let id = try Self.roomRow(room, create: false, db) else { return [] }
-                return Set(try events.filter { try Self.isKnown($0, room: id, db) })
-            }
-        } catch { throw map(error) }
-    }
-
-    public func coverage() async throws(HaloError) -> [RoomID: RoomSearchCoverage] {
-        let pool = try await database()
-        do { return try await pool.read { try Self.coverage($0) } } catch { throw map(error) }
-    }
-
-    private static func coverage(_ db: Database) throws -> [RoomID: RoomSearchCoverage] {
-        var result: [RoomID: RoomSearchCoverage] = [:]
-        for row in try Row.fetchAll(db, sql: "SELECT r.room_id, c.state, c.anchor, c.oldest FROM coverage c JOIN room r ON r.id = c.room") {
-            guard let room = try? RoomID(row["room_id"]) else { continue }
-            let anchor: String? = row["anchor"], oldest: Int64? = row["oldest"]
-            result[room] = RoomSearchCoverage(
-                room: room, state: RoomSearchState(rawValue: row["state"]) ?? .partial, anchor: anchor.flatMap { try? EventID($0) }, oldest: oldest.map(date))
-        }
-        return result
-    }
-
-    public func statistics() async throws(HaloError) -> SearchIndexStatistics {
-        let pool = try await database()
-        do {
-            var result = try await pool.read { db in
-                SearchIndexStatistics(
-                    messages: try Int.fetchOne(db, sql: "SELECT count(*) FROM event") ?? 0,
-                    undecryptable: try Int.fetchOne(db, sql: "SELECT count(*) FROM pending WHERE state = 0") ?? 0)
-            }
-            for suffix in ["", "-wal"] {
-                result.bytes += ((try? FileManager.default.attributesOfItem(atPath: path + suffix))?[.size] as? NSNumber)?.int64Value ?? 0
-            }
-            return result
-        } catch { throw map(error) }
-    }
-
-    public func indexedRooms() async throws(HaloError) -> Set<RoomID> {
-        let pool = try await database()
-        do { return try await pool.read { Set(try String.fetchAll($0, sql: "SELECT room_id FROM room").compactMap { try? RoomID($0) }) } } catch { throw map(error) }
-    }
-
-    // MARK: Cards (CardIndexPort)
-
-    public func cards(involving user: UserID, after cursor: CardIndexCursor?, limit: Int) async throws(HaloError) -> [IndexedCardEvents] {
-        guard limit > 0 else { return [] }
-        let pool = try await database()
-        var filter = "WHERE c.role = 'root' AND (c.issuer = ?1 OR c.recipient = ?1)"
-        var arguments: [(any DatabaseValueConvertible)?] = [user.rawValue]
-        if let cursor {
-            filter += " AND (c.ts, c.event_id) < (?2, ?3)"  // l10n:exempt: SQL
-            arguments += [cursor.timestamp, cursor.event.rawValue]
-        }
-        arguments.append(limit)
-        let sql = "\(Self.cardColumns) \(filter) ORDER BY c.ts DESC, c.event_id DESC LIMIT ?\(arguments.count)"  // l10n:exempt: SQL
-        let values = StatementArguments(arguments)
-        do {
-            return try await pool.read { db in
-                let roots = try Row.fetchAll(db, sql: sql, arguments: values).compactMap(Self.cardEvent)
-                return try Self.assemble(roots, db)
-            }
-        } catch { throw map(error) }
-    }
-
-    public func listsAndLedgers(limit: Int) async throws(HaloError) -> [IndexedCardEvents] {
-        guard limit > 0 else { return [] }
-        let pool = try await database()
-        let sql = "\(Self.cardColumns) WHERE c.role = 'root' AND c.kind IN (?, ?) ORDER BY c.ts DESC, c.event_id DESC LIMIT ?"  // l10n:exempt: SQL
-        do {
-            return try await pool.read { db in
-                let arguments: StatementArguments = [ListModule.kind.rawValue, LedgerModule.kind.rawValue, limit]
-                return try Self.assemble(try Row.fetchAll(db, sql: sql, arguments: arguments).compactMap(Self.cardEvent), db)
-            }
-        } catch { throw map(error) }
-    }
-
-    public func card(room: RoomID, root: EventID) async throws(HaloError) -> IndexedCardEvents? {
-        let pool = try await database()
-        let sql = "\(Self.cardColumns) WHERE c.role = 'root' AND r.room_id = ? AND c.event_id = ?"
-        do {
-            return try await pool.read { db in
-                guard let row = try Row.fetchOne(db, sql: sql, arguments: [room.rawValue, root.rawValue]), let found = Self.cardEvent(row) else { return nil }
-                return try Self.assemble([found], db).first
-            }
-        } catch { throw map(error) }
-    }
-
-    private static let cardColumns = """
-        SELECT r.room_id, c.event_id, c.root_id, c.role, c.sender, c.ts, c.kind, c.version, c.op, c.op_id, c.data
-        FROM card_event c JOIN room r ON r.id = c.room
-        """
-
-    private typealias CardRow = (room: RoomID, root: EventID, event: InteractiveEvent)
-
-    private static func cardEvent(_ row: Row) -> CardRow? {
-        guard let room = try? RoomID(row["room_id"]), let eventID = try? EventID(row["event_id"]), let rootID = try? EventID(row["root_id"]),
-              let sender = try? UserID(row["sender"]), let role = InteractiveRole(rawValue: row["role"])
-        else { return nil }
-        let data: Data = row["data"]
-        let envelope = InteractiveEnvelope(
-            role: role, kind: InteractiveKind(rawValue: row["kind"]), version: row["version"], op: row["op"], opID: row["op_id"], data: data,
-            relatesTo: role == .root ? nil : rootID)
-        return (room, rootID, InteractiveEvent(eventID: eventID, sender: sender, timestamp: row["ts"], envelope: envelope))
-    }
-
-    /// The operations of every root in one query per few hundred roots, matched on room and root ID.
-    private static func assemble(_ roots: [CardRow], _ db: Database) throws -> [IndexedCardEvents] {
-        var steps: [String: [InteractiveEvent]] = [:]
-        for chunk in stride(from: 0, to: roots.count, by: 200).map({ Array(roots[$0..<min($0 + 200, roots.count)]) }) {
-            let pairs = Array(repeating: "(?, ?)", count: chunk.count).joined(separator: ", ")
-            let sql = "\(cardColumns) WHERE c.role <> 'root' AND (r.room_id, c.root_id) IN (VALUES \(pairs)) ORDER BY c.ts, c.event_id"
-            let values = StatementArguments(chunk.flatMap { [$0.room.rawValue, $0.root.rawValue] })
-            for row in try Row.fetchAll(db, sql: sql, arguments: values) {
-                guard let step = cardEvent(row) else { continue }
-                steps[step.room.rawValue + "\u{0}" + step.root.rawValue, default: []].append(step.event)
-            }
-        }
-        return roots.map {
-            IndexedCardEvents(room: $0.room, root: $0.event, operations: steps[$0.room.rawValue + "\u{0}" + $0.root.rawValue] ?? [])
-        }
-    }
-
-    // MARK: Coin outbox of earlier versions
-
-    /// Hands over the outbox that versions before `CoinOutboxStore` kept in this file, then deletes it here. `keep` runs again after
-    /// an interruption, so it must accept the same entries twice.
-    func handOverCoinOutbox(_ keep: @Sendable ([CoinOutboxEntry]) async throws -> Void) async throws(HaloError) {
-        let pool = try await database()
-        do {
-            let entries: [CoinOutboxEntry]? = try await pool.read { db in
-                guard try db.tableExists("coin_outbox") else { return nil }
-                return try Row.fetchAll(db, sql: "SELECT room_id, ledger_id, seq, hash, type, content, sent_at FROM coin_outbox").compactMap { row in
-                    guard let room = try? RoomID(row["room_id"]), let ledger = try? EventID(row["ledger_id"]), let type = CoinEventType(rawValue: row["type"]),
-                          let outgoing = CoinOutgoing(type: type, contentJSON: Data((row["content"] as String).utf8)) else { return nil }
-                    return CoinOutboxEntry(room: room, ledger: ledger, seq: row["seq"], hash: row["hash"], outgoing: outgoing, sentAt: row["sent_at"])
-                }
-            }
-            guard let entries else { return }
-            try await keep(entries)
-            try await pool.write { try $0.execute(sql: "DROP TABLE IF EXISTS coin_outbox") }
-        } catch { throw map(error) }
-    }
-
-    // MARK: Coin (CoinIndexPort)
-
-    public func coinLedgers(in rooms: Set<RoomID>?) async throws(HaloError) -> [CoinIndexedLedger] {
-        if let rooms, rooms.isEmpty { return [] }
-        var sql = Self.coinColumns
-        var values: [String] = []
-        if let rooms {
-            sql += " WHERE r.room_id IN (\(Array(repeating: "?", count: rooms.count).joined(separator: ", ")))"  // l10n:exempt: SQL
-            values = rooms.map(\.rawValue)
-        }
-        return try await coinProjection(sql: sql, arguments: StatementArguments(values)).ledgers(in: rooms)
-    }
-
-    public func coinLedger(_ ledger: EventID, in room: RoomID) async throws(HaloError) -> CoinIndexedLedger? {
-        let sql = "\(Self.coinColumns) WHERE r.room_id = ? AND c.ledger_id = ?"  // l10n:exempt: SQL
-        return try await coinProjection(sql: sql, arguments: [room.rawValue, ledger.rawValue]).ledgers(in: [room]).first { $0.ledgerID == ledger }
-    }
-
-    private static let coinColumns = """
-        SELECT r.room_id, c.event_id, c.relates_to, c.type, c.sender, c.device, c.ts, c.state, c.content
-        FROM coin_event c JOIN room r ON r.id = c.room
-        """
-
-    /// The rows read into the projection value, which groups and orders them as the fake does.
-    private func coinProjection(sql: String, arguments: StatementArguments) async throws(HaloError) -> CoinProjection {
-        let pool = try await database()
-        do {
-            return try await pool.read { db in
-                var projection = CoinProjection()
-                for row in try Row.fetchAll(db, sql: sql, arguments: arguments) {
-                    guard let room = try? RoomID(row["room_id"]), let id = try? EventID(row["event_id"]), let sender = try? UserID(row["sender"]) else { continue }
-                    let relatesTo = (row["relates_to"] as String?).flatMap { try? EventID($0) }
-                    let device = (row["device"] as String?).flatMap { try? DeviceID($0) }
-                    projection.apply(CoinEvent(eventID: id, room: room, sender: sender, senderDevice: device, timestamp: row["ts"], type: row["type"],
-                                               relatesTo: relatesTo, payload: CoinEvent.payload(state: row["state"], content: row["content"])))
-                }
-                return projection
-            }
-        } catch { throw map(error) }
     }
 }
