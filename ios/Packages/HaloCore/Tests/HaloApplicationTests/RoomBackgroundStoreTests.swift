@@ -5,8 +5,8 @@ import HaloFoundation
 import Synchronization
 import Testing
 
-/// A room's background is the person's own choice: it survives a restart, a failed write changes nothing, and a picture no
-/// room shows any more is deleted.
+/// A room's background is the person's own choice: it survives a restart, inherits the global default when not overridden,
+/// keeps photos when tuning adjustments, and deletes photos no entry references any more.
 @MainActor @Suite("Room background store")
 struct RoomBackgroundStoreTests {
     final class MemoryPort: RoomBackgroundPort {
@@ -118,5 +118,113 @@ struct RoomBackgroundStoreTests {
         #expect(port.photos.isEmpty)
         #expect(port.state.withLock { $0.index.isEmpty })
         #expect(throws: HaloError.storage(.unavailable)) { try store.setScene("dawn", for: room) }
+    }
+
+    @Test("global default applies to rooms without an override and can be overridden with plain")
+    func globalDefaultAndPlainOverride() throws {
+        let store = store()
+        try store.setDefaultScene("meadow")
+        #expect(store.defaultBackground == .scene("meadow"))
+        #expect(store.override(for: room) == nil)
+        #expect(store.background(for: room) == .scene("meadow"))
+        #expect(store.background(for: other) == .scene("meadow"))
+
+        try store.setPlain(for: room)
+        #expect(store.override(for: room) == .plain)
+        #expect(store.background(for: room) == nil)
+        #expect(store.background(for: other) == .scene("meadow"))
+
+        try store.clear(room)
+        #expect(store.override(for: room) == nil)
+        #expect(store.background(for: room) == .scene("meadow"))
+
+        try store.clearDefault()
+        #expect(store.defaultBackground == nil)
+        #expect(store.background(for: room) == nil)
+
+        try store.setPlain(for: room)
+        #expect(port.state.withLock { $0.index.isEmpty })
+    }
+
+    @Test("updating photo adjustments keeps the underlying photo file intact")
+    func photoAdjustmentsKeepFile() async throws {
+        let store = store()
+        let tuned = PhotoBackgroundAdjustments(blur: 8, dim: 0.3, autoDimInDarkMode: false)
+
+        try await store.setPhoto(Data([1]), for: room)
+        try store.updatePhotoAdjustments(tuned, for: room)
+        #expect(port.photos == ["photo-1"])
+        #expect(store.background(for: room) == .photo("photo-1", adjustments: tuned))
+
+        try await store.setDefaultPhoto(Data([2]))
+        try store.updateDefaultPhotoAdjustments(tuned)
+        #expect(port.photos == ["photo-1", "photo-2"])
+        #expect(store.defaultBackground == .photo("photo-2", adjustments: tuned))
+
+        try store.clear(room)
+        #expect(port.photos == ["photo-2"])
+        #expect(store.background(for: room) == .photo("photo-2", adjustments: tuned))
+
+        try store.clearDefault()
+        #expect(port.photos.isEmpty)
+    }
+
+    @Test("toggling pattern works for both room scenes and the global default")
+    func patternToggle() throws {
+        let store = store()
+        try store.setDefaultScene("lagoon")
+        try store.setDefaultShowsPattern(false)
+        #expect(store.defaultBackground == .scene("lagoon", showsPattern: false))
+        #expect(store.background(for: room) == .scene("lagoon", showsPattern: false))
+
+        try store.setShowsPattern(true, for: room)
+        #expect(store.background(for: room) == .scene("lagoon", showsPattern: true))
+        #expect(store.defaultBackground == .scene("lagoon", showsPattern: false))
+    }
+
+    @Test("legacy JSON entries decode with default pattern and photo adjustments, and out-of-range values clamp")
+    func legacyCodableAndClamping() throws {
+        let decoder = JSONDecoder()
+        let legacyScene = try decoder.decode(RoomBackground.self, from: Data(#"{"scene":"dawn"}"#.utf8))
+        #expect(legacyScene == .scene("dawn", showsPattern: true))
+
+        let legacyPhoto = try decoder.decode(RoomBackground.self, from: Data(#"{"photo":"p1"}"#.utf8))
+        #expect(legacyPhoto == .photo("p1", adjustments: .default))
+
+        let clamped = PhotoBackgroundAdjustments(blur: 99, dim: -1, autoDimInDarkMode: false)
+        #expect(clamped.blur == 24)
+        #expect(clamped.dim == 0)
+        #expect(clamped.autoDimInDarkMode == false)
+
+        let plain = try decoder.decode(RoomBackground.self, from: JSONEncoder().encode(RoomBackground.plain))
+        #expect(plain == .plain)
+    }
+
+    @Test("graphic backgrounds save per-room and globally, support style updates, and decode unknown style values safely")
+    func graphicBackgrounds() throws {
+        let store = store()
+        let custom = GraphicBackgroundStyle(palette: "azure", intensity: .vivid, darkStyle: .tintedCanvas)
+
+        try store.setDefaultGraphic("everyday")
+        #expect(store.defaultBackground == .graphic("everyday", style: .default))
+        #expect(store.background(for: room) == .graphic("everyday", style: .default))
+
+        try store.updateDefaultGraphicStyle(custom)
+        #expect(store.defaultBackground == .graphic("everyday", style: custom))
+
+        try store.setGraphic("cosmos", for: room)
+        #expect(store.background(for: room) == .graphic("cosmos", style: .default))
+        try store.updateGraphicStyle(custom, for: room)
+        #expect(store.background(for: room) == .graphic("cosmos", style: custom))
+
+        let decoder = JSONDecoder()
+        let futureStyle = try decoder.decode(
+            RoomBackground.self,
+            from: Data(#"{"graphic":"cosmos","style":{"palette":"iris","intensity":"ultra","darkStyle":"future"}}"#.utf8)
+        )
+        #expect(futureStyle == .graphic("cosmos", style: GraphicBackgroundStyle(palette: "iris", intensity: .balanced, darkStyle: .oledInk)))
+
+        let encoded = try JSONEncoder().encode(RoomBackground.graphic("peaks"))
+        #expect(try decoder.decode(RoomBackground.self, from: encoded) == .graphic("peaks", style: .default))
     }
 }

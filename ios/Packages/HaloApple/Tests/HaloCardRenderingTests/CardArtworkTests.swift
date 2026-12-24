@@ -1,3 +1,4 @@
+import Foundation
 import HaloDomain
 import HaloFoundation
 import Testing
@@ -5,6 +6,22 @@ import Testing
 
 @Suite("Card artworks and templates (ADR-0030)")
 struct CardArtworkTests {
+    private static func contrast(_ a: (Double, Double, Double), _ b: (Double, Double, Double)) -> Double {
+        func lum(_ c: (Double, Double, Double)) -> Double {
+            func lin(_ v: Double) -> Double { v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+            return 0.2126 * lin(c.0) + 0.7152 * lin(c.1) + 0.0722 * lin(c.2)
+        }
+        let x = lum(a), y = lum(b)
+        return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+    }
+
+    private static func rgb(_ hex: UInt32) -> (Double, Double, Double) {
+        (Double((hex >> 16) & 0xFF) / 255, Double((hex >> 8) & 0xFF) / 255, Double(hex & 0xFF) / 255)
+    }
+
+    private static func mix(_ top: (Double, Double, Double), _ alpha: Double, over bg: (Double, Double, Double)) -> (Double, Double, Double) {
+        (top.0 * alpha + bg.0 * (1 - alpha), top.1 * alpha + bg.1 * (1 - alpha), top.2 * alpha + bg.2 * (1 - alpha))
+    }
     @Test("every category has a default artwork, and an unknown id falls back to it")
     func defaults() {
         for category in CardModule.Category.allCases {
@@ -54,6 +71,21 @@ struct CardArtworkTests {
                                        art: .init(template: template.artwork.rawValue, emoji: template.emoji),
                                        recipient: try UserID("@bob:x.org"), expiresAt: nil)
             _ = try CardModule.outgoingRoot(root, recipientName: "Bob")
+        }
+    }
+
+    @Test("every card artwork keeps foreground text at WCAG AA across all 9 mesh stops with its hue-matched scrim")
+    func artworksMeetContrastAA() {
+        for artwork in CardArtwork.allCases {
+            let scrim = Self.rgb(artwork.scrimSpec.hex)
+            let ink: (Double, Double, Double) = artwork.usesDarkText ? (0.14, 0.14, 0.14) : (1, 1, 1)
+            for stopHex in artwork.colorHexStops {
+                let stop = Self.rgb(stopHex)
+                let top = Self.mix(scrim, artwork.scrimSpec.top, over: stop)
+                let bottom = Self.mix(scrim, artwork.scrimSpec.bottom, over: stop)
+                #expect(Self.contrast(ink, top) >= 4.5, "\(artwork) top stop \(String(stopHex, radix: 16))")
+                #expect(Self.contrast(ink, bottom) >= 4.5, "\(artwork) bottom stop \(String(stopHex, radix: 16))")
+            }
         }
     }
 }

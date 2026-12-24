@@ -71,28 +71,67 @@ public enum CardArtwork: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Nine colours for the 3 × 3 mesh, row by row, from the top left.
-    var colors: [Color] {
-        func c(_ hex: UInt32) -> Color {
-            Color(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
-        }
+    /// Nine jewel-toned sRGB hex stops for the 3 × 3 mesh (pinned to WCAG AA >= 4.5:1 with `scrimSpec` by `CardArtworkTests`).
+    var colorHexStops: [UInt32] {
         switch self {
-        case .sunrise: return [c(0xFF9A5A), c(0xFF6B6B), c(0xC9407A), c(0xFFB86B), c(0xFF7B54), c(0x8E3A9C), c(0xFFD59A), c(0xE0527A), c(0x5B3A9E)]
-        case .aurora: return [c(0x0B3D5B), c(0x13787A), c(0x2A9D8F), c(0x16425F), c(0x2BB39A), c(0x6B5BC9), c(0x0E2A47), c(0x3C8DAD), c(0x9B5DE5)]
-        case .midnight: return [c(0x0B1030), c(0x1B2160), c(0x2B2F8A), c(0x101646), c(0x27308F), c(0x4B3FA6), c(0x070A24), c(0x1A2058), c(0x362C86)]
-        case .rose: return [c(0xFF8FB1), c(0xF0618F), c(0xB83A74), c(0xFFA3C0), c(0xE0507F), c(0x9A2D69), c(0xFFC2D4), c(0xD14A82), c(0x7A2058)]
-        case .ocean: return [c(0x3FB6E8), c(0x1D86D6), c(0x1553B5), c(0x37C6D4), c(0x1B77C9), c(0x173F96), c(0x7DDCE0), c(0x2A98C9), c(0x122E78)]
-        case .forest: return [c(0x6CBF6E), c(0x2E9B58), c(0x146B45), c(0x8BCB6A), c(0x2C8A4F), c(0x0E5238), c(0xB4D96A), c(0x3F9B52), c(0x0B3F32)]
-        case .gold: return [c(0xF7D679), c(0xE8B53D), c(0xB5801F), c(0xFBE49A), c(0xD9A32F), c(0x946313), c(0xFFF0BE), c(0xC98F26), c(0x77500E)]
-        case .confetti: return [c(0xFF6FA5), c(0xFFA64D), c(0xF2C94C), c(0xB259E6), c(0xFF7A6B), c(0x4DB6E8), c(0x5C6BE0), c(0x3FC9A8), c(0x7ED957)]
-        case .nebula: return [c(0x3B1B7A), c(0x7A2E9E), c(0xC2428E), c(0x1E1458), c(0x5B2A9B), c(0x8E3AA8), c(0x120C3C), c(0x3A2480), c(0x6B2C9A)]
-        case .paper: return [c(0xFBF6EA), c(0xF4EBD6), c(0xE9DCBE), c(0xF8F1E0), c(0xEFE4CB), c(0xE2D3B0), c(0xF3E9D2), c(0xE8DBBD), c(0xD9C8A0)]
+        case .sunrise: [0xC9464E, 0xB5355B, 0x8E2762, 0xC44744, 0xA42E5C, 0x6E246F, 0xBE543B, 0x8F285B, 0x4B226E]
+        case .aurora: [0x0A3854, 0x10666B, 0x1E7D74, 0x123C58, 0x1F8070, 0x5143A8, 0x0C2540, 0x2A6E8C, 0x6F3EB8]
+        case .midnight: [0x0B1034, 0x171E5C, 0x272D80, 0x0F1545, 0x20287D, 0x3D3591, 0x070A24, 0x141A4D, 0x2C2470]
+        case .rose: [0xB83A65, 0xA82E5C, 0x851F4E, 0xC2436E, 0x9C2858, 0x701B4A, 0xAE3862, 0x8C2354, 0x57143C]
+        case .ocean: [0x1970A8, 0x155EA8, 0x114394, 0x197C94, 0x145B9E, 0x12367D, 0x1E7D94, 0x1B6D96, 0x0E2866]
+        case .forest: [0x2B7849, 0x1D6B41, 0x105236, 0x357D44, 0x1E663D, 0x0C422E, 0x3B7A3E, 0x226B3F, 0x093328]
+        case .gold: [0xAD7517, 0x9C6512, 0x804E0B, 0xB37B1A, 0x945F10, 0x6E430A, 0xA87016, 0x88570F, 0x563507]
+        case .confetti: [0xB8356E, 0xB5571F, 0x9E6F16, 0x7A32A8, 0xB53E3B, 0x1E6D99, 0x3D49B0, 0x1C7D68, 0x337D2E]
+        case .nebula: [0x361870, 0x69248A, 0x992D72, 0x1C1252, 0x4D2287, 0x782D91, 0x110B38, 0x331E73, 0x5A2385]
+        case .paper: [0xFAF4E6, 0xF3E9D4, 0xE8D9B8, 0xF7F0DF, 0xEFE3C8, 0xE2D1AD, 0xF2E7CE, 0xE7D9B9, 0xD9C69D]
         }
+    }
+
+    /// Hue-matched directional readability scrim so rich artwork never gets washed out by a muddy neutral black overlay.
+    var scrimSpec: (hex: UInt32, top: Double, bottom: Double) {
+        switch self {
+        case .sunrise: (0x3A0E20, 0.16, 0.44)
+        case .aurora: (0x071C2E, 0.12, 0.36)
+        case .midnight: (0x05081C, 0.08, 0.32)
+        case .rose: (0x380C22, 0.14, 0.42)
+        case .ocean: (0x071E38, 0.12, 0.38)
+        case .forest: (0x061E16, 0.12, 0.38)
+        case .gold: (0x2E1C04, 0.24, 0.48)
+        case .confetti: (0x24102E, 0.18, 0.44)
+        case .nebula: (0x120829, 0.10, 0.36)
+        case .paper: (0x000000, 0, 0)
+        }
+    }
+
+    /// Metallic or letterpress hairline frame tint inlaid inside the card edge.
+    var frameSpec: (hex: UInt32, opacity: Double) {
+        switch self {
+        case .sunrise: (0xFFD6B2, 0.42)
+        case .aurora: (0xB8F0E6, 0.36)
+        case .midnight: (0xBACCFF, 0.38)
+        case .rose: (0xFFCCE0, 0.40)
+        case .ocean: (0xBCE8FF, 0.38)
+        case .forest: (0xBCECCC, 0.38)
+        case .gold: (0xFFE8A3, 0.48)
+        case .confetti: (0xFFE0F0, 0.38)
+        case .nebula: (0xE0C4FF, 0.38)
+        case .paper: (0x6E5535, 0.34)
+        }
+    }
+
+    var scrimColor: Color { Self.color(scrimSpec.hex) }
+    var frameTint: Color { Self.color(frameSpec.hex).opacity(frameSpec.opacity) }
+
+    /// Nine colours for the 3 × 3 mesh, row by row, from the top left.
+    var colors: [Color] { colorHexStops.map(Self.color) }
+
+    private static func color(_ hex: UInt32) -> Color {
+        Color(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
     }
 }
 
-/// An artwork drawn to fill its frame: mesh gradient, a faint drawn pattern and a soft specular sheen. Decorative: hidden from
-/// VoiceOver.
+/// An artwork drawn to fill its frame: jewel-toned mesh gradient, printmaking foil pattern and a soft diagonal specular sheen.
+/// Decorative: hidden from VoiceOver.
 public struct CardArtworkView: View {
     let artwork: CardArtwork
 
@@ -103,15 +142,15 @@ public struct CardArtworkView: View {
             MeshGradient(width: 3, height: 3,
                          points: [[0, 0], [0.5, 0], [1, 0], [0, 0.55], [0.55, 0.45], [1, 0.5], [0, 1], [0.5, 1], [1, 1]],
                          colors: artwork.colors)
-            CardPatternCanvas(pattern: artwork.pattern, tint: artwork.usesDarkText ? .black : .white)
-                .opacity(artwork.usesDarkText ? 0.07 : 0.09)
+            CardPatternCanvas(pattern: artwork.pattern, tint: artwork.usesDarkText ? Color(red: 0.43, green: 0.33, blue: 0.21) : .white)
+                .opacity(artwork.usesDarkText ? 0.16 : 0.13)
             LinearGradient(colors: [.white.opacity(0.18), .white.opacity(0.03), .clear], startPoint: .topLeading, endPoint: .center)
         }
         .accessibilityHidden(true)
     }
 }
 
-/// The drawn pattern of an artwork. Deterministic, so a card never changes between draws.
+/// The drawn printmaking pattern of an artwork. Deterministic, so a card never changes between draws.
 private struct CardPatternCanvas: View {
     let pattern: CardArtwork.Pattern
     let tint: Color
@@ -120,70 +159,146 @@ private struct CardPatternCanvas: View {
         Canvas { context, size in
             var random = SeededRandom(seed: 42)
             let shading = GraphicsContext.Shading.color(tint)
+            let softShading = GraphicsContext.Shading.color(tint.opacity(0.62))
             switch pattern {
             case .rays:
-                let origin = CGPoint(x: size.width * 0.82, y: size.height * 1.05)
-                for index in 0..<14 {
-                    let angle = Double(index) / 14 * .pi + .pi
-                    var path = Path()
-                    path.move(to: origin)
-                    path.addLine(to: CGPoint(x: origin.x + cos(angle - 0.05) * size.width * 1.6, y: origin.y + sin(angle - 0.05) * size.width * 1.6))
-                    path.addLine(to: CGPoint(x: origin.x + cos(angle + 0.05) * size.width * 1.6, y: origin.y + sin(angle + 0.05) * size.width * 1.6))
-                    path.closeSubpath()
-                    if index.isMultiple(of: 2) { context.fill(path, with: shading) }
+                // Concentric delicate sunrise horizon arcs + soft light-flare beams from the lower-trailing corner.
+                let origin = CGPoint(x: size.width * 0.84, y: size.height * 0.90)
+                for index in 0..<9 {
+                    let radius = 34 + CGFloat(index) * 28
+                    context.stroke(
+                        Path(ellipseIn: CGRect(x: origin.x - radius, y: origin.y - radius, width: radius * 2, height: radius * 2)),
+                        with: softShading, lineWidth: 1.0
+                    )
+                }
+                for (a0, a1) in [(-158.0, -142.0), (-128.0, -112.0)] {
+                    var beam = Path()
+                    beam.move(to: origin)
+                    beam.addLine(to: CGPoint(x: origin.x + cos(a0 * .pi / 180) * size.width * 1.4,
+                                             y: origin.y + sin(a0 * .pi / 180) * size.width * 1.4))
+                    beam.addLine(to: CGPoint(x: origin.x + cos(a1 * .pi / 180) * size.width * 1.4,
+                                             y: origin.y + sin(a1 * .pi / 180) * size.width * 1.4))
+                    beam.closeSubpath()
+                    context.fill(beam, with: .color(tint.opacity(0.32)))
                 }
             case .waves:
-                for row in 0..<7 {
+                for row in 0..<8 {
                     var path = Path()
-                    let baseline = size.height * (0.15 + Double(row) * 0.13)
+                    let baseline = size.height * (0.10 + Double(row) * 0.12)
                     path.move(to: CGPoint(x: 0, y: baseline))
                     for step in stride(from: 0.0, through: size.width, by: 6) {
-                        path.addLine(to: CGPoint(x: step, y: baseline + sin(step / size.width * .pi * 3 + Double(row)) * 9))
+                        path.addLine(to: CGPoint(x: step, y: baseline + sin(step / size.width * .pi * 3 + Double(row) * 0.7) * 9))
                     }
-                    context.stroke(path, with: shading, lineWidth: 1.4)
+                    context.stroke(path, with: row.isMultiple(of: 2) ? shading : softShading, lineWidth: row.isMultiple(of: 2) ? 1.2 : 0.85)
                 }
             case .stars:
-                for _ in 0..<46 {
+                // Dashed constellation links + 4-point starburst sparkles + micro-stars.
+                var links = Path()
+                links.move(to: CGPoint(x: size.width * 0.62, y: size.height * 0.18))
+                links.addLine(to: CGPoint(x: size.width * 0.73, y: size.height * 0.12))
+                links.addLine(to: CGPoint(x: size.width * 0.83, y: size.height * 0.25))
+                links.addLine(to: CGPoint(x: size.width * 0.78, y: size.height * 0.42))
+                links.move(to: CGPoint(x: size.width * 0.18, y: size.height * 0.78))
+                links.addLine(to: CGPoint(x: size.width * 0.30, y: size.height * 0.67))
+                links.addLine(to: CGPoint(x: size.width * 0.41, y: size.height * 0.74))
+                context.stroke(links, with: softShading, style: StrokeStyle(lineWidth: 0.8, dash: [2, 4]))
+
+                for (nx, ny, r) in [(0.73, 0.12, 7.0), (0.83, 0.25, 5.0), (0.30, 0.67, 6.0), (0.89, 0.64, 5.0), (0.14, 0.19, 4.0)] {
+                    var s = Path()
+                    let c = CGPoint(x: size.width * nx, y: size.height * ny)
+                    let inner = r * 0.26
+                    s.move(to: CGPoint(x: c.x, y: c.y - r))
+                    s.addLine(to: CGPoint(x: c.x + inner, y: c.y - inner))
+                    s.addLine(to: CGPoint(x: c.x + r, y: c.y))
+                    s.addLine(to: CGPoint(x: c.x + inner, y: c.y + inner))
+                    s.addLine(to: CGPoint(x: c.x, y: c.y + r))
+                    s.addLine(to: CGPoint(x: c.x - inner, y: c.y + inner))
+                    s.addLine(to: CGPoint(x: c.x - r, y: c.y))
+                    s.addLine(to: CGPoint(x: c.x - inner, y: c.y - inner))
+                    s.closeSubpath()
+                    context.fill(s, with: shading)
+                }
+                for _ in 0..<32 {
                     let point = CGPoint(x: random.next() * size.width, y: random.next() * size.height)
-                    let radius = 0.6 + random.next() * 1.8
-                    context.fill(Path(ellipseIn: CGRect(x: point.x, y: point.y, width: radius, height: radius)), with: shading)
+                    let radius = 0.7 + random.next() * 1.6
+                    context.fill(Path(ellipseIn: CGRect(x: point.x, y: point.y, width: radius, height: radius)), with: softShading)
                 }
             case .dots:
-                for column in stride(from: 8.0, to: size.width, by: 18) {
-                    for row in stride(from: 8.0, to: size.height, by: 18) {
-                        context.fill(Path(ellipseIn: CGRect(x: column, y: row, width: 3.2, height: 3.2)), with: shading)
+                // Staggered silk rosette rings (outer ring, soft inner ring, pearl center).
+                let spacing: CGFloat = 52
+                var rowIndex = 0
+                for y in stride(from: CGFloat(14), to: size.height + spacing, by: spacing) {
+                    let xOffset = rowIndex.isMultiple(of: 2) ? CGFloat(0) : spacing / 2
+                    rowIndex += 1
+                    for x in stride(from: CGFloat(-spacing), to: size.width + spacing, by: spacing) {
+                        let cx = x + xOffset
+                        context.stroke(Path(ellipseIn: CGRect(x: cx - 20, y: y - 20, width: 40, height: 40)), with: shading, lineWidth: 0.8)
+                        context.stroke(Path(ellipseIn: CGRect(x: cx - 10, y: y - 10, width: 20, height: 20)), with: softShading, lineWidth: 0.65)
+                        context.fill(Path(ellipseIn: CGRect(x: cx - 1.8, y: y - 1.8, width: 3.6, height: 3.6)), with: shading)
                     }
                 }
             case .confetti:
-                for _ in 0..<38 {
+                for _ in 0..<40 {
                     let point = CGPoint(x: random.next() * size.width, y: random.next() * size.height)
                     var piece = context
                     piece.translateBy(x: point.x, y: point.y)
                     piece.rotate(by: .degrees(random.next() * 180))
-                    piece.fill(Path(roundedRect: CGRect(x: 0, y: 0, width: 5 + random.next() * 5, height: 3), cornerRadius: 1), with: shading)
+                    let w = 5 + random.next() * 7
+                    let h: CGFloat = random.next() > 0.35 ? 2.8 : 4.2
+                    piece.fill(Path(roundedRect: CGRect(x: -w / 2, y: -h / 2, width: w, height: h), cornerRadius: 1.2), with: shading)
                 }
             case .lines:
-                for offset in stride(from: -size.height, to: size.width, by: 14) {
-                    var path = Path()
-                    path.move(to: CGPoint(x: offset, y: size.height))
-                    path.addLine(to: CGPoint(x: offset + size.height, y: 0))
-                    context.stroke(path, with: shading, lineWidth: 1)
+                // Guilloché flowing wave lines + top-trailing concentric medallion arcs.
+                for i in 0..<14 {
+                    let y0 = CGFloat(i) * 18 + 6
+                    var wave = Path()
+                    wave.move(to: CGPoint(x: -20, y: y0))
+                    wave.addQuadCurve(to: CGPoint(x: size.width * 0.5, y: y0), control: CGPoint(x: size.width * 0.25, y: y0 - 26))
+                    wave.addQuadCurve(to: CGPoint(x: size.width + 20, y: y0), control: CGPoint(x: size.width * 0.75, y: y0 + 26))
+                    context.stroke(wave, with: i.isMultiple(of: 2) ? shading : softShading, lineWidth: 0.85)
+                }
+                let hub = CGPoint(x: size.width * 0.84, y: size.height * 0.16)
+                for radius in [48, 68, 88] as [CGFloat] {
+                    context.stroke(
+                        Path(ellipseIn: CGRect(x: hub.x - radius, y: hub.y - radius, width: radius * 2, height: radius * 2)),
+                        with: softShading, lineWidth: 0.85
+                    )
                 }
             case .leaves:
-                for _ in 0..<26 {
-                    let point = CGPoint(x: random.next() * size.width, y: random.next() * size.height)
+                // Sculpted pointed botanical leaf silhouettes with fine central midrib and side veins.
+                let specs: [(CGFloat, CGFloat, Double, CGFloat)] = [
+                    (0.82, 0.28, -28, 1.18),
+                    (0.91, 0.54, 18, 0.94),
+                    (0.73, 0.74, -42, 0.84),
+                    (0.12, 0.78, 36, 0.76),
+                ]
+                for (nx, ny, deg, scale) in specs {
                     var leaf = context
-                    leaf.translateBy(x: point.x, y: point.y)
-                    leaf.rotate(by: .degrees(random.next() * 360))
-                    leaf.fill(Path(ellipseIn: CGRect(x: 0, y: 0, width: 16, height: 6)), with: shading)
+                    leaf.translateBy(x: size.width * nx, y: size.height * ny)
+                    leaf.rotate(by: .degrees(deg))
+                    leaf.scaleBy(x: scale, y: scale)
+                    var outline = Path()
+                    outline.move(to: CGPoint(x: 0, y: -30))
+                    outline.addCurve(to: CGPoint(x: 0, y: 30), control1: CGPoint(x: 18, y: -16), control2: CGPoint(x: 18, y: 18))
+                    outline.addCurve(to: CGPoint(x: 0, y: -30), control1: CGPoint(x: -18, y: 18), control2: CGPoint(x: -18, y: -16))
+                    outline.closeSubpath()
+                    leaf.fill(outline, with: .color(tint.opacity(0.45)))
+                    leaf.stroke(outline, with: shading, lineWidth: 1.0)
+                    var veins = Path()
+                    veins.move(to: CGPoint(x: 0, y: -24)); veins.addLine(to: CGPoint(x: 0, y: 24))
+                    veins.move(to: CGPoint(x: 0, y: -8)); veins.addLine(to: CGPoint(x: -10, y: -14))
+                    veins.move(to: CGPoint(x: 0, y: -2)); veins.addLine(to: CGPoint(x: 10, y: -8))
+                    veins.move(to: CGPoint(x: 0, y: 8)); veins.addLine(to: CGPoint(x: -9, y: 2))
+                    veins.move(to: CGPoint(x: 0, y: 14)); veins.addLine(to: CGPoint(x: 8, y: 8))
+                    leaf.stroke(veins, with: softShading, lineWidth: 0.85)
                 }
             case .grid:
-                for column in stride(from: 0.0, to: size.width, by: 20) {
-                    context.stroke(Path { $0.move(to: CGPoint(x: column, y: 0)); $0.addLine(to: CGPoint(x: column, y: size.height)) }, with: shading, lineWidth: 0.6)
-                }
-                for row in stride(from: 0.0, to: size.height, by: 20) {
-                    context.stroke(Path { $0.move(to: CGPoint(x: 0, y: row)); $0.addLine(to: CGPoint(x: size.width, y: row)) }, with: shading, lineWidth: 0.6)
-                }
+                // Letterpress double-hairline inset stationery border.
+                let outer = CGRect(origin: .zero, size: size).insetBy(dx: 14, dy: 14)
+                let inner = CGRect(origin: .zero, size: size).insetBy(dx: 19, dy: 19)
+                context.stroke(Path(roundedRect: outer, cornerRadius: 12, style: .continuous), with: shading, lineWidth: 1.0)
+                context.stroke(Path(roundedRect: inner, cornerRadius: 9, style: .continuous),
+                               with: softShading, style: StrokeStyle(lineWidth: 0.75, dash: [3, 3]))
             }
         }
     }
@@ -194,7 +309,7 @@ private struct SeededRandom {
     private var state: UInt64
     init(seed: UInt64) { state = seed }
     mutating func next() -> Double {
-        state = state &* 6364136223846793005 &+ 1442695040888963407
+        state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
         return Double(state >> 11) / Double(1 << 53)
     }
 }

@@ -463,7 +463,7 @@ struct RowView: View {
                 Text(row.text)
                     .font(.caption)
                     .multilineTextAlignment(.center)
-                    .haloBackdropCaption()
+                    .haloBackdropPill()
                     .padding(.vertical, HaloSpacing.xs)
                     .frame(maxWidth: .infinity)
                     .accessibilityAddTraits(.isHeader)

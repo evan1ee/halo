@@ -588,7 +588,7 @@ public struct TimelineView: View {
                 }
             }
         }
-        .environment(\.hasRoomBackdrop, backdrop != nil)  // the messages only: sheets below keep their own surfaces
+        .haloRoomBackdropEnvironment(backdrop)  // the messages only: sheets below keep their own surfaces
         .toolbar {
             ToolbarItem(placement: .principal) {
                 let pins = model.pinnedMessages
@@ -676,7 +676,7 @@ public struct TimelineView: View {
                         Composer(
                             model: model, input: input, choosingFile: $choosingFile,
                             search: roomSearch, onOpenThreadMessage: openThreadMessageHandler)
-                            .environment(\.hasRoomBackdrop, backdrop != nil)
+                            .haloRoomBackdropEnvironment(backdrop)
                         #if canImport(UIKit)
                         ComposerPanelArea(controller: input) { panel in
                             ComposerPanelContent(

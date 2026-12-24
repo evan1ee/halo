@@ -19,15 +19,35 @@ struct RoomBackgroundPickerTests {
 
     @Test("a stored choice is drawn; a scene this build doesn't know is the plain background")
     func mapsChoices() throws {
-        let rooms = try ["!scene:x.org", "!photo:x.org", "!newer:x.org", "!none:x.org"].map { try RoomID($0) }
+        let rooms = try ["!scene:x.org", "!photo:x.org", "!newer:x.org", "!none:x.org", "!plain:x.org"].map { try RoomID($0) }
+        let tuned = PhotoBackgroundAdjustments(blur: 10, dim: 0.28, autoDimInDarkMode: false)
+        let graphicStyle = GraphicBackgroundStyle(palette: "azure", intensity: .vivid, darkStyle: .tintedCanvas)
         let store = RoomBackgroundStore()
         store.attach(Port(index: [
-            rooms[0].rawValue: .scene("lagoon"), rooms[1].rawValue: .photo("p1"), rooms[2].rawValue: .scene("from-a-newer-build"),
+            RoomBackground.defaultKey: .scene("meadow", showsPattern: false),
+            rooms[0].rawValue: .scene("lagoon", showsPattern: false),
+            rooms[1].rawValue: .photo("p1", adjustments: tuned),
+            rooms[2].rawValue: .scene("from-a-newer-build"),
+            rooms[4].rawValue: .plain,
         ]))
-        #expect(store.backdrop(for: rooms[0]) == .scene(.lagoon))
-        #expect(store.backdrop(for: rooms[1]) == .photo(URL(fileURLWithPath: "/backgrounds/p1")))
+        #expect(store.defaultBackdrop == .scene(.meadow, showsPattern: false))
+        #expect(store.backdrop(for: rooms[0]) == .scene(.lagoon, showsPattern: false))
+        #expect(store.backdrop(for: rooms[1]) == .photo(URL(fileURLWithPath: "/backgrounds/p1"), style: .init(blur: 10, dim: 0.28, autoDimInDarkMode: false)))
         #expect(store.backdrop(for: rooms[2]) == nil)
-        #expect(store.backdrop(for: rooms[3]) == nil)
+        #expect(store.backdrop(for: rooms[3]) == .scene(.meadow, showsPattern: false))
+        #expect(store.backdrop(for: rooms[4]) == nil)
         #expect(RoomBackgroundPicker.name(of: .scene("from-a-newer-build")) == RoomBackgroundPicker.name(of: nil))
+
+        let graphicRoom = try RoomID("!graphic:x.org")
+        let unknownGraphic = try RoomID("!unknown-graphic:x.org")
+        let gStore = RoomBackgroundStore()
+        gStore.attach(Port(index: [
+            graphicRoom.rawValue: .graphic("cosmos", style: graphicStyle),
+            unknownGraphic.rawValue: .graphic("from-a-newer-build"),
+        ]))
+        #expect(gStore.backdrop(for: graphicRoom)
+            == .graphic(.cosmos, style: .init(palette: .azure, intensity: .vivid, darkStyle: .tintedCanvas)))
+        #expect(gStore.backdrop(for: unknownGraphic) == nil)
+        #expect(RoomBackgroundPicker.name(of: .graphic("from-a-newer-build")) == RoomBackgroundPicker.name(of: nil))
     }
 }
