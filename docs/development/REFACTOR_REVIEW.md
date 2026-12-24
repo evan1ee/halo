@@ -22,15 +22,13 @@ All of them (A1 to A8) are fixed.
 
 ## B. Refactoring opportunities, ranked
 
-### B1. One timeline mirror in the Matrix adapter (small effort, low risk)
-`CoinTimelineMirror` and `HaloBadgeTimelineMirror` differ only in the event type. `HistoryMirror` and `GalleryCollector` repeat
-the same state, apply and `settle` code. The SDK-diff-to-`ListDiff` switch exists four times.
+### B2. One authenticated HTTP client in the adapter (small effort, medium risk)
+`ClientServerGET` refreshes an expired token on a 401. Password, devices and keywords each build their own request, URL check,
+transport and status mapping. The devices list and keywords go straight to `unauthorized` on a 401, with no refresh and retry.
 
-- Add a generic `TimelineMirror<Element>` with a convert closure and an injected sleep (`GalleryCollector` already has one), and
-  one `ListDiff` mapping. Keep `waitForKeys` and `slice` as search-only extensions. Keep the gallery's shorter wait limits.
-- Share the `jsonObject` and `m.reference` helpers of the Coin and Badge extractors, and the bounded cache of the
-  Interactive and Life extractors.
-- Gain: about 150 fewer lines, and one place to fix the timing-based `settle`.
+- Extend `ClientServerGET` to a `ClientServerRequest` with method and body, and one status-to-`HaloError` mapping.
+- Extract the two-step password authentication shared by change password and sign out devices. Its first 401 is a challenge,
+  so it must bypass the refresh path.
 
 ### B4. Shared conformance vectors for Coin, Badge, interactive messages and read state (medium effort, Level 3)
 Only effects have cross-platform vectors. The other reducers are hand-written twice, and A3 is what that drift looks like.
@@ -39,11 +37,10 @@ Only effects have cross-platform vectors. The other reducers are hand-written tw
 - Start with Coin: complete, incomplete, degraded, forked and takeover ledgers.
 
 ### B5. Break up `RootView` in `HaloApp.swift` (medium effort, medium risk)
-The file is 1,315 lines; `RootView.body` alone is about 310, with some 20 `@State` values and three separate `scenePhase` handlers.
+`RootView.body` alone is about 310 lines, with some 20 `@State` values and three separate `scenePhase` handlers. The other types
+already have their own files.
 
-- First move whole types to their own files: `PushDelegate`, `TimelineScreen`, `RoomDetailsScreen`, `ThreadScreen`,
-  `HaloCommands`, `OwnProfileCache`. This is mechanical.
-- Then group the body into modifiers: app lock and privacy cover, scene lifecycle, matrix links, sheets.
+- Group the body into modifiers: app lock and privacy cover, scene lifecycle, matrix links, sheets.
 - Replace the sheet booleans with one `Identifiable` enum. Order matters in the scene-phase handlers, so move them unchanged and
   cover them with the App Lock UI tests.
 
@@ -57,24 +54,21 @@ Child models exist, but about 49 members only forward to `composer` or `mediaSta
 - Point views at the child models directly and delete the forwarders, one child at a time.
 - Move `collapsingStateRuns` and `groupingRuns` to the tests: production uses only `buildRows`, and they are its test oracle.
 
-### B7. Split `SearchIndexStore` by projection (small effort, low risk)
-One 863-line file holds the message index, cards, lists and ledgers and the Coin projection. Move each to an
-extension file over the same database pool; do not change the schema.
-
 ### B8. Split `HaloUITests.swift` (small effort, low risk)
 66 tests and shared helpers sit in one 4,280-line class, the third most changed file in 60 days. Move the helpers to a base class
-and split by area. `HALO_UI_TESTS` in `scripts/prepush.sh` assumes one class name, so update it in the same change.
+and split by area. Land open work on that file first, because it would conflict with the split. `HALO_UI_TESTS` in
+`scripts/prepush.sh` assumes one class name, so update it in the same change.
 
 ## C. Looked at and best left alone
 
 - **Merging the Coin and Badge services.** They look parallel but have different write models: Coin settles a chain through one
-  coordinator, Badge anchors in room state. Share the plumbing (B1), not the domain.
+  coordinator, Badge anchors in room state. They share the plumbing (`SDKTimelineMirror`), not the domain.
 - **`MatrixSessionPort`.** Long, but the generation checks tie its parts together. Only the delegates and keychain types at the end
   are worth moving out.
 - **The repeated `HaloError` rethrow** (28 places). A wrapper saves little and complicates typed throws.
 
 ## Suggested order
 
-1. B1, B7, B8 and the file moves of B5: mechanical, one PR.
+1. B8, once the open work on that file has landed.
 2. B4; its Coin part is done.
-3. The rest of B5, then B6 in steps.
+3. B2, then the rest of B5, then B6 in steps.

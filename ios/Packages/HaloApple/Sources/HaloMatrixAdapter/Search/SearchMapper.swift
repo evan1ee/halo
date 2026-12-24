@@ -27,23 +27,6 @@ enum SearchMapper {
         }
     }
 
-    static func map(_ diff: MatrixRustSDK.TimelineDiff, room: RoomID) -> ListDiff<Item> {
-        func convert(_ item: MatrixRustSDK.TimelineItem) -> Item { map(item, room: room) }
-        switch diff {
-        case .append(let values): return .append(values.map(convert))
-        case .clear: return .clear
-        case .pushFront(let value): return .pushFront(convert(value))
-        case .pushBack(let value): return .pushBack(convert(value))
-        case .popFront: return .popFront
-        case .popBack: return .popBack
-        case .insert(let index, let value): return .insert(index: Int(index), convert(value))
-        case .set(let index, let value): return .set(index: Int(index), convert(value))
-        case .remove(let index): return .remove(index: Int(index))
-        case .truncate(let length): return .truncate(length: Int(length))
-        case .reset(let values): return .reset(values.map(convert))
-        }
-    }
-
     static func map(_ item: MatrixRustSDK.TimelineItem, room: RoomID) -> Item {
         guard let event = item.asEvent(), case .eventId(let raw) = event.eventOrTransactionId, let id = try? EventID(raw) else { return .none }
         let time = TimelineMapper.date(event.timestamp)

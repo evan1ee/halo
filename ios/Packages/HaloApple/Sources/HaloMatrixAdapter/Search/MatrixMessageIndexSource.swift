@@ -367,7 +367,7 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
         let timeline = try await room.timelineWithConfiguration(configuration: TimelineConfiguration(
             focus: .event(eventId: event.rawValue, numContextEvents: 0, threadMode: .automatic(hideThreadedEvents: false)),
             filter: Self.historyFilter(), internalIdPrefix: "search", dateDividerMode: .monthly, trackReadReceipts: .disabled, reportUtds: false))
-        let mirror = HistoryMirror(room: id)
+        let mirror = SDKTimelineMirror<SearchMapper.Item>(room: id)
         let handle = await timeline.addListener(listener: mirror)
         defer { handle.cancel() }
         await mirror.settle(after: 0)  // the first update carries what is there
@@ -423,51 +423,8 @@ private final class EventListener: RoomMessageLikeEventsListener {
     func onEvent(event: RoomMessageLikeEvent) { handler(event) }
 }
 
-/// The items of a history timeline, kept from its updates.
-final class HistoryMirror: TimelineListener, Sendable {
-    private struct State {
-        var items: [SearchMapper.Item] = []
-        var updates = 0
-        var failure: HaloError?
-    }
-
-    private let room: RoomID
-    private let state = Mutex(State())
-
-    init(room: RoomID) { self.room = room }
-
-    func onUpdate(diff: [MatrixRustSDK.TimelineDiff]) {
-        let mapped = diff.map { SearchMapper.map($0, room: room) }
-        applyMapped(mapped)
-    }
-
-    func applyMapped(_ mapped: [ListDiff<SearchMapper.Item>]) {
-        state.withLock { state in
-            for diff in mapped {
-                if case .reset = diff { state.failure = nil }
-                do {
-                    try ListReducer.apply(diff, to: &state.items)
-                } catch {
-                    // Failing the slice makes SearchIndexer back off and retry instead of advancing the anchor past dropped events.
-                    state.failure = ErrorMapper.map(error)
-                }
-            }
-            state.updates += 1
-        }
-    }
-
-    var updates: Int { state.withLock { $0.updates } }
-
-    /// Updates arrive on another thread a moment after the call that caused them: waits for one, then until 10 ms pass without another.
-    func settle(after count: Int) async {
-        for _ in 0..<300 where updates <= count { try? await Task.sleep(for: .milliseconds(1)) }
-        var last = updates
-        for _ in 0..<200 {
-            try? await Task.sleep(for: .milliseconds(10))
-            if updates == last { return }
-            last = updates
-        }
-    }
+extension SDKTimelineMirror where Element == SearchMapper.Item {
+    convenience init(room: RoomID) { self.init { SearchMapper.map($0, room: room) } }
 
     /// Until every message is readable, nothing changed for a second and a half, or 20 seconds passed.
     func waitForKeys() async {
@@ -481,14 +438,12 @@ final class HistoryMirror: TimelineListener, Sendable {
     }
 
     private var undecryptable: Int {
-        state.withLock { $0.items.reduce(0) { count, item in if case .undecryptable = item { count + 1 } else { count } } }
+        peek { $0.reduce(0) { count, item in if case .undecryptable = item { count + 1 } else { count } } }
     }
 
     func slice(reachedStart: Bool) throws(HaloError) -> SearchHistorySlice {
-        let items = try state.withLock { state throws(HaloError) -> [SearchMapper.Item] in
-            if let failure = state.failure { throw failure }
-            return state.items
-        }
+        // A failure makes SearchIndexer back off and retry instead of moving its anchor past dropped events.
+        let items = try items()
         var slice = SearchHistorySlice(reachedStart: reachedStart)
         for item in items {
             switch item {
