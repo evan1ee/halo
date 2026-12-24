@@ -155,7 +155,7 @@ public final class TimelineComposerModel {
     /// Makes the next send a reply to a confirmed message.
     public func beginReply(_ row: TimelineRow) {
         guard row.eventID != nil else { return }
-        editing = nil
+        if editing != nil { cancelEdit() }
         replyingTo = row
     }
 

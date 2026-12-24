@@ -28,6 +28,7 @@ public final class RoomDetailsViewModel: Identifiable {
     public func dismissActionError() { actionError = nil }
     /// `true` once the user has left; the screen closes.
     public private(set) var hasLeft = false
+    public private(set) var isLeaving = false
     public var confirmsLeave = false
     /// Bytes of a photo just uploaded during this sheet visit, shown immediately before the next sync delivers a new `MediaRef`.
     public private(set) var localAvatar: Data?
@@ -486,6 +487,9 @@ public final class RoomDetailsViewModel: Identifiable {
     }
 
     public func leave() async {
+        guard !isLeaving else { return }
+        isLeaving = true
+        defer { isLeaving = false }
         do throws(HaloError) {
             try await port.leave(room)
             hasLeft = true
@@ -513,6 +517,9 @@ public final class RoomDetailsViewModel: Identifiable {
 
     /// Leaves the room and forgets it on the homeserver so it never lingers.
     public func leaveAndForget() async {
+        guard !isLeaving else { return }
+        isLeaving = true
+        defer { isLeaving = false }
         do throws(HaloError) {
             try await port.leave(room)
             try? await port.forget(room)  // best-effort: some servers auto-forget on leave

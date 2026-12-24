@@ -20,7 +20,6 @@ struct RichTextMessageView: View {
                 blockView(block, blockIndex: blockIndex)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier("rich-text-message")
     }
 

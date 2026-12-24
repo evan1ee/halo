@@ -32,20 +32,37 @@ public struct MessageSearchResultsSection: View {
                     LoadingState(.rows(count: 3))
                         .listRowSeparator(.hidden)
                 } else if model.rows.isEmpty && model.searchedQuery == trimmed && model.errorMessage == nil {
-                    VStack(spacing: HaloSpacing.xs) {
+                    VStack(spacing: HaloSpacing.s) {
                         Image(systemName: "magnifyingglass")
                             .font(.title3)
                             .foregroundStyle(HaloColor.textSecondary.opacity(0.6))
                             .accessibilityHidden(true)
-                        Text(model.coverage == nil ? String(localized: "No matching messages", bundle: .module) : String(localized: "No matching messages so far", bundle: .module))
-                            .font(.subheadline)
+                        Text(Self.emptyMessage(filter: model.filter, partial: model.coverage != nil))
+                            .font(HaloTypography.subheadline)
                             .foregroundStyle(HaloColor.textSecondary)
+                            .multilineTextAlignment(.center)
                             .accessibilityIdentifier("search-no-messages")
+                        if model.filter != .all {
+                            Button(String(localized: "Show all", bundle: .module)) {
+                                model.filter = .all
+                            }
+                            .buttonStyle(.haloSecondary(.small))
+                        }
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, HaloSpacing.xl)
                     .listRowSeparator(.hidden)
                 } else {
+                    if model.isLoading {
+                        HStack(spacing: HaloSpacing.s) {
+                            ProgressView().controlSize(.small)
+                            Text("Updating results…", bundle: .module)
+                                .font(HaloTypography.caption)
+                                .foregroundStyle(HaloColor.textSecondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .listRowSeparator(.hidden)
+                    }
                     ForEach(model.rows) { row in
                         Button { onSelect(row) } label: {
                             MessageSearchHitRow(row: row, model: model)
@@ -96,8 +113,22 @@ public struct MessageSearchResultsSection: View {
             }
         }
         .scrollIndicators(.hidden)
+        .haloFeedback(.reaction, trigger: model.filter)
         .listRowInsets(EdgeInsets(top: 2, leading: HaloSpacing.l, bottom: 2, trailing: HaloSpacing.l))
         .listRowSeparator(.hidden)
+    }
+
+    private static func emptyMessage(filter: SearchFilter, partial: Bool) -> String {
+        switch filter {
+        case .all, .messages:
+            partial ? String(localized: "No matching messages so far", bundle: .module) : String(localized: "No matching messages", bundle: .module)
+        case .media:
+            String(localized: "No matching media", bundle: .module)
+        case .files:
+            String(localized: "No matching files", bundle: .module)
+        case .links:
+            String(localized: "No matching links", bundle: .module)
+        }
     }
 
     private func notice(_ coverage: MessageSearchViewModel.Coverage) -> some View {

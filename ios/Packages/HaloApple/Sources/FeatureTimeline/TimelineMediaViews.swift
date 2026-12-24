@@ -13,6 +13,7 @@ import UIKit
 struct ThumbnailSize: ViewModifier {
     let isSticker: Bool
     let aspectRatio: Double?
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     /// The narrowest shape drawn (width ÷ height). A phone screenshot at its own shape is taller than the visible part of the
     /// chat, hiding who sent it and what was said around it; it is cropped here and the viewer shows all of it. Taken from the
@@ -28,7 +29,7 @@ struct ThumbnailSize: ViewModifier {
             // to the newest message drops its measurements and lands near the top of the room.
             Color.clear
                 .aspectRatio(max(aspectRatio ?? 4 / 3, Self.narrowestShape), contentMode: .fit)
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: horizontalSizeClass == .regular ? 340 : .infinity)
                 .overlay { content }
                 .contentShape(.rect)
         }
@@ -39,6 +40,7 @@ struct ThumbnailView: View {
     let image: TimelineRow.Image
     let model: TimelineViewModel
     var isSticker = false
+    var onOpen: (() -> Void)?
     @State private var data: Data?
     /// An animated sticker's full file, played in place of the still thumbnail.
     @State private var animated: Data?
@@ -46,10 +48,11 @@ struct ThumbnailView: View {
     @State private var failed = false
     @State private var attempt = 0
 
-    init(image: TimelineRow.Image, model: TimelineViewModel, isSticker: Bool = false) {
+    init(image: TimelineRow.Image, model: TimelineViewModel, isSticker: Bool = false, onOpen: (() -> Void)? = nil) {
         self.image = image
         self.model = model
         self.isSticker = isSticker
+        self.onOpen = onOpen
         // A rebuilt view (scrolled back into view, list reset) paints the picture already loaded, on its first frame.
         _data = State(initialValue: model.cachedThumbnail(for: image))
     }
@@ -74,7 +77,7 @@ struct ThumbnailView: View {
                 AnimatedStickerView(data: animated).allowsHitTesting(false)
             } else if let data {
                 // A photo fills its box (cropped when the event announced no size; the viewer shows all of it); a sticker fits.
-                DecodedImage(data, maxPixel: isSticker ? ImagePipeline.Size.sticker : ImagePipeline.Size.timeline) { rendered in
+                let renderedImage = DecodedImage(data, maxPixel: isSticker ? ImagePipeline.Size.sticker : ImagePipeline.Size.timeline) { rendered in
                     if UIDevice.current.userInterfaceIdiom == .pad,
                        TimelineDragExtractor.allowsPhotoDrag(isSticker: isSticker, hasImageData: true) {
                         rendered.resizable().aspectRatio(contentMode: .fill)
@@ -83,6 +86,13 @@ struct ThumbnailView: View {
                         rendered.resizable().aspectRatio(contentMode: isSticker ? .fit : .fill)
                     }
                 } placeholder: { Rectangle().fill(.secondary.opacity(0.2)) }
+                if let onOpen, !isSticker {
+                    Button(action: onOpen) { renderedImage }
+                        .buttonStyle(ScrollFriendlyTapButtonStyle())
+                        .accessibilityLabel(String(localized: "Image", bundle: .module))
+                } else {
+                    renderedImage
+                }
             } else if failed {
                 Button { failed = false; attempt += 1 } label: {
                     VStack(spacing: 6) {
@@ -105,6 +115,9 @@ struct ThumbnailView: View {
                         Rectangle().fill(.secondary.opacity(0.2))
                     }
                     ProgressView()
+                        .tint(HaloColor.mediaOverlayForeground)
+                        .padding(HaloSpacing.s)
+                        .background(HaloColor.mediaOverlayBackground, in: .circle)
                 }
             }
             #else
@@ -139,6 +152,7 @@ struct FileTileView: View {
     let file: TimelineRow.FileTile
     let isOpening: Bool
     let model: TimelineViewModel
+    let isOwn: Bool
     let open: () -> Void
     let cancel: () -> Void
 
@@ -217,8 +231,9 @@ struct FileTileView: View {
         }
         .padding(10)
         .frame(maxWidth: 260, alignment: .leading)
-        .background(.secondary.opacity(0.15), in: .rect(cornerRadius: 12))
+        .background(HaloBubbleFill(isOwn: isOwn), in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
         .haloBackdropBase(cornerRadius: HaloRadius.medium)
+        .haloContrastBorder(cornerRadius: HaloRadius.medium)
         .modifier(OptionalFileDragModifier(file: file, model: model))
     }
 }

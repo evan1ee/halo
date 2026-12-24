@@ -98,6 +98,7 @@ struct PollCardView: View {
             in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous)
         )
         .haloBackdropBase(cornerRadius: HaloRadius.bubble)
+        .haloContrastBorder(cornerRadius: HaloRadius.bubble)
         .opacity(row.status == nil ? 1 : 0.6)
         .accessibilityIdentifier("poll-card")
         .alert(String(localized: "End this poll?", bundle: .module), isPresented: $confirmingEnd) {

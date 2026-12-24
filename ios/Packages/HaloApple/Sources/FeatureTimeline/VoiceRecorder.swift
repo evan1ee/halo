@@ -16,6 +16,7 @@ final class VoiceRecorder {
 
     private(set) var phase = Phase.idle
     private(set) var elapsed: TimeInterval = 0
+    private(set) var recentLevels: [Float] = []
     /// Longest voice message; recording stops and keeps what it has.
     static let maximumDuration: TimeInterval = 300
 
@@ -58,14 +59,22 @@ final class VoiceRecorder {
             fileURL = url
             elapsed = 0
             meteringSamples = []
+            recentLevels = []
             phase = .recording
             ticker = Task { [weak self] in
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .milliseconds(80))
                     guard let self, let recorder = self.recorder else { return }
+                    guard recorder.isRecording else {
+                        self.elapsed = max(self.elapsed, Self.maximumDuration)
+                        self.ticker = nil
+                        return
+                    }
                     recorder.updateMeters()
                     let level = WaveformResampler.normalizeMetering(decibels: recorder.averagePower(forChannel: 0))
                     self.meteringSamples.append(level)
+                    self.recentLevels.append(level)
+                    if self.recentLevels.count > 16 { self.recentLevels.removeFirst(self.recentLevels.count - 16) }
                     self.elapsed = recorder.currentTime > 0 ? recorder.currentTime : self.elapsed
                 }
             }
@@ -108,6 +117,7 @@ final class VoiceRecorder {
         recorder = nil
         elapsed = 0
         meteringSamples = []
+        recentLevels = []
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 }

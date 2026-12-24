@@ -53,7 +53,12 @@ public struct ShareTargetPickerView: View {
                             .disabled(model.isSending)
                     }
                     if filtered.isEmpty {
-                        Text("No chats match.", bundle: .module).foregroundStyle(.secondary)
+                        Text(
+                            targets.isEmpty
+                                ? String(localized: "No chats available.", bundle: .module)
+                                : String(localized: "No chats match.", bundle: .module)
+                        )
+                        .foregroundStyle(HaloColor.textSecondary)
                     }
                 }
             }
@@ -65,8 +70,17 @@ public struct ShareTargetPickerView: View {
                     Button(String(localized: "Discard", bundle: .module), role: .destructive) { Task { await model.discard() } }
                         .disabled(model.isSending)
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    if model.isSending { HStack { Text("Sending…", bundle: .module).font(.footnote); ProgressView() } } else { Button(String(localized: "Later", bundle: .module)) { if let onLater { onLater() } else { dismiss() } } }
+                ToolbarItem(placement: .topBarTrailing) {
+                    if model.isSending {
+                        HStack {
+                            Text("Sending…", bundle: .module).font(HaloTypography.meta)
+                            ProgressView()
+                        }
+                    } else {
+                        Button(String(localized: "Later", bundle: .module)) {
+                            if let onLater { onLater() } else { dismiss() }
+                        }
+                    }
                 }
             }
             .interactiveDismissDisabled(model.isSending)

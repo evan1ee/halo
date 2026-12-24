@@ -77,7 +77,6 @@ public final class AuthViewModel {
 
     public func submitCredentials() async {
         let secret = password
-        password = ""
         await coordinator.loginPassword(username: username, password: secret)
     }
 
@@ -122,6 +121,7 @@ public final class AuthViewModel {
         case .ready(let user):
             screen = .signedIn
             errorMessage = nil
+            password = ""
             userLabel = user.rawValue
         case .softLoggedOut:
             screen = .softLoggedOut

@@ -22,6 +22,7 @@ struct SignInContent: View {
     @Bindable var model: AuthViewModel
     @FocusState private var focus: Field?
     @State private var showingAccountHelp = false
+    @State private var confirmingRestoreSignOut = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -34,73 +35,17 @@ struct SignInContent: View {
                 .accessibilityHidden(true)
             Text("Halo", bundle: .module).font(.largeTitle.bold())
             switch model.screen {
-            case .launching, .busy:
-                ProgressView().padding(.top, 8)
-            case .server:
-                Text("Private messaging on Matrix", bundle: .module)
-                    .font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                VStack(alignment: .leading, spacing: HaloSpacing.s) {
-                    Text("Your Matrix address", bundle: .module)
-                        .font(HaloTypography.captionEmphasis)
-                        .accessibilityHidden(true)  // the field says it
-                    TextField(text: $model.server, prompt: Text(verbatim: "@you:example.org")) {
-                        Text("Your Matrix address", bundle: .module)
-                    }
-                    .plainInput(.URL)
-                    .font(HaloTypography.body)
-                    .padding(HaloSpacing.m)
-                    .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
-                    .focused($focus, equals: .server)
-                    .submitLabel(.continue)
-                    .onSubmit { if model.canSubmitServer { Task { await model.submitServer() } } }
-                    .accessibilityLabel(String(localized: "Your Matrix address", bundle: .module))
-                    .accessibilityHint(String(localized: "Or just your server, like example.org.", bundle: .module))
-                    .accessibilityIdentifier("server-field")
-                    Text("Or just your server, like example.org.", bundle: .module)
-                        .font(HaloTypography.caption)
-                        .foregroundStyle(HaloColor.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityHidden(true)  // the field's hint says it
+            case .launching:
+                ProgressView().padding(.top, HaloSpacing.s)
+            case .server, .credentials, .busy:
+                let isBusy = model.screen == .busy
+                if case .credentials(let host, let supportsPassword, let supportsOIDC) = model.screen {
+                    credentialsContent(host: host, supportsPassword: supportsPassword, supportsOIDC: supportsOIDC, isBusy: false)
+                } else if isBusy, !model.username.isEmpty || !model.password.isEmpty {
+                    credentialsContent(host: model.server, supportsPassword: true, supportsOIDC: false, isBusy: true)
+                } else {
+                    serverContent(isBusy: isBusy)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Button { Task { await model.submitServer() } } label: { Text("Continue", bundle: .module).frame(maxWidth: .infinity) }
-                    .buttonStyle(.haloPrimary)
-                    .disabled(!model.canSubmitServer)
-            case .credentials(let host, let supportsPassword, let supportsOIDC):
-                Text("Sign in to \(host)", bundle: .module).font(.subheadline).foregroundStyle(.secondary)
-                if supportsOIDC {
-                    Button { Task { await model.signInWithOIDC() } } label: {
-                        Label(String(localized: "Continue with browser", bundle: .module), systemImage: "safari").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.haloPrimary)
-                    .accessibilityIdentifier("oidc-sign-in")
-                    if supportsPassword {
-                        Divider().padding(.vertical, 4)
-                    }
-                }
-                if supportsPassword {
-                    TextField(String(localized: "Username", bundle: .module), text: $model.username)
-                        .plainInput(.username)
-                        .font(HaloTypography.body)
-                        .padding(HaloSpacing.m)
-                        .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
-                        .focused($focus, equals: .username)
-                        .submitLabel(.next)
-                        .onSubmit { focus = .password }
-                    SecureField(String(localized: "Password", bundle: .module), text: $model.password)
-                        .plainInput(.password)
-                        .font(HaloTypography.body)
-                        .padding(HaloSpacing.m)
-                        .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
-                        .focused($focus, equals: .password)
-                        .submitLabel(.go)
-                        .onSubmit { if model.canSubmitCredentials { Task { await model.submitCredentials() } } }
-                    Button { Task { await model.submitCredentials() } } label: { Text("Sign in", bundle: .module).frame(maxWidth: .infinity) }
-                        .buttonStyle(.haloPrimary)
-                        .disabled(!model.canSubmitCredentials)
-                }
-                Button(String(localized: "Change server", bundle: .module)) { Task { await model.changeServer() } }
             case .restoreFailed:
                 if model.storeIsDamaged {
                     // A way out that says what it costs, instead of a retry that can't work.
@@ -113,15 +58,18 @@ struct SignInContent: View {
                     }
                     .font(.subheadline).foregroundStyle(.secondary)
                     Button(role: .destructive) { Task { await model.signOut() } } label: { Text("Sign out and start again", bundle: .module).frame(maxWidth: .infinity) }
-                        .buttonStyle(.borderedProminent).controlSize(.large)
+                        .buttonStyle(.haloDestructive(.regular))
                         .accessibilityIdentifier("damaged-store-sign-out")
                     Button(String(localized: "Try again", bundle: .module)) { Task { await model.retryRestore() } }
+                        .frame(minHeight: 44)
                 } else {
                     Text("Your saved session couldn't be restored.", bundle: .module)
-                        .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        .font(HaloTypography.subheadline).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
                     Button { Task { await model.retryRestore() } } label: { Text("Try again", bundle: .module).frame(maxWidth: .infinity) }
                         .buttonStyle(.haloPrimary)
-                    Button(String(localized: "Sign out", bundle: .module), role: .destructive) { Task { await model.signOut() } }
+                    Button(String(localized: "Sign out", bundle: .module), role: .destructive) { confirmingRestoreSignOut = true }
+                        .buttonStyle(.haloDestructive(.regular))
+                        .frame(minHeight: 44)
                 }
             case .softLoggedOut:
                 Text("Your session expired. Sign in again to continue.", bundle: .module)
@@ -148,6 +96,108 @@ struct SignInContent: View {
             default: focus = nil
             }
         }
+        .haloFeedback(.failure, trigger: model.errorMessage)
+        .onChange(of: model.errorMessage) { _, message in
+            if let message { AccessibilityNotification.Announcement(message).post() }
+        }
+        .alert(String(localized: "Sign out?", bundle: .module), isPresented: $confirmingRestoreSignOut) {
+            Button(String(localized: "Sign out", bundle: .module), role: .destructive) { Task { await model.signOut() } }
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
+        } message: {
+            Text("Drafts and unsent messages on this device will be removed.", bundle: .module)
+        }
+    }
+
+    @ViewBuilder
+    private func serverContent(isBusy: Bool) -> some View {
+        Text("Private messaging on Matrix", bundle: .module)
+            .font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: HaloSpacing.s) {
+            Text("Your Matrix address", bundle: .module)
+                .font(HaloTypography.captionEmphasis)
+                .accessibilityHidden(true)
+            TextField(text: $model.server, prompt: Text(verbatim: "@you:example.org")) {
+                Text("Your Matrix address", bundle: .module)
+            }
+            .plainInput(.URL)
+            .font(HaloTypography.body)
+            .padding(HaloSpacing.m)
+            .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
+            .haloContrastBorder(cornerRadius: HaloRadius.medium)
+            .disabled(isBusy)
+            .focused($focus, equals: .server)
+            .submitLabel(.continue)
+            .onSubmit { if model.canSubmitServer { Task { await model.submitServer() } } }
+            .accessibilityLabel(String(localized: "Your Matrix address", bundle: .module))
+            .accessibilityHint(String(localized: "Or just your server, like example.org.", bundle: .module))
+            .accessibilityIdentifier("server-field")
+            Text("Or just your server, like example.org.", bundle: .module)
+                .font(HaloTypography.caption)
+                .foregroundStyle(HaloColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        Button { Task { await model.submitServer() } } label: {
+            HStack(spacing: HaloSpacing.s) {
+                if isBusy { ProgressView().controlSize(.small) }
+                Text("Continue", bundle: .module)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.haloPrimary)
+        .disabled(!model.canSubmitServer || isBusy)
+    }
+
+    @ViewBuilder
+    private func credentialsContent(host: String, supportsPassword: Bool, supportsOIDC: Bool, isBusy: Bool) -> some View {
+        Text("Sign in to \(host)", bundle: .module).font(HaloTypography.subheadline).foregroundStyle(HaloColor.textSecondary)
+        if supportsOIDC {
+            Button { Task { await model.signInWithOIDC() } } label: {
+                Label(String(localized: "Continue with browser", bundle: .module), systemImage: "safari").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.haloPrimary)
+            .disabled(isBusy)
+            .accessibilityIdentifier("oidc-sign-in")
+            if supportsPassword {
+                Divider().padding(.vertical, HaloSpacing.xs)
+            }
+        }
+        if supportsPassword {
+            TextField(String(localized: "Username", bundle: .module), text: $model.username)
+                .plainInput(.username)
+                .font(HaloTypography.body)
+                .padding(HaloSpacing.m)
+                .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
+                .haloContrastBorder(cornerRadius: HaloRadius.medium)
+                .disabled(isBusy)
+                .focused($focus, equals: .username)
+                .submitLabel(.next)
+                .onSubmit { focus = .password }
+            SecureField(String(localized: "Password", bundle: .module), text: $model.password)
+                .plainInput(.password)
+                .font(HaloTypography.body)
+                .padding(HaloSpacing.m)
+                .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
+                .haloContrastBorder(cornerRadius: HaloRadius.medium)
+                .disabled(isBusy)
+                .focused($focus, equals: .password)
+                .submitLabel(.go)
+                .onSubmit { if model.canSubmitCredentials { Task { await model.submitCredentials() } } }
+            Button { Task { await model.submitCredentials() } } label: {
+                HStack(spacing: HaloSpacing.s) {
+                    if isBusy { ProgressView().controlSize(.small) }
+                    Text("Sign in", bundle: .module)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.haloPrimary)
+            .disabled(!model.canSubmitCredentials || isBusy)
+        }
+        Button(String(localized: "Change server", bundle: .module)) { Task { await model.changeServer() } }
+            .frame(minHeight: 44)
+            .disabled(isBusy)
     }
 
     /// The way forward without an account: accounts are made with a provider, outside Halo.

@@ -88,7 +88,7 @@ public final class DevicesSettingsModel {
     func detail(_ row: DevicesSettingsActions.Row, now: Date = .now) -> String {
         if row.isCurrent { return String(localized: "This device", bundle: .module) }
         guard let lastSeen = row.lastSeen else { return String(localized: "Last active unknown", bundle: .module) }
-        return String(localized: "Last active ", bundle: .module) + lastSeen.formatted(.relative(presentation: .named, unitsStyle: .wide).locale(Locale(identifier: "en_US")))
+        return String(localized: "Last active ", bundle: .module) + lastSeen.formatted(.relative(presentation: .named, unitsStyle: .wide))
     }
 }
 
@@ -104,20 +104,20 @@ struct DevicesSettingsView: View {
                 LoadingState(.rows(count: 3))
                     .padding(.horizontal, HaloSpacing.l)
             } else if model.rows.isEmpty, let error = model.error {
-                ErrorState(title: String(localized: "Couldn't load sessions", bundle: .module), message: error) {
+                ErrorState(title: String(localized: "Couldn't load devices", bundle: .module), message: error) {
                     Task { await model.load() }
                 }
             } else if model.rows.isEmpty {
                 EmptyState(
                     icon: "iphone",
-                    title: String(localized: "No sessions", bundle: .module),
-                    message: String(localized: "Active sessions for your account appear here.", bundle: .module)
+                    title: String(localized: "No devices", bundle: .module),
+                    message: String(localized: "Active devices for your account appear here.", bundle: .module)
                 )
             } else {
                 List {
                     if let error = model.error {
                         Section {
-                            ErrorState(layout: .inline, title: String(localized: "Couldn't update sessions", bundle: .module), message: error) {
+                            ErrorState(layout: .inline, title: String(localized: "Couldn't update devices", bundle: .module), message: error) {
                                 Task { await model.load() }
                             }
                             .listRowInsets(EdgeInsets())
@@ -126,31 +126,60 @@ struct DevicesSettingsView: View {
                     }
                     Section {
                         ForEach(model.rows) { row in
-                            VStack(alignment: .leading, spacing: 2) {
+                            VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
                                 Text(row.name)
-                                Text(model.detail(row)).font(.caption).foregroundStyle(.secondary)
+                                    .font(HaloTypography.body)
+                                    .foregroundStyle(HaloColor.textPrimary)
+                                Text(model.detail(row))
+                                    .font(HaloTypography.caption)
+                                    .foregroundStyle(row.isCurrent ? HaloColor.success : HaloColor.textSecondary)
                             }
                             .swipeActions {
                                 if model.canSignOut, !row.isCurrent {
                                     Button(String(localized: "Sign out", bundle: .module), role: .destructive) { model.pendingSignOut = [row.id] }
+                                        .disabled(model.isSigningOut)
+                                }
+                            }
+                            .contextMenu {
+                                if model.canSignOut, !row.isCurrent {
+                                    Button(String(localized: "Sign out", bundle: .module), systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                                        model.pendingSignOut = [row.id]
+                                    }
+                                    .disabled(model.isSigningOut)
+                                }
+                            }
+                            .accessibilityAction(named: String(localized: "Sign out", bundle: .module)) {
+                                if model.canSignOut, !row.isCurrent, !model.isSigningOut {
+                                    model.pendingSignOut = [row.id]
                                 }
                             }
                         }
                     } footer: {
                         Text(model.canSignOut
-                             ? String(localized: "Every place this account is signed in. Swipe a session to sign it out.", bundle: .module)
-                             : String(localized: "Every place this account is signed in. To sign a session out, use your account page.", bundle: .module))
+                             ? String(localized: "Every place this account is signed in. Swipe a device to sign it out.", bundle: .module)
+                             : String(localized: "Every place this account is signed in. To sign a device out, use your account page.", bundle: .module))
                     }
                     if model.canSignOut, !model.others.isEmpty {
                         Section {
-                            Button(String(localized: "Sign out all other sessions", bundle: .module), role: .destructive) { model.pendingSignOut = model.others.map(\.id) }
+                            Button(role: .destructive) {
+                                model.pendingSignOut = model.others.map(\.id)
+                            } label: {
+                                HStack {
+                                    Text(model.isSigningOut ? String(localized: "Signing out…", bundle: .module) : String(localized: "Sign out all other devices", bundle: .module))
+                                    if model.isSigningOut {
+                                        Spacer()
+                                        ProgressView().controlSize(.small)
+                                    }
+                                }
+                            }
+                            .disabled(model.isSigningOut)
                         }
                     }
                 }
             }
         }
-            .haloLoadingFade(!model.loaded)
-        .alert(String(localized: "Sign out \(model.pendingSignOut?.count == 1 ? String(localized: "this session", bundle: .module) : String(localized: "these sessions", bundle: .module))?", bundle: .module), isPresented: Binding(
+        .haloLoadingFade(!model.loaded)
+        .alert(String(localized: "Sign out \(model.pendingSignOut?.count == 1 ? String(localized: "this device", bundle: .module) : String(localized: "these devices", bundle: .module))?", bundle: .module), isPresented: Binding(
             get: { model.pendingSignOut != nil }, set: { if !$0 { model.pendingSignOut = nil; password = "" } })) {
             SecureField(String(localized: "Account password", bundle: .module), text: $password)
             Button(String(localized: "Sign out", bundle: .module), role: .destructive) {
@@ -158,11 +187,12 @@ struct DevicesSettingsView: View {
                 password = ""
                 Task { await model.confirmSignOut(ids, password: typed) }
             }
+            .disabled(password.isEmpty)
             Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         } message: {
             Text("They'll be signed out and their encrypted messages stay on this account. Enter your password to confirm.", bundle: .module)
         }
-        .navigationTitle(String(localized: "Sessions", bundle: .module))
+        .settingsSubpageChrome(title: String(localized: "Devices", bundle: .module))
         .refreshable { await model.load() }
         .task { await model.load() }
     }

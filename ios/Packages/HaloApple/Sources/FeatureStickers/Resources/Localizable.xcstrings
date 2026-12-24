@@ -55,6 +55,16 @@
         }
       }
     },
+    "%lld stickers · Full" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld stickers · Full"
+          }
+        }
+      }
+    },
     "%lld unavailable packs" : {
       "localizations" : {
         "en" : {
@@ -207,22 +217,22 @@
         }
       }
     },
-    "Clear search" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear search"
-          }
-        }
-      }
-    },
     "Couldn't load GIFs" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't load GIFs"
+          }
+        }
+      }
+    },
+    "Couldn't load sticker" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load sticker"
           }
         }
       }
@@ -307,6 +317,16 @@
         }
       }
     },
+    "Delete %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete %@"
+          }
+        }
+      }
+    },
     "Delete pack" : {
       "localizations" : {
         "en" : {
@@ -323,6 +343,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete sticker"
+          }
+        }
+      }
+    },
+    "Delete sticker?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete sticker?"
           }
         }
       }
@@ -623,6 +653,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove"
+          }
+        }
+      }
+    },
+    "Remove :%@: from this pack?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove :%@: from this pack?"
           }
         }
       }

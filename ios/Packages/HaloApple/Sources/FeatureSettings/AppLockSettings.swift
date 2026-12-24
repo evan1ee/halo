@@ -15,7 +15,7 @@ struct AppLockSettingsRows: View {
     }
 
     var body: some View {
-        Group {
+        Section {
             Toggle(String(localized: "App Lock", bundle: .module), isOn: $shown)
                 // The switch moves only after the device's check: it snaps back when the check is dismissed or fails.
                 .disabled(appLock.isAuthenticating)
@@ -43,9 +43,10 @@ struct AppLockSettingsRows: View {
                     .foregroundStyle(HaloColor.danger)
                     .accessibilityIdentifier("app-lock-settings-message")
             }
+        } header: {
+            Text("App Lock", bundle: .module)
+        } footer: {
             Text("Face ID, Touch ID or your passcode opens Halo. Widgets then show counts only, and sharing to Halo asks first. Notifications follow your iOS preview setting.", bundle: .module)
-                .font(HaloTypography.meta)
-                .foregroundStyle(HaloColor.textSecondary)
         }
         .onDisappear { appLock.clearMessage() }
     }

@@ -105,21 +105,23 @@ enum CoinEntryText {
 public struct CoinEntryView: View {
     @Bindable var model: CoinWalletViewModel
     let id: EventID
-    let seq: Int64
+    @State private var seq: Int64
+    @State private var copiedFieldID: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// From a notice there is no ledger page beneath, so this page links to it.
     var linksLedger = false
 
     public init(model: CoinWalletViewModel, id: EventID, seq: Int64) {
         self.model = model
         self.id = id
-        self.seq = seq
+        _seq = State(initialValue: seq)
         self.linksLedger = true
     }
 
     init(model: CoinWalletViewModel, id: EventID, seq: Int64, linksLedger: Bool) {
         self.model = model
         self.id = id
-        self.seq = seq
+        _seq = State(initialValue: seq)
         self.linksLedger = linksLedger
     }
 
@@ -127,6 +129,12 @@ public struct CoinEntryView: View {
         content
             .navigationTitle(String(localized: "Entry #\(seq)", bundle: .module))
             .navigationBarTitleDisplayMode(.inline)
+            .haloFeedback(.success, trigger: copiedFieldID)
+            .task(id: copiedFieldID) {
+                guard copiedFieldID != nil else { return }
+                try? await Task.sleep(for: .seconds(1.5))
+                copiedFieldID = nil
+            }
             .task {
                 if model.ledger(id) == nil { await model.open(id) }
                 await model.run()
@@ -235,20 +243,20 @@ public struct CoinEntryView: View {
         }
         .accessibilityIdentifier("coin-entry-detail")
         .toolbar {
-            // In the navigation bar, as an explorer's block arrows: a bottom bar would float over the last rows.
+            // In the navigation bar, aligned with newest-first history: up = newer, down = older.
             ToolbarItemGroup(placement: .topBarTrailing) {
-                neighbour(ledger, seq: seq - 1, symbol: "chevron.up", label: String(localized: "Previous entry", bundle: .module))
-                neighbour(ledger, seq: seq + 1, symbol: "chevron.down", label: String(localized: "Next entry", bundle: .module))
+                neighbour(ledger, seq: seq + 1, symbol: "chevron.up", label: String(localized: "Newer entry", bundle: .module))
+                neighbour(ledger, seq: seq - 1, symbol: "chevron.down", label: String(localized: "Older entry", bundle: .module))
             }
         }
     }
 
-    /// The entry before or after, as on an explorer's block page; off at either end.
+    /// Updates the displayed entry in place without stacking pages; disabled at either end.
     @ViewBuilder
-    private func neighbour(_ ledger: CoinWalletLedger, seq: Int64, symbol: String, label: String) -> some View {
-        if ledger.state.history.contains(where: { $0.position.seq == seq }) {
-            NavigationLink {
-                CoinEntryView(model: model, id: id, seq: seq, linksLedger: linksLedger)
+    private func neighbour(_ ledger: CoinWalletLedger, seq target: Int64, symbol: String, label: String) -> some View {
+        if ledger.state.history.contains(where: { $0.position.seq == target }) {
+            Button {
+                self.seq = target
             } label: {
                 Image(systemName: symbol)
             }
@@ -295,9 +303,16 @@ public struct CoinEntryView: View {
                     #if canImport(UIKit)
                     UIPasteboard.general.string = value
                     #endif
+                    copiedFieldID = id
+                    AccessibilityNotification.Announcement(String(localized: "\(title) copied", bundle: .module)).post()
                 } label: {
-                    Image(systemName: "doc.on.doc")
+                    Image(systemName: copiedFieldID == id ? "checkmark" : "doc.on.doc")
+                        .haloSymbolReplace(reduceMotion: reduceMotion)
+                        .foregroundStyle(copiedFieldID == id ? HaloColor.success : HaloColor.accent)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(.rect)
                 }
+                .padding(-HaloSpacing.s)
                 .buttonStyle(.borderless)
                 .accessibilityLabel(String(localized: "Copy \(title)", bundle: .module))
             }

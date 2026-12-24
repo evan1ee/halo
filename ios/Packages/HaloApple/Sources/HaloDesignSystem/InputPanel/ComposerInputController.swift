@@ -180,6 +180,12 @@ public final class ComposerInputController {
     }
 
     func keyboardChanged(_ change: KeyboardChange) {
+        #if canImport(UIKit)
+        // A keyboard opened inside a presented sheet belongs to the sheet, not the underlying timeline.
+        if !change.isHiding, let root = Self.keyWindow?.rootViewController, root.presentedViewController != nil {
+            return
+        }
+        #endif
         apply(isHiding: change.isHiding, overlap: change.overlap, duration: change.duration)
     }
 

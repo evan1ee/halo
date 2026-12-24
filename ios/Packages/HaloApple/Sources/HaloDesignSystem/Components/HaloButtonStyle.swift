@@ -101,6 +101,7 @@ public struct HaloGlassButtonStyle: ButtonStyle {
 
         @Environment(\.colorScheme) private var colorScheme
         @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.dynamicTypeSize) private var dynamicTypeSize
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
         @Environment(\.accessibilityReduceTransparency) private var systemReduceTransparency
         @Environment(\.haloReduceTransparencyOverride) private var overrideReduceTransparency
@@ -136,7 +137,7 @@ public struct HaloGlassButtonStyle: ButtonStyle {
 
             let baseLabel = configuration.label
                 .font(size == .small ? HaloTypography.meta.weight(.semibold) : HaloTypography.bodyEmphasis)
-                .lineLimit(1)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                 .foregroundStyle(foreground(highContrast: highContrast))
                 .padding(.horizontal, size.horizontalPadding)
                 .padding(.vertical, size.verticalPadding)
@@ -177,6 +178,11 @@ public struct HaloGlassButtonStyle: ButtonStyle {
                 case .destructive:
                     baseLabel
                         .background(HaloColor.danger.opacity(HaloButtonMetrics.destructiveFillOpacity), in: Capsule())
+                        .overlay {
+                            if highContrast {
+                                Capsule().strokeBorder(HaloColor.danger.opacity(borderOpacity), lineWidth: stroke)
+                            }
+                        }
                 }
             }
             .opacity(isEnabled ? (configuration.isPressed ? 0.78 : 1) : 0.42)

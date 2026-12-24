@@ -51,13 +51,32 @@ public enum StickerImage {
     }
 }
 
-/// A `UIImageView` that animates a multi-frame `UIImage` by itself.
-public struct AnimatedStickerView: UIViewRepresentable {
+/// A `UIImageView` that animates a multi-frame `UIImage` decoded off the main actor.
+public struct AnimatedStickerView: View {
     let data: Data
+    @State private var image: UIImage?
 
     public init(data: Data) { self.data = data }
 
-    public func makeUIView(context: Context) -> UIImageView {
+    public var body: some View {
+        AnimatedUIImageView(image: image)
+            .task(id: data) {
+                let allowed = StickerImage.motionAllowed
+                let decoded = await Self.decodeAsync(data, animated: allowed)
+                guard !Task.isCancelled else { return }
+                image = decoded
+            }
+    }
+
+    private nonisolated static func decodeAsync(_ data: Data, animated: Bool) async -> UIImage? {
+        StickerImage.decode(data, animated: animated)
+    }
+}
+
+private struct AnimatedUIImageView: UIViewRepresentable {
+    let image: UIImage?
+
+    func makeUIView(context: Context) -> UIImageView {
         let view = UIImageView()
         view.contentMode = .scaleAspectFit
         view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -65,8 +84,10 @@ public struct AnimatedStickerView: UIViewRepresentable {
         return view
     }
 
-    public func updateUIView(_ view: UIImageView, context: Context) {
-        view.image = StickerImage.decode(data, animated: StickerImage.motionAllowed)
+    func updateUIView(_ view: UIImageView, context: Context) {
+        if view.image !== image {
+            view.image = image
+        }
     }
 }
 #endif

@@ -16,6 +16,17 @@ struct LifeShareComposeSheet: View {
         NavigationStack {
             if let draft = model.draft {
                 Form {
+                    if let notice = model.notice, notice.kind == .failure {
+                        Section {
+                            HaloBanner(
+                                tone: .danger,
+                                icon: "exclamationmark.triangle.fill",
+                                message: notice.text,
+                                onDismiss: { model.notice = nil }
+                            )
+                            .listRowInsets(EdgeInsets())
+                        }
+                    }
                     Section {
                         preview(draft)
                             .listRowInsets(EdgeInsets(top: HaloSpacing.m, leading: HaloSpacing.m, bottom: HaloSpacing.m, trailing: HaloSpacing.m))
@@ -64,6 +75,9 @@ struct LifeShareComposeSheet: View {
                             if model.eligibleRooms(for: draft).isEmpty {
                                 Text("No chat can receive this. Check Daylog settings.", bundle: .module)
                                     .foregroundStyle(HaloColor.textSecondary)
+                            } else if filtered(model.eligibleRooms(for: draft)).isEmpty {
+                                Text("No matching chats.", bundle: .module)
+                                    .foregroundStyle(HaloColor.textSecondary)
                             }
                         } header: {
                             Text("Share to", bundle: .module)
@@ -73,9 +87,17 @@ struct LifeShareComposeSheet: View {
                     }
                 }
                 .modifier(ChatSearch(text: $search, enabled: model.targetRoom == nil))
+                .scrollDismissesKeyboard(.interactively)
+                .haloFeedback(.failure, trigger: model.notice?.id)
                 .navigationTitle(Text("Share", bundle: .module))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button(String(localized: "Done", bundle: .module)) {
+                            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                        }
+                    }
                     ToolbarItem(placement: .cancellationAction) {
                         Button(String(localized: "Cancel", bundle: .module)) { model.draft = nil }
                     }

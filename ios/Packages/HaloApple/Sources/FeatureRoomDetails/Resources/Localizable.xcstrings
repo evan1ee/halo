@@ -343,16 +343,6 @@
         }
       }
     },
-    "Dismiss" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dismiss"
-          }
-        }
-      }
-    },
     "Edit" : {
       "localizations" : {
         "en" : {
@@ -629,6 +619,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Leave this chat?"
+          }
+        }
+      }
+    },
+    "Leaving chat…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leaving chat…"
           }
         }
       }
@@ -1259,6 +1259,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Upgraded · Left"
+          }
+        }
+      }
+    },
+    "Use at least 8 characters." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use at least 8 characters."
           }
         }
       }

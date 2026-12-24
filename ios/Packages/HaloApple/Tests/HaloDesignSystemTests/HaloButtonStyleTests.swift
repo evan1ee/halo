@@ -70,6 +70,7 @@ struct HaloButtonStyleTests {
                     > HaloButtonMetrics.borderOpacity(role: .primary, dark: dark, highContrast: false))
             #expect(HaloButtonMetrics.borderOpacity(role: .secondary, dark: dark, highContrast: true)
                     > HaloButtonMetrics.borderOpacity(role: .secondary, dark: dark, highContrast: false))
+            #expect(HaloButtonMetrics.borderOpacity(role: .destructive, dark: dark, highContrast: true) > 0)
         }
     }
 }

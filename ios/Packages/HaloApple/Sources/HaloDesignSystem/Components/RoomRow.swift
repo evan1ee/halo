@@ -36,7 +36,7 @@ public struct RoomRow<AvatarContent: View>: View {
     }
 
     /// Combined VoiceOver label for a room row.
-    public static func accessibilitySummary(
+    public nonisolated static func accessibilitySummary(
         name: String,
         preview: String?,
         timestamp: String?,
@@ -67,7 +67,7 @@ public struct RoomRow<AvatarContent: View>: View {
     }
 
     /// Splits a leading sender prefix such as `"You:"` or `"shirdn:"` from the preview body so it can be emphasized.
-    public static func splitPreviewPrefix(_ text: String) -> (prefix: String, body: String)? {
+    public nonisolated static func splitPreviewPrefix(_ text: String) -> (prefix: String, body: String)? {
         guard let range = text.range(of: ": ") else { return nil }
         let prefixWithoutColon = text[..<range.lowerBound]
         guard !prefixWithoutColon.isEmpty,
@@ -79,12 +79,40 @@ public struct RoomRow<AvatarContent: View>: View {
         return (String(text[..<colonEnd]), String(text[colonEnd...]))
     }
 
+    /// Collapses line breaks so multi-line messages fill the single preview line instead of truncating at the first newline.
+    public nonisolated static func singleLinePreview(_ text: String) -> String {
+        text
+            .split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+    }
+
+    /// Formats the preview with a softened sender prefix, flattening line breaks only after prefix detection so a colon on a later line cannot look like a sender.
+    public nonisolated static func previewAttributedString(_ text: String, singleLine: Bool = true) -> AttributedString {
+        guard let (prefix, rest) = splitPreviewPrefix(text) else {
+            return AttributedString(singleLine ? singleLinePreview(text) : text)
+        }
+        var attributed = AttributedString(prefix)
+        attributed.font = HaloTypography.subheadline.weight(.medium)
+        if singleLine {
+            let flattened = singleLinePreview(rest)
+            if !flattened.isEmpty {
+                attributed.append(AttributedString(" \(flattened)"))
+            }
+        } else {
+            attributed.append(AttributedString(rest))
+        }
+        return attributed
+    }
+
     public var body: some View {
-        HStack(alignment: .top, spacing: HaloSpacing.m) {
+        let isAccessibility = dynamicTypeSize.isAccessibilitySize
+        HStack(alignment: isAccessibility ? .top : .center, spacing: HaloSpacing.m) {
             avatar
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: HaloSpacing.xs) {
-                if dynamicTypeSize.isAccessibilitySize {
+                if isAccessibility {
                     titleRow
                     HStack(spacing: HaloSpacing.xs) {
                         timestampText
@@ -100,7 +128,7 @@ public struct RoomRow<AvatarContent: View>: View {
                         timestampText
                     }
                     if preview != nil || indicator != .none {
-                        HStack(alignment: .top, spacing: HaloSpacing.xs) {
+                        HStack(alignment: .center, spacing: HaloSpacing.xs) {
                             if let preview {
                                 previewText(preview)
                             }
@@ -117,7 +145,7 @@ public struct RoomRow<AvatarContent: View>: View {
             }
         }
         .padding(.vertical, HaloSpacing.xs)
-        .frame(minHeight: 56, alignment: .top)
+        .frame(minHeight: 56, alignment: isAccessibility ? .top : .center)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             Self.accessibilitySummary(
@@ -157,6 +185,7 @@ public struct RoomRow<AvatarContent: View>: View {
         if let timestamp {
             Text(timestamp)
                 .font(HaloTypography.caption)
+                .monospacedDigit()
                 .foregroundStyle(HaloColor.textSecondary)
                 .lineLimit(1)
         }
@@ -164,25 +193,16 @@ public struct RoomRow<AvatarContent: View>: View {
 
     @ViewBuilder
     private func previewText(_ text: String) -> some View {
-        let base = Text(Self.previewAttributedString(text))
-            .font(HaloTypography.meta)
+        let isAccessibility = dynamicTypeSize.isAccessibilitySize
+        let base = Text(Self.previewAttributedString(text, singleLine: !isAccessibility))
+            .font(HaloTypography.subheadline)
             .foregroundStyle(HaloColor.textSecondary)
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2)
+            .lineLimit(isAccessibility ? 3 : 1)
         if let previewIdentifier {
             base.accessibilityIdentifier(previewIdentifier)
         } else {
             base
         }
-    }
-
-    private static func previewAttributedString(_ text: String) -> AttributedString {
-        guard let (prefix, rest) = splitPreviewPrefix(text) else {
-            return AttributedString(text)
-        }
-        var attributed = AttributedString(prefix)
-        attributed.font = HaloTypography.meta.weight(.semibold)
-        attributed.append(AttributedString(rest))
-        return attributed
     }
 }
 
@@ -195,7 +215,7 @@ public struct RoomRow<AvatarContent: View>: View {
             hasUnread: true,
             indicator: .count(3)
         ) {
-            AvatarCircle(name: "shirdn", imageData: nil, size: 52)
+            AvatarCircle(name: "shirdn", imageData: nil, size: 48)
         }
         RoomRow(
             name: "Moments",
@@ -205,7 +225,7 @@ public struct RoomRow<AvatarContent: View>: View {
             isFavourite: true,
             indicator: .none
         ) {
-            AvatarCircle(name: "Moments", imageData: nil, size: 52)
+            AvatarCircle(name: "Moments", imageData: nil, size: 48)
         }
         RoomRow(
             name: "Design Ops",
@@ -215,7 +235,7 @@ public struct RoomRow<AvatarContent: View>: View {
             isMuted: true,
             indicator: .mentions(1)
         ) {
-            AvatarCircle(name: "Design Ops", imageData: nil, size: 52)
+            AvatarCircle(name: "Design Ops", imageData: nil, size: 48)
         }
     }
     .listStyle(.plain)
@@ -230,7 +250,7 @@ public struct RoomRow<AvatarContent: View>: View {
             hasUnread: true,
             indicator: .approximate
         ) {
-            AvatarCircle(name: "Alice", imageData: nil, size: 52)
+            AvatarCircle(name: "Alice", imageData: nil, size: 48)
         }
     }
     .listStyle(.plain)
@@ -247,7 +267,7 @@ public struct RoomRow<AvatarContent: View>: View {
             isFavourite: true,
             indicator: .count(3)
         ) {
-            AvatarCircle(name: "Alice", imageData: nil, size: 52)
+            AvatarCircle(name: "Alice", imageData: nil, size: 48)
         }
     }
     .listStyle(.plain)

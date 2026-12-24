@@ -343,4 +343,52 @@ struct InteractiveTimelineTests {
         #expect(model.interactive.activeSheet?.id == "ledger:$L")
         await model.stop()
     }
+
+    @Test("an own sending Halo Emoji shows its effect emblem instead of fallback text and keeps it once confirmed")
+    func pendingEffectLocalEchoShowsCard() async throws {
+        let root = EffectModule.Root(effect: .fireworkBurst, seed: 77)
+        let envelope = InteractiveEnvelope(
+            role: .root,
+            kind: .effect,
+            version: 1,
+            data: try JSONEncoder().encode(root)
+        )
+        let me = try UserID("@me:x.org")
+        let sendingItem = TimelineItem(id: TimelineItemID("local-effect"), content: .event(TimelineEvent(
+            eventID: nil,
+            sender: me,
+            senderName: "Me",
+            timestamp: Self.now,
+            isOwn: true,
+            kind: .text("🎆 sent fireworks", isEdited: false),
+            sendState: .sending,
+            localID: "txn-1",
+            interactive: envelope
+        )))
+        let confirmedItem = TimelineItem(id: TimelineItemID("local-effect"), content: .event(TimelineEvent(
+            eventID: try EventID("$confirmed"),
+            sender: me,
+            senderName: "Me",
+            timestamp: Self.now,
+            isOwn: true,
+            kind: .text("🎆 sent fireworks", isEdited: false),
+            sendState: .sent,
+            localID: nil,
+            interactive: envelope
+        )))
+
+        let model = TimelineViewModel(coordinator: TimelineCoordinator(port: FakeTimelinePort(), room: room), now: { Self.now })
+        let sendingRow = try #require(model.buildRows([sendingItem]).first)
+        #expect(sendingRow.interactive == .effect(root))
+        #expect(sendingRow.showsInteractiveCard)
+        #expect(!sendingRow.showsText)
+        #expect(sendingRow.delivery == .sending)
+
+        let confirmedRow = try #require(model.buildRows([confirmedItem]).first)
+        #expect(confirmedRow.interactive == .effect(root))
+        #expect(confirmedRow.showsInteractiveCard)
+        #expect(!confirmedRow.showsText)
+        #expect(confirmedRow.delivery == .sent)
+        #expect(confirmedRow.status == nil)
+    }
 }

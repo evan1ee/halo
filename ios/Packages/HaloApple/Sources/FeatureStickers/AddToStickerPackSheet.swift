@@ -10,6 +10,7 @@ public struct AddToStickerPackSheet: View {
     private let filename: String
     @State private var newPack: NewPackViewModel?
     @State private var savedPackName: String?
+    @State private var savingPackRef: PackRef?
     @Environment(\.dismiss) private var dismiss
 
     public init(model: StickerLibraryViewModel, imageData: Data, filename: String) {
@@ -36,7 +37,7 @@ public struct AddToStickerPackSheet: View {
                 if let savedPackName {
                     Section {
                         Label(String(localized: "Added to \(savedPackName)", bundle: .module), systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(HaloColor.accent)
+                            .foregroundStyle(HaloColor.success)
                     }
                 }
 
@@ -58,34 +59,7 @@ public struct AddToStickerPackSheet: View {
                 } else {
                     Section {
                         ForEach(model.packs) { pack in
-                            Button {
-                                Task {
-                                    if await model.addStickers(to: pack.ref, files: [(data: imageData, filename: filename)]) {
-                                        savedPackName = pack.displayName
-                                        try? await Task.sleep(for: .milliseconds(700))
-                                        dismiss()
-                                    }
-                                }
-                            } label: {
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(pack.displayName)
-                                            .font(HaloTypography.headline)
-                                            .foregroundStyle(HaloColor.textPrimary)
-                                        Text("\(pack.stickers.count) stickers", bundle: .module)
-                                            .font(HaloTypography.caption)
-                                            .foregroundStyle(HaloColor.textSecondary)
-                                    }
-                                    Spacer()
-                                    if model.isBusy {
-                                        ProgressView()
-                                    } else {
-                                        Image(systemName: "plus.circle")
-                                            .foregroundStyle(HaloColor.accent)
-                                    }
-                                }
-                            }
-                            .disabled(model.isBusy || pack.stickers.count >= ImagePackBuilder.maximumImages)
+                            packRow(pack)
                         }
 
                         if model.canCreatePack {
@@ -109,14 +83,56 @@ public struct AddToStickerPackSheet: View {
                 .haloLoadingFade(model.isLoading)
             .navigationTitle(String(localized: "Save as Sticker", bundle: .module))
             .navigationBarTitleDisplayMode(.inline)
-            .sheet(item: $newPack, onDismiss: {
-                if savedPackName == nil && !model.packs.isEmpty { dismiss() }
-            }) { NewPackView(model: $0) }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(String(localized: "Cancel", bundle: .module)) { dismiss() }
+                }
+            }
+            .haloFeedback(.success, trigger: savedPackName)
+            .sheet(item: $newPack) { NewPackView(model: $0) }
             .task { await model.start() }
             .onDisappear { model.stop() }
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+    }
+
+    private func packRow(_ pack: StickerPack) -> some View {
+        Button {
+            savingPackRef = pack.id
+            Task {
+                let added = await model.addStickers(to: pack.ref, files: [(data: imageData, filename: filename)])
+                savingPackRef = nil
+                if added {
+                    savedPackName = pack.displayName
+                    try? await Task.sleep(for: .milliseconds(700))
+                    dismiss()
+                }
+            }
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(pack.displayName)
+                        .font(HaloTypography.headline)
+                        .foregroundStyle(HaloColor.textPrimary)
+                    Text(
+                        pack.stickers.count >= ImagePackBuilder.maximumImages
+                            ? String(localized: "\(pack.stickers.count) stickers · Full", bundle: .module)
+                            : String(localized: "\(pack.stickers.count) stickers", bundle: .module)
+                    )
+                        .font(HaloTypography.caption)
+                        .foregroundStyle(HaloColor.textSecondary)
+                }
+                Spacer()
+                if savingPackRef == pack.id {
+                    ProgressView()
+                } else {
+                    Image(systemName: "plus.circle")
+                        .foregroundStyle(HaloColor.accent)
+                }
+            }
+        }
+        .disabled(model.isBusy || pack.stickers.count >= ImagePackBuilder.maximumImages)
     }
 }
 #endif

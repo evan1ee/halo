@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Award, Check, Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { HaloPill } from '@/components/ui/badge';
@@ -44,7 +44,8 @@ export function ParametricMedalSvg({
   size?: number;
 }) {
   const [c1, c2] = MATERIAL_GRADIENTS[material] ?? MATERIAL_GRADIENTS.gold;
-  const gradId = `medal-${shape}-${material}-${label.replace(/[^a-z0-9]/gi, '')}`;
+  const uid = useId();
+  const gradId = `medal-${uid.replace(/[^a-z0-9_-]/gi, '')}`;
   const glyph = label.trim().slice(0, 2).toUpperCase() || '★';
 
   return (
@@ -137,7 +138,12 @@ export function BadgesDrawer({
   const [material, setMaterial] = useState<BadgeMaterial>('gold');
 
   const [selectedBadgeId, setSelectedBadgeId] = useState('');
-  const [recipient, setRecipient] = useState(roomMembers.find((m) => m !== myUserId) ?? '');
+  const [recipientDraft, setRecipientDraft] = useState<{ roomId: string; value: string } | null>(null);
+  const recipient =
+    recipientDraft?.roomId === roomId
+      ? recipientDraft.value
+      : (roomMembers.find((m) => m !== myUserId) ?? '');
+  const setRecipient = (value: string) => setRecipientDraft({ roomId, value });
   const [message, setMessage] = useState('');
 
   const defs = badges ? Array.from(badges.definitions.values()) : [];
@@ -229,7 +235,7 @@ export function BadgesDrawer({
             <Award className="h-5 w-5 text-[var(--halo-accent)]" /> Halo Badges (Honors &amp; Awards)
           </DialogTitle>
           <DialogDescription>
-            Parametric medals backed by encrypted records and power-level-gated anchors (ADR-0033).
+            Parametric medals backed by encrypted records and room-verified anchors.
           </DialogDescription>
         </DialogHeader>
 

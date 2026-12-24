@@ -30,7 +30,7 @@ struct NativeEmojiPicker: View {
     let onPick: (String) -> Void
     @State private var search = ""
 
-    private var columns: [GridItem] { Array(repeating: GridItem(.flexible()), count: 8) }
+    private var columns: [GridItem] { [GridItem(.adaptive(minimum: 44), spacing: HaloSpacing.xs)] }
 
     var body: some View {
         VStack(spacing: 0) {

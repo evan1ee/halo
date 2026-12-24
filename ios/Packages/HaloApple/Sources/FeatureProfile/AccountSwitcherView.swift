@@ -65,7 +65,8 @@ public struct AccountSwitcherView: View {
                 Section {
                     ForEach(rows) { row in
                         Button {
-                            guard !row.isActive, !busy else { return dismiss() }
+                            guard !busy else { return }
+                            if row.isActive { dismiss(); return }
                             busy = true
                             Task {
                                 await actions.select(row.id)
@@ -102,7 +103,19 @@ public struct AccountSwitcherView: View {
                     Button(String(localized: "Done", bundle: .module)) { dismiss() }
                 }
             }
-            .overlay { if busy { ProgressView() } }
+            .disabled(busy)
+            .interactiveDismissDisabled(busy)
+            .overlay {
+                if busy {
+                    ZStack {
+                        HaloColor.mediaBackdrop.opacity(0.18).ignoresSafeArea()
+                        ProgressView()
+                            .padding(HaloSpacing.l)
+                            .background(HaloColor.bgElevated, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
+                            .haloContrastBorder(cornerRadius: HaloRadius.medium)
+                    }
+                }
+            }
             .alert(
                 String(localized: "Remove this account?", bundle: .module),
                 isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
@@ -142,10 +155,11 @@ private struct AccountSwitcherRowView: View {
             Spacer(minLength: 8)
             if let unread = row.unread, unread > 0 {
                 Text(unread, format: .number)
-                    .font(.caption.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(HaloColor.onAccent)
+                    .font(HaloTypography.captionEmphasis)
+                    .monospacedDigit()
+                    .foregroundStyle(HaloColor.onAttention)
                     .padding(.horizontal, 7).padding(.vertical, 2)
-                    .background(Capsule().fill(HaloColor.accent))
+                    .background(Capsule().fill(HaloColor.attention))
                     .accessibilityLabel(String(localized: "\(unread) chats need attention", bundle: .module))
             }
             if row.isActive {

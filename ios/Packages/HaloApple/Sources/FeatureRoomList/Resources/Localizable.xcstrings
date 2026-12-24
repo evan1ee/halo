@@ -657,6 +657,16 @@
         }
       }
     },
+    "No chats available." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No chats available."
+          }
+        }
+      }
+    },
     "No chats match." : {
       "localizations" : {
         "en" : {
@@ -1003,6 +1013,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Someone in the chat can give you its address. It starts with # or !."
+          }
+        }
+      }
+    },
+    "Start an encrypted conversation or join with an address." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start an encrypted conversation or join with an address."
           }
         }
       }

@@ -149,7 +149,7 @@ struct TimelineScreen: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Chat info")
                 .accessibilityIdentifier("roomInfo")
-                .glassEffect(.regular.interactive(), in: .circle)
+                .haloGlass(.regular.interactive(), in: .circle)
             }
             .sharedBackgroundVisibility(.hidden)
         }

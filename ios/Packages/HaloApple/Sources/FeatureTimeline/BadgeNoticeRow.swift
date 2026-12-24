@@ -11,6 +11,7 @@ struct BadgeNoticeRow: View {
     let row: TimelineRow
     let notice: HaloBadgeNoticeRef
     let model: TimelineViewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var sender: UserID? { row.senderID.flatMap { try? UserID($0) } }  // best-effort: no sender reads "Someone"
     private var me: UserID? { model.badges.me ?? model.interactive.ownUserID }
@@ -23,7 +24,7 @@ struct BadgeNoticeRow: View {
                 Image(systemName: status == .unverified ? "exclamationmark.triangle" : "rosette")
                     .font(HaloTypography.bodyEmphasis)
                     .foregroundStyle(status == .unverified ? HaloColor.textSecondary : HaloColor.warning)
-                    .symbolEffect(.bounce, value: status == .verified && isForMe)
+                    .symbolEffect(.bounce, value: !reduceMotion && status == .verified && isForMe)
                 VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
                     title.font(HaloTypography.bodyEmphasis).foregroundStyle(HaloColor.textPrimary)
                     subtitle.font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)

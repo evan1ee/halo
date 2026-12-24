@@ -10,6 +10,7 @@ struct LocationCardView: View {
 
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var snapshot: UIImage?
 
     private let mapAspectRatio: CGFloat = 240.0 / 136.0
@@ -63,10 +64,11 @@ struct LocationCardView: View {
                 .padding(.horizontal, HaloSpacing.s)
                 .padding(.vertical, HaloSpacing.s)
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: horizontalSizeClass == .regular ? 320 : .infinity)
             .background(HaloBubbleFill(isOwn: isOwn))
             .clipShape(RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
             .haloBackdropBase(cornerRadius: HaloRadius.bubble)
+            .haloContrastBorder(cornerRadius: HaloRadius.bubble)
         }
         .buttonStyle(ScrollFriendlyTapButtonStyle())
         .accessibilityLabel("\(location.title), \(location.subtitle)")

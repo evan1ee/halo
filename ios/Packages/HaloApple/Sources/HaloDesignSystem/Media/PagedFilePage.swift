@@ -9,6 +9,7 @@ struct PagedFilePage: View {
     let isCurrent: Bool
     let opensItself: Bool
     let showsControls: Bool
+    var bottomInset: CGFloat = 56
     let fileURL: URL?
     let load: @Sendable (PagedMediaItem) async -> URL?
     let onLoaded: @MainActor (URL) -> Void
@@ -66,7 +67,7 @@ struct PagedFilePage: View {
         case .file, .photo:
             #if canImport(UIKit) && canImport(QuickLook)
             QuickLookPage(url: url)
-                .padding(.bottom, Self.captionHeight)
+                .padding(.bottom, bottomInset)
                 .accessibilityIdentifier("viewer-file")
             #else
             heading
@@ -99,7 +100,7 @@ struct PagedFilePage: View {
             .accessibilityLabel(playback.ready ? item.title : String(localized: "Loading \(item.title)", bundle: .module))
             if showsControls {
                 PlaybackControls(playback: playback, inOneRow: true)
-                    .padding(.bottom, Self.captionHeight)
+                    .padding(.bottom, bottomInset)
             }
         }
     }

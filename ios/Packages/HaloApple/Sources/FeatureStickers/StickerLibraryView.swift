@@ -244,6 +244,7 @@ public struct StickerPackDetailView: View {
     @State private var renameDraft = ""
     @State private var confirmingDeletePack = false
     @State private var previewingSticker: Sticker?
+    @State private var stickerToDelete: Sticker?
 
     private let columns = [GridItem(.adaptive(minimum: 80), spacing: HaloSpacing.s)]
 
@@ -310,7 +311,7 @@ public struct StickerPackDetailView: View {
                                         ZStack(alignment: .topTrailing) {
                                             Button {
                                                 if isEditing {
-                                                    Task { await model.removeSticker(shortcode: sticker.shortcode, from: ref) }
+                                                    stickerToDelete = sticker
                                                 } else {
                                                     previewingSticker = sticker
                                                 }
@@ -319,6 +320,11 @@ public struct StickerPackDetailView: View {
                                             }
                                             .buttonStyle(.haloPress)
                                             .disabled(model.isBusy)
+                                            .accessibilityLabel(
+                                                isEditing
+                                                    ? String(localized: "Delete \(sticker.shortcode)", bundle: .module)
+                                                    : sticker.shortcode
+                                            )
 
                                             if isEditing {
                                                 Image(systemName: "minus.circle.fill")
@@ -327,6 +333,7 @@ public struct StickerPackDetailView: View {
                                                     .foregroundStyle(HaloColor.onAccent, HaloColor.danger)
                                                     .offset(x: 6, y: -6)
                                                     .allowsHitTesting(false)
+                                                    .accessibilityHidden(true)
                                             }
                                         }
                                         Text(sticker.shortcode)
@@ -345,6 +352,18 @@ public struct StickerPackDetailView: View {
                         }
                     }
                     .padding(HaloSpacing.m)
+                }
+                .alert(
+                    String(localized: "Delete sticker?", bundle: .module),
+                    isPresented: Binding(get: { stickerToDelete != nil }, set: { if !$0 { stickerToDelete = nil } }),
+                    presenting: stickerToDelete
+                ) { target in
+                    Button(String(localized: "Delete", bundle: .module), role: .destructive) {
+                        Task { await model.removeSticker(shortcode: target.shortcode, from: ref) }
+                    }
+                    Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
+                } message: { target in
+                    Text(String(localized: "Remove :\(target.shortcode): from this pack?", bundle: .module))
                 }
                 .haloTopFade(.grouped)
                 .navigationTitle("")
@@ -485,44 +504,58 @@ private struct StickerDetailPreviewSheet: View {
     let model: StickerLibraryViewModel
     let onDelete: () -> Void
     @State private var data: Data?
+    @State private var loadFailed = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: HaloSpacing.l) {
-                Group {
-                    if let data {
-                        AnimatedStickerView(data: data)
-                    } else {
-                        ProgressView()
+            ScrollView {
+                VStack(spacing: HaloSpacing.l) {
+                    Group {
+                        if let data {
+                            AnimatedStickerView(data: data)
+                        } else if loadFailed {
+                            VStack(spacing: HaloSpacing.s) {
+                                Image(systemName: "exclamationmark.triangle")
+                                    .font(.title2)
+                                    .foregroundStyle(HaloColor.textSecondary)
+                                Text("Couldn't load sticker", bundle: .module)
+                                    .font(HaloTypography.caption)
+                                    .foregroundStyle(HaloColor.textSecondary)
+                            }
+                        } else {
+                            ProgressView()
+                        }
                     }
-                }
-                .frame(width: 200, height: 200)
-                .background(HaloColor.bgSecondary, in: .rect(cornerRadius: 16))
+                    .frame(width: 200, height: 200)
+                    .background(HaloColor.bgSecondary, in: .rect(cornerRadius: HaloRadius.bubble, style: .continuous))
 
-                Text(":\(sticker.shortcode):")
-                    .font(HaloTypography.headline)
-                    .foregroundStyle(HaloColor.textPrimary)
+                    Text(":\(sticker.shortcode):")
+                        .font(HaloTypography.headline)
+                        .foregroundStyle(HaloColor.textPrimary)
 
-                Button(role: .destructive, action: onDelete) {
-                    Label(String(localized: "Delete sticker", bundle: .module), systemImage: "trash")
-                        .frame(maxWidth: .infinity)
+                    Button(role: .destructive, action: onDelete) {
+                        Label(String(localized: "Delete sticker", bundle: .module), systemImage: "trash")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.haloDestructive(.regular))
+                    .padding(.horizontal, HaloSpacing.l)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(HaloColor.danger)
-                .padding(.horizontal, HaloSpacing.l)
+                .padding(.vertical, HaloSpacing.m)
             }
-            .padding(.vertical, HaloSpacing.m)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(String(localized: "Done", bundle: .module)) { dismiss() }
                 }
             }
             .task(id: sticker.id) {
+                loadFailed = false
                 if let full = await model.fullImage(for: sticker) {
                     data = full
+                } else if let thumb = await model.thumbnail(for: sticker) {
+                    data = thumb
                 } else {
-                    data = await model.thumbnail(for: sticker)
+                    loadFailed = true
                 }
             }
         }

@@ -11,7 +11,9 @@ public struct GlobalMediaGalleryView: View {
     private let onSaveAsSticker: (@MainActor (Data, String) -> Void)?
     @State private var selectedItem: GlobalMediaItem?
     @State private var visibleSectionIDs: Set<String> = []
+    @State private var visibleFileIDs: [String: Set<String>] = [:]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     public init(
         model: GlobalMediaGalleryViewModel,
@@ -23,11 +25,13 @@ public struct GlobalMediaGalleryView: View {
         self.onSaveAsSticker = onSaveAsSticker
     }
 
-    private let gridColumns = [
-        GridItem(.flexible(), spacing: 2),
-        GridItem(.flexible(), spacing: 2),
-        GridItem(.flexible(), spacing: 2),
-    ]
+    private var gridColumns: [GridItem] {
+        [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 140 : 110), spacing: 2)]
+    }
+
+    private var hasActiveFilters: Bool {
+        model.filter != .all || model.selectedRoomID != nil || !model.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 
     private var currentDateTitle: String {
         if let active = model.sections.first(where: { visibleSectionIDs.contains($0.id) }) {
@@ -56,8 +60,13 @@ public struct GlobalMediaGalleryView: View {
                 EmptyState(
                     icon: "photo.on.rectangle.angled",
                     title: emptyTitle,
-                    message: emptyDescription
-                )
+                    message: emptyDescription,
+                    actionTitle: hasActiveFilters ? String(localized: "Clear filters", bundle: .module) : nil
+                ) {
+                    model.filter = .all
+                    model.selectedRoomID = nil
+                    model.searchText = ""
+                }
             }
         }
         .haloLoadingFade(model.isLoading && model.items.isEmpty)
@@ -143,15 +152,21 @@ public struct GlobalMediaGalleryView: View {
     }
 
     private var emptyTitle: String {
+        if !model.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return String(localized: "No matching media", bundle: .module)
+        }
         switch model.filter {
-        case .all: String(localized: "No media yet", bundle: .module)
-        case .photos: String(localized: "No photos yet", bundle: .module)
-        case .videos: String(localized: "No videos yet", bundle: .module)
-        case .files: String(localized: "No files or audio yet", bundle: .module)
+        case .all: return String(localized: "No media yet", bundle: .module)
+        case .photos: return String(localized: "No photos yet", bundle: .module)
+        case .videos: return String(localized: "No videos yet", bundle: .module)
+        case .files: return String(localized: "No files or audio yet", bundle: .module)
         }
     }
 
     private var emptyDescription: String {
+        if !model.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return String(localized: "Try a different search term or clear your filters.", bundle: .module)
+        }
         if model.selectedRoomID != nil {
             return String(localized: "Try switching the room filter or pulling to refresh.", bundle: .module)
         }
@@ -237,6 +252,29 @@ public struct GlobalMediaGalleryView: View {
     private var mediaGrid: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
+                if let roomID = model.selectedRoomID, let roomName = model.availableRooms.first(where: { $0.id == roomID })?.name {
+                    HStack(spacing: HaloSpacing.s) {
+                        Button {
+                            model.selectedRoomID = nil
+                        } label: {
+                            HStack(spacing: HaloSpacing.xs) {
+                                Text(roomName).lineLimit(1)
+                                Image(systemName: "xmark").font(HaloTypography.captionEmphasis)
+                            }
+                            .font(HaloTypography.captionEmphasis)
+                            .foregroundStyle(HaloColor.accent)
+                            .padding(.horizontal, HaloSpacing.m)
+                            .padding(.vertical, HaloSpacing.xs)
+                            .background(HaloColor.accent.opacity(0.14), in: .capsule)
+                            .overlay(Capsule().strokeBorder(HaloColor.accent.opacity(0.35), lineWidth: 1))
+                            .frame(minHeight: 36)
+                        }
+                        .buttonStyle(.haloPress)
+                        .accessibilityLabel(String(localized: "Clear room filter: \(roomName)", bundle: .module))
+                        Spacer()
+                    }
+                    .padding(.horizontal)
+                }
                 if let error = model.error, !model.items.isEmpty {
                     ErrorState(layout: .inline, title: String(localized: "Couldn't refresh media", bundle: .module), message: error) {
                         Task { await model.load() }
@@ -246,8 +284,9 @@ public struct GlobalMediaGalleryView: View {
                 ForEach(model.sections) { section in
                     VStack(alignment: .leading, spacing: 6) {
                         Text(section.title)
-                            .font(.headline)
+                            .font(HaloTypography.headline)
                             .padding(.horizontal)
+                            .accessibilityAddTraits(.isHeader)
                         LazyVGrid(columns: gridColumns, spacing: 2) {
                             ForEach(section.items) { entry in
                                 Button {
@@ -346,8 +385,18 @@ public struct GlobalMediaGalleryView: View {
                             }
                         }
                         .buttonStyle(.haloPressRow)
-                        .onAppear { visibleSectionIDs.insert(section.id) }
-                        .onDisappear { visibleSectionIDs.remove(section.id) }
+                        .onAppear {
+                            var ids = visibleFileIDs[section.id, default: []]
+                            ids.insert(entry.id)
+                            visibleFileIDs[section.id] = ids
+                            visibleSectionIDs.insert(section.id)
+                        }
+                        .onDisappear {
+                            var ids = visibleFileIDs[section.id, default: []]
+                            ids.remove(entry.id)
+                            visibleFileIDs[section.id] = ids
+                            if ids.isEmpty { visibleSectionIDs.remove(section.id) }
+                        }
                     }
                 }
             }

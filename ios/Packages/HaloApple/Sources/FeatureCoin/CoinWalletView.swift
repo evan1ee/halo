@@ -12,28 +12,46 @@ public struct CoinWalletView: View {
     public init(model: CoinWalletViewModel) { self.model = model }
 
     public var body: some View {
-        List {
+        Group {
             switch model.content {
             case .loading:
-                ProgressView().frame(maxWidth: .infinity)
+                LoadingState(.rows(count: 4))
+                    .padding(.horizontal, HaloSpacing.l)
             case .locked:
-                Text("Unlock your device to see your points.", bundle: .module).foregroundStyle(HaloColor.textSecondary)
+                EmptyState(
+                    icon: "lock",
+                    title: String(localized: "Points are locked", bundle: .module),
+                    message: String(localized: "Unlock your device to see your points.", bundle: .module)
+                )
             case .failed(let message):
-                Text(message).foregroundStyle(HaloColor.textSecondary)
+                ErrorState(title: String(localized: "Couldn't load points", bundle: .module), message: message) {
+                    Task { await model.run() }
+                }
             case .loaded where model.ledgers.isEmpty && model.declared.isEmpty:
-                Text("No points yet. Start some in an encrypted chat.", bundle: .module).foregroundStyle(HaloColor.textSecondary)
+                EmptyState(
+                    icon: "circle.hexagongrid",
+                    title: String(localized: "No points yet", bundle: .module),
+                    message: String(localized: "Start some in an encrypted chat.", bundle: .module),
+                    actionTitle: String(localized: "New points", bundle: .module)
+                ) {
+                    creating = true
+                }
             case .loaded:
-                ForEach(model.ledgers) { ledger in
-                    // A destination link: the app's stack holds its own typed routes, so a value link (EventID) pushed nothing.
-                    NavigationLink { CoinLedgerDetailView(model: model, id: ledger.id) } label: { CoinLedgerRow(ledger: ledger) }
-                        .accessibilityIdentifier("coin-ledger-\(ledger.state.currency.code)")
+                List {
+                    ForEach(model.ledgers) { ledger in
+                        // A destination link: the app's stack holds its own typed routes, so a value link (EventID) pushed nothing.
+                        NavigationLink { CoinLedgerDetailView(model: model, id: ledger.id) } label: { CoinLedgerRow(ledger: ledger) }
+                            .accessibilityIdentifier("coin-ledger-\(ledger.state.currency.code)")
+                    }
+                    ForEach(model.declared) { declared in
+                        CoinDeclaredRow(declared: declared).accessibilityIdentifier("coin-declared")
+                    }
+                    Section { CoinLegalFooter() }
                 }
-                ForEach(model.declared) { declared in
-                    CoinDeclaredRow(declared: declared).accessibilityIdentifier("coin-declared")
-                }
+                .refreshable { await model.run() }
             }
-            Section { CoinLegalFooter() }
         }
+        .haloLoadingFade(model.content == .loading)
         .haloGlassHeader(Text("Points", bundle: .module), surface: .grouped)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
