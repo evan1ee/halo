@@ -315,8 +315,8 @@ export function BadgesDrawer({
             <div className="flex items-center gap-4">
               <ParametricMedalSvg shape={shape} material={material} label={name || 'H'} size={64} />
               <div className="flex-1 space-y-2">
-                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Badge name (1–48 chars)" />
-                <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description…" />
+                <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={48} placeholder="Badge name (1–48 chars)" />
+                <Input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} placeholder="Description…" />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -357,7 +357,7 @@ export function BadgesDrawer({
               ))}
             </select>
             <Input value={recipient} onChange={(e) => setRecipient(e.target.value)} placeholder="@recipient:server" />
-            <Input value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Recognition message (optional)" />
+            <Input value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1000} placeholder="Recognition message (optional)" />
             <Button variant="accent" className="w-full" disabled={busy} onClick={() => void handleAward()}>
               Award Honor
             </Button>
