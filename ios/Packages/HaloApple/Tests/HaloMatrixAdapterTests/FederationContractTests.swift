@@ -81,6 +81,7 @@ struct FederationContractTests {
         }
 
         _ = try await coinRoom(ann, room)
+        for session in [ann, carol] { try await coinDeviceSigned(session) }
         try await service.createLedger(in: room, currency: CoinCurrency(code: "STAR", name: "Stars", decimals: 0), supplyCap: nil)
         let ledger = try await waitState("the genesis") { _ in true }.ledgerID
         try await service.append(.mint(to: CoinAccount(carolID), amount: 50), ledger: ledger, in: room)

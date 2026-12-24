@@ -23,6 +23,10 @@ public actor CoinService {
     private var again = false
     /// Ledgers repaired at a head, so an incomplete ledger is read from the server once per change, not on every write.
     private var repairedAt: [EventID: Int64] = [:]
+    /// When a ledger was last read again because of unproven events (milliseconds since 1970).
+    private var askedAgainAt: [EventID: Int64] = [:]
+    /// A sender's device is often known a moment after its first event, or verified later. Anyone can send unproven events, so asking is paced.
+    static let askAgainAfter: Int64 = 60_000
     /// Ledgers this device, as issuer, has seen declared (or declared itself) since it started.
     private var declared: Set<EventID> = []
 
@@ -106,8 +110,9 @@ public actor CoinService {
         if indexed.contains(where: { $0.reduced() != nil }) {
             throw .invalidInput("COIN_ROOM_HAS_LEDGER")  // l10n:exempt: error code
         }
-        if let declared = try? await transport.markers(in: [room], known: []),
-           !CoinDiscovery.declared(declared, readable: [], unproven: Set(indexed.filter(\.isStartUnproven).map(\.ledgerID))).isEmpty {  // best-effort: without room state the index's answer stands; the earliest genesis still wins
+        let unproven = Set(indexed.filter(\.isStartUnproven).map(\.ledgerID))
+        let markers = (try? await transport.markers(in: [room], known: [])) ?? []  // best-effort: without room state the index's answer stands; the earliest genesis still wins
+        if !CoinDiscovery.declared(markers, readable: [], unproven: unproven).isEmpty {
             throw .invalidInput("COIN_ROOM_HAS_LEDGER")  // l10n:exempt: error code
         }
         try await transport.send(.genesis(CoinWire.Genesis(currency: currency, supplyCap: supplyCap, coordinator: me)), to: room)
@@ -238,6 +243,12 @@ public actor CoinService {
             repairedAt[ledger.ledgerID] = state.head.seq
             try await repair.repairCoin(ledger: ledger.ledgerID, in: ledger.room)  // the write it causes brings the next pass
             return
+        }
+        if ledger.hasUnprovenContent, now() - (askedAgainAt[ledger.ledgerID] ?? 0) >= Self.askAgainAfter {
+            askedAgainAt[ledger.ledgerID] = now()
+            do { try await repair.repairCoin(ledger: ledger.ledgerID, in: ledger.room) } catch {
+                log?.info("coin: reading unproven entries again failed", error: error)  // the proven ones don't wait for it
+            }
         }
         // The settler is pure: the one membership it may need (the oldest intent's recipient) is asked first.
         var recipient: (user: UserID, member: Bool?)?

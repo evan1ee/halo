@@ -71,7 +71,8 @@ Two tabs of the same session can still write at the same moment. That needs a lo
 
 ## Limits
 
-- Keys restored from the message backup don't say who sent them, so a ledger read with them stays `incomplete`. iOS is the same.
+- Keys restored from the message backup don't say who sent them, so what was read with them doesn't count and no balance is shown.
+  iOS is the same.
 - A new page load can't know that the **newest** entry was deleted before it: the server no longer lists it, and nothing refers to it.
   Later entries reveal the gap. iOS has the same limit on a device that never saw the entry.
 - Without a marker, a ledger outside the loaded messages is found only when older messages are loaded.

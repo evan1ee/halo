@@ -364,4 +364,32 @@ struct CoinServiceTests {
         let state = try await stage.state(service)
         #expect(state.status == .complete && state.coordinator.user == Self.alice && state.supply == 101)
     }
+
+    @Test("A request whose sender isn't proven yet is asked about again, once a minute, and settled when it is; it holds up no other")
+    func provenLater() async throws {
+        let stage = Stage(), service = stage.service()
+        try await stage.funded(service)
+        let request = try #require(CoinEvent.decoded(
+            eventID: try EventID("$early"), room: Self.room, sender: Self.bob, senderDevice: Self.bobDevice, timestamp: 100_050,
+            type: CoinEventType.intent.rawValue, contentJSON: transferIntent(30).contentJSON, isProven: false))
+        try await stage.index.apply([.live([.coin(request)])])
+        let sent = stage.transport.sent.count
+        for _ in 0..<3 { await service.settle(rooms: nil) }
+        #expect(stage.transport.sent.count == sent)
+        #expect(stage.repair.calls.withLock { $0 } == [Self.ledger])
+        // Somebody else's request doesn't wait, also while the server can't be asked.
+        stage.repair.error.withLock { $0 = .network(retryable: true) }
+        stage.clock.withLock { $0 += 60_000 }
+        try await stage.echo(transferIntent(40), from: Self.bob, device: Self.bobDevice)
+        await service.settle(rooms: nil)
+        #expect(stage.repair.calls.withLock { $0.count } == 2)
+        #expect(stage.transport.sent.count == sent + 1)
+        try await stage.echo(try #require(stage.transport.sent.last).event)
+        // The device is known now: reading again gives the same event, proven.
+        let proven = CoinEvent(eventID: request.eventID, room: request.room, sender: request.sender, senderDevice: request.senderDevice,
+                               timestamp: request.timestamp, type: request.type, relatesTo: request.relatesTo, payload: request.payload)
+        try await stage.index.apply([.live([.coin(proven)])])
+        await service.settle(rooms: nil)
+        #expect(stage.transport.sent.count == sent + 2)
+    }
 }
