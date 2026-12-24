@@ -25,6 +25,7 @@ public struct TimelineView: View {
     private let onFirstRows: (@MainActor () -> Void)?
     private let onRowsDrawn: (@MainActor () -> Void)?
     private let backdrop: RoomBackdrop?
+    private let roomTitle: String?
     private let showsPinnedBanner: Bool
     private let isCovered: Bool
     private let staysOpen: @MainActor () -> Bool
@@ -120,6 +121,7 @@ public struct TimelineView: View {
         onFirstRows: (@MainActor () -> Void)? = nil,
         onRowsDrawn: (@MainActor () -> Void)? = nil,
         backdrop: RoomBackdrop? = nil,
+        roomTitle: String? = nil,
         showsPinnedBanner: Bool = true,
         isCovered: Bool = false,
         staysOpen: @escaping @MainActor () -> Bool = { false }
@@ -139,6 +141,7 @@ public struct TimelineView: View {
         self.onFirstRows = onFirstRows
         self.onRowsDrawn = onRowsDrawn
         self.backdrop = backdrop
+        self.roomTitle = roomTitle
         self.showsPinnedBanner = showsPinnedBanner
         self.isCovered = isCovered
         self.staysOpen = staysOpen
@@ -241,9 +244,15 @@ public struct TimelineView: View {
                             .onDisappear { model.rowVisibility(row, isVisible: false) }
                             .listRowSeparator(.hidden, edges: .all)
                             .listRowBackground(backdrop == nil ? nil : Color.clear)
-                            // Messages of one group sit close together; a new sender or a gap gets more room above. Stickers,
+                            // Messages of one group sit close together; a new sender turn gets generous air above. Stickers,
                             // photos and videos have no bubble to separate them, so they keep a small gap even inside a group.
-                            .listRowInsets(EdgeInsets(top: row.continuesRun ? (row.isSticker || row.image != nil || row.video != nil ? 4 : 1) : 8, leading: 16, bottom: 1, trailing: 16))
+                            .listRowInsets(
+                                (row.style == .divider || row.style == .marker)
+                                    ? EdgeInsets(top: 10, leading: 16, bottom: 4, trailing: 16)
+                                    : (row.continuesRun
+                                        ? EdgeInsets(top: (row.isSticker || row.image != nil || row.video != nil) ? 4 : 2.5, leading: 16, bottom: 0.5, trailing: 16)
+                                        : EdgeInsets(top: 13, leading: 16, bottom: 1, trailing: 16))
+                            )
                     }
                 }
                 .listStyle(.plain)
@@ -651,6 +660,10 @@ public struct TimelineView: View {
                     }
                     .accessibilityLabel(pins.count == 1 ? String(localized: "Pinned message: \(current.preview)", bundle: .module) : String(localized: "Pinned \(index + 1) of \(pins.count): \(current.preview)", bundle: .module))
                     .accessibilityIdentifier("pinned-messages-banner")
+                } else if let roomTitle, !roomTitle.isEmpty {
+                    Text(roomTitle)
+                        .lineLimit(1)
+                        .haloToolbarTitle()
                 }
             }
             .sharedBackgroundVisibility(.hidden)

@@ -77,9 +77,10 @@ public struct RoomListView<SearchResults: View>: View {
         RoomCollectionRow(
             title: RoomCollection.collectionsTitle,
             detail: collections.map(\.title).formatted(.list(type: .and, width: .narrow)),
-            notice: RoomCollection.waitingNotice(waitingCards)
+            notice: RoomCollection.waitingNotice(waitingCards),
+            style: .utilityCard
         ) {
-            FeatureIconBadge(systemName: "sparkles.rectangle.stack.fill", tone: .indigo, size: RoomListViewModel.rowAvatarSize)
+            FeatureIconBadge(systemName: "sparkles.rectangle.stack.fill", tone: .indigo, size: 44)
         } action: {
             onOpenCollections()
         }
@@ -124,6 +125,7 @@ public struct RoomListView<SearchResults: View>: View {
                             ForEach(listRows) { row in
                                 if row.isInvite {
                                     RoomListInviteRow(row: row, model: model)
+                                        .listRowSeparator(.hidden)
                                 } else {
                                     joinedRoomRow(row)
                                 }
@@ -174,6 +176,7 @@ public struct RoomListView<SearchResults: View>: View {
                 .listStyle(.plain)
                 .scrollDismissesKeyboard(.interactively)
                 .haloTopFade()
+                .haloBottomFade()
                 .contentMargins(.top, 8, for: .scrollContent)
                 .refreshable { await model.refresh() }
                 .accessibilityIdentifier("room-list")
@@ -325,6 +328,7 @@ public struct RoomListView<SearchResults: View>: View {
         let isOpen = selectedRoom == row.id
         content
             .listRowInsets(RoomListMetrics.rowInsets)
+            .listRowSeparator(.hidden)
             .accessibilityAddTraits(isOpen ? .isSelected : [])
             .listRowBackground(isOpen ? HaloColor.accent.opacity(0.18) : nil)
             .accessibilityAction(named: row.hasUnread ? String(localized: "Mark read", bundle: .module) : String(localized: "Mark unread", bundle: .module)) {

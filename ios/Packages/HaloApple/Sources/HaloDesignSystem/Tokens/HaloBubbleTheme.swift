@@ -54,6 +54,65 @@ public extension EnvironmentValues {
     @Entry var haloBubbleTheme = HaloBubbleTheme.halo
 }
 
+/// Continuous corner radii for a message bubble, flattening inner stacked corners within a sender run
+/// and tucking a subtle tail corner on the final bubble.
+public struct HaloBubbleCorners: Equatable, Sendable {
+    public let topLeading: CGFloat
+    public let bottomLeading: CGFloat
+    public let bottomTrailing: CGFloat
+    public let topTrailing: CGFloat
+
+    public init(topLeading: CGFloat, bottomLeading: CGFloat, bottomTrailing: CGFloat, topTrailing: CGFloat) {
+        self.topLeading = topLeading
+        self.bottomLeading = bottomLeading
+        self.bottomTrailing = bottomTrailing
+        self.topTrailing = topTrailing
+    }
+
+    public init(uniform radius: CGFloat) {
+        self.init(topLeading: radius, bottomLeading: radius, bottomTrailing: radius, topTrailing: radius)
+    }
+
+    public static let uniform = HaloBubbleCorners(uniform: HaloRadius.bubble)
+
+    public static func grouped(isOwn: Bool, continuesRun: Bool, endsRun: Bool) -> HaloBubbleCorners {
+        let outer = HaloRadius.bubble
+        let inner = HaloRadius.bubbleGrouped
+        let tail = HaloRadius.bubbleTail
+        if isOwn {
+            return HaloBubbleCorners(
+                topLeading: outer,
+                bottomLeading: outer,
+                bottomTrailing: endsRun ? tail : inner,
+                topTrailing: continuesRun ? inner : outer
+            )
+        }
+        return HaloBubbleCorners(
+            topLeading: continuesRun ? inner : outer,
+            bottomLeading: endsRun ? tail : inner,
+            bottomTrailing: outer,
+            topTrailing: outer
+        )
+    }
+
+    public var hasRoundedCorners: Bool {
+        topLeading > 0 || bottomLeading > 0 || bottomTrailing > 0 || topTrailing > 0
+    }
+
+    public var radii: RectangleCornerRadii {
+        RectangleCornerRadii(
+            topLeading: topLeading,
+            bottomLeading: bottomLeading,
+            bottomTrailing: bottomTrailing,
+            topTrailing: topTrailing
+        )
+    }
+
+    public var shape: UnevenRoundedRectangle {
+        UnevenRoundedRectangle(cornerRadii: radii, style: .continuous)
+    }
+}
+
 /// The fill of a message surface, in the chosen colours. Every surface that stands for a message uses it, so a poll, a voice
 /// message and a text of one person always match.
 public struct HaloBubbleFill: ShapeStyle {
@@ -63,6 +122,9 @@ public struct HaloBubbleFill: ShapeStyle {
 
     public func resolve(in environment: EnvironmentValues) -> Color {
         guard let fills = environment.haloBubbleTheme.fills(dark: environment.colorScheme == .dark) else {
+            if !isOwn && environment.hasRoomBackdrop && environment.colorScheme == .light {
+                return HaloColor.bgPrimary
+            }
             return isOwn ? HaloColor.bubbleOwn : HaloColor.bubbleOther
         }
         let fill = isOwn ? fills.sent : fills.received

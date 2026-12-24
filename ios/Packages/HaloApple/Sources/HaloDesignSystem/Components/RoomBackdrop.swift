@@ -365,7 +365,12 @@ public extension View {
     /// the colour it has on the plain background instead of letting a picture through its text. A fine hairline keeps a bubble's
     /// edge calm and crisp, strengthening under Increase Contrast.
     func haloBackdropBase(cornerRadius: CGFloat, when isNeeded: Bool = true) -> some View {
-        modifier(BackdropBaseModifier(cornerRadius: cornerRadius, isNeeded: isNeeded))
+        modifier(BackdropBaseModifier(corners: HaloBubbleCorners(uniform: cornerRadius), isNeeded: isNeeded))
+    }
+
+    /// `haloBackdropBase` using grouped continuous bubble corners.
+    func haloBackdropBase(corners: HaloBubbleCorners, when isNeeded: Bool = true) -> some View {
+        modifier(BackdropBaseModifier(corners: corners, isNeeded: isNeeded))
     }
 
     /// `haloBackdropChip` for text in the system's secondary style, which is too faint for a coloured background.
@@ -384,10 +389,15 @@ private struct ComposerGlassModifier: ViewModifier {
     let cornerRadius: CGFloat
     let interactive: Bool
     @Environment(\.hasRoomBackdrop) private var hasBackdrop
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
+        let opaque = reduceTransparency || contrast == .increased
+        let tintOpacity = opaque ? 0.88 : (colorScheme == .dark ? 0.50 : 0.46)
         content.glassEffect(
-            .regular.tint(hasBackdrop ? HaloColor.bgPrimary.opacity(0.75) : nil).interactive(interactive),
+            .regular.tint(hasBackdrop ? HaloColor.bgPrimary.opacity(tintOpacity) : nil).interactive(interactive),
             in: .rect(cornerRadius: cornerRadius, style: .continuous))
     }
 }
@@ -396,6 +406,8 @@ private struct ComposerGlassModifier: ViewModifier {
 public enum RoomBackdropChip {
     public static let opacity = 0.88
     public static let scenePillOpacity = 0.72
+    /// Smoked translucent capsule opacity behind white date-divider text (clears WCAG AA >= 4.5:1 even over white).
+    public static let smokedPillOpacity = 0.60
 
     /// Frosted micro-capsule fill opacity over graphic and scenic wallpapers (keeps `TextSecondary` at WCAG AA >= 4.5:1).
     public static func graphicOpacity(dark: Bool) -> Double { dark ? 0.84 : 0.82 }
@@ -441,11 +453,27 @@ private struct BackdropPillModifier: ViewModifier {
     func body(content: Content) -> some View {
         let effective = resolvedBackdropKind(kind: kind, hasBackdrop: hasBackdrop)
         let opaque = reduceTransparency || contrast == .increased
+        let usesSmokedGlass = !opaque && (effective == .photo || effective == .graphic)
         let opacity: Double = opaque ? 1 : ((effective == .photo || effective == .graphic) ? RoomBackdropChip.opacity : RoomBackdropChip.scenePillOpacity)
         content
-            .foregroundStyle(effective == .none ? AnyShapeStyle(.secondary) : AnyShapeStyle(HaloColor.textSecondary))
+            .foregroundStyle(
+                usesSmokedGlass
+                    ? AnyShapeStyle(HaloColor.mediaOverlayForeground)
+                    : (effective == .none ? AnyShapeStyle(.secondary) : AnyShapeStyle(HaloColor.textSecondary))
+            )
             .background {
-                if effective != .none {
+                if usesSmokedGlass {
+                    Capsule()
+                        .fill(.ultraThinMaterial)
+                        .overlay {
+                            Capsule().fill(HaloColor.mediaBackdrop.opacity(RoomBackdropChip.smokedPillOpacity))
+                        }
+                        .overlay {
+                            Capsule().strokeBorder(HaloColor.mediaOverlayForeground.opacity(0.16), lineWidth: 0.5)
+                        }
+                        .padding(.horizontal, -HaloSpacing.s)
+                        .padding(.vertical, -HaloSpacing.xxs)
+                } else if effective != .none {
                     Capsule()
                         .fill(HaloColor.bgPrimary.opacity(opacity))
                         .overlay {
@@ -459,7 +487,7 @@ private struct BackdropPillModifier: ViewModifier {
 }
 
 private struct BackdropBaseModifier: ViewModifier {
-    let cornerRadius: CGFloat
+    let corners: HaloBubbleCorners
     let isNeeded: Bool
     @Environment(\.roomBackdropKind) private var kind
     @Environment(\.hasRoomBackdrop) private var hasBackdrop
@@ -482,18 +510,18 @@ private struct BackdropBaseModifier: ViewModifier {
 
         content.background {
             if effective != .none, isNeeded {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                corners.shape
                     .fill(HaloColor.bgPrimary)
                     .shadow(
-                        color: (!dark && cornerRadius > 0) ? HaloColor.mediaBackdrop.opacity(0.06) : .clear,
-                        radius: 2.5, x: 0, y: 1
+                        color: (!dark && corners.hasRoundedCorners) ? HaloColor.mediaBackdrop.opacity(0.08) : .clear,
+                        radius: 3.5, x: 0, y: 1.5
                     )
             }
         }
         // Above the fill: an opaque message colour would cover a line drawn on the base. Square bases sit inside a clipped card.
         .overlay {
-            if effective != .none, isNeeded, cornerRadius > 0 {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            if effective != .none, isNeeded, corners.hasRoundedCorners {
+                corners.shape
                     .strokeBorder(strokeColor, lineWidth: strokeWidth)
                     .allowsHitTesting(false)
             }

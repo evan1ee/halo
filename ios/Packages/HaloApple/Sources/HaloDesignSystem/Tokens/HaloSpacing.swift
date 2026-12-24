@@ -19,6 +19,10 @@ public enum HaloRadius {
     public static let medium: CGFloat = 12
     /// 18 pt — message bubbles (continuous corners)
     public static let bubble: CGFloat = 18
+    /// 6 pt — inner stacked corners between consecutive bubbles in a sender run
+    public static let bubbleGrouped: CGFloat = 6
+    /// 4 pt — subtle tail anchor corner on the last bubble of a sender run
+    public static let bubbleTail: CGFloat = 4
     /// 24 pt — sheets
     public static let sheet: CGFloat = 24
 }

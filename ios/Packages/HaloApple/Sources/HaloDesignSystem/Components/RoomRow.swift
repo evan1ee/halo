@@ -108,10 +108,10 @@ public struct RoomRow<AvatarContent: View>: View {
 
     public var body: some View {
         let isAccessibility = dynamicTypeSize.isAccessibilitySize
-        HStack(alignment: isAccessibility ? .top : .center, spacing: HaloSpacing.m) {
+        HStack(alignment: isAccessibility ? .top : .center, spacing: 14) {
             avatar
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: HaloSpacing.xs) {
+            VStack(alignment: .leading, spacing: 5) {
                 if isAccessibility {
                     titleRow
                     HStack(spacing: HaloSpacing.xs) {
@@ -144,8 +144,8 @@ public struct RoomRow<AvatarContent: View>: View {
                 dimensions[.leading]
             }
         }
-        .padding(.vertical, HaloSpacing.xs)
-        .frame(minHeight: 56, alignment: isAccessibility ? .top : .center)
+        .padding(.vertical, 10)
+        .frame(minHeight: 68, alignment: isAccessibility ? .top : .center)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             Self.accessibilitySummary(

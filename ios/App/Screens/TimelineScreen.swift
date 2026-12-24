@@ -127,6 +127,7 @@ struct TimelineScreen: View {
                 root.roomFirstRows = nil
             },
             backdrop: root.roomBackgrounds.backdrop(for: room),
+            roomTitle: title.isEmpty ? nil : title,
             isCovered: isCovered,
             staysOpen: { staysOpen(model) }
         )

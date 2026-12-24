@@ -35,7 +35,20 @@ public enum HaloTopFade {
 
     /// Opacity by position in the bar: 0 is the top of the screen, 1 the bottom of the navigation bar. The status bar takes
     /// about the upper half on an iPhone and the upper third on an iPad.
-    public static let stops: [(opacity: Double, location: Double)] = [(0.96, 0), (0.9, 0.42), (0.55, 0.62), (0, 1)]
+    public static let stops: [(opacity: Double, location: Double)] = [(0.96, 0), (0.92, 0.42), (0.72, 0.68), (0.28, 0.86), (0, 1)]
+}
+
+/// Progressive fade under a bottom floating search pill so scrolling rows melt cleanly behind it.
+public enum HaloBottomFade {
+    /// Opacity by position from the bottom edge (0) upward to the fade's top edge (1).
+    public static let stops: [(opacity: Double, location: Double)] = [(0.96, 0), (0.86, 0.48), (0.38, 0.78), (0, 1)]
+}
+
+public extension View {
+    /// Content scrolled behind a bottom floating search bar fades softly into `surface`.
+    func haloBottomFade(_ surface: HaloTopFade.Surface = .plain) -> some View {
+        modifier(HaloBottomFadeModifier(surface: surface))
+    }
 }
 
 private struct HaloTopFadeModifier: ViewModifier {
@@ -54,8 +67,12 @@ private struct HaloTopFadeModifier: ViewModifier {
                             if reduceTransparency {
                                 gradient(HaloColor.bgPrimary)
                             } else {
-                                // No single colour to fade into: the messages blur into whatever the chat's backdrop shows there.
-                                Rectangle().fill(.ultraThinMaterial).mask { gradient(HaloColor.mediaBackdrop) }
+                                // No single colour to fade into: blur scrolled messages softly into the screen surface tint.
+                                ZStack {
+                                    Rectangle().fill(.ultraThinMaterial)
+                                    HaloColor.bgPrimary.opacity(0.22)
+                                }
+                                .mask { gradient(HaloColor.mediaBackdrop) }
                             }
                         } else {
                             gradient(surface.color)
@@ -74,5 +91,29 @@ private struct HaloTopFadeModifier: ViewModifier {
             stops: HaloTopFade.stops.map { .init(color: color.opacity($0.opacity), location: $0.location) },
             startPoint: .top, endPoint: .bottom
         )
+    }
+}
+
+private struct HaloBottomFadeModifier: ViewModifier {
+    let surface: HaloTopFade.Surface
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .bottom) {
+                GeometryReader { proxy in
+                    let height = proxy.safeAreaInsets.bottom + 18
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        LinearGradient(
+                            stops: HaloBottomFade.stops.map { .init(color: surface.color.opacity($0.opacity), location: $0.location) },
+                            startPoint: .bottom, endPoint: .top
+                        )
+                        .frame(height: height)
+                        .offset(y: proxy.safeAreaInsets.bottom)
+                    }
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
     }
 }

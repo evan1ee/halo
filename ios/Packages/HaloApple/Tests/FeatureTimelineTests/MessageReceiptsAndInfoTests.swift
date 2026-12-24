@@ -133,6 +133,60 @@ struct MessageReceiptsAndInfoTests {
         #expect(abs(incMid0 - incMid5) < 0.5, "incoming mid-run row jumped: \(incMid0) -> \(incMid5)")
     }
 
+    @Test("No vertical layout jump when receipts appear or grow on short inline bubbles")
+    func noLayoutJumpOnShortInlineBubble() throws {
+        let room = try RoomID("!r:example.org")
+        let vm = TimelineViewModel(
+            coordinator: TimelineCoordinator(port: FakeTimelinePort(), room: room),
+            locale: Locale(identifier: "en_US"),
+            timeZone: TimeZone(identifier: "UTC") ?? .gmt
+        )
+        let alice = try UserID("@alice:example.org")
+        let me = try UserID("@me:example.org")
+        let readers1 = [try UserID("@r1:example.org")]
+        let readers5 = try (1...5).map { try UserID("@r\($0):example.org") }
+
+        func measureHeight(of row: TimelineRow) -> CGFloat {
+            let host = UIHostingController(rootView: RowView(
+                row: row, model: vm, onOpenThread: nil, onOpenPhoto: nil, onSaveAsSticker: nil
+            ))
+            return host.sizeThatFits(in: CGSize(width: 390, height: CGFloat.greatestFiniteMagnitude)).height
+        }
+
+        func makeShortRow(isOwn: Bool, readers: [UserID]) throws -> TimelineRow {
+            var r = vm.row(TimelineItem(id: TimelineItemID("s"), content: .event(TimelineEvent(
+                eventID: try EventID("$s"),
+                sender: isOwn ? me : alice,
+                senderName: isOwn ? "Me" : "Alice",
+                timestamp: Date(timeIntervalSince1970: 1_700_000_000),
+                isOwn: isOwn,
+                kind: .text("好了", isEdited: false),
+                sendState: .sent,
+                readBy: readers
+            ))))
+            r.endsRun = true
+            return r
+        }
+
+        let own0 = measureHeight(of: try makeShortRow(isOwn: true, readers: []))
+        let own1 = measureHeight(of: try makeShortRow(isOwn: true, readers: readers1))
+        let own5 = measureHeight(of: try makeShortRow(isOwn: true, readers: readers5))
+        #expect(abs(own0 - own1) < 0.5, "short own row jumped: \(own0) -> \(own1)")
+        #expect(abs(own0 - own5) < 0.5, "short own row jumped: \(own0) -> \(own5)")
+
+        let inc0 = measureHeight(of: try makeShortRow(isOwn: false, readers: []))
+        let inc1 = measureHeight(of: try makeShortRow(isOwn: false, readers: readers1))
+        let inc5 = measureHeight(of: try makeShortRow(isOwn: false, readers: readers5))
+        #expect(abs(inc0 - inc1) < 0.5, "short incoming row jumped: \(inc0) -> \(inc1)")
+        #expect(abs(inc0 - inc5) < 0.5, "short incoming row jumped: \(inc0) -> \(inc5)")
+    }
+
+    @Test("RowView.Body generic type stays shallow so iOS's 1 MB main-thread stack never overflows on room open")
+    func rowViewBodyTypeDepthStaysShallow() {
+        let reflected = String(reflecting: RowView.Body.self)
+        #expect(reflected.count < 8_000, "RowView.Body grew too deep (\(reflected.count) chars); extract subview structs")
+    }
+
     @Test("MessageInfoView and incoming receipts render cleanly in Light, Dark, and AX5")
     func messageInfoAndReceiptsSnapshots() throws {
         let room = try RoomID("!r:example.org")

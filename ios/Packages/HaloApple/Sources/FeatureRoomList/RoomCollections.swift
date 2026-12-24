@@ -118,56 +118,90 @@ public struct RoomCollectionsView: View {
 
 /// A chat-list row that opens a feature instead of a chat: a tinted squircle, the title with a chevron, and what it holds.
 struct RoomCollectionRow<Icon: View>: View {
+    enum Style {
+        case row
+        case utilityCard
+    }
+
     let title: String
     let detail: String
     /// Something in it needs the person: shown in place of `detail`.
     let notice: String?
+    let style: Style
     @ViewBuilder let icon: Icon
     let action: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    init(title: String, detail: String, notice: String? = nil, @ViewBuilder icon: () -> Icon, action: @escaping () -> Void) {
+    init(
+        title: String,
+        detail: String,
+        notice: String? = nil,
+        style: Style = .row,
+        @ViewBuilder icon: () -> Icon,
+        action: @escaping () -> Void
+    ) {
         self.title = title
         self.detail = detail
         self.notice = notice
+        self.style = style
         self.icon = icon()
         self.action = action
     }
 
     var body: some View {
         let isAccessibility = dynamicTypeSize.isAccessibilitySize
-        Button(action: action) {
-            HStack(alignment: isAccessibility ? .top : .center, spacing: HaloSpacing.m) {
-                icon
-                VStack(alignment: .leading, spacing: HaloSpacing.xs) {
-                    HStack {
-                        Text(title)
-                            .font(HaloTypography.bodyEmphasis)
-                            .lineLimit(isAccessibility ? nil : 1)
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(HaloTypography.captionEmphasis)
-                            .foregroundStyle(.tertiary)
-                            .accessibilityHidden(true)
-                    }
-                    // One line at standard Dynamic Type to match chat rows; wraps at accessibility sizes.
-                    Text(notice ?? detail)
-                        .font(notice == nil ? HaloTypography.subheadline : HaloTypography.subheadline.weight(.semibold))
-                        .foregroundStyle(notice == nil ? HaloColor.textSecondary : HaloColor.accent)
+        let rowContent = HStack(alignment: isAccessibility ? .top : .center, spacing: 14) {
+            icon
+            VStack(alignment: .leading, spacing: 5) {
+                HStack {
+                    Text(title)
+                        .font(HaloTypography.bodyEmphasis)
                         .lineLimit(isAccessibility ? nil : 1)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(HaloTypography.captionEmphasis)
+                        .foregroundStyle(style == .utilityCard ? AnyShapeStyle(HaloColor.accent) : AnyShapeStyle(.tertiary))
+                        .accessibilityHidden(true)
                 }
-                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+                // One line at standard Dynamic Type to match chat rows; wraps at accessibility sizes.
+                Text(notice ?? detail)
+                    .font(notice == nil ? HaloTypography.subheadline : HaloTypography.subheadline.weight(.semibold))
+                    .foregroundStyle(notice == nil ? HaloColor.textSecondary : HaloColor.accent)
+                    .lineLimit(isAccessibility ? nil : 1)
             }
-            .padding(.vertical, HaloSpacing.xs)
-            .frame(minHeight: 56, alignment: isAccessibility ? .top : .center)
+            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
         }
+
+        Button(action: action) {
+            switch style {
+            case .utilityCard:
+                rowContent
+                    .padding(.horizontal, HaloSpacing.m)
+                    .padding(.vertical, 11)
+                    .frame(minHeight: 64, alignment: isAccessibility ? .top : .center)
+                    .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .strokeBorder(HaloColor.textSecondary.opacity(0.10), lineWidth: 0.5)
+                    }
+                    .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            case .row:
+                rowContent
+                    .padding(.vertical, 10)
+                    .frame(minHeight: 68, alignment: isAccessibility ? .top : .center)
+            }
+        }
+        .buttonStyle(.plain)
         .foregroundStyle(HaloColor.textPrimary)
-        .listRowInsets(RoomListMetrics.rowInsets)
+        .listRowInsets(style == .utilityCard
+            ? EdgeInsets(top: 4, leading: HaloSpacing.l, bottom: 14, trailing: HaloSpacing.l)
+            : RoomListMetrics.rowInsets)
+        .listRowSeparator(.hidden)
     }
 }
 
 enum RoomListMetrics {
-    /// Closer than the plain list's own insets, so more chats fit on a screen; the row still keeps its 56 pt minimum.
-    static let rowInsets = EdgeInsets(top: 4, leading: HaloSpacing.l, bottom: 4, trailing: HaloSpacing.l)
+    /// Airy vertical breathing room matching Proposal A (78 pt+ row pitch with 52 pt avatars).
+    static let rowInsets = EdgeInsets(top: 5, leading: HaloSpacing.l, bottom: 5, trailing: HaloSpacing.l)
 }
 #endif

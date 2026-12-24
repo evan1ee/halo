@@ -142,7 +142,7 @@ private struct HaloOverlayPillBackgroundModifier: ViewModifier {
 
 /// Adds a crisp semantic border around card/banner surfaces when Increase Contrast is enabled.
 private struct HaloContrastBorderModifier: ViewModifier {
-    let cornerRadius: CGFloat
+    let corners: HaloBubbleCorners
     @Environment(\.colorSchemeContrast) private var systemContrast
     @Environment(\.haloColorSchemeContrastOverride) private var overrideContrast
     @Environment(\.legibilityWeight) private var legibilityWeight
@@ -154,7 +154,7 @@ private struct HaloContrastBorderModifier: ViewModifier {
     func body(content: Content) -> some View {
         content.overlay {
             if contrast == .increased {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                corners.shape
                     .strokeBorder(
                         HaloColor.textSecondary.opacity(HaloAccessibility.borderOpacity(base: 0.3, contrast: contrast)),
                         lineWidth: HaloAccessibility.strokeWidth(base: 1, contrast: contrast, legibilityWeight: legibilityWeight)
@@ -182,7 +182,12 @@ public extension View {
 
     /// Adds a semantic border around a rounded card surface when Increase Contrast is enabled.
     func haloContrastBorder(cornerRadius: CGFloat = HaloRadius.medium) -> some View {
-        modifier(HaloContrastBorderModifier(cornerRadius: cornerRadius))
+        modifier(HaloContrastBorderModifier(corners: HaloBubbleCorners(uniform: cornerRadius)))
+    }
+
+    /// Adds a semantic border matching grouped continuous bubble corners when Increase Contrast is enabled.
+    func haloContrastBorder(corners: HaloBubbleCorners) -> some View {
+        modifier(HaloContrastBorderModifier(corners: corners))
     }
 }
 
