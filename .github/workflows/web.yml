@@ -6,6 +6,7 @@ on:
       - "web/**"
       - "docs/effects/experience/conformance/**"
       - "docs/coin/conformance/**"
+      - "docs/conformance/**"
       - ".github/workflows/web.yml"
   push:
     branches: [main]
@@ -13,6 +14,7 @@ on:
       - "web/**"
       - "docs/effects/experience/conformance/**"
       - "docs/coin/conformance/**"
+      - "docs/conformance/**"
       - ".github/workflows/web.yml"
   workflow_dispatch:
 permissions:
