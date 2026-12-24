@@ -2,7 +2,6 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 import MatrixRustSDK
-import Synchronization
 
 /// `RoomPort` over `Room`, `RoomMembersIterator` and the client's `NotificationSettings`.
 public final class MatrixRoomPort: RoomPort {
@@ -340,7 +339,7 @@ public final class MatrixRoomPort: RoomPort {
             reportUtds: false)
         do {
             let timeline = try await room.timelineWithConfiguration(configuration: config)
-            let collector = GalleryCollector(ownUserID: own)
+            let collector = SDKTimelineMirror { TimelineMapper.map($0, ownUserID: own) }
             let handle = await timeline.addListener(listener: collector)
             return MatrixRoomMediaGallerySession(timeline: timeline, collector: collector, handle: handle)
         } catch { throw ErrorMapper.map(error) }
@@ -462,65 +461,9 @@ private final class GalleryListener: TimelineListener {
     func onUpdate(diff: [MatrixRustSDK.TimelineDiff]) { continuation.yield(diff) }
 }
 
-/// Maps gallery timeline diffs directly into domain items on the SDK callback without blocking or re-entering FFI.
-final class GalleryCollector: TimelineListener, Sendable {
-    private struct State {
-        var items: [HaloDomain.TimelineItem] = []
-        var updates = 0
-        var failure: HaloError?
-    }
-
-    private let ownUserID: String
-    private let sleep: @Sendable (Duration) async -> Void
-    private let state = Mutex(State())
-
-    init(ownUserID: String, sleep: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }) {
-        self.ownUserID = ownUserID
-        self.sleep = sleep
-    }
-
-    var updates: Int { state.withLock { $0.updates } }
-
-    func onUpdate(diff: [MatrixRustSDK.TimelineDiff]) {
-        let mapped = diff.map { TimelineMapper.map($0, ownUserID: ownUserID) }
-        applyMapped(mapped)
-    }
-
-    func applyMapped(_ mapped: [HaloDomain.TimelineDiff]) {
-        state.withLock { current in
-            for update in mapped {
-                if case .reset = update { current.failure = nil }
-                do {
-                    try ListReducer.apply(update, to: &current.items)
-                } catch {
-                    // Record reducer corruption instead of silently returning an incomplete media gallery.
-                    current.failure = ErrorMapper.map(error)
-                }
-            }
-            current.updates += 1
-        }
-    }
-
-    /// Waits briefly for the SDK's asynchronous listener task to deliver diffs after `addListener` or `paginateBackwards`.
-    func settle(after count: Int, waitTicks: Int = 50, quietTicks: Int = 20) async {
-        for _ in 0..<waitTicks where updates <= count {
-            await sleep(.milliseconds(1))
-        }
-        guard updates > count else { return }
-        var last = updates
-        for _ in 0..<quietTicks {
-            await sleep(.milliseconds(10))
-            let current = updates
-            if current == last { return }
-            last = current
-        }
-    }
-
+extension SDKTimelineMirror where Element == HaloDomain.TimelineItem {
     func mediaItemsNewestFirst() throws(HaloError) -> [RoomMediaItem] {
-        let snapshot = try state.withLock { current throws(HaloError) -> [HaloDomain.TimelineItem] in
-            if let failure = current.failure { throw failure }
-            return current.items
-        }
+        let snapshot = try items()
         var result: [RoomMediaItem] = []
         result.reserveCapacity(snapshot.count)
         for item in snapshot.reversed() {
@@ -539,7 +482,7 @@ final class GalleryCollector: TimelineListener, Sendable {
 
 private actor MatrixRoomMediaGallerySession: RoomMediaGallerySession {
     private let timeline: Timeline
-    private let collector: GalleryCollector
+    private let collector: SDKTimelineMirror<HaloDomain.TimelineItem>
     private var handle: TaskHandle?
     private var deliveredIDs: Set<EventID> = []
     private var settledInitial = false
@@ -548,8 +491,10 @@ private actor MatrixRoomMediaGallerySession: RoomMediaGallerySession {
 
     private static let eventsPerStep: UInt16 = 40
     private static let maxStepsPerPage = 5
+    /// Shorter than elsewhere: someone is looking at the empty grid.
+    private static let waitTicks = 50, quietTicks = 20
 
-    init(timeline: Timeline, collector: GalleryCollector, handle: TaskHandle) {
+    init(timeline: Timeline, collector: SDKTimelineMirror<HaloDomain.TimelineItem>, handle: TaskHandle) {
         self.timeline = timeline
         self.collector = collector
         self.handle = handle
@@ -563,7 +508,7 @@ private actor MatrixRoomMediaGallerySession: RoomMediaGallerySession {
         guard !isClosed, limit > 0 else { return MediaGalleryPage(items: [], hasMore: false) }
         if !settledInitial {
             settledInitial = true
-            await collector.settle(after: 0)
+            await collector.settle(after: 0, waitTicks: Self.waitTicks, quietTicks: Self.quietTicks)
         }
         var unseen = try collector.mediaItemsNewestFirst().filter { !deliveredIDs.contains($0.eventID) }
         var steps = 0
@@ -574,7 +519,7 @@ private actor MatrixRoomMediaGallerySession: RoomMediaGallerySession {
             } catch {
                 throw ErrorMapper.map(error)
             }
-            await collector.settle(after: seen)
+            await collector.settle(after: seen, waitTicks: Self.waitTicks, quietTicks: Self.quietTicks)
             steps += 1
             unseen = try collector.mediaItemsNewestFirst().filter { !deliveredIDs.contains($0.eventID) }
         }

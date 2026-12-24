@@ -2,7 +2,6 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 import MatrixRustSDK
-import Synchronization
 
 public final class MatrixCoinTransport: CoinTransportPort, CoinLedgerSourcePort {
     /// A ledger read stops here and reports itself truncated.
@@ -163,7 +162,7 @@ public final class MatrixCoinTransport: CoinTransportPort, CoinLedgerSourcePort 
             focus: .event(eventId: ledger.rawValue, numContextEvents: 0, threadMode: .automatic(hideThreadedEvents: false)),
             filter: CoinEventExtractor.filter(), internalIdPrefix: "coin", dateDividerMode: .monthly, trackReadReceipts: .disabled,
             reportUtds: false))
-        let mirror = CoinTimelineMirror(room: id)
+        let mirror = SDKTimelineMirror<CoinEventExtractor.Reading>(room: id)
         let handle = await timeline.addListener(listener: mirror)
         defer { handle.cancel() }
         await mirror.settle(after: 0)
@@ -183,71 +182,16 @@ public final class MatrixCoinTransport: CoinTransportPort, CoinLedgerSourcePort 
     }
 }
 
-/// The Coin events of a timeline, kept from its updates (mapped at once; no upstream type is kept).
-final class CoinTimelineMirror: TimelineListener, Sendable {
-    private struct State {
-        var items: [CoinEventExtractor.Reading] = []
-        var updates = 0
-        var failure: HaloError?
+extension SDKTimelineMirror where Element == CoinEventExtractor.Reading {
+    convenience init(room: RoomID) {
+        self.init { item in item.asEvent().map { CoinEventExtractor.read($0, room: room) } ?? .none }
     }
 
-    private let room: RoomID
-    private let state = Mutex(State())
-
-    init(room: RoomID) { self.room = room }
-
-    func onUpdate(diff: [MatrixRustSDK.TimelineDiff]) {
-        let room = room
-        func convert(_ item: MatrixRustSDK.TimelineItem) -> CoinEventExtractor.Reading {
-            item.asEvent().map { CoinEventExtractor.read($0, room: room) } ?? .none
-        }
-        let mapped: [ListDiff<CoinEventExtractor.Reading>] = diff.map { diff in
-            switch diff {
-            case .append(let values): .append(values.map(convert))
-            case .clear: .clear
-            case .pushFront(let value): .pushFront(convert(value))
-            case .pushBack(let value): .pushBack(convert(value))
-            case .popFront: .popFront
-            case .popBack: .popBack
-            case .insert(let index, let value): .insert(index: Int(index), convert(value))
-            case .set(let index, let value): .set(index: Int(index), convert(value))
-            case .remove(let index): .remove(index: Int(index))
-            case .truncate(let length): .truncate(length: Int(length))
-            case .reset(let values): .reset(values.map(convert))
-            }
-        }
-        state.withLock { state in
-            for diff in mapped {
-                if case .reset = diff { state.failure = nil }
-                do { try ListReducer.apply(diff, to: &state.items) } catch { state.failure = ErrorMapper.map(error) }
-            }
-            state.updates += 1
-        }
-    }
-
-    var updates: Int { state.withLock { $0.updates } }
     /// The Coin-typed events that weren't encrypted.
-    var cleartext: Set<EventID> {
-        state.withLock { Set($0.items.compactMap { if case .cleartext(let id) = $0 { id } else { nil } }) }
-    }
+    var cleartext: Set<EventID> { peek { Set($0.compactMap { if case .cleartext(let id) = $0 { id } else { nil } }) } }
+
     /// Every Coin-typed event seen, whether it counts or not.
-    var eventIDs: Set<EventID> { cleartext.union(state.withLock { $0.items.compactMap { $0.event?.eventID } }) }
+    var eventIDs: Set<EventID> { cleartext.union(peek { $0.compactMap { $0.event?.eventID } }) }
 
-    func events() throws(HaloError) -> [CoinEvent] {
-        try state.withLock { state throws(HaloError) -> [CoinEvent] in
-            if let failure = state.failure { throw failure }
-            return state.items.compactMap(\.event)
-        }
-    }
-
-    /// Updates arrive on another thread a moment after the call that caused them: waits for one, then until 10 ms pass without another.
-    func settle(after count: Int) async {
-        for _ in 0..<300 where updates <= count { try? await Task.sleep(for: .milliseconds(1)) }
-        var last = updates
-        for _ in 0..<200 {
-            try? await Task.sleep(for: .milliseconds(10))
-            if updates == last { return }
-            last = updates
-        }
-    }
+    func events() throws(HaloError) -> [CoinEvent] { try items().compactMap(\.event) }
 }

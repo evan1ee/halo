@@ -186,7 +186,7 @@ public final class MatrixHaloBadgeTransport: HaloBadgeTransportPort {
         let timeline = try await room.timelineWithConfiguration(configuration: TimelineConfiguration(
             focus: .live(hideThreadedEvents: false), filter: HaloBadgeEventExtractor.filter(), internalIdPrefix: "badge", dateDividerMode: .monthly,
             trackReadReceipts: .disabled, reportUtds: false))
-        let mirror = HaloBadgeTimelineMirror(room: id)
+        let mirror = SDKTimelineMirror<HaloBadgeEvent?>(room: id)
         let handle = await timeline.addListener(listener: mirror)
         await mirror.settle(after: 0)
         let open = OpenBadgeTimeline(timeline: timeline, mirror: mirror, handle: handle)
@@ -216,11 +216,11 @@ public final class MatrixHaloBadgeTransport: HaloBadgeTransportPort {
 /// A room's badge timeline kept open between reads, with how far back it has been paged.
 private final class OpenBadgeTimeline: Sendable {
     let timeline: Timeline
-    let mirror: HaloBadgeTimelineMirror
+    let mirror: SDKTimelineMirror<HaloBadgeEvent?>
     let handle: TaskHandle
     private let lock = Mutex<(reachedStart: Bool, lastUsed: ContinuousClock.Instant)>((false, .now))
 
-    init(timeline: Timeline, mirror: HaloBadgeTimelineMirror, handle: TaskHandle) {
+    init(timeline: Timeline, mirror: SDKTimelineMirror<HaloBadgeEvent?>, handle: TaskHandle) {
         self.timeline = timeline
         self.mirror = mirror
         self.handle = handle
@@ -254,17 +254,17 @@ enum HaloBadgeEventExtractor {
             guard eventTypes.contains(type) else { return nil }
             // Halo never edits badge events: the original JSON is the record.
             let debug = item.lazyProvider.debugInfo()
-            guard let json = debug.originalJson ?? item.lazyProvider.latestJson(), let object = jsonObject(json) else { return nil }
-            return HaloBadgeEvent(eventID: id, room: room, sender: sender, timestamp: timestamp, type: type, relatesTo: reference(in: object),
+            guard let json = debug.originalJson ?? item.lazyProvider.latestJson(), let object = EventJSON.object(json) else { return nil }
+            return HaloBadgeEvent(eventID: id, room: room, sender: sender, timestamp: timestamp, type: type, relatesTo: EventJSON.reference(in: object),
                                   payload: .content(canonicalContent(ofEvent: json)))
         case .redacted:
-            guard let json = item.lazyProvider.latestJson(), let object = jsonObject(json), let type = object["type"] as? String,
+            guard let json = item.lazyProvider.latestJson(), let object = EventJSON.object(json), let type = object["type"] as? String,
                   eventTypes.contains(type) else { return nil }
             return HaloBadgeEvent(eventID: id, room: room, sender: sender, timestamp: timestamp, type: type, relatesTo: nil, payload: .redacted)
         case .unableToDecrypt:
-            let object = item.lazyProvider.latestJson().flatMap(jsonObject)
+            let object = item.lazyProvider.latestJson().flatMap(EventJSON.object)
             return HaloBadgeEvent(eventID: id, room: room, sender: sender, timestamp: timestamp, type: nil,
-                                  relatesTo: object.flatMap(reference(in:)), payload: .undecryptable)
+                                  relatesTo: object.flatMap(EventJSON.reference(in:)), payload: .undecryptable)
         default:
             return nil
         }
@@ -276,76 +276,14 @@ enum HaloBadgeEventExtractor {
         guard case .object(let event)? = try? CanonicalJSON.parse(Data(json.utf8)), let content = event["content"] else { return .object([:]) }
         return content
     }
-
-    private static func jsonObject(_ json: String) -> [String: Any]? {
-        (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any]
-    }
-
-    private static func reference(in event: [String: Any]) -> EventID? {
-        guard let relation = (event["content"] as? [String: Any])?[HaloBadgeProtocol.relationKey] as? [String: Any],
-              relation["rel_type"] as? String == "m.reference", let target = relation["event_id"] as? String else { return nil }
-        return try? EventID(target)
-    }
 }
 
-/// The badge events of a timeline, kept from its updates.
-final class HaloBadgeTimelineMirror: TimelineListener, Sendable {
-    private struct State {
-        var items: [HaloBadgeEvent?] = []
-        var updates = 0
-        var failure: HaloError?
+extension SDKTimelineMirror where Element == HaloBadgeEvent? {
+    convenience init(room: RoomID) {
+        self.init { item in item.asEvent().flatMap { HaloBadgeEventExtractor.event(of: $0, room: room) } }
     }
 
-    private let room: RoomID
-    private let state = Mutex(State())
+    var eventIDs: Set<EventID> { peek { Set($0.compactMap { $0?.eventID }) } }
 
-    init(room: RoomID) { self.room = room }
-
-    func onUpdate(diff: [MatrixRustSDK.TimelineDiff]) {
-        let room = room
-        func convert(_ item: MatrixRustSDK.TimelineItem) -> HaloBadgeEvent? { item.asEvent().flatMap { HaloBadgeEventExtractor.event(of: $0, room: room) } }
-        let mapped: [ListDiff<HaloBadgeEvent?>] = diff.map { diff in
-            switch diff {
-            case .append(let values): .append(values.map(convert))
-            case .clear: .clear
-            case .pushFront(let value): .pushFront(convert(value))
-            case .pushBack(let value): .pushBack(convert(value))
-            case .popFront: .popFront
-            case .popBack: .popBack
-            case .insert(let index, let value): .insert(index: Int(index), convert(value))
-            case .set(let index, let value): .set(index: Int(index), convert(value))
-            case .remove(let index): .remove(index: Int(index))
-            case .truncate(let length): .truncate(length: Int(length))
-            case .reset(let values): .reset(values.map(convert))
-            }
-        }
-        state.withLock { state in
-            for diff in mapped {
-                if case .reset = diff { state.failure = nil }
-                do { try ListReducer.apply(diff, to: &state.items) } catch { state.failure = ErrorMapper.map(error) }
-            }
-            state.updates += 1
-        }
-    }
-
-    var updates: Int { state.withLock { $0.updates } }
-    var eventIDs: Set<EventID> { state.withLock { Set($0.items.compactMap { $0?.eventID }) } }
-
-    func events() throws(HaloError) -> [HaloBadgeEvent] {
-        try state.withLock { state throws(HaloError) -> [HaloBadgeEvent] in
-            if let failure = state.failure { throw failure }
-            return state.items.compactMap { $0 }
-        }
-    }
-
-    /// Updates arrive on another thread a moment after the call that caused them: waits for one, then until 10 ms pass without another.
-    func settle(after count: Int) async {
-        for _ in 0..<300 where updates <= count { try? await Task.sleep(for: .milliseconds(1)) }
-        var last = updates
-        for _ in 0..<200 {
-            try? await Task.sleep(for: .milliseconds(10))
-            if updates == last { return }
-            last = updates
-        }
-    }
+    func events() throws(HaloError) -> [HaloBadgeEvent] { try items().compactMap { $0 } }
 }
