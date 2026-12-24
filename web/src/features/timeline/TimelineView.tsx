@@ -43,7 +43,8 @@ import { OutgoingAttachments } from './OutgoingAttachments';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import { haloMatrix } from '@/matrix/client';
 import { useAuthStore } from '@/stores/authStore';
-import { useMatrixStore, type TimelineItem } from '@/stores/matrixStore';
+import type { TimelineItem } from '@/matrix/timeline';
+import { useMatrixStore } from '@/stores/matrixStore';
 import { useOutgoingAttachments } from '@/stores/outgoingAttachments';
 
 const QUICK_REACTIONS = ['👍', '❤️', '😂', '🎉', '🔥', '👀'];

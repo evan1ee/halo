@@ -17,6 +17,18 @@ export const BADGE_EVENT_TYPES = {
   notifyKey: 'one.mbm.halo.badge.notify',
 } as const;
 
+const TIMELINE_EVENT_TYPES: ReadonlySet<string> = new Set([
+  BADGE_EVENT_TYPES.definition,
+  BADGE_EVENT_TYPES.award,
+  BADGE_EVENT_TYPES.revoke,
+  BADGE_EVENT_TYPES.response,
+]);
+
+/** A badge event in the timeline, not the anchor in the room state. */
+export function isBadgeTimelineEventType(type: string): boolean {
+  return TIMELINE_EVENT_TYPES.has(type);
+}
+
 export const BADGE_SHAPES = ['medal', 'shield', 'hexagon', 'rosette'] as const;
 export type BadgeShape = (typeof BADGE_SHAPES)[number];
 

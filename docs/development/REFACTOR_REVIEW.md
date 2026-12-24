@@ -40,14 +40,6 @@ transport and status mapping. The devices list and keywords go straight to `unau
 - Extract the two-step password authentication shared by change password and sign out devices. Its first 401 is a challenge,
   so it must bypass the refresh path.
 
-### B3. Split `matrixStore.ts` (medium effort, highest web value)
-`refreshActiveTimeline` is about 320 lines and mixes SDK access, normalising, reducing, indexing and view mapping. It has no unit
-tests. The badge event-type list is repeated three times. Edits and replies read relations two ways: the first pass merges the
-wire relation, the second does not, so edits in encrypted rooms may show as extra messages.
-
-- Extract pure functions: `normaliseEvent`, `collectTimeline`, `reduceInteractive` and `toTimelineItem`. Test them without the SDK.
-- Leave the store with subscriptions, selection and state. Drop the unused `rawEvent` field.
-
 ### B4. Shared conformance vectors for Coin, Badge, interactive messages and read state (medium effort, Level 3)
 Only effects have cross-platform vectors. The other reducers are hand-written twice, and A3 is what that drift looks like.
 
@@ -74,8 +66,8 @@ Child models exist, but about 49 members only forward to `composer` or `mediaSta
 - Move `collapsingStateRuns` and `groupingRuns` to the tests: production uses only `buildRows`, and they are its test oracle.
 
 ### B7. Split `SearchIndexStore` by projection (small effort, low risk)
-One 863-line file holds the message index, cards, lists and ledgers, the Coin projection and the Coin outbox. Move each to an
-extension file over the same database pool; do not change the schema. Handle the outbox separately (A8).
+One 863-line file holds the message index, cards, lists and ledgers and the Coin projection. Move each to an
+extension file over the same database pool; do not change the schema.
 
 ### B8. Split `HaloUITests.swift` (small effort, low risk)
 66 tests and shared helpers sit in one 4,280-line class, the third most changed file in 60 days. Move the helpers to a base class
@@ -91,7 +83,6 @@ and split by area. `HALO_UI_TESTS` in `scripts/prepush.sh` assumes one class nam
 
 ## Suggested order
 
-1. B3.
-2. B1, B7, B8 and the file moves of B5: mechanical, one PR.
-3. B4; its Coin part is done.
-4. B2, then the rest of B5, then B6 in steps.
+1. B1, B7, B8 and the file moves of B5: mechanical, one PR.
+2. B4; its Coin part is done.
+3. B2, then the rest of B5, then B6 in steps.
