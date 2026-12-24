@@ -73,7 +73,7 @@ struct RoomListInviteRow: View {
         Button(String(localized: "Decline", bundle: .module), role: .destructive) {
             Task { await model.declineInvite(row.id) }
         }
-        .buttonStyle(.haloSecondary(.small))
+        .buttonStyle(.haloDestructive(.small))
         .accessibilityLabel(String(localized: "Decline invitation to \(row.name)", bundle: .module))
         if isAnswering {
             ProgressView()
@@ -152,7 +152,7 @@ struct RoomListHeaderCapsule: View {
         .padding(.horizontal, HaloSpacing.m)
         .frame(minHeight: HaloToolbarTitle.minimumHeight)
         .contentShape(.capsule)
-        .glassEffect(model.headerHasDetails || status.kind == .filter ? .regular.interactive() : .regular, in: .capsule)
+        .haloGlass(model.headerHasDetails || status.kind == .filter ? .regular.interactive() : .regular, in: .capsule)
         .accessibilityShowsLargeContentViewer()
     }
 

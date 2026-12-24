@@ -139,6 +139,7 @@ struct RootView: View {
                         waitingCards: root.waitingCards.count,
                         onOpenCollections: { router.push(.collections) },
                         onCollection: { router.push(Self.route(for: $0)) },
+                        onNewChat: { startNewChat() },
                         onSelect: { room in
                             root.beginRoomOpen(chosen: room)
                             // The room's rows are made first, then its screen is pushed with them.
@@ -180,20 +181,31 @@ struct RootView: View {
                             }
                             .menuStyle(.button)
                             .buttonStyle(.plain)
-                            .glassEffect(.regular.interactive(), in: .circle)
+                            .haloGlass(.regular.interactive(), in: .circle)
                             .overlay(alignment: .topTrailing) {
                                 // Another account has chats waiting: a dot, not a number, so the active count stays the one shown.
                                 if otherAccountsNeedAttention {
-                                    Circle().fill(HaloColor.accent).frame(width: 10, height: 10).accessibilityHidden(true)
+                                    Circle()
+                                        .fill(HaloColor.accent)
+                                        .frame(width: 10, height: 10)
+                                        .overlay {
+                                            Circle().strokeBorder(HaloColor.bgPrimary, lineWidth: 2)
+                                        }
+                                        .accessibilityHidden(true)
                                 }
                             }
                             .accessibilityLabel("Settings")
                             .accessibilityAction(named: Text("Accounts")) { shell.refreshRegistry(); sheets.present(.accounts) }
-                            .accessibilityValue(root.recovery.needsRecovery ? "Verification needed" : "")
+                            .accessibilityValue(settingsAvatarAccessibilityValue)
                             .accessibilityIdentifier("settings")
                         }
                         .sharedBackgroundVisibility(.hidden)
                         ToolbarItemGroup(placement: .topBarTrailing) {
+                            Button { startNewChat() } label: {
+                                Image(systemName: "square.and.pencil")
+                            }
+                            .accessibilityLabel("Start new chat")
+                            .accessibilityIdentifier("compose-chat-toolbar")
                             moreMenu
                         }
                     }
@@ -460,6 +472,13 @@ struct RootView: View {
             profile.id != shell.registry.activeID
                 && root.attentionCache.attentionCount(account: AccountHash.of(profile.id)) > 0
         }
+    }
+
+    private var settingsAvatarAccessibilityValue: String {
+        var parts: [String] = []
+        if root.recovery.needsRecovery { parts.append(String(localized: "Verification needed")) }
+        if otherAccountsNeedAttention { parts.append(String(localized: "Other accounts have unread messages")) }
+        return parts.joined(separator: ", ")
     }
 
     private var moreMenu: some View {

@@ -60,10 +60,12 @@ export function EffectPlayer({
   useEffect(() => {
     if (reducedMotion) {
       const trimmed = message?.trim();
-      const delayMs = trimmed ? 2400 : 0;
+      if (!trimmed) {
+        return;
+      }
       const timer = window.setTimeout(() => {
         onFinishedRef.current();
-      }, delayMs);
+      }, 2400);
       return () => window.clearTimeout(timer);
     }
 

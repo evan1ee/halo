@@ -141,37 +141,99 @@ struct CoinActionSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var amount = ""
     @State private var recipient = ""
+    @State private var members: [CoinMember] = []
+    @State private var showManualID = false
     @State private var working = false
+
+    private var ledger: CoinWalletLedger? { model.ledger(id) }
+    private var usesDecimalPad: Bool { (ledger?.state.currency.decimals ?? 2) > 0 }
 
     var body: some View {
         NavigationStack {
             Form {
                 if action != .burn {
-                    // Vertical: a long ID or placeholder wraps at the accessibility text sizes instead of being cut.
-                    TextField(String(localized: "Matrix ID, like @name:server.org", bundle: .module), text: $recipient, axis: .vertical)
-                        .textInputAutocapitalization(.never).autocorrectionDisabled()
-                        .accessibilityIdentifier("coin-recipient")
+                    Section(String(localized: "To", bundle: .module)) {
+                        if action == .mint {
+                            Button {
+                                recipient = ""
+                                showManualID = false
+                            } label: {
+                                HStack {
+                                    Text("Treasury (not handed out)", bundle: .module)
+                                        .foregroundStyle(HaloColor.textPrimary)
+                                    Spacer()
+                                    if recipient.isEmpty && !showManualID {
+                                        Image(systemName: "checkmark").foregroundStyle(HaloColor.accent).accessibilityHidden(true)
+                                    }
+                                }
+                            }
+                            .accessibilityAddTraits(recipient.isEmpty && !showManualID ? .isSelected : [])
+                        }
+                        ForEach(members) { member in
+                            Button {
+                                recipient = member.id.rawValue
+                                showManualID = false
+                            } label: {
+                                HStack(spacing: HaloSpacing.s) {
+                                    AvatarCircle(name: member.name, imageData: nil, size: 30, showsOuterFrame: false)
+                                    Text(verbatim: member.name)
+                                        .foregroundStyle(HaloColor.textPrimary)
+                                    Spacer()
+                                    if recipient == member.id.rawValue {
+                                        Image(systemName: "checkmark").foregroundStyle(HaloColor.accent).accessibilityHidden(true)
+                                    }
+                                }
+                            }
+                            .accessibilityAddTraits(recipient == member.id.rawValue ? .isSelected : [])
+                        }
+                        if showManualID || members.isEmpty {
+                            TextField(String(localized: "Matrix ID, like @name:server.org", bundle: .module), text: $recipient)
+                                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                                .accessibilityIdentifier("coin-recipient")
+                        } else {
+                            Button(String(localized: "Enter Matrix ID manually…", bundle: .module)) {
+                                showManualID = true
+                            }
+                            .font(HaloTypography.meta)
+                        }
+                    }
                 }
-                TextField(String(localized: "Amount", bundle: .module), text: $amount, axis: .vertical)
-                    .keyboardType(.decimalPad)
-                    .accessibilityIdentifier("coin-amount")
+                Section(String(localized: "Amount", bundle: .module)) {
+                    TextField(String(localized: "Amount", bundle: .module), text: $amount)
+                        .keyboardType(usesDecimalPad ? .decimalPad : .numberPad)
+                        .accessibilityIdentifier("coin-amount")
+                }
                 if let error = model.actionError {
                     Text(error).foregroundStyle(HaloColor.danger).accessibilityIdentifier("coin-action-error")
                 }
                 Section { CoinLegalFooter() }
             }
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button(String(localized: "Done", bundle: .module)) {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    }
+                }
                 ToolbarItem(placement: .cancellationAction) { Button(String(localized: "Cancel", bundle: .module)) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "Done", bundle: .module)) { Task { await submit() } }
+                    Button { Task { await submit() } } label: {
+                        if working { ProgressView().controlSize(.small) } else { Text("Done", bundle: .module) }
+                    }
                         .disabled(working || amount.isEmpty)
                         .accessibilityIdentifier("coin-action-confirm")
                 }
             }
         }
         .onAppear { model.actionError = nil }
+        .task {
+            if let room = ledger?.state.room {
+                members = await model.environment.members(room)
+            }
+        }
     }
 
     private var title: String {
@@ -237,8 +299,8 @@ struct CoinCreateSheet: View {
                     .textInputAutocapitalization(.characters).autocorrectionDisabled()
                     .accessibilityIdentifier("coin-create-code")
                 Stepper(value: $decimals, in: 0...6) { Text("Decimals: \(decimals)", bundle: .module) }
-                TextField(String(localized: "Most there can ever be (optional)", bundle: .module), text: $cap, axis: .vertical)
-                    .keyboardType(.decimalPad)
+                TextField(String(localized: "Most there can ever be (optional)", bundle: .module), text: $cap)
+                    .keyboardType(decimals > 0 ? .decimalPad : .numberPad)
                 if let error = model.actionError { Text(error).foregroundStyle(HaloColor.danger) }
                 Section {
                     Text("This phone settles every request for these points. Keep the app on this phone.", bundle: .module)
@@ -246,12 +308,21 @@ struct CoinCreateSheet: View {
                     CoinLegalFooter()
                 }
             }
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle(String(localized: "New points", bundle: .module))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button(String(localized: "Done", bundle: .module)) {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    }
+                }
                 ToolbarItem(placement: .cancellationAction) { Button(String(localized: "Cancel", bundle: .module)) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "Create", bundle: .module)) { Task { await create() } }
+                    Button { Task { await create() } } label: {
+                        if working { ProgressView().controlSize(.small) } else { Text("Create", bundle: .module) }
+                    }
                         .disabled(working || room == nil)
                         .accessibilityIdentifier("coin-create-confirm")
                 }

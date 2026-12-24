@@ -5,10 +5,13 @@ import SwiftUI
 
 /// On-demand passphrase-encrypted room history export screen.
 public struct RoomEncryptedExportView: View {
+    private enum Field { case passphrase, confirm }
+
     private let model: RoomDetailsViewModel
     @State private var passphrase = ""
     @State private var confirmPassphrase = ""
     @State private var result: RoomDetailsViewModel.EncryptedRoomExportResult?
+    @FocusState private var focusedField: Field?
 
     public init(model: RoomDetailsViewModel) { self.model = model }
 
@@ -16,19 +19,44 @@ public struct RoomEncryptedExportView: View {
         passphrase.count >= 8 && passphrase == confirmPassphrase && !model.isExportingRoom
     }
 
+    private func submit() {
+        guard canSubmit else { return }
+        result = nil
+        let secret = passphrase
+        Task {
+            let exported = await model.exportEncryptedRoom(passphrase: secret)
+            if let exported {
+                result = exported
+                passphrase = ""
+                confirmPassphrase = ""
+            }
+        }
+    }
+
     public var body: some View {
         Form {
             Section {
                 SecureField(String(localized: "Passphrase (min. 8 characters)", bundle: .module), text: $passphrase)
                     .textContentType(.newPassword)
+                    .focused($focusedField, equals: .passphrase)
+                    .submitLabel(.next)
+                    .onSubmit { focusedField = .confirm }
                     .accessibilityIdentifier("export-passphrase")
                 SecureField(String(localized: "Confirm passphrase", bundle: .module), text: $confirmPassphrase)
                     .textContentType(.newPassword)
+                    .focused($focusedField, equals: .confirm)
+                    .submitLabel(.go)
+                    .onSubmit { submit() }
                     .accessibilityIdentifier("export-passphrase-confirm")
             } header: {
                 Text("Encryption passphrase", bundle: .module)
             } footer: {
-                Text("The archive is encrypted on-device with AES-256-GCM (PBKDF2-HMAC-SHA256). Keep this passphrase safe — it is never stored.", bundle: .module)
+                if !passphrase.isEmpty && passphrase.count < 8 {
+                    Text("Use at least 8 characters.", bundle: .module)
+                        .foregroundStyle(HaloColor.warning)
+                } else {
+                    Text("The archive is encrypted on-device with AES-256-GCM (PBKDF2-HMAC-SHA256). Keep this passphrase safe — it is never stored.", bundle: .module)
+                }
             }
 
             if !confirmPassphrase.isEmpty && passphrase != confirmPassphrase {
@@ -48,12 +76,7 @@ public struct RoomEncryptedExportView: View {
             }
 
             Section {
-                Button {
-                    result = nil
-                    Task {
-                        result = await model.exportEncryptedRoom(passphrase: passphrase)
-                    }
-                } label: {
+                Button { submit() } label: {
                     HStack {
                         if model.isExportingRoom {
                             ProgressView()
@@ -72,8 +95,8 @@ public struct RoomEncryptedExportView: View {
                     Text(result.messageCount == 1
                         ? String(localized: "1 message encrypted into \(result.url.lastPathComponent).", bundle: .module)
                         : String(localized: "\(result.messageCount) messages encrypted into \(result.url.lastPathComponent).", bundle: .module))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .font(HaloTypography.meta)
+                        .foregroundStyle(HaloColor.textSecondary)
                     ShareLink(item: result.url) {
                         Label(String(localized: "Save or Share Export", bundle: .module), systemImage: "square.and.arrow.up")
                     }
@@ -81,6 +104,9 @@ public struct RoomEncryptedExportView: View {
                 }
             }
         }
+        .scrollDismissesKeyboard(.interactively)
+        .haloFeedback(.success, trigger: result?.url)
+        .haloFeedback(.failure, trigger: model.roomExportError)
         .navigationTitle(String(localized: "Encrypted Export", bundle: .module))
     }
 }

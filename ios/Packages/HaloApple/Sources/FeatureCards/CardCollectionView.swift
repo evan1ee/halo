@@ -112,18 +112,15 @@ public struct CardCollectionView: View {
     @ViewBuilder private var content: some View {
         switch model.content {
         case .loading:
-            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            LoadingState(.rows(count: 4))
+                .padding(.horizontal, HaloSpacing.l)
         case .locked:
             ContentUnavailableView(String(localized: "Your cards are locked", bundle: .module), systemImage: "lock",
                                    description: Text("Unlock your phone and they appear here.", bundle: .module))
                 .accessibilityIdentifier("card-collection-locked")
         case .failed(let message):
-            ContentUnavailableView {
-                Label(String(localized: "Cards couldn't be loaded", bundle: .module), systemImage: "exclamationmark.triangle")
-            } description: {
-                Text(message)
-            } actions: {
-                Button(String(localized: "Try again", bundle: .module)) { Task { await model.refresh() } }
+            ErrorState(title: String(localized: "Cards couldn't be loaded", bundle: .module), message: message) {
+                Task { await model.refresh() }
             }
         case .loaded:
             if model.sections.isEmpty { emptyState } else { wallet }
@@ -280,6 +277,7 @@ private struct WaitingCardRow: View {
         }
         .padding(HaloSpacing.m)
         .background(HaloColor.bgSecondary, in: .rect(cornerRadius: HaloRadius.medium, style: .continuous))
+        .haloContrastBorder(cornerRadius: HaloRadius.medium)
         .matchedTransitionSource(id: card.id, in: namespace)
         .task(id: collection.revision) { await steps.reload() }
     }

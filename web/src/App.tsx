@@ -15,7 +15,7 @@ import { useMatrixStore } from '@/stores/matrixStore';
 function WorkspaceShell() {
   const { roomId } = useParams<{ roomId?: string }>();
   const navigate = useNavigate();
-  const { session, preferences } = useAuthStore();
+  const { session, preferences, syncState, error } = useAuthStore();
   const { activeRoomId, selectRoom, bindClient, playingEffect, finishEffect } = useMatrixStore();
 
   const [searchOpen, setSearchOpen] = useState(false);
@@ -30,17 +30,15 @@ function WorkspaceShell() {
 
   useEffect(() => {
     const decoded = roomId ? decodeURIComponent(roomId) : null;
-    if (decoded && decoded !== activeRoomId) {
+    if (decoded !== activeRoomId) {
       void selectRoom(decoded);
     }
-  }, [roomId, activeRoomId, selectRoom]);
+  }, [roomId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (activeRoomId) {
-      const target = `/room/${encodeURIComponent(activeRoomId)}`;
-      if (window.location.pathname !== target) {
-        navigate(target, { replace: false });
-      }
+    const target = activeRoomId ? `/room/${encodeURIComponent(activeRoomId)}` : '/';
+    if (window.location.pathname !== target) {
+      navigate(target, { replace: false });
     }
   }, [activeRoomId, navigate]);
 
@@ -58,7 +56,20 @@ function WorkspaceShell() {
   const hasActiveRoom = Boolean(activeRoomId);
 
   return (
-    <div className="flex h-full w-full overflow-hidden bg-[var(--halo-bg-primary)]">
+    <div className="flex flex-col h-dvh w-full overflow-hidden bg-[var(--halo-bg-primary)]">
+      {(syncState === 'reconnecting' || syncState === 'error') && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-3 border-b border-[var(--halo-border)] bg-[var(--halo-warning)]/15 px-4 py-1.5 text-xs font-medium text-[var(--halo-warning)] shrink-0"
+        >
+          <span>
+            {syncState === 'reconnecting'
+              ? 'Reconnecting to homeserver…'
+              : (error || 'Sync connection interrupted.')}
+          </span>
+        </div>
+      )}
+      <div className="flex flex-1 min-h-0 w-full overflow-hidden">
       <div
         className={`${
           hasActiveRoom ? 'hidden md:flex' : 'flex'
@@ -79,6 +90,7 @@ function WorkspaceShell() {
           }}
         />
       </main>
+      </div>
 
       <GlobalSearchModal open={searchOpen} onOpenChange={setSearchOpen} />
       <CardsCollectionModal open={cardsOpen} onOpenChange={setCardsOpen} />

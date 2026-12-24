@@ -211,6 +211,16 @@
         }
       }
     },
+    "Elapsed time %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elapsed time %@"
+          }
+        }
+      }
+    },
     "Elliptical" : {
       "localizations" : {
         "en" : {
@@ -227,6 +237,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ended"
+          }
+        }
+      }
+    },
+    "Ended %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ended %@"
           }
         }
       }
@@ -501,6 +521,16 @@
         }
       }
     },
+    "Score breakdown based on duration, bedtime, and interruptions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Score breakdown based on duration, bedtime, and interruptions"
+          }
+        }
+      }
+    },
     "Show less" : {
       "localizations" : {
         "en" : {
@@ -661,6 +691,16 @@
         }
       }
     },
+    "Started %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Started %@"
+          }
+        }
+      }
+    },
     "Steps" : {
       "localizations" : {
         "en" : {
@@ -717,6 +757,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Up to"
+          }
+        }
+      }
+    },
+    "Up to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up to %@"
           }
         }
       }

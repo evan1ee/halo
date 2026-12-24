@@ -62,15 +62,16 @@ export function HaloAvatar({ name, seed, mxcUrl, size = 'md', className }: HaloA
     <div
       aria-hidden="true"
       className={cn(
-        'shrink-0 rounded-full flex items-center justify-center font-semibold select-none',
+        'shrink-0 rounded-full flex items-center justify-center font-semibold select-none halo-avatar-tint',
         SIZE_CLASSES[size],
         className,
       )}
-      style={{
-        backgroundColor: `${tint.light}22`,
-        color: tint.light,
-        border: `1px solid ${tint.light}38`,
-      }}
+      style={
+        {
+          '--avatar-light': tint.light,
+          '--avatar-dark': tint.dark,
+        } as React.CSSProperties
+      }
     >
       {initialsFor(name)}
     </div>

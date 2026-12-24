@@ -291,6 +291,16 @@
         }
       }
     },
+    "Book" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book"
+          }
+        }
+      }
+    },
     "By %@ · %@" : {
       "localizations" : {
         "en" : {
@@ -301,12 +311,42 @@
         }
       }
     },
+    "Camera" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "Clean hands" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clean hands"
+          }
+        }
+      }
+    },
+    "Coffee cup" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coffee cup"
           }
         }
       }
@@ -337,6 +377,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Created by %1$@ on %2$@"
+          }
+        }
+      }
+    },
+    "Crown" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crown"
           }
         }
       }
@@ -421,6 +471,26 @@
         }
       }
     },
+    "Flame" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flame"
+          }
+        }
+      }
+    },
+    "Fork and knife" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fork and knife"
+          }
+        }
+      }
+    },
     "From %@" : {
       "localizations" : {
         "en" : {
@@ -437,6 +507,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "From before you left"
+          }
+        }
+      }
+    },
+    "Game controller" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game controller"
+          }
+        }
+      }
+    },
+    "Gift" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gift"
+          }
+        }
+      }
+    },
+    "Globe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Globe"
+          }
+        }
+      }
+    },
+    "Graduation cap" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Graduation cap"
+          }
+        }
+      }
+    },
+    "Heart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heart"
           }
         }
       }
@@ -461,6 +581,36 @@
         }
       }
     },
+    "Leaf" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leaf"
+          }
+        }
+      }
+    },
+    "Lightbulb" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lightbulb"
+          }
+        }
+      }
+    },
+    "Lightning" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lightning"
+          }
+        }
+      }
+    },
     "Manage" : {
       "localizations" : {
         "en" : {
@@ -477,6 +627,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Manage Badges"
+          }
+        }
+      }
+    },
+    "Medal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medal"
           }
         }
       }
@@ -511,12 +671,42 @@
         }
       }
     },
+    "Moon and stars" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moon and stars"
+          }
+        }
+      }
+    },
     "More" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "More"
+          }
+        }
+      }
+    },
+    "Mountains" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mountains"
+          }
+        }
+      }
+    },
+    "Music note" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Music note"
           }
         }
       }
@@ -691,6 +881,26 @@
         }
       }
     },
+    "Paintbrush" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paintbrush"
+          }
+        }
+      }
+    },
+    "People" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People"
+          }
+        }
+      }
+    },
     "Reason" : {
       "localizations" : {
         "en" : {
@@ -797,6 +1007,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Room"
+          }
+        }
+      }
+    },
+    "Rosette" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosette"
+          }
+        }
+      }
+    },
+    "Runner" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runner"
           }
         }
       }
@@ -911,12 +1141,42 @@
         }
       }
     },
+    "Sparkles" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sparkles"
+          }
+        }
+      }
+    },
+    "Star" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Star"
+          }
+        }
+      }
+    },
     "Start from" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start from"
+          }
+        }
+      }
+    },
+    "Sun" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sun"
           }
         }
       }
@@ -971,6 +1231,16 @@
         }
       }
     },
+    "Thumbs up" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thumbs up"
+          }
+        }
+      }
+    },
     "To" : {
       "localizations" : {
         "en" : {
@@ -981,12 +1251,32 @@
         }
       }
     },
+    "Trophy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trophy"
+          }
+        }
+      }
+    },
     "Unreadable record" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unreadable record"
+          }
+        }
+      }
+    },
+    "Verified seal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verified seal"
           }
         }
       }
@@ -1017,6 +1307,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waiting for you"
+          }
+        }
+      }
+    },
+    "Waving hand" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waving hand"
           }
         }
       }

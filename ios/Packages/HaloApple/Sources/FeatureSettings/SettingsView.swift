@@ -614,42 +614,89 @@ private struct RecoveryKeySheet: View {
     let key: String
     let done: () -> Void
     @State private var copied = false
+    @State private var hasSavedAction = false
+    @State private var confirmingUncopiedClose = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Your recovery key", bundle: .module).font(.title2.bold())
-                Text("Keep this key somewhere safe, like a password manager. It is the only way to read your encrypted history on a new device. Halo can't show it again.", bundle: .module)
-                Text(key)
-                    .font(.system(.body, design: .monospaced))
-                    .textSelection(.enabled)
-                    .padding()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.secondary.opacity(0.15), in: RoundedRectangle(cornerRadius: 8))
-                    .accessibilityIdentifier("recovery-key")
-                HStack(spacing: 16) {
-                    #if canImport(UIKit)
-                    Button {
-                        SensitivePasteboard.copy(key)
-                        copied = true
-                    } label: {
-                        Label(copied ? String(localized: "Copied", bundle: .module) : String(localized: "Copy key", bundle: .module), systemImage: copied ? "checkmark" : "doc.on.doc")
+            ScrollView {
+                VStack(alignment: .leading, spacing: HaloSpacing.l) {
+                    Text("Your recovery key", bundle: .module)
+                        .font(HaloTypography.title)
+                        .foregroundStyle(HaloColor.textPrimary)
+                    Text("Keep this key somewhere safe, like a password manager. It is the only way to read your encrypted history on a new device. Halo can't show it again.", bundle: .module)
+                        .font(HaloTypography.body)
+                        .foregroundStyle(HaloColor.textSecondary)
+                    Text(key)
+                        .font(HaloTypography.code)
+                        .foregroundStyle(HaloColor.textPrimary)
+                        .textSelection(.enabled)
+                        .padding(HaloSpacing.m)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
+                        .haloContrastBorder(cornerRadius: HaloRadius.medium)
+                        .accessibilityIdentifier("recovery-key")
+                    if dynamicTypeSize.isAccessibilitySize {
+                        VStack(spacing: HaloSpacing.s) { keyActions }
+                    } else {
+                        HStack(spacing: HaloSpacing.s) { keyActions }
                     }
-                    #endif
-                    ShareLink(String(localized: "Share", bundle: .module), item: key)
                 }
-                Spacer()
-                Button { done() } label: { Text("I've saved it", bundle: .module).frame(maxWidth: .infinity) }
-                    .buttonStyle(.haloPrimary)
+                .padding(HaloSpacing.l)
             }
-            .padding()
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 0) {
+                    Divider()
+                    Button {
+                        if hasSavedAction {
+                            done()
+                        } else {
+                            confirmingUncopiedClose = true
+                        }
+                    } label: {
+                        Text("I've saved it", bundle: .module).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.haloPrimary)
+                    .padding(HaloSpacing.l)
+                }
+                .background(HaloColor.bgElevated)
+            }
         }
         .interactiveDismissDisabled()
+        .haloFeedback(.success, trigger: copied)
+        .alert(String(localized: "Close without copying?", bundle: .module), isPresented: $confirmingUncopiedClose) {
+            Button(String(localized: "Close anyway", bundle: .module), role: .destructive) { done() }
+            Button(String(localized: "Go back", bundle: .module), role: .cancel) {}
+        } message: {
+            Text("Halo can't show this recovery key again. Make sure you saved it somewhere safe.", bundle: .module)
+        }
         .task(id: copied) {
             guard copied else { return }
             try? await Task.sleep(for: .seconds(1.5))
             copied = false
         }
+    }
+
+    @ViewBuilder private var keyActions: some View {
+        #if canImport(UIKit)
+        Button {
+            SensitivePasteboard.copy(key)
+            copied = true
+            hasSavedAction = true
+            AccessibilityNotification.Announcement(String(localized: "Recovery key copied", bundle: .module)).post()
+        } label: {
+            Label(copied ? String(localized: "Copied", bundle: .module) : String(localized: "Copy key", bundle: .module), systemImage: copied ? "checkmark" : "doc.on.doc")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.haloSecondary)
+        #endif
+        ShareLink(item: key) {
+            Label(String(localized: "Share", bundle: .module), systemImage: "square.and.arrow.up")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.haloSecondary)
+        .simultaneousGesture(TapGesture().onEnded { hasSavedAction = true })
     }
 }
 
@@ -755,7 +802,7 @@ public struct DiagnosticsView: View {
                 }
             }
         }
-        .navigationTitle(String(localized: "Diagnostics", bundle: .module))
+        .settingsSubpageChrome(title: String(localized: "Diagnostics", bundle: .module))
         .toolbar {
             if let zipURL {
                 ToolbarItem(placement: .primaryAction) { ShareLink(item: zipURL) }

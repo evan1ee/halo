@@ -1,14 +1,15 @@
 import { useState, type FormEvent } from 'react';
-import { Lock, Moon, Server, ShieldCheck, Sun } from 'lucide-react';
+import { Eye, EyeOff, Lock, Moon, Server, ShieldCheck, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuthStore } from '@/stores/authStore';
 
 export function LoginView() {
-  const { login, syncState, error, preferences, updatePreferences } = useAuthStore();
+  const { login, syncState, error, resolvedTheme, updatePreferences } = useAuthStore();
   const [homeserverUrl, setHomeserverUrl] = useState('https://matrix.org');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
   const isConnecting = syncState === 'connecting';
@@ -33,23 +34,24 @@ export function LoginView() {
   }
 
   const toggleTheme = () => {
-    const next = preferences.theme === 'dark' ? 'light' : 'dark';
+    const next = resolvedTheme === 'dark' ? 'light' : 'dark';
     void updatePreferences({ theme: next });
   };
 
   return (
-    <div className="min-h-full flex flex-col items-center justify-center bg-[var(--halo-bg-primary)] px-4 py-10 relative overflow-hidden">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 h-[420px] w-[420px] rounded-full opacity-20 blur-3xl"
-        style={{
-          background: 'radial-gradient(circle, #5B4BDB 0%, #007AFF 45%, transparent 70%)',
-        }}
-      />
+    <div className="h-full overflow-y-auto flex flex-col items-center justify-center bg-[var(--halo-bg-primary)] px-4 py-10 relative">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div
+          className="absolute -top-40 left-1/2 -translate-x-1/2 h-[420px] w-[420px] rounded-full opacity-20 blur-3xl"
+          style={{
+            background: 'radial-gradient(circle, #5B4BDB 0%, #007AFF 45%, transparent 70%)',
+          }}
+        />
+      </div>
 
-      <div className="absolute top-4 right-4">
+      <div className="absolute top-4 right-4 z-20">
         <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme">
-          {preferences.theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          {resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </Button>
       </div>
 
@@ -111,15 +113,26 @@ export function LoginView() {
             <label htmlFor="password" className="text-xs font-medium text-[var(--halo-text-secondary)]">
               Password
             </label>
-            <Input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              autoComplete="current-password"
-              disabled={isConnecting}
-            />
+            <div className="relative">
+              <Input
+                id="password"
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                autoComplete="current-password"
+                disabled={isConnecting}
+                className="pr-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--halo-text-secondary)] hover:text-[var(--halo-text-primary)] p-1 rounded cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
 
           {(localError || error) && (

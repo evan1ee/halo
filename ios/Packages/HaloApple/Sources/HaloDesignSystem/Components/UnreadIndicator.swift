@@ -13,6 +13,7 @@ public struct UnreadIndicator: View {
     }
 
     private let style: Style
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var systemContrast
     @Environment(\.haloColorSchemeContrastOverride) private var overrideContrast
     @Environment(\.legibilityWeight) private var legibilityWeight
@@ -50,6 +51,8 @@ public struct UnreadIndicator: View {
         case .count(let n):
             Text(Self.formatCount(n))
                 .font(HaloTypography.captionEmphasis)
+                .monospacedDigit()
+                .haloNumericTextTransition(reduceMotion: reduceMotion)
                 .padding(.horizontal, 7)
                 .padding(.vertical, HaloSpacing.xxs)
                 .background(HaloColor.attention, in: Capsule())
@@ -58,6 +61,8 @@ public struct UnreadIndicator: View {
         case .mentions(let n):
             Text("@\(Self.formatCount(n))")
                 .font(HaloTypography.captionEmphasis)
+                .monospacedDigit()
+                .haloNumericTextTransition(reduceMotion: reduceMotion)
                 .padding(.horizontal, 7)
                 .padding(.vertical, HaloSpacing.xxs)
                 .background(HaloColor.mention, in: Capsule())

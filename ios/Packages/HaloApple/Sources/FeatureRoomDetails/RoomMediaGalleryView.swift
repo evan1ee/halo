@@ -11,7 +11,7 @@ public struct RoomMediaGalleryView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 2), count: dynamicTypeSize.isAccessibilitySize ? 2 : 3)
+        [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 140 : 110), spacing: 2)]
     }
 
     public init(model: RoomDetailsViewModel) { self.model = model }

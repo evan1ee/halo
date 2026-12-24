@@ -45,13 +45,32 @@ public struct InteractiveTimelineState: Sendable, Equatable {
 
     public subscript(root: EventID) -> Object? { objects[root] }
 
+    private static let supportedVersions: [InteractiveKind: Int] = [
+        DiceModule.kind: DiceModule.version, EffectModule.kind: EffectModule.version,
+        ListModule.kind: ListModule.version, LedgerModule.kind: LedgerModule.version,
+        WheelModule.kind: WheelModule.version,
+        CardModule.kind: CardModule.version, CoinTransferModule.kind: CoinTransferModule.version,
+    ]
+
+    /// The object of an unconfirmed local root (still sending, so no event ID and no operations yet).
+    /// Returns `nil` for non-roots or kinds whose cards require a server-assigned event ID.
+    public static func pendingObject(for envelope: InteractiveEnvelope) -> Object? {
+        guard envelope.role == .root else { return nil }
+        guard let supported = supportedVersions[envelope.kind] else { return .fallback(.unknownKind) }
+        guard envelope.version <= supported else { return .fallback(.newerVersion) }
+        switch envelope.kind {
+        case DiceModule.kind:
+            return DiceModule.decode(envelope).map(Object.dice) ?? .fallback(.invalid)
+        case EffectModule.kind:
+            return EffectModule.decode(envelope).map(Object.effect) ?? .fallback(.invalid)
+        default:
+            return nil
+        }
+    }
+
     static func object(for root: InteractiveEvent, in events: [InteractiveEvent]) -> Object {
         let envelope = root.envelope
-        let known: [InteractiveKind: Int] = [DiceModule.kind: DiceModule.version, EffectModule.kind: EffectModule.version,
-                                             ListModule.kind: ListModule.version, LedgerModule.kind: LedgerModule.version,
-                                             WheelModule.kind: WheelModule.version,
-                                             CardModule.kind: CardModule.version, CoinTransferModule.kind: CoinTransferModule.version]
-        guard let supported = known[envelope.kind] else { return .fallback(.unknownKind) }
+        guard let supported = supportedVersions[envelope.kind] else { return .fallback(.unknownKind) }
         guard envelope.version <= supported else { return .fallback(.newerVersion) }
         switch envelope.kind {
         case DiceModule.kind:

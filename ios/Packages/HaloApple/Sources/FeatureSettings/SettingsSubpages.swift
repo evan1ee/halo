@@ -293,26 +293,21 @@ struct AppearanceAndEffectsSettingsView: View {
                     LabeledContent(String(localized: "Message colors", bundle: .module), value: preferences.messageColors.title)
                 }
                 .accessibilityIdentifier("message-colors")
+            if let appIcon {
+                NavigationLink {
+                    AppIconSettingsView(actions: appIcon)
+                } label: {
+                    LabeledContent(
+                        String(localized: "App icon", bundle: .module),
+                        value: AppIconViewModel.choice(named: appIcon.currentName())?.title ?? ""
+                    )
+                }
+                .accessibilityIdentifier("app-icon")
+            }
             } header: {
                 Text("Appearance", bundle: .module)
             } footer: {
                 Text("Text size follows Dynamic Type.", bundle: .module)
-            }
-
-            if let appIcon {
-                Section {
-                    NavigationLink {
-                        AppIconSettingsView(actions: appIcon)
-                    } label: {
-                        LabeledContent(
-                            String(localized: "App icon", bundle: .module),
-                            value: AppIconViewModel.choice(named: appIcon.currentName())?.title ?? ""
-                        )
-                    }
-                    .accessibilityIdentifier("app-icon")
-                } header: {
-                    Text("App icon", bundle: .module)
-                }
             }
 
             Section {
@@ -513,9 +508,7 @@ struct SecuritySettingsView: View {
             }
 
             if let appLock {
-                Section(String(localized: "App Lock", bundle: .module)) {
-                    AppLockSettingsRows(appLock: appLock)
-                }
+                AppLockSettingsRows(appLock: appLock)
             }
 
             if let security {
@@ -562,20 +555,8 @@ struct SecuritySettingsView: View {
                 }
             }
 
-            if devices != nil || (changePassword != nil && canChangePassword) {
+            if changePassword != nil && canChangePassword {
                 Section(String(localized: "Access", bundle: .module)) {
-                    if let devices {
-                        NavigationLink {
-                            DevicesSettingsView(actions: devices)
-                        } label: {
-                            SettingsHubRow(
-                                systemImage: "laptopcomputer.and.iphone",
-                                tone: .blue,
-                                title: String(localized: "Sessions", bundle: .module)
-                            )
-                        }
-                        .accessibilityIdentifier("security-sessions")
-                    }
                     if let changePassword, canChangePassword {
                         NavigationLink {
                             ChangePasswordView(actions: changePassword)

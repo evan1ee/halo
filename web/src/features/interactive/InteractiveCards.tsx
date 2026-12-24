@@ -71,7 +71,7 @@ export function PollCard({
   }
 
   return (
-    <div className="w-[min(340px,78vw)] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3.5 space-y-2.5">
+    <div className="w-full max-w-[340px] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3.5 space-y-2.5">
       <div className="flex items-start justify-between gap-2">
         <div className="font-semibold text-sm leading-snug">{poll.question}</div>
         <HaloPill tone={poll.ended ? 'neutral' : 'accent'}>
@@ -218,7 +218,7 @@ export function ListCard({
   }
 
   return (
-    <div className="w-[min(350px,80vw)] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3.5 space-y-2.5">
+    <div className="w-full max-w-[360px] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3.5 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <div className="font-semibold text-sm flex items-center gap-1.5">
           <CheckCircle2 className="h-4 w-4 text-[var(--halo-accent)]" />
@@ -244,7 +244,7 @@ export function ListCard({
                 className={cn(
                   'h-4 w-4 shrink-0 rounded border flex items-center justify-center transition-colors cursor-pointer',
                   item.checked
-                    ? 'bg-[var(--halo-success)] border-[var(--halo-success)] text-white'
+                    ? 'bg-[var(--halo-success)] border-[var(--halo-success)] text-[var(--halo-on-success)]'
                     : 'border-[var(--halo-border-strong)]',
                 )}
               >
@@ -382,7 +382,7 @@ export function LedgerCard({
   }
 
   return (
-    <div className="w-[min(360px,82vw)] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3.5 space-y-3">
+    <div className="w-full max-w-[360px] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3.5 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div className="font-semibold text-sm flex items-center gap-1.5">
           <Coins className="h-4 w-4 text-[var(--halo-warning)]" />
@@ -501,8 +501,8 @@ export function WheelCard({
     const slice = slices[lastSpin.winningIndex];
     if (!slice) return 0;
     const targetAngle = slice.startAngle + (slice.endAngle - slice.startAngle) * lastSpin.offset;
-    return 1080 + (360 - targetAngle);
-  }, [lastSpin, slices]);
+    return Math.max(1, wheel.spins.length) * 1080 + (360 - targetAngle);
+  }, [lastSpin, slices, wheel.spins.length]);
 
   async function spin() {
     if (!canSpin || spinning) return;
@@ -516,7 +516,7 @@ export function WheelCard({
   }
 
   return (
-    <div className="w-[min(320px,80vw)] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-4 space-y-3 text-center">
+    <div className="w-full max-w-[320px] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-4 space-y-3 text-center">
       <div>
         <div className="font-semibold text-sm">{wheel.title}</div>
         {wheel.description && (
@@ -660,7 +660,7 @@ export function GiveCardWidget({
   };
 
   return (
-    <div className="w-[min(340px,80vw)] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-gradient-to-br from-[var(--halo-bg-elevated)] to-[var(--halo-bg-secondary)] p-4 space-y-2.5 shadow-xs">
+    <div className="w-full max-w-[340px] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-gradient-to-br from-[var(--halo-bg-elevated)] to-[var(--halo-bg-secondary)] p-4 space-y-2.5 shadow-xs">
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="text-2xl">{card.art.emoji ?? '🎁'}</span>
@@ -732,7 +732,7 @@ export function CoinNoticeCard({
   const formatted = formatCoinAmount(notice.amount, { code: notice.code, decimals: notice.decimals });
 
   return (
-    <div className="w-[min(320px,78vw)] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3.5 space-y-1.5">
+    <div className="w-full max-w-[320px] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3.5 space-y-1.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-semibold flex items-center gap-1.5">
           <Coins className="h-4 w-4 text-[var(--halo-warning)]" /> {formatted}
@@ -769,7 +769,7 @@ export function CoinNoticeCard({
 
 export function LifeShareCard({ snapshot }: { snapshot: LifeShareSnapshot }) {
   return (
-    <div className="w-[min(320px,78vw)] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3.5 space-y-2">
+    <div className="w-full max-w-[320px] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3.5 space-y-2">
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold uppercase tracking-wider text-[var(--halo-accent)]">
           LifeShare · {snapshot.signal}

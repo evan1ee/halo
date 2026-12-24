@@ -24,6 +24,9 @@ struct InteractiveCardView: View {
             .onAppear {
                 if let id = row.eventID { model.interactive.cardAppeared(id: id, root: root, sent: row.timestamp) }
             }
+            .onChange(of: row.eventID) { _, id in
+                if let id { model.interactive.cardAppeared(id: id, root: root, sent: row.timestamp) }
+            }
         case .list(let state):
             if let id = row.eventID { ListCardView(root: id, state: state, model: model).opacity(row.status == nil ? 1 : 0.6) }
         case .ledger(let state):
@@ -113,6 +116,7 @@ private struct DieFace: View {
     let sides: Int
     /// Grows with the text size, so a two- or three-digit value still fits at AX5.
     @ScaledMetric(relativeTo: .headline) private var size: CGFloat = 44
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
@@ -137,7 +141,7 @@ private struct DieFace: View {
             }
         }
         .frame(width: size, height: size)
-        .contentTransition(.numericText())
+        .haloNumericTextTransition(reduceMotion: reduceMotion)
     }
 }
 

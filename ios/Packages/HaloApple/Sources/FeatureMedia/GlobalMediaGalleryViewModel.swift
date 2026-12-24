@@ -382,9 +382,6 @@ public final class GlobalMediaGalleryViewModel: Identifiable {
     }
 
     private static func monthTitle(for date: Date, calendar: Calendar) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.dateFormat = "MMMM yyyy"  // l10n:exempt: date format
-        return formatter.string(from: date)
+        date.formatted(.dateTime.month(.wide).year())
     }
 }

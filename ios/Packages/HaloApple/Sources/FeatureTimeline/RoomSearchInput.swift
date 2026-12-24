@@ -52,7 +52,7 @@ public struct RoomSearchInput: View {
                 }
                 .padding(HaloSpacing.s)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .haloGlass(in: .rect(cornerRadius: HaloRadius.bubble, style: .continuous))
+                .haloComposerGlass(cornerRadius: HaloRadius.bubble, interactive: false)
                 .transition(HaloMotion.slide(from: .bottom, reduceMotion: reduceMotion))
             }
             searchInputRow
@@ -82,7 +82,7 @@ public struct RoomSearchInput: View {
                 .accessibilityLabel(String(localized: "Search in chat", bundle: .module))
                 .accessibilityIdentifier("room-search-field")
                 .frame(minHeight: 44)
-                .haloGlass(.regular.interactive(), in: .rect(cornerRadius: 22, style: .continuous))
+                .haloComposerGlass(cornerRadius: 22, interactive: true)
 
             stepButtons
 

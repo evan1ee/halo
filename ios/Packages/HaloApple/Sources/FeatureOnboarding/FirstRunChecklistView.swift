@@ -29,7 +29,9 @@ public struct FirstRunChecklistView: View {
         self.onFinish = onFinish
     }
 
-    private var verifyDone: Bool { !recovery.needsRecovery }
+    private var verifyDone: Bool {
+        recovery.isVerified || (recovery.recoveryState != .unknown && !recovery.needsRecovery)
+    }
     private var allDone: Bool { verifyDone && notificationsEnabled }
 
     public var body: some View {
@@ -72,7 +74,9 @@ public struct FirstRunChecklistView: View {
                 }
             }
             .navigationTitle(String(localized: "Welcome to Halo", bundle: .module))
-            .sheet(isPresented: $showingVerify) {
+            .sheet(isPresented: $showingVerify, onDismiss: {
+                if !verifyDone { skippedVerify = true }
+            }) {
                 RecoveryView(model: recovery)
             }
             .sheet(isPresented: $showingNotifications) {

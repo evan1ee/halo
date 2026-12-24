@@ -303,7 +303,11 @@ extension TimelineViewModel {
                 built = made
             }
 
-            if let interactive, let id = currentEvent?.eventID { built.interactive = interactive[id] }
+            if let interactive, let id = currentEvent?.eventID {
+                built.interactive = interactive[id]
+            } else if let event = currentEvent, event.eventID == nil, let envelope = event.interactive {
+                built.interactive = InteractiveTimelineState.pendingObject(for: envelope)
+            }
             if let event = currentEvent, let step = Self.cardStep(of: event, in: interactive) { built.cardStep = step }
             if let notice = currentEvent?.badgeNotice { built.badgeNotice = notice }
             if let event = currentEvent, let life = event.life {
@@ -449,10 +453,10 @@ extension TimelineViewModel {
             case .text(let body, let edited):
                 let parsedRich = event.formattedBody.map { RichTextParser.parse($0, edited: edited) }
                 return TimelineRow(
-                    id: id, style: event.isOwn ? .ownMessage : .message, sender: name, text: edited ? "\(body) (edited)" : body,
+                    id: id, style: event.isOwn ? .ownMessage : .message, sender: name, text: body,
                     status: Self.status(of: event.sendState), eventID: event.eventID, isOwn: event.isOwn,
                     reactions: Self.chips(event.reactions), reply: Self.reply(event.replyTo),
-                    styled: event.formattedBody.map { HTMLText.attributed($0) + AttributedString(edited ? " (edited)" : "") },
+                    styled: event.formattedBody.map { HTMLText.attributed($0) },
                     richText: parsedRich?.needsRichRendering == true ? parsedRich : nil,
                     failedLocalID: Self.failedID(event),
                     forwardPayload: .text(body),
@@ -460,15 +464,15 @@ extension TimelineViewModel {
             case .notice(let body, let edited):
                 let parsedRich = event.formattedBody.map { RichTextParser.parse($0, edited: edited) }
                 return TimelineRow(
-                    id: id, style: .notice, sender: name, text: edited ? "\(body) (edited)" : body,
+                    id: id, style: .notice, sender: name, text: body,
                     eventID: event.eventID, isOwn: event.isOwn, reactions: Self.chips(event.reactions),
-                    styled: event.formattedBody.map { HTMLText.attributed($0) + AttributedString(edited ? " (edited)" : "") },
+                    styled: event.formattedBody.map { HTMLText.attributed($0) },
                     richText: parsedRich?.needsRichRendering == true ? parsedRich : nil,
                     forwardPayload: .text(body),
                     source: plainSource(event, body))
-            case .emote(let body, let edited):
+            case .emote(let body, _):
                 return TimelineRow(
-                    id: id, style: .emote, sender: nil, text: edited ? "\(name) \(body) (edited)" : "\(name) \(body)",
+                    id: id, style: .emote, sender: nil, text: "\(name) \(body)",
                     eventID: event.eventID, isOwn: event.isOwn, reactions: Self.chips(event.reactions),
                     forwardPayload: .text(body),
                     source: plainSource(event, body))

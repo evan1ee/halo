@@ -150,7 +150,7 @@ public struct RoomPreviewSheet: View {
             Group {
                 switch model.phase {
                 case .loading:
-                    LoadingState()
+                    LoadingState(.detail(rows: 2))
                 case .failed(let message):
                     ErrorState(title: String(localized: "Couldn't load room", bundle: .module), message: message) {
                         Task { await model.load() }
@@ -395,7 +395,7 @@ struct RoomPreviewCardContent: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.haloDestructive(.regular))
         .accessibilityIdentifier(id)
     }
 }
@@ -476,7 +476,8 @@ public struct InactiveRoomsView: View {
     public var body: some View {
         Group {
             if model.isLoading && model.rooms.isEmpty {
-                LoadingState()
+                LoadingState(.rows(count: 4))
+                    .padding(.horizontal, HaloSpacing.l)
             } else if model.rooms.isEmpty {
                 EmptyState(
                     icon: "tray",

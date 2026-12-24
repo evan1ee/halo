@@ -79,6 +79,77 @@ struct RoomRowAccessibilityTests {
         #expect(RoomRow<EmptyView>.splitPreviewPrefix("First line\nSecond: line") == nil)
     }
 
+    @Test("flattens multi-line previews into a single line with collapsed whitespace")
+    func singleLinePreviewFlattening() {
+        #expect(RoomRow<EmptyView>.singleLinePreview("Hello\nAre we on for 7?") == "Hello Are we on for 7?")
+        #expect(RoomRow<EmptyView>.singleLinePreview("  Line 1  \r\n\r\n   Line 2\t\n  ") == "Line 1 Line 2")
+        #expect(RoomRow<EmptyView>.singleLinePreview("Plain single line") == "Plain single line")
+    }
+
+    @Test("emphasizes sender prefix at medium weight while flattening bodies and rejecting false prefixes after newlines")
+    func previewAttributedStringFormatting() {
+        let multi = RoomRow<EmptyView>.previewAttributedString("shirdn: port: 7890\nsocks-port: 7891...")
+        #expect(String(multi.characters) == "shirdn: port: 7890 socks-port: 7891...")
+        let multiRuns = Array(multi.runs)
+        #expect(multiRuns.count == 2)
+        #expect(String(multi[multiRuns[0].range].characters) == "shirdn:")
+        #expect(multiRuns[0].font == HaloTypography.subheadline.weight(.medium))
+        #expect(multiRuns[1].font == nil)
+
+        let own = RoomRow<EmptyView>.previewAttributedString("You:   First\n\nSecond")
+        #expect(String(own.characters) == "You: First Second")
+        #expect(own.runs.first?.font == HaloTypography.subheadline.weight(.medium))
+
+        let trailingOnly = RoomRow<EmptyView>.previewAttributedString("You:   \n ")
+        #expect(String(trailingOnly.characters) == "You:")
+
+        let falsePrefix = RoomRow<EmptyView>.previewAttributedString("First line\nSecond: line")
+        #expect(String(falsePrefix.characters) == "First line Second: line")
+        #expect(falsePrefix.runs.allSatisfy { $0.font == nil })
+
+        let axMulti = RoomRow<EmptyView>.previewAttributedString("shirdn: line 1\nline 2", singleLine: false)
+        #expect(String(axMulti.characters) == "shirdn: line 1\nline 2")
+        #expect(axMulti.runs.first?.font == HaloTypography.subheadline.weight(.medium))
+    }
+
+    #if canImport(UIKit)
+    @MainActor
+    @Test("clamps long and multi-line previews to one line at standard Dynamic Type and wraps at AX5")
+    func rowHeightSingleLineAndAccessibilityWrap() throws {
+        func renderHeight(_ preview: String, dynamicTypeSize: DynamicTypeSize) throws -> Int {
+            let row = RoomRow(
+                name: "Cards fixture chat 9131",
+                preview: preview,
+                timestamp: "6:56 AM",
+                hasUnread: false,
+                indicator: .none
+            ) {
+                AvatarCircle(name: "Cards fixture chat 9131", imageData: nil, size: 48, showsOuterFrame: false)
+            }
+            .frame(width: 390)
+            .environment(\.dynamicTypeSize, dynamicTypeSize)
+            let renderer = ImageRenderer(content: row)
+            renderer.scale = 2
+            return try #require(renderer.cgImage).height
+        }
+
+        let shortHeight = try renderHeight("You: Hi", dynamicTypeSize: .large)
+        let longCardHeight = try renderHeight(
+            "You: 🎁 A card for contractpeer: Breakfast in bed — I'll bring you breakfast in bed, just the way you like it.",
+            dynamicTypeSize: .large
+        )
+        let multiLineHeight = try renderHeight("You: First line\nSecond line\nThird line", dynamicTypeSize: .large)
+        let ax5Height = try renderHeight(
+            "You: 🎁 A card for contractpeer: Breakfast in bed — I'll bring you breakfast in bed, just the way you like it.",
+            dynamicTypeSize: .accessibility5
+        )
+
+        #expect(longCardHeight == shortHeight)
+        #expect(multiLineHeight == shortHeight)
+        #expect(ax5Height > longCardHeight)
+    }
+    #endif
+
     @Test("the module's own catalog holds the counted strings, in English")
     func stringCatalogIsValid() throws {
         let catalog = URL(fileURLWithPath: #filePath)

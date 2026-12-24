@@ -246,7 +246,7 @@ public final class RoomListViewModel {
     private static let avatarPixels = 96
     private static let prefetchedAvatarCount = 10
     /// The chat-list row's avatar size in points (`RoomListView`).
-    public static let rowAvatarSize: CGFloat = 52
+    public static let rowAvatarSize: CGFloat = 48
     private var tasks: [Task<Void, Never>] = []
     private var hasStarted = false
     private var roomStates: [RoomID: RoomReadState] = [:]

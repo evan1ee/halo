@@ -78,7 +78,13 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
 
   const addAttachment = useOutgoingAttachments((s) => s.add);
 
-  const [draft, setDraft] = useState('');
+  const [draftsByRoom, setDraftsByRoom] = useState<Record<string, string>>({});
+  const draft = activeRoomId ? (draftsByRoom[activeRoomId] ?? '') : '';
+  const setDraft = (next: string) => {
+    if (!activeRoomId) return;
+    setDraftsByRoom((prev) => ({ ...prev, [activeRoomId]: next }));
+  };
+  const [sendError, setSendError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
   const [composerModal, setComposerModal] = useState<ComposerModalKind>(null);
@@ -86,6 +92,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
   const [badgesOpen, setBadgesOpen] = useState(false);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -107,10 +114,29 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
   });
 
   useEffect(() => {
-    if (editingItem) {
-      setDraft(editingItem.body);
+    setActionsOpen(false);
+    setSendError(null);
+  }, [activeRoomId]);
+
+  useEffect(() => {
+    if (editingItem && activeRoomId) {
+      setDraftsByRoom((prev) => ({ ...prev, [activeRoomId]: editingItem.body }));
+      composerRef.current?.focus();
     }
-  }, [editingItem]);
+  }, [editingItem, activeRoomId]);
+
+  useEffect(() => {
+    if (replyingTo) {
+      composerRef.current?.focus();
+    }
+  }, [replyingTo]);
+
+  useEffect(() => {
+    const el = composerRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+  }, [draft]);
 
   useEffect(() => {
     if (timeline.length === 0) return;
@@ -147,6 +173,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
     const text = draft.trim();
     if (!text || !activeRoomId || sending) return;
     setSending(true);
+    setSendError(null);
     setDraft('');
     try {
       if (editingItem) {
@@ -159,14 +186,21 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         setReplyingTo(null);
       }
       void haloMatrix.sendTyping(activeRoomId, false);
-    } catch {
+    } catch (err) {
       setDraft(text);
+      setSendError(err instanceof Error ? err.message : 'Message could not be sent.');
     } finally {
       setSending(false);
     }
   }
 
   function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === 'Escape') {
+      setReplyingTo(null);
+      setEditingItem(null);
+      setActionsOpen(false);
+      return;
+    }
     if (e.key === 'Enter' && !e.shiftKey && preferences.sendOnEnter) {
       e.preventDefault();
       void handleSend();
@@ -385,7 +419,17 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                           <HaloPill tone="warning" className="text-[10px] py-0 px-1.5">Sending…</HaloPill>
                         )}
                         {item.sendStatus === 'failed' && (
-                          <HaloPill tone="danger" className="text-[10px] py-0 px-1.5">Not sent</HaloPill>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDraft(item.body);
+                              composerRef.current?.focus();
+                            }}
+                            className="inline-flex items-center gap-1 cursor-pointer"
+                            title="Load message into composer to retry"
+                          >
+                            <HaloPill tone="danger" className="text-[10px] py-0 px-1.5">Not sent · Retry</HaloPill>
+                          </button>
                         )}
                       </div>
                     </div>
@@ -405,17 +449,20 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                             <Button variant="ghost" size="iconSm" title="React">
                               <SmilePlus className="h-3.5 w-3.5" />
                             </Button>
-                            <div className="hidden group-hover/react:flex absolute bottom-full mb-1 left-1/2 -translate-x-1/2 z-20 halo-glass rounded-full px-1.5 py-1 gap-0.5">
-                              {QUICK_REACTIONS.map((emoji) => (
-                                <button
-                                  key={emoji}
-                                  type="button"
-                                  onClick={() => void toggleReaction(item, emoji)}
-                                  className="h-7 w-7 rounded-full hover:bg-[var(--halo-secondary-bg)] text-sm cursor-pointer"
-                                >
-                                  {emoji}
-                                </button>
-                              ))}
+                            <div className="hidden group-hover/react:flex group-focus-within/react:flex absolute bottom-full pb-1 left-1/2 -translate-x-1/2 z-20">
+                              <div className="flex halo-glass rounded-full px-1.5 py-1 gap-0.5">
+                                {QUICK_REACTIONS.map((emoji) => (
+                                  <button
+                                    key={emoji}
+                                    type="button"
+                                    aria-label={`React with ${emoji}`}
+                                    onClick={() => void toggleReaction(item, emoji)}
+                                    className="h-7 w-7 rounded-full hover:bg-[var(--halo-secondary-bg)] text-sm cursor-pointer"
+                                  >
+                                    {emoji}
+                                  </button>
+                                ))}
+                              </div>
                             </div>
                           </div>
                         )}
@@ -433,7 +480,11 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                           <Button
                             variant="ghost"
                             size="iconSm"
-                            onClick={() => void haloMatrix.redactEvent(activeRoomId, item.eventId)}
+                            aria-label="Delete message"
+                            onClick={() => {
+                              if (!window.confirm('Delete this message for everyone?')) return;
+                              void haloMatrix.redactEvent(activeRoomId, item.eventId);
+                            }}
                             title="Delete"
                           >
                             <Trash2 className="h-3.5 w-3.5 text-[var(--halo-danger)]" />
@@ -455,7 +506,18 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         </div>
       )}
 
-      <div className="border-t border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] px-3 py-2.5">
+      <div className="border-t border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+        {sendError && (
+          <div
+            role="alert"
+            className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-[var(--halo-danger)]/35 bg-[var(--halo-danger)]/10 px-3 py-1.5 text-xs text-[var(--halo-danger)]"
+          >
+            <span>{sendError}</span>
+            <button type="button" onClick={() => setSendError(null)} aria-label="Dismiss error" className="cursor-pointer">
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
         <OutgoingAttachments roomId={activeRoomId} />
         {(replyingTo || editingItem) && (
           <div className="mb-2 flex items-center justify-between rounded-lg bg-[var(--halo-bg-primary)] px-3 py-1.5 text-xs border border-[var(--halo-border)]">
@@ -514,6 +576,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
             size="icon"
             onClick={() => setActionsOpen((o) => !o)}
             title="Halo Interactive Actions"
+            aria-label="Halo Interactive Actions"
           >
             <Plus className={cn('h-4 w-4 transition-transform', actionsOpen && 'rotate-45')} />
           </Button>
@@ -523,12 +586,14 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
             size="icon"
             onClick={() => fileInputRef.current?.click()}
             title="Attach media or file"
+            aria-label="Attach media or file"
           >
             <Paperclip className="h-4 w-4" />
           </Button>
           <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileUpload} />
 
           <textarea
+            ref={composerRef}
             rows={1}
             value={draft}
             onChange={(e) => {
@@ -546,6 +611,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
             disabled={!draft.trim() || sending}
             onClick={() => void handleSend()}
             title="Send message"
+            aria-label="Send message"
           >
             <Send className="h-4 w-4" />
           </Button>

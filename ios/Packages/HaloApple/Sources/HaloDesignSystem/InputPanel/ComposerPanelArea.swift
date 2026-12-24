@@ -138,7 +138,11 @@ public struct PanelTabPill<Tab: Hashable & Identifiable>: View {
                     .frame(minHeight: 44)
                     .background {
                         if selection == item.tab {
-                            Capsule().fill(HaloColor.textPrimary.opacity(0.1)).matchedGeometryEffect(id: "tab", in: highlight)
+                            if reduceMotion {
+                                Capsule().fill(HaloColor.textPrimary.opacity(0.1))
+                            } else {
+                                Capsule().fill(HaloColor.textPrimary.opacity(0.1)).matchedGeometryEffect(id: "tab", in: highlight)
+                            }
                         }
                     }
                     .contentShape(.capsule)
@@ -153,7 +157,7 @@ public struct PanelTabPill<Tab: Hashable & Identifiable>: View {
             }
         }
         .padding(HaloSpacing.xs)
-        .glassEffect(.regular, in: .capsule)
+        .haloGlass(.regular, in: .capsule)
         .padding(.horizontal, stacked && showsTitles ? HaloSpacing.m : 0)
         // The pill floats at a fixed height: past these sizes its titles would truncate (the large content viewer shows them).
         .dynamicTypeSize(stacked ? ...DynamicTypeSize.xxLarge : ...DynamicTypeSize.xxxLarge)

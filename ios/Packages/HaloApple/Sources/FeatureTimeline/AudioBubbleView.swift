@@ -132,6 +132,7 @@ struct AudioBubbleView: View {
             in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous)
         )
         .haloBackdropBase(cornerRadius: HaloRadius.bubble)
+        .haloContrastBorder(cornerRadius: HaloRadius.bubble)
         .opacity(row.status == nil ? 1 : 0.6)
         .accessibilityIdentifier("audio-bubble")
     }

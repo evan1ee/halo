@@ -41,6 +41,26 @@
         }
       }
     },
+    "Clear filters" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear filters"
+          }
+        }
+      }
+    },
+    "Clear room filter: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear room filter: %@"
+          }
+        }
+      }
+    },
     "Couldn't load media" : {
       "localizations" : {
         "en" : {
@@ -131,6 +151,16 @@
         }
       }
     },
+    "No matching media" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No matching media"
+          }
+        }
+      }
+    },
     "No media yet" : {
       "localizations" : {
         "en" : {
@@ -187,6 +217,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search photos, files, rooms"
+          }
+        }
+      }
+    },
+    "Try a different search term or clear your filters." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try a different search term or clear your filters."
           }
         }
       }

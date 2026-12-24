@@ -32,7 +32,8 @@ public struct PanelSearchField<Filters: View>: View {
                 .focused($focused)
                 .accessibilityLabel(placeholder)
                 .accessibilityIdentifier(identifier)
-                .frame(width: idle ? 64 : nil)
+                .frame(minWidth: idle ? 56 : nil, maxWidth: idle ? 110 : nil)
+                .fixedSize(horizontal: idle, vertical: false)
             if idle {
                 ScrollView(.horizontal) {
                     HStack(spacing: HaloSpacing.xxs) { filters }
@@ -43,9 +44,15 @@ public struct PanelSearchField<Filters: View>: View {
                                      startPoint: .leading, endPoint: .trailing))
                 .transition(.opacity)
             } else if !text.isEmpty {
-                Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(HaloColor.textSecondary) }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(String(localized: "Clear search", bundle: .module))
+                Button { text = "" } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(HaloColor.textSecondary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(.rect)
+                }
+                .padding(.trailing, -HaloSpacing.m)
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "Clear search", bundle: .module))
             }
         }
         .padding(.leading, HaloSpacing.m)
@@ -86,7 +93,7 @@ public struct PanelSearchFilter<Content: View>: View {
                 .font(HaloTypography.body)
                 .foregroundStyle(selected ? HaloColor.accent : HaloColor.textSecondary)
                 .padding(.horizontal, HaloSpacing.xs)
-                .frame(minWidth: 36, minHeight: 36)
+                .frame(minWidth: 44, minHeight: 44)
                 .background(selected ? HaloColor.accent.opacity(0.15) : .clear, in: .capsule)
                 .contentShape(.capsule)
         }

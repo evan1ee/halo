@@ -37,7 +37,7 @@ struct HaloCommands: Commands {
                 .disabled(actions == nil)
             Button("Room info") { actions?.toggleRoomInfo() }
                 .keyboardShortcut("i", modifiers: .command)
-                .disabled(actions == nil)
+                .disabled(actions?.hasOpenRoom != true)
         }
         CommandGroup(replacing: .appSettings) {
             Button("Settings") { actions?.openSettings() }

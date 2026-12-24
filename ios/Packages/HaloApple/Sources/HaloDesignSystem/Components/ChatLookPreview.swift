@@ -18,14 +18,14 @@ public struct ChatLookPreview: View {
         .background {
             if let backdrop { RoomBackdropView(backdrop) } else { HaloColor.bgPrimary }
         }
-        .clipShape(.rect(cornerRadius: HaloRadius.bubble))
+        .clipShape(.rect(cornerRadius: HaloRadius.bubble, style: .continuous))
         .accessibilityHidden(true)
     }
 
     private func bubble(_ message: String, isOwn: Bool) -> some View {
         Text(message).font(HaloTypography.body).foregroundStyle(HaloColor.textPrimary)
             .padding(.horizontal, HaloSpacing.m).padding(.vertical, HaloSpacing.s)
-            .background(HaloBubbleFill(isOwn: isOwn), in: .rect(cornerRadius: HaloRadius.bubble))
+            .background(HaloBubbleFill(isOwn: isOwn), in: .rect(cornerRadius: HaloRadius.bubble, style: .continuous))
             .haloBackdropBase(cornerRadius: HaloRadius.bubble)
             .frame(maxWidth: .infinity, alignment: isOwn ? .trailing : .leading)
     }
@@ -50,9 +50,9 @@ public struct LookTile<Picture: View>: View {
             picture
                 .frame(maxWidth: .infinity)
                 .frame(height: height)
-                .clipShape(.rect(cornerRadius: HaloRadius.medium))
+                .clipShape(.rect(cornerRadius: HaloRadius.medium, style: .continuous))
                 .overlay {
-                    RoundedRectangle(cornerRadius: HaloRadius.medium)
+                    RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous)
                         .strokeBorder(isSelected ? HaloColor.accent : HaloColor.textSecondary.opacity(0.25), lineWidth: isSelected ? 3 : 1)
                 }
                 .overlay(alignment: .bottomTrailing) {

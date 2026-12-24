@@ -25,6 +25,7 @@ public struct TimelineView: View {
     private let onFirstRows: (@MainActor () -> Void)?
     private let onRowsDrawn: (@MainActor () -> Void)?
     private let backdrop: RoomBackdrop?
+    private let showsPinnedBanner: Bool
     private let isCovered: Bool
     private let staysOpen: @MainActor () -> Bool
     /// How long the landing check waits for the first layout, and between its two looks at the newest row (previously 80 and
@@ -119,6 +120,7 @@ public struct TimelineView: View {
         onFirstRows: (@MainActor () -> Void)? = nil,
         onRowsDrawn: (@MainActor () -> Void)? = nil,
         backdrop: RoomBackdrop? = nil,
+        showsPinnedBanner: Bool = true,
         isCovered: Bool = false,
         staysOpen: @escaping @MainActor () -> Bool = { false }
     ) {
@@ -137,6 +139,7 @@ public struct TimelineView: View {
         self.onFirstRows = onFirstRows
         self.onRowsDrawn = onRowsDrawn
         self.backdrop = backdrop
+        self.showsPinnedBanner = showsPinnedBanner
         self.isCovered = isCovered
         self.staysOpen = staysOpen
     }
@@ -553,7 +556,7 @@ public struct TimelineView: View {
                                         .padding(.horizontal, HaloSpacing.m)
                                         .padding(.vertical, HaloSpacing.s)
                                         .contentShape(.capsule)
-                                        .glassEffect(.regular.interactive(), in: .capsule)
+                                        .haloGlass(.regular.interactive(), in: .capsule)
                                 } else if model.newSinceDetached > 0 {
                                     Label(String(localized: "\(model.newSinceDetached) new", bundle: .module), systemImage: "arrow.down")
                                         .font(HaloTypography.meta.weight(.bold))
@@ -561,14 +564,14 @@ public struct TimelineView: View {
                                         .padding(.horizontal, HaloSpacing.m)
                                         .padding(.vertical, HaloSpacing.s)
                                         .contentShape(.capsule)
-                                        .glassEffect(.regular.interactive(), in: .capsule)
+                                        .haloGlass(.regular.interactive(), in: .capsule)
                                 } else {
                                     Image(systemName: "arrow.down")
                                         .font(HaloTypography.meta.weight(.bold))
                                         .foregroundStyle(HaloColor.textPrimary)
                                         .frame(width: 34, height: 34)
                                         .contentShape(.circle)
-                                        .glassEffect(.regular.interactive(), in: .circle)
+                                        .haloGlass(.regular.interactive(), in: .circle)
                                         .frame(width: 44, height: 44)
                                 }
                             }
@@ -589,7 +592,7 @@ public struct TimelineView: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 let pins = model.pinnedMessages
-                if !pins.isEmpty {
+                if showsPinnedBanner, !pins.isEmpty {
                     let index = min(max(activePinIndex, 0), pins.count - 1)
                     let current = pins[index]
                     Button {
@@ -617,8 +620,10 @@ public struct TimelineView: View {
                         }
                         .padding(.horizontal, HaloSpacing.m)
                         .frame(height: 44)
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                         .contentShape(.capsule)
-                        .glassEffect(.regular.interactive(), in: .capsule)
+                        .haloGlass(.regular.interactive(), in: .capsule)
+                        .accessibilityShowsLargeContentViewer()
                     }
                     .buttonStyle(.plain)
                     .highPriorityGesture(
@@ -626,14 +631,24 @@ public struct TimelineView: View {
                             .onEnded { value in
                                 guard pins.count > 1, abs(value.translation.width) > abs(value.translation.height) else { return }
                                 HaloMotion.animate(HaloMotion.snappy(reduceMotion: reduceMotion)) {
-                                    if value.translation.width > 20 {
+                                    if value.translation.width < -20 {
                                         activePinIndex = (index + 1) % pins.count
-                                    } else if value.translation.width < -20 {
+                                    } else if value.translation.width > 20 {
                                         activePinIndex = (index - 1 + pins.count) % pins.count
                                     }
                                 }
                             }
                     )
+                    .accessibilityAdjustableAction { direction in
+                        guard pins.count > 1 else { return }
+                        HaloMotion.animate(HaloMotion.snappy(reduceMotion: reduceMotion)) {
+                            switch direction {
+                            case .increment: activePinIndex = (index + 1) % pins.count
+                            case .decrement: activePinIndex = (index - 1 + pins.count) % pins.count
+                            @unknown default: break
+                            }
+                        }
+                    }
                     .accessibilityLabel(pins.count == 1 ? String(localized: "Pinned message: \(current.preview)", bundle: .module) : String(localized: "Pinned \(index + 1) of \(pins.count): \(current.preview)", bundle: .module))
                     .accessibilityIdentifier("pinned-messages-banner")
                 }
@@ -706,7 +721,7 @@ public struct TimelineView: View {
         .overlay { EffectsOverlay(model: model.interactive, preferences: model.preferences) }
         .overlay(alignment: .top) {
             if model.isJumping {
-                ProgressView().padding(HaloSpacing.s).glassEffect(.regular, in: .circle).padding(.top, HaloSpacing.s)
+                ProgressView().padding(HaloSpacing.s).haloGlass(.regular, in: .circle).padding(.top, HaloSpacing.s)
                     .accessibilityLabel(String(localized: "Looking for the message", bundle: .module))
             }
         }
@@ -723,7 +738,7 @@ public struct TimelineView: View {
             EditHistoryView(state: model.editHistory ?? .loading)
         }
         .sheet(isPresented: Binding(get: { model.composer.reactionTarget != nil }, set: { if !$0 { model.composer.cancelReactionPicker() } })) {
-            ReactionPicker(model: model).presentationDetents([.medium])
+            ReactionPicker(model: model).presentationDetents([.medium, .large])
         }
         .sheet(item: Binding(get: { model.forwardingRow }, set: { if $0 == nil { model.cancelForward() } })) { row in
             if let forwardVM = model.makeForwardViewModel(for: row) {

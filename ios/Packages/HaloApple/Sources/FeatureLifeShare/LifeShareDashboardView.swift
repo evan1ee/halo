@@ -52,7 +52,7 @@ public struct LifeShareDashboardView: View {
                 NoticeBanner(notice: notice) { model.notice = nil }
                     .padding(.horizontal, HaloSpacing.l)
                     .padding(.bottom, HaloSpacing.s)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(HaloMotion.slide(from: .bottom, reduceMotion: reduceMotion))
             }
         }
         .animation(HaloMotion.standard(reduceMotion: reduceMotion), value: model.notice)
@@ -351,23 +351,26 @@ struct NoticeBanner: View {
     let dismiss: () -> Void
 
     var body: some View {
-        HStack(spacing: HaloSpacing.s) {
-            Image(systemName: symbol).foregroundStyle(tint)
-            Text(notice.text).font(HaloTypography.meta).foregroundStyle(HaloColor.textPrimary)
-            Spacer(minLength: 0)
-            Button(action: dismiss) {
-                Image(systemName: "xmark").font(HaloTypography.captionEmphasis)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("Dismiss", bundle: .module))
-        }
-        .padding(HaloSpacing.m)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
-        .accessibilityElement(children: .combine)
+        HaloBanner(
+            tone: tone,
+            icon: symbol,
+            message: notice.text,
+            onDismiss: dismiss
+        )
+        .clipShape(.rect(cornerRadius: HaloRadius.medium, style: .continuous))
+        .shadow(color: .black.opacity(0.12), radius: 10, y: 3)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lifeshare-notice")
         .task(id: notice.id) {
             try? await Task.sleep(for: .seconds(4))  // best-effort: cancelled when the notice changes
             if !Task.isCancelled { dismiss() }
+        }
+    }
+
+    private var tone: HaloBanner.Tone {
+        switch notice.kind {
+        case .success, .info: .info
+        case .failure: .danger
         }
     }
 
@@ -383,7 +386,7 @@ struct NoticeBanner: View {
         switch notice.kind {
         case .success: HaloColor.success
         case .info: HaloColor.accent
-        case .failure: HaloColor.warning
+        case .failure: HaloColor.danger
         }
     }
 }

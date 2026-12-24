@@ -32,7 +32,10 @@ struct TimelineViewModelTests {
         expected.timestamp = Date(timeIntervalSince1970: 0)
         expected.time = model.row(event(.text("hi", isEdited: false))).time
         #expect(model.row(event(.text("hi", isEdited: false))) == expected && expected.time?.hasPrefix("12:00") == true)
-        #expect(model.row(event(.text("hi", isEdited: true), own: true)).text == "hi (edited)")
+        let edited = model.row(event(.text("hi", isEdited: true), own: true))
+        #expect(edited.text == "hi" && edited.isEdited)
+        let editedEmoji = model.row(event(.text("🎉", isEdited: true), own: true))
+        #expect(editedEmoji.text == "🎉" && editedEmoji.isEdited && editedEmoji.isJumboEmoji)
         #expect(model.row(event(.text("hi", isEdited: false), own: true)).style == .ownMessage)
         #expect(model.row(event(.emote("waves", isEdited: false))).text == "Alice waves")
         #expect(model.row(event(.media(MediaAttachment(kind: .file, body: "a.pdf", source: nil)))).text == "[File] a.pdf")
@@ -200,8 +203,8 @@ struct TimelineViewModelTests {
         model.composer.draft = "changed"
         await model.send()
         #expect(model.composer.editing == nil && model.composer.draft.isEmpty)
-        for _ in 0..<500_000 where rows().first?.text != "changed (edited)" { await Task.yield() }
-        #expect(rows().first?.text == "changed (edited)")
+        for _ in 0..<500_000 where rows().first?.isEdited != true { await Task.yield() }
+        #expect(rows().first?.text == "changed" && rows().first?.isEdited == true)
 
         await model.delete(rows()[0])
         for _ in 0..<500_000 where rows().first?.text != "Message deleted" { await Task.yield() }
@@ -233,12 +236,21 @@ struct TimelineViewModelTests {
         for _ in 0..<500_000 where rows().count < 2 || rows()[1].eventID == nil { await Task.yield() }
         #expect(rows()[1].text == "answer" && rows()[1].reply?.snippet == "original")
 
+        let replyTarget = try #require(rows().first)
+        model.composer.draft = "unsent draft"
+        model.composer.beginEdit(replyTarget)
+        #expect(model.composer.editing != nil)
+        model.composer.beginReply(replyTarget)
+        #expect(model.composer.editing == nil && model.composer.draft == "unsent draft" && model.composer.replyingTo?.id == replyTarget.id)
+        model.composer.cancelReply()
+        model.composer.draft = ""
+
         // An unconfirmed row can't be replied to.
         model.composer.beginReply(TimelineRow(id: "x", style: .ownMessage, sender: nil, text: "pending"))
         #expect(model.composer.replyingTo == nil)
     }
 
-    @Test("a text message with an HTML body gets styled text; a plain one doesn't; edits keep the suffix")
+    @Test("a text message with an HTML body gets styled text; a plain one doesn't; edits mark isEdited without appending text")
     func styledText() throws {
         let model = try model()
         func message(html: String?, edited: Bool) -> TimelineItem {
@@ -247,8 +259,9 @@ struct TimelineViewModelTests {
                 kind: .text("**b**", isEdited: edited), formattedBody: html)))
         }
         #expect(model.row(message(html: nil, edited: false)).styled == nil)
-        let styled = model.row(message(html: "<strong>b</strong>", edited: true)).styled
-        #expect(styled.map { String($0.characters) } == "b (edited)")
+        let row = model.row(message(html: "<strong>b</strong>", edited: true))
+        #expect(row.styled.map { String($0.characters) } == "b")
+        #expect(row.isEdited)
     }
 
     @Test("the emoji picker reacts to its target, closes, and is unavailable for unconfirmed rows")
@@ -1173,7 +1186,7 @@ struct MediaPreviewPolicyTests {
             kind: .emote("waves", isEdited: true), reactions: [reaction])))
         let emote = vm.row(emoteEvent)
         #expect(emote.style == .emote && emote.isOwn && emote.eventID == e1)
-        #expect(emote.text == "Me waves (edited)" && emote.reactions.count == 1 && !emote.canEdit)
+        #expect(emote.text == "Me waves" && emote.isEdited && emote.reactions.count == 1 && !emote.canEdit)
 
         let ownFile = vm.row(TimelineItem(id: TimelineItemID("f1"), content: .event(TimelineEvent(
             eventID: f1, sender: try UserID("@me:x.org"), senderName: "Me",

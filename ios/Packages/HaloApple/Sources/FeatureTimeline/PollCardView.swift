@@ -98,6 +98,7 @@ struct PollCardView: View {
             in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous)
         )
         .haloBackdropBase(cornerRadius: HaloRadius.bubble)
+        .haloContrastBorder(cornerRadius: HaloRadius.bubble)
         .opacity(row.status == nil ? 1 : 0.6)
         // Contain the children, or the card's identifier replaces each control's own.
         .accessibilityElement(children: .contain)

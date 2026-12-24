@@ -44,6 +44,7 @@ public final class ChangePasswordModel {
         if new.count < Self.minimumLength { return String(localized: "Use at least \(Self.minimumLength) characters.", bundle: .module) }
         if new == current { return String(localized: "The new password must differ from the current one.", bundle: .module) }
         if !confirmation.isEmpty, confirmation != new { return String(localized: "The two new passwords don't match.", bundle: .module) }
+        if current.isEmpty, confirmation == new { return String(localized: "Enter your current password to continue.", bundle: .module) }
         return nil
     }
 
@@ -71,7 +72,10 @@ public final class ChangePasswordModel {
 }
 
 struct ChangePasswordView: View {
+    private enum Field { case current, new, confirmation }
+
     @State private var model: ChangePasswordModel
+    @FocusState private var focusedField: Field?
     @Environment(\.dismiss) private var dismiss
 
     init(actions: ChangePasswordActions) { _model = State(initialValue: ChangePasswordModel(actions: actions)) }
@@ -79,13 +83,27 @@ struct ChangePasswordView: View {
     var body: some View {
         Form {
             Section {
-                SecureField(String(localized: "Current password", bundle: .module), text: $model.current).textContentType(.password)
+                SecureField(String(localized: "Current password", bundle: .module), text: $model.current)
+                    .textContentType(.password)
+                    .focused($focusedField, equals: .current)
+                    .submitLabel(.next)
+                    .onSubmit { focusedField = .new }
             }
             Section {
-                SecureField(String(localized: "New password", bundle: .module), text: $model.new).textContentType(.newPassword)
-                SecureField(String(localized: "New password again", bundle: .module), text: $model.confirmation).textContentType(.newPassword)
+                SecureField(String(localized: "New password", bundle: .module), text: $model.new)
+                    .textContentType(.newPassword)
+                    .focused($focusedField, equals: .new)
+                    .submitLabel(.next)
+                    .onSubmit { focusedField = .confirmation }
+                SecureField(String(localized: "New password again", bundle: .module), text: $model.confirmation)
+                    .textContentType(.newPassword)
+                    .focused($focusedField, equals: .confirmation)
+                    .submitLabel(.done)
+                    .onSubmit {
+                        if model.canSubmit { Task { await model.submit() } }
+                    }
             } footer: {
-                if let hint = model.hint { Text(hint) } else { Text("Your other sessions stay signed in.", bundle: .module) }
+                if let hint = model.hint { Text(hint) } else { Text("Your other devices stay signed in.", bundle: .module) }
             }
             if let error = model.error {
                 Section { Text(error).foregroundStyle(HaloColor.danger) }
@@ -98,7 +116,10 @@ struct ChangePasswordView: View {
                 .accessibilityIdentifier("change-password-submit")
             }
         }
-        .navigationTitle(String(localized: "Change password", bundle: .module))
+        .scrollDismissesKeyboard(.interactively)
+        .settingsSubpageChrome(title: String(localized: "Change password", bundle: .module))
+        .haloFeedback(.success, trigger: model.isDone)
+        .haloFeedback(.failure, trigger: model.error)
         .alert(String(localized: "Password changed", bundle: .module), isPresented: Binding(get: { model.isDone }, set: { _ in })) {
             Button(String(localized: "OK", bundle: .module)) { dismiss() }
         }

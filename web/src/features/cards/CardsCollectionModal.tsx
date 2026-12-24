@@ -37,7 +37,7 @@ export function CardsCollectionModal({ open, onOpenChange }: CardsCollectionModa
             <CreditCard className="h-5 w-5 text-[var(--halo-accent)]" /> Halo Cards Collection
           </DialogTitle>
           <DialogDescription>
-            Cross-room derived index of your Halo Cards (`give.card`, ADR-0030).
+            Cards you have given and received across your chats.
           </DialogDescription>
         </DialogHeader>
 
@@ -77,7 +77,16 @@ export function CardsCollectionModal({ open, onOpenChange }: CardsCollectionModa
                     {card.issuer.split(':')[0]} → {card.recipient.split(':')[0]} · {card.category}
                   </div>
                 </div>
-                <HaloPill tone={card.phase === 'completed' ? 'success' : 'accent'} className="capitalize">
+                <HaloPill
+                  tone={
+                    card.phase === 'completed'
+                      ? 'success'
+                      : card.phase === 'rejected' || card.phase === 'cancelled' || card.phase === 'expired'
+                        ? 'danger'
+                        : 'accent'
+                  }
+                  className="capitalize"
+                >
                   {card.phase}
                 </HaloPill>
               </button>

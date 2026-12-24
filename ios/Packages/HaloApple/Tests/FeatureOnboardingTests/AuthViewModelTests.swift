@@ -9,7 +9,7 @@ import Testing
 @MainActor
 @Suite("AuthViewModel")
 struct AuthViewModelTests {
-    @Test("a wrong password stays on the credentials screen with a message, and the password field is cleared")
+    @Test("a wrong password stays on the credentials screen with a message, and keeps the password field so typos can be corrected")
     func wrongPassword() async throws {
         let port = FakeSessionPort()
         let url = try #require(URL(string: "https://example.org"))
@@ -25,7 +25,7 @@ struct AuthViewModelTests {
 
         model.password = "wrong"
         await model.submitCredentials()
-        #expect(model.password.isEmpty)
+        #expect(model.password == "wrong")
     }
 
     @Test("a full address finds its server and fills the username; a server alone leaves it empty")
@@ -97,6 +97,7 @@ struct AuthViewModelTests {
         await model.submitCredentials()
         for _ in 0..<200 where model.screen != .signedIn { await Task.yield() }
         #expect(model.screen == .signedIn)
+        #expect(model.password.isEmpty)
     }
 
     @Test("blank inputs keep submit disabled; changeServer returns to the server screen and clears password")
@@ -154,6 +155,7 @@ struct AuthViewModelTests {
         await model.signInWithOIDC()
         for _ in 0..<200 where model.screen != .signedIn { await Task.yield() }
         #expect(model.screen == .signedIn)
+        #expect(model.password.isEmpty)
     }
 }
 
