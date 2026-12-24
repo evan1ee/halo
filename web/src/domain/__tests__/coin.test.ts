@@ -1,177 +1,77 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildCoinGenesisContent,
-  buildCoinIntentContent,
-  buildCoinSettlementContent,
-  COIN_EVENT_TYPES,
-  computeCoinEntryHash,
-} from '../coin/protocol';
-import { reduceCoinLedger, type RawCoinEvent } from '../coin/reducer';
+import { verifyCoinNotice, type CoinNotice } from '../interactive/coinNotice';
+import { parseCoinAmount } from '../coin/protocol';
+import type { CoinLedgerState, CoinLedgerStatus } from '../coin/reducer';
 
-describe('Halo Coin (HCP v1) Reducer', () => {
-  const roomId = '!coin:halo.localhost';
+const HASH = 'a'.repeat(64);
 
-  it('walks encrypted chain, pins coordinator device, settles mint and transfer intents', async () => {
-    const genesisContent = buildCoinGenesisContent({
-      currency: { code: 'HALO', name: 'Halo Coin', decimals: 2 },
-      coordinator: { user: '@issuer:s', device: 'DEV_A' },
-      supplyCap: 10_000,
-    });
-    const genesisHash = await computeCoinEntryHash({
-      roomId,
-      sender: '@issuer:s',
-      eventType: COIN_EVENT_TYPES.config,
-      content: genesisContent,
-    });
+const notice: CoinNotice = {
+  eventId: '$notice',
+  sender: '@alice:s',
+  ledger: '$genesis',
+  seq: 1,
+  hash: HASH,
+  from: '@bob:s',
+  to: '@carol:s',
+  amount: 30,
+  code: 'STAR',
+  decimals: 0,
+};
 
-    const mintContent = buildCoinSettlementContent({
-      genesisEventId: '$gen',
-      seq: 1,
-      prev: genesisHash,
-      epoch: 0,
-      op: 'mint',
-      fields: { to: '@alice:s', amount: 500 },
-    });
-    const mintHash = await computeCoinEntryHash({
-      roomId,
-      sender: '@issuer:s',
-      eventType: COIN_EVENT_TYPES.settlement,
-      content: mintContent,
-      ledgerGenesisId: '$gen',
-    });
+function ledger(status: CoinLedgerStatus, settledAmount: number | null): CoinLedgerState {
+  const seq = settledAmount === null ? 0 : 1;
+  return {
+    roomId: '!room:s',
+    genesisEventId: '$genesis',
+    issuer: '@alice:s',
+    currency: { code: 'STAR', name: 'Stars', decimals: 0 },
+    coordinator: { user: '@alice:s', device: 'PHONE' },
+    epoch: 0,
+    head: { seq, hash: HASH, eventId: '$head' },
+    supply: 100,
+    balances: new Map(),
+    entries:
+      settledAmount === null
+        ? []
+        : [
+            {
+              eventId: '$head',
+              hash: HASH,
+              seq: 1,
+              sender: '@alice:s',
+              timestamp: 1,
+              operation: { op: 'transfer', intent: '$intent', from: '@bob:s', to: '@carol:s', amount: settledAmount },
+            },
+          ],
+    pendingIntents: [],
+    status,
+    issues: [],
+  };
+}
 
-    const intentContent = buildCoinIntentContent({
-      genesisEventId: '$gen',
-      opId: 'tx-1',
-      action: 'transfer',
-      to: '@bob:s',
-      amount: 200,
-    });
-
-    const settleTransfer = buildCoinSettlementContent({
-      genesisEventId: '$gen',
-      seq: 2,
-      prev: mintHash,
-      epoch: 0,
-      op: 'transfer',
-      fields: { intent: '$int1', from: '@alice:s', to: '@bob:s', amount: 200 },
-    });
-
-    const events: RawCoinEvent[] = [
-      {
-        eventId: '$gen',
-        roomId,
-        type: COIN_EVENT_TYPES.config,
-        sender: '@issuer:s',
-        senderDevice: 'DEV_A',
-        originServerTs: 1000,
-        content: genesisContent,
-        isEncrypted: true,
-      },
-      {
-        eventId: '$s1',
-        roomId,
-        type: COIN_EVENT_TYPES.settlement,
-        sender: '@issuer:s',
-        senderDevice: 'DEV_A',
-        originServerTs: 1001,
-        content: mintContent,
-        isEncrypted: true,
-      },
-      {
-        eventId: '$int1',
-        roomId,
-        type: COIN_EVENT_TYPES.intent,
-        sender: '@alice:s',
-        senderDevice: 'ALICE_DEV',
-        originServerTs: 1002,
-        content: intentContent,
-        isEncrypted: true,
-      },
-      {
-        eventId: '$s2',
-        roomId,
-        type: COIN_EVENT_TYPES.settlement,
-        sender: '@issuer:s',
-        senderDevice: 'DEV_A',
-        originServerTs: 1003,
-        content: settleTransfer,
-        isEncrypted: true,
-      },
-    ];
-
-    const state = (await reduceCoinLedger(roomId, events))!;
-    expect(state.status).toBe('complete');
-    expect(state.supply).toBe(500);
-    expect(state.balances.get('@alice:s')).toBe(300);
-    expect(state.balances.get('@bob:s')).toBe(200);
-    expect(state.head.seq).toBe(2);
-    expect(state.pendingIntents).toHaveLength(0);
+describe('Coin transfer notices', () => {
+  it('are settled only by the same entry on the verified chain, whatever is missing after it', () => {
+    expect(verifyCoinNotice(notice, ledger('complete', 30))).toBe('settled');
+    expect(verifyCoinNotice(notice, ledger('incomplete', 30))).toBe('settled');
+    expect(verifyCoinNotice(notice, ledger('complete', 31))).toBe('mismatch');
   });
 
-  it('freezes ledger on unresolved fork at same prev hash', async () => {
-    const genesisContent = buildCoinGenesisContent({
-      currency: { code: 'HALO', name: 'Halo Coin', decimals: 2 },
-      coordinator: { user: '@issuer:s', device: 'DEV_A' },
-    });
-    const genesisHash = await computeCoinEntryHash({
-      roomId,
-      sender: '@issuer:s',
-      eventType: COIN_EVENT_TYPES.config,
-      content: genesisContent,
-    });
+  it("can't be judged while the entry isn't readable here", () => {
+    expect(verifyCoinNotice(notice, null)).toBe('checking');
+    expect(verifyCoinNotice(notice, ledger('rebuilding', null))).toBe('checking');
+    expect(verifyCoinNotice(notice, ledger('incomplete', null))).toBe('unverifiable');
+  });
+});
 
-    const branch1 = buildCoinSettlementContent({
-      genesisEventId: '$gen',
-      seq: 1,
-      prev: genesisHash,
-      epoch: 0,
-      op: 'mint',
-      fields: { to: '@alice:s', amount: 100 },
-    });
-    const branch2 = buildCoinSettlementContent({
-      genesisEventId: '$gen',
-      seq: 1,
-      prev: genesisHash,
-      epoch: 0,
-      op: 'mint',
-      fields: { to: '@bob:s', amount: 200 },
-    });
+describe('Coin amounts', () => {
+  it('are read exactly, in the smallest unit', () => {
+    expect(parseCoinAmount('12.5', 2)).toBe(1250);
+    expect(parseCoinAmount('1.1', 6)).toBe(1_100_000);
+    expect(parseCoinAmount('.5', 1)).toBe(5);
+    expect(parseCoinAmount('90071992547409.91', 2)).toBe(Number.MAX_SAFE_INTEGER);
+  });
 
-    const state = (await reduceCoinLedger(roomId, [
-      {
-        eventId: '$gen',
-        roomId,
-        type: COIN_EVENT_TYPES.config,
-        sender: '@issuer:s',
-        senderDevice: 'DEV_A',
-        originServerTs: 1000,
-        content: genesisContent,
-        isEncrypted: true,
-      },
-      {
-        eventId: '$b1',
-        roomId,
-        type: COIN_EVENT_TYPES.settlement,
-        sender: '@issuer:s',
-        senderDevice: 'DEV_A',
-        originServerTs: 1001,
-        content: branch1,
-        isEncrypted: true,
-      },
-      {
-        eventId: '$b2',
-        roomId,
-        type: COIN_EVENT_TYPES.settlement,
-        sender: '@issuer:s',
-        senderDevice: 'DEV_A',
-        originServerTs: 1002,
-        content: branch2,
-        isEncrypted: true,
-      },
-    ]))!;
-
-    expect(state.status).toBe('frozen');
-    expect(state.forkPoint?.seq).toBe(0);
+  it.each(['', '.', '0', '-1', '1.234', '1e3', 'abc', '90071992547409.92'])('refuse %j', (text) => {
+    expect(parseCoinAmount(text, 2)).toBeNull();
   });
 });

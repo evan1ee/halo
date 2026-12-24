@@ -164,4 +164,114 @@ test.describe('Halo Web Live Synapse E2EE Integration', () => {
     await expect(receiverPage.getByRole('img', { name: 'tampered.png' })).toHaveCount(0);
     await receiverContext.close();
   });
+
+  test('reads a points ledger to its end, and never confirms one it cannot read', async ({ page, browser, request }) => {
+    test.setTimeout(90_000);
+    const roomName = `Points ${Date.now()}`;
+    const [user, password] = [process.env.HALO_TEST_USER ?? 'halowebtest', process.env.HALO_TEST_PASS ?? 'halo-web-test-pass'];
+    const openLedger = (target: Page) => target.getByTitle('Halo Coin Ledger').click();
+
+    await signIn(page, user, password);
+    await page.getByTitle('New Chat').click();
+    await page.getByPlaceholder(/Design Team/i).fill(roomName);
+    await page.getByRole('button', { name: 'Create', exact: true }).click();
+    await expect(page.getByRole('heading', { name: roomName })).toBeVisible({ timeout: 15_000 });
+
+    await openLedger(page);
+    await page.getByRole('button', { name: /Initialize/ }).click();
+    await expect(page.getByText('Up to date')).toBeVisible({ timeout: 15_000 });
+    let lastEntry = '';
+    let headers: Record<string, string> = {};
+    for (const [index, amount] of ['10', '2.5'].entries()) {
+      await page.getByPlaceholder(/^Amount/).fill(amount);
+      const sent = page.waitForResponse((r) => r.url().includes('/send/m.room.encrypted/') && r.ok());
+      await page.getByRole('button', { name: 'Mint to User' }).click();
+      const response = await sent;
+      lastEntry = ((await response.json()) as { event_id: string }).event_id;
+      headers = { Authorization: (await response.request().allHeaders())['authorization']! };
+      await expect(page.getByText(`Head #${index + 1}`)).toBeVisible({ timeout: 15_000 });
+    }
+    await expect(page.getByText('Supply: 12.50 HALO')).toBeVisible();
+
+    // Push the ledger out of what a new page load gets from the server.
+    const roomId = decodeURIComponent(new URL(page.url()).pathname.split('/').pop()!);
+    const api = `http://localhost:8008/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}`;
+    for (let index = 0; index < 70; index += 1) {
+      const message = await request.put(`${api}/send/m.room.message/filler-${Date.now()}-${index}`, {
+        headers,
+        data: { msgtype: 'm.text', body: `Message ${index}` },
+      });
+      expect(message.ok()).toBe(true);
+    }
+    await page.reload();
+    await expect(page.getByRole('heading', { name: roomName })).toBeVisible({ timeout: 25_000 });
+    await openLedger(page);
+    await expect(page.getByText('Up to date')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Supply: 12.50 HALO')).toBeVisible();
+
+    // The same person on a device that never got the keys.
+    const other = await (await browser.newContext()).newPage();
+    await signIn(other, user, password);
+    await other.getByPlaceholder('Filter rooms…').fill(roomName);
+    await other.getByText(roomName).first().click();
+    await openLedger(other);
+    await expect(other.getByText(/can't read how it started/)).toBeVisible({ timeout: 15_000 });
+    await expect(other.getByRole('button', { name: /Initialize/ })).toHaveCount(0);
+    await other.context().close();
+
+    const redaction = await request.put(`${api}/redact/${encodeURIComponent(lastEntry)}/redact-${Date.now()}`, { headers, data: {} });
+    expect(redaction.ok()).toBe(true);
+    await expect(page.getByText('Some entries were deleted')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Verified Balances', { exact: true })).toHaveCount(0);
+  });
+
+  test('keeps a read position that could not be sent, and sends it after a reload', async ({ page }) => {
+    test.setTimeout(90_000);
+    const roomName = `Receipts ${Date.now()}`;
+    const receiptUrl = /\/rooms\/[^/]+\/receipt\/m\.read\//;
+    const confirmed = (eventId: string) =>
+      page.evaluate(
+        (id) =>
+          new Promise<boolean | undefined>((resolve, reject) => {
+            const open = indexedDB.open('halo-web-derived');
+            open.onerror = () => reject(open.error);
+            open.onsuccess = () => {
+              const all = open.result.transaction('readIntents').objectStore('readIntents').getAll();
+              all.onsuccess = () => {
+                open.result.close();
+                resolve((all.result as Array<{ eventId: string; confirmed: boolean }>).find((row) => row.eventId === id)?.confirmed);
+              };
+            };
+          }),
+        eventId,
+      );
+
+    await signIn(page, process.env.HALO_TEST_USER ?? 'halowebtest', process.env.HALO_TEST_PASS ?? 'halo-web-test-pass');
+    await page.getByTitle('New Chat').click();
+    await page.getByPlaceholder(/Design Team/i).fill(roomName);
+    await page.getByRole('button', { name: 'Create', exact: true }).click();
+    await expect(page.getByRole('heading', { name: roomName })).toBeVisible({ timeout: 15_000 });
+    const sent = page.waitForResponse((response) => /\/send\/m\.room\.encrypted\//.test(response.url()) && response.ok());
+    await page.getByPlaceholder(new RegExp(`Message ${roomName}`)).fill('Read me');
+    await page.keyboard.press('Enter');
+    const eventId = ((await (await sent).json()) as { event_id: string }).event_id;
+
+    await page.route(receiptUrl, (route) => route.abort());
+    const isForMessage = (url: string) => receiptUrl.test(url) && decodeURIComponent(url).endsWith(eventId);
+    const failed = page.waitForEvent('requestfailed', (request) => isForMessage(request.url()));
+    await page.getByPlaceholder('Filter rooms…').fill(roomName);
+    // Opening the room again reads it to the end; repeated until the server's copy of the message has arrived.
+    await expect(async () => {
+      await page.getByRole('button', { name: new RegExp(roomName) }).first().click();
+      expect(await confirmed(eventId)).toBe(false);
+    }).toPass({ timeout: 15_000 });
+    await failed;
+
+    await page.unroute(receiptUrl);
+    const accepted = page.waitForResponse((response) => isForMessage(response.url()) && response.ok(), { timeout: 40_000 });
+    await page.reload();
+    // Unthreaded: no thread_id in the request.
+    expect((await accepted).request().postDataJSON()).toEqual({});
+    await expect.poll(() => confirmed(eventId), { timeout: 45_000 }).toBe(true);
+  });
 });

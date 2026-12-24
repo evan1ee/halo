@@ -16,7 +16,7 @@ npm run dev
 
 - `npm run dev` — Start Vite dev server on `http://localhost:5173`
 - `npm run build` — Type-check (`tsc -b`) and build production bundle into `dist/`
-- `npm run typecheck` — Run `tsc --noEmit`
+- `npm run typecheck` — Run `tsc -b`
 - `npm run lint` — Run ESLint
 - `npm test` — Run Vitest unit & component test suite
 - `npm run test:e2e` — Run Playwright E2E tests against production preview
