@@ -52,7 +52,8 @@ struct DaylogTab: View {
     private func tile(_ item: LifeSignal) -> some View {
         Button { show(item) } label: {
             HStack(spacing: HaloSpacing.s) {
-                FeatureIconBadge(systemName: LifeSignalStyle(item).iconName, tone: Self.tone(item), size: 40)
+                // Kept in the button's accessibility tree, as in the More tab: hidden, the audit measures the title over the badge's pixels.
+                FeatureIconBadge(systemName: LifeSignalStyle(item).iconName, tone: Self.tone(item), size: 40).accessibilityHidden(false)
                 Text(Self.title(item))
                     .font(HaloTypography.bodyEmphasis)
                     .foregroundStyle(HaloColor.textPrimary)
@@ -66,6 +67,7 @@ struct DaylogTab: View {
             .contentShape(.rect)
         }
         .buttonStyle(.haloPressRow)
+        .accessibilityLabel(Self.title(item))
         .accessibilityIdentifier("daylog-tile-\(item.rawValue)")
     }
 
