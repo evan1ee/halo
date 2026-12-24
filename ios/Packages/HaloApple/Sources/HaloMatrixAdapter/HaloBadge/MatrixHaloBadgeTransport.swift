@@ -22,12 +22,12 @@ public final class MatrixHaloBadgeTransport: HaloBadgeTransportPort {
     static let openTimelines = 4
 
     private let session: MatrixSessionPort
-    private let fetch: ClientServerGET.Fetch
+    private let fetch: ClientServerAPI.Fetch
     private let timelines = Mutex<[RoomID: OpenBadgeTimeline]>([:])
 
-    public convenience init(session: MatrixSessionPort) { self.init(session: session, fetch: ClientServerGET.urlSessionFetch) }
+    public convenience init(session: MatrixSessionPort) { self.init(session: session, fetch: ClientServerAPI.urlSessionFetch) }
 
-    init(session: MatrixSessionPort, fetch: @escaping ClientServerGET.Fetch) {
+    init(session: MatrixSessionPort, fetch: @escaping ClientServerAPI.Fetch) {
         self.session = session
         self.fetch = fetch
     }
@@ -62,8 +62,8 @@ public final class MatrixHaloBadgeTransport: HaloBadgeTransportPort {
 
     private func powerLevelsContent(in room: RoomID) async throws -> [String: Any] {
         let client = try await session.signedInClient()
-        let path = "rooms/\(ClientServerGET.escape(room.rawValue))/state/m.room.power_levels/"
-        guard let data = try await ClientServerGET(fetch: fetch).get(client, path),
+        let path = "rooms/\(ClientServerAPI.escape(room.rawValue))/state/m.room.power_levels/"
+        guard let data = try await ClientServerAPI(fetch: fetch).get(client, path),
               let content = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw HaloError.notFound }
         return content
     }
@@ -78,7 +78,7 @@ public final class MatrixHaloBadgeTransport: HaloBadgeTransportPort {
             content["events"] = events
             let json = try JSONSerialization.data(withJSONObject: content, options: [.sortedKeys])
             _ = try await matrixRoom.sendStateEventRaw(eventType: "m.room.power_levels", stateKey: "", content: String(decoding: json, as: UTF8.self))
-        } catch is ClientServerGET.Forbidden { throw .forbidden } catch { throw Self.mapWrite(error) }
+        } catch is ClientServerAPI.Forbidden { throw .forbidden } catch { throw Self.mapWrite(error) }
     }
 
     // MARK: Discovery
