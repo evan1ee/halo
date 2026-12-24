@@ -240,9 +240,16 @@ public struct RoomBackdropGraphicStyle: Equatable, Hashable, Sendable {
 struct GraphicBackdrop: View {
     let graphic: RoomBackdropGraphic
     let style: RoomBackdropGraphicStyle
+    let tileScale: CGFloat
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.displayScale) private var displayScale
+
+    init(graphic: RoomBackdropGraphic, style: RoomBackdropGraphicStyle, tileScale: CGFloat = 1) {
+        self.graphic = graphic
+        self.style = style
+        self.tileScale = min(max(tileScale, 0.35), 1.0)
+    }
 
     var body: some View {
         let dark = colorScheme == .dark
@@ -275,7 +282,8 @@ struct GraphicBackdrop: View {
                     .mask {
                         #if canImport(UIKit)
                         Image(uiImage: RoomBackdropGraphicArt.tileImage(
-                            for: graphic, color: FeatureIconTone.RGB(r: 1, g: 1, b: 1), scale: scale))
+                            for: graphic, color: FeatureIconTone.RGB(r: 1, g: 1, b: 1),
+                            scale: scale, tileScale: tileScale, isMask: true))
                             .resizable(resizingMode: .tile)
                         #else
                         Canvas { context, size in
@@ -292,7 +300,8 @@ struct GraphicBackdrop: View {
             ZStack {
                 atmosphericMesh(canvas)
                 #if canImport(UIKit)
-                Image(uiImage: RoomBackdropGraphicArt.tileImage(for: graphic, color: ink, scale: scale))
+                Image(uiImage: RoomBackdropGraphicArt.tileImage(
+                    for: graphic, color: ink, scale: scale, tileScale: tileScale, isMask: false))
                     .resizable(resizingMode: .tile)
                     .opacity(opacity)
                 #else

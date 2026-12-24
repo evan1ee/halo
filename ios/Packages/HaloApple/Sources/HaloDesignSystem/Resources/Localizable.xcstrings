@@ -205,6 +205,16 @@
         }
       }
     },
+    "Atmosphere & texture" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atmosphere & texture"
+          }
+        }
+      }
+    },
     "Aurora" : {
       "localizations" : {
         "en" : {
@@ -1355,6 +1365,16 @@
         }
       }
     },
+    "Scenic & editorial" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scenic & editorial"
+          }
+        }
+      }
+    },
     "Search" : {
       "localizations" : {
         "en" : {
@@ -1441,6 +1461,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Share video"
+          }
+        }
+      }
+    },
+    "Signature doodles" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signature doodles"
           }
         }
       }

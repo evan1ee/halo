@@ -41,13 +41,22 @@ public struct HaloCardFace: View {
             .background {
                 ZStack {
                     CardArtworkView(model.artwork).saturation(saturation).opacity(isDimmed ? 0.62 : 1)
-                    // A readability scrim under white text: the light ends of the gradients (sunrise, gold, rose) were about 2:1
-                    // against white, under the 4.5:1 text needs (accessibility audit, release review).
+                    // Hue-matched directional readability scrim keeps jewel colours vibrant while holding text at WCAG AA >= 4.5:1.
                     if !model.artwork.usesDarkText {
-                        LinearGradient(colors: [.black.opacity(0.36), .black.opacity(0.50)], startPoint: .top, endPoint: .bottom)
-                            .accessibilityHidden(true)
+                        let scrim = model.artwork.scrimSpec
+                        LinearGradient(
+                            colors: [model.artwork.scrimColor.opacity(scrim.top), model.artwork.scrimColor.opacity(scrim.bottom)],
+                            startPoint: .top, endPoint: .bottom
+                        )
+                        .accessibilityHidden(true)
                     }
                 }
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: max(4, Self.corner - 6), style: .continuous)
+                    .inset(by: 7)
+                    .strokeBorder(model.artwork.frameTint, lineWidth: 0.9)
+                    .allowsHitTesting(false)
             }
             .clipShape(TicketShape(corner: Self.corner, notchRadius: hasTicket ? 11 : 0, notchFromBottom: bandHeight),
                        style: FillStyle(eoFill: true))
@@ -162,7 +171,12 @@ public struct HaloCardFace: View {
         .font(.caption2.weight(.semibold))
         .padding(.horizontal, HaloSpacing.s)
         .padding(.vertical, HaloSpacing.xxs + 1)
-        .background(model.artwork.usesDarkText ? Color.black.opacity(0.08) : Color.black.opacity(0.34), in: .capsule)
+        .background(model.artwork.usesDarkText ? Color.black.opacity(0.08) : model.artwork.scrimColor.opacity(0.48), in: .capsule)
+        .overlay {
+            if !model.artwork.usesDarkText {
+                Capsule().strokeBorder(model.artwork.frameTint.opacity(0.55), lineWidth: 0.5)
+            }
+        }
     }
 
     /// Available is bright, the rest take the card's ink.
