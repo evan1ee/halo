@@ -62,7 +62,7 @@ struct ServerAccountDataTests {
 
     @Test("direct Client-Server GET session is ephemeral with no disk cache, cookies, or credential storage")
     func clientServerSessionIsolation() {
-        let config = ClientServerGET.urlSession.configuration
+        let config = ClientServerAPI.urlSession.configuration
         #expect(config.urlCache == nil)
         #expect(config.requestCachePolicy == .reloadIgnoringLocalCacheData)
         #expect(config.httpCookieStorage == nil)

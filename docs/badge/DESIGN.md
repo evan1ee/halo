@@ -2,7 +2,7 @@
 
 Status: **Proposal; D1–D4 decided 2026-12-06, awaiting approval of the full design.** No production code is written until it is approved ([FEATURE_WORKFLOW.md](../development/FEATURE_WORKFLOW.md), Level 3: custom `one.mbm.halo.*` events, authorization, sync).
 
-Badge = recognition and honor, scoped to one room. Coin = value. Card = rights. Badge shares *infrastructure* with them (canonical JSON, SHA-256, SDK send queue, `ClientServerGET`, derived index, notify `m.text`), never business logic.
+Badge = recognition and honor, scoped to one room. Coin = value. Card = rights. Badge shares *infrastructure* with them (canonical JSON, SHA-256, SDK send queue, `ClientServerAPI`, derived index, notify `m.text`), never business logic.
 
 ## 1. What the repository already gives us (Phase 1 findings)
 
@@ -11,7 +11,7 @@ Badge = recognition and honor, scoped to one room. Coin = value. Card = rights. 
 | Queued custom timeline sends, survive restart | `Timeline.sendRawQueued` (patched FFI, `ios/SDKVERSION.md`) | Yes |
 | Custom room state send/read | `Room.sendStateEventRaw`, `Room.stateEvents(eventType:)` (used by `MatrixCoinTransport` discovery markers) | Yes |
 | Power-level capability check | `RoomPowerLevels.canUserSendState(userId:stateEvent: .custom(value:))` (used in `MatrixRoomPort`) | Yes |
-| Related events of a root | `/relations/{id}/m.reference` via `ClientServerGET` (allow-listed direct HTTP) | Yes |
+| Related events of a root | `/relations/{id}/m.reference` via `ClientServerAPI` (allow-listed direct HTTP) | Yes |
 | Fetch one event, decrypted | `Room.loadOrFetchEvent` | Yes |
 | Deterministic bytes + hashing | `CanonicalJSON`, `HaloSHA256` (HaloDomain) | Yes |
 | Live custom events in a timeline | `TimelineFilter::IncludeCustom` + extractor pattern (`CoinEventExtractor`) | Yes, own extractor |
@@ -147,7 +147,7 @@ No new third-party dependencies.
 |---|---|---|
 | HaloDomain | `HaloBadge/`: models, `HaloBadgeWire` (codec, hash), `HaloBadgeReducer` (anchor checks and lifecycle), `HaloBadgeCollection` (sort/filter, past membership, visibility, eligibility); ports `HaloBadgeTransportPort`, `HaloBadgeOutboxPort` | `CanonicalJSON`, `HaloSHA256` |
 | HaloApplication | `HaloBadgeService` actor: set up, define, edit, archive, award, accept, decline, revoke; outbox driver; queries | room routes, notification routing |
-| HaloMatrixAdapter | `MatrixHaloBadgeTransport`, `HaloBadgeEventExtractor`, live timeline lane | `sendRawQueued`, `sendStateEventRaw`, `stateEvents`, `ClientServerGET` |
+| HaloMatrixAdapter | `MatrixHaloBadgeTransport`, `HaloBadgeEventExtractor`, live timeline lane | `sendRawQueued`, `sendStateEventRaw`, `stateEvents`, `ClientServerAPI` |
 | HaloPersistence | `HaloBadgeOutboxStore` (`halo_badge_outbox`) | `halo.sqlite` migration `v11-halo-badge-outbox` |
 | HaloBadgeRendering | Medal renderer (shapes × materials × engraving), custom-artwork frame, light/dark material palettes, small-size simplification | design tokens |
 | FeatureHaloBadges | Screens in §10 | — |

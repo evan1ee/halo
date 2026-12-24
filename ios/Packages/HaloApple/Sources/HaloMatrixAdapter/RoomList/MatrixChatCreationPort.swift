@@ -113,7 +113,7 @@ public final class MatrixChatCreationPort: ChatCreationPort {
     /// Whether the account is in the room, asked from the server.
     private func isJoined(_ room: RoomID, _ client: Client) async throws -> Bool {
         struct Joined: Decodable { let joined_rooms: [String] }
-        guard let data = try await ClientServerGET(fetch: ClientServerGET.urlSessionFetch).get(client, "joined_rooms") else { return false }
+        guard let data = try await ClientServerAPI(fetch: ClientServerAPI.urlSessionFetch).get(client, "joined_rooms") else { return false }
         return try JSONDecoder().decode(Joined.self, from: data).joined_rooms.contains(room.rawValue)
     }
 
