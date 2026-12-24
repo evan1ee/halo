@@ -40,12 +40,13 @@ struct CoinEventExtractorTests {
     """
 
     @Test("The device comes from the item's EncryptionInfo; missing or odd shapes give nil")
-    func deviceFromDump() {
-        #expect(CoinEventExtractor.senderDevice(inDebugModel: Self.dump) == (try? DeviceID("ALICEDEV")))
-        #expect(CoinEventExtractor.senderDevice(inDebugModel: "encryption_info: None") == nil)
-        #expect(CoinEventExtractor.senderDevice(inDebugModel: "sender_device: None,") == nil)
-        #expect(CoinEventExtractor.senderDevice(inDebugModel: #"sender_device: Some(Foo("X"))"#) == nil)
-        #expect(CoinEventExtractor.senderDevice(inDebugModel: #"sender_device: Some("ONE")"#) == (try? DeviceID("ONE")))
+    func deviceFromDump() throws {
+        let info = try #require(CoinEventExtractor.encryptionInfo(inDebugModel: Self.dump))
+        #expect(CoinEventExtractor.senderDevice(inEncryptionInfo: info) == (try? DeviceID("ALICEDEV")))
+        #expect(CoinEventExtractor.senderDevice(inEncryptionInfo: "encryption_info: None") == nil)
+        #expect(CoinEventExtractor.senderDevice(inEncryptionInfo: "sender_device: None,") == nil)
+        #expect(CoinEventExtractor.senderDevice(inEncryptionInfo: #"sender_device: Some(Foo("X"))"#) == nil)
+        #expect(CoinEventExtractor.senderDevice(inEncryptionInfo: #"sender_device: Some("ONE")"#) == (try? DeviceID("ONE")))
     }
 
     @Test("Content is taken strictly: a fraction or a duplicate key anywhere leaves an empty (malformed) object")

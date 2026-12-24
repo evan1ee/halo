@@ -11,12 +11,15 @@ final class SearchHoldingFile: Sendable {
     static let maximumBytes = 50_000_000
 
     private let operations: URL
+    /// What versions before index schema 6 held: it may contain Coin events that were never encrypted.
+    private let unchecked: URL
     private let planned: URL
     private let cipher: FieldCipher
     private let lock = Mutex(())
 
     init(directory: URL, cipher: FieldCipher) {
-        operations = directory.appendingPathComponent("search-holding")
+        operations = directory.appendingPathComponent("search-holding-6")
+        unchecked = directory.appendingPathComponent("search-holding")
         planned = directory.appendingPathComponent("search-plan")
         self.cipher = cipher
     }
@@ -39,9 +42,14 @@ final class SearchHoldingFile: Sendable {
     }
 
     /// Everything held, in order. A line that can't be read (cut off by a crash) is left out.
-    func take() -> [[SearchIndexOperation]] {
+    func take() -> [[SearchIndexOperation]] { read(operations) }
+
+    /// Held by an older version, before everything in `take()`.
+    func takeUnchecked() -> [[SearchIndexOperation]] { read(unchecked) }
+
+    private func read(_ file: URL) -> [[SearchIndexOperation]] {
         lock.withLock { _ in
-            guard let data = try? Data(contentsOf: operations) else { return [] }
+            guard let data = try? Data(contentsOf: file) else { return [] }
             return data.split(separator: UInt8(ascii: "\n")).compactMap { decode([SearchIndexOperation].self, Data($0)) }
         }
     }
@@ -49,6 +57,7 @@ final class SearchHoldingFile: Sendable {
     func clear() {
         lock.withLock { _ in
             try? FileManager.default.removeItem(at: operations)
+            try? FileManager.default.removeItem(at: unchecked)
             try? FileManager.default.removeItem(at: planned)
         }
     }

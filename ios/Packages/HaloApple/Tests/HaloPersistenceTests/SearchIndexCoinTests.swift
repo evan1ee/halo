@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import HaloDomain
 import HaloFoundation
 import Testing
@@ -105,6 +106,73 @@ struct SearchIndexCoinTests {
         #expect(try await fresh.coinLedger(ledger, in: room)?.reduced()?.status == .complete)
         try await fresh.apply([.removeRooms([room])])
         #expect(try await fresh.coinLedgers(in: nil).isEmpty)
+    }
+
+    /// The same content as a cleartext event was stored: readable, with no device.
+    func forged(_ event: CoinEvent, _ id: String) throws -> CoinEvent {
+        CoinEvent(eventID: try EventID(id), room: event.room, sender: event.sender, senderDevice: nil, timestamp: event.timestamp,
+                  type: event.type, relatesTo: event.relatesTo, payload: event.payload)
+    }
+
+    @Test("Upgrading from schema 5 drops readable rows without a device and reads their rooms again; everything else stays")
+    func upgrade() async throws {
+        let stage = try Stage()
+        var store = stage.store()
+        let (genesis, events) = try ledgerEvents()
+        let other = CoinEvent(eventID: try EventID("$o"), room: otherRoom, sender: alice, senderDevice: device, timestamp: 1,
+                              type: genesis.type, relatesTo: nil, payload: genesis.payload)
+        let locked = CoinEvent(eventID: try EventID("$u"), room: room, sender: alice, senderDevice: nil, timestamp: 9, type: nil,
+                               relatesTo: ledger, payload: .undecryptable)
+        try await store.apply([.slice(SearchHistorySlice(reachedStart: true, coin: [genesis] + events), .history(room)),
+                               .slice(SearchHistorySlice(reachedStart: true, coin: [other]), .history(otherRoom))])
+        let deleted = CoinEvent(eventID: events[1].eventID, room: room, sender: alice, senderDevice: nil, timestamp: 3, type: events[1].type,
+                                relatesTo: ledger, payload: .redacted)
+        try await store.apply(live([try forged(events[0], "$forged"), try forged(genesis, "$g2"), locked, deleted]))
+        let outgoing = CoinOutgoing.entry(CoinWire.Entry(seq: 3, prev: "abc", epoch: 0, operation: .mint(to: CoinAccount(alice), amount: 3)), ledger: ledger)
+        let queued = CoinOutboxEntry(room: room, ledger: ledger, seq: 3, hash: "h", outgoing: outgoing, sentAt: 5)
+        try await store.record(queued)
+        await store.suspend(rooms: [])
+        do {
+            let queue = try DatabaseQueue(path: stage.directory.appendingPathComponent("search-index.sqlite").path)
+            try await queue.write { try $0.execute(sql: "PRAGMA user_version = 5") }
+            try queue.close()
+        }
+
+        store = stage.store()
+        #expect(try await store.coinLedgers(in: [room]).map(\.ledgerID) == [ledger])
+        let rows = try #require(try await store.coinLedger(ledger, in: room))
+        #expect(rows.genesis == genesis)
+        #expect(Set(rows.events) == [events[0], deleted, locked])
+        #expect(try await store.coinLedger(other.eventID, in: otherRoom) != nil)
+        #expect(try await store.outbox(ledger: ledger, in: room) == queued)
+        #expect(try await store.nextWork(rooms: [room, otherRoom], limit: 5) == [.start(room)])
+        await store.suspend(rooms: [])
+        // An encrypted event without a known device is kept from now on.
+        store = stage.store()
+        try await store.apply(live([try forged(genesis, "$g2")]))
+        await store.suspend(rooms: [])
+        #expect(try await stage.store().coinLedgers(in: [room]).count == 2)
+    }
+
+    @Test("What an older version held while the phone was locked is checked the same way before it is applied")
+    func heldByOlderVersion() async throws {
+        let stage = try Stage()
+        let (genesis, events) = try ledgerEvents()
+        let bad = try forged(events[0], "$forged")
+        let holding = SearchHoldingFile(directory: stage.directory, cipher: stage.cipher)
+        try holding.append([.slice(SearchHistorySlice(reachedStart: true, coin: [genesis, bad]), .history(room)), .live([.coin(events[0]), .coin(bad)]),
+                            .coinLedger(room, ledger: ledger, CoinLedgerRead(genesis: genesis, events: [bad]))])
+        // Before schema 6 the file had this name.
+        try FileManager.default.moveItem(at: stage.directory.appendingPathComponent("search-holding-6"),
+                                         to: stage.directory.appendingPathComponent("search-holding"))
+        let store = stage.store()
+        #expect(try await store.coinLedger(ledger, in: room)?.events == [events[0]])
+        #expect(try await store.nextWork(rooms: [room], limit: 5) == [.start(room)])
+        #expect(holding.takeUnchecked().isEmpty)
+        // This version only holds events that were encrypted, so theirs are applied as they are.
+        await store.suspend(rooms: [])
+        try holding.append([.live([.coin(bad)])])
+        #expect(try await stage.store().coinLedger(ledger, in: room)?.events.contains(bad) == true)
     }
 
     @Test("The outbox keeps one entry per ledger with its exact content, across reopening")
