@@ -86,3 +86,9 @@ Preserves only the *why* and rejected alternatives that cannot be inferred from 
 2. **Reason:** A failed receipt was ignored and still marked confirmed, so the room stayed unread on the person's other devices and nothing sent it again. The receipt was also limited to the main timeline, so thread messages stayed counted.
 3. **Rejected:** Undoing the local position when sending fails (the person did read it), confirming on the server's answer alone (the counts are still old, so the room flashes unread), a service worker for background sending (iOS doesn't promise that either).
 4. **Consequence of changing:** Confirming early turns the policy's `INTENT_STALE` rule into false unread rooms; threaded receipts bring back unread counts that opening the room can't clear.
+
+## ADR-0039 — Identity Setup on Halo Web
+1. **Decision:** Halo Web creates an account's identity, message backup and recovery key only when the server says the account has none of the three, or completes an identity this browser already holds. The key is shown and saved before anything changes. Full design: [docs/security/WEB_IDENTITY_SETUP.md](security/WEB_IDENTITY_SETUP.md).
+2. **Reason:** An account used only on the web never had a verified device, so features that need a proven sender, such as Coin, were closed to it.
+3. **Rejected:** Creating first and showing the key afterwards as iOS does (closing the tab loses the key), resetting an identity on the web (left for a separate change), trusting the SDK's own view of the account.
+4. **Consequence of changing:** The SDK's local state also contains identities that were never published. Deciding from it either shows a false "Verified" or skips publishing; treating a failed request as "none" replaces a real identity.

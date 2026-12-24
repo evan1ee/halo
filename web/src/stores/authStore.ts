@@ -4,6 +4,7 @@ import {
   loginWithPassword,
   type LoginCredentials,
 } from '@/matrix/client';
+import { forgetDismissedBanner } from '@/features/identity/dismissedBanner';
 import { HaloStorage, type StoredSession, type UiPreferences } from '@/storage/haloDb';
 
 export type SyncConnectionState = 'disconnected' | 'connecting' | 'syncing' | 'reconnecting' | 'error';
@@ -160,6 +161,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (current) {
       await HaloStorage.deleteSession(current.userId);
       await HaloStorage.clearAccountDerivedData(current.userId);
+      forgetDismissedBanner(current.userId);
     }
     const remaining = await HaloStorage.listSessions();
     set({

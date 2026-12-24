@@ -35,13 +35,16 @@ export interface RecoveryAttempt {
 
 type KeyDescription = SecretStorage.SecretStorageKeyDescription;
 
-/** The secret storage key, readable by the SDK only while a recovery runs. */
+/** The secret storage key, readable by the SDK only while a recovery or an identity setup runs. */
 export class RecoveryKeyHolder {
   private held: { id: string; key: Uint8Array<ArrayBuffer> } | null = null;
 
   hold(id: string, key: Uint8Array<ArrayBuffer>): void {
     this.held = { id, key };
   }
+
+  /** The SDK hands over the key it has just made secret storage with, to store the secrets under it. */
+  readonly cacheSecretStorageKey = (id: string, _description: unknown, key: Uint8Array<ArrayBuffer>): void => this.hold(id, key);
 
   clear(): void {
     this.held?.key.fill(0);
@@ -52,7 +55,7 @@ export class RecoveryKeyHolder {
     this.held && this.held.id in keys ? [this.held.id, this.held.key] : null;
 }
 
-const CROSS_SIGNING_SECRETS = ['m.cross_signing.master', 'm.cross_signing.self_signing', 'm.cross_signing.user_signing'] as const;
+export const CROSS_SIGNING_SECRETS = ['m.cross_signing.master', 'm.cross_signing.self_signing', 'm.cross_signing.user_signing'] as const;
 
 /**
  * Unlocks secret storage with a recovery key or passphrase, then verifies this device and restores the message backup.
@@ -168,7 +171,7 @@ async function backupExists(client: MatrixClient): Promise<boolean> {
   }
 }
 
-function isOffline(err: unknown): boolean {
+export function isOffline(err: unknown): boolean {
   return err instanceof ConnectionError || (err instanceof HTTPError && (err.httpStatus ?? 0) >= 500);
 }
 

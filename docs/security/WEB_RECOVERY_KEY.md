@@ -44,8 +44,8 @@ identity, and a message sent from iOS before the browser existed became readable
 3. A wrong key changes nothing, on the device or in the account.
 4. Halo says what happened, including a partial result.
 
-**Not included:** creating or replacing a recovery key on the web, resetting the identity, and backups from old clients that have no
-secret storage. See "Follow-ups".
+**Not included:** replacing a recovery key on the web, resetting the identity, and backups from old clients that have no secret storage.
+Creating the first one is in [WEB_IDENTITY_SETUP.md](WEB_IDENTITY_SETUP.md).
 
 ## Decision
 
@@ -146,5 +146,5 @@ Both land together: stage 1 alone would leave the old, misleading texts in place
 
 ## Follow-ups
 
-- Create or replace a recovery key on the web. Until then, a person without iOS or another client can't set one up.
+- Replace a recovery key on the web.
 - Offer recovery right after sign-in, as iOS does, instead of only in Settings.
