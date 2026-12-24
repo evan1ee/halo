@@ -29,6 +29,7 @@ We evaluated two options for Web Matrix integration:
   - Derived IndexedDB store (`halo-web-derived`) adhering strictly to the **Single Source of Truth** invariant: holds only rebuildable derived data (`searchIndex`, `cardIndex`), explicit local monotonic intents (`readIntents`), and UI/session metadata (`sessions`, `preferences`). Never duplicates Matrix sync state.
 - **`matrix/` (`client.ts`):**
   - `HaloMatrixService` wrapping `matrix-js-sdk`, `.well-known` homeserver discovery, Rust Crypto WASM initialization, unthreaded read receipts (D17), authenticated `mxc://` media caching, and anchored Badge / Coin ledger writers.
+  - `timeline.ts`: from a room's loaded events to timeline rows, in steps (`normaliseEvent`, `collectTimeline`, `reduceInteractive`, `toTimelineItem`). Only the first reads SDK events; the rest are plain functions with their own tests.
 - **`stores/` (`authStore.ts`, `matrixStore.ts`):**
   - Zustand state containers with debounced sync/timeline updates and per-room derived state caching.
 - **`features/` & `components/ui/`:**

@@ -274,4 +274,40 @@ test.describe('Halo Web Live Synapse E2EE Integration', () => {
     expect((await accepted).request().postDataJSON()).toEqual({});
     await expect.poll(() => confirmed(eventId), { timeout: 45_000 }).toBe(true);
   });
+
+  test('shows an edit in place of its message and what a reply is about, also after a reload', async ({ page }) => {
+    test.setTimeout(60_000);
+    const roomName = `Edits ${Date.now()}`;
+    await signIn(page, process.env.HALO_TEST_USER ?? 'halowebtest', process.env.HALO_TEST_PASS ?? 'halo-web-test-pass');
+    await page.getByTitle('New Chat').click();
+    await page.getByPlaceholder(/Design Team/i).fill(roomName);
+    await page.getByRole('button', { name: 'Create', exact: true }).click();
+    const room = page.getByRole('main');
+    await expect(room.getByRole('heading', { name: roomName })).toBeVisible({ timeout: 15_000 });
+    const composer = room.locator('textarea');
+    const send = async (text: string) => {
+      const sent = page.waitForResponse((response) => response.url().includes('/send/m.room.encrypted/') && response.ok());
+      await composer.fill(text);
+      await composer.press('Enter');
+      await sent;
+    };
+
+    await send('Lunch at noon');
+    await room.getByText('Lunch at noon', { exact: true }).hover();
+    await room.getByTitle('Edit').click();
+    await send('Lunch at one');
+    await expect(room.getByText('Lunch at one', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await room.getByText('Lunch at one', { exact: true }).hover();
+    await room.getByTitle('Reply').click();
+    await send('See you there');
+
+    for (const step of ['live', 'reloaded']) {
+      if (step === 'reloaded') await page.reload();
+      await expect(room.getByText('See you there', { exact: true })).toBeVisible({ timeout: 25_000 });
+      // Once as the message, once in the reply.
+      await expect(room.getByText('Lunch at one')).toHaveCount(2);
+      await expect(room.getByText('· edited')).toHaveCount(1);
+      await expect(room.getByText('Lunch at noon')).toHaveCount(0);
+    }
+  });
 });

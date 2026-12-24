@@ -9,35 +9,24 @@ import {
   type RoomReadInputs,
   type RoomReadState,
 } from '@/domain/readState';
-import {
-  decodeInteractiveEvent,
-  INTERACTIVE_UPDATE_EVENT_TYPE,
-  type DecodedInteractiveEvent,
-} from '@/domain/interactive/envelope';
-import { CARD_KIND, reduceCard, type CardState } from '@/domain/interactive/card';
-import { LIST_KIND, reduceList, type ListState } from '@/domain/interactive/list';
-import { LEDGER_KIND, reduceLedger, type LedgerState } from '@/domain/interactive/ledger';
-import { WHEEL_KIND, reduceWheel, type WheelState } from '@/domain/interactive/wheel';
-import { DICE_KIND, decodeDice, type DiceState } from '@/domain/interactive/dice';
-import { EFFECT_KIND, decodeEffect, type EffectState } from '@/domain/interactive/effect';
-import { deviceEffectCoordinator } from '@/features/effects/playbackCoordinator';
-import { COIN_NOTICE_KIND, decodeCoinNotice, type CoinNotice } from '@/domain/interactive/coinNotice';
-import {
-  isPollEndEvent,
-  isPollResponseEvent,
-  isPollStartEvent,
-  reducePoll,
-  type PollState,
-  type RawPollEvent,
-} from '@/domain/interactive/poll';
-import { isCoinTimelineEventType } from '@/domain/coin/protocol';
 import { BADGE_EVENT_TYPES } from '@/domain/badge/protocol';
 import { reduceRoomBadges, type RawBadgeEvent, type RoomBadgeState } from '@/domain/badge/reducer';
-import { decodeLifeShare, type LifeShareSnapshot } from '@/domain/lifeshare/codec';
-import { mediaSource, type MediaSource } from '@/matrix/attachments';
+import { EFFECT_KIND, decodeEffect, type EffectState } from '@/domain/interactive/effect';
+import { decodeInteractiveEvent } from '@/domain/interactive/envelope';
+import { deviceEffectCoordinator } from '@/features/effects/playbackCoordinator';
 import { haloMatrix } from '@/matrix/client';
 import { CoinHistory, type CoinRoomView } from '@/matrix/coinHistory';
 import { ReadReceipts } from '@/matrix/readReceipts';
+import {
+  collectTimeline,
+  isShown,
+  normaliseEvent,
+  previewOf,
+  reduceInteractive,
+  toTimelineItem,
+  type InteractiveState,
+  type TimelineItem,
+} from '@/matrix/timeline';
 import { HaloStorage, type ReadIntentRecord } from '@/storage/haloDb';
 import { useAuthStore } from './authStore';
 
@@ -58,52 +47,6 @@ export interface RoomSummary {
   lastMessageSender: string;
   readState: RoomReadState;
   typingUsers: string[];
-}
-
-export interface TimelineReactionGroup {
-  key: string;
-  count: number;
-  senders: string[];
-  myEventId?: string;
-}
-
-export interface TimelineItem {
-  eventId: string;
-  sender: string;
-  senderName: string;
-  senderAvatarMxc: string | null;
-  timestamp: number;
-  type: string;
-  msgtype?: string;
-  body: string;
-  isOwn: boolean;
-  isRedacted: boolean;
-  isEdited: boolean;
-  isEncrypted: boolean;
-  isDecryptionFailure: boolean;
-  replyToEventId?: string;
-  replyPreview?: { sender: string; body: string };
-  media?: MediaSource;
-  mediaMimetype?: string;
-  mediaSize?: number;
-  reactions: TimelineReactionGroup[];
-  sendStatus: 'confirmed' | 'sending' | 'failed';
-  interactive?:
-    | { kind: 'dice'; state: DiceState }
-    | { kind: 'effect'; state: EffectState }
-    | { kind: 'list'; state: ListState }
-    | { kind: 'ledger'; state: LedgerState }
-    | { kind: 'wheel'; state: WheelState }
-    | { kind: 'card'; state: CardState }
-    | { kind: 'coinNotice'; state: CoinNotice };
-  poll?: PollState;
-  lifeShare?: LifeShareSnapshot;
-  rawEvent?: MatrixEvent;
-}
-
-export interface ActiveEffectPlayback {
-  id: string;
-  state: EffectState;
 }
 
 interface MatrixStoreState {
@@ -171,52 +114,28 @@ function getNotificationMode(client: MatrixClient, room: Room): NotificationMode
   return room.getJoinedMemberCount() <= 2 ? 'allMessages' : 'mentionsAndKeywords';
 }
 
-function extractRoomPreview(room: Room): { ts: number; body: string; sender: string } {
-  const events = room.getLiveTimeline().getEvents();
-  for (let i = events.length - 1; i >= 0; i--) {
-    const ev = events[i]!;
-    const type = ev.getType();
-    if (
-      type === INTERACTIVE_UPDATE_EVENT_TYPE ||
-      type === 'm.reaction' ||
-      isCoinTimelineEventType(type) ||
-      type === BADGE_EVENT_TYPES.definition ||
-      type === BADGE_EVENT_TYPES.award ||
-      type === BADGE_EVENT_TYPES.revoke ||
-      type === BADGE_EVENT_TYPES.response ||
-      isPollResponseEvent(type)
-    ) {
-      continue;
-    }
-    if (type === 'm.room.message') {
-      const content = ev.getContent();
-      const rel = content['m.relates_to'] as Record<string, unknown> | undefined;
-      if (rel?.rel_type === 'm.replace') continue;
-      const body = ev.isRedacted()
-        ? 'Message deleted'
-        : typeof content.body === 'string'
-          ? content.body
-          : '';
-      return {
-        ts: ev.getTs() || 0,
-        body,
-        sender: ev.sender?.name ?? ev.getSender() ?? '',
-      };
-    }
-    if (isPollStartEvent(type)) {
-      const content = ev.getContent();
-      const poll = (content['m.poll'] ?? content['org.matrix.msc3381.poll.start']) as
-        | { question?: { 'm.text'?: string; 'org.matrix.msc1767.text'?: string } }
-        | undefined;
-      const q = poll?.question?.['m.text'] ?? poll?.question?.['org.matrix.msc1767.text'] ?? 'Poll';
-      return {
-        ts: ev.getTs() || 0,
-        body: `📊 ${q}`,
-        sender: ev.sender?.name ?? ev.getSender() ?? '',
-      };
-    }
-  }
-  return { ts: room.getLastActiveTimestamp() || 0, body: '', sender: '' };
+/** The cards of a room, for the collection of all rooms. */
+function indexCards(userId: string, roomId: string, states: Iterable<InteractiveState>): void {
+  const cards = [...states].flatMap(({ kind, state }) =>
+    kind === 'card'
+      ? [
+          {
+            userId,
+            roomId,
+            eventId: state.eventId,
+            cardId: state.cardId,
+            title: state.title,
+            category: state.category,
+            issuer: state.issuer,
+            recipient: state.recipient,
+            phase: state.phase,
+            issuedAt: state.issuedAt,
+            expiresAt: state.expiresAt,
+          },
+        ]
+      : [],
+  );
+  if (cards.length > 0) void HaloStorage.upsertCards(cards);
 }
 
 function mapMembership(m: string | undefined): Membership {
@@ -440,8 +359,8 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       const serverNotif = room.getUnreadNotificationCount(sdk.NotificationCountType.Total) || 0;
       const serverHighlight = room.getUnreadNotificationCount(sdk.NotificationCountType.Highlight) || 0;
 
-      const preview = extractRoomPreview(room);
       const liveEvents = room.getLiveTimeline().getEvents();
+      const preview = previewOf(liveEvents) ?? { ts: room.getLastActiveTimestamp() || 0, body: '', sender: '' };
       const latestEv = liveEvents[liveEvents.length - 1];
       const latestEvent = latestEv
         ? {
@@ -549,287 +468,34 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
 
     const myUserId = client.getUserId() ?? '';
     const liveTimeline = room.getLiveTimeline();
-    const rawEvents = liveTimeline.getEvents();
     const canPaginateOlder = Boolean(liveTimeline.getPaginationToken(sdk.EventTimeline.BACKWARDS));
-
-    const editsByTarget = new Map<string, MatrixEvent>();
-    const reactionsByTarget = new Map<string, Map<string, { senders: Set<string>; myEventId?: string }>>();
-    const decodedInteractive: DecodedInteractiveEvent[] = [];
-    const pollEvents: RawPollEvent[] = [];
-    const badgeTimelineEvents: RawBadgeEvent[] = [];
-    const eventsById = new Map<string, MatrixEvent>();
-
-    for (const ev of rawEvents) {
-      const id = ev.getId();
-      if (!id) continue;
-      eventsById.set(id, ev);
-      const type = ev.getType();
-      const rawContent = ev.getContent();
-      const wireRelates = ev.getWireContent()?.['m.relates_to'];
-      // In E2EE rooms, matrix-js-sdk hoists `m.relates_to` to the outer cleartext wire event
-      // so homeservers can index relations; merge it back when absent on decrypted clear content.
-      const content: Record<string, unknown> =
-        !rawContent['m.relates_to'] && wireRelates
-          ? { ...rawContent, 'm.relates_to': wireRelates }
-          : rawContent;
-      const sender = ev.getSender() ?? '';
-      const ts = ev.getTs() || 0;
-      const isRedacted = ev.isRedacted();
-
-      const rel = content['m.relates_to'] as Record<string, unknown> | undefined;
-      if (type === 'm.room.message' && rel?.rel_type === 'm.replace' && typeof rel.event_id === 'string' && !isRedacted) {
-        editsByTarget.set(rel.event_id, ev);
-        continue;
-      }
-
-      if (type === 'm.reaction' && !isRedacted && rel?.rel_type === 'm.annotation') {
-        const targetId = typeof rel.event_id === 'string' ? rel.event_id : '';
-        const key = typeof rel.key === 'string' ? rel.key : '';
-        if (targetId && key) {
-          let byKey = reactionsByTarget.get(targetId);
-          if (!byKey) {
-            byKey = new Map();
-            reactionsByTarget.set(targetId, byKey);
-          }
-          let entry = byKey.get(key);
-          if (!entry) {
-            entry = { senders: new Set() };
-            byKey.set(key, entry);
-          }
-          entry.senders.add(sender);
-          if (sender === myUserId) entry.myEventId = id;
-        }
-        continue;
-      }
-
-      const imp = decodeInteractiveEvent({
-        eventId: id,
-        type,
-        sender,
-        originServerTs: ts,
-        content,
-        isRedacted,
-      });
-      if (imp) decodedInteractive.push(imp);
-
-      if (isPollStartEvent(type) || isPollResponseEvent(type) || isPollEndEvent(type)) {
-        pollEvents.push({ eventId: id, type, sender, originServerTs: ts, content, isRedacted });
-      }
-
-      if (
-        type === BADGE_EVENT_TYPES.definition ||
-        type === BADGE_EVENT_TYPES.award ||
-        type === BADGE_EVENT_TYPES.revoke ||
-        type === BADGE_EVENT_TYPES.response
-      ) {
-        badgeTimelineEvents.push({
-          eventId: id,
-          roomId,
-          type,
-          sender,
-          originServerTs: ts,
-          content,
-          isRedacted,
-          isUndecryptable: ev.isDecryptionFailure(),
-        });
-      }
-    }
-
-    const anchorStateEvents = room.currentState
-      .getStateEvents(BADGE_EVENT_TYPES.anchor)
-      .map((ev): RawBadgeEvent => ({
-        eventId: ev.getId() ?? '',
+    const events = liveTimeline.getEvents().flatMap((event) => normaliseEvent(event) ?? []);
+    const collected = collectTimeline(events, myUserId);
+    const badges = collected.badges.map((event): RawBadgeEvent => ({ ...event, roomId, isUndecryptable: event.isDecryptionFailure }));
+    const anchors = room.currentState.getStateEvents(BADGE_EVENT_TYPES.anchor).map(
+      (event): RawBadgeEvent => ({
+        eventId: event.getId() ?? '',
         roomId,
-        type: ev.getType(),
-        stateKey: ev.getStateKey(),
-        sender: ev.getSender() ?? '',
-        originServerTs: ev.getTs() || 0,
-        content: ev.getContent(),
-      }));
+        type: event.getType(),
+        stateKey: event.getStateKey(),
+        sender: event.getSender() ?? '',
+        originServerTs: event.getTs() || 0,
+        content: event.getContent(),
+      }),
+    );
 
-    const [coin, roomBadges] = await Promise.all([
-      get().coinHistory?.view(roomId) ?? Promise.resolve(null),
-      anchorStateEvents.length > 0 || badgeTimelineEvents.length > 0
-        ? reduceRoomBadges(roomId, anchorStateEvents, badgeTimelineEvents)
-        : Promise.resolve(null),
+    const [coin, roomBadges, interactive] = await Promise.all([
+      get().coinHistory?.view(roomId) ?? null,
+      anchors.length > 0 || badges.length > 0 ? reduceRoomBadges(roomId, anchors, badges) : null,
+      reduceInteractive(collected.interactive),
     ]);
+    if (myUserId) indexCards(myUserId, roomId, interactive.values());
 
-    const interactiveByEventId = new Map<string, TimelineItem['interactive']>();
-    const cardsToIndex: Array<{
-      userId: string;
-      roomId: string;
-      eventId: string;
-      cardId: string;
-      title: string;
-      category: string;
-      issuer: string;
-      recipient: string;
-      phase: string;
-      issuedAt: number;
-      expiresAt?: number;
-    }> = [];
-
-    for (const imp of decodedInteractive) {
-      if (imp.role !== 'root') continue;
-      if (imp.envelope.kind === DICE_KIND) {
-        const s = decodeDice(imp);
-        if (s) interactiveByEventId.set(imp.eventId, { kind: 'dice', state: s });
-      } else if (imp.envelope.kind === EFFECT_KIND) {
-        const s = decodeEffect(imp);
-        if (s) interactiveByEventId.set(imp.eventId, { kind: 'effect', state: s });
-      } else if (imp.envelope.kind === LIST_KIND) {
-        const s = reduceList(imp, decodedInteractive);
-        if (s) interactiveByEventId.set(imp.eventId, { kind: 'list', state: s });
-      } else if (imp.envelope.kind === LEDGER_KIND) {
-        const s = reduceLedger(imp, decodedInteractive);
-        if (s) interactiveByEventId.set(imp.eventId, { kind: 'ledger', state: s });
-      } else if (imp.envelope.kind === WHEEL_KIND) {
-        const s = await reduceWheel(imp, decodedInteractive);
-        if (s) interactiveByEventId.set(imp.eventId, { kind: 'wheel', state: s });
-      } else if (imp.envelope.kind === CARD_KIND) {
-        const s = reduceCard(imp, decodedInteractive);
-        if (s) {
-          interactiveByEventId.set(imp.eventId, { kind: 'card', state: s });
-          if (myUserId) {
-            cardsToIndex.push({
-              userId: myUserId,
-              roomId,
-              eventId: s.eventId,
-              cardId: s.cardId,
-              title: s.title,
-              category: s.category,
-              issuer: s.issuer,
-              recipient: s.recipient,
-              phase: s.phase,
-              issuedAt: s.issuedAt,
-              expiresAt: s.expiresAt,
-            });
-          }
-        }
-      } else if (imp.envelope.kind === COIN_NOTICE_KIND) {
-        const s = decodeCoinNotice(imp);
-        if (s) interactiveByEventId.set(imp.eventId, { kind: 'coinNotice', state: s });
-      }
-    }
-
-    if (cardsToIndex.length > 0) {
-      void HaloStorage.upsertCards(cardsToIndex);
-    }
-
-    const items: TimelineItem[] = [];
-    for (const ev of rawEvents) {
-      const id = ev.getId();
-      if (!id) continue;
-      const type = ev.getType();
-      const content = ev.getContent();
-      const rel = content['m.relates_to'] as Record<string, unknown> | undefined;
-
-      // Skip hidden protocol/update events
-      if (
-        type === INTERACTIVE_UPDATE_EVENT_TYPE ||
-        type === 'm.reaction' ||
-        type === 'm.room.redaction' ||
-        isCoinTimelineEventType(type) ||
-        type === BADGE_EVENT_TYPES.definition ||
-        type === BADGE_EVENT_TYPES.award ||
-        type === BADGE_EVENT_TYPES.revoke ||
-        type === BADGE_EVENT_TYPES.response ||
-        isPollResponseEvent(type) ||
-        isPollEndEvent(type)
-      ) {
-        continue;
-      }
-      if (type === 'm.room.message' && rel?.rel_type === 'm.replace') continue;
-      if (type !== 'm.room.message' && !isPollStartEvent(type)) continue;
-
-      const sender = ev.getSender() ?? '';
-      const member = room.getMember(sender);
-      const editEv = editsByTarget.get(id);
-      const effectiveContent =
-        editEv && typeof editEv.getContent()['m.new_content'] === 'object'
-          ? (editEv.getContent()['m.new_content'] as Record<string, unknown>)
-          : content;
-
-      const replyObj = rel?.['m.in_reply_to'] as Record<string, unknown> | undefined;
-      const replyToEventId = typeof replyObj?.event_id === 'string' ? replyObj.event_id : undefined;
-      let replyPreview: { sender: string; body: string } | undefined;
-      if (replyToEventId) {
-        const refEv = eventsById.get(replyToEventId);
-        if (refEv) {
-          replyPreview = {
-            sender: refEv.sender?.name ?? refEv.getSender() ?? '',
-            body: typeof refEv.getContent().body === 'string' ? refEv.getContent().body : 'Message',
-          };
-        }
-      }
-
-      const rawReacts = reactionsByTarget.get(id);
-      const reactions: TimelineReactionGroup[] = rawReacts
-        ? Array.from(rawReacts.entries()).map(([key, v]) => ({
-            key,
-            count: v.senders.size,
-            senders: Array.from(v.senders),
-            myEventId: v.myEventId,
-          }))
-        : [];
-
-      const sendStatus: TimelineItem['sendStatus'] =
-        ev.status === sdk.EventStatus.SENDING || ev.status === sdk.EventStatus.QUEUED
-          ? 'sending'
-          : ev.status === sdk.EventStatus.NOT_SENT
-            ? 'failed'
-            : 'confirmed';
-
-      const poll = isPollStartEvent(type)
-        ? reducePoll(
-            {
-              eventId: id,
-              type,
-              sender,
-              originServerTs: ev.getTs() || 0,
-              content,
-              isRedacted: ev.isRedacted(),
-            },
-            pollEvents,
-          ) ?? undefined
-        : undefined;
-
-      const lifeShare = type === 'm.room.message' ? decodeLifeShare(effectiveContent) ?? undefined : undefined;
-      const info = effectiveContent.info as Record<string, unknown> | undefined;
-
-      items.push({
-        eventId: id,
-        sender,
-        senderName: member?.name ?? sender,
-        senderAvatarMxc: member?.getMxcAvatarUrl() ?? null,
-        timestamp: ev.getTs() || 0,
-        type,
-        msgtype: typeof effectiveContent.msgtype === 'string' ? effectiveContent.msgtype : undefined,
-        body: ev.isRedacted()
-          ? 'Message deleted'
-          : ev.isDecryptionFailure()
-            ? 'Unable to decrypt message — waiting for keys'
-            : typeof effectiveContent.body === 'string'
-              ? effectiveContent.body
-              : '',
-        isOwn: sender === myUserId,
-        isRedacted: ev.isRedacted(),
-        isEdited: Boolean(editEv),
-        isEncrypted: ev.isEncrypted(),
-        isDecryptionFailure: ev.isDecryptionFailure(),
-        replyToEventId,
-        replyPreview,
-        media: mediaSource(effectiveContent),
-        mediaMimetype: typeof info?.mimetype === 'string' ? info.mimetype : undefined,
-        mediaSize: typeof info?.size === 'number' ? info.size : undefined,
-        reactions,
-        sendStatus,
-        interactive: interactiveByEventId.get(id),
-        poll,
-        lifeShare,
-        rawEvent: ev,
-      });
-    }
+    const member = (userId: string) => {
+      const found = room.getMember(userId);
+      return found && { name: found.name, avatarMxc: found.getMxcAvatarUrl() ?? null };
+    };
+    const items = events.filter(isShown).map((event) => toTimelineItem(event, { collected, interactive, myUserId, member }));
 
     // Reading took a while. Another room may be open by now, or a later refresh may have finished first.
     if (get().activeRoomId !== roomId || haloMatrix.getClient() !== client || refresh < timelineRefreshes.shown) return;
