@@ -25,6 +25,8 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
     /// `true` (default): hide screen content in app switcher when inactive.
     public var privacyBlur: Bool
     public var appearance: AppAppearance
+    /// The message bubble colours, by their name in the design system's catalogue; empty is Halo's own.
+    public var bubbleTheme: String
     /// Last marketing version (`CFBundleShortVersionString`) for which What's New was shown.
     public var lastSeenWhatsNewVersion: String?
     /// `true`: joined chat names are offered to Siri, Shortcuts and Spotlight. Default `false`: opt-in, names leave the app.
@@ -81,6 +83,7 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
         sendTypingNotices: Bool = true,
         privacyBlur: Bool = true,
         appearance: AppAppearance = .system,
+        bubbleTheme: String = "",
         lastSeenWhatsNewVersion: String? = nil,
         chatsInSystemSearch: Bool = false,
         followFocusFilter: Bool = false,
@@ -123,6 +126,7 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
         self.sendTypingNotices = sendTypingNotices
         self.privacyBlur = privacyBlur
         self.appearance = appearance
+        self.bubbleTheme = bubbleTheme
         self.lastSeenWhatsNewVersion = lastSeenWhatsNewVersion
         self.chatsInSystemSearch = chatsInSystemSearch
         self.followFocusFilter = followFocusFilter

@@ -94,9 +94,10 @@ struct PollCardView: View {
         .padding(HaloSpacing.m)
         .frame(minWidth: 230, maxWidth: dynamicTypeSize.isAccessibilitySize ? 320 : 280, alignment: .leading)
         .background(
-            isOwn ? HaloColor.bubbleOwn : HaloColor.bubbleOther,
+            HaloBubbleFill(isOwn: isOwn),
             in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous)
         )
+        .haloBackdropBase(cornerRadius: HaloRadius.bubble)
         .opacity(row.status == nil ? 1 : 0.6)
         .accessibilityIdentifier("poll-card")
         .alert(String(localized: "End this poll?", bundle: .module), isPresented: $confirmingEnd) {

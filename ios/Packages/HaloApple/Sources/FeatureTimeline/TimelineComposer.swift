@@ -46,7 +46,7 @@ struct Composer: View {
                     if hasAccessoryRows {
                         accessoryRows
                             .padding(HaloSpacing.s)
-                            .glassEffect(.regular, in: .rect(cornerRadius: HaloRadius.bubble, style: .continuous))
+                            .haloComposerGlass(cornerRadius: HaloRadius.bubble, interactive: false)
                             .transition(HaloMotion.slide(from: .bottom, reduceMotion: reduceMotion))
                     }
                     inputRow
@@ -126,7 +126,7 @@ struct Composer: View {
                 }
             }
             .frame(minHeight: 44)
-            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 22, style: .continuous))
+            .haloComposerGlass(cornerRadius: 22, interactive: true)
             #if DEBUG
             .overlay(alignment: .topLeading) {
                 if ComposerMotionTrace.isEnabled {

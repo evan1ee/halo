@@ -33,6 +33,10 @@ final class HaloUITests: XCTestCase {
         let cardFaces = ["card-face", "collection-card"].flatMap { id in
             app.descendants(matching: .any).matching(identifier: id).allElementsBoundByIndex.filter(\.exists).map(\.frame)
         }
+        // A tile of the room background or message colour picker is a coloured picture above its name, and the audit measures the two together. The
+        // name is `TextPrimary` on `BgSecondary`, a pair `ColorContrastTests` checks; only contrast findings inside a tile are skipped.
+        let lookTiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'background-' OR identifier BEGINSWITH 'message-colors-'"))
+            .allElementsBoundByIndex.filter(\.exists).map(\.frame)
         let windowFrame = app.windows.firstMatch.frame
         var pillFrames: [CGRect] = []
         let jump = app.descendants(matching: .any)["jump-to-unread"].firstMatch
@@ -98,6 +102,9 @@ final class HaloUITests: XCTestCase {
                 return true
             }
             if issue.auditType == .contrast, let frame = issue.element?.frame, cardFaces.contains(where: { $0.insetBy(dx: -1, dy: -1).contains(frame) }) {
+                return true
+            }
+            if issue.auditType == .contrast, let frame = issue.element?.frame, lookTiles.contains(where: { $0.insetBy(dx: -1, dy: -1).contains(frame) }) {
                 return true
             }
             // An emoji is a colour glyph, not text on a background: a contrast measure has nothing to judge (card templates, M25).
@@ -2018,6 +2025,112 @@ final class HaloUITests: XCTestCase {
         let same = app.staticTexts.matching(NSPredicate(format: "label == %@", label)).firstMatch
         XCTAssertTrue(same.exists, "The message being read is still on screen")
         XCTAssertEqual(same.frame.minY, top, accuracy: 2, "…in the same place")
+        returnToChatList(app)
+    }
+
+    /// Room info → Background: a built-in scene and a photo apply to this room, show as chosen, survive a relaunch and can be
+    /// taken away again.
+    @MainActor
+    func testRoomBackgroundSceneAndPhotoSurviveRelaunch() async throws {
+        let name = "Keyboard long room"
+        try await Self.fixtureRoom(named: name, messages: 60)
+        let app = XCUIApplication()
+        func shot(_ label: String) {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = label
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        func openPicker() {
+            app.buttons["roomInfo"].tap()
+            let row = app.buttons["roomBackground"]
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "Chat info offers a background")
+            for _ in 0..<4 where !row.isHittable { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
+            row.tap()
+            XCTAssertTrue(app.buttons["background-none"].waitForExistence(timeout: 5))
+        }
+        func backToChat() {
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(app.buttons["roomBackground"].waitForExistence(timeout: 5))
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["composer"].firstMatch.waitForExistence(timeout: 5))
+            _ = app.staticTexts["settle"].waitForExistence(timeout: 1.5)
+        }
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+
+        openPicker()
+        app.buttons["background-lagoon"].tap()
+        XCTAssertTrue(app.buttons["background-lagoon"].isSelected)
+        shot("background-picker")
+        try audit(app, screen: "background picker")
+        backToChat()
+        shot("background-scene")
+        // No audit here: it measures a message across its full-width row, picture included. `RoomBackdropTests` pins the contrast.
+
+        openPicker()
+        app.buttons["background-photo"].tap()
+        let photo = app.images.matching(NSPredicate(format: "identifier BEGINSWITH 'PXGGridLayout'")).firstMatch
+        XCTAssertTrue(photo.waitForExistence(timeout: 15), "The photo library opens")
+        photo.tap()
+        let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: app.buttons["background-photo"])
+        await fulfillment(of: [selected], timeout: 15)
+        backToChat()
+        shot("background-photo")
+
+        app.terminate()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        shot("background-photo-relaunched")
+        openPicker()
+        XCTAssertTrue(app.buttons["background-photo"].isSelected, "The photo is still this room's background")
+        app.buttons["background-none"].tap()
+        XCTAssertTrue(app.buttons["background-none"].isSelected)
+        backToChat()
+        shot("background-none")
+        returnToChatList(app)
+    }
+
+    /// Settings → Appearance & Effects → Message colors: a built-in pair applies to the chats and survives a relaunch.
+    @MainActor
+    func testMessageColorsApplyAndSurviveRelaunch() async throws {
+        let name = "Keyboard long room"
+        try await Self.fixtureRoom(named: name, messages: 60)
+        let app = XCUIApplication()
+        func shot(_ label: String) {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = label
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        func openColors() throws {
+            guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
+            chatsRoot(app).tap()
+            XCTAssertTrue(app.buttons["settings-appearance"].waitForExistence(timeout: 5))
+            app.buttons["settings-appearance"].tap()
+            XCTAssertTrue(app.buttons["message-colors"].waitForExistence(timeout: 5))
+            app.buttons["message-colors"].tap()
+            XCTAssertTrue(app.buttons["message-colors-halo"].waitForExistence(timeout: 5))
+        }
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openColors()
+        app.buttons["message-colors-ocean"].tap()
+        XCTAssertTrue(app.buttons["message-colors-ocean"].isSelected)
+        shot("colors-page")
+        try audit(app, screen: "message colors")
+        returnToChatList(app)
+        try openRoom(app, named: name)
+        shot("colors-chat")
+
+        app.terminate()
+        app.launch()
+        try openColors()
+        XCTAssertTrue(app.buttons["message-colors-ocean"].isSelected, "The pair is kept")
+        app.buttons["message-colors-halo"].tap()  // the shared simulator keeps Halo's own colours
+        XCTAssertTrue(app.buttons["message-colors-halo"].isSelected)
         returnToChatList(app)
     }
 

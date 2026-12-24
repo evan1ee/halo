@@ -40,7 +40,7 @@ public struct LoadingState: View {
                             .padding(.horizontal, HaloSpacing.m)
                             .padding(.vertical, HaloSpacing.s)
                             .background(
-                                isOwn ? HaloColor.bubbleOwn : HaloColor.bubbleOther,
+                                HaloBubbleFill(isOwn: isOwn),
                                 in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous)
                             )
                         if !isOwn { Spacer(minLength: 60) }

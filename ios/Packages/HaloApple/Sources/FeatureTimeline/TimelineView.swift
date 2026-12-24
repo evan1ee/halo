@@ -24,6 +24,7 @@ public struct TimelineView: View {
     private let onRoomClosed: (@MainActor () -> Void)?
     private let onFirstRows: (@MainActor () -> Void)?
     private let onRowsDrawn: (@MainActor () -> Void)?
+    private let backdrop: RoomBackdrop?
     private let isCovered: Bool
     private let staysOpen: @MainActor () -> Bool
     /// How long the landing check waits for the first layout, and between its two looks at the newest row (previously 80 and
@@ -96,6 +97,7 @@ public struct TimelineView: View {
     /// - Parameter onOpenCardCollection: opens the Card Collection from a card's "View in Collection".
     /// - Parameter onFirstRows: the rows are visible at the newest message for the first time (`room-open` signpost).
     /// - Parameter onRowsDrawn: the list draws rows for the first time, before its landing is confirmed (`room-first-rows` signpost).
+    /// - Parameter backdrop: what the person chose to see behind this chat; `nil` is the plain background.
     /// - Parameter isCovered: a pushed page is over this chat, or about to be.
     /// - Parameter staysOpen: asked when the screen disappears: `true` while the chat is only covered by a pushed page. The
     ///   timeline then stays open so the reader comes back to the same place, and the caller closes it if the chat goes away
@@ -116,6 +118,7 @@ public struct TimelineView: View {
         onRoomClosed: (@MainActor () -> Void)? = nil,
         onFirstRows: (@MainActor () -> Void)? = nil,
         onRowsDrawn: (@MainActor () -> Void)? = nil,
+        backdrop: RoomBackdrop? = nil,
         isCovered: Bool = false,
         staysOpen: @escaping @MainActor () -> Bool = { false }
     ) {
@@ -133,12 +136,15 @@ public struct TimelineView: View {
         self.onRoomClosed = onRoomClosed
         self.onFirstRows = onFirstRows
         self.onRowsDrawn = onRowsDrawn
+        self.backdrop = backdrop
         self.isCovered = isCovered
         self.staysOpen = staysOpen
     }
 
     public var body: some View {
-        bodyContent.modifier(TimelineDropModifier(model: model))
+        bodyContent
+            .haloRoomBackdrop(backdrop)
+            .modifier(TimelineDropModifier(model: model))
     }
 
     /// The room has what it lands on and few enough rows to show them at once (see `revealedAtOnce`).
@@ -181,11 +187,13 @@ public struct TimelineView: View {
                                     Spacer()
                                     Button(String(localized: "Load earlier messages", bundle: .module)) { Task { await model.loadEarlier() } }
                                         .font(.footnote)
+                                        .haloBackdropChip()
                                     Spacer()
                                 }
                             }
                         }
                         .listRowSeparator(.hidden)
+                        .listRowBackground(backdrop == nil ? nil : Color.clear)
                         // History loads only while this row is on screen (the user is at the top), and continues until the
                         // screen is full or the start marker arrives; opening a room never loads it all.
                         .onAppear { headerVisible = true }
@@ -203,6 +211,7 @@ public struct TimelineView: View {
                         // EmptyState wraps ContentUnavailableView which fills what it's offered and can be squeezed; a list row must keep its own
                         // height or the description draws over the setup rows below (founder screenshot, two-line description).
                         .fixedSize(horizontal: false, vertical: true)
+                        .haloBackdropChip(cornerRadius: HaloRadius.medium)
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("empty-room")
                         .listRowSeparator(.hidden)
@@ -228,12 +237,14 @@ public struct TimelineView: View {
                             .onScrollVisibilityChange(threshold: 0.5) { model.rowVisibility(row, isVisible: $0) }
                             .onDisappear { model.rowVisibility(row, isVisible: false) }
                             .listRowSeparator(.hidden, edges: .all)
+                            .listRowBackground(backdrop == nil ? nil : Color.clear)
                             // Messages of one group sit close together; a new sender or a gap gets more room above. Stickers,
                             // photos and videos have no bubble to separate them, so they keep a small gap even inside a group.
                             .listRowInsets(EdgeInsets(top: row.continuesRun ? (row.isSticker || row.image != nil || row.video != nil ? 4 : 1) : 8, leading: 16, bottom: 1, trailing: 16))
                     }
                 }
                 .listStyle(.plain)
+                .scrollContentBackground(backdrop == nil ? .automatic : .hidden)
                 .haloTopFade()
                 // A finger dragging the conversation closes the keyboard or panel (the drag gesture below). The list itself
                 // never dismisses the keyboard: a programmatic move (a short room's margin changing as the keyboard rises)
@@ -574,6 +585,7 @@ public struct TimelineView: View {
                 }
             }
         }
+        .environment(\.hasRoomBackdrop, backdrop != nil)  // the messages only: sheets below keep their own surfaces
         .toolbar {
             ToolbarItem(placement: .principal) {
                 let pins = model.pinnedMessages
@@ -649,6 +661,7 @@ public struct TimelineView: View {
                         Composer(
                             model: model, input: input, choosingFile: $choosingFile,
                             search: roomSearch, onOpenThreadMessage: openThreadMessageHandler)
+                            .environment(\.hasRoomBackdrop, backdrop != nil)
                         #if canImport(UIKit)
                         ComposerPanelArea(controller: input) { panel in
                             ComposerPanelContent(

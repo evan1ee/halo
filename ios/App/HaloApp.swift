@@ -468,6 +468,7 @@ private struct RootView: View {
             root.shareHandoff.onSent = { room in router.openRoom(room) }
             await root.begin()
         }
+        .environment(\.haloBubbleTheme, root.preferences.messageColors)
         .preferredColorScheme(colorScheme)
         .overlay {
             // Hides the chats in the app switcher's snapshot (with App Lock on, `lockWindow` does it instead, always). Only while leaving (active → inactive → background), not
@@ -1046,6 +1047,7 @@ private struct TimelineScreen: View {
                 root.roomFirstRows?.end()
                 root.roomFirstRows = nil
             },
+            backdrop: root.roomBackgrounds.backdrop(for: room),
             isCovered: isCovered,
             staysOpen: { staysOpen(model) }
         )
@@ -1163,15 +1165,19 @@ struct OwnProfileCache: Codable {
 /// Focused thread timeline pushed on the single `NavigationStack`.
 private struct ThreadScreen: View {
     @State private var model: TimelineViewModel
+    private let root: AppRoot
+    private let room: RoomID
 
     init(root: AppRoot, room: RoomID, rootEvent: EventID, jumpTo: EventID? = nil) {
+        self.root = root
+        self.room = room
         let timeline = root.makeTimeline(room: room, threadRoot: rootEvent)
         timeline.initialEvent = jumpTo
         _model = State(initialValue: timeline)
     }
 
     var body: some View {
-        TimelineView(model: model)
+        TimelineView(model: model, backdrop: root.roomBackgrounds.backdrop(for: room))
             .navigationTitle("Thread")
             .navigationBarTitleDisplayMode(.inline)
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)

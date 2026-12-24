@@ -36,6 +36,11 @@ public final class PreferencesStore {
         set { update { $0.appearance = newValue } }
     }
 
+    public var bubbleTheme: String {
+        get { snapshot.bubbleTheme }
+        set { update { $0.bubbleTheme = newValue } }
+    }
+
     public var lastSeenWhatsNewVersion: String? {
         get { snapshot.lastSeenWhatsNewVersion }
         set { update { $0.lastSeenWhatsNewVersion = newValue } }

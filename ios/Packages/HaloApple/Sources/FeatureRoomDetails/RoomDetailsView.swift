@@ -90,6 +90,7 @@ public struct RoomDetailsView: View {
         }
         .onChange(of: model.hasLeft) { _, left in
             guard left else { return }
+            try? model.backgrounds?.clear(model.room)  // best-effort: a leftover choice shows only if the person comes back
             if let onLeft {
                 onLeft()
             } else {
@@ -178,6 +179,19 @@ public struct RoomDetailsView: View {
                     )
                 }
                 .accessibilityIdentifier("roomNotificationMode")
+
+                if let backgrounds = model.backgrounds {
+                    NavigationLink {
+                        RoomBackgroundPicker(store: backgrounds, room: model.room)
+                    } label: {
+                        RoomDetailsRow(
+                            systemImage: "photo.artframe", tone: .teal,
+                            title: String(localized: "Background", bundle: .module),
+                            value: RoomBackgroundPicker.name(of: backgrounds.background(for: model.room))
+                        )
+                    }
+                    .accessibilityIdentifier("roomBackground")
+                }
 
                 if let onOpenBadges {
                     Button { onOpenBadges() } label: {

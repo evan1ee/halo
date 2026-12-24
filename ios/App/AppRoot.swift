@@ -47,6 +47,8 @@ final class AppRoot {
     let readState: ReadStateCoordinator
     let receipts: ReadReceiptCoordinator
     let drafts: DraftCoordinator
+    /// What the person chose to see behind each chat; empty until the account is signed in.
+    let roomBackgrounds = RoomBackgroundStore()
     let stickers: StickerLibrary
     let stickerPackManager: StickerPackManager
     /// KLIPY GIFs and stickers; unavailable when the build has no `HALO_KLIPY_API_KEY`.

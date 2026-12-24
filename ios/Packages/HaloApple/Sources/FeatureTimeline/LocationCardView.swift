@@ -64,8 +64,9 @@ struct LocationCardView: View {
                 .padding(.vertical, HaloSpacing.s)
             }
             .frame(maxWidth: .infinity)
-            .background(isOwn ? HaloColor.bubbleOwn : HaloColor.bubbleOther)
+            .background(HaloBubbleFill(isOwn: isOwn))
             .clipShape(RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+            .haloBackdropBase(cornerRadius: HaloRadius.bubble)
         }
         .buttonStyle(ScrollFriendlyTapButtonStyle())
         .accessibilityLabel("\(location.title), \(location.subtitle)")
