@@ -10,13 +10,17 @@ struct RoomBackdropTests {
     private typealias RGB = FeatureIconTone.RGB
     private let white = RGB(r: 1, g: 1, b: 1), black = RGB(r: 0, g: 0, b: 0)
 
-    @Test("secondary text meets AA on every scene, on and off its pattern", arguments: RoomBackdropScene.allCases)
+    @Test("secondary text meets AA on every scene, on and off its tinted motif", arguments: RoomBackdropScene.allCases)
     func scenesAreReadable(scene: RoomBackdropScene) throws {
         for dark in [false, true] {
             let text = try ColorMath.token("TextSecondary", dark: dark)
+            let ink = scene.patternInk(dark: dark)
             for color in scene.colors(dark: dark) {
                 #expect(ColorMath.contrast(text, color) >= 4.5, "\(scene) dark=\(dark)")
-                #expect(ColorMath.contrast(text, ColorMath.mix(white, RoomBackdropScene.patternOpacity(dark: dark), over: color)) >= 4.5, "\(scene) dark=\(dark) pattern")
+                #expect(
+                    ColorMath.contrast(text, ColorMath.mix(ink, RoomBackdropScene.patternOpacity(dark: dark), over: color)) >= 4.5,
+                    "\(scene) dark=\(dark) pattern"
+                )
             }
         }
     }
@@ -47,10 +51,35 @@ struct RoomBackdropTests {
     @Test("stored names stay valid: a rename would silently reset people's rooms")
     func storedNames() {
         #expect(RoomBackdropScene.allCases.map(\.rawValue)
-            == ["dawn", "lagoon", "meadow", "lavender", "sand", "blossom", "graphite", "starlight"])
+            == ["dawn", "lagoon", "meadow", "lavender", "sand", "blossom", "graphite", "starlight",
+                "paper", "aurora", "doodle", "terracotta"])
     }
 
-    @Test("the backdrop never changes the size of what it lies behind")
+    @Test("every scene has a category and a suggested bubble theme")
+    func sceneMetadata() {
+        let grouped = RoomBackdropScene.Category.allCases.flatMap { cat in
+            RoomBackdropScene.allCases.filter { $0.category == cat }
+        }
+        #expect(grouped.count == RoomBackdropScene.allCases.count)
+        for scene in RoomBackdropScene.allCases {
+            #expect(HaloBubbleTheme.allCases.contains(scene.suggestedBubbleTheme))
+        }
+    }
+
+    @Test("photo style clamps values and enforces dark auto-dim and high-contrast veil floors")
+    func photoStyleVeil() {
+        let clamped = RoomBackdrop.PhotoStyle(blur: 100, dim: -0.5, autoDimInDarkMode: true)
+        #expect(clamped.blur == 24)
+        #expect(clamped.dim == 0)
+        #expect(clamped.effectiveVeilOpacity(dark: false, increasedContrast: false) == 0)
+        #expect(clamped.effectiveVeilOpacity(dark: true, increasedContrast: false) == 0.34)
+        #expect(clamped.effectiveVeilOpacity(dark: true, increasedContrast: true) == 0.5)
+
+        let manual = RoomBackdrop.PhotoStyle(blur: 6, dim: 0.1, autoDimInDarkMode: false)
+        #expect(manual.effectiveVeilOpacity(dark: true, increasedContrast: false) == 0.1)
+    }
+
+    @Test("the backdrop, caption, and pill never change the size of what they decorate")
     func keepsLayout() throws {
         func size(_ view: some View) throws -> CGSize {
             let renderer = ImageRenderer(content: view)
@@ -59,7 +88,37 @@ struct RoomBackdropTests {
         let content = Text(verbatim: "Hello").padding()
         #expect(try size(content) == size(content.haloRoomBackdrop(.scene(.dawn))))
         let caption = Text(verbatim: "12:30").haloBackdropCaption()
-        #expect(try size(caption.environment(\.hasRoomBackdrop, false)) == size(caption.environment(\.hasRoomBackdrop, true)))
+        #expect(try size(caption.haloRoomBackdropEnvironment(nil)) == size(caption.haloRoomBackdropEnvironment(.scene(.dawn))))
+        let pill = Text(verbatim: "Today").haloBackdropPill()
+        #expect(try size(pill.haloRoomBackdropEnvironment(nil)) == size(pill.haloRoomBackdropEnvironment(.scene(.lagoon))))
+        #expect(try size(caption.haloRoomBackdropEnvironment(nil)) == size(caption.haloRoomBackdropEnvironment(.graphic(.everyday))))
+        #expect(try size(pill.haloRoomBackdropEnvironment(nil)) == size(pill.haloRoomBackdropEnvironment(.graphic(.peaks))))
+    }
+
+    @Test("graphic and palette stored names stay stable")
+    func graphicStoredNames() {
+        #expect(RoomBackdropGraphic.allCases.map(\.rawValue)
+            == ["everyday", "cosmos", "cafe", "botanical", "voyage", "pets", "seigaiha", "peaks", "lanterns", "editorial"])
+        #expect(RoomBackdropPalette.allCases.map(\.rawValue)
+            == ["meadow", "iris", "cafe", "eucalyptus", "azure", "sakura", "sunset", "slate"])
+    }
+
+    @Test("every graphic wallpaper renders cleanly in Light, Dark OLED luminous, and Dark tinted modes", arguments: RoomBackdropGraphic.allCases)
+    func graphicsRender(graphic: RoomBackdropGraphic) throws {
+        let modes: [(ColorScheme, RoomBackdropGraphicStyle.DarkStyle)] = [
+            (.light, .oledInk),
+            (.dark, .oledInk),
+            (.dark, .tintedCanvas),
+        ]
+        for (scheme, darkStyle) in modes {
+            let style = RoomBackdropGraphicStyle(palette: graphic.defaultPalette, intensity: .balanced, darkStyle: darkStyle)
+            let view = RoomBackdropView(.graphic(graphic, style: style))
+                .frame(width: 120, height: 180)
+                .environment(\.colorScheme, scheme)
+            let image = try #require(ImageRenderer(content: view).uiImage)
+            #expect(image.size == CGSize(width: 120, height: 180), "\(graphic) \(scheme) \(darkStyle)")
+        }
+        #expect(HaloBubbleTheme.allCases.contains(graphic.suggestedBubbleTheme))
     }
 }
 #endif

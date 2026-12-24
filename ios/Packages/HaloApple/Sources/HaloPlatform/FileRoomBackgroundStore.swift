@@ -71,7 +71,7 @@ public struct FileRoomBackgroundStore: RoomBackgroundPort, Sendable {
     /// Pictures left by a crash between writing one and naming it in the index.
     private func removeUnusedPhotos(_ rooms: [String: RoomBackground]) {
         var used: Set<String> = [indexURL.lastPathComponent]
-        for case .photo(let name) in rooms.values { used.insert(photoURL(name).lastPathComponent) }
+        for case .photo(let name, _) in rooms.values { used.insert(photoURL(name).lastPathComponent) }
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
         for file in files where !used.contains(file.lastPathComponent) { try? FileManager.default.removeItem(at: file) }
     }

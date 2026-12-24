@@ -43,6 +43,16 @@
         }
       }
     },
+    "%lld pt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld pt"
+          }
+        }
+      }
+    },
     "%lld unread messages" : {
       "localizations" : {
         "en" : {
@@ -61,6 +71,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld%%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%%"
           }
         }
       }
@@ -85,12 +105,52 @@
         }
       }
     },
+    "Active" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active"
+          }
+        }
+      }
+    },
+    "Adding photo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adding photo"
+          }
+        }
+      }
+    },
     "Additional setting" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Additional setting"
+          }
+        }
+      }
+    },
+    "All" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All"
+          }
+        }
+      }
+    },
+    "All chats default" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All chats default"
           }
         }
       }
@@ -125,12 +185,92 @@
         }
       }
     },
+    "Artisan waves" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artisan waves"
+          }
+        }
+      }
+    },
+    "Atmosphere" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atmosphere"
+          }
+        }
+      }
+    },
+    "Aurora" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aurora"
+          }
+        }
+      }
+    },
+    "Auto-dim in Dark Mode" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto-dim in Dark Mode"
+          }
+        }
+      }
+    },
+    "Balanced" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balanced"
+          }
+        }
+      }
+    },
     "Blossom" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blossom"
+          }
+        }
+      }
+    },
+    "Blur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blur"
+          }
+        }
+      }
+    },
+    "Botanical garden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Botanical garden"
+          }
+        }
+      }
+    },
+    "Botanical mist" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Botanical mist"
           }
         }
       }
@@ -161,6 +301,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "Cats & paws" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cats & paws"
+          }
+        }
+      }
+    },
+    "Change" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change"
           }
         }
       }
@@ -205,6 +365,36 @@
         }
       }
     },
+    "Coastal azure" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coastal azure"
+          }
+        }
+      }
+    },
+    "Coastal voyage" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coastal voyage"
+          }
+        }
+      }
+    },
+    "Color palette" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Color palette"
+          }
+        }
+      }
+    },
     "Conversation name" : {
       "localizations" : {
         "en" : {
@@ -231,6 +421,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copy Photo"
+          }
+        }
+      }
+    },
+    "Cosmos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosmos"
           }
         }
       }
@@ -275,12 +475,42 @@
         }
       }
     },
+    "Cozy café" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cozy café"
+          }
+        }
+      }
+    },
+    "Dark Mode style" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Mode style"
+          }
+        }
+      }
+    },
     "Dawn" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dawn"
+          }
+        }
+      }
+    },
+    "Default" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default"
           }
         }
       }
@@ -301,6 +531,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Details (optional)"
+          }
+        }
+      }
+    },
+    "Dim veil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dim veil"
           }
         }
       }
@@ -345,6 +585,26 @@
         }
       }
     },
+    "Editorial arches" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editorial arches"
+          }
+        }
+      }
+    },
+    "Everyday chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everyday chat"
+          }
+        }
+      }
+    },
     "Export media" : {
       "localizations" : {
         "en" : {
@@ -365,12 +625,62 @@
         }
       }
     },
+    "Following default" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Following default"
+          }
+        }
+      }
+    },
+    "Full-screen preview" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full-screen preview"
+          }
+        }
+      }
+    },
     "Garden" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Garden"
+          }
+        }
+      }
+    },
+    "Grabbed the window table too." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabbed the window table too."
+          }
+        }
+      }
+    },
+    "Graphic" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Graphic"
+          }
+        }
+      }
+    },
+    "Graphic style" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Graphic style"
           }
         }
       }
@@ -391,6 +701,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Halo"
+          }
+        }
+      }
+    },
+    "Halo doodles" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halo doodles"
           }
         }
       }
@@ -445,12 +765,32 @@
         }
       }
     },
+    "Illustrated" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Illustrated"
+          }
+        }
+      }
+    },
     "Inappropriate content" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inappropriate content"
+          }
+        }
+      }
+    },
+    "Intensity" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intensity"
           }
         }
       }
@@ -481,6 +821,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lagoon"
+          }
+        }
+      }
+    },
+    "Lantern dusk" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lantern dusk"
           }
         }
       }
@@ -585,6 +935,16 @@
         }
       }
     },
+    "Meadow sage" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meadow sage"
+          }
+        }
+      }
+    },
     "Media" : {
       "localizations" : {
         "en" : {
@@ -605,12 +965,32 @@
         }
       }
     },
+    "Misty peaks" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Misty peaks"
+          }
+        }
+      }
+    },
     "More actions" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "More actions"
+          }
+        }
+      }
+    },
+    "Morning! Still on for coffee?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morning! Still on for coffee?"
           }
         }
       }
@@ -635,12 +1015,52 @@
         }
       }
     },
+    "None" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
+    },
+    "Nordic slate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nordic slate"
+          }
+        }
+      }
+    },
+    "OLED luminous" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OLED luminous"
+          }
+        }
+      }
+    },
     "Ocean" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ocean"
+          }
+        }
+      }
+    },
+    "Only you see this background, on this device. Choosing a photo strips its location data." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only you see this background, on this device. Choosing a photo strips its location data."
           }
         }
       }
@@ -665,12 +1085,52 @@
         }
       }
     },
+    "Pairs well with %@ bubbles" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pairs well with %@ bubbles"
+          }
+        }
+      }
+    },
+    "Pattern" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pattern"
+          }
+        }
+      }
+    },
     "Pause" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pause"
+          }
+        }
+      }
+    },
+    "Photo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo"
+          }
+        }
+      }
+    },
+    "Photo tuning" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo tuning"
           }
         }
       }
@@ -711,6 +1171,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Placeholder sent message"
+          }
+        }
+      }
+    },
+    "Plain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plain"
           }
         }
       }
@@ -765,6 +1235,16 @@
         }
       }
     },
+    "Remove" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        }
+      }
+    },
     "Reply" : {
       "localizations" : {
         "en" : {
@@ -805,12 +1285,32 @@
         }
       }
     },
+    "Reset" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset"
+          }
+        }
+      }
+    },
     "Rose" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rose"
+          }
+        }
+      }
+    },
+    "Sakura blush" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sakura blush"
           }
         }
       }
@@ -905,6 +1405,16 @@
         }
       }
     },
+    "Sets the default background for every chat on this device. You can still override individual chats." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sets the default background for every chat on this device. You can still override individual chats."
+          }
+        }
+      }
+    },
     "Share file" : {
       "localizations" : {
         "en" : {
@@ -975,6 +1485,56 @@
         }
       }
     },
+    "Subtle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtle"
+          }
+        }
+      }
+    },
+    "Sunset coral" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunset coral"
+          }
+        }
+      }
+    },
+    "Terracotta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terracotta"
+          }
+        }
+      }
+    },
+    "Textured" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Textured"
+          }
+        }
+      }
+    },
+    "This chat only" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This chat only"
+          }
+        }
+      }
+    },
     "This format can't be played here. You can still share the file." : {
       "localizations" : {
         "en" : {
@@ -995,6 +1555,16 @@
         }
       }
     },
+    "Tinted dark" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinted dark"
+          }
+        }
+      }
+    },
     "Today" : {
       "localizations" : {
         "en" : {
@@ -1011,6 +1581,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try again"
+          }
+        }
+      }
+    },
+    "Try pair" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try pair"
+          }
+        }
+      }
+    },
+    "Twilight iris" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twilight iris"
           }
         }
       }
@@ -1045,6 +1635,46 @@
         }
       }
     },
+    "Use default" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use default"
+          }
+        }
+      }
+    },
+    "Vivid" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vivid"
+          }
+        }
+      }
+    },
+    "Warm café" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warm café"
+          }
+        }
+      }
+    },
+    "Warm paper" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warm paper"
+          }
+        }
+      }
+    },
     "Why are you reporting this message?" : {
       "localizations" : {
         "en" : {
@@ -1061,6 +1691,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Why are you reporting this room?"
+          }
+        }
+      }
+    },
+    "Yes, heading over in ten." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes, heading over in ten."
+          }
+        }
+      }
+    },
+    "Your photo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your photo"
           }
         }
       }

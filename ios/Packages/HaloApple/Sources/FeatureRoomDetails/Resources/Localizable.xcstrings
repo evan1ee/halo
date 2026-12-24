@@ -113,16 +113,6 @@
         }
       }
     },
-    "Adding photo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adding photo"
-          }
-        }
-      }
-    },
     "All messages" : {
       "localizations" : {
         "en" : {
@@ -813,16 +803,6 @@
         }
       }
     },
-    "Only you see this background, on this device." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Only you see this background, on this device."
-          }
-        }
-      }
-    },
     "Open room" : {
       "localizations" : {
         "en" : {
@@ -1359,16 +1339,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You're already a member of this room."
-          }
-        }
-      }
-    },
-    "Your photo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your photo"
           }
         }
       }

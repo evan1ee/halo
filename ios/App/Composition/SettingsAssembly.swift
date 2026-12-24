@@ -86,6 +86,7 @@ extension AppRoot {
             },
             appLock: appLock,
             appIcon: appIconActions(),
+            roomBackgrounds: roomBackgrounds,
             setUpRecovery: { [weak self] in
                 guard let self else { return .failure(SettingsMessage(String(localized: "Unavailable"))) }
                 switch await self.recovery.setUpRecovery() {
