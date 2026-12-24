@@ -44,12 +44,12 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
     }
 
     private let session: MatrixSessionPort
-    private let fetch: ClientServerGET.Fetch
+    private let fetch: ClientServerAPI.Fetch
     private let state = Mutex(State())
 
-    public convenience init(session: MatrixSessionPort) { self.init(session: session, fetch: ClientServerGET.urlSessionFetch) }
+    public convenience init(session: MatrixSessionPort) { self.init(session: session, fetch: ClientServerAPI.urlSessionFetch) }
 
-    init(session: MatrixSessionPort, fetch: @escaping ClientServerGET.Fetch) {
+    init(session: MatrixSessionPort, fetch: @escaping ClientServerAPI.Fetch) {
         self.session = session
         self.fetch = fetch
     }
@@ -315,13 +315,13 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
     /// events, so this lists a card's steps in any room, including ones sync never delivered; redactions remove the relation.
     public func references(to event: EventID, in room: RoomID) async throws(HaloError) -> [EventID] {
         let client = try await session.signedInClient()
-        let path = "rooms/\(ClientServerGET.escape(room.rawValue))/relations/\(ClientServerGET.escape(event.rawValue))/m.reference"
+        let path = "rooms/\(ClientServerAPI.escape(room.rawValue))/relations/\(ClientServerAPI.escape(event.rawValue))/m.reference"
         var result: [EventID] = [], from: String?
         do {
             for _ in 0..<Self.referencePages {
                 var query = [URLQueryItem(name: "limit", value: "100"), URLQueryItem(name: "dir", value: "f")]
                 if let from { query.append(URLQueryItem(name: "from", value: from)) }
-                guard let data = try await ClientServerGET(fetch: fetch).get(client, path, query: query, version: "v1") else { throw HaloError.notFound }
+                guard let data = try await ClientServerAPI(fetch: fetch).get(client, path, query: query, version: "v1") else { throw HaloError.notFound }
                 guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any], let chunk = object["chunk"] as? [[String: Any]]
                 else { throw HaloError.internal(code: "RELATIONS_MALFORMED") }
                 result += chunk.compactMap { ($0["event_id"] as? String).flatMap { try? EventID($0) } }
@@ -329,7 +329,7 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
                 from = next
             }
             return result
-        } catch is ClientServerGET.Forbidden { throw .forbidden } catch { throw ErrorMapper.map(error) }
+        } catch is ClientServerAPI.Forbidden { throw .forbidden } catch { throw ErrorMapper.map(error) }
     }
 
     /// A card has a handful of steps; a root with more than this many references is read in part.
@@ -345,10 +345,10 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
         var query = [URLQueryItem(name: "dir", value: "b"), URLQueryItem(name: "limit", value: String(limit))]
         if let filter { query.append(URLQueryItem(name: "filter", value: filter)) }
         do {
-            guard let data = try await ClientServerGET(fetch: fetch).get(client, "rooms/\(ClientServerGET.escape(room.rawValue))/messages", query: query) else { throw HaloError.notFound }
+            guard let data = try await ClientServerAPI(fetch: fetch).get(client, "rooms/\(ClientServerAPI.escape(room.rawValue))/messages", query: query) else { throw HaloError.notFound }
             guard let chunk = (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["chunk"] as? [[String: Any]] else { throw HaloError.internal(code: "MESSAGES_MALFORMED") }
             return chunk
-        } catch is ClientServerGET.Forbidden { throw .forbidden } catch { throw ErrorMapper.map(error) }
+        } catch is ClientServerAPI.Forbidden { throw .forbidden } catch { throw ErrorMapper.map(error) }
     }
 
     // MARK: History lane
@@ -386,8 +386,8 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
     public func recheck(_ event: EventID, in id: RoomID) async throws(HaloError) -> SearchRecheck {
         let client = try await session.signedInClient()
         do {
-            let path = "rooms/\(ClientServerGET.escape(id.rawValue))/event/\(ClientServerGET.escape(event.rawValue))"
-            guard let data = try await ClientServerGET(fetch: fetch).get(client, path) else { return .gone }
+            let path = "rooms/\(ClientServerAPI.escape(id.rawValue))/event/\(ClientServerAPI.escape(event.rawValue))"
+            guard let data = try await ClientServerAPI(fetch: fetch).get(client, path) else { return .gone }
             guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw HaloError.internal(code: "EVENT_MALFORMED") }
             switch SearchMapper.recheck(object) {
             case .result(let result): return result
@@ -396,7 +396,7 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
                 let found = try await (try await session.room(id)).loadOrFetchEventWithRelations(eventId: event.rawValue, relationFilter: [.replacement])
                 return SearchMapper.edit(of: found.event, related: found.relatedEvents)
             }
-        } catch is ClientServerGET.Forbidden { throw .forbidden } catch { throw ErrorMapper.map(error) }
+        } catch is ClientServerAPI.Forbidden { throw .forbidden } catch { throw ErrorMapper.map(error) }
     }
 
     public func endBatch() async { await session.searchHistory.drop() }

@@ -10,11 +10,11 @@ public final class MatrixCoinTransport: CoinTransportPort, CoinLedgerSourcePort 
     static let maximumTimelinePages = 100
 
     private let session: MatrixSessionPort
-    private let fetch: ClientServerGET.Fetch
+    private let fetch: ClientServerAPI.Fetch
 
-    public convenience init(session: MatrixSessionPort) { self.init(session: session, fetch: ClientServerGET.urlSessionFetch) }
+    public convenience init(session: MatrixSessionPort) { self.init(session: session, fetch: ClientServerAPI.urlSessionFetch) }
 
-    init(session: MatrixSessionPort, fetch: @escaping ClientServerGET.Fetch) {
+    init(session: MatrixSessionPort, fetch: @escaping ClientServerAPI.Fetch) {
         self.session = session
         self.fetch = fetch
     }
@@ -96,8 +96,8 @@ public final class MatrixCoinTransport: CoinTransportPort, CoinLedgerSourcePort 
     /// decrypts it (asked of the SDK). Nil when the server has no such event in the room.
     private func envelope(_ ledger: EventID?, in matrixRoom: Room, room: RoomID, client: Client) async -> CoinGenesisEnvelope? {
         guard let ledger else { return nil }
-        let path = "rooms/\(ClientServerGET.escape(room.rawValue))/event/\(ClientServerGET.escape(ledger.rawValue))"
-        guard let data = try? await ClientServerGET(fetch: fetch).get(client, path),  // best-effort: unknown is no envelope, so no ledger is shown
+        let path = "rooms/\(ClientServerAPI.escape(room.rawValue))/event/\(ClientServerAPI.escape(ledger.rawValue))"
+        guard let data = try? await ClientServerAPI(fetch: fetch).get(client, path),  // best-effort: unknown is no envelope, so no ledger is shown
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let sender = (object["sender"] as? String).flatMap({ try? UserID($0) }) else { return nil }
         let isEncrypted = object["type"] as? String == "m.room.encrypted"
@@ -138,13 +138,13 @@ public final class MatrixCoinTransport: CoinTransportPort, CoinLedgerSourcePort 
     /// Every event ID the server relates to the genesis with `m.reference` (cleartext even in encrypted rooms), oldest first.
     func relations(of ledger: EventID, in room: RoomID) async throws(HaloError) -> (Set<EventID>, complete: Bool) {
         let client = try await session.signedInClient()
-        let path = "rooms/\(ClientServerGET.escape(room.rawValue))/relations/\(ClientServerGET.escape(ledger.rawValue))/m.reference"
+        let path = "rooms/\(ClientServerAPI.escape(room.rawValue))/relations/\(ClientServerAPI.escape(ledger.rawValue))/m.reference"
         var result: Set<EventID> = [], from: String?
         do {
             for _ in 0..<Self.maximumRelationPages {
                 var query = [URLQueryItem(name: "limit", value: "100"), URLQueryItem(name: "dir", value: "f")]
                 if let from { query.append(URLQueryItem(name: "from", value: from)) }
-                guard let data = try await ClientServerGET(fetch: fetch).get(client, path, query: query, version: "v1") else { throw HaloError.notFound }
+                guard let data = try await ClientServerAPI(fetch: fetch).get(client, path, query: query, version: "v1") else { throw HaloError.notFound }
                 guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any], let chunk = object["chunk"] as? [[String: Any]]
                 else { throw HaloError.internal(code: "RELATIONS_MALFORMED") }
                 result.formUnion(chunk.compactMap { ($0["event_id"] as? String).flatMap { try? EventID($0) } })
@@ -152,7 +152,7 @@ public final class MatrixCoinTransport: CoinTransportPort, CoinLedgerSourcePort 
                 from = next
             }
             return (result, false)
-        } catch is ClientServerGET.Forbidden { throw .forbidden } catch let error as HaloError { throw error } catch { throw ErrorMapper.map(error) }
+        } catch is ClientServerAPI.Forbidden { throw .forbidden } catch let error as HaloError { throw error } catch { throw ErrorMapper.map(error) }
     }
 
     /// The genesis and the Coin events after it, from a timeline focused on the genesis paged forwards until every related ID

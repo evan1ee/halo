@@ -32,14 +32,6 @@ the same state, apply and `settle` code. The SDK-diff-to-`ListDiff` switch exist
   Interactive and Life extractors.
 - Gain: about 150 fewer lines, and one place to fix the timing-based `settle`.
 
-### B2. One authenticated HTTP client in the adapter (small effort, medium risk)
-`ClientServerGET` refreshes an expired token on a 401. Password, devices and keywords each build their own request, URL check,
-transport and status mapping. The devices list and keywords go straight to `unauthorized` on a 401, with no refresh and retry.
-
-- Extend `ClientServerGET` to a `ClientServerRequest` with method and body, and one status-to-`HaloError` mapping.
-- Extract the two-step password authentication shared by change password and sign out devices. Its first 401 is a challenge,
-  so it must bypass the refresh path.
-
 ### B4. Shared conformance vectors for Coin, Badge, interactive messages and read state (medium effort, Level 3)
 Only effects have cross-platform vectors. The other reducers are hand-written twice, and A3 is what that drift looks like.
 
@@ -85,4 +77,4 @@ and split by area. `HALO_UI_TESTS` in `scripts/prepush.sh` assumes one class nam
 
 1. B1, B7, B8 and the file moves of B5: mechanical, one PR.
 2. B4; its Coin part is done.
-3. B2, then the rest of B5, then B6 in steps.
+3. The rest of B5, then B6 in steps.
