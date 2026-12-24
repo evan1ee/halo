@@ -62,31 +62,30 @@ export function decodeCoinNotice(root: DecodedInteractiveEvent): CoinNotice | nu
   };
 }
 
+/** Checks a notice against this device's ledger, like iOS `CoinTransferModule.verify`. */
 export function verifyCoinNotice(
   notice: CoinNotice,
-  ledgerState: CoinLedgerState | null,
+  ledger: CoinLedgerState | null,
 ): CoinNoticeVerification {
-  if (!ledgerState || ledgerState.genesisEventId !== notice.ledger) return 'checking';
-  if (ledgerState.status === 'incomplete' || ledgerState.status === 'declaredUnreadable') {
-    return 'unverifiable';
+  if (!ledger || ledger.genesisEventId !== notice.ledger) return 'checking';
+  const entry = ledger.entries.find((e) => e.seq === notice.seq);
+  if (entry) {
+    // On the verified chain, so this holds whatever is missing after it.
+    const { operation } = entry;
+    const matches =
+      entry.hash === notice.hash &&
+      entry.sender === notice.sender &&
+      operation.op === 'transfer' &&
+      operation.from === notice.from &&
+      operation.to === notice.to &&
+      operation.amount === notice.amount &&
+      ledger.currency.code === notice.code &&
+      ledger.currency.decimals === notice.decimals;
+    return matches ? 'settled' : 'mismatch';
   }
-  if (notice.seq > ledgerState.head.seq) return 'checking';
-
-  const entry = ledgerState.entries.find((e) => e.seq === notice.seq);
-  if (!entry) return 'mismatch';
-  if (
-    entry.hash === notice.hash &&
-    entry.sender === notice.sender &&
-    entry.op === 'transfer' &&
-    entry.content.from === notice.from &&
-    entry.content.to === notice.to &&
-    entry.content.amount === notice.amount &&
-    ledgerState.currency.code === notice.code &&
-    ledgerState.currency.decimals === notice.decimals
-  ) {
-    return 'settled';
-  }
-  return 'mismatch';
+  if (ledger.status === 'incomplete') return 'unverifiable';
+  // A head past that position without the entry means that another entry holds it.
+  return notice.seq <= ledger.head.seq ? 'mismatch' : 'checking';
 }
 
 export function buildCoinNoticeRootContent(params: {

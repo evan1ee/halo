@@ -31,12 +31,12 @@ import {
   type RawPollEvent,
 } from '@/domain/interactive/poll';
 import { isCoinTimelineEventType } from '@/domain/coin/protocol';
-import { reduceCoinLedger, type CoinLedgerState, type RawCoinEvent } from '@/domain/coin/reducer';
 import { BADGE_EVENT_TYPES } from '@/domain/badge/protocol';
 import { reduceRoomBadges, type RawBadgeEvent, type RoomBadgeState } from '@/domain/badge/reducer';
 import { decodeLifeShare, type LifeShareSnapshot } from '@/domain/lifeshare/codec';
 import { mediaSource, type MediaSource } from '@/matrix/attachments';
 import { haloMatrix } from '@/matrix/client';
+import { CoinHistory, type CoinRoomView } from '@/matrix/coinHistory';
 import { HaloStorage, type ReadIntentRecord } from '@/storage/haloDb';
 import { useAuthStore } from './authStore';
 
@@ -112,7 +112,10 @@ interface MatrixStoreState {
   roomFilter: RoomFilterTab;
   roomQuery: string;
   timeline: TimelineItem[];
-  activeCoinLedger: CoinLedgerState | null;
+  /** The open room's points ledger; null before the room was looked at. */
+  activeCoin: CoinRoomView | null;
+  /** Reads and extends points ledgers; null while signed out. */
+  coinHistory: CoinHistory | null;
   activeBadges: RoomBadgeState | null;
   isLoadingOlder: boolean;
   canPaginateOlder: boolean;
@@ -228,7 +231,8 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
   roomFilter: 'all',
   roomQuery: '',
   timeline: [],
-  activeCoinLedger: null,
+  activeCoin: null,
+  coinHistory: null,
   activeBadges: null,
   isLoadingOlder: false,
   canPaginateOlder: false,
@@ -342,7 +346,17 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       }
     };
 
+    const coinHistory = new CoinHistory(client, scheduleTimelineRefresh);
+    set({ coinHistory });
+    // After a gap in the sync the loaded messages no longer follow on from the ones before.
+    const onTimelineReset = (room: Room | undefined) => {
+      if (!room) return;
+      coinHistory.invalidate(room.roomId);
+      scheduleTimelineRefresh(room.roomId);
+    };
+
     client.on(sdk.ClientEvent.Sync, onSync);
+    client.on(sdk.RoomEvent.TimelineReset, onTimelineReset);
     client.on(sdk.RoomEvent.Timeline, onTimeline);
     client.on(sdk.RoomEvent.Receipt, onRoomChange);
     client.on(sdk.RoomEvent.AccountData, onRoomChange);
@@ -370,7 +384,10 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       deviceEffectCoordinator.cancelAll();
       if (roomRefreshTimer) clearTimeout(roomRefreshTimer);
       if (timelineRefreshTimer) clearTimeout(timelineRefreshTimer);
+      coinHistory.dispose();
+      set({ coinHistory: null });
       client.off(sdk.ClientEvent.Sync, onSync);
+      client.off(sdk.RoomEvent.TimelineReset, onTimelineReset);
       client.off(sdk.RoomEvent.Timeline, onTimeline);
       client.off(sdk.RoomEvent.Receipt, onRoomChange);
       client.off(sdk.RoomEvent.AccountData, onRoomChange);
@@ -496,10 +513,11 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       replyingTo: null,
       editingItem: null,
       timeline: [],
-      activeCoinLedger: null,
+      activeCoin: null,
       activeBadges: null,
     });
     if (roomId) {
+      get().coinHistory?.invalidate(roomId);
       await get().refreshActiveTimeline();
       await get().markActiveRoomRead();
     }
@@ -521,7 +539,6 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
     const reactionsByTarget = new Map<string, Map<string, { senders: Set<string>; myEventId?: string }>>();
     const decodedInteractive: DecodedInteractiveEvent[] = [];
     const pollEvents: RawPollEvent[] = [];
-    const coinEvents: RawCoinEvent[] = [];
     const badgeTimelineEvents: RawBadgeEvent[] = [];
     const eventsById = new Map<string, MatrixEvent>();
 
@@ -582,26 +599,6 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
         pollEvents.push({ eventId: id, type, sender, originServerTs: ts, content, isRedacted });
       }
 
-      if (isCoinTimelineEventType(type)) {
-        const wireContent = ev.getWireContent();
-        const senderDevice =
-          typeof wireContent?.device_id === 'string'
-            ? wireContent.device_id
-            : (ev.getClearContent() as Record<string, unknown> | undefined)?.device_id as string | undefined;
-        coinEvents.push({
-          eventId: id,
-          roomId,
-          type,
-          sender,
-          senderDevice,
-          originServerTs: ts,
-          content,
-          isEncrypted: ev.isEncrypted() || client.isRoomEncrypted(roomId),
-          isRedacted,
-          isUndecryptable: ev.isDecryptionFailure(),
-        });
-      }
-
       if (
         type === BADGE_EVENT_TYPES.definition ||
         type === BADGE_EVENT_TYPES.award ||
@@ -633,8 +630,8 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
         content: ev.getContent(),
       }));
 
-    const [coinLedger, roomBadges] = await Promise.all([
-      coinEvents.length > 0 ? reduceCoinLedger(roomId, coinEvents) : Promise.resolve(null),
+    const [coin, roomBadges] = await Promise.all([
+      get().coinHistory?.view(roomId) ?? Promise.resolve(null),
       anchorStateEvents.length > 0 || badgeTimelineEvents.length > 0
         ? reduceRoomBadges(roomId, anchorStateEvents, badgeTimelineEvents)
         : Promise.resolve(null),
@@ -819,7 +816,7 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
 
     set({
       timeline: items,
-      activeCoinLedger: coinLedger,
+      activeCoin: coin,
       activeBadges: roomBadges,
       canPaginateOlder,
     });

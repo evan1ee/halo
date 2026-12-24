@@ -58,7 +58,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
     rooms,
     activeRoomId,
     timeline,
-    activeCoinLedger,
+    activeCoin,
     activeBadges,
     isLoadingOlder,
     canPaginateOlder,
@@ -320,7 +320,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                       ) : item.interactive?.kind === 'card' ? (
                         <GiveCardWidget roomId={activeRoomId} card={item.interactive.state} myUserId={myUserId} />
                       ) : item.interactive?.kind === 'coinNotice' ? (
-                        <CoinNoticeCard notice={item.interactive.state} ledger={activeCoinLedger} />
+                        <CoinNoticeCard notice={item.interactive.state} ledger={activeCoin?.ledger ?? null} />
                       ) : item.lifeShare ? (
                         <LifeShareCard snapshot={item.lifeShare} />
                       ) : (
@@ -564,7 +564,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         onOpenChange={setCoinOpen}
         roomId={activeRoomId}
         isEncrypted={activeRoom.isEncrypted}
-        ledger={activeCoinLedger}
+        coin={activeCoin}
         roomMembers={roomMembers}
         onUpdated={refreshActiveTimeline}
       />

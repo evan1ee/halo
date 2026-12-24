@@ -67,3 +67,9 @@ Preserves only the *why* and rejected alternatives that cannot be inferred from 
 2. **Reason:** matrix-js-sdk encrypts events, not files, so the homeserver held readable copies. Blob URLs share the origin that holds the access token, and the sender chooses the type.
 3. **Rejected:** Our own WebCrypto version (key handling the audited engine already does), `matrix-encrypt-attachment` (another dependency for something in the bundle), falling back to an unencrypted upload.
 4. **Consequence of changing:** A second copy of the engine is a separate, uninitialised module; falling back to `url` when `file` is malformed shows unverified files; showing HTML or SVG lets a sender run script in Halo's origin.
+
+## ADR-0037 — Points Ledgers on Halo Web
+1. **Decision:** Halo Web reads a ledger's events from the server by relation, judges them with the iOS rules, and shows balances or writes entries only when the result allows it. Both reducers are checked against `docs/coin/conformance/coin_reducer_v1.json`, which iOS writes. Full design: [docs/coin/WEB_LEDGER.md](coin/WEB_LEDGER.md).
+2. **Reason:** The web judged only the loaded messages and ignored entries it couldn't read, so an old balance looked confirmed and a second ledger could be created or the first one forked.
+3. **Rejected:** Patching the old reducer alone (it never received the missing entries), paging through the room's whole history, a WebAssembly build of the Swift reducer.
+4. **Consequence of changing:** Counting cleartext events or the unauthenticated `device_id` lets the homeserver write entries; changing rules on one platform makes two people see different balances.

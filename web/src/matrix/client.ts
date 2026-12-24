@@ -323,7 +323,10 @@ export class HaloMatrixService {
       COIN_EVENT_TYPES.ledgerMarker,
       buildCoinLedgerMarkerContent(genesisEventId),
       genesisEventId,
-    );
+    ).catch(() => {
+      // Often not allowed for ordinary members. The ledger exists and works without its marker.
+      console.warn('[HaloCoin] The ledger has no discovery marker');
+    });
     return genesisEventId;
   }
 
