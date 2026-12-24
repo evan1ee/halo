@@ -45,10 +45,10 @@ Preserves only the *why* and rejected alternatives that cannot be inferred from 
 4. **Consequence of changing:** Setting pusher `append: false` deletes other accounts' pushers on the same homeserver; sharing stores or erasers risks cross-account leaks or wiping sibling accounts on sign-out.
 
 ## ADR-0032 — Halo Coin Encrypted Timeline Chain
-1. **Decision:** Represent Coin ledgers (`one.mbm.halo.coin.{config,intent,settlement,checkpoint}`) exclusively as encrypted timeline events in encrypted rooms, with authority and ordering pinned in the chain to one coordinator device (fork ⇒ frozen).
+1. **Decision:** Represent Coin ledgers (`one.mbm.halo.coin.{config,intent,settlement,checkpoint}`) exclusively as encrypted timeline events in encrypted rooms, with authority and ordering pinned in the chain to one coordinator device (fork ⇒ frozen). Only events that were encrypted on the wire count; a Coin-typed event in cleartext is ignored, neither an entry nor a gap.
 2. **Reason:** Matrix room state events are unencrypted without MSC4362 and lack state-at-event queries; encrypted timeline events protect balances/config from homeservers and carry authenticated sender-device identity.
 3. **Rejected:** Room state for config (cleartext, last-writer-wins), IMP kind (LWW is too weak for ledger invariants), centralized settlement backend.
-4. **Consequence of changing:** Moving config to Matrix room state leaks ledger parameters in cleartext to homeserver operators and breaks history-consistent authority verification; enabling MSC4268 in production strips `sender_device` on bundle-decrypted events and breaks unverified-device E2EE sends.
+4. **Consequence of changing:** Counting cleartext events lets a homeserver write entries in anyone's name, and `takeover` is valid from any device of the issuer; moving config to Matrix room state leaks ledger parameters in cleartext to homeserver operators and breaks history-consistent authority verification; enabling MSC4268 in production strips `sender_device` on bundle-decrypted events and breaks unverified-device E2EE sends.
 5. **Outbox (amended 2026-12-24):** the coordinator's sent-but-unseen entry is kept in `halo.sqlite` (`CoinOutboxStore`), not in the rebuildable search index: clearing or rebuilding the index made the device forget it, and a second entry at the same position freezes the ledger. Unable to tell whether there is an entry, the store throws and nothing is sent.
 
 ## ADR-0033 — Halo Badge: Encrypted Records + Power-Level Anchors

@@ -88,9 +88,86 @@ extension InteropTests {
         #expect(readState.balances == liveState.balances)
     }
 
-    /// V-COIN-REBUILD-1: what a full ledger read (relations, then a forward timeline) costs for 5,000 entries. The events are
-    /// sent over plain HTTP, so they are cleartext Coin-typed events with the right relation: the read's cost doesn't depend on
-    /// their content. Prints `COIN rebuild …`.
+    /// The homeserver can write any cleartext event in anyone's name. Here Ann's own account sends them over plain HTTP, which is the
+    /// same on the wire: a takeover, a mint and a second genesis that would all be valid if they had been encrypted.
+    @Test("Cleartext Coin events in an encrypted room change no ledger, live or read back; a redacted encrypted entry still counts as one",
+          .timeLimit(.minutes(6)))
+    func coinCleartextIgnored() async throws {
+        let user = env["HALO_FAULT_USER"] ?? "", password = env["HALO_FAULT_PASSWORD"] ?? ""
+        let direct = env["HALO_FAULT_DIRECT"] ?? "", server = env["HALO_FAULT_SERVER"] ?? ""
+        let http = try await TestPeer(server: direct, user: user + "peer", password: password)
+        Cleanup.current.add { await http.logout() }
+        let room = try await http.makeEncryptedRoom()
+        let clear = try await TestPeer(server: direct, user: user, password: password)
+        Cleanup.current.add { await clear.logout() }
+        try await clear.join(room)
+
+        let ann = try await coinSession("coin-clear-ann", as: user, password: password, server: server)
+        let bob = try await coinSession("coin-clear-bob", as: user + "peer", password: password, server: server, sync: false)
+        let stage = try SearchStage(bob, coin: true)
+        try await stage.start()
+        Cleanup.current.add { await stage.kill() }
+        _ = try await coinRoom(ann, room)
+        _ = try await coinRoom(bob, room)
+        let annTransport = MatrixCoinTransport(session: ann)
+        let me = try #require(await annTransport.identity())
+        let mallory = CoinCoordinator(user: try UserID(try await bob.signedInClient().userId()), device: try DeviceID("EVILDEV"))
+
+        func indexed(_ what: String, _ done: @escaping @Sendable (CoinLedgerState) -> Bool) async throws -> CoinLedgerState {
+            var found: CoinLedgerState?
+            try await SearchStage.wait(60, what) {
+                found = (try? await stage.store.coinLedgers(in: [room]))?.compactMap { $0.reduced() }.first(where: done)  // best-effort: polled until it holds
+                return found != nil
+            }
+            return try #require(found)
+        }
+        func sendInClear(_ out: CoinOutgoing) async throws -> EventID {
+            let content = try #require(try JSONSerialization.jsonObject(with: out.contentJSON) as? [String: Any])
+            return try EventID(try await clear.send(content, type: out.type.rawValue, to: room))
+        }
+
+        let genesis = CoinOutgoing.genesis(CoinWire.Genesis(currency: CoinCurrency(code: "STAR", name: "Stars", decimals: 0), supplyCap: nil, coordinator: me))
+        try await annTransport.send(genesis, to: room)
+        let ledger = try await indexed("the genesis") { _ in true }.ledgerID
+        let genesisHash = genesis.hash(sender: me.user, room: room, ledger: nil)
+        func entry(_ seq: Int64, _ prev: String, _ epoch: Int64, _ operation: CoinWire.Operation) -> CoinOutgoing {
+            .entry(CoinWire.Entry(seq: seq, prev: prev, epoch: epoch, operation: operation), ledger: ledger)
+        }
+
+        let forged: Set<EventID> = [
+            try await sendInClear(entry(1, genesisHash, 1, .takeover(mallory, abandon: []))),
+            try await sendInClear(entry(1, genesisHash, 0, .mint(to: CoinAccount(mallory.user), amount: 1_000))),
+        ]
+        let forgedGenesis = try await sendInClear(genesis)
+        let mint = entry(1, genesisHash, 0, .mint(to: CoinAccount(me.user), amount: 5))
+        try await annTransport.send(mint, to: room)
+
+        // Live: the encrypted mint came after the forged events, so once it is indexed they were seen.
+        let live = try await indexed("the mint") { $0.supply == 5 }
+        #expect(live.status == .complete && live.issues.isEmpty && live.coordinator == me)
+        #expect(try await stage.store.coinLedgers(in: [room]).map(\.ledgerID) == [ledger])
+
+        // Read back from the server: the forged events are neither events nor gaps.
+        let transport = MatrixCoinTransport(session: bob)
+        let read = try await transport.read(ledger: ledger, in: room)
+        #expect(read.events.count == 1 && read.missing.isEmpty && !read.truncated)
+        #expect(forged.isDisjoint(with: read.events.map(\.eventID)))
+        #expect(try await transport.read(ledger: forgedGenesis, in: room).genesis == nil)
+        try await stage.indexer.repairCoin(ledger: ledger, in: room)
+        let repaired = try #require(try await stage.store.coinLedger(ledger, in: room)?.reduced())
+        #expect(repaired.status == .complete && repaired.coordinator == me && repaired.supply == 5)
+
+        // Deleting the encrypted entry leaves a ledger that says so, before and after a new read.
+        let mintID = try #require(read.events.first?.eventID)
+        try await clear.redact(mintID.rawValue, in: room)
+        _ = try await indexed("the deleted mint") { $0.status == .degraded }
+        try await stage.indexer.repairCoin(ledger: ledger, in: room)
+        #expect(try await stage.store.coinLedger(ledger, in: room)?.reduced()?.status == .degraded)
+    }
+
+    /// V-COIN-REBUILD-1: what a full ledger read (relations, then a forward timeline) costs for 5,000 entries. They go through the
+    /// SDK's send queue, because only encrypted events count; their content isn't valid, which the read's cost doesn't depend on.
+    /// Prints `COIN rebuild …`.
     @Test("A ledger of 5,000 related events is read back whole, and the read is timed", .timeLimit(.minutes(20)))
     func coinRebuildCost() async throws {
         let user = env["HALO_FAULT_USER"] ?? "", password = env["HALO_FAULT_PASSWORD"] ?? ""
@@ -101,25 +178,36 @@ extension InteropTests {
         let joiner = try await TestPeer(server: direct, user: user, password: password)
         try await joiner.join(room)
         await joiner.logout()
-        let genesis = try EventID(try await http.send(["v": 1], type: CoinEventType.config.rawValue, to: room))
-        let count = 5_000
-        let target = genesis.rawValue
-        let sendStart = ContinuousClock.now
-        for batch in stride(from: 0, to: count, by: 50) {
-            try await withThrowingTaskGroup(of: Void.self) { group in
-                for n in batch..<min(batch + 50, count) {
-                    group.addTask {
-                        let relation: [String: Any] = ["rel_type": "m.reference", "event_id": target]
-                        _ = try await http.send(["v": 1, "seq": n + 1, "m.relates_to": relation], type: CoinEventType.settlement.rawValue, to: room)
-                    }
-                }
-                try await group.waitForAll()
-            }
-        }
-        print("COIN rebuild: sent \(count) events in \(ContinuousClock.now - sendStart)")
 
         let reader = try await coinSession("coin-rebuild", as: user, password: password, server: server)
         _ = try await coinRoom(reader, room)
+        let writer = try await coinSession("coin-rebuild-writer", as: user + "peer", password: password, server: server)
+        let writerRoom = try await coinRoom(writer, room)
+        let genesisID = Mutex<EventID?>(nil)
+        let handle = writerRoom.subscribeToMessageLikeEvents(
+            eventType: messageLikeEventTypeFromString(s: CoinEventType.config.rawValue), listener: CoinListener { event in
+                genesisID.withLock { $0 = try? EventID(event.eventId) }  // best-effort: waited for below
+            })
+        defer { handle.cancel() }
+        let transport = MatrixCoinTransport(session: writer)
+        try await transport.send(try #require(CoinOutgoing(type: .config, contentJSON: Data(#"{"v":1}"#.utf8))), to: room)
+        try await SearchStage.wait(30, "the genesis") { genesisID.withLock { $0 } != nil }
+        let genesis = try #require(genesisID.withLock { $0 })
+
+        let count = 5_000
+        let sendStart = ContinuousClock.now
+        let timeline = try await writerRoom.timelineWithConfiguration(configuration: MatrixTimelinePort.liveConfiguration())
+        for n in 1...count {
+            _ = try await timeline.sendRawQueued(
+                eventType: CoinEventType.settlement.rawValue,
+                contentJson: #"{"v":1,"seq":\#(n),"m.relates_to":{"rel_type":"m.reference","event_id":"\#(genesis.rawValue)"}}"#)
+        }
+        try await SearchStage.wait(900, "\(count) events on the server") {
+            try await Task.sleep(for: .seconds(5))  // each look costs up to 50 requests
+            return try await transport.relations(of: genesis, in: room).0.count == count
+        }
+        print("COIN rebuild: sent \(count) events in \(ContinuousClock.now - sendStart)")
+
         let start = ContinuousClock.now
         let read = try await MatrixCoinTransport(session: reader).read(ledger: genesis, in: room)
         let took = ContinuousClock.now - start

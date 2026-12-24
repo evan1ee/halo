@@ -13,8 +13,8 @@ import Synchronization
 /// because 1,000-room benchmarks measured `42.1 s` first sync with the SDK index vs `11.8 s` without it, and the SDK's
 /// `runSearchBackfill` cannot be throttled independently of sync. Do not switch back without re-measuring at scale.
 public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, ListIndexPort, CoinIndexPort {
-    /// Any other version is deleted.
-    static let schemaVersion = 5
+    /// Any other version is deleted, except 5 (`upgradeFromFive`).
+    static let schemaVersion = 6
 
     private struct State {
         var pool: DatabasePool?
@@ -85,6 +85,13 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
             return (pool, true)
         }
         if opened.isNew, let holding {
+            var suspects: Set<RoomID> = []
+            for operations in holding.takeUnchecked() {
+                let (kept, rooms) = Self.withoutSuspectCoin(operations)
+                suspects.formUnion(rooms)
+                try await write(kept, to: opened.pool)
+            }
+            try await readAgain(suspects, in: opened.pool)
             for operations in holding.take() { try await write(operations, to: opened.pool) }
             holding.clear()
         }
@@ -127,12 +134,62 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
         let version = try pool.read { try Int.fetchOne($0, sql: "PRAGMA user_version") ?? 0 }
         if version == 0 {
             try pool.write { try Self.createSchema($0) }
+        } else if version == 5 {
+            try pool.write { try Self.upgradeFromFive($0) }
         } else if version != Self.schemaVersion {
             try pool.close()
             throw OtherVersion()
         }
         protectFiles()
         return pool
+    }
+
+    /// Schema 5 also kept Coin events that arrived in cleartext, which the server could have written in anyone's name. Such a row
+    /// never has a device, so readable rows without one go, and their rooms are read again: that brings back the ones that were
+    /// encrypted. The rest stays: a row with a device was encrypted, a redacted row is all that remembers a deleted entry, and
+    /// a `coin_outbox` table still waits for `CoinOutboxStore` to take it over (`handOverCoinOutbox`).
+    private static func upgradeFromFive(_ db: Database) throws {
+        let suspect = "state = 'content' AND device IS NULL"  // l10n:exempt: SQL
+        for table in ["coverage", "gap"] { try db.execute(sql: "DELETE FROM \(table) WHERE room IN (SELECT room FROM coin_event WHERE \(suspect))") }
+        try db.execute(sql: "DELETE FROM coin_event WHERE \(suspect)")
+        try db.execute(sql: "PRAGMA user_version = \(schemaVersion)")
+    }
+
+    /// The same rule for operations an older version held while the phone was locked, and the rooms to read again.
+    static func withoutSuspectCoin(_ operations: [SearchIndexOperation]) -> (kept: [SearchIndexOperation], rooms: Set<RoomID>) {
+        var rooms: Set<RoomID> = []
+        func isSuspect(_ event: CoinEvent) -> Bool {
+            guard event.senderDevice == nil, case .content = event.payload else { return false }
+            rooms.insert(event.room)
+            return true
+        }
+        let kept = operations.compactMap { operation -> SearchIndexOperation? in
+            switch operation {
+            case .live(let events):
+                return .live(events.filter { if case .coin(let event) = $0 { !isSuspect(event) } else { true } })
+            case .slice(var slice, let target):
+                slice.coin.removeAll(where: isSuspect)
+                return .slice(slice, target)
+            case .coinLedger(_, _, let read):
+                // Without some of its events the read would redact their rows, so it goes as a whole.
+                return ([read.genesis].compactMap { $0 } + read.events).filter(isSuspect).isEmpty ? operation : nil
+            case .check, .checked, .blocked, .removeRooms: return operation
+            }
+        }
+        return (kept, rooms)
+    }
+
+    /// Forgets how far these rooms were read, so the history lane starts again; what the index has of them stays.
+    private func readAgain(_ rooms: Set<RoomID>, in pool: DatabasePool) async throws(HaloError) {
+        guard !rooms.isEmpty else { return }
+        do {
+            try await pool.write { db in
+                for room in rooms {
+                    guard let id = try Self.roomRow(room, create: false, db) else { continue }
+                    for table in ["coverage", "gap"] { try db.execute(sql: "DELETE FROM \(table) WHERE room = ?", arguments: [id]) }
+                }
+            }
+        } catch { throw map(error) }
     }
 
     private static func createSchema(_ db: Database) throws {
