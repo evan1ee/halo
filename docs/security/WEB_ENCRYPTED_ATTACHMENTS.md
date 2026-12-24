@@ -1,13 +1,11 @@
 # Encrypted attachments on Halo Web
 
-**Status: approved. Sending and receiving are implemented; the checks with iOS are not done.** Level 3 in
-[FEATURE_WORKFLOW.md](../development/FEATURE_WORKFLOW.md). Fixes item A1 of
-[REFACTOR_REVIEW.md](../development/REFACTOR_REVIEW.md). Once complete, the decision is recorded as ADR-0035 in
-[ARCHITECTURE_RATIONALE.md](../ARCHITECTURE_RATIONALE.md).
+**Status: approved and implemented.** Level 3 in [FEATURE_WORKFLOW.md](../development/FEATURE_WORKFLOW.md). The decision is
+recorded as ADR-0035 in [ARCHITECTURE_RATIONALE.md](../ARCHITECTURE_RATIONALE.md).
 
 ## Problem
 
-`sendMediaFile` uploads the file as it is, with its name and type, even in encrypted rooms. The message event is encrypted, but
+Before this change, `sendMediaFile` uploads the file as it is, with its name and type, even in encrypted rooms. The message event is encrypted, but
 the homeserver holds the readable file. In the other direction, attachments sent by iOS or any other client in an encrypted room
 use `content.file`, which the web never reads, so they appear as a line of text.
 
@@ -120,7 +118,8 @@ cleared on sign-out. A download that finishes after sign-out is discarded.
 
 1. **Done:** sending, with its errors and Retry.
 2. **Done:** receiving: decryption, the parser, the type list, the `media` value and the cache.
-3. Live checks with iOS in both directions, ADR-0035, and removal of A1 from the review.
+3. **Done:** checks with Halo iOS (iOS 27 simulator, local Synapse, 2026-12-24). A picture, a video and a text file opened in both
+   directions. The text files and the video from iOS arrived byte for byte; iOS re-encodes photos before sending.
 
 ## Follow-ups
 

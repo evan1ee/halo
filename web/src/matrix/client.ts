@@ -128,29 +128,27 @@ export class HaloMatrixService {
     this.session = session;
 
     const safePrefix = `halo_${session.userId.replace(/[^a-zA-Z0-9]/g, '_')}`;
-    let store: Parameters<typeof sdk.createClient>[0]['store'];
-    try {
-      if (typeof indexedDB !== 'undefined') {
-        const idbStore = new sdk.IndexedDBStore({
-          indexedDB,
-          dbName: `${safePrefix}_sync`,
-        });
-        await idbStore.startup();
-        store = idbStore;
-      }
-    } catch {
-      // Fallback to in-memory store if IndexedDB is restricted (e.g. private browsing)
-      store = new sdk.MemoryStore();
-    }
+    const createClient = (store: Parameters<typeof sdk.createClient>[0]['store']) =>
+      sdk.createClient({
+        baseUrl: session.homeserverUrl,
+        accessToken: session.accessToken,
+        userId: session.userId,
+        deviceId: session.deviceId,
+        store,
+        timelineSupport: true,
+      });
 
-    const client = sdk.createClient({
-      baseUrl: session.homeserverUrl,
-      accessToken: session.accessToken,
-      userId: session.userId,
-      deviceId: session.deviceId,
-      store,
-      timelineSupport: true,
-    });
+    let client: MatrixClient;
+    try {
+      const store = new sdk.IndexedDBStore({ indexedDB, dbName: `${safePrefix}_sync` });
+      client = createClient(store);
+      // Only once the client has the store: it can't load saved users before that.
+      await store.startup();
+    } catch (err) {
+      // IndexedDB may be restricted (e.g. private browsing).
+      console.warn('[HaloMatrix] Saved sync data is unavailable, starting without it:', err);
+      client = createClient(new sdk.MemoryStore());
+    }
 
     // Initialize Rust Crypto WASM (identical audited crypto engine to Halo iOS)
     try {
