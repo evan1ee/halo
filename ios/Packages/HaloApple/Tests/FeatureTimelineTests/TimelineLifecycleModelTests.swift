@@ -13,6 +13,8 @@ extension TimelineLifecycleModel {
 
 @MainActor @Suite("TimelineLifecycleModel")
 struct TimelineLifecycleModelTests {
+    private nonisolated static let banned = RoomBannerState.banned(try! RoomID("!r:x.org"))
+
     private final class Room: Sendable {
         let calls = Mutex<[String]>([])
         let failure = Mutex<HaloError?>(nil)
@@ -24,7 +26,7 @@ struct TimelineLifecycleModelTests {
 
         @MainActor var model: TimelineLifecycleModel {
             TimelineLifecycleModel(room: .init(
-                banner: { .banned }, isEncrypted: { true },
+                banner: { TimelineLifecycleModelTests.banned }, isEncrypted: { true },
                 leaveAndForget: { () async throws(HaloError) in try self.act("leave") },
                 forget: { () async throws(HaloError) in try self.act("forget") },
                 cancelJoinRequest: { () async throws(HaloError) in try self.act("cancel") }))
@@ -37,15 +39,17 @@ struct TimelineLifecycleModelTests {
         #expect(model.banner == nil && model.isEncrypted == nil)
         #expect(await model.isEncryptedNow() == true, "asked for while unknown")
         await model.refresh()
-        #expect(model.banner == .banned && model.isEncrypted == true)
+        #expect(model.banner == Self.banned && model.isEncrypted == true)
         #expect(!model.hasClosedRoom)
     }
 
     @Test("each action does its own work and closes the room")
     func actions() async {
         let room = Room()
-        for (name, action) in [("leave", { await $0.leaveAndForget() }), ("forget", { await $0.forget() }), ("cancel", { await $0.cancelJoinRequest() })]
-            as [(String, @MainActor (TimelineLifecycleModel) async -> Void)] {
+        let actions: [(String, @MainActor @Sendable (TimelineLifecycleModel) async -> Void)] = [
+            ("leave", { await $0.leaveAndForget() }), ("forget", { await $0.forget() }), ("cancel", { await $0.cancelJoinRequest() }),
+        ]
+        for (name, action) in actions {
             let model = room.model
             await action(model)
             #expect(room.calls.withLock { $0.last } == name)
@@ -70,7 +74,7 @@ struct TimelineLifecycleModelTests {
         let (gate, open) = AsyncStream<Void>.makeStream()
         let started = Mutex(0)
         let model = TimelineLifecycleModel(room: .init(
-            banner: { .banned }, isEncrypted: { nil }, leaveAndForget: {},
+            banner: { TimelineLifecycleModelTests.banned }, isEncrypted: { nil }, leaveAndForget: {},
             forget: { () async throws(HaloError) in
                 started.withLock { $0 += 1 }
                 for await _ in gate { break }
