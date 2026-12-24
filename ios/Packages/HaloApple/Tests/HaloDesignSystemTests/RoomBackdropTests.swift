@@ -120,5 +120,58 @@ struct RoomBackdropTests {
         }
         #expect(HaloBubbleTheme.allCases.contains(graphic.suggestedBubbleTheme))
     }
+
+    @Test("compact picker swatches render cleanly at 0.58x tile scale", arguments: RoomBackdropGraphic.allCases)
+    func graphicThumbnailsRenderScaled(graphic: RoomBackdropGraphic) throws {
+        let view = RoomBackdropView(.graphic(graphic, style: .default), tileScale: 0.58)
+            .frame(width: 100, height: 128)
+            .environment(\.colorScheme, .light)
+        let image = try #require(ImageRenderer(content: view).uiImage)
+        #expect(image.size == CGSize(width: 100, height: 128))
+    }
+
+    @Test("graphic micro-capsule opacity keeps secondary text readable against scenic extremes")
+    func graphicChipIsReadable() throws {
+        let darkRidge = RGB(r: 0x34 / 255.0, g: 0x47 / 255.0, b: 0x63 / 255.0)
+        let brightSun = RGB(r: 0xFF / 255.0, g: 0xFB / 255.0, b: 0xF0 / 255.0)
+        let lightText = try ColorMath.token("TextSecondary", dark: false)
+        let lightSurface = try ColorMath.token("BgPrimary", dark: false)
+        let darkText = try ColorMath.token("TextSecondary", dark: true)
+        let darkSurface = try ColorMath.token("BgPrimary", dark: true)
+
+        #expect(ColorMath.contrast(lightText, ColorMath.mix(lightSurface, RoomBackdropChip.graphicOpacity(dark: false), over: darkRidge)) >= 4.5)
+        #expect(ColorMath.contrast(darkText, ColorMath.mix(darkSurface, RoomBackdropChip.graphicOpacity(dark: true), over: brightSun)) >= 4.5)
+    }
+
+    @Test("every scene keeps its asymmetric mesh focal point safely inside the interior")
+    func sceneMeshCentersStayInterior() {
+        for scene in RoomBackdropScene.allCases {
+            let center = scene.meshCenter
+            #expect((0.1...0.9).contains(center.x), "\(scene) x=\(center.x)")
+            #expect((0.1...0.9).contains(center.y), "\(scene) y=\(center.y)")
+        }
+    }
+
+    @Test("seigaiha tile preserves transparent background pixels so mesh gradients show through")
+    func seigaihaKeepsTransparency() throws {
+        let image = RoomBackdropGraphicArt.tileImage(
+            for: .seigaiha,
+            color: FeatureIconTone.RGB(r: 0.1, g: 0.3, b: 0.5),
+            scale: 2,
+            tileScale: 1,
+            isMask: false
+        )
+        let cg = try #require(image.cgImage)
+        var pixels = [UInt8](repeating: 0, count: cg.width * cg.height * 4)
+        let ctx = try #require(CGContext(
+            data: &pixels, width: cg.width, height: cg.height,
+            bitsPerComponent: 8, bytesPerRow: cg.width * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
+        let hasTransparent = stride(from: 3, to: pixels.count, by: 4).contains { pixels[$0] < 200 }
+        #expect(hasTransparent)
+    }
 }
 #endif

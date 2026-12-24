@@ -48,6 +48,24 @@ public enum RoomBackdropScene: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Off-center focal point for the 3×3 `MeshGradient`, adding calm editorial movement while staying inside the safe interior.
+    var meshCenter: SIMD2<Float> {
+        switch self {
+        case .dawn: [0.64, 0.36]
+        case .lagoon: [0.42, 0.56]
+        case .meadow: [0.44, 0.54]
+        case .lavender: [0.58, 0.42]
+        case .sand: [0.56, 0.48]
+        case .blossom: [0.60, 0.38]
+        case .graphite: [0.38, 0.44]
+        case .starlight: [0.62, 0.34]
+        case .paper: [0.46, 0.42]
+        case .aurora: [0.36, 0.38]
+        case .doodle: [0.46, 0.52]
+        case .terracotta: [0.60, 0.44]
+        }
+    }
+
     var motif: RoomBackdropMotif {
         switch self {
         case .dawn: .sunbeams
@@ -198,10 +216,12 @@ public enum RoomBackdrop: Equatable, Hashable, Sendable {
 public struct RoomBackdropView: View {
     private let backdrop: RoomBackdrop
     private let maxPixel: Int
+    private let tileScale: CGFloat
 
-    public init(_ backdrop: RoomBackdrop, maxPixel: Int = 2048) {
+    public init(_ backdrop: RoomBackdrop, maxPixel: Int = 2048, tileScale: CGFloat = 1) {
         self.backdrop = backdrop
         self.maxPixel = maxPixel
+        self.tileScale = tileScale
     }
 
     public var body: some View {
@@ -210,7 +230,7 @@ public struct RoomBackdropView: View {
             case .scene(let scene, let showsPattern):
                 SceneBackdrop(scene: scene, showsPattern: showsPattern)
             case .graphic(let graphic, let style):
-                GraphicBackdrop(graphic: graphic, style: style)
+                GraphicBackdrop(graphic: graphic, style: style, tileScale: tileScale)
             case .photo(let url, let style):
                 PhotoBackdrop(url: url, style: style, maxPixel: maxPixel).id(url)
             }
@@ -230,14 +250,15 @@ private struct SceneBackdrop: View {
         let c0 = palette[0], c1 = palette[1], c2 = palette[2], c3 = palette[3]
         let ink = scene.patternInk(dark: dark)
         let inkColor = Color(.sRGB, red: ink.r, green: ink.g, blue: ink.b)
+        let center = scene.meshCenter
 
-        // Atmospheric 3×3 mesh keeps every interpolated pixel inside the convex hull of the WCAG-verified stops.
+        // Asymmetric 3×3 mesh keeps every interpolated pixel inside the convex hull of the WCAG-verified stops.
         MeshGradient(
             width: 3, height: 3,
             points: [
-                [0.0, 0.0], [0.5, 0.0], [1.0, 0.0],
-                [0.0, 0.5], [0.5, 0.5], [1.0, 0.5],
-                [0.0, 1.0], [0.5, 1.0], [1.0, 1.0],
+                [0.0, 0.0], [center.x, 0.0], [1.0, 0.0],
+                [0.0, center.y], center, [1.0, center.y],
+                [0.0, 1.0], [center.x, 1.0], [1.0, 1.0],
             ],
             colors: [
                 c0, c3, c3,
@@ -375,22 +396,37 @@ private struct ComposerGlassModifier: ViewModifier {
 public enum RoomBackdropChip {
     public static let opacity = 0.88
     public static let scenePillOpacity = 0.72
+
+    /// Frosted micro-capsule fill opacity over graphic and scenic wallpapers (keeps `TextSecondary` at WCAG AA >= 4.5:1).
+    public static func graphicOpacity(dark: Bool) -> Double { dark ? 0.84 : 0.82 }
 }
 
 private struct BackdropChipModifier: ViewModifier {
     let cornerRadius: CGFloat
     @Environment(\.roomBackdropKind) private var kind
     @Environment(\.hasRoomBackdrop) private var hasBackdrop
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
         let effective = resolvedBackdropKind(kind: kind, hasBackdrop: hasBackdrop)
+        let opaque = reduceTransparency || contrast == .increased
+        let fillOpacity = opaque
+            ? 1.0
+            : (effective == .graphic ? RoomBackdropChip.graphicOpacity(dark: colorScheme == .dark) : RoomBackdropChip.opacity)
         content.background {
             if effective == .photo || effective == .graphic {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(HaloColor.bgPrimary.opacity(reduceTransparency ? 1 : RoomBackdropChip.opacity))
-                    .padding(.horizontal, -HaloSpacing.xs)
-                    .padding(.vertical, -1)
+                Capsule()
+                    .fill(opaque ? AnyShapeStyle(HaloColor.bgPrimary) : AnyShapeStyle(.ultraThinMaterial))
+                    .overlay {
+                        Capsule().fill(HaloColor.bgPrimary.opacity(fillOpacity))
+                    }
+                    .overlay {
+                        Capsule().strokeBorder(HaloColor.textSecondary.opacity(contrast == .increased ? 0.35 : 0.14), lineWidth: 0.5)
+                    }
+                    .padding(.horizontal, -HaloSpacing.s)
+                    .padding(.vertical, -1.5)
             }
         }
     }

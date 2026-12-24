@@ -199,42 +199,8 @@ public struct ChatBackgroundPickerView: View {
                         photoTuningCard(url: url, style: style)
                     }
 
-                    LazyVGrid(columns: columns, spacing: HaloSpacing.m) {
-                        if case .room(true, let defaultBackdrop) = scope, filter == .all, let onSelectDefault {
-                            defaultTile(defaultBackdrop: defaultBackdrop, action: onSelectDefault)
-                        }
-
-                        if filter == .all || filter == .photo {
-                            photoTile
-                        }
-
-                        if filter == .all {
-                            plainTile
-                        }
-
-                        ForEach(filteredGraphics) { graphic in
-                            let isSelected: Bool = if case .graphic(let current, _) = selection { current == graphic } else { false }
-                            let tileStyle: RoomBackdropGraphicStyle = isSelected
-                                ? activeGraphicStyle
-                                : RoomBackdropGraphicStyle(palette: nil, intensity: activeGraphicStyle.intensity, darkStyle: activeGraphicStyle.darkStyle)
-                            tile(graphic.title, id: "graphic-\(graphic.rawValue)", selected: isSelected) {
-                                RoomBackdropView(.graphic(graphic, style: tileStyle))
-                            } action: {
-                                onSelectGraphic(graphic, tileStyle)
-                            }
-                        }
-
-                        ForEach(filteredScenes) { scene in
-                            let selected: Bool = if case .scene(let current, _) = selection { current == scene } else { false }
-                            tile(scene.title, id: scene.rawValue, selected: selected) {
-                                let showPattern: Bool = if case .scene(scene, let flag) = selection { flag } else { activeShowsPattern }
-                                RoomBackdropView(.scene(scene, showsPattern: showPattern))
-                            } action: {
-                                onSelectScene(scene, activeShowsPattern)
-                            }
-                        }
-                    }
-                    .disabled(isAddingPhoto)
+                    gallerySections
+                        .disabled(isAddingPhoto)
 
                     Text(footnoteText)
                         .font(HaloTypography.meta)
@@ -265,6 +231,99 @@ public struct ChatBackgroundPickerView: View {
             }
         }
         #endif
+    }
+
+    @ViewBuilder
+    private var gallerySections: some View {
+        let doodleGraphics = filteredGraphics.filter { $0.family == .doodle }
+        let scenicGraphics = filteredGraphics.filter { $0.family == .scenic }
+
+        switch filter {
+        case .all:
+            VStack(alignment: .leading, spacing: HaloSpacing.l) {
+                LazyVGrid(columns: columns, spacing: HaloSpacing.m) {
+                    if case .room(true, let defaultBackdrop) = scope, let onSelectDefault {
+                        defaultTile(defaultBackdrop: defaultBackdrop, action: onSelectDefault)
+                    }
+                    photoTile
+                    plainTile
+                }
+                if !doodleGraphics.isEmpty {
+                    gallerySection(String(localized: "Signature doodles", bundle: .module)) {
+                        graphicTiles(doodleGraphics)
+                    }
+                }
+                if !scenicGraphics.isEmpty {
+                    gallerySection(String(localized: "Scenic & editorial", bundle: .module)) {
+                        graphicTiles(scenicGraphics)
+                    }
+                }
+                if !filteredScenes.isEmpty {
+                    gallerySection(String(localized: "Atmosphere & texture", bundle: .module)) {
+                        sceneTiles(filteredScenes)
+                    }
+                }
+            }
+        case .graphic:
+            VStack(alignment: .leading, spacing: HaloSpacing.l) {
+                if !doodleGraphics.isEmpty {
+                    gallerySection(String(localized: "Signature doodles", bundle: .module)) {
+                        graphicTiles(doodleGraphics)
+                    }
+                }
+                if !scenicGraphics.isEmpty {
+                    gallerySection(String(localized: "Scenic & editorial", bundle: .module)) {
+                        graphicTiles(scenicGraphics)
+                    }
+                }
+            }
+        case .photo:
+            LazyVGrid(columns: columns, spacing: HaloSpacing.m) {
+                photoTile
+            }
+        case .atmosphere, .textured, .illustrated:
+            LazyVGrid(columns: columns, spacing: HaloSpacing.m) {
+                sceneTiles(filteredScenes)
+            }
+        }
+    }
+
+    private func gallerySection<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: HaloSpacing.s) {
+            Text(title)
+                .font(HaloTypography.captionEmphasis)
+                .foregroundStyle(HaloColor.textSecondary)
+                .padding(.horizontal, HaloSpacing.xxs)
+            LazyVGrid(columns: columns, spacing: HaloSpacing.m) {
+                content()
+            }
+        }
+    }
+
+    private func graphicTiles(_ graphics: [RoomBackdropGraphic]) -> some View {
+        ForEach(graphics) { graphic in
+            let isSelected: Bool = if case .graphic(let current, _) = selection { current == graphic } else { false }
+            let tileStyle: RoomBackdropGraphicStyle = isSelected
+                ? activeGraphicStyle
+                : RoomBackdropGraphicStyle(palette: nil, intensity: activeGraphicStyle.intensity, darkStyle: activeGraphicStyle.darkStyle)
+            tile(graphic.title, id: "graphic-\(graphic.rawValue)", selected: isSelected) {
+                RoomBackdropView(.graphic(graphic, style: tileStyle), tileScale: 0.58)
+            } action: {
+                onSelectGraphic(graphic, tileStyle)
+            }
+        }
+    }
+
+    private func sceneTiles(_ scenes: [RoomBackdropScene]) -> some View {
+        ForEach(scenes) { scene in
+            let selected: Bool = if case .scene(let current, _) = selection { current == scene } else { false }
+            tile(scene.title, id: scene.rawValue, selected: selected) {
+                let showPattern: Bool = if case .scene(scene, let flag) = selection { flag } else { activeShowsPattern }
+                RoomBackdropView(.scene(scene, showsPattern: showPattern))
+            } action: {
+                onSelectScene(scene, activeShowsPattern)
+            }
+        }
     }
 
     private var previewHeader: some View {
@@ -400,15 +459,35 @@ public struct ChatBackgroundPickerView: View {
                                     onUpdateGraphicStyle(updated)
                                 } label: {
                                     VStack(spacing: HaloSpacing.xxs) {
-                                        LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
-                                            .frame(width: 56, height: 30)
-                                            .clipShape(.rect(cornerRadius: HaloRadius.small, style: .continuous))
+                                        Capsule()
+                                            .fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
+                                            .frame(width: 60, height: 32)
                                             .overlay {
-                                                RoundedRectangle(cornerRadius: HaloRadius.small, style: .continuous)
+                                                Capsule()
                                                     .strokeBorder(
-                                                        selected ? HaloColor.accent : HaloColor.textSecondary.opacity(0.25),
+                                                        selected ? HaloColor.accent : HaloColor.textSecondary.opacity(0.22),
                                                         lineWidth: selected ? 2.5 : 0.75
                                                     )
+                                            }
+                                            .overlay {
+                                                Capsule()
+                                                    .inset(by: 1)
+                                                    .strokeBorder(
+                                                        LinearGradient(
+                                                            colors: [HaloColor.onAccent.opacity(0.42), .clear],
+                                                            startPoint: .top,
+                                                            endPoint: .bottom
+                                                        ),
+                                                        lineWidth: 0.75
+                                                    )
+                                            }
+                                            .overlay {
+                                                if selected {
+                                                    Image(systemName: "checkmark")
+                                                        .font(HaloTypography.captionEmphasis)
+                                                        .foregroundStyle(HaloColor.onAccent)
+                                                        .shadow(color: HaloColor.mediaBackdrop.opacity(0.45), radius: 1.5, y: 0.5)
+                                                }
                                             }
                                         Text(palette.title)
                                             .font(HaloTypography.caption)
@@ -551,7 +630,7 @@ public struct ChatBackgroundPickerView: View {
             LookTile(title: String(localized: "Use default", bundle: .module), isSelected: isSelected) {
                 ZStack {
                     if let defaultBackdrop {
-                        RoomBackdropView(defaultBackdrop, maxPixel: ImagePipeline.Size.gridCell)
+                        RoomBackdropView(defaultBackdrop, maxPixel: ImagePipeline.Size.gridCell, tileScale: 0.58)
                     } else {
                         HaloColor.bgPrimary
                     }

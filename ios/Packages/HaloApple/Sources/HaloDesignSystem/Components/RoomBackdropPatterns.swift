@@ -211,18 +211,33 @@ enum RoomBackdropPatterns {
     }
 
     private static func drawLinen(in context: inout GraphicsContext, size: CGSize, color: Color) {
-        let step: CGFloat = 24
-        var hLines = Path(), vLines = Path()
-        for y in stride(from: CGFloat(6), to: size.height + step, by: 12) {
-            hLines.move(to: CGPoint(x: 0, y: y))
-            hLines.addLine(to: CGPoint(x: size.width, y: y))
+        let tile: CGFloat = 64
+        var warp = Path(), weft = Path()
+        let hSegments: [(CGFloat, CGFloat, CGFloat)] = [
+            (5, 0, 22), (5, 26, 64), (13, 0, 44), (13, 50, 64),
+            (21, 0, 14), (21, 18, 56), (29, 0, 36), (29, 42, 64),
+            (37, 0, 28), (37, 34, 64), (45, 0, 50), (45, 54, 64),
+            (53, 0, 18), (53, 24, 64), (61, 0, 40), (61, 46, 64),
+        ]
+        let vSegments: [(CGFloat, CGFloat, CGFloat)] = [
+            (7, 0, 30), (7, 36, 64), (19, 0, 18), (19, 24, 58),
+            (31, 0, 44), (31, 48, 64), (43, 0, 26), (43, 32, 64),
+            (55, 0, 40), (55, 46, 64),
+        ]
+        for row in stride(from: CGFloat(0), to: size.height + tile, by: tile) {
+            for col in stride(from: CGFloat(0), to: size.width + tile, by: tile) {
+                for (y, x0, x1) in hSegments {
+                    warp.move(to: CGPoint(x: col + x0, y: row + y))
+                    warp.addLine(to: CGPoint(x: col + x1, y: row + y))
+                }
+                for (x, y0, y1) in vSegments {
+                    weft.move(to: CGPoint(x: col + x, y: row + y0))
+                    weft.addLine(to: CGPoint(x: col + x, y: row + y1))
+                }
+            }
         }
-        for x in stride(from: CGFloat(6), to: size.width + step, by: 12) {
-            vLines.move(to: CGPoint(x: x, y: 0))
-            vLines.addLine(to: CGPoint(x: x, y: size.height))
-        }
-        context.stroke(hLines, with: .color(color.opacity(0.65)), lineWidth: 0.6)
-        context.stroke(vLines, with: .color(color.opacity(0.45)), lineWidth: 0.6)
+        context.stroke(warp, with: .color(color.opacity(0.75)), style: StrokeStyle(lineWidth: 0.75, lineCap: .round))
+        context.stroke(weft, with: .color(color.opacity(0.45)), style: StrokeStyle(lineWidth: 0.65, lineCap: .round))
     }
 
     private static func drawPaper(in context: inout GraphicsContext, size: CGSize, color: Color) {
@@ -248,15 +263,19 @@ enum RoomBackdropPatterns {
     private static func drawPetals(in context: inout GraphicsContext, size: CGSize, color: Color) {
         let step: CGFloat = 180
         var petals = Path(), sparkles = Path(), dots = Path()
+        var rowIndex = 0
         for row in stride(from: CGFloat(0), to: size.height + step, by: step) {
-            for col in stride(from: CGFloat(0), to: size.width + step, by: step) {
-                addPetal(&petals, at: CGPoint(x: col + 48, y: row + 40), angle: -25)
-                addPetal(&petals, at: CGPoint(x: col + 138, y: row + 82), angle: 35)
-                addPetal(&petals, at: CGPoint(x: col + 82, y: row + 136), angle: -15)
-                addSparkle(&sparkles, at: CGPoint(x: col + 120, y: row + 34), radius: 7)
-                addSparkle(&sparkles, at: CGPoint(x: col + 26, y: row + 122), radius: 5)
-                addDot(&dots, at: CGPoint(x: col + 148, y: row + 146), r: 2)
-                addDot(&dots, at: CGPoint(x: col + 76, y: row + 68), r: 1.5)
+            let xOffset = rowIndex.isMultiple(of: 2) ? CGFloat(0) : step / 2
+            rowIndex += 1
+            for col in stride(from: -step, to: size.width + step, by: step) {
+                let x = col + xOffset
+                addPetal(&petals, at: CGPoint(x: x + 48, y: row + 40), angle: -25)
+                addPetal(&petals, at: CGPoint(x: x + 138, y: row + 82), angle: 35)
+                addPetal(&petals, at: CGPoint(x: x + 82, y: row + 136), angle: -15)
+                addSparkle(&sparkles, at: CGPoint(x: x + 120, y: row + 34), radius: 7)
+                addSparkle(&sparkles, at: CGPoint(x: x + 26, y: row + 122), radius: 5)
+                addDot(&dots, at: CGPoint(x: x + 148, y: row + 146), r: 2)
+                addDot(&dots, at: CGPoint(x: x + 76, y: row + 68), r: 1.5)
             }
         }
         context.fill(petals, with: .color(color.opacity(0.6)))
@@ -268,22 +287,26 @@ enum RoomBackdropPatterns {
     private static func drawConstellation(in context: inout GraphicsContext, size: CGSize, color: Color) {
         let step: CGFloat = 200
         var lines = Path(), stars = Path(), sparkles = Path()
+        var rowIndex = 0
         for row in stride(from: CGFloat(0), to: size.height + step, by: step) {
-            for col in stride(from: CGFloat(0), to: size.width + step, by: step) {
-                lines.move(to: CGPoint(x: col + 36, y: row + 48))
-                lines.addLine(to: CGPoint(x: col + 78, y: row + 34))
-                lines.addLine(to: CGPoint(x: col + 112, y: row + 64))
-                lines.addLine(to: CGPoint(x: col + 96, y: row + 106))
-                lines.move(to: CGPoint(x: col + 140, y: row + 132))
-                lines.addLine(to: CGPoint(x: col + 172, y: row + 154))
-                lines.addLine(to: CGPoint(x: col + 154, y: row + 184))
+            let xOffset = rowIndex.isMultiple(of: 2) ? CGFloat(0) : step / 2
+            rowIndex += 1
+            for col in stride(from: -step, to: size.width + step, by: step) {
+                let x = col + xOffset
+                lines.move(to: CGPoint(x: x + 36, y: row + 48))
+                lines.addLine(to: CGPoint(x: x + 78, y: row + 34))
+                lines.addLine(to: CGPoint(x: x + 112, y: row + 64))
+                lines.addLine(to: CGPoint(x: x + 96, y: row + 106))
+                lines.move(to: CGPoint(x: x + 140, y: row + 132))
+                lines.addLine(to: CGPoint(x: x + 172, y: row + 154))
+                lines.addLine(to: CGPoint(x: x + 154, y: row + 184))
 
-                addSparkle(&sparkles, at: CGPoint(x: col + 78, y: row + 34), radius: 7)
-                addSparkle(&sparkles, at: CGPoint(x: col + 148, y: row + 62), radius: 5.5)
-                addSparkle(&sparkles, at: CGPoint(x: col + 42, y: row + 160), radius: 5.5)
+                addSparkle(&sparkles, at: CGPoint(x: x + 78, y: row + 34), radius: 7)
+                addSparkle(&sparkles, at: CGPoint(x: x + 148, y: row + 62), radius: 5.5)
+                addSparkle(&sparkles, at: CGPoint(x: x + 42, y: row + 160), radius: 5.5)
 
                 for (dx, dy, r) in [(36, 48, 2.1), (112, 64, 1.7), (96, 106, 1.9), (140, 132, 1.8), (172, 154, 1.4), (154, 184, 2.0), (22, 104, 1.2), (176, 24, 1.3)] as [(CGFloat, CGFloat, CGFloat)] {
-                    addDot(&stars, at: CGPoint(x: col + dx, y: row + dy), r: r)
+                    addDot(&stars, at: CGPoint(x: x + dx, y: row + dy), r: r)
                 }
             }
         }
