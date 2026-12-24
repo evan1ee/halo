@@ -7,6 +7,8 @@ import { EffectPlayer } from '@/features/effects/EffectPlayer';
 import { wireIntensityToPlayer } from '@/features/effects/effectScript';
 import { GlobalSearchModal } from '@/features/search/GlobalSearchModal';
 import { CardsCollectionModal } from '@/features/cards/CardsCollectionModal';
+import { IdentityBanner } from '@/features/identity/IdentityBanner';
+import { IdentitySetupDialog } from '@/features/identity/IdentitySetupDialog';
 import { SettingsModal } from '@/features/settings/SettingsModal';
 import { haloMatrix } from '@/matrix/client';
 import { useAuthStore } from '@/stores/authStore';
@@ -21,6 +23,8 @@ function WorkspaceShell() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [cardsOpen, setCardsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [identityOpen, setIdentityOpen] = useState(false);
+  const [identityChanges, setIdentityChanges] = useState(0);
 
   useEffect(() => {
     const client = haloMatrix.getClient();
@@ -73,13 +77,23 @@ function WorkspaceShell() {
       <div
         className={`${
           hasActiveRoom ? 'hidden md:flex' : 'flex'
-        } h-full w-full md:w-[320px] lg:w-[340px] shrink-0`}
+        } h-full w-full md:w-[320px] lg:w-[340px] shrink-0 flex-col`}
       >
+        {session && (
+          <IdentityBanner
+            key={session.userId}
+            userId={session.userId}
+            checkKey={syncState === 'syncing' && !settingsOpen ? String(identityChanges) : null}
+            onOpen={() => setIdentityOpen(true)}
+          />
+        )}
+        <div className="flex-1 min-h-0">
         <RoomSidebar
           onOpenSearch={() => setSearchOpen(true)}
           onOpenCards={() => setCardsOpen(true)}
           onOpenSettings={() => setSettingsOpen(true)}
         />
+        </div>
       </div>
 
       <main className={`${hasActiveRoom ? 'flex' : 'hidden md:flex'} flex-1 h-full min-w-0 flex-col`}>
@@ -94,7 +108,19 @@ function WorkspaceShell() {
 
       <GlobalSearchModal open={searchOpen} onOpenChange={setSearchOpen} />
       <CardsCollectionModal open={cardsOpen} onOpenChange={setCardsOpen} />
-      <SettingsModal open={settingsOpen} onOpenChange={setSettingsOpen} />
+      <SettingsModal
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        onSetUpIdentity={() => {
+          setSettingsOpen(false);
+          setIdentityOpen(true);
+        }}
+      />
+      <IdentitySetupDialog
+        open={identityOpen}
+        onOpenChange={setIdentityOpen}
+        onChanged={() => setIdentityChanges((count) => count + 1)}
+      />
       {playingEffect && (
         <EffectPlayer
           key={playingEffect.eventId}
