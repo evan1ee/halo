@@ -47,7 +47,7 @@ public final class MatrixHiddenRoomsPort: HiddenRoomsPort {
 
 /// `StickerPackPort` reading `m.room.image_pack` state over the Client-Server API.
 /// `Room.stateEvents(.roomImagePack)` returns nothing for this custom state type, so the state is read with a plain
-/// authenticated GET (`ClientServerGET`).
+/// authenticated GET (`ClientServerAPI`).
 public final class MatrixStickerPackPort: StickerPackPort {
     public typealias Fetch = @Sendable (URLRequest) async throws -> (Data, HTTPURLResponse)
 
@@ -64,7 +64,7 @@ public final class MatrixStickerPackPort: StickerPackPort {
         self.roomPacks = RoomPackCache(now: now)
     }
 
-    public static let urlSessionFetch: Fetch = ClientServerGET.urlSessionFetch
+    public static let urlSessionFetch: Fetch = ClientServerAPI.urlSessionFetch
 
     public func packs(currentRoom: RoomID?) async throws(HaloError) -> StickerPackLoad {
         let client = try await session.signedInClient()
@@ -95,7 +95,7 @@ public final class MatrixStickerPackPort: StickerPackPort {
             do {
                 if let content = try await stateContent(client, room: ref.room, key: ref.stateKey) { add(ImagePackParser.parse(content, ref: ref, source: .userEnabled)) }
                 else { unavailable.append(ref) }  // 404: the room or the pack event is gone
-            } catch is ClientServerGET.Forbidden { unavailable.append(ref)  // 403: the user is no longer in that room
+            } catch is ClientServerAPI.Forbidden { unavailable.append(ref)  // 403: the user is no longer in that room
             } catch { failed += 1 }
         }
 
@@ -132,7 +132,7 @@ public final class MatrixStickerPackPort: StickerPackPort {
             return content
         } catch let error as HaloError {
             throw error
-        } catch is ClientServerGET.Forbidden {
+        } catch is ClientServerAPI.Forbidden {
             throw .forbidden
         } catch {
             throw ErrorMapper.map(error)
@@ -171,14 +171,14 @@ public final class MatrixStickerPackPort: StickerPackPort {
     // MARK: HTTP
 
     private func stateContent(_ client: Client, room: RoomID, key: String, type: String = "m.room.image_pack") async throws -> [String: Any]? {
-        let path = "rooms/\(ClientServerGET.escape(room.rawValue))/state/\(type)/\(ClientServerGET.escape(key))"
+        let path = "rooms/\(ClientServerAPI.escape(room.rawValue))/state/\(type)/\(ClientServerAPI.escape(key))"
         guard let data = try await get(client, path) else { return nil }
         return try JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
 
     /// `(state key, content, isLegacy)` of the room's pack events; current-format packs come first.
     private func allPacks(_ client: Client, room: RoomID) async throws -> [(String, [String: Any], Bool)] {
-        guard let data = try await get(client, "rooms/\(ClientServerGET.escape(room.rawValue))/state"),
+        guard let data = try await get(client, "rooms/\(ClientServerAPI.escape(room.rawValue))/state"),
               let events = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
         let found: [(String, [String: Any], Bool)] = events.compactMap { event in
             guard let type = event["type"] as? String, type == "m.room.image_pack" || type == Self.legacyType,
@@ -188,7 +188,7 @@ public final class MatrixStickerPackPort: StickerPackPort {
         return found.filter { !$0.2 } + found.filter { $0.2 }
     }
 
-    private func get(_ client: Client, _ path: String) async throws -> Data? { try await ClientServerGET(fetch: fetch).get(client, path) }
+    private func get(_ client: Client, _ path: String) async throws -> Data? { try await ClientServerAPI(fetch: fetch).get(client, path) }
 }
 
 /// When the sticker panel reads a room's whole state to find its packs. Pure.

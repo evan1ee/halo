@@ -283,7 +283,6 @@ DIRECT_HTTP_RE = re.compile(
     r"\b(URLSession|URLSessionConfiguration|NSURLConnection|CFHTTPMessage|CFReadStreamCreateForHTTPRequest)\b"
 )
 DIRECT_HTTP_ALLOWLIST = frozenset({
-    Path("ios/Packages/HaloApple/Sources/HaloMatrixAdapter/Account/MatrixDevicesPort.swift"),
     Path("ios/Packages/HaloApple/Sources/HaloMatrixAdapter/Support/ServerAccountData.swift"),
     Path("ios/Packages/HaloApple/Sources/HaloPlatform/KlipyClient.swift"),
 })
