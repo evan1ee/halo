@@ -7,7 +7,7 @@ import Observation
 /// Drives search inside a single room with previous (older) / next (newer) match stepping.
 ///
 /// Uses an independent `SearchCoordinator` scoped to `room` (`SearchQuery(text:room:)`) so global chat-list search is untouched,
-/// jumps to matches through `TimelineViewModel.jump(toEvent:)`, and reflects per-room indexing/offline/error states.
+/// jumps to matches through `TimelineNavigationModel.jump(toEvent:)`, and reflects per-room indexing/offline/error states.
 @MainActor @Observable
 public final class RoomSearchViewModel {
     /// A match located inside a thread: stepping jumps to `rootEvent` in the room timeline and offers opening the thread at `eventID`.

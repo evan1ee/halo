@@ -11,11 +11,10 @@ extension TimelineViewModel {
         case .idle, .opening:
             content = .opening
         case .live(let snapshot):
-            let previousTail = landed && !isFocused ? lastRowID : nil
+            let previousTail = navigation.landed && !navigation.isFocused ? lastRowID : nil
             // A focused timeline is an excerpt: it says nothing about what was read or which messages are the newest.
-            isFocused = snapshot.focus != nil
-            focusReachedEnd = snapshot.reachedEnd
-            if !isFocused { readTracker.update(items: snapshot.items) }
+            navigation.noteFocus(of: snapshot)
+            if !navigation.isFocused { readTracker.update(items: snapshot.items) }
             lastItems = snapshot.items
 
             let scan = scanSnapshot(snapshot.items)
@@ -26,30 +25,8 @@ extension TimelineViewModel {
             // A photo you sent changes its reference when the server confirms it: the picture on screen becomes the entry
             // for the new reference, so nothing is loaded again.
             mediaState.adoptChangedPhotoReferences(rows: rows)
-            // Wait until there is something to land on: a message, or the whole (message-less) history. The first snapshots of a
-            // freshly opened room hold only the start marker and state events.
-            if isFocused {
-                landed = true
-                trackedTailID = rows.last?.id
-            } else if !landed, !rows.isEmpty, scan.hasMessage || (snapshot.reachedStart && !snapshot.isPaginating) {
-                landed = true
-                trackedTailID = rows.last?.id
-                // Always open at the newest message; the first unread one stays marked, and the "Jump to unread" pill
-                // takes the reader up to it.
-                landingRow = rows.last?.id
-                landingIsUnread = false
-                if let unread = Self.firstUnreadItemID(snapshot.items, readThrough: readThroughAtOpen) {
-                    unreadMarkerID = unread
-                }
-            } else {
-                updateDetachedCount(for: rows)
-                if !landed, !snapshot.reachedStart, !snapshot.isPaginating, snapshot.paginationError == nil,
-                   openingPages < Self.maxOpeningPages {
-                    openingPages += 1
-                    Task { await loadEarlier() }
-                }
-            }
-            if !isFocused {
+            navigation.place(rows, of: snapshot, hasMessage: scan.hasMessage)
+            if !navigation.isFocused {
                 reportOwnMessage(newest: scan.newestOwn)
                 interactive.update(rows: rows, previousTail: previousTail)
                 if !interactive.pending.isEmpty { interactive.reconcile(Self.interactiveEvents(snapshot.items)) }
@@ -67,28 +44,6 @@ extension TimelineViewModel {
             content = .failed(HaloErrorCopy.message(for: error, during: .openTimeline))
         }
         noteIfShowable()
-    }
-
-    /// Counts incoming messages appended after `trackedTailID` while scrolled up; ignores back-pagination and edits.
-    func updateDetachedCount(for rows: [TimelineRow]) {
-        guard landed else {
-            trackedTailID = rows.last?.id
-            return
-        }
-        guard !isAtBottom else {
-            newSinceDetached = 0
-            trackedTailID = rows.last?.id
-            return
-        }
-        let tail = rows.last?.id
-        guard tail != trackedTailID else { return }
-        if let prev = trackedTailID, let idx = rows.lastIndex(where: { $0.id == prev }) {
-            let added = rows[(idx + 1)...].filter { row in
-                !row.isOwn && [.message, .notice, .emote, .placeholder].contains(row.style)
-            }.count
-            newSinceDetached += added
-        }
-        trackedTailID = tail
     }
 
     private struct SnapshotScan {

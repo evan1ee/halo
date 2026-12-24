@@ -132,7 +132,7 @@ struct RowView: View {
                         if let sender = row.sender, row.style == .message, !row.continuesRun { Text(sender).font(.caption).lineLimit(1).haloBackdropCaption().timelineMetadata() }
                         if let reply = row.reply, !quotesInTextBubble {
                             // No text bubble of its own to hold the quote (a photo, sticker, file…): the quote gets a small bubble above it.
-                            ReplyQuoteCard(reply: reply) { Task { await model.jumpToReplyOriginal(from: row) } }
+                            ReplyQuoteCard(reply: reply) { Task { await model.navigation.jumpToReplyOriginal(from: row) } }
                                 .fixedSize(horizontal: false, vertical: true)
                                 .padding(HaloSpacing.xs)
                                 .background(bubbleFill, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
@@ -233,7 +233,7 @@ struct RowView: View {
                                 Group {
                                     if let reply = row.reply, quotesInTextBubble {
                                         ReplyBubbleColumn {
-                                            ReplyQuoteCard(reply: reply) { Task { await model.jumpToReplyOriginal(from: row) } }
+                                            ReplyQuoteCard(reply: reply) { Task { await model.navigation.jumpToReplyOriginal(from: row) } }
                                             messageText
                                         }
                                     } else {
