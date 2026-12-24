@@ -154,6 +154,8 @@ final class ServicesUITests: HaloUITestCase {
         let me = id(peer), other = id(user)
 
         let app = XCUIApplication()
+        // Answered already: the notifications sheet comes up at any moment after the launch and takes the next tap.
+        app.launchArguments = ["-halo.onboarding.notificationPrimingShown", "YES"]
         app.launch()
         dismissFirstRunSheets(app)
         guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
