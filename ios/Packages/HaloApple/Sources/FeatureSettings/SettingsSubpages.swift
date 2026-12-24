@@ -253,6 +253,7 @@ struct SettingsVerifyDeviceBanner: View {
 struct AppearanceAndEffectsSettingsView: View {
     let preferences: PreferencesStore
     let appIcon: AppIconActions?
+    let roomBackgrounds: RoomBackgroundStore?
     @Binding var appearance: AppAppearance
     @Binding var effectSound: Bool
     @Binding var effectHaptics: Bool
@@ -263,10 +264,11 @@ struct AppearanceAndEffectsSettingsView: View {
     @State private var effectReduceMotion: Bool
     @State private var effectEfficientQuality: Bool
 
-    init(preferences: PreferencesStore, appIcon: AppIconActions?, appearance: Binding<AppAppearance>, effectSound: Binding<Bool>, effectHaptics: Binding<Bool>,
+    init(preferences: PreferencesStore, appIcon: AppIconActions?, roomBackgrounds: RoomBackgroundStore? = nil, appearance: Binding<AppAppearance>, effectSound: Binding<Bool>, effectHaptics: Binding<Bool>,
          followFocusFilter: Binding<Bool>) {
         self.preferences = preferences
         self.appIcon = appIcon
+        self.roomBackgrounds = roomBackgrounds
         _appearance = appearance
         _effectSound = effectSound
         _effectHaptics = effectHaptics
@@ -293,6 +295,17 @@ struct AppearanceAndEffectsSettingsView: View {
                     LabeledContent(String(localized: "Message colors", bundle: .module), value: preferences.messageColors.title)
                 }
                 .accessibilityIdentifier("message-colors")
+                if let roomBackgrounds {
+                    NavigationLink {
+                        ChatBackgroundSettingsView(store: roomBackgrounds, preferences: preferences)
+                    } label: {
+                        LabeledContent(
+                            String(localized: "Chat background", bundle: .module),
+                            value: ChatBackgroundSettingsView.name(of: roomBackgrounds.defaultBackground)
+                        )
+                    }
+                    .accessibilityIdentifier("chat-background")
+                }
             if let appIcon {
                 NavigationLink {
                     AppIconSettingsView(actions: appIcon)

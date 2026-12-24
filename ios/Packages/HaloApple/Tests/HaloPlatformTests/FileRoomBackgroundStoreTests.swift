@@ -49,14 +49,25 @@ struct FileRoomBackgroundStoreTests {
         #expect(kept[kCGImagePropertyGPSDictionary] == nil)
     }
 
-    @Test("loading removes pictures no room uses; a damaged index starts over")
+    @Test("loading removes pictures no room or default uses; a damaged index starts over")
     func prunes() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let used = try await store.addPhoto(geotaggedPhoto(width: 20, height: 20))
+        let defaultUsed = try await store.addPhoto(geotaggedPhoto(width: 20, height: 20))
         let orphan = try await store.addPhoto(geotaggedPhoto(width: 20, height: 20))
-        try store.save(["!a:example.org": .photo(used)])
-        _ = try store.load()
+        let tuned = PhotoBackgroundAdjustments(blur: 6, dim: 0.25, autoDimInDarkMode: false)
+        let graphicStyle = GraphicBackgroundStyle(palette: "sakura", intensity: .vivid, darkStyle: .tintedCanvas)
+        let choices: [String: RoomBackground] = [
+            "!a:example.org": .photo(used),
+            "!b:example.org": .plain,
+            "!c:example.org": .scene("aurora", showsPattern: false),
+            "!d:example.org": .graphic("cosmos", style: graphicStyle),
+            RoomBackground.defaultKey: .photo(defaultUsed, adjustments: tuned),
+        ]
+        try store.save(choices)
+        #expect(try store.load() == choices)
         #expect(FileManager.default.fileExists(atPath: store.photoURL(used).path))
+        #expect(FileManager.default.fileExists(atPath: store.photoURL(defaultUsed).path))
         #expect(!FileManager.default.fileExists(atPath: store.photoURL(orphan).path))
 
         try Data("{".utf8).write(to: store.directory.appendingPathComponent("index.json"))

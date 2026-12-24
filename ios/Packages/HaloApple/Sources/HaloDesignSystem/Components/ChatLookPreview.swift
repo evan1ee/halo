@@ -3,31 +3,143 @@ import SwiftUI
 /// Two sample messages in the chosen colours on the chosen background, so a look can be judged before going back to a chat.
 public struct ChatLookPreview: View {
     private let backdrop: RoomBackdrop?
+    private let scopeLabel: String?
+    private let showsRichSample: Bool
+    private let showsPattern: Binding<Bool>?
+    private let onExpand: (() -> Void)?
 
-    public init(backdrop: RoomBackdrop? = nil) { self.backdrop = backdrop }
+    public init(
+        backdrop: RoomBackdrop? = nil,
+        scopeLabel: String? = nil,
+        showsRichSample: Bool = false,
+        showsPattern: Binding<Bool>? = nil,
+        onExpand: (() -> Void)? = nil
+    ) {
+        self.backdrop = backdrop
+        self.scopeLabel = scopeLabel
+        self.showsRichSample = showsRichSample
+        self.showsPattern = showsPattern
+        self.onExpand = onExpand
+    }
+
+    private var isSceneActive: Bool {
+        if case .scene = backdrop { return true }
+        return false
+    }
 
     public var body: some View {
         VStack(spacing: HaloSpacing.s) {
-            Text("Today", bundle: .module).font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary).haloBackdropChip()
-            bubble(String(localized: "How does this look?", bundle: .module), isOwn: false)
-            bubble(String(localized: "Just right.", bundle: .module), isOwn: true)
+            if showsRichSample, scopeLabel != nil || showsPattern != nil || onExpand != nil {
+                topControls
+            }
+            Spacer(minLength: 0)
+            Text("Today", bundle: .module)
+                .font(HaloTypography.caption)
+                .haloBackdropPill()
+                .padding(.bottom, HaloSpacing.xxs)
+
+            if showsRichSample {
+                VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
+                    Text(verbatim: "Sam")
+                        .font(HaloTypography.caption)
+                        .haloBackdropCaption()
+                        .padding(.leading, HaloSpacing.xs)
+                    bubble(String(localized: "How does this look?", bundle: .module), isOwn: false)
+                    Text(verbatim: "9:24")
+                        .font(HaloTypography.caption)
+                        .haloBackdropCaption()
+                        .padding(.leading, HaloSpacing.xs)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                VStack(alignment: .trailing, spacing: HaloSpacing.xxs) {
+                    bubble(String(localized: "Just right.", bundle: .module), isOwn: true)
+                    Text(verbatim: "9:26")
+                        .font(HaloTypography.caption)
+                        .haloBackdropCaption()
+                        .padding(.trailing, HaloSpacing.xs)
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            } else {
+                bubble(String(localized: "How does this look?", bundle: .module), isOwn: false)
+                bubble(String(localized: "Just right.", bundle: .module), isOwn: true)
+            }
         }
-        .padding(HaloSpacing.l)
-        .frame(maxWidth: .infinity, minHeight: 200)
-        .environment(\.hasRoomBackdrop, backdrop != nil)
+        .padding(showsRichSample ? HaloSpacing.m : HaloSpacing.l)
+        .frame(maxWidth: .infinity, minHeight: showsRichSample ? 210 : 200)
+        .haloRoomBackdropEnvironment(backdrop)
         .background {
             if let backdrop { RoomBackdropView(backdrop) } else { HaloColor.bgPrimary }
         }
         .clipShape(.rect(cornerRadius: HaloRadius.bubble, style: .continuous))
-        .accessibilityHidden(true)
+        .overlay {
+            RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous)
+                .strokeBorder(HaloColor.textSecondary.opacity(0.16), lineWidth: 0.5)
+                .allowsHitTesting(false)
+        }
+        .accessibilityElement(children: showsRichSample ? .contain : .ignore)
+        .accessibilityHidden(!showsRichSample)
+    }
+
+    private var topControls: some View {
+        HStack(spacing: HaloSpacing.xs) {
+            if let scopeLabel {
+                Text(scopeLabel)
+                    .font(HaloTypography.captionEmphasis)
+                    .foregroundStyle(HaloColor.textPrimary)
+                    .padding(.horizontal, HaloSpacing.s)
+                    .padding(.vertical, HaloSpacing.xxs + 1)
+                    .background(HaloColor.bgPrimary.opacity(0.76), in: .capsule)
+                    .overlay(Capsule().strokeBorder(HaloColor.textSecondary.opacity(0.18), lineWidth: 0.5))
+                    .accessibilityHidden(true)
+            }
+            Spacer(minLength: HaloSpacing.xs)
+            if isSceneActive, let showsPattern {
+                Button {
+                    showsPattern.wrappedValue.toggle()
+                } label: {
+                    Label(
+                        showsPattern.wrappedValue
+                            ? String(localized: "Pattern", bundle: .module)
+                            : String(localized: "Plain", bundle: .module),
+                        systemImage: showsPattern.wrappedValue ? "sparkles" : "circle"
+                    )
+                    .font(HaloTypography.captionEmphasis)
+                    .foregroundStyle(HaloColor.textPrimary)
+                    .padding(.horizontal, HaloSpacing.s)
+                    .padding(.vertical, HaloSpacing.xxs + 1)
+                    .background(HaloColor.bgPrimary.opacity(0.76), in: .capsule)
+                    .overlay(Capsule().strokeBorder(HaloColor.textSecondary.opacity(0.18), lineWidth: 0.5))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("bg-pattern-toggle")
+            }
+            if let onExpand {
+                Button(action: onExpand) {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                        .font(HaloTypography.captionEmphasis)
+                        .foregroundStyle(HaloColor.textPrimary)
+                        .padding(HaloSpacing.xs + 2)
+                        .background(HaloColor.bgPrimary.opacity(0.76), in: .circle)
+                        .overlay(Circle().strokeBorder(HaloColor.textSecondary.opacity(0.18), lineWidth: 0.5))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "Full-screen preview", bundle: .module))
+                .accessibilityIdentifier("bg-fullscreen")
+            }
+        }
     }
 
     private func bubble(_ message: String, isOwn: Bool) -> some View {
-        Text(message).font(HaloTypography.body).foregroundStyle(HaloColor.textPrimary)
-            .padding(.horizontal, HaloSpacing.m).padding(.vertical, HaloSpacing.s)
+        Text(message)
+            .font(HaloTypography.body)
+            .foregroundStyle(HaloColor.textPrimary)
+            .padding(.horizontal, HaloSpacing.m)
+            .padding(.vertical, HaloSpacing.s)
             .background(HaloBubbleFill(isOwn: isOwn), in: .rect(cornerRadius: HaloRadius.bubble, style: .continuous))
             .haloBackdropBase(cornerRadius: HaloRadius.bubble)
             .frame(maxWidth: .infinity, alignment: isOwn ? .trailing : .leading)
+            .accessibilityHidden(true)
     }
 }
 

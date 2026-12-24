@@ -2,113 +2,155 @@ import HaloApplication
 import HaloDesignSystem
 import HaloDomain
 import HaloFoundation
-import PhotosUI
 import SwiftUI
 
 public extension RoomBackgroundStore {
-    /// What to draw behind `room`; `nil` for the plain background, also for a scene this build doesn't have.
-    func backdrop(for room: RoomID) -> RoomBackdrop? {
-        switch background(for: room) {
-        case .scene(let name): RoomBackdropScene(rawValue: name).map(RoomBackdrop.scene)
-        case .photo(let name): photoURL(name).map(RoomBackdrop.photo)
-        case nil: nil
+    /// Converts a stored `RoomBackground` into its renderable `RoomBackdrop`; `nil` for `.plain` or unknown names.
+    func backdrop(from stored: RoomBackground?) -> RoomBackdrop? {
+        switch stored {
+        case .scene(let name, let showsPattern):
+            RoomBackdropScene(rawValue: name).map { .scene($0, showsPattern: showsPattern) }
+        case .graphic(let name, let style):
+            RoomBackdropGraphic(rawValue: name).map {
+                .graphic($0, style: Self.backdropGraphicStyle(from: style))
+            }
+        case .photo(let name, let adjustments):
+            photoURL(name).map {
+                .photo($0, style: .init(blur: adjustments.blur, dim: adjustments.dim, autoDimInDarkMode: adjustments.autoDimInDarkMode))
+            }
+        case .plain, nil:
+            nil
         }
+    }
+
+    static func backdropGraphicStyle(from style: GraphicBackgroundStyle) -> RoomBackdropGraphicStyle {
+        let intensity: RoomBackdropGraphicStyle.Intensity = switch style.intensity {
+        case .subtle: .subtle
+        case .balanced: .balanced
+        case .vivid: .vivid
+        }
+        let darkStyle: RoomBackdropGraphicStyle.DarkStyle = switch style.darkStyle {
+        case .oledInk: .oledInk
+        case .tintedCanvas: .tintedCanvas
+        }
+        return RoomBackdropGraphicStyle(
+            palette: style.palette.flatMap(RoomBackdropPalette.init(rawValue:)),
+            intensity: intensity,
+            darkStyle: darkStyle
+        )
+    }
+
+    static func storedGraphicStyle(from style: RoomBackdropGraphicStyle) -> GraphicBackgroundStyle {
+        let intensity: GraphicBackgroundIntensity = switch style.intensity {
+        case .subtle: .subtle
+        case .balanced: .balanced
+        case .vivid: .vivid
+        }
+        let darkStyle: GraphicBackgroundDarkStyle = switch style.darkStyle {
+        case .oledInk: .oledInk
+        case .tintedCanvas: .tintedCanvas
+        }
+        return GraphicBackgroundStyle(
+            palette: style.palette?.rawValue,
+            intensity: intensity,
+            darkStyle: darkStyle
+        )
+    }
+
+    /// What to draw behind `room`; `nil` for the plain background, also for a scene or graphic this build doesn't have.
+    func backdrop(for room: RoomID) -> RoomBackdrop? {
+        backdrop(from: background(for: room))
+    }
+
+    /// The account-wide default backdrop, or `nil` when plain or unknown.
+    var defaultBackdrop: RoomBackdrop? {
+        backdrop(from: defaultBackground)
     }
 }
 
-/// Room info → Background: a preview, the built-in scenes and the person's own photo. A tap applies at once.
+/// Room info → Background: sticky live preview, 10 graphic wallpapers with palette/intensity/OLED tuning,
+/// 12 soft scenes, category filters, photo tuning, and inheritance from the global default. A tap applies at once.
 struct RoomBackgroundPicker: View {
     let store: RoomBackgroundStore
     let room: RoomID
-    @State private var picked: PhotosPickerItem?
     @State private var isAddingPhoto = false
     @State private var error: String?
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     static func name(of background: RoomBackground?) -> String {
         switch background {
-        case .scene(let name): RoomBackdropScene(rawValue: name)?.title ?? String(localized: "None", bundle: .module)
+        case .scene(let name, _): RoomBackdropScene(rawValue: name)?.title ?? String(localized: "None", bundle: .module)
+        case .graphic(let name, _): RoomBackdropGraphic(rawValue: name)?.title ?? String(localized: "None", bundle: .module)
         case .photo: String(localized: "Photo", bundle: .module)
-        case nil: String(localized: "None", bundle: .module)
+        case .plain, nil: String(localized: "None", bundle: .module)
         }
     }
 
-    private var columns: [GridItem] {
-        [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 140 : 96), spacing: HaloSpacing.m)]
+    private var currentSelection: ChatBackgroundPickerView.Selection {
+        switch store.override(for: room) {
+        case nil:
+            return .useDefault
+        case .plain:
+            return .plain
+        case .scene(let name, let showsPattern):
+            guard let scene = RoomBackdropScene(rawValue: name) else { return .plain }
+            return .scene(scene, showsPattern: showsPattern)
+        case .graphic(let name, let style):
+            guard let graphic = RoomBackdropGraphic(rawValue: name) else { return .plain }
+            return .graphic(graphic, style: RoomBackgroundStore.backdropGraphicStyle(from: style))
+        case .photo(let name, let adjustments):
+            guard let url = store.photoURL(name) else { return .plain }
+            return .photo(url, style: .init(blur: adjustments.blur, dim: adjustments.dim, autoDimInDarkMode: adjustments.autoDimInDarkMode))
+        }
     }
 
     var body: some View {
-        let current = store.backdrop(for: room)
-        ScrollView {
-            VStack(alignment: .leading, spacing: HaloSpacing.l) {
-                ChatLookPreview(backdrop: current)
-                if let error {
-                    Text(error).font(HaloTypography.meta).foregroundStyle(HaloColor.danger)
-                        .accessibilityIdentifier("background-error")
+        let defaultBackdrop = store.defaultBackdrop
+        ChatBackgroundPickerView(
+            scope: .room(hasDefault: defaultBackdrop != nil, defaultBackdrop: defaultBackdrop),
+            selection: currentSelection,
+            effectiveBackdrop: store.backdrop(for: room),
+            error: error,
+            isAddingPhoto: isAddingPhoto,
+            onSelectDefault: {
+                apply { () throws(HaloError) in try store.clear(room) }
+            },
+            onSelectPlain: {
+                apply { () throws(HaloError) in try store.setPlain(for: room) }
+            },
+            onSelectScene: { scene, showsPattern in
+                apply { () throws(HaloError) in try store.setScene(scene.rawValue, showsPattern: showsPattern, for: room) }
+            },
+            onTogglePattern: { showsPattern in
+                apply { () throws(HaloError) in try store.setShowsPattern(showsPattern, for: room) }
+            },
+            onSelectGraphic: { graphic, style in
+                apply { () throws(HaloError) in
+                    try store.setGraphic(graphic.rawValue, style: RoomBackgroundStore.storedGraphicStyle(from: style), for: room)
                 }
-                LazyVGrid(columns: columns, spacing: HaloSpacing.m) {
-                    photoTile(current)
-                    tile(String(localized: "None", bundle: .module), id: "none", selected: current == nil) {
-                        HaloColor.bgPrimary
-                    } action: {
-                        apply { () throws(HaloError) in try store.clear(room) }
-                    }
-                    ForEach(RoomBackdropScene.allCases) { scene in
-                        tile(scene.title, id: scene.rawValue, selected: current == .scene(scene)) {
-                            RoomBackdropView(.scene(scene))
-                        } action: {
-                            apply { () throws(HaloError) in try store.setScene(scene.rawValue, for: room) }
-                        }
-                    }
+            },
+            onUpdateGraphicStyle: { style in
+                apply { () throws(HaloError) in
+                    try store.updateGraphicStyle(RoomBackgroundStore.storedGraphicStyle(from: style), for: room)
                 }
-                .disabled(isAddingPhoto)
-                Text("Only you see this background, on this device.", bundle: .module)
-                    .font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
-            }
-            .padding(HaloSpacing.l)
-        }
-        .background(HaloColor.bgSecondary)
+            },
+            onPickPhoto: { data in
+                await addPhoto(data)
+            },
+            onUpdatePhotoStyle: { style in
+                apply { () throws(HaloError) in
+                    try store.updatePhotoAdjustments(
+                        PhotoBackgroundAdjustments(blur: style.blur, dim: style.dim, autoDimInDarkMode: style.autoDimInDarkMode),
+                        for: room
+                    )
+                }
+            },
+            onRemovePhoto: {
+                apply { () throws(HaloError) in try store.setPlain(for: room) }
+            },
+            accessibilityID: "roomBackgroundPicker"
+        )
         .navigationTitle(String(localized: "Background", bundle: .module))
         .navigationBarTitleDisplayMode(.inline)
-        .accessibilityIdentifier("roomBackgroundPicker")
-        .onChange(of: picked) { _, item in
-            guard let item else { return }
-            picked = nil
-            Task { await addPhoto(item) }
-        }
-    }
-
-    private func photoTile(_ current: RoomBackdrop?) -> some View {
-        let url: URL? = if case .photo(let url) = current { url } else { nil }
-        return PhotosPicker(selection: $picked, matching: .images) {
-            LookTile(title: String(localized: "Your photo", bundle: .module), isSelected: url != nil) {
-                if let url {
-                    RoomBackdropView(.photo(url), maxPixel: ImagePipeline.Size.gridCell)
-                } else {
-                    HaloColor.bgElevated.overlay {
-                        Image(systemName: "photo.badge.plus").font(HaloTypography.title).foregroundStyle(HaloColor.accent)
-                    }
-                }
-            }
-            .overlay {
-                if isAddingPhoto {
-                    ProgressView().accessibilityLabel(String(localized: "Adding photo", bundle: .module))
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(url != nil ? .isSelected : [])
-        .accessibilityIdentifier("background-photo")
-    }
-
-    private func tile(
-        _ title: String, id: String, selected: Bool, @ViewBuilder picture: () -> some View, action: @escaping () -> Void
-    ) -> some View {
-        let picture = picture()
-        return Button(action: action) { LookTile(title: title, isSelected: selected) { picture } }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(selected ? .isSelected : [])
-            .accessibilityIdentifier("background-\(id)")
     }
 
     private func apply(_ change: () throws(HaloError) -> Void) {
@@ -120,10 +162,10 @@ struct RoomBackgroundPicker: View {
         }
     }
 
-    private func addPhoto(_ item: PhotosPickerItem) async {
+    private func addPhoto(_ data: Data?) async {
         isAddingPhoto = true
         defer { isAddingPhoto = false }
-        guard let data = try? await item.loadTransferable(type: Data.self) else {  // best-effort: reported just below
+        guard let data else {
             error = String(localized: "That photo couldn't be loaded. Try another one.", bundle: .module)
             return
         }

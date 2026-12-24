@@ -331,6 +331,16 @@
         }
       }
     },
+    "Chat background" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat background"
+          }
+        }
+      }
+    },
     "Chat list" : {
       "localizations" : {
         "en" : {
@@ -1291,6 +1301,16 @@
         }
       }
     },
+    "None" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
+    },
     "Notifications" : {
       "localizations" : {
         "en" : {
@@ -1387,6 +1407,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Permission"
+          }
+        }
+      }
+    },
+    "Photo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo"
           }
         }
       }
@@ -1997,6 +2027,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "That password isn't right. Try again."
+          }
+        }
+      }
+    },
+    "That photo couldn't be loaded. Try another one." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That photo couldn't be loaded. Try another one."
           }
         }
       }
