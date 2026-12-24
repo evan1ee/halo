@@ -462,6 +462,52 @@ final class ServicesUITests: HaloUITestCase {
         return true
     }
 
+    /// The open poll card's controls and texts pass the hit-region audit, and End poll still ends the poll.
+    @MainActor
+    func testPollCardHitRegionsAndEndPoll() async throws {
+        // Its own chat: the audit covers the whole screen.
+        let name = "Poll fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 1, invitingPeer: true)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        if chatsRoot(app).waitForExistence(timeout: 10) {
+            acceptPendingInviteIfPresent(app, roomNamed: name)
+        }
+        try openRoom(app, named: name)
+
+        app.buttons["attachment-button"].tap()
+        XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 5), "The attachment panel has a More tab")
+        app.buttons["attach-tab-more"].tap()
+        XCTAssertTrue(app.buttons["more-poll-button"].waitForExistence(timeout: 3))
+        if !app.buttons["more-poll-button"].isHittable { app.buttons["roll-dice-button"].swipeUp() }
+        app.buttons["more-poll-button"].tap()
+        let question = app.descendants(matching: .any).matching(identifier: "poll-question").firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 5), "The poll form opens")
+        question.tap()
+        let asked = "Lunch \(Int.random(in: 1000...9999))?"
+        question.typeText(asked)
+        for (index, answer) in ["Pizza", "Sushi"].enumerated() {
+            app.textFields["poll-answer-\(index)"].tap()
+            app.textFields["poll-answer-\(index)"].typeText(answer)
+        }
+        app.buttons["poll-send"].tap()
+
+        // This run's card: a run that failed may have left an earlier poll open.
+        let card = app.descendants(matching: .any).matching(identifier: "poll-card")
+            .containing(NSPredicate(format: "label == %@", asked)).firstMatch
+        let end = card.buttons["poll-end-button"]
+        XCTAssertTrue(end.waitForExistence(timeout: 20), "An own open poll offers End poll")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "poll-card"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        try app.performAccessibilityAudit(for: .hitRegion)
+        end.tap()
+        app.alerts.buttons["End poll"].tap()
+        XCTAssertTrue(end.waitForNonExistence(timeout: 20), "The poll is ended")
+    }
+
     /// D197: More → Play → Lucky Wheel creates a wheel with weighted items; its card expands inline, where a spin lands on
     /// a result drawn from the spin's event ID and the one allowed play is then used up.
     @MainActor
