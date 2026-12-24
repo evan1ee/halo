@@ -128,9 +128,6 @@ struct SearchIndexCoinTests {
         let deleted = CoinEvent(eventID: events[1].eventID, room: room, sender: alice, senderDevice: nil, timestamp: 3, type: events[1].type,
                                 relatesTo: ledger, payload: .redacted)
         try await store.apply(live([try forged(events[0], "$forged"), try forged(genesis, "$g2"), locked, deleted]))
-        let outgoing = CoinOutgoing.entry(CoinWire.Entry(seq: 3, prev: "abc", epoch: 0, operation: .mint(to: CoinAccount(alice), amount: 3)), ledger: ledger)
-        let queued = CoinOutboxEntry(room: room, ledger: ledger, seq: 3, hash: "h", outgoing: outgoing, sentAt: 5)
-        try await store.record(queued)
         await store.suspend(rooms: [])
         do {
             let queue = try DatabaseQueue(path: stage.directory.appendingPathComponent("search-index.sqlite").path)
@@ -144,7 +141,6 @@ struct SearchIndexCoinTests {
         #expect(rows.genesis == genesis)
         #expect(Set(rows.events) == [events[0], deleted, locked])
         #expect(try await store.coinLedger(other.eventID, in: otherRoom) != nil)
-        #expect(try await store.outbox(ledger: ledger, in: room) == queued)
         #expect(try await store.nextWork(rooms: [room, otherRoom], limit: 5) == [.start(room)])
         await store.suspend(rooms: [])
         // An encrypted event without a known device is kept from now on.
@@ -173,22 +169,5 @@ struct SearchIndexCoinTests {
         await store.suspend(rooms: [])
         try holding.append([.live([.coin(bad)])])
         #expect(try await stage.store().coinLedger(ledger, in: room)?.events.contains(bad) == true)
-    }
-
-    @Test("The outbox keeps one entry per ledger with its exact content, across reopening")
-    func outbox() async throws {
-        let stage = try Stage()
-        let store = stage.store()
-        let (genesis, _) = try ledgerEvents()
-        #expect(try await store.outbox(ledger: ledger, in: room) == nil)
-        let outgoing = CoinOutgoing.entry(CoinWire.Entry(seq: 1, prev: "abc", epoch: 0, operation: .mint(to: CoinAccount(alice), amount: 3)), ledger: ledger)
-        var entry = CoinOutboxEntry(room: room, ledger: ledger, seq: 1, hash: outgoing.hash(sender: alice, room: room, ledger: ledger), outgoing: outgoing, sentAt: 5)
-        try await store.record(entry)
-        entry.sentAt = 9
-        try await store.record(entry)
-        #expect(try await stage.store().outbox(ledger: ledger, in: room) == entry)
-        #expect(try await store.outbox(ledger: genesis.eventID, in: otherRoom) == nil)
-        try await store.removeOutbox(ledger: ledger, in: room)
-        #expect(try await store.outbox(ledger: ledger, in: room) == nil)
     }
 }

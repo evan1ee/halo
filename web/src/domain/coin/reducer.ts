@@ -1,602 +1,650 @@
 import { compareUtf8, MAX_SAFE_CANONICAL_INT } from '../canonicalJson';
-import { isValidMatrixUserId } from '../interactive/envelope';
 import {
   COIN_EVENT_TYPES,
-  COIN_MAX_CHECKPOINT_ACCOUNTS,
-  COIN_MAX_NAME_LENGTH,
-  COIN_MAX_TEXT_LENGTH,
-  COIN_PROTOCOL_VERSION,
   computeCoinEntryHash,
-  isValidCoinAccount,
-  isValidCoinAmount,
-  isValidCoinCode,
-  isValidHex64,
+  isCoinTimelineEventType,
   type CoinAccount,
   type CoinCoordinator,
   type CoinCurrency,
 } from './protocol';
+import {
+  decodeCoinEntry,
+  decodeCoinGenesis,
+  decodeCoinIntent,
+  isCoinEdit,
+  type CoinEntry,
+  type CoinGenesis,
+  type CoinIntent,
+  type CoinOperation,
+} from './wire';
 
+/**
+ * Computes a Coin ledger from its events (ADR-0032), with the rules of iOS `CoinReducer`. Both are checked against
+ * docs/coin/conformance/coin_reducer_v1.json. The same events give the same state in any arrival order.
+ */
+
+/** One event of a ledger as this device could read it. Immutable: a change (decrypted, redacted) is a new value. */
 export interface RawCoinEvent {
   eventId: string;
   roomId: string;
-  type: string;
+  /** Undefined when the event can't be decrypted: the server only shows `m.room.encrypted`. */
+  type?: string;
   sender: string;
+  /** Undefined when this device can't tell which device sent the event. */
   senderDevice?: string;
   originServerTs: number;
+  /** The `m.reference` target; undefined for a genesis. */
+  relatesTo?: string;
+  state: 'content' | 'redacted' | 'undecryptable';
+  /** Empty unless `state` is `content`. */
   content: Record<string, unknown>;
-  isEncrypted: boolean;
-  isRedacted?: boolean;
-  isUndecryptable?: boolean;
 }
 
+/** How far a ledger can be trusted. The reducer gives only complete, incomplete, degraded and frozen. */
 export type CoinLedgerStatus =
   | 'complete'
+  /** Events are still being read from the server. */
   | 'rebuilding'
+  /** Entries this device can't read or doesn't hold. */
   | 'incomplete'
-  | 'declaredUnreadable'
+  /** Entries were deleted, or built on an invalid one. */
   | 'degraded'
+  /** Two valid entries follow the same one. */
   | 'frozen';
 
-export interface CoinDecodedIntent {
+export type CoinIssueReason =
+  | 'malformed'
+  | 'edited'
+  | 'wrongRoom'
+  | 'unauthorized'
+  | 'wrongEpoch'
+  | 'wrongSequence'
+  | 'unknownPredecessor'
+  | 'invalidPredecessor'
+  | 'insufficientBalance'
+  | 'overflow'
+  | 'capExceeded'
+  | 'intentMissing'
+  | 'intentMismatch'
+  | 'intentConsumed'
+  | 'intentExpired'
+  | 'intentRedacted'
+  | 'redacted'
+  | 'undecryptable'
+  | 'checkpointMismatch'
+  | 'fork'
+  | 'abandoned'
+  | 'duplicate'
+  | 'unknownDevice';
+
+export interface CoinIssue {
   eventId: string;
-  sender: string;
-  timestamp: number;
-  opId: string;
-  action: 'transfer' | 'burn';
-  to?: string;
-  amount: number;
-  memo?: string;
-  expiresAt?: number;
-  isRedacted: boolean;
+  reason: CoinIssueReason;
 }
+
+export interface CoinPosition {
+  seq: number;
+  hash: string;
+  eventId: string;
+}
+
+export type CoinPendingIntent = CoinIntent & { eventId: string; sender: string; timestamp: number };
 
 export interface CoinChainEntry {
   eventId: string;
   hash: string;
   seq: number;
-  epoch: number;
-  prev: string;
   sender: string;
-  senderDevice?: string;
   timestamp: number;
-  type: string;
-  op: string;
-  content: Record<string, unknown>;
+  operation: CoinOperation;
 }
 
 export interface CoinLedgerState {
   roomId: string;
   genesisEventId: string;
-  genesisHash: string;
   issuer: string;
   currency: CoinCurrency;
   supplyCap?: number;
   coordinator: CoinCoordinator;
   epoch: number;
-  head: { seq: number; hash: string; eventId: string };
+  /** The last verified entry (the genesis when nothing else is). */
+  head: CoinPosition;
   supply: number;
+  /** Non-zero balances only. */
   balances: Map<CoinAccount, number>;
+  /** The verified chain after the genesis, in order. */
   entries: CoinChainEntry[];
-  pendingIntents: CoinDecodedIntent[];
-  consumedIntentIds: Set<string>;
+  /** Valid requests the chain hasn't settled, oldest first. */
+  pendingIntents: CoinPendingIntent[];
   status: CoinLedgerStatus;
-  statusReason?: string;
-  forkPoint?: { seq: number; hash: string; eventId: string };
+  /** Why events didn't count; for diagnostics and tests. */
+  issues: CoinIssue[];
+  /** Where the ledger forked, when frozen. */
+  forkPoint?: CoinPosition;
 }
 
-function getRelatesTo(content: Record<string, unknown>): { relType?: string; eventId?: string } {
-  const rel = content['m.relates_to'] as Record<string, unknown> | undefined;
-  if (!rel || typeof rel !== 'object') return {};
-  return {
-    relType: typeof rel.rel_type === 'string' ? rel.rel_type : undefined,
-    eventId: typeof rel.event_id === 'string' ? rel.event_id : undefined,
-  };
+interface ChainItem {
+  event: RawCoinEvent;
+  entry: CoinEntry;
+  hash: string;
 }
 
-function parseGenesis(ev: RawCoinEvent): {
-  currency: CoinCurrency;
-  coordinator: CoinCoordinator;
-  supplyCap?: number;
-} | null {
-  if (ev.type !== COIN_EVENT_TYPES.config || ev.isRedacted || ev.isUndecryptable) return null;
-  const rel = getRelatesTo(ev.content);
-  if (rel.relType || rel.eventId) return null;
-  const c = ev.content;
-  if (c.v !== COIN_PROTOCOL_VERSION || c.seq !== 0 || c.epoch !== 0 || c.op !== 'genesis') {
-    return null;
-  }
-
-  const cur = c.currency as Record<string, unknown> | undefined;
-  const coord = c.coordinator as Record<string, unknown> | undefined;
-  if (!cur || !coord) return null;
-
-  const code = typeof cur.code === 'string' ? cur.code : '';
-  const name = typeof cur.name === 'string' ? cur.name.trim() : '';
-  const decimals = typeof cur.decimals === 'number' ? cur.decimals : -1;
-  if (
-    !isValidCoinCode(code) ||
-    !name ||
-    name.length > COIN_MAX_NAME_LENGTH ||
-    !Number.isInteger(decimals) ||
-    decimals < 0 ||
-    decimals > 6
-  ) {
-    return null;
-  }
-
-  const coordUser = typeof coord.user === 'string' ? coord.user : '';
-  const coordDevice = typeof coord.device === 'string' ? coord.device : '';
-  if (!isValidMatrixUserId(coordUser) || !coordDevice) return null;
-
-  let supplyCap: number | undefined;
-  if (c.supply_cap !== undefined && c.supply_cap !== null) {
-    if (!isValidCoinAmount(c.supply_cap)) return null;
-    supplyCap = c.supply_cap;
-  }
-
-  return {
-    currency: { code, name, decimals },
-    coordinator: { user: coordUser, device: coordDevice },
-    supplyCap,
-  };
+interface IntentItem {
+  event: RawCoinEvent;
+  intent: CoinIntent;
 }
 
-interface WalkState {
+/** The ledger at one position of the chain. */
+interface Walk {
   currency: CoinCurrency;
   supplyCap?: number;
   coordinator: CoinCoordinator;
   epoch: number;
-  head: { seq: number; hash: string; eventId: string };
+  head: CoinPosition;
   supply: number;
   balances: Map<CoinAccount, number>;
   entries: CoinChainEntry[];
-  consumedIntentIds: Set<string>;
-  consumedIntentKeys: Set<string>;
+  consumedIntents: Set<string>;
+  consumedKeys: Set<string>;
   abandoned: Set<string>;
+  /** The issuer and every coordinator the chain names: only their events can make a ledger incomplete or degraded. */
   authors: Set<string>;
-  status: CoinLedgerStatus;
-  statusReason?: string;
-  forkPoint?: { seq: number; hash: string; eventId: string };
+  /** Entries that can't be decided yet: what follows them isn't a gap of its own. */
+  blocked: Set<string>;
+  incomplete: boolean;
+  degraded: boolean;
+  forkPoint?: CoinPosition;
 }
 
-function cloneWalk(w: WalkState): WalkState {
+type Commit = (walk: Walk) => void;
+type Outcome =
+  | { kind: 'valid'; commit: Commit }
+  | { kind: 'invalid'; reason: CoinIssueReason }
+  /** Can't be decided with the events this device holds. */
+  | { kind: 'blocked'; reason: CoinIssueReason };
+
+const invalid = (reason: CoinIssueReason): Outcome => ({ kind: 'invalid', reason });
+
+class Issues {
+  private readonly byKey = new Map<string, CoinIssue>();
+
+  add(eventId: string, reason: CoinIssueReason): void {
+    this.byKey.set(`${eventId}\0${reason}`, { eventId, reason });
+  }
+
+  addAll(other: Issues): void {
+    for (const [key, issue] of other.byKey) this.byKey.set(key, issue);
+  }
+
+  sorted(): CoinIssue[] {
+    return [...this.byKey.values()].sort(
+      (a, b) => compareUtf8(a.eventId, b.eventId) || compareUtf8(a.reason, b.reason),
+    );
+  }
+}
+
+function cloneWalk(walk: Walk): Walk {
   return {
-    currency: { ...w.currency },
-    supplyCap: w.supplyCap,
-    coordinator: { ...w.coordinator },
-    epoch: w.epoch,
-    head: { ...w.head },
-    supply: w.supply,
-    balances: new Map(w.balances),
-    entries: [...w.entries],
-    consumedIntentIds: new Set(w.consumedIntentIds),
-    consumedIntentKeys: new Set(w.consumedIntentKeys),
-    abandoned: new Set(w.abandoned),
-    authors: new Set(w.authors),
-    status: w.status,
-    statusReason: w.statusReason,
-    forkPoint: w.forkPoint ? { ...w.forkPoint } : undefined,
+    ...walk,
+    balances: new Map(walk.balances),
+    entries: [...walk.entries],
+    consumedIntents: new Set(walk.consumedIntents),
+    consumedKeys: new Set(walk.consumedKeys),
+    abandoned: new Set(walk.abandoned),
+    authors: new Set(walk.authors),
+    blocked: new Set(walk.blocked),
   };
 }
 
-function adjustBalance(balances: Map<CoinAccount, number>, account: CoinAccount, delta: number): boolean {
-  const next = (balances.get(account) ?? 0) + delta;
-  if (next < 0 || next > MAX_SAFE_CANONICAL_INT) return false;
-  if (next === 0) balances.delete(account);
-  else balances.set(account, next);
-  return true;
+function intentKey(sender: string, intent: CoinIntent): string {
+  return `${sender}\0${intent.opId}`;
 }
 
-type ApplyResult =
-  | { kind: 'ok'; next: WalkState }
-  | { kind: 'blocked'; reason: 'unknownDevice' | 'intentMissing' }
-  | { kind: 'invalid' };
-
-function applyEntry(
-  walk: WalkState,
-  entry: CoinChainEntry,
-  issuer: string,
-  intentsById: Map<string, CoinDecodedIntent>,
-): ApplyResult {
-  const c = entry.content;
-  const op = entry.op;
-
-  if (entry.seq !== walk.head.seq + 1 || entry.prev !== walk.head.hash) {
-    return { kind: 'invalid' };
-  }
-
-  const isIssuerOp = entry.type === COIN_EVENT_TYPES.config && (op === 'takeover' || op === 'resolve');
-  if (isIssuerOp) {
-    if (entry.sender !== issuer) return { kind: 'invalid' };
-  } else {
-    if (entry.sender !== walk.coordinator.user) return { kind: 'invalid' };
-    if (!entry.senderDevice) return { kind: 'blocked', reason: 'unknownDevice' };
-    if (entry.senderDevice !== walk.coordinator.device) return { kind: 'invalid' };
-  }
-
-  const next = cloneWalk(walk);
-
-  if (entry.type === COIN_EVENT_TYPES.settlement) {
-    if (entry.epoch !== walk.epoch) return { kind: 'invalid' };
-
-    if (op === 'mint' || op === 'reward') {
-      const to = c.to;
-      const amount = c.amount;
-      if (!isValidCoinAmount(amount)) return { kind: 'invalid' };
-      if (op === 'mint' && !isValidCoinAccount(to)) return { kind: 'invalid' };
-      if (op === 'reward' && (typeof to !== 'string' || !isValidMatrixUserId(to))) return { kind: 'invalid' };
-      if (next.supply + amount > MAX_SAFE_CANONICAL_INT) return { kind: 'invalid' };
-      if (next.supplyCap !== undefined && next.supply + amount > next.supplyCap) return { kind: 'invalid' };
-      if (!adjustBalance(next.balances, to as CoinAccount, amount)) return { kind: 'invalid' };
-      next.supply += amount;
-    } else if (op === 'system_transfer') {
-      const to = c.to;
-      const amount = c.amount;
-      if (typeof to !== 'string' || !isValidMatrixUserId(to) || !isValidCoinAmount(amount)) {
-        return { kind: 'invalid' };
-      }
-      if (!adjustBalance(next.balances, 'treasury', -amount)) return { kind: 'invalid' };
-      if (!adjustBalance(next.balances, to, amount)) return { kind: 'invalid' };
-    } else if (op === 'transfer' || op === 'burn' || op === 'reject') {
-      const intentId = typeof c.intent === 'string' ? c.intent : '';
-      if (!intentId || next.consumedIntentIds.has(intentId)) return { kind: 'invalid' };
-      const intent = intentsById.get(intentId);
-      if (!intent) return { kind: 'blocked', reason: 'intentMissing' };
-      const intentKey = `${intent.sender}\0${intent.opId}`;
-      if (!intent.isRedacted && next.consumedIntentKeys.has(intentKey)) return { kind: 'invalid' };
-
-      if (op === 'transfer') {
-        const from = typeof c.from === 'string' ? c.from : '';
-        const to = typeof c.to === 'string' ? c.to : '';
-        const amount = c.amount;
-        if (!isValidMatrixUserId(from) || !isValidMatrixUserId(to) || from === to || !isValidCoinAmount(amount)) {
-          return { kind: 'invalid' };
-        }
-        if (intent.sender !== from) return { kind: 'invalid' };
-        if (!intent.isRedacted) {
-          if (intent.action !== 'transfer' || intent.to !== to || intent.amount !== amount) {
-            return { kind: 'invalid' };
-          }
-          if (intent.expiresAt !== undefined && entry.timestamp > intent.expiresAt) {
-            return { kind: 'invalid' };
-          }
-        } else if (next.status === 'complete') {
-          next.status = 'degraded';
-          next.statusReason = 'intentRedacted';
-        }
-        if (!adjustBalance(next.balances, from, -amount)) return { kind: 'invalid' };
-        if (!adjustBalance(next.balances, to, amount)) return { kind: 'invalid' };
-      } else if (op === 'burn') {
-        const from = typeof c.from === 'string' ? c.from : '';
-        const amount = c.amount;
-        if (!isValidMatrixUserId(from) || !isValidCoinAmount(amount)) return { kind: 'invalid' };
-        if (intent.sender !== from) return { kind: 'invalid' };
-        if (!intent.isRedacted) {
-          if (intent.action !== 'burn' || intent.amount !== amount) return { kind: 'invalid' };
-          if (intent.expiresAt !== undefined && entry.timestamp > intent.expiresAt) {
-            return { kind: 'invalid' };
-          }
-        } else if (next.status === 'complete') {
-          next.status = 'degraded';
-          next.statusReason = 'intentRedacted';
-        }
-        if (next.supply - amount < 0) return { kind: 'invalid' };
-        if (!adjustBalance(next.balances, from, -amount)) return { kind: 'invalid' };
-        next.supply -= amount;
-      }
-
-      next.consumedIntentIds.add(intentId);
-      if (!intent.isRedacted) next.consumedIntentKeys.add(intentKey);
-    } else {
-      return { kind: 'invalid' };
-    }
-  } else if (entry.type === COIN_EVENT_TYPES.config) {
-    if (op === 'update') {
-      if (entry.epoch !== walk.epoch) return { kind: 'invalid' };
-      const hasName = typeof c.name === 'string';
-      const hasCap = c.supply_cap !== undefined && c.supply_cap !== null;
-      if (!hasName && !hasCap) return { kind: 'invalid' };
-      if (hasName) {
-        const name = (c.name as string).trim();
-        if (!name || name.length > COIN_MAX_NAME_LENGTH) return { kind: 'invalid' };
-        next.currency.name = name;
-      }
-      if (hasCap) {
-        if (!isValidCoinAmount(c.supply_cap) || c.supply_cap < next.supply) return { kind: 'invalid' };
-        next.supplyCap = c.supply_cap;
-      }
-    } else if (op === 'authority' || op === 'takeover') {
-      if (entry.epoch !== walk.epoch + 1) return { kind: 'invalid' };
-      const coord = c.coordinator as Record<string, unknown> | undefined;
-      if (!coord || typeof coord.user !== 'string' || !isValidMatrixUserId(coord.user) || typeof coord.device !== 'string' || !coord.device) {
-        return { kind: 'invalid' };
-      }
-      next.coordinator = { user: coord.user, device: coord.device };
-      next.authors.add(coord.user);
-      next.epoch += 1;
-      if (op === 'takeover' && Array.isArray(c.abandon)) {
-        for (const h of c.abandon) {
-          if (typeof h !== 'string' || !isValidHex64(h)) return { kind: 'invalid' };
-          next.abandoned.add(h);
-        }
-      }
-    } else if (op === 'resolve') {
-      if (entry.epoch !== walk.epoch) return { kind: 'invalid' };
-      if (!Array.isArray(c.abandon) || c.abandon.length === 0) return { kind: 'invalid' };
-      for (const h of c.abandon) {
-        if (typeof h !== 'string' || !isValidHex64(h)) return { kind: 'invalid' };
-        next.abandoned.add(h);
-      }
-    } else {
-      return { kind: 'invalid' };
-    }
-  } else if (entry.type === COIN_EVENT_TYPES.checkpoint) {
-    if (entry.epoch !== walk.epoch || op !== 'checkpoint') return { kind: 'invalid' };
-    const supply = typeof c.supply === 'number' ? c.supply : -1;
-    const rawBalances = c.balances as Record<string, unknown> | undefined;
-    if (supply !== next.supply || !rawBalances || typeof rawBalances !== 'object') {
-      return { kind: 'invalid' };
-    }
-    const keys = Object.keys(rawBalances);
-    if (keys.length > COIN_MAX_CHECKPOINT_ACCOUNTS || keys.length !== next.balances.size) {
-      return { kind: 'invalid' };
-    }
-    for (const k of keys) {
-      if (rawBalances[k] !== next.balances.get(k)) return { kind: 'invalid' };
-    }
-  } else {
-    return { kind: 'invalid' };
-  }
-
-  next.head = { seq: entry.seq, hash: entry.hash, eventId: entry.eventId };
-  next.entries.push(entry);
-  return { kind: 'ok', next };
+function byTimeThenId(a: RawCoinEvent, b: RawCoinEvent): number {
+  return a.originServerTs - b.originServerTs || compareUtf8(a.eventId, b.eventId);
 }
 
-function walkFrom(
-  current: WalkState,
-  issuer: string,
-  childrenByPrev: Map<string, CoinChainEntry[]>,
-  intentsById: Map<string, CoinDecodedIntent>,
-): WalkState {
-  const candidates = childrenByPrev.get(current.head.hash) ?? [];
-  if (candidates.length === 0) return current;
-
-  const sorted = [...candidates].sort((a, b) => compareUtf8(a.hash, b.hash) || compareUtf8(a.eventId, b.eventId));
-
-  // Deduplicate identical hashes (first by eventId wins)
-  const uniqueByHash: CoinChainEntry[] = [];
-  const seenHashes = new Set<string>();
-  for (const c of sorted) {
-    if (seenHashes.has(c.hash)) continue;
-    seenHashes.add(c.hash);
-    uniqueByHash.push(c);
-  }
-
-  const validBranches: Array<{ rootHash: string; walk: WalkState }> = [];
-  let blockedReason: string | undefined;
-
-  for (const cand of uniqueByHash) {
-    const res = applyEntry(current, cand, issuer, intentsById);
-    if (res.kind === 'blocked') {
-      blockedReason = res.reason;
-      continue;
-    }
-    if (res.kind === 'ok') {
-      validBranches.push({
-        rootHash: cand.hash,
-        walk: walkFrom(res.next, issuer, childrenByPrev, intentsById),
-      });
-    }
-  }
-
-  if (blockedReason) {
-    const out = cloneWalk(current);
-    out.status = 'incomplete';
-    out.statusReason = blockedReason;
-    return out;
-  }
-
-  if (validBranches.length === 0) return current;
-  if (validBranches.length === 1) return validBranches[0]!.walk;
-
-  // Fork resolution: a branch wins iff it is the SOLE branch whose abandoned set contains all sibling root hashes
-  const winners = validBranches.filter((branch) =>
-    validBranches.every(
-      (sibling) => sibling.rootHash === branch.rootHash || branch.walk.abandoned.has(sibling.rootHash),
-    ),
-  );
-  if (winners.length === 1) {
-    return winners[0]!.walk;
-  }
-
-  const frozen = cloneWalk(current);
-  frozen.status = 'frozen';
-  frozen.statusReason = 'unresolvedFork';
-  frozen.forkPoint = { ...current.head };
-  return frozen;
+/** One copy per event: a redacted copy wins (the event is redacted now), then a readable one. */
+export function preferredCoinEvent(a: RawCoinEvent, b: RawCoinEvent): RawCoinEvent {
+  const rank = { redacted: 2, content: 1, undecryptable: 0 };
+  return rank[b.state] > rank[a.state] ? b : a;
 }
 
-export async function reduceCoinLedger(
-  roomId: string,
-  rawEvents: RawCoinEvent[],
-): Promise<CoinLedgerState | null> {
-  // Deduplicate by eventId: redacted (2) > content (1) > undecryptable (0)
-  const byId = new Map<string, RawCoinEvent>();
-  const rank = (e: RawCoinEvent) => (e.isRedacted ? 2 : e.isUndecryptable ? 0 : 1);
-  for (const ev of rawEvents) {
-    if (!ev.isEncrypted) continue; // HCP v1 requires encrypted timeline events
-    const prev = byId.get(ev.eventId);
-    if (!prev || rank(ev) > rank(prev)) {
-      byId.set(ev.eventId, ev);
-    }
-  }
-  const events = Array.from(byId.values());
+function readGenesis(event: RawCoinEvent): CoinGenesis | null {
+  if (event.type !== COIN_EVENT_TYPES.config || event.relatesTo !== undefined || event.state !== 'content') return null;
+  return decodeCoinGenesis(event.content);
+}
 
-  const geneses: Array<{ ev: RawCoinEvent; parsed: NonNullable<ReturnType<typeof parseGenesis>> }> = [];
-  for (const ev of events) {
-    const parsed = parseGenesis(ev);
-    if (parsed) geneses.push({ ev, parsed });
-  }
-  if (geneses.length === 0) return null;
+// Hashing is the slow part and events are immutable, so each is hashed once per page load.
+const hashes = new WeakMap<RawCoinEvent, string>();
 
-  geneses.sort(
-    (a, b) => a.ev.originServerTs - b.ev.originServerTs || compareUtf8(a.ev.eventId, b.ev.eventId),
-  );
-  const { ev: genesisEv, parsed: genesis } = geneses[0]!;
-  const genesisHash = await computeCoinEntryHash({
-    roomId,
-    sender: genesisEv.sender,
-    eventType: genesisEv.type,
-    content: genesisEv.content,
+async function hashOf(event: RawCoinEvent): Promise<string> {
+  const known = hashes.get(event);
+  if (known) return known;
+  const hash = await computeCoinEntryHash({
+    roomId: event.roomId,
+    sender: event.sender,
+    eventType: event.type ?? '',
+    content: event.content,
+    ledgerGenesisId: event.relatesTo,
   });
+  hashes.set(event, hash);
+  return hash;
+}
 
-  const intentsById = new Map<string, CoinDecodedIntent>();
-  const childrenByPrev = new Map<string, CoinChainEntry[]>();
+/** The room's ledger is its earliest valid genesis by `(origin_server_ts, event ID)`; every client picks the same one. */
+export function roomCoinGenesis(events: Iterable<RawCoinEvent>): RawCoinEvent | null {
+  const geneses = [...events].filter((event) => readGenesis(event) !== null).sort(byTimeThenId);
+  return geneses[0] ?? null;
+}
 
-  for (const ev of events) {
-    if (ev.eventId === genesisEv.eventId) continue;
-    const rel = getRelatesTo(ev.content);
-    if (rel.relType === 'm.replace') continue; // edits always rejected
+/** The ledger `genesis` creates, or null when it isn't a readable, valid genesis. Unrelated events are ignored. */
+export async function reduceCoinLedger(
+  genesis: RawCoinEvent,
+  events: Iterable<RawCoinEvent>,
+): Promise<CoinLedgerState | null> {
+  const decoded = readGenesis(genesis);
+  if (!decoded) return null;
+  const reduction = new Reduction(genesis, await hashOf(genesis), decoded);
+  await reduction.load(events);
+  return reduction.run();
+}
 
-    if (ev.type === COIN_EVENT_TYPES.intent) {
-      if (ev.isRedacted) {
-        intentsById.set(ev.eventId, {
-          eventId: ev.eventId,
-          sender: ev.sender,
-          timestamp: ev.originServerTs,
-          opId: '',
-          action: 'transfer',
-          amount: 0,
-          isRedacted: true,
-        });
-        continue;
-      }
-      if (ev.isUndecryptable || rel.relType !== 'm.reference' || rel.eventId !== genesisEv.eventId) continue;
-      const c = ev.content;
-      const opId = typeof c.op_id === 'string' ? c.op_id : '';
-      const action = c.action === 'transfer' || c.action === 'burn' ? c.action : null;
-      const amount = c.amount;
-      if (c.v !== COIN_PROTOCOL_VERSION || opId.length < 1 || opId.length > 64 || !action || !isValidCoinAmount(amount)) {
-        continue;
-      }
-      let to: string | undefined;
-      if (action === 'transfer') {
-        if (typeof c.to !== 'string' || !isValidMatrixUserId(c.to) || c.to === ev.sender) continue;
-        to = c.to;
-      } else if (c.to !== undefined) {
-        continue;
-      }
-      const memo =
-        typeof c.memo === 'string' && c.memo.trim().length > 0 && c.memo.trim().length <= COIN_MAX_TEXT_LENGTH
-          ? c.memo.trim()
-          : undefined;
-      const expiresAt =
-        typeof c.expires_at === 'number' && Number.isInteger(c.expires_at) && c.expires_at > 0
-          ? c.expires_at
-          : undefined;
-      intentsById.set(ev.eventId, {
-        eventId: ev.eventId,
-        sender: ev.sender,
-        timestamp: ev.originServerTs,
-        opId,
-        action,
-        to,
-        amount,
-        memo,
-        expiresAt,
-        isRedacted: false,
-      });
-      continue;
+class Reduction {
+  private readonly children = new Map<string, ChainItem[]>();
+  private readonly chainItems: ChainItem[] = [];
+  private readonly intents = new Map<string, IntentItem>();
+  private readonly redactedIntents = new Map<string, string>();
+  /** Events that may be chain entries this device can't read. */
+  private readonly unreadable: Array<{ event: RawCoinEvent; reason: 'redacted' | 'undecryptable' | 'malformed' }> = [];
+  private readonly issues = new Issues();
+  private readonly visited = new Set<string>();
+  /** Entries by known authors that were judged invalid. */
+  private readonly invalidHashes = new Set<string>();
+
+  constructor(
+    private readonly genesis: RawCoinEvent,
+    private readonly genesisHash: string,
+    private readonly decoded: CoinGenesis,
+  ) {}
+
+  private get ledger(): string {
+    return this.genesis.eventId;
+  }
+
+  async load(events: Iterable<RawCoinEvent>): Promise<void> {
+    const unique = new Map<string, RawCoinEvent>();
+    for (const event of events) {
+      if (event.eventId === this.ledger || event.relatesTo !== this.ledger) continue;
+      const held = unique.get(event.eventId);
+      unique.set(event.eventId, held ? preferredCoinEvent(held, event) : event);
     }
-
-    if (
-      ev.type === COIN_EVENT_TYPES.config ||
-      ev.type === COIN_EVENT_TYPES.settlement ||
-      ev.type === COIN_EVENT_TYPES.checkpoint
-    ) {
-      if (ev.isRedacted || ev.isUndecryptable) continue;
-      if (rel.relType !== 'm.reference' || rel.eventId !== genesisEv.eventId) continue;
-      const c = ev.content;
-      if (
-        c.v !== COIN_PROTOCOL_VERSION ||
-        typeof c.seq !== 'number' ||
-        !Number.isInteger(c.seq) ||
-        c.seq < 1 ||
-        typeof c.epoch !== 'number' ||
-        !Number.isInteger(c.epoch) ||
-        c.epoch < 0 ||
-        typeof c.prev !== 'string' ||
-        !isValidHex64(c.prev) ||
-        typeof c.op !== 'string'
-      ) {
-        continue;
-      }
-      const hash = await computeCoinEntryHash({
-        roomId,
-        sender: ev.sender,
-        eventType: ev.type,
-        content: ev.content,
-        ledgerGenesisId: genesisEv.eventId,
-      });
-      const entry: CoinChainEntry = {
-        eventId: ev.eventId,
-        hash,
-        seq: c.seq,
-        epoch: c.epoch,
-        prev: c.prev,
-        sender: ev.sender,
-        senderDevice: ev.senderDevice,
-        timestamp: ev.originServerTs,
-        type: ev.type,
-        op: c.op,
-        content: ev.content,
-      };
-      const list = childrenByPrev.get(entry.prev) ?? [];
-      list.push(entry);
-      childrenByPrev.set(entry.prev, list);
+    await Promise.all([...unique.values()].map((event) => this.classify(event)));
+    for (const siblings of this.children.values()) {
+      siblings.sort((a, b) => compareUtf8(a.hash, b.hash) || compareUtf8(a.event.eventId, b.event.eventId));
     }
   }
 
-  const initial: WalkState = {
-    currency: genesis.currency,
-    supplyCap: genesis.supplyCap,
-    coordinator: genesis.coordinator,
-    epoch: 0,
-    head: { seq: 0, hash: genesisHash, eventId: genesisEv.eventId },
-    supply: 0,
-    balances: new Map(),
-    entries: [],
-    consumedIntentIds: new Set(),
-    consumedIntentKeys: new Set(),
-    abandoned: new Set(),
-    authors: new Set([genesisEv.sender, genesis.coordinator.user]),
-    status: 'complete',
+  private async classify(event: RawCoinEvent): Promise<void> {
+    if (event.roomId !== this.genesis.roomId) return this.issues.add(event.eventId, 'wrongRoom');
+    if (event.state === 'undecryptable') {
+      this.unreadable.push({ event, reason: 'undecryptable' });
+      return;
+    }
+    if (event.type === undefined || !isCoinTimelineEventType(event.type)) return;
+    if (event.state === 'redacted') {
+      if (event.type === COIN_EVENT_TYPES.intent) this.redactedIntents.set(event.eventId, event.sender);
+      else this.unreadable.push({ event, reason: 'redacted' });
+      return;
+    }
+    if (isCoinEdit(event.content)) return this.issues.add(event.eventId, 'edited');
+    if (event.type === COIN_EVENT_TYPES.intent) {
+      const intent = decodeCoinIntent(event.content, event.sender, this.ledger);
+      if (intent) this.intents.set(event.eventId, { event, intent });
+      else this.issues.add(event.eventId, 'malformed');
+      return;
+    }
+    const entry = decodeCoinEntry(event.type, event.content, this.ledger);
+    if (!entry) {
+      this.issues.add(event.eventId, 'malformed');
+      this.unreadable.push({ event, reason: 'malformed' });
+      return;
+    }
+    const item: ChainItem = { event, entry, hash: await hashOf(event) };
+    this.chainItems.push(item);
+    const siblings = this.children.get(entry.prev);
+    if (siblings) siblings.push(item);
+    else this.children.set(entry.prev, [item]);
+  }
+
+  run(): CoinLedgerState {
+    const { genesis, decoded, issues } = this;
+    const result = this.walk(
+      {
+        currency: decoded.currency,
+        supplyCap: decoded.supplyCap,
+        coordinator: decoded.coordinator,
+        epoch: 0,
+        head: { seq: 0, hash: this.genesisHash, eventId: this.ledger },
+        supply: 0,
+        balances: new Map(),
+        entries: [],
+        consumedIntents: new Set(),
+        consumedKeys: new Set(),
+        abandoned: new Set(),
+        authors: new Set([genesis.sender, decoded.coordinator.user]),
+        blocked: new Set(),
+        incomplete: false,
+        degraded: false,
+      },
+      issues,
+    );
+    this.classifyLeftovers(result);
+    return {
+      roomId: genesis.roomId,
+      genesisEventId: this.ledger,
+      issuer: genesis.sender,
+      currency: result.currency,
+      supplyCap: result.supplyCap,
+      coordinator: result.coordinator,
+      epoch: result.epoch,
+      head: result.head,
+      supply: result.supply,
+      balances: result.balances,
+      entries: result.entries,
+      pendingIntents: this.pendingAfter(result),
+      status: result.forkPoint
+        ? 'frozen'
+        : result.degraded
+          ? 'degraded'
+          : result.incomplete
+            ? 'incomplete'
+            : 'complete',
+      issues: issues.sorted(),
+      forkPoint: result.forkPoint,
+    };
+  }
+
+  /** Walks from `current`, which it may change, to a head, a fork or a gap. */
+  private walk(current: Walk, issues: Issues): Walk {
+    for (;;) {
+      const valid = new Map<string, { item: ChainItem; commit: Commit }>();
+      let isBlocked = false;
+      for (const item of this.children.get(current.head.hash) ?? []) {
+        this.visited.add(item.hash);
+        const outcome =
+          item.entry.seq === current.head.seq + 1 ? this.judge(item, current, issues) : invalid('wrongSequence');
+        if (outcome.kind === 'valid') {
+          // The same entry delivered twice has the same hash: a duplicate, not a second branch.
+          if (valid.has(item.hash)) issues.add(item.event.eventId, 'duplicate');
+          else valid.set(item.hash, { item, commit: outcome.commit });
+          continue;
+        }
+        issues.add(item.event.eventId, outcome.reason);
+        if (outcome.kind === 'blocked') {
+          isBlocked = true;
+          current.blocked.add(item.hash);
+        } else if (current.authors.has(item.event.sender)) {
+          this.invalidHashes.add(item.hash);
+        }
+      }
+      if (isBlocked) {
+        current.incomplete = true;
+        return current;
+      }
+      const branches = [...valid.values()];
+      if (branches.length === 0) return current;
+      if (branches.length > 1) return this.fork(current, branches, issues);
+      branches[0]!.commit(current);
+    }
+  }
+
+  /** The branch whose issuer entries abandon every other one wins; otherwise the ledger is frozen at the fork point. */
+  private fork(point: Walk, branches: Array<{ item: ChainItem; commit: Commit }>, issues: Issues): Walk {
+    const outcomes = branches.map(({ item, commit }) => {
+      const start = cloneWalk(point);
+      commit(start);
+      const local = new Issues();
+      return { item, local, end: this.walk(start, local) };
+    });
+    const winners = outcomes.filter(({ item, end }) =>
+      outcomes.every((other) => other.item === item || end.abandoned.has(other.item.hash)),
+    );
+    if (winners.length === 1) {
+      const winner = winners[0]!;
+      issues.addAll(winner.local);
+      for (const outcome of outcomes) {
+        if (outcome !== winner) issues.add(outcome.item.event.eventId, 'abandoned');
+      }
+      return winner.end;
+    }
+    point.forkPoint = point.head;
+    for (const { item, local, end } of outcomes) {
+      issues.addAll(local);
+      issues.add(item.event.eventId, 'fork');
+      for (const author of end.authors) point.authors.add(author);
+    }
+    return point;
+  }
+
+  /** Whether `item` may follow `walk`, and what it changes. Nothing is changed until the commit runs. */
+  private judge(item: ChainItem, walk: Walk, issues: Issues): Outcome {
+    const { event, entry } = item;
+    const { operation } = entry;
+    const isIssuerOperation = operation.op === 'takeover' || operation.op === 'resolve';
+    if (isIssuerOperation) {
+      if (event.sender !== this.genesis.sender) return invalid('unauthorized');
+    } else {
+      if (event.sender !== walk.coordinator.user) return invalid('unauthorized');
+      // It may be the real entry and can't be checked, so it isn't skipped as forged either.
+      if (event.senderDevice === undefined) return { kind: 'blocked', reason: 'unknownDevice' };
+      if (event.senderDevice !== walk.coordinator.device) return invalid('unauthorized');
+    }
+    const startsEpoch = operation.op === 'takeover' || operation.op === 'authority';
+    if (entry.epoch !== walk.epoch + (startsEpoch ? 1 : 0)) return invalid('wrongEpoch');
+
+    const outcome = this.judgeOperation(operation, event, walk, issues);
+    if (outcome.kind !== 'valid') return outcome;
+    return {
+      kind: 'valid',
+      commit: (next) => {
+        outcome.commit(next);
+        next.head = { seq: entry.seq, hash: item.hash, eventId: event.eventId };
+        next.entries.push({ ...next.head, sender: event.sender, timestamp: event.originServerTs, operation });
+      },
+    };
+  }
+
+  private judgeOperation(operation: CoinOperation, event: RawCoinEvent, walk: Walk, issues: Issues): Outcome {
+    switch (operation.op) {
+      case 'takeover':
+      case 'authority':
+        return {
+          kind: 'valid',
+          commit: (next) => {
+            next.coordinator = operation.coordinator;
+            next.epoch += 1;
+            next.authors.add(operation.coordinator.user);
+            if (operation.op === 'takeover') for (const hash of operation.abandon) next.abandoned.add(hash);
+          },
+        };
+      case 'resolve':
+        return {
+          kind: 'valid',
+          commit: (next) => {
+            for (const hash of operation.abandon) next.abandoned.add(hash);
+          },
+        };
+      case 'mint':
+      case 'reward': {
+        const supply = walk.supply + operation.amount;
+        if (supply > MAX_SAFE_CANONICAL_INT) return invalid('overflow');
+        if (walk.supplyCap !== undefined && supply > walk.supplyCap) return invalid('capExceeded');
+        return moved(walk, null, operation.to, operation.amount, (next) => {
+          next.supply = supply;
+        });
+      }
+      case 'system_transfer':
+        return moved(walk, 'treasury', operation.to, operation.amount);
+      case 'transfer':
+      case 'burn': {
+        const consumed = this.judgeIntent(operation, event, walk, issues);
+        if (consumed.kind !== 'valid') return consumed;
+        const to = operation.op === 'transfer' ? operation.to : null;
+        return moved(walk, operation.from, to, operation.amount, (next) => {
+          consumed.commit(next);
+          if (operation.op === 'burn') next.supply -= operation.amount;
+        });
+      }
+      case 'reject': {
+        if (walk.consumedIntents.has(operation.intent)) return invalid('intentConsumed');
+        // A refusal moves nothing, so it counts even when this device doesn't hold the request.
+        const held = this.intents.get(operation.intent);
+        const key = held && intentKey(held.event.sender, held.intent);
+        if (key !== undefined && walk.consumedKeys.has(key)) return invalid('intentConsumed');
+        return { kind: 'valid', commit: consume(operation.intent, key) };
+      }
+      case 'update':
+        if (operation.supplyCap !== undefined && operation.supplyCap < walk.supply) return invalid('capExceeded');
+        return {
+          kind: 'valid',
+          commit: (next) => {
+            next.supplyCap = operation.supplyCap ?? next.supplyCap;
+            next.currency = { ...next.currency, name: operation.name ?? next.currency.name };
+          },
+        };
+      case 'checkpoint': {
+        const agrees =
+          operation.supply === walk.supply &&
+          operation.balances.size === walk.balances.size &&
+          [...operation.balances].every(([account, amount]) => walk.balances.get(account) === amount);
+        return agrees ? { kind: 'valid', commit: () => {} } : invalid('checkpointMismatch');
+      }
+    }
+  }
+
+  /** Checks a settlement against the request it settles, which is consumed once by ID and once by `op_id`. */
+  private judgeIntent(
+    operation: Extract<CoinOperation, { op: 'transfer' | 'burn' }>,
+    event: RawCoinEvent,
+    walk: Walk,
+    issues: Issues,
+  ): Outcome {
+    if (walk.consumedIntents.has(operation.intent)) return invalid('intentConsumed');
+    const held = this.intents.get(operation.intent);
+    if (held) {
+      const { intent } = held;
+      const matches =
+        held.event.sender === operation.from &&
+        intent.amount === operation.amount &&
+        (intent.action === 'transfer'
+          ? operation.op === 'transfer' && operation.to === intent.to
+          : operation.op === 'burn');
+      if (!matches) return invalid('intentMismatch');
+      const key = intentKey(held.event.sender, intent);
+      if (walk.consumedKeys.has(key)) return invalid('intentConsumed');
+      if (intent.expiresAt !== undefined && event.originServerTs > intent.expiresAt) return invalid('intentExpired');
+      return { kind: 'valid', commit: consume(operation.intent, key) };
+    }
+    const sender = this.redactedIntents.get(operation.intent);
+    if (sender === undefined) return { kind: 'blocked', reason: 'intentMissing' };
+    // The terms can't be checked any more; the sender still can.
+    if (sender !== operation.from) return invalid('intentMismatch');
+    issues.add(operation.intent, 'intentRedacted');
+    return {
+      kind: 'valid',
+      commit: (next) => {
+        consume(operation.intent)(next);
+        next.degraded = true;
+      },
+    };
+  }
+
+  /** Gaps, redactions, unreadable events and entries built on invalid ones, from the ledger's authors only. */
+  private classifyLeftovers(result: Walk): void {
+    const byHash = new Map(this.chainItems.map((item) => [item.hash, item]));
+    for (const item of this.chainItems) {
+      if (this.visited.has(item.hash) || !result.authors.has(item.event.sender)) continue;
+      const cause = this.causeOfGap(item, byHash, result.blocked);
+      if (!cause) continue;
+      this.issues.add(item.event.eventId, cause);
+      if (cause === 'invalidPredecessor') result.degraded = true;
+      else result.incomplete = true;
+    }
+    for (const { event, reason } of this.unreadable) {
+      if (!result.authors.has(event.sender)) continue;
+      this.issues.add(event.eventId, reason);
+      if (reason === 'redacted') result.degraded = true;
+      else result.incomplete = true;
+    }
+  }
+
+  /** Follows the predecessors back to the first one that explains why `item` was never reached. */
+  private causeOfGap(
+    item: ChainItem,
+    byHash: Map<string, ChainItem>,
+    blocked: Set<string>,
+  ): 'unknownPredecessor' | 'invalidPredecessor' | null {
+    let prev = item.entry.prev;
+    // A hash chain has no cycles, so this ends; the bound says so.
+    for (let step = 0; step <= this.chainItems.length; step += 1) {
+      if (blocked.has(prev)) return null; // behind an undecided entry: already incomplete
+      if (this.invalidHashes.has(prev)) return 'invalidPredecessor';
+      const parent = byHash.get(prev);
+      if (!parent) return 'unknownPredecessor';
+      if (this.visited.has(parent.hash)) return 'invalidPredecessor';
+      prev = parent.entry.prev;
+    }
+    return 'unknownPredecessor';
+  }
+
+  private pendingAfter(walk: Walk): CoinPendingIntent[] {
+    const seen = new Set(walk.consumedKeys);
+    return [...this.intents.values()]
+      .filter(({ event }) => !walk.consumedIntents.has(event.eventId))
+      .sort((a, b) => byTimeThenId(a.event, b.event))
+      .filter(({ event, intent }) => {
+        const key = intentKey(event.sender, intent);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .map(({ event, intent }) => ({
+        ...intent,
+        eventId: event.eventId,
+        sender: event.sender,
+        timestamp: event.originServerTs,
+      }));
+  }
+}
+
+function consume(intentId: string, key?: string): Commit {
+  return (next) => {
+    next.consumedIntents.add(intentId);
+    if (key !== undefined) next.consumedKeys.add(key);
   };
+}
 
-  const finalWalk = walkFrom(initial, genesisEv.sender, childrenByPrev, intentsById);
-
-  const pendingIntents = Array.from(intentsById.values())
-    .filter((i) => !i.isRedacted && !finalWalk.consumedIntentIds.has(i.eventId))
-    .sort((a, b) => a.timestamp - b.timestamp || compareUtf8(a.eventId, b.eventId));
-
+/** Takes `amount` from one account and gives it to another; null is outside the ledger (minted or burnt). */
+function moved(
+  walk: Walk,
+  from: CoinAccount | null,
+  to: CoinAccount | null,
+  amount: number,
+  also: Commit = () => {},
+): Outcome {
+  if (from !== null && (walk.balances.get(from) ?? 0) < amount) return invalid('insufficientBalance');
+  if (to !== null && (walk.balances.get(to) ?? 0) + amount > MAX_SAFE_CANONICAL_INT) return invalid('overflow');
   return {
-    roomId,
-    genesisEventId: genesisEv.eventId,
-    genesisHash,
-    issuer: genesisEv.sender,
-    currency: finalWalk.currency,
-    supplyCap: finalWalk.supplyCap,
-    coordinator: finalWalk.coordinator,
-    epoch: finalWalk.epoch,
-    head: finalWalk.head,
-    supply: finalWalk.supply,
-    balances: finalWalk.balances,
-    entries: finalWalk.entries,
-    pendingIntents,
-    consumedIntentIds: finalWalk.consumedIntentIds,
-    status: finalWalk.status,
-    statusReason: finalWalk.statusReason,
-    forkPoint: finalWalk.forkPoint,
+    kind: 'valid',
+    commit: (next) => {
+      if (from !== null) {
+        const left = (next.balances.get(from) ?? 0) - amount;
+        if (left === 0) next.balances.delete(from);
+        else next.balances.set(from, left);
+      }
+      if (to !== null) next.balances.set(to, (next.balances.get(to) ?? 0) + amount);
+      also(next);
+    },
   };
 }

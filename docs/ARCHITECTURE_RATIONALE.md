@@ -49,6 +49,7 @@ Preserves only the *why* and rejected alternatives that cannot be inferred from 
 2. **Reason:** Matrix room state events are unencrypted without MSC4362 and lack state-at-event queries; encrypted timeline events protect balances/config from homeservers and carry authenticated sender-device identity.
 3. **Rejected:** Room state for config (cleartext, last-writer-wins), IMP kind (LWW is too weak for ledger invariants), centralized settlement backend.
 4. **Consequence of changing:** Counting cleartext events lets a homeserver write entries in anyone's name, and `takeover` is valid from any device of the issuer; moving config to Matrix room state leaks ledger parameters in cleartext to homeserver operators and breaks history-consistent authority verification; enabling MSC4268 in production strips `sender_device` on bundle-decrypted events and breaks unverified-device E2EE sends.
+5. **Outbox (amended 2026-12-24):** the coordinator's sent-but-unseen entry is kept in `halo.sqlite` (`CoinOutboxStore`), not in the rebuildable search index: clearing or rebuilding the index made the device forget it, and a second entry at the same position freezes the ledger. Unable to tell whether there is an entry, the store throws and nothing is sent.
 
 ## ADR-0033 — Halo Badge: Encrypted Records + Power-Level Anchors
 1. **Decision:** Badge definitions, awards and revocations are `one.mbm.halo.badge.*` timeline events (encrypted in E2EE rooms), each paired with a write-once cleartext `one.mbm.halo.badge.anchor` state event (`{v, event_id, salted hash}`); recipient responses need no anchor. Swift prefix `HaloBadge` (bare `Badge*` is the app-icon count). Full design: [docs/badge/DESIGN.md](badge/DESIGN.md).
@@ -67,3 +68,21 @@ Preserves only the *why* and rejected alternatives that cannot be inferred from 
 2. **Reason:** matrix-js-sdk encrypts events, not files, so the homeserver held readable copies. Blob URLs share the origin that holds the access token, and the sender chooses the type.
 3. **Rejected:** Our own WebCrypto version (key handling the audited engine already does), `matrix-encrypt-attachment` (another dependency for something in the bundle), falling back to an unencrypted upload.
 4. **Consequence of changing:** A second copy of the engine is a separate, uninitialised module; falling back to `url` when `file` is malformed shows unverified files; showing HTML or SVG lets a sender run script in Halo's origin.
+
+## ADR-0036 — Recovery Key on Halo Web
+1. **Decision:** The recovery key, or the passphrase it was made from, unlocks the account's secret storage. From there Halo Web verifies the browser and restores the message backup. Recovery only reads secret storage; the key is held in memory for one attempt. Full design: [docs/security/WEB_RECOVERY_KEY.md](security/WEB_RECOVERY_KEY.md).
+2. **Reason:** The key opens secret storage, not the backup, so passing it to the backup could never work. Halo iOS verifies the device with the same key.
+3. **Rejected:** Decoding the key and using it on the backup (tested, doesn't match), restoring without verifying, a fallback for accounts without secret storage.
+4. **Consequence of changing:** Calling `bootstrapCrossSigning` without checking that every signing secret is stored under this key makes the SDK create a new identity and overwrite secret storage.
+
+## ADR-0037 — Points Ledgers on Halo Web
+1. **Decision:** Halo Web reads a ledger's events from the server by relation, judges them with the iOS rules, and shows balances or writes entries only when the result allows it. Both reducers are checked against `docs/coin/conformance/coin_reducer_v1.json`, which iOS writes. Full design: [docs/coin/WEB_LEDGER.md](coin/WEB_LEDGER.md).
+2. **Reason:** The web judged only the loaded messages and ignored entries it couldn't read, so an old balance looked confirmed and a second ledger could be created or the first one forked.
+3. **Rejected:** Patching the old reducer alone (it never received the missing entries), paging through the room's whole history, a WebAssembly build of the Swift reducer.
+4. **Consequence of changing:** Counting cleartext events or the unauthenticated `device_id` lets the homeserver write entries; changing rules on one platform makes two people see different balances.
+
+## ADR-0038 — Read Receipts on Halo Web Are an Outbox
+1. **Decision:** Halo Web stores a read position first, sends it as an unthreaded receipt until the server takes it, also after a reload, and calls it confirmed only after the next sync response. Rules: [docs/matrix/UNREAD_STATE.md](matrix/UNREAD_STATE.md), section 6.
+2. **Reason:** A failed receipt was ignored and still marked confirmed, so the room stayed unread on the person's other devices and nothing sent it again. The receipt was also limited to the main timeline, so thread messages stayed counted.
+3. **Rejected:** Undoing the local position when sending fails (the person did read it), confirming on the server's answer alone (the counts are still old, so the room flashes unread), a service worker for background sending (iOS doesn't promise that either).
+4. **Consequence of changing:** Confirming early turns the policy's `INTENT_STALE` rule into false unread rooms; threaded receipts bring back unread counts that opening the room can't clear.

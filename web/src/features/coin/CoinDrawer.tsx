@@ -7,23 +7,24 @@ import { Input } from '@/components/ui/input';
 import {
   buildCoinGenesisContent,
   buildCoinIntentContent,
-  buildCoinSettlementContent,
   COIN_EVENT_TYPES,
-  computeCoinEntryHash,
   formatCoinAmount,
+  parseCoinAmount,
 } from '@/domain/coin/protocol';
 import { buildCoinNoticeRootContent } from '@/domain/interactive/coinNotice';
-import type { CoinLedgerState } from '@/domain/coin/reducer';
 import { generateUuid } from '@/lib/utils';
 import { haloMatrix } from '@/matrix/client';
+import type { CoinRoomView, CoinSettlementOp } from '@/matrix/coinHistory';
 import { useAuthStore } from '@/stores/authStore';
+import { useMatrixStore } from '@/stores/matrixStore';
+import { COIN_STATUS_TEXT, coinErrorText } from './coinText';
 
 interface CoinDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   roomId: string;
   isEncrypted: boolean;
-  ledger: CoinLedgerState | null;
+  coin: CoinRoomView | null;
   roomMembers: string[];
   onUpdated: () => Promise<void>;
 }
@@ -33,11 +34,13 @@ export function CoinDrawer({
   onOpenChange,
   roomId,
   isEncrypted,
-  ledger,
+  coin,
   roomMembers,
   onUpdated,
 }: CoinDrawerProps) {
   const { session } = useAuthStore();
+  const coinHistory = useMatrixStore((state) => state.coinHistory);
+  const ledger = coin?.ledger ?? null;
   const myUserId = session?.userId ?? '';
   const myDeviceId = session?.deviceId ?? '';
 
@@ -58,7 +61,26 @@ export function CoinDrawer({
     ledger!.coordinator.user === myUserId &&
     ledger!.coordinator.device === myDeviceId;
 
+  // A balance is only known on a ledger read to its end, so nothing is asked for or added on any other.
+  const canWrite = ledger?.status === 'complete';
+  // While entries are missing, what was verified so far isn't anybody's balance.
+  const showsBalances = ledger !== null && ledger.status !== 'incomplete' && ledger.status !== 'rebuilding';
+
+  async function handleRetry() {
+    await coinHistory?.refresh(roomId);
+    await onUpdated();
+  }
+
+  /** Adds an entry to the ledger as this screen shows it. */
+  async function append(op: CoinSettlementOp, fields: Record<string, unknown>) {
+    if (!ledger || !coinHistory) throw new Error('No ledger is open');
+    return coinHistory.append(roomId, ledger.head, op, fields, (type, content) =>
+      haloMatrix.sendCustomEvent(roomId, type, content),
+    );
+  }
+
   async function handleCreateLedger() {
+    if (!coinHistory) return;
     if (!isEncrypted) {
       setError('Halo Coin requires an encrypted room (ADR-0032).');
       return;
@@ -66,18 +88,22 @@ export function CoinDrawer({
     setError(null);
     setBusy(true);
     try {
-      const supplyCap = capStr.trim()
-        ? Math.round(Number.parseFloat(capStr) * 10 ** decimals)
-        : undefined;
+      const supplyCap = capStr.trim() ? parseCoinAmount(capStr, decimals) : undefined;
+      if (supplyCap === null) {
+        setError('Enter a positive supply cap, or leave it empty.');
+        return;
+      }
       const genesis = buildCoinGenesisContent({
         currency: { code: code.trim().toUpperCase(), name: name.trim(), decimals },
         coordinator: { user: myUserId, device: myDeviceId },
         supplyCap,
       });
+      // Two ledgers would compete: everyone uses the earliest one, whatever this device can see of it.
+      await coinHistory.requireNoLedger(roomId);
       await haloMatrix.createCoinLedger(roomId, genesis);
       await onUpdated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create Halo Coin ledger');
+      setError(coinErrorText(err, "The ledger couldn't be created."));
     } finally {
       setBusy(false);
     }
@@ -86,34 +112,29 @@ export function CoinDrawer({
   async function handleMint() {
     if (!ledger || !isCoordinatorDevice) return;
     const recipient = targetUser.trim() || myUserId;
-    const amt = Math.round(Number.parseFloat(amountStr) * 10 ** ledger.currency.decimals);
-    if (!Number.isFinite(amt) || amt < 1) return;
+    const amt = parseCoinAmount(amountStr, ledger.currency.decimals);
+    if (amt === null) {
+      setError('Enter a positive amount.');
+      return;
+    }
     setError(null);
     setBusy(true);
     try {
-      const content = buildCoinSettlementContent({
-        genesisEventId: ledger.genesisEventId,
-        seq: ledger.head.seq + 1,
-        prev: ledger.head.hash,
-        epoch: ledger.epoch,
-        op: 'mint',
-        fields: { to: recipient, amount: amt },
-      });
-      await haloMatrix.sendCustomEvent(roomId, COIN_EVENT_TYPES.settlement, content);
+      await append('mint', { to: recipient, amount: amt });
       setAmountStr('');
       await onUpdated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Mint failed');
+      setError(coinErrorText(err, "The points couldn't be added."));
     } finally {
       setBusy(false);
     }
   }
 
   async function handleSendTransferIntent() {
-    if (!ledger) return;
+    if (!ledger || !canWrite) return;
     const recipient = targetUser.trim();
-    const amt = Math.round(Number.parseFloat(amountStr) * 10 ** ledger.currency.decimals);
-    if (!recipient.startsWith('@') || recipient === myUserId || !Number.isFinite(amt) || amt < 1) {
+    const amt = parseCoinAmount(amountStr, ledger.currency.decimals);
+    if (!recipient.startsWith('@') || recipient === myUserId || amt === null) {
       setError('Enter a valid recipient Matrix ID and positive amount.');
       return;
     }
@@ -133,7 +154,7 @@ export function CoinDrawer({
       setMemo('');
       await onUpdated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Transfer intent failed');
+      setError(coinErrorText(err, "The request couldn't be sent."));
     } finally {
       setBusy(false);
     }
@@ -144,38 +165,25 @@ export function CoinDrawer({
     setError(null);
     setBusy(true);
     try {
-      const seq = ledger.head.seq + 1;
-      const content = buildCoinSettlementContent({
-        genesisEventId: ledger.genesisEventId,
-        seq,
-        prev: ledger.head.hash,
-        epoch: ledger.epoch,
-        op: 'transfer',
-        fields: { intent: intentId, from, to, amount },
-      });
-      await haloMatrix.sendCustomEvent(roomId, COIN_EVENT_TYPES.settlement, content);
-      const entryHash = await computeCoinEntryHash({
-        roomId,
-        sender: myUserId,
-        eventType: COIN_EVENT_TYPES.settlement,
-        content,
-        ledgerGenesisId: ledger.genesisEventId,
-      });
+      const after = await append('transfer', { intent: intentId, from, to, amount });
       // Also emit visible `manage.coin` transfer notice
       const notice = buildCoinNoticeRootContent({
         ledger: ledger.genesisEventId,
-        seq,
-        hash: entryHash,
+        seq: after.head.seq,
+        hash: after.head.hash,
         from,
         to,
         amount,
         code: ledger.currency.code,
         decimals: ledger.currency.decimals,
       });
-      await haloMatrix.sendCustomEvent(roomId, 'm.room.message', notice);
+      await haloMatrix.sendCustomEvent(roomId, 'm.room.message', notice).catch(() => {
+        // The points have moved: only the message about it is missing.
+        setError("The transfer is settled, but the message about it couldn't be posted.");
+      });
       await onUpdated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Settlement failed');
+      setError(coinErrorText(err, "The request couldn't be settled."));
     } finally {
       setBusy(false);
     }
@@ -203,10 +211,19 @@ export function CoinDrawer({
               </p>
             </div>
           </div>
+        ) : !ledger && coin?.unreadable ? (
+          <p role="status" className="text-xs text-[var(--halo-text-secondary)]">
+            This room has a points ledger, but this device can&apos;t read how it started. So no balance is shown and nothing can
+            be sent.
+          </p>
+        ) : !ledger && coin?.read === 'failed' ? (
+          <CoinReadFailed onRetry={handleRetry} />
+        ) : !ledger && coin?.read !== 'done' ? (
+          <p role="status" className="text-xs text-[var(--halo-text-secondary)]">{COIN_STATUS_TEXT.rebuilding.label}</p>
         ) : !ledger ? (
           <div className="space-y-3">
             <p className="text-xs text-[var(--halo-text-secondary)]">
-              No Halo Coin ledger exists in this room yet. Initialize one pinned to this device ({myDeviceId}).
+              No Halo Coin ledger was found in this room. Initialize one pinned to this device ({myDeviceId}).
             </p>
             <div className="grid grid-cols-2 gap-2.5">
               <Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 12))} placeholder="Code (HALO)" />
@@ -236,7 +253,7 @@ export function CoinDrawer({
                   {ledger.currency.name} ({ledger.currency.code})
                 </div>
                 <div className="text-xs text-[var(--halo-text-secondary)]">
-                  Supply: {formatCoinAmount(ledger.supply, ledger.currency)} · Head #{ledger.head.seq} · Epoch {ledger.epoch}
+                  {showsBalances && <>Supply: {formatCoinAmount(ledger.supply, ledger.currency)} · </>}Head #{ledger.head.seq} · Epoch {ledger.epoch}
                 </div>
               </div>
               <HaloPill
@@ -249,27 +266,38 @@ export function CoinDrawer({
                 }
               >
                 {ledger.status === 'complete' ? <ShieldCheck className="h-3 w-3" /> : <ShieldAlert className="h-3 w-3" />}
-                {ledger.status}
+                {COIN_STATUS_TEXT[ledger.status].label}
               </HaloPill>
             </div>
+            {coin?.read === 'failed' ? (
+              <CoinReadFailed onRetry={handleRetry} />
+            ) : (
+              COIN_STATUS_TEXT[ledger.status].explanation && (
+                <p role="status" className="text-xs text-[var(--halo-text-secondary)]">
+                  {COIN_STATUS_TEXT[ledger.status].explanation}
+                </p>
+              )
+            )}
 
-            <div className="space-y-1.5">
-              <div className="text-xs font-semibold text-[var(--halo-text-secondary)]">Verified Balances</div>
-              {ledger.balances.size === 0 ? (
-                <p className="text-xs text-[var(--halo-text-secondary)]">No non-zero balances yet.</p>
-              ) : (
-                <div className="rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] divide-y divide-[var(--halo-border)]">
-                  {Array.from(ledger.balances.entries()).map(([acct, bal]) => (
-                    <div key={acct} className="flex items-center justify-between px-3 py-2 text-xs">
-                      <span className="font-medium truncate">{acct}</span>
-                      <span className="font-semibold tabular-nums">
-                        {formatCoinAmount(bal, ledger.currency)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            {showsBalances && (
+              <div className="space-y-1.5">
+                <div className="text-xs font-semibold text-[var(--halo-text-secondary)]">{ledger.status === 'complete' ? 'Verified Balances' : 'Last Verified Balances'}</div>
+                {ledger.balances.size === 0 ? (
+                  <p className="text-xs text-[var(--halo-text-secondary)]">No non-zero balances yet.</p>
+                ) : (
+                  <div className="rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] divide-y divide-[var(--halo-border)]">
+                    {Array.from(ledger.balances.entries()).map(([acct, bal]) => (
+                      <div key={acct} className="flex items-center justify-between px-3 py-2 text-xs">
+                        <span className="font-medium truncate">{acct}</span>
+                        <span className="font-semibold tabular-nums">
+                          {formatCoinAmount(bal, ledger.currency)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             {ledger.pendingIntents.length > 0 && (
               <div className="space-y-1.5">
@@ -284,17 +312,17 @@ export function CoinDrawer({
                     >
                       <div className="min-w-0">
                         <div className="font-medium truncate">
-                          {intent.sender.split(':')[0]} → {intent.to?.split(':')[0] ?? 'burn'}:{' '}
+                          {intent.sender.split(':')[0]} → {intent.action === 'transfer' ? intent.to.split(':')[0] : 'burn'}:{' '}
                           {formatCoinAmount(intent.amount, ledger.currency)}
                         </div>
                         {intent.memo && <div className="text-[11px] text-[var(--halo-text-secondary)]">{intent.memo}</div>}
                       </div>
-                      {isCoordinatorDevice && intent.action === 'transfer' && intent.to && (
+                      {isCoordinatorDevice && intent.action === 'transfer' && (
                         <Button
                           size="small"
                           variant="accent"
-                          disabled={busy || ledger.status === 'frozen'}
-                          onClick={() => void handleSettleIntent(intent.eventId, intent.sender, intent.to!, intent.amount)}
+                          disabled={busy || !canWrite}
+                          onClick={() => void handleSettleIntent(intent.eventId, intent.sender, intent.to, intent.amount)}
                         >
                           Settle
                         </Button>
@@ -316,11 +344,11 @@ export function CoinDrawer({
               <Input value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="Optional memo…" className="h-9 text-xs" />
               {error && <p className="text-xs text-[var(--halo-danger)]">{error}</p>}
               <div className="flex flex-wrap gap-2">
-                <Button size="compact" variant="accent" disabled={busy || ledger.status === 'frozen'} onClick={() => void handleSendTransferIntent()}>
+                <Button size="compact" variant="accent" disabled={busy || !canWrite} onClick={() => void handleSendTransferIntent()}>
                   <Send className="h-3.5 w-3.5" /> Request Transfer
                 </Button>
                 {isCoordinatorDevice && (
-                  <Button size="compact" variant="secondary" disabled={busy || ledger.status === 'frozen'} onClick={() => void handleMint()}>
+                  <Button size="compact" variant="secondary" disabled={busy || !canWrite} onClick={() => void handleMint()}>
                     Mint to User
                   </Button>
                 )}
@@ -330,5 +358,16 @@ export function CoinDrawer({
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function CoinReadFailed({ onRetry }: { onRetry: () => Promise<void> }) {
+  return (
+    <div role="alert" className="flex items-center justify-between gap-3 text-xs text-[var(--halo-text-secondary)]">
+      <span>The ledger couldn&apos;t be read from the server.</span>
+      <Button size="small" variant="secondary" onClick={() => void onRetry()}>
+        Retry
+      </Button>
+    </div>
   );
 }

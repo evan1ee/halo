@@ -36,6 +36,8 @@ function applyThemeToDom(theme: UiPreferences['theme']): void {
   root.classList.toggle('dark', isDark);
 }
 
+let bootstrapping: Promise<void> | null = null;
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   initialized: false,
   session: null,
@@ -51,33 +53,41 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     effectSound: true,
   },
 
-  async bootstrap() {
-    if (get().initialized) return;
-    const prefs = await HaloStorage.getPreferences();
-    applyThemeToDom(prefs.theme);
+  bootstrap() {
+    // One start for all callers: two at once open the same stores, and one of the clients ends up without encryption.
+    bootstrapping ??= start().finally(() => {
+      bootstrapping = null;
+    });
+    return bootstrapping;
 
-    const sessions = await HaloStorage.listSessions();
-    set({ preferences: prefs, sessions });
+    async function start(): Promise<void> {
+      if (get().initialized) return;
+      const prefs = await HaloStorage.getPreferences();
+      applyThemeToDom(prefs.theme);
 
-    if (sessions.length > 0) {
-      const latest = [...sessions].sort((a, b) => b.createdAt - a.createdAt)[0]!;
-      set({ session: latest, syncState: 'connecting', error: null });
-      try {
-        await haloMatrix.startSession(latest);
-        set({
-          cryptoReady: haloMatrix.isCryptoReady(),
-          syncState: 'syncing',
-          initialized: true,
-        });
-      } catch (err) {
-        set({
-          syncState: 'error',
-          error: err instanceof Error ? err.message : 'Failed to restore Matrix session',
-          initialized: true,
-        });
+      const sessions = await HaloStorage.listSessions();
+      set({ preferences: prefs, sessions });
+
+      if (sessions.length > 0) {
+        const latest = [...sessions].sort((a, b) => b.createdAt - a.createdAt)[0]!;
+        set({ session: latest, syncState: 'connecting', error: null });
+        try {
+          await haloMatrix.startSession(latest);
+          set({
+            cryptoReady: haloMatrix.isCryptoReady(),
+            syncState: 'syncing',
+            initialized: true,
+          });
+        } catch (err) {
+          set({
+            syncState: 'error',
+            error: err instanceof Error ? err.message : 'Failed to restore Matrix session',
+            initialized: true,
+          });
+        }
+      } else {
+        set({ initialized: true });
       }
-    } else {
-      set({ initialized: true });
     }
   },
 

@@ -228,7 +228,7 @@ struct CoinIssuer {
         self.member = member
         self.room = room
         let transport = MatrixCoinTransport(session: member.session)
-        service = CoinService(index: member.stage.store, repair: member.stage.indexer, transport: transport, outbox: member.stage.store,
+        service = CoinService(index: member.stage.store, repair: member.stage.indexer, transport: transport, outbox: member.stage.coinOutbox,
                               identity: { await transport.identity() },
                               isMember: { await transport.isJoinedMember($0, in: $1) })
         try await service.createLedger(in: room, currency: CoinCurrency(code: "STAR", name: "Stars", decimals: 0), supplyCap: nil)
