@@ -365,7 +365,7 @@ struct RowView: View {
                 row: row,
                 model: model,
                 isPinned: model.isPinned(row),
-                isRoomEncrypted: model.isRoomEncrypted,
+                isRoomEncrypted: model.lifecycle.isEncrypted,
                 onViewEditHistory: row.isEdited ? { Task { await model.showEditHistory(row) } } : nil,
                 onViewSource: row.source != nil ? { showingSource = true } : nil
             )

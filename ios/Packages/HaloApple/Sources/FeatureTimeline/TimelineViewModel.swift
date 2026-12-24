@@ -23,6 +23,8 @@ public final class TimelineViewModel {
     public let coin = TimelineCoinModel()
     public let badges = TimelineBadgeModel()
     public let composer = TimelineComposerModel()
+    /// Whether this room can still be used, and whether it is encrypted.
+    public let lifecycle: TimelineLifecycleModel
     public let mediaState: TimelineMediaModel
     /// Selecting several messages to copy, forward or delete together.
     public let selection = TimelineSelectionModel()
@@ -193,17 +195,6 @@ public final class TimelineViewModel {
         return ForwardViewModel(payload: payload, forwarder: forwarder, loadTargets: loadForwardTargets)
     }
 
-    /// Lifecycle state when the room is upgraded (tombstoned), left, banned, or pending knock.
-    public private(set) var lifecycleBanner: RoomBannerState?
-    public private(set) var isActingOnLifecycle = false
-    public private(set) var lifecycleError: String?
-    public private(set) var lifecycleClosedRoom = false
-    /// Whether this room is end-to-end encrypted, for Message Info; `nil` while unknown.
-    public private(set) var isRoomEncrypted: Bool?
-    /// Queries current room lifecycle state (`membership`, `successor`); injected by composition root.
-    public var loadRoomLifecycle: (@Sendable () async -> RoomBannerState?)?
-    /// Queries whether this room is encrypted; injected by composition root.
-    public var loadRoomEncrypted: (@Sendable () async -> Bool?)?
     /// Builds the report sheet's model for a message: its event, then the sender's ID and shown name; injected by the
     /// composition root. `nil` hides "Report…".
     public var makeReport: (@MainActor (EventID, _ senderID: String?, _ senderName: String?) -> ReportModel)?
@@ -217,52 +208,6 @@ public final class TimelineViewModel {
     /// Whether "Report…" is offered for `row`: another person's sent message, with reporting wired. Builds nothing.
     public func canReport(_ row: TimelineRow) -> Bool {
         makeReport != nil && !row.isOwn && row.style != .ownMessage && row.eventID != nil
-    }
-
-    /// Leaves and forgets the current room (e.g. an upgraded room).
-    public var leaveAndForgetRoom: (@Sendable () async throws(HaloError) -> Void)?
-    public var forgetCurrentRoom: (@Sendable () async throws(HaloError) -> Void)?
-    public var cancelCurrentKnock: (@Sendable () async throws(HaloError) -> Void)?
-
-    public func refreshLifecycle() async {
-        if let loadRoomEncrypted {
-            let encrypted = await loadRoomEncrypted()
-            if isRoomEncrypted != encrypted {
-                isRoomEncrypted = encrypted
-            }
-        }
-        guard let loadRoomLifecycle else { return }
-        let updated = await loadRoomLifecycle()
-        if lifecycleBanner != updated {
-            lifecycleBanner = updated
-        }
-    }
-
-    public func runLeaveAndForget() async {
-        guard let leaveAndForgetRoom, !isActingOnLifecycle else { return }
-        await runLifecycleAction(.leaveRoom, leaveAndForgetRoom)
-    }
-
-    public func runForgetRoom() async {
-        guard let forgetCurrentRoom, !isActingOnLifecycle else { return }
-        await runLifecycleAction(.forgetRoom, forgetCurrentRoom)
-    }
-
-    public func runCancelKnock() async {
-        guard let cancelCurrentKnock, !isActingOnLifecycle else { return }
-        await runLifecycleAction(.cancelJoinRequest, cancelCurrentKnock)
-    }
-
-    private func runLifecycleAction(_ activity: HaloErrorCopy.Activity, _ work: @Sendable () async throws(HaloError) -> Void) async {
-        isActingOnLifecycle = true
-        lifecycleError = nil
-        defer { isActingOnLifecycle = false }
-        do {
-            try await work()
-            lifecycleClosedRoom = true
-        } catch {
-            lifecycleError = HaloErrorCopy.message(for: error, during: activity)
-        }
     }
 
     var reportedOwn: EventID?
@@ -301,15 +246,18 @@ public final class TimelineViewModel {
     /// - Parameters:
     ///   - drafts: when given together with `room`, the unsent text is kept per room.
     ///   - images: prepares picked photos for sending; without it the composer offers no photo button.
+    ///   - lifecycle: the room's state (upgraded, left, banned, asked to join) and encryption; without it both stay unknown.
     ///   - receipts: when given together with `room`, the newest visible confirmed event is reported as read.
     public init(
         coordinator: TimelineCoordinator, media: MediaLoader? = nil, previewsAllowed: (@Sendable () async -> Bool)? = nil, receipts: ReadReceiptCoordinator? = nil, room: RoomID? = nil,
         drafts: DraftCoordinator? = nil, images: (any ImagePreparing)? = nil, videos: (any VideoPreparing)? = nil, readThrough: (@Sendable () async -> Date?)? = nil, dwell: Duration = TimelineViewModel.seenDwell, sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         locale: Locale = .current, timeZone: TimeZone = .current,
         now: @escaping @Sendable () -> Date = { Date() },
-        audioPlayer: AudioPlaybackController? = nil
+        audioPlayer: AudioPlaybackController? = nil,
+        lifecycle: TimelineLifecycleModel? = nil
     ) {
         self.coordinator = coordinator
+        self.lifecycle = lifecycle ?? TimelineLifecycleModel()
         interactive = TimelineInteractiveModel(
             messages: InteractiveMessageCoordinator(session: { [coordinator] () async throws(HaloError) in try await coordinator.sendingSession() }),
             now: now)

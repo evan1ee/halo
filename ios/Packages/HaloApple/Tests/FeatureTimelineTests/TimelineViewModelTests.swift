@@ -107,11 +107,11 @@ struct TimelineViewModelTests {
     func collapses() throws {
         let model = try model()
         let items = [event(.otherState), event(.otherState), event(.text("hi", isEdited: false)), event(.otherState)]
-        let rows = TimelineViewModel.collapsingStateRuns(items.map(model.row), items: items)
+        let rows = TimelineRowOracle.collapsingStateRuns(items.map(model.row), items: items)
         #expect(rows.map(\.text) == ["The room was updated", "hi", "The room was updated"])
         let joined = event(.membership(user: nil, displayName: "Ann", change: .joined))
         let setup = [event(.otherState), joined, event(.otherState), joined, event(.text("hi", isEdited: false)), event(.otherState)]
-        let setupRows = TimelineViewModel.collapsingStateRuns(setup.map(model.row), items: setup)
+        let setupRows = TimelineRowOracle.collapsingStateRuns(setup.map(model.row), items: setup)
         #expect(setupRows.map(\.text).filter { $0 == "The room was updated" }.count == 2)
         #expect(setupRows.count == 5)
     }
@@ -671,7 +671,7 @@ struct TimelineViewModelTests {
             try item("b2", "@b:x.org", at: 90 + 600), try item("b3", "@b:x.org", at: 700), try item("me", "@me:x.org", at: 710, own: true),
             try item("me2", "@me:x.org", at: 720, own: true),
         ]
-        let rows = TimelineViewModel.groupingRuns(items.map(model.row), items: items)
+        let rows = TimelineRowOracle.groupingRuns(items.map(model.row), items: items)
         #expect(rows.map(\.continuesRun) == [false, true, false, false, true, false, true])
         #expect(rows.map(\.endsRun) == [false, true, true, false, true, false, true])
         #expect(rows.first?.time?.hasPrefix("12:00") == true)  // "12:00 AM" with the locale's narrow space

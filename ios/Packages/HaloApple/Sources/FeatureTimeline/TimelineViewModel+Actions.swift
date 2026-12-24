@@ -515,7 +515,7 @@ extension TimelineViewModel {
     /// disappears when they change, and builds nothing and asks for nothing.
     public func linkPreviewURL(for row: TimelineRow) -> URL? {
         guard linkPreviews != nil, let preferences,
-              preferences.linkPreviewSettings.allows(roomIsEncrypted: isRoomEncrypted) else { return nil }
+              preferences.linkPreviewSettings.allows(roomIsEncrypted: lifecycle.isEncrypted) else { return nil }
         return row.linkPreviewLink
     }
 
@@ -528,15 +528,7 @@ extension TimelineViewModel {
     /// Asks for the preview of `url` (the coordinator re-checks the switches and the room before any request). `nil` shows no card.
     func linkPreview(for url: URL) async -> LinkPreview? {
         guard let linkPreviews else { return nil }
-        var encrypted = isRoomEncrypted
-        if encrypted == nil, let loadRoomEncrypted { encrypted = await loadRoomEncrypted() }
-        return await linkPreviews.preview(for: url, roomIsEncrypted: encrypted)
-    }
-
-    /// Whether the room is encrypted, loading it if it isn't known yet (`nil`: still unknown).
-    func roomIsEncryptedNow() async -> Bool? {
-        if let isRoomEncrypted { return isRoomEncrypted }
-        return await loadRoomEncrypted?()
+        return await linkPreviews.preview(for: url, roomIsEncrypted: await lifecycle.isEncryptedNow())
     }
 
     static let linkPreviewImagePixels = 192

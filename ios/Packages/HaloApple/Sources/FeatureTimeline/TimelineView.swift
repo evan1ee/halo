@@ -642,15 +642,15 @@ public struct TimelineView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             ZStack(alignment: .bottom) {
-                if let banner = model.lifecycleBanner, roomSearch?.isPresented != true {
+                if let banner = model.lifecycle.banner, roomSearch?.isPresented != true {
                     RoomLifecycleBanner(
                         state: banner,
-                        isWorking: model.isActingOnLifecycle,
-                        errorMessage: model.lifecycleError,
+                        isWorking: model.lifecycle.isWorking,
+                        errorMessage: model.lifecycle.error,
                         onOpenSuccessor: { id in onOpenSuccessor?(id) },
-                        onLeaveAndForget: { Task { await model.runLeaveAndForget() } },
-                        onForget: { Task { await model.runForgetRoom() } },
-                        onCancelKnock: { Task { await model.runCancelKnock() } }
+                        onLeaveAndForget: { Task { await model.lifecycle.leaveAndForget() } },
+                        onForget: { Task { await model.lifecycle.forget() } },
+                        onCancelKnock: { Task { await model.lifecycle.cancelJoinRequest() } }
                     )
                 } else if model.selection.isSelecting {
                     // Several messages are being selected: the bar replaces the composer until Cancel or the action is done.
@@ -755,8 +755,8 @@ public struct TimelineView: View {
             model.cards.openCollection = onOpenCardCollection
         }
         .task { await model.start() }
-        .task { await model.refreshLifecycle() }
-        .onChange(of: model.lifecycleClosedRoom) { _, closed in
+        .task { await model.lifecycle.refresh() }
+        .onChange(of: model.lifecycle.hasClosedRoom) { _, closed in
             if closed { onRoomClosed?() }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in

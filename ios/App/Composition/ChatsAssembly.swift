@@ -81,7 +81,8 @@ extension AppRoot {
             drafts: threadRoot == nil ? drafts : nil,
             images: ImagePreparer(),
             videos: VideoPreparer(),
-            readThrough: readThroughClosure
+            readThrough: readThroughClosure,
+            lifecycle: TimelineLifecycleModel(room: makeRoomLifecycle(room))
         )
         model.interactive.ownUserID = signedInUser
         model.sendsTypingNotices = { [preferences] in preferences.sendTypingNotices }
@@ -118,26 +119,26 @@ extension AppRoot {
                 }
             return (sourceIsEncrypted, targets)
         }
-        model.loadRoomEncrypted = { @Sendable [roomCoordinator] in
-            await roomCoordinator.rooms.first { $0.id == room }?.isEncrypted
-        }
-        model.loadRoomLifecycle = { @Sendable [roomPort] in
-            guard let details = try? await roomPort.details(room) else { return nil }  // best-effort: unread lifecycle defaults to active room
-            return RoomLifecyclePolicy.banner(membership: details.membership, successor: details.successor, roomID: room)
-        }
-        model.leaveAndForgetRoom = { @Sendable [roomPort] () async throws(HaloError) in
-            try await roomPort.leave(room)
-            try? await roomPort.forget(room)  // best-effort: some servers auto-forget on leave
-        }
-        model.forgetCurrentRoom = { @Sendable [roomPort] () async throws(HaloError) in
-            try await roomPort.forget(room)
-        }
-        model.cancelCurrentKnock = { @Sendable [roomPort] () async throws(HaloError) in
-            try await roomPort.leave(room)
-            try? await roomPort.forget(room)  // best-effort: some servers auto-forget cancelled knocks
-        }
         configure(model)
         return model
+    }
+
+    private func makeRoomLifecycle(_ room: RoomID) -> TimelineLifecycleModel.Room {
+        .init(
+            banner: { [roomPort] in
+                guard let details = try? await roomPort.details(room) else { return nil }  // best-effort: unread lifecycle defaults to active room
+                return RoomLifecyclePolicy.banner(membership: details.membership, successor: details.successor, roomID: room)
+            },
+            isEncrypted: { [roomCoordinator] in await roomCoordinator.rooms.first { $0.id == room }?.isEncrypted },
+            leaveAndForget: { [roomPort] () async throws(HaloError) in
+                try await roomPort.leave(room)
+                try? await roomPort.forget(room)  // best-effort: some servers auto-forget on leave
+            },
+            forget: { [roomPort] () async throws(HaloError) in try await roomPort.forget(room) },
+            cancelJoinRequest: { [roomPort] () async throws(HaloError) in
+                try await roomPort.leave(room)
+                try? await roomPort.forget(room)  // best-effort: some servers auto-forget cancelled knocks
+            })
     }
 
     /// The settings a model reads when it is shown; set again on a model started ahead, as they may have changed meanwhile.
