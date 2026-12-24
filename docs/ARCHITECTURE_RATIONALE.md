@@ -67,3 +67,9 @@ Preserves only the *why* and rejected alternatives that cannot be inferred from 
 2. **Reason:** matrix-js-sdk encrypts events, not files, so the homeserver held readable copies. Blob URLs share the origin that holds the access token, and the sender chooses the type.
 3. **Rejected:** Our own WebCrypto version (key handling the audited engine already does), `matrix-encrypt-attachment` (another dependency for something in the bundle), falling back to an unencrypted upload.
 4. **Consequence of changing:** A second copy of the engine is a separate, uninitialised module; falling back to `url` when `file` is malformed shows unverified files; showing HTML or SVG lets a sender run script in Halo's origin.
+
+## ADR-0036 — Recovery Key on Halo Web
+1. **Decision:** The recovery key, or the passphrase it was made from, unlocks the account's secret storage. From there Halo Web verifies the browser and restores the message backup. Recovery only reads secret storage; the key is held in memory for one attempt. Full design: [docs/security/WEB_RECOVERY_KEY.md](security/WEB_RECOVERY_KEY.md).
+2. **Reason:** The key opens secret storage, not the backup, so passing it to the backup could never work. Halo iOS verifies the device with the same key.
+3. **Rejected:** Decoding the key and using it on the backup (tested, doesn't match), restoring without verifying, a fallback for accounts without secret storage.
+4. **Consequence of changing:** Calling `bootstrapCrossSigning` without checking that every signing secret is stored under this key makes the SDK create a new identity and overwrite secret storage.

@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { KeyRound, LogOut, ShieldCheck, Smartphone, Trash2 } from 'lucide-react';
+import { LogOut, ShieldCheck, Smartphone, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { HaloPill } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { haloMatrix } from '@/matrix/client';
 import { HaloStorage } from '@/storage/haloDb';
 import { useAuthStore } from '@/stores/authStore';
+import { RecoveryKeySection } from './RecoveryKeySection';
 
 interface SettingsModalProps {
   open: boolean;
@@ -16,9 +16,9 @@ interface SettingsModalProps {
 export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
   const { session, preferences, updatePreferences, logout } = useAuthStore();
   const [secInfo, setSecInfo] = useState<Awaited<ReturnType<typeof haloMatrix.getDeviceSecurityInfo>> | null>(null);
-  const [recoveryKey, setRecoveryKey] = useState('');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [recoveries, setRecoveries] = useState(0);
 
   useEffect(() => {
     if (!open) return;
@@ -37,7 +37,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
     return () => {
       active = false;
     };
-  }, [open]);
+  }, [open, recoveries]);
 
   async function handleRequestVerification() {
     setBusy(true);
@@ -47,21 +47,6 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
       setStatusMsg('Verification request sent to your other signed-in devices (e.g. Halo iOS).');
     } catch (err) {
       setStatusMsg(err instanceof Error ? err.message : 'Unable to start verification.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleRestoreKey() {
-    if (!recoveryKey.trim()) return;
-    setBusy(true);
-    setStatusMsg(null);
-    try {
-      const res = await haloMatrix.restoreBackupWithRecoveryKey(recoveryKey.trim());
-      setStatusMsg(`Restored ${res.imported} of ${res.total} encrypted room keys.`);
-      setRecoveryKey('');
-    } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : 'Recovery key restore failed.');
     } finally {
       setBusy(false);
     }
@@ -146,23 +131,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
               <Smartphone className="h-3.5 w-3.5" /> Verify with Another Device
             </Button>
 
-            <div className="space-y-1.5 pt-1">
-              <label className="text-xs text-[var(--halo-text-secondary)] flex items-center gap-1">
-                <KeyRound className="h-3.5 w-3.5" /> Restore Encrypted History (Recovery Key)
-              </label>
-              <div className="flex gap-2">
-                <Input
-                  type="password"
-                  value={recoveryKey}
-                  onChange={(e) => setRecoveryKey(e.target.value)}
-                  placeholder="EsT… recovery key or passphrase"
-                  className="h-9 text-xs"
-                />
-                <Button size="small" variant="accent" disabled={busy || !recoveryKey.trim()} onClick={() => void handleRestoreKey()}>
-                  Restore
-                </Button>
-              </div>
-            </div>
+            <RecoveryKeySection onRecovered={() => setRecoveries((count) => count + 1)} />
 
             {secInfo && secInfo.devices.length > 0 && (
               <div className="space-y-1 pt-1">
