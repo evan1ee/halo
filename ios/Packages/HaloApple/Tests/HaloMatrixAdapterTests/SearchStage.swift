@@ -14,6 +14,8 @@ final class SearchStage: Sendable {
     let session: MatrixSessionPort
     let directory: URL
     let store: SearchIndexStore
+    /// Beside the index, so a stage opened again on the same directory finds its entries.
+    let coinOutbox: CoinOutboxStore
     let source: MatrixMessageIndexSource
     let rooms: RoomListCoordinator
     let indexer: SearchIndexer
@@ -32,8 +34,12 @@ final class SearchStage: Sendable {
         self.session = session
         let directory = directory ?? FileManager.default.temporaryDirectory.appendingPathComponent("halo-search-\(UUID().uuidString)")
         self.directory = directory
-        let store = SearchIndexStore(directory: directory, cipher: try FieldCipher(keyData: Data(repeating: 1, count: 32)))
+        let cipher = try FieldCipher(keyData: Data(repeating: 1, count: 32))
+        let store = SearchIndexStore(directory: directory, cipher: cipher)
         self.store = store
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let database = try HaloDatabase(path: directory.appendingPathComponent("halo.sqlite").path, observesSuspensionNotifications: false)
+        coinOutbox = CoinOutboxStore(database: database, account: try UserID("@stage:halo.test"), cipher: cipher)
         let source = MatrixMessageIndexSource(session: session)
         self.source = source
         let rooms = RoomListCoordinator(port: MatrixRoomListPort(session: session), loadsAllPages: true)

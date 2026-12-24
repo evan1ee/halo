@@ -175,14 +175,14 @@ extension InteropTests {
         // A full local index rebuild: a new, empty index on the phone still finds it; the marker lives in the room.
         let rebuilt = try SearchStage(phone.session, coin: true)
         let rebuiltService = CoinService(index: rebuilt.store, repair: rebuilt.indexer, transport: MatrixCoinTransport(session: phone.session),
-                                         outbox: rebuilt.store, identity: { nil })
+                                         outbox: rebuilt.coinOutbox, identity: { nil })
         #expect(try await rebuilt.store.coinLedgers(in: nil).isEmpty)
         #expect(try await declared(rebuiltService) == [ledger])
         // The issuer's own index rebuilt: its new service sees the marker and doesn't set it again.
         let annRebuilt = try SearchStage(ann.session, coin: true)
         let annTransport = MatrixCoinTransport(session: ann.session)
         try await annRebuilt.indexer.repairCoin(ledger: ledger, in: room)
-        let annService = CoinService(index: annRebuilt.store, repair: annRebuilt.indexer, transport: annTransport, outbox: annRebuilt.store,
+        let annService = CoinService(index: annRebuilt.store, repair: annRebuilt.indexer, transport: annTransport, outbox: annRebuilt.coinOutbox,
                                      identity: { await annTransport.identity() })
         await annService.settle(rooms: [room])
         #expect(try await annHTTP.stateEvent(type, key: ledger.rawValue, in: room)?["event_id"] as? String == original["event_id"] as? String)
@@ -199,7 +199,7 @@ extension InteropTests {
         #expect(reads.map { read -> String in if case .failure(let p) = CoinDiscovery.check(read) { p.rawValue } else { "ok" } } == ["senderMismatch"])
         print("COIN lifecycle: replaced by Bob → senderMismatch, hidden")
         // The issuer's device sets it again at its next start (a new service: nothing remembered).
-        let restarted = CoinService(index: annRebuilt.store, repair: annRebuilt.indexer, transport: annTransport, outbox: annRebuilt.store,
+        let restarted = CoinService(index: annRebuilt.store, repair: annRebuilt.indexer, transport: annTransport, outbox: annRebuilt.coinOutbox,
                                     identity: { await annTransport.identity() })
         await restarted.settle(rooms: [room])
         try await waitDeclared(phoneService, [ledger], "the issuer's marker again")
@@ -209,7 +209,7 @@ extension InteropTests {
         try await annHTTP.setState(type, key: ledger.rawValue, [:], in: room)
         try await waitDeclared(phoneService, [], "the phone to drop the emptied marker")
         try await waitDeclared(tabletService, [], "the tablet to drop the emptied marker")
-        let again = CoinService(index: annRebuilt.store, repair: annRebuilt.indexer, transport: annTransport, outbox: annRebuilt.store,
+        let again = CoinService(index: annRebuilt.store, repair: annRebuilt.indexer, transport: annTransport, outbox: annRebuilt.coinOutbox,
                                 identity: { await annTransport.identity() })
         await again.settle(rooms: [room])
         try await waitDeclared(tabletService, [ledger], "the tablet to see it again")
@@ -224,7 +224,7 @@ extension CoinMember {
     /// A Coin service over this member's index, as the app wires it.
     func service() -> CoinService {
         let transport = MatrixCoinTransport(session: session)
-        return CoinService(index: stage.store, repair: stage.indexer, transport: transport, outbox: stage.store, identity: { await transport.identity() })
+        return CoinService(index: stage.store, repair: stage.indexer, transport: transport, outbox: stage.coinOutbox, identity: { await transport.identity() })
     }
 
     /// Sends an encrypted text message through the SDK and returns its ID once the server has it.

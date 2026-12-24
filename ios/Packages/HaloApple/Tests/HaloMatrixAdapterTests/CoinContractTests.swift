@@ -167,7 +167,7 @@ extension InteropTests {
         Cleanup.current.add { await stage.kill() }
         let annTransport = MatrixCoinTransport(session: ann)
         let me = try #require(await annTransport.identity())
-        let outbox: any CoinOutboxPort = stage.store
+        let outbox: any CoinOutboxPort = stage.coinOutbox
         let service = CoinService(index: stage.store, repair: stage.indexer, transport: annTransport, outbox: outbox,
                                   identity: { await annTransport.identity() })
         let bob = try await coinSession("coin-svc-bob", as: user + "peer", password: password, server: server)

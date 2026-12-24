@@ -23,8 +23,8 @@ public struct CoinOutboxEntry: Sendable, Equatable {
     }
 }
 
-/// Where outbox entries are kept: `coin_outbox` in the account's search index file (`SearchIndexStore`), faked in
-/// `HaloTestSupport`. Throws `.storage(.unavailable)` while the file can't be opened; nothing is sent then.
+/// Where outbox entries are kept: `coin_outbox` in `halo.sqlite` (`CoinOutboxStore`), faked in `HaloTestSupport`. Throws whenever it
+/// can't tell whether there is an entry; nothing is sent then.
 public protocol CoinOutboxPort: Sendable {
     func outbox(ledger: EventID, in room: RoomID) async throws(HaloError) -> CoinOutboxEntry?
     /// Inserts or replaces the ledger's entry.

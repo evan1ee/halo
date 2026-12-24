@@ -4,7 +4,7 @@ import HaloDomain
 import HaloFoundation
 
 /// Per-account AES-256-GCM field cipher for sensitive text columns in `halo.sqlite` (`draft.body`,
-/// `halo_badge_outbox.content`).
+/// `halo_badge_outbox.content`, `coin_outbox.content`).
 ///
 /// Ciphertext is stored as `"enc:v1:<base64(nonce || ciphertext || tag)>"`. Existing pre-encryption plaintext rows
 /// without the version prefix are returned as-is on read and encrypted transparently on the next write.

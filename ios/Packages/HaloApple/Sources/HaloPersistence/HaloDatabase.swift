@@ -87,7 +87,7 @@ public struct HaloDatabase: Sendable {
     /// Every table that holds one account's rows (each has `account` as its first key column).
     static let accountTables = [
         "read_intent", "draft", "audit_event", "notification_record", "life_share_policy", "life_share_record",
-        "halo_badge_outbox",
+        "halo_badge_outbox", "coin_outbox",
     ]
 
     /// Deletes one account's rows and leaves the other accounts' rows (removing one of several accounts, ADR-0031).
@@ -226,6 +226,17 @@ public struct HaloDatabase: Sendable {
             // The bot features are gone; both tables only held data derived from Matrix messages.
             try db.execute(sql: "DROP TABLE bot_task")
             try db.execute(sql: "DROP TABLE bot_action")
+        }
+        migrator.registerMigration("v14-coin-outbox") { db in
+            // Halo Coin (ADR-0032): the entry this device queued per ledger and hasn't seen on the chain. A local intent, never a
+            // balance; `content` is encrypted with the account's field cipher when one is configured.
+            try db.execute(sql: """
+                CREATE TABLE coin_outbox (
+                  account TEXT NOT NULL, room_id TEXT NOT NULL, ledger_id TEXT NOT NULL, seq INTEGER NOT NULL, hash TEXT NOT NULL,
+                  type TEXT NOT NULL, content TEXT NOT NULL, sent_at INTEGER NOT NULL,
+                  PRIMARY KEY (account, room_id, ledger_id)
+                )
+                """)
         }
         return migrator
     }
