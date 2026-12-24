@@ -370,7 +370,8 @@ final class ServicesUITests: HaloUITestCase {
         let mint = app.buttons["coin-action-mint"]
         if mint.waitForExistence(timeout: 5), mint.isEnabled {
             mint.tap()
-            XCTAssertTrue(app.textFields["coin-amount"].waitForExistence(timeout: 15), "Add points opens")  // the page may be repairing from the server
+            // Its bar button, not the amount field: with members listed, that is below the fold at the largest text size.
+            XCTAssertTrue(app.buttons["coin-action-confirm"].waitForExistence(timeout: 15), "Add points opens")  // the page may be repairing from the server
             try check("add-points")
             app.buttons["Cancel"].tap()
         }
