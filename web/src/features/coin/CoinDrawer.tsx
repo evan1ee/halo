@@ -52,7 +52,12 @@ export function CoinDrawer({
   const [decimals, setDecimals] = useState(2);
   const [capStr, setCapStr] = useState('');
 
-  const [targetUser, setTargetUser] = useState(roomMembers.find((m) => m !== myUserId) ?? '');
+  const [targetUserDraft, setTargetUserDraft] = useState<{ roomId: string; value: string } | null>(null);
+  const targetUser =
+    targetUserDraft?.roomId === roomId
+      ? targetUserDraft.value
+      : (roomMembers.find((m) => m !== myUserId) ?? '');
+  const setTargetUser = (value: string) => setTargetUserDraft({ roomId, value });
   const [amountStr, setAmountStr] = useState('');
   const [memo, setMemo] = useState('');
 
@@ -97,7 +102,7 @@ export function CoinDrawer({
   async function handleCreateLedger() {
     if (!coinHistory) return;
     if (!isEncrypted) {
-      setError('Halo Coin requires an encrypted room (ADR-0032).');
+      setError('Halo Coin requires an encrypted room to keep balances private.');
       return;
     }
     setError(null);
@@ -239,7 +244,7 @@ export function CoinDrawer({
             <div>
               <div className="font-semibold">Encrypted Room Required</div>
               <p className="text-[var(--halo-text-secondary)] mt-0.5">
-                Per ADR-0032, Halo Coin ledgers only operate in End-to-End Encrypted rooms to protect balances and config from homeservers.
+                Halo Coin ledgers only operate in End-to-End Encrypted rooms to protect balances and config from homeservers.
               </p>
             </div>
           </div>

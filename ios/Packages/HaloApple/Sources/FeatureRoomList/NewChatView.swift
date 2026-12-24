@@ -40,6 +40,7 @@ public struct NewChatView: View {
                 }
             }
             .onAppear { model.pageAppeared() }
+        .haloFeedback(.reaction, trigger: model.invited.count)
             .navigationDestination(for: Page.self) { page in
                 switch page {
                 case .group: NewGroupPeoplePage(model: model) { path.append(.groupName) }
@@ -50,7 +51,17 @@ public struct NewChatView: View {
         }
         .task { await model.loadPeople() }
         .disabled(model.isWorking)
-        .overlay { if model.isWorking { ProgressView() } }
+        .overlay {
+            if model.isWorking {
+                ZStack {
+                    HaloColor.mediaBackdrop.opacity(0.18).ignoresSafeArea()
+                    ProgressView()
+                        .padding(HaloSpacing.l)
+                        .background(HaloColor.bgElevated, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
+                        .haloContrastBorder(cornerRadius: HaloRadius.medium)
+                }
+            }
+        }
         .interactiveDismissDisabled(model.isWorking)
     }
 
@@ -104,6 +115,7 @@ private struct NewGroupPeoplePage: View {
             }
         }
         .onAppear { model.pageAppeared() }
+        .haloFeedback(.reaction, trigger: model.invited.count)
     }
 
     private var chips: some View {

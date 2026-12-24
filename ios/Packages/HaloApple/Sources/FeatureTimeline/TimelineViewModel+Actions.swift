@@ -5,7 +5,7 @@ import HaloFoundation
 import Observation
 
 extension TimelineViewModel {
-    // MARK: Opening files
+    // MARK: Opened files and videos
 
     /// A downloaded copy of an attachment, in a temporary folder, shown in Quick Look.
     public struct OpenedFile: Identifiable, Equatable {
@@ -21,29 +21,7 @@ extension TimelineViewModel {
         public let caption: String?
     }
 
-    /// A file is written to disk as it arrives, so the limit is disk and patience, not memory.
-    public nonisolated static let openSizeLimit = TimelineMediaModel.openSizeLimit
-
-    public func openFile(_ row: TimelineRow) async { await mediaState.openFile(row) }
-    public func cancelOpenFile() { mediaState.cancelOpenFile() }
-    public func downloadFileToTemp(_ file: TimelineRow.FileTile) async throws -> URL { try await mediaState.downloadFileToTemp(file) }
-    public func closeFile() { mediaState.closeFile() }
-
-    // MARK: Full-screen video playback
-
-    public func openVideo(_ row: TimelineRow) async { await mediaState.openVideo(row) }
-    public func cancelOpenVideo() { mediaState.cancelOpenVideo() }
-    public func closeVideo() { mediaState.closeVideo() }
-    public func downloadVideoToTemp(_ video: TimelineRow.Video) async throws -> URL { try await mediaState.downloadVideoToTemp(video) }
-    public func showsPreview(of video: TimelineRow.Video) -> Bool { mediaState.showsPreview(of: video) }
-    public func revealPreview(of video: TimelineRow.Video) { mediaState.revealPreview(of: video) }
-
-    // MARK: Inline audio and voice playback
-
-    public func toggleAudioPlayback(for row: TimelineRow) { mediaState.toggleAudioPlayback(for: row) }
-    public func downloadAudioToTemp(_ audio: TimelineRow.Audio) async throws -> URL { try await mediaState.downloadAudioToTemp(audio) }
-    static func audioFilename(from rawName: String, mimeType: String?) -> String { TimelineMediaModel.audioFilename(from: rawName, mimeType: mimeType) }
-    public func dismissOpenFileError() { mediaState.dismissOpenFileError() }
+    // MARK: History
 
     public func loadEarlier() async { await coordinator.paginateBackwards() }
 
@@ -86,35 +64,31 @@ extension TimelineViewModel {
 
     /// Sends the draft. The message shows up in the timeline as a local echo.
     public func send() async {
-        guard canSend else { return }
-        if !pendingPhotos.isEmpty || !pendingVideos.isEmpty { await sendPendingMedia(); return }
-        let text = draft
-        isSending = true
-        sendError = nil
-        defer { isSending = false }
+        guard composer.canSend else { return }
+        if !composer.pendingPhotos.isEmpty || !composer.pendingVideos.isEmpty { await sendPendingMedia(); return }
+        let text = composer.draft
+        composer.isSending = true
+        composer.sendError = nil
+        defer { composer.isSending = false }
         do {
-            if let editing {
+            if let editing = composer.editing {
                 try await coordinator.openSession().edit(event: editing, newText: text)
                 composer.finishEdit()
                 return
-            } else if let id = replyingTo?.eventID {
-                try await coordinator.sendingSession().reply(to: id, text: text, mentions: pendingMentions)
-                replyingTo = nil
+            } else if let id = composer.replyingTo?.eventID {
+                try await coordinator.sendingSession().reply(to: id, text: text, mentions: composer.pendingMentions)
+                composer.replyingTo = nil
             } else {
-                try await coordinator.sendingSession().send(text: text, mentions: pendingMentions)
+                try await coordinator.sendingSession().send(text: text, mentions: composer.pendingMentions)
             }
-            pendingMentions = []
-            draft = ""
+            composer.pendingMentions = []
+            composer.draft = ""
         } catch {
-            sendError = HaloErrorCopy.message(for: error, during: .sendMessage)
+            composer.sendError = HaloErrorCopy.message(for: error, during: .sendMessage)
         }
     }
 
     public var canSendImages: Bool { imagePreparer != nil }
-
-    public static let maxPendingPhotos = TimelineComposerModel.maxPendingPhotos
-
-    public var pendingPhoto: OutgoingImage? { composer.pendingPhoto }
 
     /// Prepares a picked photo and appends it to the composer's pending photos (up to `maxPendingPhotos`).
     public func attachPhoto(data: Data, filename: String) async {
@@ -123,43 +97,35 @@ extension TimelineViewModel {
 
     /// Prepares multiple picked photos sequentially off the main actor and appends valid ones to `pendingPhotos`.
     public func attachPhotos(_ items: [(data: Data, filename: String)]) async {
-        guard let imagePreparer, !isSendingImage, !items.isEmpty else { return }
-        isSendingImage = true
-        sendError = nil
-        defer { isSendingImage = false }
+        guard let imagePreparer, !composer.isSendingImage, !items.isEmpty else { return }
+        composer.isSendingImage = true
+        composer.sendError = nil
+        defer { composer.isSendingImage = false }
         var lastError: HaloError?
         for item in items {
-            guard pendingPhotos.count < Self.maxPendingPhotos else { break }
+            guard composer.pendingPhotos.count < TimelineComposerModel.maxPendingPhotos else { break }
             do {
                 let prepared = try await Self.prepare(imagePreparer, item.data, item.filename)
-                pendingPhotos.append(prepared)
+                composer.pendingPhotos.append(prepared)
             } catch {
                 lastError = error
             }
         }
         if let error = lastError {
-            sendError = HaloErrorCopy.message(for: error, during: .readPicture)
+            composer.sendError = HaloErrorCopy.message(for: error, during: .readPicture)
         }
     }
-
-    /// Drops one pending photo at `index`; the typed text and other photos stay.
-    public func removePendingPhoto(at index: Int) { composer.removePendingPhoto(at: index) }
-
-    /// Drops all held photos; the typed text stays.
-    public func removePendingPhoto() { composer.removePendingPhoto() }
 
     /// `true` when the composer can attach videos with poster + caption.
     public var canSendVideos: Bool { videoPreparer != nil }
 
-    public static let maxPendingVideos = TimelineComposerModel.maxPendingVideos
-
     /// Stages a video file from Gallery or Files off the main actor (poster thumbnail, portrait/landscape dimensions, duration)
     /// so the user can add a caption before sending.
     public func attachVideo(fileURL: URL, filename: String, mimeType: String) async {
-        guard let videoPreparer, !isSendingVideo, pendingVideos.count < Self.maxPendingVideos else { return }
-        isSendingVideo = true
-        sendError = nil
-        defer { isSendingVideo = false }
+        guard let videoPreparer, !composer.isSendingVideo, composer.pendingVideos.count < TimelineComposerModel.maxPendingVideos else { return }
+        composer.isSendingVideo = true
+        composer.sendError = nil
+        defer { composer.isSendingVideo = false }
         let stagedDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("halo-pending-video-\(UUID().uuidString)", isDirectory: true)
         do {
@@ -171,48 +137,42 @@ extension TimelineViewModel {
             if prepared.fileURL != stagedURL {
                 try? FileManager.default.removeItem(at: stagedDir)
             }
-            pendingVideos.append(prepared)
+            composer.pendingVideos.append(prepared)
         } catch let error as HaloError {
             try? FileManager.default.removeItem(at: stagedDir)
-            sendError = HaloErrorCopy.message(for: error, during: .prepareVideo)
+            composer.sendError = HaloErrorCopy.message(for: error, during: .prepareVideo)
         } catch {
             try? FileManager.default.removeItem(at: stagedDir)
-            sendError = String(localized: "That video couldn't be read.", bundle: .module)
+            composer.sendError = String(localized: "That video couldn't be read.", bundle: .module)
         }
     }
 
-    /// Drops one pending video at `index` and deletes its staged temporary copy.
-    public func removePendingVideo(at index: Int) { composer.removePendingVideo(at: index) }
-
-    /// Drops all pending videos and deletes their staged temporary copies.
-    public func removePendingVideos() { composer.removePendingVideos() }
-
     /// Sends all pending photos and videos in order, attaching the composer text as the first item's caption.
     func sendPendingMedia() async {
-        if !pendingPhotos.isEmpty {
+        if !composer.pendingPhotos.isEmpty {
             await sendPendingPhotos()
-            guard sendError == nil else { return }
+            guard composer.sendError == nil else { return }
         }
-        guard !pendingVideos.isEmpty else { return }
-        isSendingVideo = true
-        sendError = nil
-        defer { isSendingVideo = false }
+        guard !composer.pendingVideos.isEmpty else { return }
+        composer.isSendingVideo = true
+        composer.sendError = nil
+        defer { composer.isSendingVideo = false }
         var caption: String? = {
-            let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+            let trimmed = composer.draft.trimmingCharacters(in: .whitespacesAndNewlines)
             return trimmed.isEmpty ? nil : trimmed
         }()
-        while let video = pendingVideos.first {
+        while let video = composer.pendingVideos.first {
             let outgoing = video.with(caption: caption)
             do {
                 try await coordinator.sendingSession().sendFile(outgoing)
-                pendingVideos.removeFirst()
+                composer.pendingVideos.removeFirst()
                 TimelineComposerModel.cleanUpStagedVideo(video)
                 if caption != nil {
                     caption = nil
-                    draft = ""
+                    composer.draft = ""
                 }
             } catch {
-                sendError = HaloErrorCopy.message(for: error, during: .sendVideo)
+                composer.sendError = HaloErrorCopy.message(for: error, during: .sendVideo)
                 return
             }
         }
@@ -221,24 +181,24 @@ extension TimelineViewModel {
     /// Sends all held photos in order, attaching the composer text as the first photo's caption.
     /// Removes each photo as it succeeds so a mid-batch failure keeps only the unsent photos.
     func sendPendingPhotos() async {
-        isSendingImage = true
-        sendError = nil
-        defer { isSendingImage = false }
+        composer.isSendingImage = true
+        composer.sendError = nil
+        defer { composer.isSendingImage = false }
         var caption: String? = {
-            let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+            let trimmed = composer.draft.trimmingCharacters(in: .whitespacesAndNewlines)
             return trimmed.isEmpty ? nil : trimmed
         }()
-        while let photo = pendingPhotos.first {
+        while let photo = composer.pendingPhotos.first {
             let outgoing = photo.with(caption: caption)
             do {
                 try await coordinator.sendingSession().sendImage(outgoing)
-                pendingPhotos.removeFirst()
+                composer.pendingPhotos.removeFirst()
                 if caption != nil {
                     caption = nil
-                    draft = ""
+                    composer.draft = ""
                 }
             } catch {
-                sendError = HaloErrorCopy.message(for: error, during: .sendPicture)
+                composer.sendError = HaloErrorCopy.message(for: error, during: .sendPicture)
                 return
             }
         }
@@ -246,18 +206,17 @@ extension TimelineViewModel {
 
     /// Sends a picked photo: shrinks it, strips its metadata, uploads it. The message shows as a local echo while uploading.
     public func sendImage(data: Data, filename: String) async {
-        guard let imagePreparer, !isSendingImage else { return }
-        isSendingImage = true
-        sendError = nil
-        defer { isSendingImage = false }
+        guard let imagePreparer, !composer.isSendingImage else { return }
+        composer.isSendingImage = true
+        composer.sendError = nil
+        defer { composer.isSendingImage = false }
         do {
             let image = try await Self.prepare(imagePreparer, data, filename)
             try await coordinator.sendingSession().sendImage(image)
         } catch {
-            sendError = HaloErrorCopy.message(for: error, during: .sendPicture)
+            composer.sendError = HaloErrorCopy.message(for: error, during: .sendPicture)
         }
     }
-
 
     /// Sends a picked file, recording or clip as it is. The message shows as a local echo while uploading.
     public func sendFile(data: Data, filename: String, mimeType: String) async {
@@ -272,14 +231,14 @@ extension TimelineViewModel {
     }
 
     private func sendOutgoingFile(_ file: OutgoingFile) async {
-        guard !isSendingFile else { return }
-        isSendingFile = true
-        sendError = nil
-        defer { isSendingFile = false }
+        guard !composer.isSendingFile else { return }
+        composer.isSendingFile = true
+        composer.sendError = nil
+        defer { composer.isSendingFile = false }
         do {
             try await coordinator.sendingSession().sendFile(file)
         } catch {
-            sendError = HaloErrorCopy.message(for: error, during: .sendFile)
+            composer.sendError = HaloErrorCopy.message(for: error, during: .sendFile)
         }
     }
 
@@ -341,36 +300,36 @@ extension TimelineViewModel {
     }
 
     public func pin(eventID id: EventID) async {
-        sendError = nil
+        composer.sendError = nil
         do {
             try await coordinator.openSession().pin(event: id)
             var updated = await coordinator.pinnedEventIDs()
             if !updated.contains(id) { updated.append(id) }
             pinnedEventIDs = updated
         } catch {
-            sendError = HaloErrorCopy.message(for: error, during: .pinMessage)
+            composer.sendError = HaloErrorCopy.message(for: error, during: .pinMessage)
         }
     }
 
     public func unpin(eventID id: EventID) async {
-        sendError = nil
+        composer.sendError = nil
         do {
             try await coordinator.openSession().unpin(event: id)
             pinnedEventIDs = await coordinator.pinnedEventIDs().filter { $0 != id }
         } catch {
-            sendError = HaloErrorCopy.message(for: error, during: .unpinMessage)
+            composer.sendError = HaloErrorCopy.message(for: error, during: .unpinMessage)
         }
     }
 
     /// Sends a static location from the attachment panel. Returns `true` when sent; a failure is shown in the composer.
     @discardableResult
     public func sendLocation(_ location: OutgoingLocation) async -> Bool {
-        sendError = nil
+        composer.sendError = nil
         do {
             try await coordinator.sendingSession().sendLocation(location)
             return true
         } catch {
-            sendError = HaloErrorCopy.message(for: error, during: .sendLocation)
+            composer.sendError = HaloErrorCopy.message(for: error, during: .sendLocation)
             return false
         }
     }
@@ -380,24 +339,24 @@ extension TimelineViewModel {
     /// draft is kept on failure.
     @discardableResult
     public func sendArticle() async -> Bool {
-        let text = articleDraft
-        sendError = nil
+        let text = composer.articleDraft
+        composer.sendError = nil
         guard ArticleMarkdown.canSend(text) else {
-            sendError = text.count > ArticleMarkdown.maximumLength
+            composer.sendError = text.count > ArticleMarkdown.maximumLength
                 ? String(localized: "The article is too long. Keep it under \(ArticleMarkdown.maximumLength.formatted()) characters.", bundle: .module) : nil
             return false
         }
         do {
-            if let id = replyingTo?.eventID {
+            if let id = composer.replyingTo?.eventID {
                 try await coordinator.sendingSession().reply(to: id, text: text)
-                replyingTo = nil
+                composer.replyingTo = nil
             } else {
                 try await coordinator.sendingSession().send(text: text)
             }
-            articleDraft = ""
+            composer.articleDraft = ""
             return true
         } catch {
-            sendError = HaloErrorCopy.message(for: error, during: .sendArticle)
+            composer.sendError = HaloErrorCopy.message(for: error, during: .sendArticle)
             return false
         }
     }
@@ -405,12 +364,12 @@ extension TimelineViewModel {
     /// Starts a poll from the attachment panel. Returns `true` when sent; otherwise says why.
     @discardableResult
     public func createPoll(_ poll: OutgoingPoll) async -> Bool {
-        sendError = nil
+        composer.sendError = nil
         do {
             try await coordinator.sendingSession().createPoll(poll)
             return true
         } catch {
-            sendError = HaloErrorCopy.message(for: error, during: .sendPoll)
+            composer.sendError = HaloErrorCopy.message(for: error, during: .sendPoll)
             return false
         }
     }
@@ -470,14 +429,10 @@ extension TimelineViewModel {
         }
     }
 
-    public func reportFileTooLarge() { composer.reportFileTooLarge() }
-    public func reportFileUnreadable() { composer.reportFileUnreadable() }
-    public func dismissSendError() { composer.dismissSendError() }
-
     /// Accepts the contact's current identity. The notice goes when the SDK reports the new state.
     public func acceptIdentity(of user: UserID) async {
         do { try await coordinator.openSession().acceptIdentity(of: user) } catch {
-            sendError = String(localized: "Couldn't accept the new identity. Try again.", bundle: .module)
+            composer.sendError = String(localized: "Couldn't accept the new identity. Try again.", bundle: .module)
         }
     }
 
@@ -496,9 +451,9 @@ extension TimelineViewModel {
     /// recipients' Halo plays it inline, other clients show the link. Replies when a reply is set.
     public func sendKlipy(_ item: KlipyItem) async throws(HaloError) {
         guard KlipyLink.mediaURL(in: item.shared.url) != nil else { throw .invalidInput("NOT_KLIPY_MEDIA") }
-        if let id = replyingTo?.eventID {
+        if let id = composer.replyingTo?.eventID {
             try await coordinator.sendingSession().reply(to: id, text: item.shared.url)
-            replyingTo = nil
+            composer.replyingTo = nil
         } else {
             try await coordinator.sendingSession().send(text: item.shared.url)
         }
@@ -506,7 +461,7 @@ extension TimelineViewModel {
 
     /// Whether KLIPY links in this room play inline: KLIPY is configured and the room's media previews are on (loading
     /// the file tells KLIPY's CDN this device's address, like any link preview).
-    public var showsKlipyMedia: Bool { klipy != nil && !previewsHidden }
+    public var showsKlipyMedia: Bool { klipy != nil && !mediaState.previewsHidden }
 
     // MARK: Link previews
 
@@ -515,7 +470,7 @@ extension TimelineViewModel {
     /// disappears when they change, and builds nothing and asks for nothing.
     public func linkPreviewURL(for row: TimelineRow) -> URL? {
         guard linkPreviews != nil, let preferences,
-              preferences.linkPreviewSettings.allows(roomIsEncrypted: isRoomEncrypted) else { return nil }
+              preferences.linkPreviewSettings.allows(roomIsEncrypted: lifecycle.isEncrypted) else { return nil }
         return row.linkPreviewLink
     }
 
@@ -528,15 +483,7 @@ extension TimelineViewModel {
     /// Asks for the preview of `url` (the coordinator re-checks the switches and the room before any request). `nil` shows no card.
     func linkPreview(for url: URL) async -> LinkPreview? {
         guard let linkPreviews else { return nil }
-        var encrypted = isRoomEncrypted
-        if encrypted == nil, let loadRoomEncrypted { encrypted = await loadRoomEncrypted() }
-        return await linkPreviews.preview(for: url, roomIsEncrypted: encrypted)
-    }
-
-    /// Whether the room is encrypted, loading it if it isn't known yet (`nil`: still unknown).
-    func roomIsEncryptedNow() async -> Bool? {
-        if let isRoomEncrypted { return isRoomEncrypted }
-        return await loadRoomEncrypted?()
+        return await linkPreviews.preview(for: url, roomIsEncrypted: await lifecycle.isEncryptedNow())
     }
 
     static let linkPreviewImagePixels = 192
@@ -558,25 +505,17 @@ extension TimelineViewModel {
         return try? await klipy.media(url)  // best-effort: a picture that can't load shows its placeholder; nothing changes
     }
 
-    /// The emoji panel's delete key: removes the last character (a whole emoji, flags and families included).
-    public func deleteBackward() { composer.deleteBackward() }
-
     /// Reacts to a confirmed message, or removes the user's reaction.
     public func toggleReaction(on row: TimelineRow, key: String) async {
         guard let id = row.eventID else { return }
         await perform("react:\(id.rawValue):\(key)") { try await coordinator.openSession().toggleReaction(on: id, key: key) }
     }
 
-    /// Opens the emoji picker for a confirmed message.
-    public func beginReactionPicker(_ row: TimelineRow) { composer.beginReactionPicker(row) }
-
-    public func cancelReactionPicker() { composer.cancelReactionPicker() }
-
     /// Reacts with `key` to the picker's message and closes the picker.
     public func pickReaction(_ key: String) async {
-        guard let target = reactionTarget else { return }
-        recordRecentEmoji(key)
-        reactionTarget = nil
+        guard let target = composer.reactionTarget else { return }
+        composer.recordRecentEmoji(key)
+        composer.reactionTarget = nil
         await toggleReaction(on: target, key: key)
     }
 
@@ -613,45 +552,14 @@ extension TimelineViewModel {
         await perform("abort:\(id)") { try await coordinator.openSession().abortSend(localID: id) }
     }
 
-    /// Loads an own, confirmed text message into the composer for editing.
-    public func beginEdit(_ row: TimelineRow) { composer.beginEdit(row) }
-
-    /// Makes the next send a reply to a confirmed message.
-    public func beginReply(_ row: TimelineRow) { composer.beginReply(row) }
-
-    public func cancelReply() { composer.cancelReply() }
-
-    public func cancelEdit() { composer.cancelEdit() }
-
     /// Runs one change to a message; a second tap on the same one while it runs does nothing, and a failure is said.
     func perform(_ key: String, _ action: () async throws -> Void) async {
         await actions.run(key) {
             do { try await action() } catch {
-                sendError = HaloErrorCopy.message(for: error as? HaloError ?? .internal(code: "MESSAGE_CHANGE"), during: .changeMessage)
+                composer.sendError = HaloErrorCopy.message(for: error as? HaloError ?? .internal(code: "MESSAGE_CHANGE"), during: .changeMessage)
             }
         }
     }
-
-    /// Whether the photo is shown: always, unless the media preview setting hides photos and this one wasn't tapped.
-    public func showsPreview(of image: TimelineRow.Image) -> Bool { mediaState.showsPreview(of: image) }
-
-    /// The user tapped a hidden photo: it loads and stays shown while the room is open.
-    public func revealPreview(of image: TimelineRow.Image) { mediaState.revealPreview(of: image) }
-
-    /// A sender's profile picture, small; `nil` if it can't be loaded (the view keeps the initial).
-    public func avatarData(_ ref: MediaRef) async -> Data? { await mediaState.avatarData(ref) }
-
-    /// Largest sticker file the timeline plays by itself (the same limit as the panel).
-    static let stickerAutoplayLimit = TimelineMediaModel.stickerAutoplayLimit
-
-    /// The full file of a sticker, so an animated one can play; `nil` when it can't be loaded or is too large to autoplay.
-    public func stickerContent(for image: TimelineRow.Image) async -> Data? { await mediaState.stickerContent(for: image) }
-
-    /// Thumbnail bytes for an image row, or `nil` if it can't be loaded (the row then shows a placeholder).
-    public func thumbnail(for image: TimelineRow.Image) async -> Data? { await mediaState.thumbnail(for: image) }
-
-    /// The picture already shown for this reference, for a view's first frame (no waiting, no placeholder).
-    func cachedThumbnail(for image: TimelineRow.Image) -> Data? { mediaState.cachedThumbnail(for: image) }
 
     /// One photo shown in the full-screen zoomable timeline photo viewer.
     public struct PhotoViewerItem: Identifiable, Equatable, Sendable {
@@ -678,15 +586,4 @@ extension TimelineViewModel {
         }
     }
 
-    public func fullImageFile(for image: TimelineRow.Image, filename: String = "photo.jpg") async -> URL? {
-        await mediaState.fullImageFile(for: image, filename: filename)
-    }
-
-    public func fullImageData(for image: TimelineRow.Image) async -> Data? {
-        await mediaState.fullImageData(for: image)
-    }
-
-    public func exportViewerPhoto(_ item: PhotoViewerItem) async -> URL? {
-        await mediaState.exportViewerPhoto(item)
-    }
 }

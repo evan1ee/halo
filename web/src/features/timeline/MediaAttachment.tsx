@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Download, FileText, X } from 'lucide-react';
+import { Download, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import type { MediaSource } from '@/matrix/attachments';
 import { haloMatrix } from '@/matrix/client';
@@ -87,34 +88,23 @@ function LoadedAttachment({ msgtype, media, body, mimetype, size }: MediaAttachm
               />
             </button>
           ) : (
-            <div className="h-36 w-48 animate-pulse rounded-[var(--halo-radius-medium)] bg-[var(--halo-secondary-bg)] flex items-center justify-center text-xs text-[var(--halo-text-secondary)]">
+            <div className="h-36 w-48 animate-pulse motion-reduce:animate-none rounded-[var(--halo-radius-medium)] bg-[var(--halo-secondary-bg)] flex items-center justify-center text-xs text-[var(--halo-text-secondary)]">
               Loading image…
             </div>
           )}
         </div>
-        {lightbox && blobUrl && (
-          <div
-            role="dialog"
-            aria-label={body}
-            onClick={() => setLightbox(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--halo-media-backdrop)]/92 p-4"
-          >
-            <button
-              type="button"
-              onClick={() => setLightbox(false)}
-              aria-label="Close image preview"
-              className="absolute top-4 right-4 rounded-full bg-[var(--halo-media-overlay-bg)] p-2 text-[var(--halo-media-overlay-fg)] cursor-pointer"
-            >
-              <X className="h-5 w-5" />
-            </button>
-            <img
-              src={blobUrl}
-              alt={body}
-              className="max-h-[90vh] max-w-[92vw] object-contain rounded-lg"
-              onClick={(e) => e.stopPropagation()}
-            />
-          </div>
-        )}
+        <Dialog open={lightbox && Boolean(blobUrl)} onOpenChange={setLightbox}>
+          <DialogContent className="max-w-[94vw] w-auto bg-[var(--halo-media-backdrop)] border-[var(--halo-border)] p-2">
+            <DialogTitle className="sr-only">{body}</DialogTitle>
+            {blobUrl && (
+              <img
+                src={blobUrl}
+                alt={body}
+                className="max-h-[85vh] max-w-[90vw] object-contain rounded-lg"
+              />
+            )}
+          </DialogContent>
+        </Dialog>
       </>
     );
   }

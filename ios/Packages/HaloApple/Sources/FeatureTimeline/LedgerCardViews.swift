@@ -490,7 +490,7 @@ struct LedgerComposer: View {
                 Text("The server can read the amounts, names and descriptions in this ledger. Use an encrypted chat to keep them private.", bundle: .module)
             }
             .onAppear { editingTitle = true }
-            .task { encrypted = await model.roomIsEncryptedNow() }
+            .task { encrypted = await model.lifecycle.isEncryptedNow() }
         }
     }
 

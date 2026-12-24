@@ -75,7 +75,7 @@ struct TimelineDropModifier: ViewModifier {
                     }
                     guard let text, !text.isEmpty else { return }
                     Task { @MainActor in
-                        model.draft += (model.draft.isEmpty || model.draft.hasSuffix(" ") || model.draft.hasSuffix("\n") ? "" : " ") + text
+                        model.composer.draft += (model.composer.draft.isEmpty || model.composer.draft.hasSuffix(" ") || model.composer.draft.hasSuffix("\n") ? "" : " ") + text
                     }
                 }
             }
@@ -89,12 +89,12 @@ struct TimelineDropModifier: ViewModifier {
             guard let url else { return }
             let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
             guard size <= OutgoingFile.maximumBytes else {
-                Task { @MainActor in model.reportFileTooLarge() }
+                Task { @MainActor in model.composer.reportFileTooLarge() }
                 return
             }
             // The system's temporary file disappears when this closure returns, so it is read here.
             guard let data = try? Data(contentsOf: url) else {
-                Task { @MainActor in model.reportFileUnreadable() }
+                Task { @MainActor in model.composer.reportFileUnreadable() }
                 return
             }
             let name = url.lastPathComponent

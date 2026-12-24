@@ -406,4 +406,36 @@ struct InteractiveMessageTests {
         #expect(assign.role == .notifyUpdate && assign.mentions == [Self.bob] && assign.body == "📌 assigned “Milk” to Bob")
         #expect(throws: HaloError.invalidInput("LIST")) { try ListModule.outgoingRoot(.init(title: " ", mode: .todo, items: [])) }
     }
+
+    @Test("pendingObject decodes unconfirmed effect and dice roots and skips stateful or non-root envelopes")
+    func pendingInteractiveObjects() throws {
+        let effectData = try JSONEncoder().encode(EffectModule.Root(effect: .fireworkBurst, text: "Boom!", seed: 7))
+        let effectEnvelope = InteractiveEnvelope(role: .root, kind: .effect, version: 1, data: effectData)
+        #expect(InteractiveTimelineState.pendingObject(for: effectEnvelope)
+                == .effect(EffectModule.Root(effect: .fireworkBurst, text: "Boom!", seed: 7)))
+
+        let customRecipe = #"{"format":"halo-emoji.recipe","schema":5,"id":"custom.spark"}"#
+        let customData = try JSONEncoder().encode(EffectModule.Root(effect: EffectID("custom.spark"), seed: 9, recipe: customRecipe))
+        let customEnvelope = InteractiveEnvelope(role: .root, kind: .effect, version: 1, data: customData)
+        #expect(InteractiveTimelineState.pendingObject(for: customEnvelope)
+                == .effect(EffectModule.Root(effect: EffectID("custom.spark"), seed: 9, recipe: customRecipe)))
+
+        let diceData = try JSONEncoder().encode(DiceModule.Roll(sides: 6, values: [3, 5]))
+        let diceEnvelope = InteractiveEnvelope(role: .root, kind: .dice, version: 1, data: diceData)
+        #expect(InteractiveTimelineState.pendingObject(for: diceEnvelope)
+                == .dice(DiceModule.Roll(sides: 6, values: [3, 5])))
+
+        let listData = try JSONEncoder().encode(ListModule.Root(title: "Tasks", mode: .todo, items: []))
+        let listEnvelope = InteractiveEnvelope(role: .root, kind: .list, version: 1, data: listData)
+        #expect(InteractiveTimelineState.pendingObject(for: listEnvelope) == nil)
+
+        let updateEnvelope = InteractiveEnvelope(role: .update, kind: .effect, version: 1, op: "x", opID: "op1", data: effectData, relatesTo: Self.rootID)
+        #expect(InteractiveTimelineState.pendingObject(for: updateEnvelope) == nil)
+
+        let unknownEnvelope = InteractiveEnvelope(role: .root, kind: InteractiveKind(rawValue: "other.widget"), version: 1, data: Data("{}".utf8))
+        #expect(InteractiveTimelineState.pendingObject(for: unknownEnvelope) == .fallback(.unknownKind))
+
+        let newerEnvelope = InteractiveEnvelope(role: .root, kind: .effect, version: 99, data: effectData)
+        #expect(InteractiveTimelineState.pendingObject(for: newerEnvelope) == .fallback(.newerVersion))
+    }
 }

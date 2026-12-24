@@ -99,6 +99,11 @@ public struct WorkoutCardView: View {
         if LifeCardFormat.isTheirTimeDifferent(snapshot, viewer: viewerTimeZone) {
             parts.append(String(localized: "Their time", bundle: .module))
         }
+        if isExpanded {
+            parts.append(String(localized: "Started \(LifeCardFormat.timeText(workout.start, timeZone: snapshot.timeZone, locale: locale))", bundle: .module))
+            parts.append(String(localized: "Ended \(LifeCardFormat.timeText(workout.end, timeZone: snapshot.timeZone, locale: locale))", bundle: .module))
+            parts.append(String(localized: "Elapsed time \(LifeCardFormat.durationText(seconds: Int(workout.end.timeIntervalSince(workout.start)), locale: locale))", bundle: .module))
+        }
         return parts.joined(separator: ". ")
     }
 }

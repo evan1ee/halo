@@ -15,6 +15,8 @@ protocol InteractiveListHost: AnyObject, Observable {
 }
 
 extension TimelineViewModel: InteractiveListHost {
+    var members: [RoomMember] { composer.members }
+
     func interactiveObject(_ root: EventID) -> InteractiveTimelineState.Object? {
         guard case .live(let rows, _, _, _) = content else { return nil }
         return rows.last { $0.eventID == root }?.interactive

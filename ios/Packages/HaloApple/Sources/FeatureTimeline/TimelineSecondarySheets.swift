@@ -14,7 +14,7 @@ struct ReactionPicker: View {
 
     var body: some View {
         NativeEmojiPicker(
-            recents: model.recentEmoji,
+            recents: model.composer.recentEmoji,
             onPick: { key in Task { await model.pickReaction(key) } }
         )
         .accessibilityIdentifier("reactionPicker")
@@ -30,7 +30,7 @@ struct NativeEmojiPicker: View {
     let onPick: (String) -> Void
     @State private var search = ""
 
-    private var columns: [GridItem] { Array(repeating: GridItem(.flexible()), count: 8) }
+    private var columns: [GridItem] { [GridItem(.adaptive(minimum: 44), spacing: HaloSpacing.xs)] }
 
     var body: some View {
         VStack(spacing: 0) {

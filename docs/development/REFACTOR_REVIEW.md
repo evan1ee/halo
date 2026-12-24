@@ -22,42 +22,10 @@ All of them (A1 to A8) are fixed.
 
 ## B. Refactoring opportunities, ranked
 
-### B2. One authenticated HTTP client in the adapter (small effort, medium risk)
-`ClientServerGET` refreshes an expired token on a 401. Password, devices and keywords each build their own request, URL check,
-transport and status mapping. The devices list and keywords go straight to `unauthorized` on a 401, with no refresh and retry.
-
-- Extend `ClientServerGET` to a `ClientServerRequest` with method and body, and one status-to-`HaloError` mapping.
-- Extract the two-step password authentication shared by change password and sign out devices. Its first 401 is a challenge,
-  so it must bypass the refresh path.
-
-### B4. Shared conformance vectors for Coin, Badge, interactive messages and read state (medium effort, Level 3)
-Only effects have cross-platform vectors. The other reducers are hand-written twice, and A3 is what that drift looks like.
-
-- Export JSON vectors from the iOS fixtures into one shared folder and run them in both test suites, as the effects do.
-- Start with Coin: complete, incomplete, degraded, forked and takeover ledgers.
-
-### B5. Break up `RootView` in `HaloApp.swift` (medium effort, medium risk)
-`RootView.body` alone is about 310 lines, with some 20 `@State` values and three separate `scenePhase` handlers. The other types
-already have their own files.
-
-- Group the body into modifiers: app lock and privacy cover, scene lifecycle, matrix links, sheets.
-- Replace the sheet booleans with one `Identifiable` enum. Order matters in the scene-phase handlers, so move them unchanged and
-  cover them with the App Lock UI tests.
-
 ### B6. Slim `TimelineViewModel` (large effort, medium risk)
-Child models exist, but about 49 members only forward to `composer` or `mediaState`, so the split has not reduced the surface. Another
-12 dependencies are set after `init`, and a missed one silently hides a feature.
+The room lifecycle has its own model, views use the child models directly, and the app passes `TimelineDependencies` to `init`. What is left:
 
-- Extract `TimelineLifecycleModel` (banner, leave, forget, cancel request): self-contained, five closures.
 - Extract `TimelineNavigationModel` (landing, jumping, focus, unread marker, detached count). It interacts with receipts, so do it alone.
-- Pass a `TimelineDependencies` value to `init` in place of the optional closures.
-- Point views at the child models directly and delete the forwarders, one child at a time.
-- Move `collapsingStateRuns` and `groupingRuns` to the tests: production uses only `buildRows`, and they are its test oracle.
-
-### B8. Split `HaloUITests.swift` (small effort, low risk)
-66 tests and shared helpers sit in one 4,280-line class, the third most changed file in 60 days. Move the helpers to a base class
-and split by area. Land open work on that file first, because it would conflict with the split. `HALO_UI_TESTS` in
-`scripts/prepush.sh` assumes one class name, so update it in the same change.
 
 ## C. Looked at and best left alone
 
@@ -69,6 +37,4 @@ and split by area. Land open work on that file first, because it would conflict 
 
 ## Suggested order
 
-1. B8, once the open work on that file has landed.
-2. B4; its Coin part is done.
-3. B2, then the rest of B5, then B6 in steps.
+1. The rest of B6.

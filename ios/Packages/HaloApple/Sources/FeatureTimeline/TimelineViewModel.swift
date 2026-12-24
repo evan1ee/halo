@@ -23,42 +23,18 @@ public final class TimelineViewModel {
     public let coin = TimelineCoinModel()
     public let badges = TimelineBadgeModel()
     public let composer = TimelineComposerModel()
+    /// Whether this room can still be used, and whether it is encrypted.
+    public let lifecycle: TimelineLifecycleModel
     public let mediaState: TimelineMediaModel
     /// Selecting several messages to copy, forward or delete together.
     public let selection = TimelineSelectionModel()
 
     /// Whether typing notices are sent while the user composes (Settings → Privacy → Typing notices).
-    public var sendsTypingNotices: @MainActor () -> Bool = { true }
+    public internal(set) var sendsTypingNotices: @MainActor () -> Bool = { true }
     /// KLIPY GIFs and stickers; `nil` hides them, and KLIPY links then show as plain links.
     public var klipy: KlipyCatalog?
     /// Link previews; `nil` shows none. Asked only while Settings → Privacy → Link previews is on.
-    public var linkPreviews: LinkPreviewCoordinator?
-
-    /// The Article editor's text: kept while the editor is closed, cleared once the article was sent.
-    public var articleDraft: String {
-        get { composer.articleDraft }
-        set { composer.articleDraft = newValue }
-    }
-
-    /// The message being typed. Cleared only once the send was accepted, so a failure never loses the text.
-    public var draft: String {
-        get { composer.draft }
-        set { composer.draft = newValue }
-    }
-
-    /// People that can be mentioned in this room; loaded the first time the user types `@`.
-    public var members: [RoomMember] {
-        get { composer.members }
-        set { composer.members = newValue }
-    }
-    var pendingMentions: [Mention] {
-        get { composer.pendingMentions }
-        set { composer.pendingMentions = newValue }
-    }
-
-    public var mentionQuery: String? { composer.mentionQuery }
-    public var mentionSuggestions: [RoomMember] { composer.mentionSuggestions }
-    public func pickMention(_ member: RoomMember) { composer.pickMention(member) }
+    public internal(set) var linkPreviews: LinkPreviewCoordinator?
 
     func loadMembersIfNeeded() {
         guard !composer.membersRequested else { return }
@@ -68,19 +44,14 @@ public final class TimelineViewModel {
         }
     }
 
-    public var emojiSuggestions: [NativeEmoji.Entry] { composer.emojiSuggestions }
-    public func pickEmojiSuggestion(_ entry: NativeEmoji.Entry) { composer.pickEmojiSuggestion(entry) }
-    public func insertEmoji(_ emoji: String) { composer.insertEmoji(emoji) }
-    public var recentEmoji: [String] { composer.recentEmoji }
     /// The device preferences that keep the emoji recents; `nil` keeps them in memory for this model only.
-    public var preferences: PreferencesStore? {
+    public internal(set) var preferences: PreferencesStore? {
         get { composer.preferences }
         set {
             composer.preferences = newValue
             interactive.preferences = newValue
         }
     }
-    func recordRecentEmoji(_ emoji: String) { composer.recordRecentEmoji(emoji) }
 
     /// "Alice is typing…", or `nil` when nobody else is.
     public internal(set) var typingText: String?
@@ -88,26 +59,8 @@ public final class TimelineViewModel {
     public internal(set) var identityNotices: [IdentityNotice] = []
     /// Names of the loaded timeline's senders, for the reasons a send was refused.
     var senderNames: [UserID: String] = [:]
-    public var isSending: Bool {
-        get { composer.isSending }
-        set { composer.isSending = newValue }
-    }
-    public var sendError: String? {
-        get { composer.sendError }
-        set { composer.sendError = newValue }
-    }
     /// Double-tap protection for changes to messages.
     let actions = ActionGuard()
-    /// The own message being edited, or `nil` when the composer writes a new message.
-    public var editing: EventID? {
-        get { composer.editing }
-        set { composer.editing = newValue }
-    }
-    /// The message an emoji is being picked for, or `nil` when the picker is closed.
-    public var reactionTarget: TimelineRow? {
-        get { composer.reactionTarget }
-        set { composer.reactionTarget = newValue }
-    }
     public static let quickReactions = ["👍", "❤️", "😂"]
     /// The emoji offered by the picker (a fixed set; the quick row of the menu is `quickReactions`).
     public static let pickerEmoji = [
@@ -115,28 +68,10 @@ public final class TimelineViewModel {
         "😀", "😅", "😉", "😍", "😘", "😎", "🥳", "😴", "🤯", "😬", "🙄", "🤗", "😇", "🤝", "💪", "🙌",
         "👋", "✌️", "👌", "🤞", "🫡", "🫶", "💔", "💙", "💚", "⭐️", "✨", "🚀", "☕️", "🍕", "🎂", "🌈",
     ]
-    /// The message the next send replies to, or `nil`.
-    public var replyingTo: TimelineRow? {
-        get { composer.replyingTo }
-        set { composer.replyingTo = newValue }
-    }
-
-    public var canSend: Bool { composer.canSend }
 
     let coordinator: TimelineCoordinator
     let media: MediaLoader?
-    /// Owns inline playback of voice messages and audio files for this room so playback survives scrolling.
-    public var audioPlayer: AudioPlaybackController { mediaState.audioPlayer }
     let previewsAllowed: (@Sendable () async -> Bool)?
-    /// `true` when the account's media preview setting asks for a tap before photos in this room are shown.
-    public var previewsHidden: Bool {
-        get { mediaState.previewsHidden }
-        set { mediaState.previewsHidden = newValue }
-    }
-    var knownPhotoRefs: [String: MediaRef] {
-        get { mediaState.knownPhotoRefs }
-        set { mediaState.knownPhotoRefs = newValue }
-    }
     /// The row made for each item the last time, reused while the item and its narrow external dependencies
     /// (calendar day for dividers, profiles for its readers, names for its send failure)
     /// are unchanged: a new member speaking maps one row, not the whole room.
@@ -173,10 +108,10 @@ public final class TimelineViewModel {
     var clearedMarkedUnread = false
     /// The row currently being forwarded in `ForwardSheet`, if any.
     public private(set) var forwardingRow: TimelineRow?
-    /// Executes multi-target message forwarding (injected by composition root).
-    public var forwarder: ForwardCoordinator?
+    /// Executes multi-target message forwarding.
+    public internal(set) var forwarder: ForwardCoordinator?
     /// Loads the room encryption state and joined destination chats for `ForwardSheet`.
-    public var loadForwardTargets: (@Sendable () async -> (sourceIsEncrypted: Bool, targets: [ForwardTarget]))?
+    public internal(set) var loadForwardTargets: (@Sendable () async -> (sourceIsEncrypted: Bool, targets: [ForwardTarget]))?
     public var canForward: Bool { forwarder != nil && loadForwardTargets != nil }
 
     public func beginForward(_ row: TimelineRow) {
@@ -193,20 +128,8 @@ public final class TimelineViewModel {
         return ForwardViewModel(payload: payload, forwarder: forwarder, loadTargets: loadForwardTargets)
     }
 
-    /// Lifecycle state when the room is upgraded (tombstoned), left, banned, or pending knock.
-    public private(set) var lifecycleBanner: RoomBannerState?
-    public private(set) var isActingOnLifecycle = false
-    public private(set) var lifecycleError: String?
-    public private(set) var lifecycleClosedRoom = false
-    /// Whether this room is end-to-end encrypted, for Message Info; `nil` while unknown.
-    public private(set) var isRoomEncrypted: Bool?
-    /// Queries current room lifecycle state (`membership`, `successor`); injected by composition root.
-    public var loadRoomLifecycle: (@Sendable () async -> RoomBannerState?)?
-    /// Queries whether this room is encrypted; injected by composition root.
-    public var loadRoomEncrypted: (@Sendable () async -> Bool?)?
-    /// Builds the report sheet's model for a message: its event, then the sender's ID and shown name; injected by the
-    /// composition root. `nil` hides "Report…".
-    public var makeReport: (@MainActor (EventID, _ senderID: String?, _ senderName: String?) -> ReportModel)?
+    /// Builds the report sheet's model for a message: its event, then the sender's ID and shown name. `nil` hides "Report…".
+    public internal(set) var makeReport: (@MainActor (EventID, _ senderID: String?, _ senderName: String?) -> ReportModel)?
 
     /// The report model for another person's message, or `nil` for your own, an unsent one, or when reporting isn't wired.
     public func reportModel(for row: TimelineRow) -> ReportModel? {
@@ -217,52 +140,6 @@ public final class TimelineViewModel {
     /// Whether "Report…" is offered for `row`: another person's sent message, with reporting wired. Builds nothing.
     public func canReport(_ row: TimelineRow) -> Bool {
         makeReport != nil && !row.isOwn && row.style != .ownMessage && row.eventID != nil
-    }
-
-    /// Leaves and forgets the current room (e.g. an upgraded room).
-    public var leaveAndForgetRoom: (@Sendable () async throws(HaloError) -> Void)?
-    public var forgetCurrentRoom: (@Sendable () async throws(HaloError) -> Void)?
-    public var cancelCurrentKnock: (@Sendable () async throws(HaloError) -> Void)?
-
-    public func refreshLifecycle() async {
-        if let loadRoomEncrypted {
-            let encrypted = await loadRoomEncrypted()
-            if isRoomEncrypted != encrypted {
-                isRoomEncrypted = encrypted
-            }
-        }
-        guard let loadRoomLifecycle else { return }
-        let updated = await loadRoomLifecycle()
-        if lifecycleBanner != updated {
-            lifecycleBanner = updated
-        }
-    }
-
-    public func runLeaveAndForget() async {
-        guard let leaveAndForgetRoom, !isActingOnLifecycle else { return }
-        await runLifecycleAction(.leaveRoom, leaveAndForgetRoom)
-    }
-
-    public func runForgetRoom() async {
-        guard let forgetCurrentRoom, !isActingOnLifecycle else { return }
-        await runLifecycleAction(.forgetRoom, forgetCurrentRoom)
-    }
-
-    public func runCancelKnock() async {
-        guard let cancelCurrentKnock, !isActingOnLifecycle else { return }
-        await runLifecycleAction(.cancelJoinRequest, cancelCurrentKnock)
-    }
-
-    private func runLifecycleAction(_ activity: HaloErrorCopy.Activity, _ work: @Sendable () async throws(HaloError) -> Void) async {
-        isActingOnLifecycle = true
-        lifecycleError = nil
-        defer { isActingOnLifecycle = false }
-        do {
-            try await work()
-            lifecycleClosedRoom = true
-        } catch {
-            lifecycleError = HaloErrorCopy.message(for: error, during: activity)
-        }
     }
 
     var reportedOwn: EventID?
@@ -301,15 +178,19 @@ public final class TimelineViewModel {
     /// - Parameters:
     ///   - drafts: when given together with `room`, the unsent text is kept per room.
     ///   - images: prepares picked photos for sending; without it the composer offers no photo button.
+    ///   - lifecycle: the room's state (upgraded, left, banned, asked to join) and encryption; without it both stay unknown.
     ///   - receipts: when given together with `room`, the newest visible confirmed event is reported as read.
     public init(
         coordinator: TimelineCoordinator, media: MediaLoader? = nil, previewsAllowed: (@Sendable () async -> Bool)? = nil, receipts: ReadReceiptCoordinator? = nil, room: RoomID? = nil,
         drafts: DraftCoordinator? = nil, images: (any ImagePreparing)? = nil, videos: (any VideoPreparing)? = nil, readThrough: (@Sendable () async -> Date?)? = nil, dwell: Duration = TimelineViewModel.seenDwell, sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         locale: Locale = .current, timeZone: TimeZone = .current,
         now: @escaping @Sendable () -> Date = { Date() },
-        audioPlayer: AudioPlaybackController? = nil
+        audioPlayer: AudioPlaybackController? = nil,
+        lifecycle: TimelineLifecycleModel? = nil,
+        dependencies: TimelineDependencies? = nil
     ) {
         self.coordinator = coordinator
+        self.lifecycle = lifecycle ?? TimelineLifecycleModel()
         interactive = TimelineInteractiveModel(
             messages: InteractiveMessageCoordinator(session: { [coordinator] () async throws(HaloError) in try await coordinator.sendingSession() }),
             now: now)
@@ -362,6 +243,18 @@ public final class TimelineViewModel {
             }
         }
         configureSelection()
+        if let dependencies { use(dependencies) }
+    }
+
+    private func use(_ dependencies: TimelineDependencies) {
+        interactive.ownUserID = dependencies.ownUserID
+        interactive.customEffects = dependencies.customEffects
+        preferences = dependencies.preferences
+        linkPreviews = dependencies.linkPreviews
+        sendsTypingNotices = dependencies.sendsTypingNotices
+        makeReport = dependencies.makeReport
+        forwarder = dependencies.forwarder
+        loadForwardTargets = dependencies.loadForwardTargets
     }
 
     /// Wires multi-select to this timeline: its rows, the room's redaction power levels, and one redaction at a time.
@@ -488,7 +381,7 @@ public final class TimelineViewModel {
         // The saved draft is not needed to show messages: restore it while the timeline opens.
         let draftRestored = Task { await restoreDraft() }
         readThroughAtOpen = await readThrough?()
-        if let previewsAllowed { previewsHidden = await !previewsAllowed() }
+        if let previewsAllowed { mediaState.previewsHidden = await !previewsAllowed() }
         landed = false
         receiptsWait = initialEvent != nil
         isFocused = false
@@ -544,7 +437,7 @@ public final class TimelineViewModel {
         let position = await readThrough?()
         readThroughAtOpen = position
         if landed, !isFocused { unreadMarkerID = Self.firstUnreadItemID(lastItems, readThrough: position) }
-        if let previewsAllowed { previewsHidden = await !previewsAllowed() }
+        if let previewsAllowed { mediaState.previewsHidden = await !previewsAllowed() }
     }
 
     func restoreDraft() async {
@@ -555,7 +448,7 @@ public final class TimelineViewModel {
 
     func saveDraft() {
         guard let drafts, let room else { return }
-        let text = draft
+        let text = composer.draft
         Task { await drafts.save(text, for: room) }
     }
 
@@ -567,7 +460,7 @@ public final class TimelineViewModel {
             await starting.value
         }
         mediaState.stop()
-        removePendingVideos()
+        composer.removePendingVideos()
         observation?.cancel()
         observation = nil
         clearedMarkedUnread = false
@@ -740,35 +633,9 @@ public final class TimelineViewModel {
 
     public func clearHighlight() { highlightedRowID = nil }
 
-
-    // MARK: Action & media state (forwarded to owned child models; poll/edit state stays here)
+    // MARK: Polls and edit history
     var readerProfiles: [UserID: (name: String?, avatar: MediaRef?)] = [:]
-    public var openedFile: OpenedFile? { mediaState.openedFile }
-    public var openingRow: String? { mediaState.openingRow }
-    public var openedVideo: OpenedVideo? { mediaState.openedVideo }
-    public var openingVideoRow: String? { mediaState.openingVideoRow }
-    public var openFileError: String? { mediaState.openFileError }
     public internal(set) var editHistory: EditHistoryState?
-    public var isSendingImage: Bool {
-        get { composer.isSendingImage }
-        set { composer.isSendingImage = newValue }
-    }
-    public var pendingPhotos: [OutgoingImage] {
-        get { composer.pendingPhotos }
-        set { composer.pendingPhotos = newValue }
-    }
-    public var isSendingVideo: Bool {
-        get { composer.isSendingVideo }
-        set { composer.isSendingVideo = newValue }
-    }
-    public var pendingVideos: [OutgoingFile] {
-        get { composer.pendingVideos }
-        set { composer.pendingVideos = newValue }
-    }
-    public var isSendingFile: Bool {
-        get { composer.isSendingFile }
-        set { composer.isSendingFile = newValue }
-    }
     /// Poll votes sent by this device and waiting for the server echo.
     public internal(set) var pendingPollVotes: [EventID: [String]] = [:]
     /// Own polls whose `m.poll.end` is waiting for server confirmation.

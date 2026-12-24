@@ -231,6 +231,16 @@
         }
       }
     },
+    "Drafts and unsent messages on this device will be removed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drafts and unsent messages on this device will be removed."
+          }
+        }
+      }
+    },
     "Encrypted history is unlocked." : {
       "localizations" : {
         "en" : {
@@ -557,6 +567,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign out and start again"
+          }
+        }
+      }
+    },
+    "Sign out?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign out?"
           }
         }
       }

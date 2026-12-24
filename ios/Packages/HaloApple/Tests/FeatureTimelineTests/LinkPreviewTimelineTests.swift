@@ -37,19 +37,18 @@ struct LinkPreviewTimelineTests {
         let preferences = PreferencesStore(port: FakePreferencesPort(initial: snapshot))
         let port = FakeLinkPreviewPort()
         port.add(LinkPreview(url: URL(string: link)!, title: "Title", siteName: "Example", summary: "About", image: nil))
-        let model = TimelineViewModel(coordinator: TimelineCoordinator(port: FakeTimelinePort(), room: try RoomID("!r:x.org")))
+        let model = TimelineViewModel(coordinator: TimelineCoordinator(port: FakeTimelinePort(), room: try RoomID("!r:x.org")), lifecycle: .room(encrypted: encrypted))
         model.preferences = preferences
         if wired {
             model.linkPreviews = LinkPreviewCoordinator(port: port, settings: { await MainActor.run { preferences.linkPreviewSettings } })
         }
-        model.loadRoomEncrypted = { encrypted }
         return Fixture(model: model, port: port, preferences: preferences)
     }
 
     @Test("by default nothing is shown and nothing is requested, even after the view model asks")
     func nothingBeforeOptIn() async throws {
         let f = try fixture()
-        await f.model.refreshLifecycle()
+        await f.model.lifecycle.refresh()
         let message = try row(link)
         #expect(f.model.linkPreviewURL(for: message) == nil)
         #expect(await f.model.linkPreview(for: URL(string: link)!) == nil)
@@ -59,7 +58,7 @@ struct LinkPreviewTimelineTests {
     @Test("switching the first switch on shows the card in an unencrypted room, and only then asks")
     func optIn() async throws {
         let f = try fixture()
-        await f.model.refreshLifecycle()
+        await f.model.lifecycle.refresh()
         let message = try row(link)
         f.preferences.linkPreviews = true
         let url = try #require(f.model.linkPreviewURL(for: message))
@@ -73,7 +72,7 @@ struct LinkPreviewTimelineTests {
     @Test("an encrypted room needs the second switch; a room whose encryption is unknown counts as encrypted")
     func encrypted() async throws {
         let f = try fixture(PreferencesSnapshot(linkPreviews: true), encrypted: true)
-        await f.model.refreshLifecycle()
+        await f.model.lifecycle.refresh()
         let message = try row(link)
         #expect(f.model.linkPreviewURL(for: message) == nil)
         #expect(await f.model.linkPreview(for: URL(string: link)!) == nil)
@@ -91,7 +90,7 @@ struct LinkPreviewTimelineTests {
     @Test("without the coordinator nothing is shown, whatever the switches say")
     func notWired() async throws {
         let f = try fixture(PreferencesSnapshot(linkPreviews: true, linkPreviewsInEncryptedChats: true), wired: false)
-        await f.model.refreshLifecycle()
+        await f.model.lifecycle.refresh()
         #expect(f.model.linkPreviewURL(for: try row(link)) == nil)
         #expect(await f.model.linkPreview(for: URL(string: link)!) == nil)
     }

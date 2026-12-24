@@ -251,16 +251,6 @@
         }
       }
     },
-    "Dismiss" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dismiss"
-          }
-        }
-      }
-    },
     "Done" : {
       "localizations" : {
         "en" : {
@@ -457,6 +447,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No chat can receive this. Check Daylog settings."
+          }
+        }
+      }
+    },
+    "No matching chats." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No matching chats."
           }
         }
       }

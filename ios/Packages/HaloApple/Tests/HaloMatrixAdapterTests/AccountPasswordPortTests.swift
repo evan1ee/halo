@@ -9,8 +9,9 @@ struct AccountPasswordPortTests {
 
     @Test("a wrong current password, a refused new password, throttling and server trouble are told apart")
     func errors() {
-        let error = MatrixAccountPasswordPort.error(status:body:)
+        let error = { (status: Int, data: Data) in ClientServerAPI.passwordError(.init(status: status, data: data)) }
         #expect(error(401, body("M_FORBIDDEN")) == .invalidInput("CURRENT_PASSWORD"))
+        #expect(error(401, body("M_UNKNOWN_TOKEN")) == .unauthorized(soft: false))
         #expect(error(403, body("M_FORBIDDEN")) == .invalidInput("CURRENT_PASSWORD"))
         #expect(error(400, body("M_WEAK_PASSWORD")) == .invalidInput("NEW_PASSWORD"))
         #expect(error(400, body("M_PASSWORD_TOO_SHORT")) == .invalidInput("NEW_PASSWORD"))

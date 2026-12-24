@@ -13,6 +13,7 @@ import UIKit
 struct ThumbnailSize: ViewModifier {
     let isSticker: Bool
     let aspectRatio: Double?
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     /// The narrowest shape drawn (width ÷ height). A phone screenshot at its own shape is taller than the visible part of the
     /// chat, hiding who sent it and what was said around it; it is cropped here and the viewer shows all of it. Taken from the
@@ -28,7 +29,7 @@ struct ThumbnailSize: ViewModifier {
             // to the newest message drops its measurements and lands near the top of the room.
             Color.clear
                 .aspectRatio(max(aspectRatio ?? 4 / 3, Self.narrowestShape), contentMode: .fit)
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: horizontalSizeClass == .regular ? 340 : .infinity)
                 .overlay { content }
                 .contentShape(.rect)
         }
@@ -39,6 +40,7 @@ struct ThumbnailView: View {
     let image: TimelineRow.Image
     let model: TimelineViewModel
     var isSticker = false
+    var onOpen: (() -> Void)?
     @State private var data: Data?
     /// An animated sticker's full file, played in place of the still thumbnail.
     @State private var animated: Data?
@@ -46,20 +48,21 @@ struct ThumbnailView: View {
     @State private var failed = false
     @State private var attempt = 0
 
-    init(image: TimelineRow.Image, model: TimelineViewModel, isSticker: Bool = false) {
+    init(image: TimelineRow.Image, model: TimelineViewModel, isSticker: Bool = false, onOpen: (() -> Void)? = nil) {
         self.image = image
         self.model = model
         self.isSticker = isSticker
+        self.onOpen = onOpen
         // A rebuilt view (scrolled back into view, list reset) paints the picture already loaded, on its first frame.
-        _data = State(initialValue: model.cachedThumbnail(for: image))
+        _data = State(initialValue: model.mediaState.cachedThumbnail(for: image))
     }
 
     var body: some View {
         Group {
             #if canImport(UIKit)
-            if !isSticker, !model.showsPreview(of: image) {
+            if !isSticker, !model.mediaState.showsPreview(of: image) {
                 // The account's media preview setting asks for a tap first; nothing is downloaded until then.
-                Button { model.revealPreview(of: image) } label: {
+                Button { model.mediaState.revealPreview(of: image) } label: {
                     VStack(spacing: 6) {
                         Image(systemName: "photo").font(.title2)
                         Text("Tap to show photo", bundle: .module).font(.footnote)
@@ -74,7 +77,7 @@ struct ThumbnailView: View {
                 AnimatedStickerView(data: animated).allowsHitTesting(false)
             } else if let data {
                 // A photo fills its box (cropped when the event announced no size; the viewer shows all of it); a sticker fits.
-                DecodedImage(data, maxPixel: isSticker ? ImagePipeline.Size.sticker : ImagePipeline.Size.timeline) { rendered in
+                let renderedImage = DecodedImage(data, maxPixel: isSticker ? ImagePipeline.Size.sticker : ImagePipeline.Size.timeline) { rendered in
                     if UIDevice.current.userInterfaceIdiom == .pad,
                        TimelineDragExtractor.allowsPhotoDrag(isSticker: isSticker, hasImageData: true) {
                         rendered.resizable().aspectRatio(contentMode: .fill)
@@ -83,6 +86,13 @@ struct ThumbnailView: View {
                         rendered.resizable().aspectRatio(contentMode: isSticker ? .fit : .fill)
                     }
                 } placeholder: { Rectangle().fill(.secondary.opacity(0.2)) }
+                if let onOpen, !isSticker {
+                    Button(action: onOpen) { renderedImage }
+                        .buttonStyle(ScrollFriendlyTapButtonStyle())
+                        .accessibilityLabel(String(localized: "Image", bundle: .module))
+                } else {
+                    renderedImage
+                }
             } else if failed {
                 Button { failed = false; attempt += 1 } label: {
                     VStack(spacing: 6) {
@@ -105,6 +115,9 @@ struct ThumbnailView: View {
                         Rectangle().fill(.secondary.opacity(0.2))
                     }
                     ProgressView()
+                        .tint(HaloColor.mediaOverlayForeground)
+                        .padding(HaloSpacing.s)
+                        .background(HaloColor.mediaOverlayBackground, in: .circle)
                 }
             }
             #else
@@ -113,16 +126,16 @@ struct ThumbnailView: View {
         }
         .modifier(ThumbnailSize(isSticker: isSticker, aspectRatio: image.aspectRatio))
         .clipShape(.rect(cornerRadius: isSticker ? 0 : 12))
-        .task(id: LoadKey(shown: model.showsPreview(of: image), attempt: attempt)) {
-            guard isSticker || model.showsPreview(of: image) else { return }
-            let loaded = await model.thumbnail(for: image)
+        .task(id: LoadKey(shown: model.mediaState.showsPreview(of: image), attempt: attempt)) {
+            guard isSticker || model.mediaState.showsPreview(of: image) else { return }
+            let loaded = await model.mediaState.thumbnail(for: image)
             guard !Task.isCancelled else { return }
             // A failed reload never blanks a picture that is already showing.
             if let loaded { data = loaded }
             #if canImport(UIKit)
             failed = data.flatMap(UIImage.init(data:)) == nil
             // A sticker may be a GIF or animated WebP: fetch the whole file and play it, unless motion is reduced.
-            if isSticker, !failed, StickerImage.motionAllowed, let full = await model.stickerContent(for: image), StickerImage.isAnimated(full) {
+            if isSticker, !failed, StickerImage.motionAllowed, let full = await model.mediaState.stickerContent(for: image), StickerImage.isAnimated(full) {
                 animated = full
             }
             #endif
@@ -139,6 +152,7 @@ struct FileTileView: View {
     let file: TimelineRow.FileTile
     let isOpening: Bool
     let model: TimelineViewModel
+    let isOwn: Bool
     let open: () -> Void
     let cancel: () -> Void
 
@@ -217,8 +231,9 @@ struct FileTileView: View {
         }
         .padding(10)
         .frame(maxWidth: 260, alignment: .leading)
-        .background(.secondary.opacity(0.15), in: .rect(cornerRadius: 12))
+        .background(HaloBubbleFill(isOwn: isOwn), in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
         .haloBackdropBase(cornerRadius: HaloRadius.medium)
+        .haloContrastBorder(cornerRadius: HaloRadius.medium)
         .modifier(OptionalFileDragModifier(file: file, model: model))
     }
 }
@@ -230,7 +245,7 @@ private struct OptionalFileDragModifier: ViewModifier {
     func body(content: Content) -> some View {
         if TimelineDragExtractor.allowsFileDrag(size: file.size) {
             content.draggable(DraggedTimelineFile(filename: file.name) {
-                try await model.downloadFileToTemp(file)
+                try await model.mediaState.downloadFileToTemp(file)
             })
         } else {
             content

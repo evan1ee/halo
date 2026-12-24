@@ -13,10 +13,8 @@ import HaloDesignSystem
 import HaloDomain
 import HaloFoundation
 import HaloPlatform
-import HaloPersistence
 import SwiftUI
 import UIKit
-import UserNotifications
 
 /// Composition root of the app (wiring only).
 @main
@@ -57,7 +55,6 @@ struct HaloApp: App {
 struct RootView: View {
     let root: AppRoot
     let shell: AppShell
-    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     // A launch always shows the chat list (the founder's rule, 2026-11-26): the room or page that was open
     // when the app was last closed is not brought back. Notification taps and links still open their room.
@@ -69,20 +66,9 @@ struct RootView: View {
     @State private var inspectorRoom: RoomID?
     @State private var inspectorModel: RoomDetailsViewModel?
     @State private var searchModel: MessageSearchViewModel
-    @State private var newChat: NewChatViewModel?
-    @State private var roomPreview: RoomPreviewViewModel?
-    @State private var showingInactiveRooms = false
-    @State private var showingNotificationPriming = false
-    @State private var showingWhatsNew = false
+    @State private var sheets = SheetQueue<RootSheet>()
     @State private var ownName = ""
     @State private var ownAvatar: Data?
-    /// The account switcher, opened by holding the avatar.
-    @State private var showingAccounts = false
-    @State private var privacyCover = false
-    /// App Lock's cover in a window of its own, so an open sheet can't stay readable above it.
-    @State private var lockWindow = AppLockWindowPresenter()
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @AppStorage("halo.onboarding.notificationPrimingShown") private var notificationPrimingShown = false
 
     init(root: AppRoot, shell: AppShell) {
         self.root = root
@@ -103,48 +89,10 @@ struct RootView: View {
         root.roomList.setFocus(root.preferences.followFocusFilter ? root.focus.chats : nil)
     }
 
-    private var matrixLinkTitle: String {
-        switch root.matrixLinks.prompt {
-        case .join: String(localized: "Join this room?")
-        case .startChat: String(localized: "Start a chat?")
-        case nil: ""
-        }
-    }
-
-    private func matrixLinkAction(_ prompt: MatrixLinkCoordinator.Prompt) -> String {
-        switch prompt {
-        case .join: String(localized: "Join")
-        case .startChat: String(localized: "Start chat")
-        }
-    }
-
-    private func matrixLinkMessage(_ prompt: MatrixLinkCoordinator.Prompt) -> String {
-        switch prompt {
-        case .join(let address, _): String(localized: "A link wants you to join \(address). Only join rooms you trust.")
-        case .startChat(let user): String(localized: "A link wants you to chat with \(user.rawValue). They get an invitation if you haven't talked before.")
-        }
-    }
-
     private func openRequestedChat() {
         guard case .signedIn = root.auth.screen, let room = root.openChat.pending else { return }
         root.openChat.pending = nil
         router.openRoom(room)
-    }
-
-    /// The joined chats the share sheet offers.
-    private var shareTargets: [ShareTargetPickerView.Target] {
-        guard case .loaded(_, let rows) = root.roomList.content else { return [] }
-        return rows.filter { !$0.isInvite }.map { ShareTargetPickerView.Target(id: $0.id, name: $0.name) }
-    }
-
-    /// What App Lock puts over Halo now: the lock screen while locked; with App Lock on, the app switcher's cover while leaving.
-    private var appLockCover: AppLockCover {
-        // Unlock shows only after the device's own check ended without opening Halo, and only in front: not behind Face ID's
-        // panel, not in the app switcher's picture (which is taken once Halo is no longer active).
-        if root.appLock.isLocked {
-            return .locked(message: root.appLock.message, showsUnlock: root.appLock.offersUnlock && scenePhase == .active)
-        }
-        return root.appLock.isEnabled && privacyCover ? .privacy : .none
     }
 
     private var colorScheme: ColorScheme? {
@@ -191,6 +139,7 @@ struct RootView: View {
                         waitingCards: root.waitingCards.count,
                         onOpenCollections: { router.push(.collections) },
                         onCollection: { router.push(Self.route(for: $0)) },
+                        onNewChat: { startNewChat() },
                         onSelect: { room in
                             root.beginRoomOpen(chosen: room)
                             // The room's rows are made first, then its screen is pushed with them.
@@ -232,20 +181,31 @@ struct RootView: View {
                             }
                             .menuStyle(.button)
                             .buttonStyle(.plain)
-                            .glassEffect(.regular.interactive(), in: .circle)
+                            .haloGlass(.regular.interactive(), in: .circle)
                             .overlay(alignment: .topTrailing) {
                                 // Another account has chats waiting: a dot, not a number, so the active count stays the one shown.
                                 if otherAccountsNeedAttention {
-                                    Circle().fill(HaloColor.accent).frame(width: 10, height: 10).accessibilityHidden(true)
+                                    Circle()
+                                        .fill(HaloColor.accent)
+                                        .frame(width: 10, height: 10)
+                                        .overlay {
+                                            Circle().strokeBorder(HaloColor.bgPrimary, lineWidth: 2)
+                                        }
+                                        .accessibilityHidden(true)
                                 }
                             }
                             .accessibilityLabel("Settings")
-                            .accessibilityAction(named: Text("Accounts")) { shell.refreshRegistry(); showingAccounts = true }
-                            .accessibilityValue(root.recovery.needsRecovery ? "Verification needed" : "")
+                            .accessibilityAction(named: Text("Accounts")) { shell.refreshRegistry(); sheets.present(.accounts) }
+                            .accessibilityValue(settingsAvatarAccessibilityValue)
                             .accessibilityIdentifier("settings")
                         }
                         .sharedBackgroundVisibility(.hidden)
                         ToolbarItemGroup(placement: .topBarTrailing) {
+                            Button { startNewChat() } label: {
+                                Image(systemName: "square.and.pencil")
+                            }
+                            .accessibilityLabel("Start new chat")
+                            .accessibilityIdentifier("compose-chat-toolbar")
                             moreMenu
                         }
                     }
@@ -266,7 +226,6 @@ struct RootView: View {
                             if root.roomChosen == room { root.roomChosen = nil } else { root.beginRoomOpen() }
                         }
                     }
-                    .sheet(item: $newChat) { NewChatView(model: $0) }
     }
 
     /// iPad: the chat list as a sidebar and the router's path as the detail; narrow windows collapse to one column.
@@ -402,10 +361,7 @@ struct RootView: View {
                 SignInView(model: root.auth)
             }
         }
-        // While locked nothing behind the lock screen can be reached; deep links, notification taps, Siri and shares still
-        // set their state and show once Halo is unlocked.
-        .disabled(root.appLock.isLocked)
-        .accessibilityHidden(root.appLock.isLocked)
+        .modifier(AppLockModifier(root: root))
         .task {
             PushDelegate.onNotificationTap = { room, event in
                 router.openRoom(room, focus: event)
@@ -416,22 +372,6 @@ struct RootView: View {
         }
         .environment(\.haloBubbleTheme, root.preferences.messageColors)
         .preferredColorScheme(colorScheme)
-        .overlay {
-            // Hides the chats in the app switcher's snapshot (with App Lock on, `lockWindow` does it instead, always). Only while leaving (active → inactive → background), not
-            // while launching or coming back, and without an icon (founder: "i can see the lock icon during the animation").
-            if root.preferences.privacyBlur && !root.appLock.isEnabled && privacyCover {
-                Group {
-                    if reduceTransparency {
-                        HaloColor.bgPrimary
-                    } else {
-                        Rectangle().fill(.ultraThinMaterial)
-                    }
-                }
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
-        }
         // Focus filter, only while Settings → Follow Focus filters is on (default off).
         .onChange(of: root.focus.chats, initial: true) { applyFocusFilter() }
         .onChange(of: root.preferences.followFocusFilter) { applyFocusFilter() }
@@ -462,20 +402,6 @@ struct RootView: View {
                 break
             }
         }
-        .onChange(of: scenePhase, initial: true) {
-            if LaunchTrace.isEnabled { LaunchTrace.note("phase:\(scenePhase)") }
-            switch scenePhase {
-            case .active:
-                root.appLock.sceneDidBecomeActive()
-                Task { await root.appLock.unlockOnArrival() }
-            case .background: root.appLock.sceneDidEnterBackground()
-            default: break
-            }
-        }
-        .onChange(of: root.appLock.isEnabled, initial: true) { if root.appLock.isEnabled { lockWindow.prepare() } }
-        .onChange(of: appLockCover, initial: true) {
-            lockWindow.show(appLockCover, reduceMotion: HaloMotion.systemReduceMotion) { Task { await root.appLock.unlock() } }
-        }
         #if DEBUG
         .overlay(alignment: .topLeading) {
             if LaunchTrace.isEnabled {
@@ -494,7 +420,6 @@ struct RootView: View {
             if case .signedIn = root.auth.screen {} else { enabled = false }
             await root.chatShortcuts.update(rooms: await root.roomCoordinator.rooms, enabled: enabled)
         }
-        .onOpenURL { url in Task { await root.matrixLinks.handle(url) } }
         // The media viewers' Save button: the Photos code is in HaloPlatform.
         .environment(\.saveToPhotos, SaveToPhotosAction { url, kind in
             switch await SystemPhotoLibrary.save(fileURL: url, kind: kind == .photo ? .photo : .video) {
@@ -505,187 +430,20 @@ struct RootView: View {
         })
         // The Gallery tab's own grid reads the library through HaloPlatform.
         .environment(\.photoLibrary, .system)
-        // A tap on a `matrix.to` link in a message stays in Halo; a web link goes to the system.
-        .environment(\.openURL, OpenURLAction { url in
-            guard MatrixLink.parse(url) != nil else { return .systemAction }
-            Task { await root.matrixLinks.handle(url) }
-            return .handled
-        })
-        .task { root.matrixLinks.open = { room, event in router.openRoom(room, focus: event) } }
+        .modifier(MatrixLinksModifier(
+            root: root,
+            openRoom: { room, event in router.openRoom(room, focus: event) },
+            previewRoom: { address, event in sheets.present(.roomPreview(root.makeRoomPreview(address: address, focusEvent: event))) }))
         .onChange(of: router) { _, new in root.savedNavigation = new }  // kept while another account is on screen
-        // Room links open the full room lifecycle preview sheet (public, knock, invite-only, banned, left).
-        .onChange(of: root.matrixLinks.prompt) { _, prompt in
-            if case .join(let address, let event) = prompt {
-                root.matrixLinks.cancel()
-                roomPreview = root.makeRoomPreview(address: address, focusEvent: event)
-            }
-        }
-        .alert(
-            matrixLinkTitle,
-            isPresented: Binding(get: {
-                if case .startChat = root.matrixLinks.prompt { return true }
-                return false
-            }, set: { if !$0 { root.matrixLinks.cancel() } }),
-            presenting: root.matrixLinks.prompt
-        ) { prompt in
-            Button(matrixLinkAction(prompt)) { Task { await root.matrixLinks.confirm() } }
-                .accessibilityIdentifier("matrix-link-confirm")
-            Button("Cancel", role: .cancel) { root.matrixLinks.cancel() }
-        } message: { prompt in Text(matrixLinkMessage(prompt)) }
-        .sheet(item: $roomPreview) { previewModel in
-            RoomPreviewSheet(
-                model: previewModel,
-                onOpenRoom: { room, event in
-                    roomPreview = nil
-                    router.openRoom(room, focus: event)
-                },
-                onDismiss: { roomPreview = nil }
-            )
-        }
-        .sheet(isPresented: $showingInactiveRooms) {
-            NavigationStack {
-                InactiveRoomsView(model: root.makeInactiveRooms()) { room in
-                    showingInactiveRooms = false
-                    openOrPreviewRoom(room)
-                }
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Done") { showingInactiveRooms = false }
-                    }
-                }
-            }
-        }
-        .alert(
-            "Couldn't open the link",
-            isPresented: Binding(get: { root.matrixLinks.failure != nil }, set: { if !$0 { root.matrixLinks.dismissFailure() } })
-        ) {
-            Button("OK", role: .cancel) { root.matrixLinks.dismissFailure() }
-        } message: { Text(root.matrixLinks.failure ?? "") }
-        // Notifications priming: explain why Halo needs notifications before showing the system prompt.
-        .task(id: root.auth.screen) {
-            guard root.push != nil, case .signedIn = root.auth.screen else { return }
-            let settings = await UNUserNotificationCenter.current().notificationSettings()
-            switch settings.authorizationStatus {
-            case .authorized, .provisional, .ephemeral:
-                UIApplication.shared.registerForRemoteNotifications()
-            case .notDetermined where !notificationPrimingShown:
-                showingNotificationPriming = true
-            default:
-                let currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
-                if root.preferences.lastSeenWhatsNewVersion != currentVersion {
-                    showingWhatsNew = true
-                }
-            }
-        }
-        // Share extension: what another app shared waits in the App Group inbox until the person picks a chat.
-        .task(id: root.auth.screen) {
-            if case .signedIn = root.auth.screen { await root.shareHandoff.refresh() }
-        }
-        .sheet(isPresented: Binding(
-            get: { root.shareHandoff.current != nil },
-            set: { if !$0 { root.shareHandoff.sheetClosed() } }
-        )) {
-            ShareTargetPickerView(model: root.shareHandoff, targets: shareTargets)
-        }
-        .sheet(isPresented: $showingAccounts) {
-            AccountSwitcherView(actions: AccountSwitcherActions(
-                rows: { shell.switcherRows() },
-                select: { await shell.switchTo($0) },
-                add: { shell.beginAddAccount() },
-                remove: { await shell.remove($0) }))
-        }
-        .sheet(isPresented: Binding(
-            get: { shell.adding.map { $0 !== shell.active } ?? false },
-            set: { if !$0 { Task { await shell.cancelAddAccount() } } }
-        )) {
-            if let adding = shell.adding, adding !== shell.active {
-                NavigationStack {
-                    SignInView(model: adding.auth)
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) {
-                                Button("Cancel") { Task { await shell.cancelAddAccount() } }
-                                    .accessibilityIdentifier("add-account-cancel")
-                            }
-                        }
-                }
-            }
-        }
-        .sheet(isPresented: $showingWhatsNew) {
-            let currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
-            WhatsNewView(version: currentVersion) {
-                root.preferences.lastSeenWhatsNewVersion = currentVersion
-                showingWhatsNew = false
-            }
-        }
-        .sheet(isPresented: $showingNotificationPriming) {
-            NotificationPrimingView(
-                onTurnOn: {
-                    notificationPrimingShown = true
-                    if (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) == true {  // best-effort: a refusal reads as no; the screen asks the system for the status afterwards
-                        UIApplication.shared.registerForRemoteNotifications()
-                    }
-                    showingNotificationPriming = false
-                },
-                onNotNow: {
-                    notificationPrimingShown = true
-                    showingNotificationPriming = false
-                }
-            )
-            .presentationDetents([.medium, .large])
-        }
-        .onChange(of: scenePhase) { old, new in
-            switch new {
-            case .active: privacyCover = false
-            case .background: privacyCover = true
-            case .inactive: privacyCover = old == .active  // leaving: cover; launching or returning: none
-            @unknown default: break
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
-            // Synchronously clear the shared foreground flag before iOS suspends or terminates the app so the NSE
-            // never sees a stale foreground state.
-            root.attentionCache.setForeground(false)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willTerminateNotification)) { _ in
-            root.attentionCache.setForeground(false)
-        }
-        // Sync and periodic read-state auditing run only in the foreground.
-        .task(id: scenePhase) {
-            switch scenePhase {
-            case .active:
-                HaloDatabase.resumeAll()
-                await root.setForeground(true)
-                await root.readState.reconcile()
-                if case .signedIn = root.auth.screen { await root.shareHandoff.refresh() }
-                UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["halo.share.ready"])
-                // Focus filter: the system's current filter is the truth; a change missed in the background is caught here.
-                root.focus.chats = (try? await HaloFocusFilter.current)?.chats.domain  // best-effort: no Focus filter means all chats
-                await root.receipts.flush()
-                await root.renewForeground()
-                await root.runLifeShareAutomation()
-            case .background:
-                BackgroundRefreshScheduler.schedule(log: root.log, interval: root.backgroundRefreshInterval)
-                let lease = BackgroundTaskLease(name: "halo.receipts.flush", onEnd: { HaloDatabase.suspendAll() })
-                defer { lease.end() }
-                await root.setForeground(false)
-                await root.receipts.flush()
-                await root.readState.reconcile()
-            case .inactive:
-                let lease = BackgroundTaskLease(name: "halo.receipts.flush")
-                defer { lease.end() }
-                await root.setForeground(false)
-                await root.receipts.flush()
-            @unknown default:
-                await root.setForeground(false)
-            }
-        }
+        .modifier(RootSheetsModifier(root: root, shell: shell, sheets: $sheets, openRoom: { router.openRoom($0, focus: $1) }, openOrPreviewRoom: { openOrPreviewRoom($0) }))
+        .modifier(SceneLifecycleModifier(root: root))
     }
 
     private func startNewChat() {
-        newChat = root.makeNewChat { room in
-            newChat = nil
+        sheets.present(.newChat(root.makeNewChat { room in
+            sheets.close(.newChat)
             router.openRoom(room)
-        }
+        }))
     }
 
     /// Opens (creating once) the private Saved Messages room straight from the menu.
@@ -705,7 +463,7 @@ struct RootView: View {
             }
         }
         Button("Add Account", systemImage: "plus.circle") { shell.beginAddAccount() }
-        Button("Accounts…", systemImage: "person.2") { shell.refreshRegistry(); showingAccounts = true }
+        Button("Accounts…", systemImage: "person.2") { shell.refreshRegistry(); sheets.present(.accounts) }
     }
 
     /// Whether an account other than the one on screen has chats needing attention.
@@ -714,6 +472,13 @@ struct RootView: View {
             profile.id != shell.registry.activeID
                 && root.attentionCache.attentionCount(account: AccountHash.of(profile.id)) > 0
         }
+    }
+
+    private var settingsAvatarAccessibilityValue: String {
+        var parts: [String] = []
+        if root.recovery.needsRecovery { parts.append(String(localized: "Verification needed")) }
+        if otherAccountsNeedAttention { parts.append(String(localized: "Other accounts have unread messages")) }
+        return parts.joined(separator: ", ")
     }
 
     private var moreMenu: some View {
@@ -754,7 +519,7 @@ struct RootView: View {
                 }
                 .accessibilityIdentifier("savedMessages")
                 Button {
-                    showingInactiveRooms = true
+                    sheets.present(.inactiveRooms)
                 } label: {
                     Label("Left & Pending Chats", systemImage: "tray")
                 }
@@ -774,7 +539,7 @@ struct RootView: View {
             if joined {
                 router.openRoom(room)
             } else {
-                roomPreview = root.makeRoomPreview(address: room.rawValue)
+                sheets.present(.roomPreview(root.makeRoomPreview(address: room.rawValue)))
             }
         }
     }

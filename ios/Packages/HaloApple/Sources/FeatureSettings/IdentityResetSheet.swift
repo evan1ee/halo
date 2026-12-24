@@ -57,9 +57,19 @@ struct IdentityResetSheet: View {
                 }
                 if let need { requirement(need) } else {
                     Section {
-                        Button(String(localized: "Continue", bundle: .module)) { Task { await prepare() } }
-                            .disabled(isWorking)
-                            .accessibilityIdentifier("identity-reset-continue")
+                        Button {
+                            Task { await prepare() }
+                        } label: {
+                            HStack {
+                                Text("Continue", bundle: .module)
+                                if isWorking {
+                                    Spacer()
+                                    ProgressView().controlSize(.small)
+                                }
+                            }
+                        }
+                        .disabled(isWorking)
+                        .accessibilityIdentifier("identity-reset-continue")
                     }
                 }
                 if let message {
@@ -70,6 +80,7 @@ struct IdentityResetSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(String(localized: "Cancel", bundle: .module)) { Task { await actions.cancel(); dismiss() } } } }
             .disabled(isWorking)
+            .interactiveDismissDisabled(isWorking)
         }
     }
 
@@ -95,7 +106,7 @@ struct IdentityResetSheet: View {
 
     private var resetButton: some View {
         Button(isWorking ? String(localized: "Resetting…", bundle: .module) : String(localized: "Reset identity and create a new key", bundle: .module), role: .destructive) { Task { await reset() } }
-            .disabled(isWorking)
+            .disabled(isWorking || (need == .password && password.isEmpty))
             .accessibilityIdentifier("identity-reset-confirm")
     }
 

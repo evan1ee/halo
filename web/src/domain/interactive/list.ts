@@ -1,9 +1,10 @@
+import { isValidMatrixUserId } from '../identifiers';
+import { isReadableText } from '../text';
 import {
   buildInteractiveRootContent,
   buildInteractiveUpdateContent,
   isValidIsoDate,
   isValidItemId,
-  isValidMatrixUserId,
   selectInteractiveOperations,
   type DecodedInteractiveEvent,
 } from './envelope';
@@ -41,13 +42,11 @@ function parseRawItem(
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const obj = raw as Record<string, unknown>;
   const id = typeof obj.id === 'string' ? obj.id : '';
-  const text = typeof obj.text === 'string' ? obj.text.trim() : '';
-  if (!isValidItemId(id) || text.length === 0 || text.length > LIST_MAX_TEXT_LENGTH) {
-    return null;
-  }
+  const text = obj.text;
+  if (!isValidItemId(id) || !isReadableText(text, LIST_MAX_TEXT_LENGTH)) return null;
   let assignee: string | undefined;
   if (obj.assignee !== undefined && obj.assignee !== null) {
-    if (typeof obj.assignee !== 'string' || !isValidMatrixUserId(obj.assignee)) return null;
+    if (!isValidMatrixUserId(obj.assignee)) return null;
     assignee = obj.assignee;
   }
   let due: string | undefined;
@@ -64,9 +63,9 @@ export function reduceList(
 ): ListState | null {
   if (root.envelope.kind !== LIST_KIND || root.envelope.version !== 1) return null;
   const data = root.envelope.data;
-  const title = typeof data.title === 'string' ? data.title.trim() : '';
+  const title = data.title;
   const mode = data.mode === 'checklist' || data.mode === 'todo' ? data.mode : null;
-  if (!title || title.length > LIST_MAX_TEXT_LENGTH || !mode || !Array.isArray(data.items)) {
+  if (!isReadableText(title, LIST_MAX_TEXT_LENGTH) || !mode || !Array.isArray(data.items)) {
     return null;
   }
   if (data.items.length > LIST_MAX_ITEMS) return null;
@@ -127,8 +126,8 @@ export function reduceList(
       target.checkedBy = checked ? sender : undefined;
     } else if (op === 'item.edit') {
       const id = typeof opData.item === 'string' ? opData.item : '';
-      const text = typeof opData.text === 'string' ? opData.text.trim() : '';
-      if (!text || text.length > LIST_MAX_TEXT_LENGTH) continue;
+      const text = opData.text;
+      if (!isReadableText(text, LIST_MAX_TEXT_LENGTH)) continue;
       const target = state.items.find((i) => i.id === id);
       if (!target) continue;
       if (sender !== state.creator && sender !== target.creator) continue;
@@ -150,7 +149,7 @@ export function reduceList(
         if (sender === state.creator || target.assignee === sender) {
           target.assignee = undefined;
         }
-      } else if (typeof rawAssignee === 'string' && isValidMatrixUserId(rawAssignee)) {
+      } else if (isValidMatrixUserId(rawAssignee)) {
         if (sender === state.creator || rawAssignee === sender) {
           target.assignee = rawAssignee;
         }

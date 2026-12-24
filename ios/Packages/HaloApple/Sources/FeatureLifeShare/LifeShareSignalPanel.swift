@@ -129,9 +129,9 @@ public struct LifeShareSignalPanel: View {
 
     private var signalTone: FeatureIconTone {
         switch signal {
-        case .sleep: .indigo
-        case .activity: .rose
-        case .workout: .green
+        case .sleep: .blue
+        case .activity: .green
+        case .workout: .orange
         case .recap: .violet
         }
     }

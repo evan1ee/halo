@@ -21,6 +21,8 @@ struct HaloBadgeTile: View {
     let grant: HaloBadgeGrant
     /// Just accepted: the medal drops into its place with a glow, once.
     var welcome = false
+    var treatment: HaloBadgeMedal.Treatment = .honored
+    var isInteractive = true
     var welcomed: () -> Void = {}
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var landed = true
@@ -29,7 +31,7 @@ struct HaloBadgeTile: View {
 
     var body: some View {
         VStack(spacing: HaloSpacing.s) {
-            HaloBadgeArt(definition: grant.definition.definition, size: min(medalSize, 140))
+            HaloBadgeArt(definition: grant.definition.definition, size: min(medalSize, 140), treatment: treatment)
                 .background {
                     Circle()
                         .fill(HaloColor.warning.opacity(0.35))
@@ -62,7 +64,7 @@ struct HaloBadgeTile: View {
         .padding(.vertical, HaloSpacing.s)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(HaloBadgeAccessibility.label(name: grant.definition.definition.name, template: grant.definition.definition.artwork.frame))
-        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(isInteractive ? .isButton : [])
     }
 }
 

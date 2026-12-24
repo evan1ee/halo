@@ -1,0 +1,40 @@
+import HaloApplication
+import HaloDomain
+import HaloFoundation
+
+/// What an open timeline needs from the signed-in account beyond its own room. The initialiser has no defaults, so a
+/// part the app forgets doesn't compile: left out silently, it would only hide a feature.
+public struct TimelineDependencies {
+    /// Who "me" is, for taking list items and highlighting own assignments.
+    let ownUserID: UserID?
+    /// Emoji recents and effect settings; `nil` keeps recents in memory for one timeline.
+    let preferences: PreferencesStore?
+    /// The person's own Halo Emoji; `nil` hides Mine and "+".
+    let customEffects: CustomEffectStore?
+    /// `nil` shows no link previews.
+    let linkPreviews: LinkPreviewCoordinator?
+    /// Whether typing notices are sent (Settings → Privacy → Typing notices).
+    let sendsTypingNotices: @MainActor () -> Bool
+    /// Builds the report sheet's model; `nil` hides "Report…".
+    let makeReport: (@MainActor (EventID, _ senderID: String?, _ senderName: String?) -> ReportModel)?
+    /// Forwards messages; without it or `loadForwardTargets`, "Forward" is hidden.
+    let forwarder: ForwardCoordinator?
+    let loadForwardTargets: (@Sendable () async -> (sourceIsEncrypted: Bool, targets: [ForwardTarget]))?
+
+    public init(
+        ownUserID: UserID?, preferences: PreferencesStore?, customEffects: CustomEffectStore?, linkPreviews: LinkPreviewCoordinator?,
+        sendsTypingNotices: @escaping @MainActor () -> Bool,
+        makeReport: (@MainActor (EventID, _ senderID: String?, _ senderName: String?) -> ReportModel)?,
+        forwarder: ForwardCoordinator?,
+        loadForwardTargets: (@Sendable () async -> (sourceIsEncrypted: Bool, targets: [ForwardTarget]))?
+    ) {
+        self.ownUserID = ownUserID
+        self.preferences = preferences
+        self.customEffects = customEffects
+        self.linkPreviews = linkPreviews
+        self.sendsTypingNotices = sendsTypingNotices
+        self.makeReport = makeReport
+        self.forwarder = forwarder
+        self.loadForwardTargets = loadForwardTargets
+    }
+}

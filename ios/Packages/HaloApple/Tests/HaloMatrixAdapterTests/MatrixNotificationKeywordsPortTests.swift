@@ -22,7 +22,7 @@ struct MatrixNotificationKeywordsPortTests {
 
     @Test("The rule ID is percent-encoded so spaces, slashes and non-ASCII stay one path segment")
     func encodesRuleID() {
-        #expect(MatrixNotificationKeywordsPort.rulePath("a b/c") == "_matrix/client/v3/pushrules/global/content/a%20b%2Fc")
+        #expect(MatrixNotificationKeywordsPort.rulePath("a b/c") == "pushrules/global/content/a%20b%2Fc")
         #expect(MatrixNotificationKeywordsPort.rulePath("Zoë").hasSuffix("Zo%C3%AB"))
     }
 }

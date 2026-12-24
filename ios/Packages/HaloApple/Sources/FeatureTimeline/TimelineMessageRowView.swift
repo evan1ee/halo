@@ -28,6 +28,8 @@ struct RowView: View {
     @State private var reactionHaptic = 0
     @State private var replyHaptic = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
 
     private var hasActions: Bool { row.eventID != nil || row.failedLocalID != nil }
 
@@ -65,18 +67,57 @@ struct RowView: View {
         if !row.reactions.isEmpty {
             ReactionFlowLayout(alignment: row.style == .ownMessage ? .trailing : .leading) {
                 ForEach(row.reactions) { chip in
-                    Button { Task { await model.toggleReaction(on: row, key: chip.key) } } label: {
-                        Text("\(chip.key) \(chip.count)").font(.caption)
-                            .padding(.horizontal, 8).padding(.vertical, 3)
-                            .background(chip.reactedByMe ? Color.accentColor.opacity(0.3) : Color.secondary.opacity(0.15), in: .capsule)
+                    Button {
+                        reactionHaptic += 1
+                        Task { await model.toggleReaction(on: row, key: chip.key) }
+                    } label: {
+                        Text("\(chip.key) \(chip.count)")
+                            .font(HaloTypography.captionEmphasis)
+                            .foregroundStyle(chip.reactedByMe ? HaloColor.accent : HaloColor.textPrimary)
+                            .padding(.horizontal, HaloSpacing.s)
+                            .frame(minHeight: 30)
+                            .background(
+                                chip.reactedByMe ? HaloColor.accent.opacity(0.14) : HaloColor.textSecondary.opacity(0.12),
+                                in: .capsule
+                            )
+                            .overlay {
+                                if chip.reactedByMe || colorSchemeContrast == .increased {
+                                    Capsule()
+                                        .strokeBorder(
+                                            chip.reactedByMe ? HaloColor.accent : HaloColor.textSecondary.opacity(0.45),
+                                            lineWidth: HaloAccessibility.strokeWidth(base: 1, contrast: colorSchemeContrast, legibilityWeight: nil)
+                                        )
+                                }
+                            }
                             .haloBackdropChip(cornerRadius: HaloRadius.bubble)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.haloPress)
+                    .accessibilityAddTraits(chip.reactedByMe ? .isSelected : [])
+                    .accessibilityHint(
+                        chip.reactedByMe
+                            ? String(localized: "Double-tap to remove reaction", bundle: .module)
+                            : String(localized: "Double-tap to react", bundle: .module)
+                    )
                     .transition(HaloMotion.scalePop(reduceMotion: reduceMotion))
                 }
             }
             .transition(HaloMotion.scalePop(reduceMotion: reduceMotion))
         }
+    }
+
+    private var allowsDoubleTapReaction: Bool {
+        row.eventID != nil && row.poll == nil && row.audio == nil && !row.showsInteractiveCard
+    }
+
+    @ViewBuilder private func receiptButton() -> some View {
+        Button { showingReaders = true } label: {
+            ReceiptAvatars(row: row, model: model)
+                .padding(DeliveryIndicator.hitSlop)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .padding(-DeliveryIndicator.hitSlop)
+        .accessibilityIdentifier("incoming-receipts")
     }
 
     var body: some View {
@@ -88,7 +129,7 @@ struct RowView: View {
                         if row.continuesRun { Color.clear.frame(width: 28, height: 1) } else { SenderAvatar(name: row.sender ?? "?", ref: row.avatar, model: model) }
                     }
                     VStack(alignment: row.style == .ownMessage ? .trailing : .leading, spacing: 2) {
-                        if let sender = row.sender, row.style == .message, !row.continuesRun { Text(sender).font(.caption).haloBackdropCaption().timelineMetadata() }
+                        if let sender = row.sender, row.style == .message, !row.continuesRun { Text(sender).font(.caption).lineLimit(1).haloBackdropCaption().timelineMetadata() }
                         if let reply = row.reply, !quotesInTextBubble {
                             // No text bubble of its own to hold the quote (a photo, sticker, file…): the quote gets a small bubble above it.
                             ReplyQuoteCard(reply: reply) { Task { await model.jumpToReplyOriginal(from: row) } }
@@ -99,29 +140,26 @@ struct RowView: View {
                         }
                         VStack(alignment: row.style == .ownMessage ? .trailing : .leading, spacing: 2) {
                             if let image = row.image {
-                                // Use a no-highlight Button inside `List` so vertical scroll pan gestures starting on an
-                                // image pass straight through to `UIScrollView` without triggering a tap/press effect.
-                                if !row.isSticker, model.showsPreview(of: image) {
-                                    Button { onOpenPhoto?(row.id) } label: {
-                                        ThumbnailView(image: image, model: model, isSticker: false)
-                                    }
-                                    .buttonStyle(ScrollFriendlyTapButtonStyle())
-                                    .accessibilityLabel(String(localized: "Image", bundle: .module))
-                                } else {
-                                    ThumbnailView(image: image, model: model, isSticker: row.isSticker)
-                                        .accessibilityLabel(
-                                            row.isSticker
-                                                ? StickerName.readable(row.text) ?? String(localized: "Sticker", bundle: .module)
-                                                : String(localized: "Image", bundle: .module))
-                                }
+                                // Pass `onOpen` so a failed thumbnail renders only its retry Button (no nested buttons).
+                                ThumbnailView(
+                                    image: image,
+                                    model: model,
+                                    isSticker: row.isSticker,
+                                    onOpen: (!row.isSticker && model.mediaState.showsPreview(of: image)) ? { onOpenPhoto?(row.id) } : nil
+                                )
+                                .accessibilityLabel(
+                                    row.isSticker
+                                        ? StickerName.readable(row.text) ?? String(localized: "Sticker", bundle: .module)
+                                        : String(localized: "Image", bundle: .module))
                             }
                             if let file = row.file {
                                 FileTileView(
                                     file: file,
-                                    isOpening: model.openingRow == row.id,
+                                    isOpening: model.mediaState.openingRow == row.id,
                                     model: model,
-                                    open: { Task { await model.openFile(row) } },
-                                    cancel: { model.cancelOpenFile() }
+                                    isOwn: row.style == .ownMessage,
+                                    open: { Task { await model.mediaState.openFile(row) } },
+                                    cancel: { model.mediaState.cancelOpenFile() }
                                 )
                             }
                             if let audio = row.audio {
@@ -136,11 +174,11 @@ struct RowView: View {
                                 VideoPosterView(
                                     row: row,
                                     video: video,
-                                    isOpening: model.openingVideoRow == row.id,
+                                    isOpening: model.mediaState.openingVideoRow == row.id,
                                     model: model,
                                     isOwn: row.style == .ownMessage,
-                                    open: { Task { await model.openVideo(row) } },
-                                    cancel: { model.cancelOpenVideo() }
+                                    open: { Task { await model.mediaState.openVideo(row) } },
+                                    cancel: { model.mediaState.cancelOpenVideo() }
                                 )
                             }
                             if let location = row.location {
@@ -202,9 +240,12 @@ struct RowView: View {
                                         messageText
                                     }
                                 }
-                                .padding(HaloSpacing.s)
+                                .padding(.horizontal, HaloSpacing.m)
+                                .padding(.vertical, HaloSpacing.s)
+                                .frame(maxWidth: horizontalSizeClass == .regular ? 520 : nil, alignment: .leading)
                                 .background(bubbleFill, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
                                 .haloBackdropBase(cornerRadius: HaloRadius.bubble)
+                                .haloContrastBorder(cornerRadius: HaloRadius.bubble)
                                 .opacity(row.status == nil ? 1 : 0.6)
                                 .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
                                 if row.needsNewerHalo {
@@ -220,7 +261,12 @@ struct RowView: View {
                         }
                         .contentShape(.rect)
                         .modifier(ScrollSafeLongPressModifier(enabled: hasActions, onTrigger: triggerActions))
-                        if model.isPinned(row) || row.shownDelivery != nil || (row.endsRun && row.time != nil) {
+                        .onTapGesture(count: 2) {
+                            guard allowsDoubleTapReaction else { return }
+                            reactionHaptic += 1
+                            Task { await model.toggleReaction(on: row, key: "👍") }
+                        }
+                        if model.isPinned(row) || row.shownDelivery != nil || row.isEdited || (row.endsRun && row.time != nil) {
                             HStack(spacing: HaloSpacing.xs) {
                                 if model.isPinned(row) {
                                     Image(systemName: "pin.fill")
@@ -228,18 +274,41 @@ struct RowView: View {
                                         .foregroundStyle(HaloColor.textSecondary)
                                         .accessibilityLabel(String(localized: "Pinned", bundle: .module))
                                 }
-                                if case .failed = row.delivery, let status = row.status {
-                                    Text(status).font(.caption2).foregroundStyle(HaloColor.danger).timelineMetadata()
-                                } else if row.endsRun, let time = row.time {
-                                    Text(time).font(.caption2).foregroundStyle(HaloColor.textSecondary).timelineMetadata()
+                                if row.isEdited {
+                                    Text("Edited", bundle: .module)
+                                        .font(.caption2)
+                                        .foregroundStyle(HaloColor.textSecondary)
+                                        .timelineMetadata()
                                 }
-                                if let delivery = row.shownDelivery {
-                                    DeliveryIndicator(delivery: delivery, row: row, model: model) { showingReaders = true }
-                                } else if row.style == .message, row.endsRun, row.seenBy > 0 {
-                                    // Read receipts under others' end-of-run messages sit in the reserved 16 pt footer so height never jumps.
-                                    Button { showingReaders = true } label: { ReceiptAvatars(row: row, model: model) }
-                                        .buttonStyle(.plain)
-                                        .accessibilityIdentifier("incoming-receipts")
+                                if case .failed = row.delivery {
+                                    Button { triggerActions() } label: {
+                                        HStack(spacing: HaloSpacing.xs) {
+                                            Image(systemName: "exclamationmark.circle.fill")
+                                                .font(HaloTypography.caption)
+                                            Text(row.status ?? String(localized: "Not sent", bundle: .module))
+                                                .font(.caption2.weight(.semibold))
+                                        }
+                                        .foregroundStyle(HaloColor.danger)
+                                        .padding(.horizontal, HaloSpacing.s)
+                                        .padding(.vertical, HaloSpacing.xs)
+                                        .background(HaloColor.danger.opacity(0.1), in: .capsule)
+                                        .frame(minHeight: 44)
+                                        .contentShape(.rect)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .padding(.vertical, -HaloSpacing.s)
+                                    .accessibilityLabel(String(localized: "\(row.status ?? String(localized: "Not sent", bundle: .module)). Tap to retry", bundle: .module))
+                                    .accessibilityIdentifier("delivery-failed")
+                                } else {
+                                    if row.endsRun, let time = row.time {
+                                        Text(time).font(.caption2).foregroundStyle(HaloColor.textSecondary).timelineMetadata()
+                                    }
+                                    if let delivery = row.shownDelivery {
+                                        DeliveryIndicator(delivery: delivery, row: row, model: model) { showingReaders = true }
+                                    } else if row.style == .message, row.endsRun, row.seenBy > 0 {
+                                        // Read receipts under others' end-of-run messages sit in the reserved 16 pt footer so height never jumps.
+                                        receiptButton()
+                                    }
                                 }
                             }
                             .haloBackdropChip()
@@ -250,7 +319,7 @@ struct RowView: View {
                     .frame(maxWidth: .infinity, alignment: row.style == .ownMessage ? .trailing : .leading)
                     .accessibilityActions {
                         if row.eventID != nil {
-                            Button(String(localized: "Reply", bundle: .module)) { model.beginReply(row) }
+                            Button(String(localized: "Reply", bundle: .module)) { model.composer.beginReply(row) }
                             if row.canForward, model.canForward {
                                 Button(String(localized: "Forward", bundle: .module)) { model.beginForward(row) }
                             }
@@ -259,9 +328,9 @@ struct RowView: View {
                             }
                             Button(String(localized: "Message info", bundle: .module)) { showingInfo = true }
                             Button(String(localized: "React thumbs up", bundle: .module)) { Task { await model.toggleReaction(on: row, key: "👍") } }
-                            Button(String(localized: "More reactions", bundle: .module)) { model.beginReactionPicker(row) }
+                            Button(String(localized: "More reactions", bundle: .module)) { model.composer.beginReactionPicker(row) }
                             if row.isOwn {
-                                if row.canEdit { Button(String(localized: "Edit", bundle: .module)) { model.beginEdit(row) } }
+                                if row.canEdit { Button(String(localized: "Edit", bundle: .module)) { model.composer.beginEdit(row) } }
                                 Button(String(localized: "Delete", bundle: .module)) { confirmingDelete = true }
                             }
                         } else if row.failedLocalID != nil {
@@ -276,9 +345,7 @@ struct RowView: View {
                 .overlay(alignment: .bottomTrailing) {
                     // Mid-run incoming messages have no footer; placing receipts in the existing 48 pt trailing gutter keeps row height strictly constant (0 pt jump).
                     if row.style == .message, !row.endsRun, row.seenBy > 0 {
-                        Button { showingReaders = true } label: { ReceiptAvatars(row: row, model: model) }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("incoming-receipts")
+                        receiptButton()
                     }
                 }
             case .notice:
@@ -296,14 +363,30 @@ struct RowView: View {
                     }
                     .contentShape(.rect)
                     .modifier(ScrollSafeLongPressModifier(enabled: hasActions, onTrigger: triggerActions))
+                    if row.isEdited || row.seenBy > 0 {
+                        HStack(spacing: HaloSpacing.xs) {
+                            if row.isEdited {
+                                Text("Edited", bundle: .module)
+                                    .font(.caption2)
+                                    .foregroundStyle(HaloColor.textSecondary)
+                                    .timelineMetadata()
+                            }
+                            Spacer(minLength: HaloSpacing.xs)
+                            if row.seenBy > 0 { receiptButton() }
+                        }
+                        .frame(minHeight: 16)
+                    }
                     reactionBar
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .bottomTrailing) {
-                    if row.seenBy > 0 {
-                        Button { showingReaders = true } label: { ReceiptAvatars(row: row, model: model) }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("incoming-receipts")
+                .accessibilityActions {
+                    if row.eventID != nil {
+                        Button(String(localized: "Reply", bundle: .module)) { model.composer.beginReply(row) }
+                        if row.canForward, model.canForward {
+                            Button(String(localized: "Forward", bundle: .module)) { model.beginForward(row) }
+                        }
+                        Button(String(localized: "Message info", bundle: .module)) { showingInfo = true }
+                        Button(String(localized: "More reactions", bundle: .module)) { model.composer.beginReactionPicker(row) }
                     }
                 }
             case .emote:
@@ -313,32 +396,77 @@ struct RowView: View {
                         .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
                         .contentShape(.rect)
                         .modifier(ScrollSafeLongPressModifier(enabled: hasActions, onTrigger: triggerActions))
+                    if row.isEdited || row.seenBy > 0 {
+                        HStack(spacing: HaloSpacing.xs) {
+                            if row.isEdited {
+                                Text("Edited", bundle: .module)
+                                    .font(.caption2)
+                                    .foregroundStyle(HaloColor.textSecondary)
+                                    .timelineMetadata()
+                            }
+                            Spacer(minLength: HaloSpacing.xs)
+                            if row.seenBy > 0 { receiptButton() }
+                        }
+                        .frame(minHeight: 16)
+                    }
                     reactionBar
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .bottomTrailing) {
-                    if row.seenBy > 0 {
-                        Button { showingReaders = true } label: { ReceiptAvatars(row: row, model: model) }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("incoming-receipts")
+                .accessibilityActions {
+                    if row.eventID != nil {
+                        Button(String(localized: "Reply", bundle: .module)) { model.composer.beginReply(row) }
+                        if row.canForward, model.canForward {
+                            Button(String(localized: "Forward", bundle: .module)) { model.beginForward(row) }
+                        }
+                        Button(String(localized: "Message info", bundle: .module)) { showingInfo = true }
+                        Button(String(localized: "More reactions", bundle: .module)) { model.composer.beginReactionPicker(row) }
                     }
                 }
             case .placeholder:
                 // A deleted, unreadable or unknown message still belongs to its sender: a quiet outlined bubble on their side,
-                // with their name, instead of a full-width line of italics.
-                VStack(alignment: row.isOwn ? .trailing : .leading, spacing: 2) {
-                    if !row.isOwn, !row.continuesRun, let sender = row.sender { Text(sender).font(.caption).haloBackdropCaption().timelineMetadata() }
-                    Label(row.text, systemImage: Self.placeholderSymbol(row.placeholder))
-                        .font(.footnote).italic().haloBackdropCaption()
-                        .padding(.horizontal, 10).padding(.vertical, 6)
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.secondary.opacity(0.4)))
+                // aligned with the incoming avatar column when from someone else.
+                HStack(alignment: .top, spacing: 6) {
+                    if !row.isOwn { Color.clear.frame(width: 28, height: 1) }
+                    VStack(alignment: row.isOwn ? .trailing : .leading, spacing: 2) {
+                        if !row.isOwn, !row.continuesRun, let sender = row.sender { Text(sender).font(.caption).lineLimit(1).haloBackdropCaption().timelineMetadata() }
+                        Label(row.text, systemImage: Self.placeholderSymbol(row.placeholder))
+                            .font(.footnote).italic().haloBackdropCaption()
+                            .padding(.horizontal, 10).padding(.vertical, 6)
+                            .overlay(RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous).strokeBorder(HaloColor.textSecondary.opacity(0.4)))
+                    }
+                    .frame(maxWidth: .infinity, alignment: row.isOwn ? .trailing : .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: row.isOwn ? .trailing : .leading)
                 .padding(row.isOwn ? .leading : .trailing, 48)
-            case .state, .marker:
-                Text(row.text).font(.footnote).haloBackdropCaption().frame(maxWidth: .infinity)
+            case .state:
+                Text(row.text)
+                    .font(.footnote)
+                    .multilineTextAlignment(.center)
+                    .haloBackdropCaption()
+                    .frame(maxWidth: .infinity)
+            case .marker:
+                HStack(spacing: HaloSpacing.s) {
+                    Rectangle().fill(HaloColor.accent.opacity(0.35)).frame(height: 1)
+                    Text(row.text)
+                        .font(HaloTypography.captionEmphasis)
+                        .foregroundStyle(HaloColor.accent)
+                        .padding(.horizontal, HaloSpacing.s)
+                        .padding(.vertical, HaloSpacing.xxs)
+                        .background(HaloColor.accent.opacity(0.12), in: .capsule)
+                        .overlay(Capsule().strokeBorder(HaloColor.accent.opacity(0.28), lineWidth: 1))
+                        .fixedSize()
+                    Rectangle().fill(HaloColor.accent.opacity(0.35)).frame(height: 1)
+                }
+                .padding(.vertical, HaloSpacing.xs)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
             case .divider:
-                Text(row.text).font(.caption).haloBackdropCaption().frame(maxWidth: .infinity)
+                Text(row.text)
+                    .font(.caption)
+                    .multilineTextAlignment(.center)
+                    .haloBackdropCaption()
+                    .padding(.vertical, HaloSpacing.xs)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityAddTraits(.isHeader)
             }
         }
         .sheet(isPresented: $showingActions) {
@@ -365,22 +493,17 @@ struct RowView: View {
                 row: row,
                 model: model,
                 isPinned: model.isPinned(row),
-                isRoomEncrypted: model.isRoomEncrypted,
+                isRoomEncrypted: model.lifecycle.isEncrypted,
                 onViewEditHistory: row.isEdited ? { Task { await model.showEditHistory(row) } } : nil,
                 onViewSource: row.source != nil ? { showingSource = true } : nil
             )
         }
         .sheet(isPresented: $showingSource) { if let source = row.source { MessageSourceView(source: source) } }
-        .onTapGesture(count: 2) {
-            guard row.eventID != nil else { return }
-            reactionHaptic += 1
-            Task { await model.toggleReaction(on: row, key: "👍") }
-        }
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
-            if row.eventID != nil {
+            if row.eventID != nil, !model.selection.isSelecting {
                 Button {
                     replyHaptic += 1
-                    model.beginReply(row)
+                    model.composer.beginReply(row)
                 } label: {
                     Label(String(localized: "Reply", bundle: .module), systemImage: "arrowshape.turn.up.left")
                 }
@@ -452,33 +575,35 @@ private struct MessageActionsSheet: View {
             Divider()
 
             if row.eventID != nil {
-                HStack(spacing: 0) {
-                    ForEach(Self.sheetReactions, id: \.self) { emoji in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: HaloSpacing.s) {
+                        ForEach(Self.sheetReactions, id: \.self) { emoji in
+                            Button {
+                                dismiss()
+                                Task { await model.toggleReaction(on: row, key: emoji) }
+                            } label: {
+                                Text(emoji)
+                                    .font(.title2)
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                        }
                         Button {
                             dismiss()
-                            Task { await model.toggleReaction(on: row, key: emoji) }
+                            model.composer.beginReactionPicker(row)
                         } label: {
-                            Text(emoji)
-                                .font(.title2)
-                                .frame(maxWidth: .infinity, minHeight: 44)
+                            Image(systemName: "face.smiling")
+                                .font(.title3)
+                                .foregroundStyle(HaloColor.textSecondary)
+                                .frame(minWidth: 44, minHeight: 44)
                                 .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(String(localized: "More reactions", bundle: .module))
                     }
-                    Button {
-                        dismiss()
-                        model.beginReactionPicker(row)
-                    } label: {
-                        Image(systemName: "face.smiling")
-                            .font(.title3)
-                            .foregroundStyle(HaloColor.textSecondary)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(String(localized: "More reactions", bundle: .module))
+                    .padding(.horizontal, HaloSpacing.m)
                 }
-                .padding(.horizontal, HaloSpacing.m)
                 .padding(.vertical, HaloSpacing.xs)
 
                 Divider()
@@ -487,7 +612,7 @@ private struct MessageActionsSheet: View {
                     VStack(spacing: 0) {
                         actionRow(String(localized: "Reply", bundle: .module), systemImage: "arrowshape.turn.up.left") {
                             dismiss()
-                            model.beginReply(row)
+                            model.composer.beginReply(row)
                         }
                         if row.canForward, model.canForward {
                             actionRow(String(localized: "Forward", bundle: .module), systemImage: "arrowshape.turn.up.right") {
@@ -519,7 +644,7 @@ private struct MessageActionsSheet: View {
                         if row.audio != nil || row.video != nil {
                             actionRow(String(localized: "Open file", bundle: .module), systemImage: "square.and.arrow.up") {
                                 dismiss()
-                                Task { await model.openFile(row) }
+                                Task { await model.mediaState.openFile(row) }
                             }
                         }
                         if let image = row.image, let onSaveAsSticker {
@@ -530,16 +655,16 @@ private struct MessageActionsSheet: View {
                                 Task {
                                     let loaded: Data?
                                     if isSticker {
-                                        if let full = await model.stickerContent(for: image) {
+                                        if let full = await model.mediaState.stickerContent(for: image) {
                                             loaded = full
                                         } else {
-                                            loaded = await model.thumbnail(for: image)
+                                            loaded = await model.mediaState.thumbnail(for: image)
                                         }
                                     } else {
-                                        if let full = await model.fullImageData(for: image) {
+                                        if let full = await model.mediaState.fullImageData(for: image) {
                                             loaded = full
                                         } else {
-                                            loaded = await model.thumbnail(for: image)
+                                            loaded = await model.mediaState.thumbnail(for: image)
                                         }
                                     }
                                     if let loaded {
@@ -572,7 +697,7 @@ private struct MessageActionsSheet: View {
                         if row.isOwn, row.canEdit {
                             actionRow(String(localized: "Edit", bundle: .module), systemImage: "pencil") {
                                 dismiss()
-                                model.beginEdit(row)
+                                model.composer.beginEdit(row)
                             }
                         }
                         if row.isOwn {
@@ -617,7 +742,7 @@ private struct MessageActionsSheet: View {
             }
         }
         .presentationBackground(HaloColor.bgPrimary)
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
 
@@ -653,7 +778,7 @@ struct SenderAvatar: View {
             .task(id: ref) {
                 data = nil
                 guard let ref else { return }
-                data = await model.avatarData(ref)
+                data = await model.mediaState.avatarData(ref)
             }
     }
 }
@@ -703,7 +828,7 @@ extension View {
     }
 }
 
-/// The state of an own message beside its time, the same for every kind of message: a small spinner while it
+/// The state of an own message beside its time, the same for every kind of message: an open circle while it
 /// is sending, a circle with a check once the server has it, the readers' pictures (tap for the list) once someone has read
 /// it, and a warning while it isn't sent. Unconfirmed things look unconfirmed.
 struct DeliveryIndicator: View {
@@ -711,14 +836,25 @@ struct DeliveryIndicator: View {
     let row: TimelineRow
     let model: TimelineViewModel
     let showReaders: () -> Void
-    private let size: CGFloat = 14
+
+    static func symbolName(for delivery: TimelineRow.Delivery) -> String? {
+        switch delivery {
+        case .sending: "circle.dotted"
+        case .failed: "exclamationmark.circle.fill"
+        case .sent: "checkmark.circle"
+        case .read: nil
+        }
+    }
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         switch delivery {
         case .sending:
-            ProgressView()
-                .controlSize(.mini)
-                .frame(width: size, height: size)
+            Image(systemName: "circle.dotted")
+                .font(HaloTypography.caption)
+                .foregroundStyle(HaloColor.textSecondary)
+                .haloSymbolPulse(reduceMotion: reduceMotion)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(String(localized: "Sending", bundle: .module))
                 .accessibilityIdentifier("delivery-sending")
@@ -751,7 +887,7 @@ struct DeliveryIndicator: View {
         }
     }
 
-    private static let hitSlop: CGFloat = 14
+    static let hitSlop: CGFloat = 14
 }
 
 /// Up to three small pictures of the people who have read up to this message, and "+N" for the rest.

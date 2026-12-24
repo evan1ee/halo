@@ -111,6 +111,22 @@ public struct ActivityCardView: View {
         if LifeCardFormat.isTheirTimeDifferent(snapshot, viewer: viewerTimeZone) {
             parts.append(String(localized: "Their time", bundle: .module))
         }
+        if isExpanded {
+            if let goals = activity.goals {
+                if let kcal = goals.activeKilocalories {
+                    parts.append(String(localized: "Move goal \(LifeCardFormat.energyText(kilocalories: kcal, locale: locale))", bundle: .module))
+                }
+                if let mins = goals.exerciseMinutes {
+                    parts.append(String(localized: "Exercise goal \(LifeCardFormat.durationText(minutes: mins, locale: locale))", bundle: .module))
+                }
+                if let hours = goals.standHours {
+                    parts.append(String(localized: "Stand goal \(LifeCardFormat.durationText(seconds: hours * 3600, locale: locale))", bundle: .module))
+                }
+            } else {
+                parts.append(String(localized: "No goals shared", bundle: .module))
+            }
+            parts.append(String(localized: "Up to \(LifeCardFormat.timeText(activity.end, timeZone: snapshot.timeZone, locale: locale))", bundle: .module))
+        }
         return parts.joined(separator: ". ")
     }
 }

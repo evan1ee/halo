@@ -21,6 +21,16 @@
         }
       }
     },
+    "%@ copied" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ copied"
+          }
+        }
+      }
+    },
     "%lld requests waiting for the coordinator" : {
       "localizations" : {
         "en" : {
@@ -181,6 +191,16 @@
         }
       }
     },
+    "Couldn't load points" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load points"
+          }
+        }
+      }
+    },
     "Create" : {
       "localizations" : {
         "en" : {
@@ -227,6 +247,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Each entry's hash covers the one before it. This device checked the whole chain up to here itself; a chat message can't change it."
+          }
+        }
+      }
+    },
+    "Enter Matrix ID manually…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Matrix ID manually…"
           }
         }
       }
@@ -431,12 +461,12 @@
         }
       }
     },
-    "Next entry" : {
+    "Newer entry" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Next entry"
+            "value" : "Newer entry"
           }
         }
       }
@@ -461,12 +491,12 @@
         }
       }
     },
-    "No points yet. Start some in an encrypted chat." : {
+    "No points yet" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No points yet. Start some in an encrypted chat."
+            "value" : "No points yet"
           }
         }
       }
@@ -501,6 +531,16 @@
         }
       }
     },
+    "Older entry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Older entry"
+          }
+        }
+      }
+    },
     "Open the whole ledger" : {
       "localizations" : {
         "en" : {
@@ -531,6 +571,16 @@
         }
       }
     },
+    "Points are locked" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Points are locked"
+          }
+        }
+      }
+    },
     "Points have no cash value. They can't be bought, sold or exchanged for money, and Halo doesn't hold them for anyone." : {
       "localizations" : {
         "en" : {
@@ -557,16 +607,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Previous"
-          }
-        }
-      }
-    },
-    "Previous entry" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Previous entry"
           }
         }
       }
@@ -701,6 +741,16 @@
         }
       }
     },
+    "Start some in an encrypted chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start some in an encrypted chat."
+          }
+        }
+      }
+    },
     "Stopped: the ledger split in two" : {
       "localizations" : {
         "en" : {
@@ -807,6 +857,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transfer"
+          }
+        }
+      }
+    },
+    "Treasury (not handed out)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treasury (not handed out)"
           }
         }
       }

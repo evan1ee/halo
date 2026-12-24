@@ -108,7 +108,7 @@ struct MoreTab: View {
             Item(
                 id: "more-article-button",
                 title: String(localized: "Article", bundle: .module),
-                accessibilityLabel: model.articleDraft.isEmpty
+                accessibilityLabel: model.composer.articleDraft.isEmpty
                     ? String(localized: "Write an article", bundle: .module) : String(localized: "Continue article", bundle: .module),
                 glyph: .system("doc.richtext"),
                 tone: .violet,

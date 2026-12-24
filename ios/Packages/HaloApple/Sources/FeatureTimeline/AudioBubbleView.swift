@@ -19,7 +19,7 @@ struct AudioBubbleView: View {
     @State private var scrubbingFraction: Double?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var player: AudioPlaybackController { model.audioPlayer }
+    private var player: AudioPlaybackController { model.mediaState.audioPlayer }
 
     /// Only true for the single currently active row; inactive rows avoid observing `currentTime`.
     private var isActive: Bool { player.activeID == row.id }
@@ -132,13 +132,14 @@ struct AudioBubbleView: View {
             in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous)
         )
         .haloBackdropBase(cornerRadius: HaloRadius.bubble)
+        .haloContrastBorder(cornerRadius: HaloRadius.bubble)
         .opacity(row.status == nil ? 1 : 0.6)
         .accessibilityIdentifier("audio-bubble")
     }
 
     private var playButton: some View {
         Button {
-            model.toggleAudioPlayback(for: row)
+            model.mediaState.toggleAudioPlayback(for: row)
         } label: {
             ZStack {
                 Circle()
@@ -292,9 +293,9 @@ struct AudioBubbleView: View {
         if canScrub {
             player.seek(itemID: row.id, toFraction: fraction)
         } else if case .idle = phase {
-            model.toggleAudioPlayback(for: row)
+            model.mediaState.toggleAudioPlayback(for: row)
         } else if case .failed = phase {
-            model.toggleAudioPlayback(for: row)
+            model.mediaState.toggleAudioPlayback(for: row)
         }
     }
 }

@@ -113,6 +113,36 @@
         }
       }
     },
+    "No matching files" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No matching files"
+          }
+        }
+      }
+    },
+    "No matching links" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No matching links"
+          }
+        }
+      }
+    },
+    "No matching media" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No matching media"
+          }
+        }
+      }
+    },
     "No matching messages" : {
       "localizations" : {
         "en" : {
@@ -219,6 +249,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Searched back to %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "Show all" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show all"
+          }
+        }
+      }
+    },
+    "Updating results…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updating results…"
           }
         }
       }

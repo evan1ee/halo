@@ -3,7 +3,11 @@ import HaloApplication
 import HaloDomain
 import HaloFoundation
 import HaloTestSupport
+import SwiftUI
 import Testing
+#if canImport(UIKit)
+import UIKit
+#endif
 @testable import FeatureTimeline
 
 /// One state model for every kind of own message (TIMELINE FR-6): sending → sent (check) → read (readers' avatars).
@@ -91,5 +95,34 @@ struct MessageDeliveryTests {
         #expect(TimelineRow.Delivery(sendState: .sent, readCount: 0) == .sent)
         #expect(TimelineRow.Delivery(sendState: .sent, readCount: 1) == .read)
         #expect(TimelineRow.Delivery(sendState: .failed(recoverable: true), readCount: 0) == .failed(recoverable: true))
+    }
+
+    @Test("sending shows a dotted circle matching the sent check-circle size while staying visually distinct")
+    func sendingCircleMatchesSentSize() throws {
+        #expect(DeliveryIndicator.symbolName(for: .sending) == "circle.dotted")
+        #expect(DeliveryIndicator.symbolName(for: .sent) == "checkmark.circle")
+        #expect(DeliveryIndicator.symbolName(for: .failed(recoverable: false)) == "exclamationmark.circle.fill")
+        #expect(DeliveryIndicator.symbolName(for: .read) == nil)
+
+        #if canImport(UIKit)
+        let vm = try model()
+        let sendingRow = vm.row(try own(.text("hi", isEdited: false), .sending))
+        let sentRow = vm.row(try own(.text("hi", isEdited: false), .sent, confirmed: true))
+
+        func render(_ delivery: TimelineRow.Delivery, row: TimelineRow) throws -> CGImage {
+            let renderer = ImageRenderer(content: DeliveryIndicator(delivery: delivery, row: row, model: vm, showReaders: {}))
+            renderer.scale = 2
+            return try #require(renderer.cgImage)
+        }
+
+        let sendingImage = try render(.sending, row: sendingRow)
+        let sentImage = try render(.sent, row: sentRow)
+        #expect(sendingImage.width == sentImage.width)
+        #expect(sendingImage.height == sentImage.height)
+
+        let sendingPNG = try #require(UIImage(cgImage: sendingImage).pngData())
+        let sentPNG = try #require(UIImage(cgImage: sentImage).pngData())
+        #expect(sendingPNG != sentPNG)
+        #endif
     }
 }

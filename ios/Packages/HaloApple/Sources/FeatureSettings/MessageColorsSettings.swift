@@ -39,8 +39,8 @@ struct MessageColorsSettingsView: View {
             .padding(HaloSpacing.l)
         }
         .background(HaloColor.bgSecondary)
-        .navigationTitle(String(localized: "Message colors", bundle: .module))
-        .navigationBarTitleDisplayMode(.inline)
+        .settingsSubpageChrome(title: String(localized: "Message colors", bundle: .module))
+        .haloFeedback(.reaction, trigger: current)
     }
 }
 

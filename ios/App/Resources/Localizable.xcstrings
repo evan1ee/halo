@@ -453,6 +453,16 @@
         }
       }
     },
+    "Other accounts have unread messages" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other accounts have unread messages"
+          }
+        }
+      }
+    },
     "Paused · %@" : {
       "localizations" : {
         "en" : {
@@ -759,6 +769,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start chat"
+          }
+        }
+      }
+    },
+    "Start new chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start new chat"
           }
         }
       }

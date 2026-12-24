@@ -158,8 +158,9 @@ public struct ZoomableImageView: UIViewRepresentable {
 
         @objc func handleDoubleTap(_ gesture: UITapGestureRecognizer) {
             guard let scrollView, let imageView else { return }
+            let animated = !UIAccessibility.isReduceMotionEnabled
             if scrollView.zoomScale > scrollView.minimumZoomScale + 0.01 {
-                scrollView.setZoomScale(scrollView.minimumZoomScale, animated: true)
+                scrollView.setZoomScale(scrollView.minimumZoomScale, animated: animated)
             } else {
                 let targetScale: CGFloat = min(2.5, scrollView.maximumZoomScale)
                 let point = gesture.location(in: imageView)
@@ -168,7 +169,7 @@ public struct ZoomableImageView: UIViewRepresentable {
                     height: scrollView.bounds.height / targetScale
                 )
                 let origin = CGPoint(x: point.x - size.width / 2, y: point.y - size.height / 2)
-                scrollView.zoom(to: CGRect(origin: origin, size: size), animated: true)
+                scrollView.zoom(to: CGRect(origin: origin, size: size), animated: animated)
             }
         }
     }

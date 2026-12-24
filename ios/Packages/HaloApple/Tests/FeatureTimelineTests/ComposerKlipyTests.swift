@@ -36,10 +36,10 @@ struct ComposerKlipyTests {
     @Test("a KLIPY item is sent as a message holding exactly its KLIPY URL; the draft is untouched")
     func sendsURL() async throws {
         let (model, port, room) = try await liveModel()
-        model.draft = "typing"
+        model.composer.draft = "typing"
         try await model.sendKlipy(item(gifURL))
         #expect(port.sentTexts(in: room) == [gifURL])
-        #expect(model.draft == "typing")
+        #expect(model.composer.draft == "typing")
         await model.stop()
     }
 
@@ -64,20 +64,20 @@ struct ComposerKlipyTests {
         #expect(!model.showsKlipyMedia)
         model.klipy = KlipyCatalog(port: NoKlipy())
         #expect(model.showsKlipyMedia)
-        model.previewsHidden = true
+        model.mediaState.previewsHidden = true
         #expect(!model.showsKlipyMedia)
     }
 
     @Test("the emoji panel's delete key removes one whole emoji, flags and families included")
     func deleteBackward() throws {
         let model = TimelineViewModel(coordinator: TimelineCoordinator(port: FakeTimelinePort(), room: try RoomID("!r:x.org")))
-        model.draft = "hi 🇯🇵👨‍👩‍👧"
-        model.deleteBackward()
-        #expect(model.draft == "hi 🇯🇵")
-        model.deleteBackward()
-        #expect(model.draft == "hi ")
-        model.draft = ""
-        model.deleteBackward()
-        #expect(model.draft.isEmpty)
+        model.composer.draft = "hi 🇯🇵👨‍👩‍👧"
+        model.composer.deleteBackward()
+        #expect(model.composer.draft == "hi 🇯🇵")
+        model.composer.deleteBackward()
+        #expect(model.composer.draft == "hi ")
+        model.composer.draft = ""
+        model.composer.deleteBackward()
+        #expect(model.composer.draft.isEmpty)
     }
 }

@@ -98,7 +98,10 @@ struct PollCardView: View {
             in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous)
         )
         .haloBackdropBase(cornerRadius: HaloRadius.bubble)
+        .haloContrastBorder(cornerRadius: HaloRadius.bubble)
         .opacity(row.status == nil ? 1 : 0.6)
+        // Contain the children, or the card's identifier replaces each control's own.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("poll-card")
         .alert(String(localized: "End this poll?", bundle: .module), isPresented: $confirmingEnd) {
             Button(String(localized: "End poll", bundle: .module), role: .destructive) {
@@ -248,6 +251,8 @@ struct PollCardView: View {
                 .font(HaloTypography.caption)
                 .foregroundStyle(isPendingVote || isEnding ? pollAccentForeground : HaloColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+                // A status line: the row's own gestures must not make it count as a tap target.
+                .accessibilityRespondsToUserInteraction(false)
         }
         .accessibilityIdentifier("poll-status")
 
@@ -267,13 +272,19 @@ struct PollCardView: View {
     }
 
     private var endPollButton: some View {
-        Button(String(localized: "End poll", bundle: .module)) {
+        Button {
             confirmingEnd = true
+        } label: {
+            Text("End poll", bundle: .module)
+                .font(HaloTypography.captionEmphasis)
+                .foregroundStyle(HaloColor.danger)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(.rect)
         }
-        .font(HaloTypography.captionEmphasis)
-        .foregroundStyle(HaloColor.danger)
         .buttonStyle(.plain)
         .accessibilityIdentifier("poll-end-button")
+        // Takes back some of the 44 pt so the card grows less; no further, or it would cover the last option.
+        .padding(.vertical, -HaloSpacing.s)
     }
 
     private func optionAccessibilityLabel(

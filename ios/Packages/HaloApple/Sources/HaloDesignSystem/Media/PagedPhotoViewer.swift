@@ -40,6 +40,7 @@ public struct PagedPhotoViewer: View {
     @State private var dragOffset: CGFloat = 0
     @State private var loadedFileByID: [String: URL] = [:]
     @State private var isDismissed = false
+    @State private var bottomChromeHeight: CGFloat = 56
     @State private var toastMessage: String?
     @State private var toastTask: Task<Void, Never>?
     @Environment(\.dismiss) private var dismiss
@@ -128,6 +129,11 @@ public struct PagedPhotoViewer: View {
 
                 if showsChrome {
                     bottomChrome
+                        .onGeometryChange(for: CGFloat.self) { proxy in
+                            proxy.size.height
+                        } action: { newHeight in
+                            bottomChromeHeight = max(56, newHeight)
+                        }
                         .transition(HaloMotion.slide(from: .bottom, reduceMotion: reduceMotion))
                 }
             }
@@ -261,6 +267,7 @@ public struct PagedPhotoViewer: View {
                 isCurrent: item.id == currentID,
                 opensItself: item.id == initialID,
                 showsControls: showsChrome,
+                bottomInset: showsChrome ? bottomChromeHeight : 0,
                 fileURL: loadedFileByID[item.id],
                 load: exportItem,
                 onLoaded: { keep($0, for: item) },
@@ -301,7 +308,7 @@ public struct PagedPhotoViewer: View {
                         } label: {
                             Image(systemName: "arrowshape.turn.up.left")
                                 .font(.body.weight(.medium))
-                                .frame(width: 36, height: 36)
+                                .frame(width: 44, height: 44)
                         }
                         .accessibilityLabel(String(localized: "Reply", bundle: .module))
                     }
@@ -317,7 +324,7 @@ public struct PagedPhotoViewer: View {
                         } label: {
                             Image(systemName: "face.smiling")
                                 .font(.body.weight(.medium))
-                                .frame(width: 36, height: 36)
+                                .frame(width: 44, height: 44)
                         }
                         .accessibilityLabel(String(localized: "React", bundle: .module))
                     }
@@ -329,7 +336,7 @@ public struct PagedPhotoViewer: View {
                         } label: {
                             Image(systemName: "square.and.arrow.down")
                                 .font(.body.weight(.medium))
-                                .frame(width: 36, height: 36)
+                                .frame(width: 44, height: 44)
                         }
                         .accessibilityLabel(String(localized: "Save to Photos", bundle: .module))
 
@@ -341,7 +348,7 @@ public struct PagedPhotoViewer: View {
                             } label: {
                                 Image(systemName: "sparkles.rectangle.stack")
                                     .font(.body.weight(.medium))
-                                    .frame(width: 36, height: 36)
+                                    .frame(width: 44, height: 44)
                             }
                             .accessibilityLabel(String(localized: "Save as Sticker", bundle: .module))
                         }

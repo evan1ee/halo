@@ -25,6 +25,7 @@ public struct TimelineView: View {
     private let onFirstRows: (@MainActor () -> Void)?
     private let onRowsDrawn: (@MainActor () -> Void)?
     private let backdrop: RoomBackdrop?
+    private let showsPinnedBanner: Bool
     private let isCovered: Bool
     private let staysOpen: @MainActor () -> Bool
     /// How long the landing check waits for the first layout, and between its two looks at the newest row (previously 80 and
@@ -119,6 +120,7 @@ public struct TimelineView: View {
         onFirstRows: (@MainActor () -> Void)? = nil,
         onRowsDrawn: (@MainActor () -> Void)? = nil,
         backdrop: RoomBackdrop? = nil,
+        showsPinnedBanner: Bool = true,
         isCovered: Bool = false,
         staysOpen: @escaping @MainActor () -> Bool = { false }
     ) {
@@ -137,6 +139,7 @@ public struct TimelineView: View {
         self.onFirstRows = onFirstRows
         self.onRowsDrawn = onRowsDrawn
         self.backdrop = backdrop
+        self.showsPinnedBanner = showsPinnedBanner
         self.isCovered = isCovered
         self.staysOpen = staysOpen
     }
@@ -553,7 +556,7 @@ public struct TimelineView: View {
                                         .padding(.horizontal, HaloSpacing.m)
                                         .padding(.vertical, HaloSpacing.s)
                                         .contentShape(.capsule)
-                                        .glassEffect(.regular.interactive(), in: .capsule)
+                                        .haloGlass(.regular.interactive(), in: .capsule)
                                 } else if model.newSinceDetached > 0 {
                                     Label(String(localized: "\(model.newSinceDetached) new", bundle: .module), systemImage: "arrow.down")
                                         .font(HaloTypography.meta.weight(.bold))
@@ -561,14 +564,14 @@ public struct TimelineView: View {
                                         .padding(.horizontal, HaloSpacing.m)
                                         .padding(.vertical, HaloSpacing.s)
                                         .contentShape(.capsule)
-                                        .glassEffect(.regular.interactive(), in: .capsule)
+                                        .haloGlass(.regular.interactive(), in: .capsule)
                                 } else {
                                     Image(systemName: "arrow.down")
                                         .font(HaloTypography.meta.weight(.bold))
                                         .foregroundStyle(HaloColor.textPrimary)
                                         .frame(width: 34, height: 34)
                                         .contentShape(.circle)
-                                        .glassEffect(.regular.interactive(), in: .circle)
+                                        .haloGlass(.regular.interactive(), in: .circle)
                                         .frame(width: 44, height: 44)
                                 }
                             }
@@ -589,7 +592,7 @@ public struct TimelineView: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 let pins = model.pinnedMessages
-                if !pins.isEmpty {
+                if showsPinnedBanner, !pins.isEmpty {
                     let index = min(max(activePinIndex, 0), pins.count - 1)
                     let current = pins[index]
                     Button {
@@ -617,8 +620,10 @@ public struct TimelineView: View {
                         }
                         .padding(.horizontal, HaloSpacing.m)
                         .frame(height: 44)
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                         .contentShape(.capsule)
-                        .glassEffect(.regular.interactive(), in: .capsule)
+                        .haloGlass(.regular.interactive(), in: .capsule)
+                        .accessibilityShowsLargeContentViewer()
                     }
                     .buttonStyle(.plain)
                     .highPriorityGesture(
@@ -626,14 +631,24 @@ public struct TimelineView: View {
                             .onEnded { value in
                                 guard pins.count > 1, abs(value.translation.width) > abs(value.translation.height) else { return }
                                 HaloMotion.animate(HaloMotion.snappy(reduceMotion: reduceMotion)) {
-                                    if value.translation.width > 20 {
+                                    if value.translation.width < -20 {
                                         activePinIndex = (index + 1) % pins.count
-                                    } else if value.translation.width < -20 {
+                                    } else if value.translation.width > 20 {
                                         activePinIndex = (index - 1 + pins.count) % pins.count
                                     }
                                 }
                             }
                     )
+                    .accessibilityAdjustableAction { direction in
+                        guard pins.count > 1 else { return }
+                        HaloMotion.animate(HaloMotion.snappy(reduceMotion: reduceMotion)) {
+                            switch direction {
+                            case .increment: activePinIndex = (index + 1) % pins.count
+                            case .decrement: activePinIndex = (index - 1 + pins.count) % pins.count
+                            @unknown default: break
+                            }
+                        }
+                    }
                     .accessibilityLabel(pins.count == 1 ? String(localized: "Pinned message: \(current.preview)", bundle: .module) : String(localized: "Pinned \(index + 1) of \(pins.count): \(current.preview)", bundle: .module))
                     .accessibilityIdentifier("pinned-messages-banner")
                 }
@@ -642,15 +657,15 @@ public struct TimelineView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             ZStack(alignment: .bottom) {
-                if let banner = model.lifecycleBanner, roomSearch?.isPresented != true {
+                if let banner = model.lifecycle.banner, roomSearch?.isPresented != true {
                     RoomLifecycleBanner(
                         state: banner,
-                        isWorking: model.isActingOnLifecycle,
-                        errorMessage: model.lifecycleError,
+                        isWorking: model.lifecycle.isWorking,
+                        errorMessage: model.lifecycle.error,
                         onOpenSuccessor: { id in onOpenSuccessor?(id) },
-                        onLeaveAndForget: { Task { await model.runLeaveAndForget() } },
-                        onForget: { Task { await model.runForgetRoom() } },
-                        onCancelKnock: { Task { await model.runCancelKnock() } }
+                        onLeaveAndForget: { Task { await model.lifecycle.leaveAndForget() } },
+                        onForget: { Task { await model.lifecycle.forget() } },
+                        onCancelKnock: { Task { await model.lifecycle.cancelJoinRequest() } }
                     )
                 } else if model.selection.isSelecting {
                     // Several messages are being selected: the bar replaces the composer until Cancel or the action is done.
@@ -680,7 +695,7 @@ public struct TimelineView: View {
         // must not also move the composer for the keyboard: two animations made it dip and creep back in every keyboard/panel
         // swap. Applied always: switching it rebuilds the message field, which then loses focus.
         .ignoresSafeArea(.keyboard, edges: .bottom)
-        .sheet(item: Binding(get: { model.openedFile }, set: { if $0 == nil { model.closeFile() } })) {
+        .sheet(item: Binding(get: { model.mediaState.openedFile }, set: { if $0 == nil { model.mediaState.closeFile() } })) {
             QuickLookView(url: $0.url)
                 .ignoresSafeArea()
                 .presentationDragIndicator(.visible)
@@ -688,42 +703,42 @@ public struct TimelineView: View {
         .fullScreenCover(item: $viewerPhoto) { photo in
             photoViewer(initial: photo)
         }
-        .fullScreenCover(item: Binding(get: { model.openedVideo }, set: { if $0 == nil { model.closeVideo() } })) { video in
+        .fullScreenCover(item: Binding(get: { model.mediaState.openedVideo }, set: { if $0 == nil { model.mediaState.closeVideo() } })) { video in
             VideoPlayerSheet(fileURL: video.url, title: video.title, caption: video.caption) {
-                model.closeVideo()
+                model.mediaState.closeVideo()
             }
         }
         #else
         .sheet(item: $viewerPhoto) { photo in
             photoViewer(initial: photo)
         }
-        .sheet(item: Binding(get: { model.openedVideo }, set: { if $0 == nil { model.closeVideo() } })) { video in
+        .sheet(item: Binding(get: { model.mediaState.openedVideo }, set: { if $0 == nil { model.mediaState.closeVideo() } })) { video in
             VideoPlayerSheet(fileURL: video.url, title: video.title, caption: video.caption) {
-                model.closeVideo()
+                model.mediaState.closeVideo()
             }
         }
         #endif
         .overlay { EffectsOverlay(model: model.interactive, preferences: model.preferences) }
         .overlay(alignment: .top) {
             if model.isJumping {
-                ProgressView().padding(HaloSpacing.s).glassEffect(.regular, in: .circle).padding(.top, HaloSpacing.s)
+                ProgressView().padding(HaloSpacing.s).haloGlass(.regular, in: .circle).padding(.top, HaloSpacing.s)
                     .accessibilityLabel(String(localized: "Looking for the message", bundle: .module))
             }
         }
         .alert(String(localized: "Message not found", bundle: .module), isPresented: Binding(get: { model.jumpError != nil }, set: { if !$0 { model.dismissJumpError() } })) {
             Button(String(localized: "OK", bundle: .module), role: .cancel) {}
         } message: { Text(model.jumpError ?? "") }
-        .alert(String(localized: "Can't open file", bundle: .module), isPresented: Binding(get: { model.openFileError != nil }, set: { if !$0 { model.dismissOpenFileError() } })) {
+        .alert(String(localized: "Can't open file", bundle: .module), isPresented: Binding(get: { model.mediaState.openFileError != nil }, set: { if !$0 { model.mediaState.dismissOpenFileError() } })) {
             Button(String(localized: "OK", bundle: .module), role: .cancel) {}
-        } message: { Text(model.openFileError ?? "") }
+        } message: { Text(model.mediaState.openFileError ?? "") }
         .sheet(isPresented: $showingPinnedMessages) {
             PinnedMessagesSheet(model: model)
         }
         .sheet(isPresented: Binding(get: { model.editHistory != nil }, set: { if !$0 { model.closeEditHistory() } })) {
             EditHistoryView(state: model.editHistory ?? .loading)
         }
-        .sheet(isPresented: Binding(get: { model.reactionTarget != nil }, set: { if !$0 { model.cancelReactionPicker() } })) {
-            ReactionPicker(model: model).presentationDetents([.medium])
+        .sheet(isPresented: Binding(get: { model.composer.reactionTarget != nil }, set: { if !$0 { model.composer.cancelReactionPicker() } })) {
+            ReactionPicker(model: model).presentationDetents([.medium, .large])
         }
         .sheet(item: Binding(get: { model.forwardingRow }, set: { if $0 == nil { model.cancelForward() } })) { row in
             if let forwardVM = model.makeForwardViewModel(for: row) {
@@ -755,8 +770,8 @@ public struct TimelineView: View {
             model.cards.openCollection = onOpenCardCollection
         }
         .task { await model.start() }
-        .task { await model.refreshLifecycle() }
-        .onChange(of: model.lifecycleClosedRoom) { _, closed in
+        .task { await model.lifecycle.refresh() }
+        .onChange(of: model.lifecycle.hasClosedRoom) { _, closed in
             if closed { onRoomClosed?() }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
@@ -837,17 +852,17 @@ public struct TimelineView: View {
             initialID: initial.id,
             loadImageFile: { item in
                 guard let target = byID[item.id] else { return nil }
-                return await model.fullImageFile(for: target.image, filename: target.caption ?? "photo.jpg")
+                return await model.mediaState.fullImageFile(for: target.image, filename: target.caption ?? "photo.jpg")
             },
             exportItem: { item in
                 guard let target = byID[item.id] else { return nil }
-                return await model.exportViewerPhoto(target)
+                return await model.mediaState.exportViewerPhoto(target)
             },
             onReply: { item in
                 guard case .live(let rows, _, _, _) = model.content,
                       let row = rows.first(where: { $0.id == item.id }),
                       row.eventID != nil else { return }
-                model.beginReply(row)
+                model.composer.beginReply(row)
             },
             onReact: { item, emoji in
                 guard case .live(let rows, _, _, _) = model.content,

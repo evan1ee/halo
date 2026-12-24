@@ -72,8 +72,8 @@ struct TimelineDragTests {
     func fileDragEligibility() {
         #expect(TimelineDragExtractor.allowsFileDrag(size: nil))
         #expect(TimelineDragExtractor.allowsFileDrag(size: 1024))
-        #expect(TimelineDragExtractor.allowsFileDrag(size: TimelineViewModel.openSizeLimit))
-        #expect(!TimelineDragExtractor.allowsFileDrag(size: TimelineViewModel.openSizeLimit + 1))
+        #expect(TimelineDragExtractor.allowsFileDrag(size: TimelineMediaModel.openSizeLimit))
+        #expect(!TimelineDragExtractor.allowsFileDrag(size: TimelineMediaModel.openSizeLimit + 1))
     }
 
     @MainActor
@@ -87,17 +87,17 @@ struct TimelineDragTests {
             media: MediaLoader(port: port)
         )
         let tile = TimelineRow.FileTile(kind: .file, name: "../../secret.pdf", detail: "PDF", ref: ref, size: 9, thumbnail: nil)
-        let url = try await model.downloadFileToTemp(tile)
+        let url = try await model.mediaState.downloadFileToTemp(tile)
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
         #expect(url.lastPathComponent == "secret.pdf")
         #expect(try Data(contentsOf: url) == Data("hello pdf".utf8))
 
         let huge = TimelineRow.FileTile(
             kind: .file, name: "huge.bin", detail: "BIN", ref: ref,
-            size: TimelineViewModel.openSizeLimit + 1, thumbnail: nil
+            size: TimelineMediaModel.openSizeLimit + 1, thumbnail: nil
         )
         await #expect(throws: HaloError.self) {
-            _ = try await model.downloadFileToTemp(huge)
+            _ = try await model.mediaState.downloadFileToTemp(huge)
         }
     }
 }

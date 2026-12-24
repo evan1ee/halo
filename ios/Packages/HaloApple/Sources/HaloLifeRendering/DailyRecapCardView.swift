@@ -163,6 +163,19 @@ public struct DailyRecapCardView: View {
         if LifeCardFormat.isTheirTimeDifferent(snapshot, viewer: viewerTimeZone) {
             parts.append(String(localized: "Their time", bundle: .module))
         }
+        if isExpanded {
+            if let sleep = recap.sleep {
+                for chip in LifeCardFormat.sleepChips(sleep) {
+                    let value = chip.minutes.map { LifeCardFormat.durationText(minutes: $0, locale: locale) } ?? String(localized: "Not recorded", bundle: .module)
+                    parts.append("\(chip.stage.lifeName) \(value)")
+                }
+            }
+            if let activity = recap.activity {
+                for tile in LifeCardFormat.activityTiles(activity, locale: locale).filter({ [.exercise, .stand].contains($0.metric) }) {
+                    parts.append("\(tile.metric.label) \(tile.text)")
+                }
+            }
+        }
         return parts.joined(separator: ". ")
     }
 }

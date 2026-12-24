@@ -77,9 +77,9 @@ struct VideoPosterView: View {
 
     @ViewBuilder
     private var posterSurface: some View {
-        if !model.showsPreview(of: video) {
+        if !model.mediaState.showsPreview(of: video) {
             Button {
-                model.revealPreview(of: video)
+                model.mediaState.revealPreview(of: video)
             } label: {
                 VStack(spacing: HaloSpacing.xs) {
                     Image(systemName: "video")

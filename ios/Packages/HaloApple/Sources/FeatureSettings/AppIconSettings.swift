@@ -117,8 +117,7 @@ struct AppIconSettingsView: View {
             .padding(HaloSpacing.l)
         }
         .background(HaloColor.bgSecondary)
-        .navigationTitle(String(localized: "App icon", bundle: .module))
-        .navigationBarTitleDisplayMode(.inline)
+        .settingsSubpageChrome(title: String(localized: "App icon", bundle: .module))
         .sensoryFeedback(trigger: model.outcome) { _, outcome in
             switch outcome {
             case .changed: .success
@@ -141,10 +140,15 @@ struct AppIconSettingsView: View {
             Button {
                 Task { await model.apply() }
             } label: {
-                if model.preview == model.current {
-                    Text("Current icon", bundle: .module)
-                } else {
-                    Text("Use this icon", bundle: .module)
+                HStack(spacing: HaloSpacing.s) {
+                    if model.isApplying {
+                        ProgressView().controlSize(.small)
+                    }
+                    if model.preview == model.current {
+                        Text("Current icon", bundle: .module)
+                    } else {
+                        Text("Use this icon", bundle: .module)
+                    }
                 }
             }
             .buttonStyle(.haloPrimary)
@@ -153,10 +157,19 @@ struct AppIconSettingsView: View {
             if let status {
                 Text(status)
                     .font(HaloTypography.meta)
-                    .foregroundStyle(HaloColor.textPrimary)
+                    .foregroundStyle(statusColor)
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("app-icon-status")
             }
+        }
+    }
+
+    private var statusColor: Color {
+        if !model.isSupported { return HaloColor.textSecondary }
+        switch model.outcome {
+        case .changed: return HaloColor.success
+        case .failed: return HaloColor.danger
+        case nil: return HaloColor.textPrimary
         }
     }
 

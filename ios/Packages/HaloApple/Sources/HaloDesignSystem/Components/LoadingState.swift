@@ -118,7 +118,7 @@ public struct LoadingState: View {
     }
 
     fileprivate static func placeholderRow(index: Int, avatarSize: CGFloat = 40) -> some View {
-        HStack(alignment: avatarSize > 40 ? .top : .center, spacing: HaloSpacing.m) {
+        HStack(alignment: .center, spacing: HaloSpacing.m) {
             Circle()
                 .fill(HaloColor.bgSecondary)
                 .frame(width: avatarSize, height: avatarSize)
@@ -131,7 +131,7 @@ public struct LoadingState: View {
                         .font(HaloTypography.caption)
                 }
                 Text("Latest message preview placeholder text", bundle: .module)
-                    .font(HaloTypography.meta)
+                    .font(avatarSize > 40 ? HaloTypography.subheadline : HaloTypography.meta)
                     .lineLimit(1)
             }
         }
@@ -171,9 +171,9 @@ public struct RoomListPlaceholderRows: View {
     public var body: some View {
         ForEach(0..<max(1, count), id: \.self) { index in
             // One element for VoiceOver, one timer and one trace for the whole block: the first row speaks for it.
-            LoadingState.placeholderRow(index: index, avatarSize: 52)
-                .frame(minHeight: 56, alignment: .top)
-                .alignmentGuide(.listRowSeparatorLeading) { _ in 52 + HaloSpacing.m }
+            LoadingState.placeholderRow(index: index, avatarSize: 48)
+                .frame(minHeight: 56, alignment: .center)
+                .alignmentGuide(.listRowSeparatorLeading) { _ in 48 + HaloSpacing.m }
                 .listRowInsets(EdgeInsets(top: 4, leading: HaloSpacing.l, bottom: 4, trailing: HaloSpacing.l))  // as the rows that replace it
                 .opacity(isDue ? 1 : 0)
                 .listRowSeparator(isDue ? .automatic : .hidden)

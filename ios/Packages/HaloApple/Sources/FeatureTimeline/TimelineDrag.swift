@@ -25,7 +25,7 @@ enum TimelineDragExtractor {
 
     static func allowsFileDrag(size: Int?) -> Bool {
         guard let size else { return true }
-        return size <= TimelineViewModel.openSizeLimit
+        return size <= TimelineMediaModel.openSizeLimit
     }
 }
 
