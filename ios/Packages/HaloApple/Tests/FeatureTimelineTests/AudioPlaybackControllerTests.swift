@@ -261,12 +261,12 @@ struct AudioPlaybackControllerTests {
 
     @Test("audioFilename adds extension for extensionless Element voice notes and preserves existing extensions")
     func audioFilenameExtensionInference() {
-        #expect(TimelineViewModel.audioFilename(from: "Voice message", mimeType: "audio/ogg") == "Voice message.ogg")
-        #expect(TimelineViewModel.audioFilename(from: "Voice message", mimeType: "audio/ogg; codecs=opus") == "Voice message.ogg")
-        #expect(TimelineViewModel.audioFilename(from: "note", mimeType: "audio/mp4") == "note.m4a")
-        #expect(TimelineViewModel.audioFilename(from: "already.m4a", mimeType: "audio/mp4") == "already.m4a")
-        #expect(TimelineViewModel.audioFilename(from: "song.mp3", mimeType: "audio/mpeg") == "song.mp3")
-        #expect(TimelineViewModel.audioFilename(from: "../escape", mimeType: "audio/ogg") == "escape.ogg")
+        #expect(TimelineMediaModel.audioFilename(from: "Voice message", mimeType: "audio/ogg") == "Voice message.ogg")
+        #expect(TimelineMediaModel.audioFilename(from: "Voice message", mimeType: "audio/ogg; codecs=opus") == "Voice message.ogg")
+        #expect(TimelineMediaModel.audioFilename(from: "note", mimeType: "audio/mp4") == "note.m4a")
+        #expect(TimelineMediaModel.audioFilename(from: "already.m4a", mimeType: "audio/mp4") == "already.m4a")
+        #expect(TimelineMediaModel.audioFilename(from: "song.mp3", mimeType: "audio/mpeg") == "song.mp3")
+        #expect(TimelineMediaModel.audioFilename(from: "../escape", mimeType: "audio/ogg") == "escape.ogg")
     }
 
     @Test("TimelineViewModel sends voice messages with MSC3245/MSC1767 metadata and stops audio on room close")
@@ -305,13 +305,13 @@ struct AudioPlaybackControllerTests {
 
         // Play the incoming voice row via TimelineViewModel, verify `.ogg` filename passed to engine, then stop on vm.stop().
         let row = vm.row(item)
-        vm.toggleAudioPlayback(for: row)
-        await waitUntil { vm.audioPlayer.phase == .playing }
+        vm.mediaState.toggleAudioPlayback(for: row)
+        await waitUntil { vm.mediaState.audioPlayer.phase == .playing }
         #expect(engine.loaded.first?.url.pathExtension == "ogg")
 
         await vm.stop()
-        #expect(vm.audioPlayer.phase == .idle)
-        #expect(vm.audioPlayer.activeID == nil)
+        #expect(vm.mediaState.audioPlayer.phase == .idle)
+        #expect(vm.mediaState.audioPlayer.activeID == nil)
     }
 
     @Test("real AVAudioPlayerEngine loads, reports duration, extracts waveform, seeks, and stops a real audio file")
@@ -358,7 +358,7 @@ struct AudioPlaybackControllerTests {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
 
-        let filename = TimelineViewModel.audioFilename(from: "Voice message", mimeType: "audio/ogg")
+        let filename = TimelineMediaModel.audioFilename(from: "Voice message", mimeType: "audio/ogg")
         #expect(filename == "Voice message.ogg")
         let oggURL = dir.appendingPathComponent(filename)
         try oggData.write(to: oggURL)

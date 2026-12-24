@@ -142,8 +142,8 @@ struct CameraCaptureTests {
 
         await vm.attachPhoto(data: Data("raw-photo".utf8), filename: "camera-1.jpg")
         #expect(preparedFilenames.withLock { $0 } == ["camera-1.jpg"])
-        #expect(vm.pendingPhotos.count == 1)
-        #expect(vm.pendingPhotos.first?.data == Data("clean-jpeg".utf8))
+        #expect(vm.composer.pendingPhotos.count == 1)
+        #expect(vm.composer.pendingPhotos.first?.data == Data("clean-jpeg".utf8))
 
         let rawDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("halo-camtest-\(UUID().uuidString)", isDirectory: true)
@@ -153,12 +153,12 @@ struct CameraCaptureTests {
         try Data("raw-video-with-gps".utf8).write(to: rawVideo)
 
         await vm.attachVideo(fileURL: rawVideo, filename: "camera-1.mov", mimeType: "video/quicktime")
-        #expect(vm.pendingVideos.count == 1)
-        let stagedURL = try #require(vm.pendingVideos.first?.fileURL)
+        #expect(vm.composer.pendingVideos.count == 1)
+        let stagedURL = try #require(vm.composer.pendingVideos.first?.fileURL)
         #expect(FileManager.default.fileExists(atPath: stagedURL.path))
         #expect(stagedURL.deletingLastPathComponent().lastPathComponent.hasPrefix("halo-pending-video-clean-"))
 
-        vm.removePendingVideos()
+        vm.composer.removePendingVideos()
         #expect(!FileManager.default.fileExists(atPath: stagedURL.path))
         await vm.stop()
     }

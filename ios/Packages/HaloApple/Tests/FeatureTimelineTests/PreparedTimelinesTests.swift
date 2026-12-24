@@ -38,7 +38,7 @@ struct PreparedTimelinesTests {
         await model.startAhead()
         while rows(model).count < 3 { await Task.yield() }
         #expect(!model.isPresented && model.landed)
-        #expect(model.draft == "half written")
+        #expect(model.composer.draft == "half written")
         // Even rows reported as on screen (they can't be, but nothing may slip through) and an active app report nothing.
         model.setActive(true)
         for row in rows(model) { model.rowVisibility(row, isVisible: true) }

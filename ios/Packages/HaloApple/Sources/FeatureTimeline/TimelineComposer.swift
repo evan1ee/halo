@@ -17,7 +17,7 @@ import UIKit
 /// It is independent of the panels: it only reads the input mode for its two toggle icons and sends events to the
 /// `ComposerInputController` (focus changes, toggle taps). The panels are drawn by `TimelineView` under it.
 struct Composer: View {
-    @Bindable var model: TimelineViewModel
+    let model: TimelineViewModel
     let input: ComposerInputController
     @Binding var choosingFile: Bool
     var search: RoomSearchViewModel?
@@ -29,8 +29,8 @@ struct Composer: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var hasAccessoryRows: Bool {
-        model.typingText != nil || !model.identityNotices.isEmpty || model.sendError != nil || model.isSendingImage || model.isSendingVideo || model.isSendingFile || model.editing != nil
-            || model.replyingTo != nil || !model.mentionSuggestions.isEmpty || !model.emojiSuggestions.isEmpty || !model.pendingPhotos.isEmpty || !model.pendingVideos.isEmpty
+        model.typingText != nil || !model.identityNotices.isEmpty || model.composer.sendError != nil || model.composer.isSendingImage || model.composer.isSendingVideo || model.composer.isSendingFile || model.composer.editing != nil
+            || model.composer.replyingTo != nil || !model.composer.mentionSuggestions.isEmpty || !model.composer.emojiSuggestions.isEmpty || !model.composer.pendingPhotos.isEmpty || !model.composer.pendingVideos.isEmpty
     }
 
     private var isSearching: Bool { search?.isPresented == true }
@@ -62,10 +62,10 @@ struct Composer: View {
         .animation(HaloMotion.standard(reduceMotion: reduceMotion), value: hasAccessoryRows)
         .haloFeedback(.send, trigger: sendTrigger)
         .haloFeedback(.reaction, trigger: voiceHaptic)
-        .onChange(of: model.replyingTo?.id) { _, id in
+        .onChange(of: model.composer.replyingTo?.id) { _, id in
             if id != nil, !isSearching { focused = true }
         }
-        .onChange(of: model.editing) { _, id in
+        .onChange(of: model.composer.editing) { _, id in
             if id != nil, !isSearching { focused = true }
         }
         // The message field leaving for the search field is not the keyboard going away: the search field reports its own focus.
@@ -101,7 +101,7 @@ struct Composer: View {
                     recordingField
                 } else {
                     TextField(
-                        String(localized: "Message", bundle: .module), text: $model.draft,
+                        String(localized: "Message", bundle: .module), text: Bindable(model.composer).draft,
                         prompt: Text("Message", bundle: .module).foregroundStyle(HaloColor.textSecondary),  // the system's grey is too pale on glass
                         axis: .vertical
                     )
@@ -119,9 +119,9 @@ struct Composer: View {
                             }
                             .allowsHitTesting(false)
                         }
-                        .onChange(of: model.draft) { _, draft in
+                        .onChange(of: model.composer.draft) { _, draft in
                             if draft.contains(ComposerImagePaste.placeholder) {
-                                model.draft.removeAll { $0 == ComposerImagePaste.placeholder }
+                                model.composer.draft.removeAll { $0 == ComposerImagePaste.placeholder }
                             }
                         }
                     Button { input.toggle(.expression) } label: {
@@ -158,10 +158,10 @@ struct Composer: View {
                 ComposerCircleButton(systemImage: "arrow.up", label: String(localized: "Send voice message", bundle: .module), prominent: true) { sendVoice() }
                     .accessibilityIdentifier("voice-send-button")
                     .transition(HaloMotion.scalePop(reduceMotion: reduceMotion))
-            } else if model.canSend {
+            } else if model.composer.canSend {
                 ComposerCircleButton(
-                    systemImage: model.editing != nil ? "checkmark" : "paperplane.fill",
-                    label: model.editing != nil ? String(localized: "Save edit", bundle: .module) : String(localized: "Send", bundle: .module),
+                    systemImage: model.composer.editing != nil ? "checkmark" : "paperplane.fill",
+                    label: model.composer.editing != nil ? String(localized: "Save edit", bundle: .module) : String(localized: "Send", bundle: .module),
                     prominent: true
                 ) {
                     sendTrigger += 1
@@ -176,7 +176,7 @@ struct Composer: View {
                     .transition(HaloMotion.scalePop(reduceMotion: reduceMotion))
             }
         }
-        .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: model.canSend)
+        .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: model.composer.canSend)
         .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: voice.isRecording)
         .alert(String(localized: "Microphone access is off", bundle: .module), isPresented: Binding(get: { voice.phase == .denied }, set: { if !$0 { voice.dismissProblem() } })) {
             Button(String(localized: "OK", bundle: .module), role: .cancel) {}
@@ -205,7 +205,7 @@ struct Composer: View {
         if input.state.panel != nil {
             input.toggleExpanded()
         } else {
-            model.audioPlayer.stop()
+            model.mediaState.audioPlayer.stop()
             voiceHaptic += 1
             Task { await voice.start() }
         }
@@ -275,11 +275,11 @@ struct Composer: View {
                 .accessibilityIdentifier("identity-notice")
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if let error = model.sendError {
+            if let error = model.composer.sendError {
                 HStack(spacing: HaloSpacing.s) {
                     Text(error).font(HaloTypography.caption).foregroundStyle(HaloColor.danger)
                     Spacer()
-                    Button { model.dismissSendError() } label: {
+                    Button { model.composer.dismissSendError() } label: {
                         Image(systemName: "xmark")
                             .font(HaloTypography.caption)
                             .frame(minWidth: 44, minHeight: 44)
@@ -291,21 +291,21 @@ struct Composer: View {
                         .accessibilityLabel(String(localized: "Dismiss", bundle: .module))
                 }
             }
-            if model.isSendingImage { ProgressView(String(localized: "Sending photo…", bundle: .module)).font(HaloTypography.caption) }
-            if model.isSendingVideo { ProgressView(String(localized: "Preparing video…", bundle: .module)).font(HaloTypography.caption) }
-            if model.isSendingFile { ProgressView(String(localized: "Sending file…", bundle: .module)).font(HaloTypography.caption) }
-            if model.editing != nil {
+            if model.composer.isSendingImage { ProgressView(String(localized: "Sending photo…", bundle: .module)).font(HaloTypography.caption) }
+            if model.composer.isSendingVideo { ProgressView(String(localized: "Preparing video…", bundle: .module)).font(HaloTypography.caption) }
+            if model.composer.isSendingFile { ProgressView(String(localized: "Sending file…", bundle: .module)).font(HaloTypography.caption) }
+            if model.composer.editing != nil {
                 HStack {
                     Label(String(localized: "Editing message", bundle: .module), systemImage: "pencil").font(HaloTypography.caption)
                     Spacer()
-                    Button(String(localized: "Cancel", bundle: .module)) { model.cancelEdit() }
+                    Button(String(localized: "Cancel", bundle: .module)) { model.composer.cancelEdit() }
                         .font(HaloTypography.captionEmphasis)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(.rect)
                         .padding(-HaloSpacing.s)
                 }
             }
-            if let target = model.replyingTo {
+            if let target = model.composer.replyingTo {
                 HStack(spacing: HaloSpacing.s) {
                     RoundedRectangle(cornerRadius: 1.5, style: .continuous)
                         .fill(HaloColor.accent)
@@ -324,7 +324,7 @@ struct Composer: View {
                         }
                     }
                     Spacer()
-                    Button { model.cancelReply() } label: {
+                    Button { model.composer.cancelReply() } label: {
                         Image(systemName: "xmark")
                             .font(HaloTypography.captionEmphasis)
                             .foregroundStyle(HaloColor.textSecondary)
@@ -336,11 +336,11 @@ struct Composer: View {
                     .accessibilityLabel(String(localized: "Cancel reply", bundle: .module))
                 }
             }
-            if !model.mentionSuggestions.isEmpty {
+            if !model.composer.mentionSuggestions.isEmpty {
                 ScrollView {
                     VStack(spacing: 0) {
-                        ForEach(model.mentionSuggestions) { member in
-                            Button { model.pickMention(member) } label: {
+                        ForEach(model.composer.mentionSuggestions) { member in
+                            Button { model.composer.pickMention(member) } label: {
                                 HStack {
                                     Text(member.mentionName).lineLimit(1)
                                     Spacer()
@@ -356,11 +356,11 @@ struct Composer: View {
                 }
                 .frame(maxHeight: 200)
             }
-            if !model.emojiSuggestions.isEmpty {
+            if !model.composer.emojiSuggestions.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: HaloSpacing.s) {
-                        ForEach(model.emojiSuggestions) { entry in
-                            Button { model.pickEmojiSuggestion(entry) } label: {
+                        ForEach(model.composer.emojiSuggestions) { entry in
+                            Button { model.composer.pickEmojiSuggestion(entry) } label: {
                                 HStack(spacing: HaloSpacing.xs) {
                                     Text(entry.emoji)
                                     Text(":\(entry.shortcode):").font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary)
@@ -374,8 +374,8 @@ struct Composer: View {
                     }
                 }
             }
-            if !model.pendingPhotos.isEmpty { pendingPhotoStrip }
-            if !model.pendingVideos.isEmpty { pendingVideoStrip }
+            if !model.composer.pendingPhotos.isEmpty { pendingPhotoStrip }
+            if !model.composer.pendingVideos.isEmpty { pendingVideoStrip }
         }
     }
 
@@ -383,7 +383,7 @@ struct Composer: View {
         VStack(alignment: .leading, spacing: HaloSpacing.xs) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: HaloSpacing.s) {
-                    ForEach(Array(model.pendingVideos.enumerated()), id: \.offset) { index, video in
+                    ForEach(Array(model.composer.pendingVideos.enumerated()), id: \.offset) { index, video in
                         ZStack(alignment: .topTrailing) {
                             ZStack(alignment: .bottomTrailing) {
                                 #if canImport(UIKit)
@@ -416,7 +416,7 @@ struct Composer: View {
                                         .padding(2)
                                 }
                             }
-                            Button { model.removePendingVideo(at: index) } label: {
+                            Button { model.composer.removePendingVideo(at: index) } label: {
                                 Image(systemName: "xmark.circle.fill")
                                     .font(HaloTypography.caption)
                                     .symbolRenderingMode(.palette)
@@ -431,9 +431,9 @@ struct Composer: View {
                 }
                 .padding(.horizontal, HaloSpacing.xs)
             }
-            Text(model.pendingVideos.count == 1
+            Text(model.composer.pendingVideos.count == 1
                  ? String(localized: "Video ready. Add a caption below, or send as is.", bundle: .module)
-                 : String(localized: "\(model.pendingVideos.count) videos ready. Add a caption below, or send as is.", bundle: .module))
+                 : String(localized: "\(model.composer.pendingVideos.count) videos ready. Add a caption below, or send as is.", bundle: .module))
                 .font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary)
         }
     }
@@ -442,7 +442,7 @@ struct Composer: View {
         VStack(alignment: .leading, spacing: HaloSpacing.xs) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: HaloSpacing.s) {
-                    ForEach(Array(model.pendingPhotos.enumerated()), id: \.offset) { index, photo in
+                    ForEach(Array(model.composer.pendingPhotos.enumerated()), id: \.offset) { index, photo in
                         ZStack(alignment: .topTrailing) {
                             #if canImport(UIKit)
                             DecodedImage(photo.data, maxPixel: ImagePipeline.Size.listRow) { image in
@@ -451,7 +451,7 @@ struct Composer: View {
                                     .clipShape(.rect(cornerRadius: HaloRadius.small, style: .continuous))
                             } placeholder: { Color.clear.frame(width: 56, height: 56) }
                             #endif
-                            Button { model.removePendingPhoto(at: index) } label: {
+                            Button { model.composer.removePendingPhoto(at: index) } label: {
                                 Image(systemName: "xmark.circle.fill")
                                     .font(HaloTypography.caption)
                                     .symbolRenderingMode(.palette)
@@ -466,9 +466,9 @@ struct Composer: View {
                 }
                 .padding(.horizontal, HaloSpacing.xs)
             }
-            Text(model.pendingPhotos.count == 1
+            Text(model.composer.pendingPhotos.count == 1
                  ? String(localized: "Photo ready. Add a caption below, or send as is.", bundle: .module)
-                 : String(localized: "\(model.pendingPhotos.count) photos ready. Add a caption below, or send as is.", bundle: .module))
+                 : String(localized: "\(model.composer.pendingPhotos.count) photos ready. Add a caption below, or send as is.", bundle: .module))
                 .font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary)
         }
     }
@@ -479,7 +479,7 @@ struct Composer: View {
         let opened = url.startAccessingSecurityScopedResource()
         defer { if opened { url.stopAccessingSecurityScopedResource() } }
         let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-        guard size <= OutgoingFile.maximumBytes else { model.reportFileTooLarge(); return }
+        guard size <= OutgoingFile.maximumBytes else { model.composer.reportFileTooLarge(); return }
         let type = UTType(filenameExtension: url.pathExtension)
         if type?.conforms(to: .movie) == true, model.canSendVideos {
             await model.attachVideo(
@@ -487,7 +487,7 @@ struct Composer: View {
                 mimeType: type?.preferredMIMEType ?? "video/mp4")
             return
         }
-        guard let data = try? Data(contentsOf: url) else { model.reportFileUnreadable(); return }
+        guard let data = try? Data(contentsOf: url) else { model.composer.reportFileUnreadable(); return }
         await model.sendFile(data: data, filename: url.lastPathComponent, mimeType: type?.preferredMIMEType ?? "application/octet-stream")
     }
 }

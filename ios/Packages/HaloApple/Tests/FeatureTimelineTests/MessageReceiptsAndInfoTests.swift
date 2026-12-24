@@ -48,14 +48,14 @@ struct MessageReceiptsAndInfoTests {
         let vm = TimelineViewModel(
             coordinator: TimelineCoordinator(port: port, room: room),
             locale: Locale(identifier: "en_US"),
-            timeZone: TimeZone(identifier: "UTC") ?? .gmt
+            timeZone: TimeZone(identifier: "UTC") ?? .gmt,
+            lifecycle: .room(encrypted: true)
         )
-        vm.loadRoomEncrypted = { true }
-        await vm.refreshLifecycle()
+        await vm.lifecycle.refresh()
         await vm.start()
         for _ in 0..<200_000 where vm.lastRowID != "a1" { await Task.yield() }
 
-        #expect(vm.isRoomEncrypted == true)
+        #expect(vm.lifecycle.isEncrypted == true)
         guard case .live(let rows, _, _, _) = vm.content,
               let incoming = rows.first(where: { $0.id == "a1" }) else {
             Issue.record("expected incoming row a1")

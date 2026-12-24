@@ -657,15 +657,15 @@ public struct TimelineView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             ZStack(alignment: .bottom) {
-                if let banner = model.lifecycleBanner, roomSearch?.isPresented != true {
+                if let banner = model.lifecycle.banner, roomSearch?.isPresented != true {
                     RoomLifecycleBanner(
                         state: banner,
-                        isWorking: model.isActingOnLifecycle,
-                        errorMessage: model.lifecycleError,
+                        isWorking: model.lifecycle.isWorking,
+                        errorMessage: model.lifecycle.error,
                         onOpenSuccessor: { id in onOpenSuccessor?(id) },
-                        onLeaveAndForget: { Task { await model.runLeaveAndForget() } },
-                        onForget: { Task { await model.runForgetRoom() } },
-                        onCancelKnock: { Task { await model.runCancelKnock() } }
+                        onLeaveAndForget: { Task { await model.lifecycle.leaveAndForget() } },
+                        onForget: { Task { await model.lifecycle.forget() } },
+                        onCancelKnock: { Task { await model.lifecycle.cancelJoinRequest() } }
                     )
                 } else if model.selection.isSelecting {
                     // Several messages are being selected: the bar replaces the composer until Cancel or the action is done.
@@ -695,7 +695,7 @@ public struct TimelineView: View {
         // must not also move the composer for the keyboard: two animations made it dip and creep back in every keyboard/panel
         // swap. Applied always: switching it rebuilds the message field, which then loses focus.
         .ignoresSafeArea(.keyboard, edges: .bottom)
-        .sheet(item: Binding(get: { model.openedFile }, set: { if $0 == nil { model.closeFile() } })) {
+        .sheet(item: Binding(get: { model.mediaState.openedFile }, set: { if $0 == nil { model.mediaState.closeFile() } })) {
             QuickLookView(url: $0.url)
                 .ignoresSafeArea()
                 .presentationDragIndicator(.visible)
@@ -703,18 +703,18 @@ public struct TimelineView: View {
         .fullScreenCover(item: $viewerPhoto) { photo in
             photoViewer(initial: photo)
         }
-        .fullScreenCover(item: Binding(get: { model.openedVideo }, set: { if $0 == nil { model.closeVideo() } })) { video in
+        .fullScreenCover(item: Binding(get: { model.mediaState.openedVideo }, set: { if $0 == nil { model.mediaState.closeVideo() } })) { video in
             VideoPlayerSheet(fileURL: video.url, title: video.title, caption: video.caption) {
-                model.closeVideo()
+                model.mediaState.closeVideo()
             }
         }
         #else
         .sheet(item: $viewerPhoto) { photo in
             photoViewer(initial: photo)
         }
-        .sheet(item: Binding(get: { model.openedVideo }, set: { if $0 == nil { model.closeVideo() } })) { video in
+        .sheet(item: Binding(get: { model.mediaState.openedVideo }, set: { if $0 == nil { model.mediaState.closeVideo() } })) { video in
             VideoPlayerSheet(fileURL: video.url, title: video.title, caption: video.caption) {
-                model.closeVideo()
+                model.mediaState.closeVideo()
             }
         }
         #endif
@@ -728,16 +728,16 @@ public struct TimelineView: View {
         .alert(String(localized: "Message not found", bundle: .module), isPresented: Binding(get: { model.jumpError != nil }, set: { if !$0 { model.dismissJumpError() } })) {
             Button(String(localized: "OK", bundle: .module), role: .cancel) {}
         } message: { Text(model.jumpError ?? "") }
-        .alert(String(localized: "Can't open file", bundle: .module), isPresented: Binding(get: { model.openFileError != nil }, set: { if !$0 { model.dismissOpenFileError() } })) {
+        .alert(String(localized: "Can't open file", bundle: .module), isPresented: Binding(get: { model.mediaState.openFileError != nil }, set: { if !$0 { model.mediaState.dismissOpenFileError() } })) {
             Button(String(localized: "OK", bundle: .module), role: .cancel) {}
-        } message: { Text(model.openFileError ?? "") }
+        } message: { Text(model.mediaState.openFileError ?? "") }
         .sheet(isPresented: $showingPinnedMessages) {
             PinnedMessagesSheet(model: model)
         }
         .sheet(isPresented: Binding(get: { model.editHistory != nil }, set: { if !$0 { model.closeEditHistory() } })) {
             EditHistoryView(state: model.editHistory ?? .loading)
         }
-        .sheet(isPresented: Binding(get: { model.reactionTarget != nil }, set: { if !$0 { model.cancelReactionPicker() } })) {
+        .sheet(isPresented: Binding(get: { model.composer.reactionTarget != nil }, set: { if !$0 { model.composer.cancelReactionPicker() } })) {
             ReactionPicker(model: model).presentationDetents([.medium, .large])
         }
         .sheet(item: Binding(get: { model.forwardingRow }, set: { if $0 == nil { model.cancelForward() } })) { row in
@@ -770,8 +770,8 @@ public struct TimelineView: View {
             model.cards.openCollection = onOpenCardCollection
         }
         .task { await model.start() }
-        .task { await model.refreshLifecycle() }
-        .onChange(of: model.lifecycleClosedRoom) { _, closed in
+        .task { await model.lifecycle.refresh() }
+        .onChange(of: model.lifecycle.hasClosedRoom) { _, closed in
             if closed { onRoomClosed?() }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
@@ -852,17 +852,17 @@ public struct TimelineView: View {
             initialID: initial.id,
             loadImageFile: { item in
                 guard let target = byID[item.id] else { return nil }
-                return await model.fullImageFile(for: target.image, filename: target.caption ?? "photo.jpg")
+                return await model.mediaState.fullImageFile(for: target.image, filename: target.caption ?? "photo.jpg")
             },
             exportItem: { item in
                 guard let target = byID[item.id] else { return nil }
-                return await model.exportViewerPhoto(target)
+                return await model.mediaState.exportViewerPhoto(target)
             },
             onReply: { item in
                 guard case .live(let rows, _, _, _) = model.content,
                       let row = rows.first(where: { $0.id == item.id }),
                       row.eventID != nil else { return }
-                model.beginReply(row)
+                model.composer.beginReply(row)
             },
             onReact: { item, emoji in
                 guard case .live(let rows, _, _, _) = model.content,

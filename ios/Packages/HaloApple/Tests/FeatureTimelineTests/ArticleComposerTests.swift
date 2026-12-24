@@ -22,23 +22,23 @@ struct ArticleComposerTests {
     @Test("an article is sent as one Markdown text message; the composer's draft is untouched and the article cleared")
     func sends() async throws {
         let (model, port, room) = try await liveModel()
-        model.draft = "typing"
-        model.articleDraft = "# Notes\n\n- **one**\n- two"
+        model.composer.draft = "typing"
+        model.composer.articleDraft = "# Notes\n\n- **one**\n- two"
         #expect(await model.sendArticle())
         #expect(port.sentTexts(in: room) == ["# Notes\n\n- **one**\n- two"])
-        #expect(model.articleDraft.isEmpty && model.draft == "typing")
+        #expect(model.composer.articleDraft.isEmpty && model.composer.draft == "typing")
         await model.stop()
     }
 
     @Test("an empty or too-long article isn't sent; a too-long one says why")
     func refuses() async throws {
         let (model, port, room) = try await liveModel()
-        model.articleDraft = "  \n"
+        model.composer.articleDraft = "  \n"
         #expect(await !model.sendArticle())
-        #expect(model.sendError == nil)
-        model.articleDraft = String(repeating: "a", count: ArticleMarkdown.maximumLength + 1)
+        #expect(model.composer.sendError == nil)
+        model.composer.articleDraft = String(repeating: "a", count: ArticleMarkdown.maximumLength + 1)
         #expect(await !model.sendArticle())
-        #expect(model.sendError?.contains("too long") == true)
+        #expect(model.composer.sendError?.contains("too long") == true)
         #expect(port.sentTexts(in: room).isEmpty)
         await model.stop()
     }
@@ -46,9 +46,9 @@ struct ArticleComposerTests {
     @Test("a failed send keeps the article")
     func keepsOnFailure() async throws {
         let model = TimelineViewModel(coordinator: TimelineCoordinator(port: FakeTimelinePort(), room: try RoomID("!r:x.org")))
-        model.articleDraft = "draft"
+        model.composer.articleDraft = "draft"
         #expect(await !model.sendArticle())
-        #expect(model.articleDraft == "draft" && model.sendError == "The article couldn't be sent.")
+        #expect(model.composer.articleDraft == "draft" && model.composer.sendError == "The article couldn't be sent.")
     }
 
     @Test("the preview styles inline Markdown and keeps line breaks")

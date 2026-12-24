@@ -14,7 +14,7 @@ struct ReactionPicker: View {
 
     var body: some View {
         NativeEmojiPicker(
-            recents: model.recentEmoji,
+            recents: model.composer.recentEmoji,
             onPick: { key in Task { await model.pickReaction(key) } }
         )
         .accessibilityIdentifier("reactionPicker")

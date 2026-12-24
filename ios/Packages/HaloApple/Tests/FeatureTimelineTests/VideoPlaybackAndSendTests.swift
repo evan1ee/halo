@@ -75,8 +75,8 @@ struct VideoPlaybackAndSendTests {
         )
         let row = try makeVideoRow(ref: ref, filename: "Beach clip", caption: "At the beach", mimeType: "video/quicktime")
 
-        await vm.openVideo(row)
-        let opened = try #require(vm.openedVideo)
+        await vm.mediaState.openVideo(row)
+        let opened = try #require(vm.mediaState.openedVideo)
         #expect(media.fileCalls == 1)
         #expect(media.contentCalls == 0)
         #expect(opened.url.lastPathComponent == "Beach clip.mov")
@@ -85,8 +85,8 @@ struct VideoPlaybackAndSendTests {
         #expect(FileManager.default.fileExists(atPath: opened.url.path))
 
         let dir = opened.url.deletingLastPathComponent()
-        vm.closeVideo()
-        #expect(vm.openedVideo == nil)
+        vm.mediaState.closeVideo()
+        #expect(vm.mediaState.openedVideo == nil)
         #expect(!FileManager.default.fileExists(atPath: dir.path))
     }
 
@@ -106,29 +106,29 @@ struct VideoPlaybackAndSendTests {
         )
         let row = try makeVideoRow(ref: ref)
 
-        let openTask = Task { await vm.openVideo(row) }
-        for _ in 0..<200 where vm.openingVideoRow == nil { await Task.yield() }
-        #expect(vm.openingVideoRow == row.id)
+        let openTask = Task { await vm.mediaState.openVideo(row) }
+        for _ in 0..<200 where vm.mediaState.openingVideoRow == nil { await Task.yield() }
+        #expect(vm.mediaState.openingVideoRow == row.id)
 
-        vm.cancelOpenVideo()
+        vm.mediaState.cancelOpenVideo()
         media.releaseHeldFile()
         await openTask.value
-        #expect(vm.openingVideoRow == nil)
-        #expect(vm.openedVideo == nil)
-        #expect(vm.openFileError == nil)
+        #expect(vm.mediaState.openingVideoRow == nil)
+        #expect(vm.mediaState.openedVideo == nil)
+        #expect(vm.mediaState.openFileError == nil)
 
         // Oversized video refuses without calling MediaPort.file.
-        let huge = try makeVideoRow(id: "huge", ref: ref, size: TimelineViewModel.openSizeLimit + 1)
-        await vm.openVideo(huge)
-        #expect(vm.openedVideo == nil)
-        #expect(vm.openFileError?.contains("too large") == true)
-        vm.dismissOpenFileError()
+        let huge = try makeVideoRow(id: "huge", ref: ref, size: TimelineMediaModel.openSizeLimit + 1)
+        await vm.mediaState.openVideo(huge)
+        #expect(vm.mediaState.openedVideo == nil)
+        #expect(vm.mediaState.openFileError?.contains("too large") == true)
+        vm.mediaState.dismissOpenFileError()
 
         // Network error shows honest offline message.
         media.failNext(with: .network(retryable: true))
-        await vm.openVideo(row)
-        #expect(vm.openedVideo == nil)
-        #expect(vm.openFileError == "Can't reach the server. The video wasn't opened.")
+        await vm.mediaState.openVideo(row)
+        #expect(vm.mediaState.openedVideo == nil)
+        #expect(vm.mediaState.openFileError == "Can't reach the server. The video wasn't opened.")
     }
 
     @Test("video preview policy hides poster until revealed")
@@ -143,9 +143,9 @@ struct VideoPlaybackAndSendTests {
         await vm.start()
         let row = try makeVideoRow()
         let video = try #require(row.video)
-        #expect(!vm.showsPreview(of: video))
-        vm.revealPreview(of: video)
-        #expect(vm.showsPreview(of: video))
+        #expect(!vm.mediaState.showsPreview(of: video))
+        vm.mediaState.revealPreview(of: video)
+        #expect(vm.mediaState.showsPreview(of: video))
         await vm.stop()
     }
 
@@ -168,16 +168,16 @@ struct VideoPlaybackAndSendTests {
         try Data("fake-mov-data".utf8).write(to: srcURL)
 
         await vm.attachVideo(fileURL: srcURL, filename: "portrait.mov", mimeType: "video/quicktime")
-        #expect(vm.pendingVideos.count == 1)
-        #expect(vm.canSend)
-        let stagedURL = try #require(vm.pendingVideos.first?.fileURL)
+        #expect(vm.composer.pendingVideos.count == 1)
+        #expect(vm.composer.canSend)
+        let stagedURL = try #require(vm.composer.pendingVideos.first?.fileURL)
         #expect(FileManager.default.fileExists(atPath: stagedURL.path))
 
-        vm.draft = "Portrait demo"
+        vm.composer.draft = "Portrait demo"
         await vm.send()
 
-        #expect(vm.pendingVideos.isEmpty)
-        #expect(vm.draft.isEmpty)
+        #expect(vm.composer.pendingVideos.isEmpty)
+        #expect(vm.composer.draft.isEmpty)
         #expect(!FileManager.default.fileExists(atPath: stagedURL.deletingLastPathComponent().path))
 
         let sent = port.sentFiles(in: room)
