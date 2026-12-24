@@ -23,10 +23,9 @@ All of them (A1 to A8) are fixed.
 ## B. Refactoring opportunities, ranked
 
 ### B6. Slim `TimelineViewModel` (large effort, medium risk)
-The room lifecycle has its own model, and views use the child models directly. What is left:
+The room lifecycle has its own model, views use the child models directly, and the app passes `TimelineDependencies` to `init`. What is left:
 
 - Extract `TimelineNavigationModel` (landing, jumping, focus, unread marker, detached count). It interacts with receipts, so do it alone.
-- Pass a `TimelineDependencies` value to `init` in place of the optional closures set afterwards: a missed one silently hides a feature.
 
 ## C. Looked at and best left alone
 

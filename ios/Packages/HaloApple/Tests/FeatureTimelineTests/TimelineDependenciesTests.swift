@@ -1,0 +1,45 @@
+@testable import FeatureTimeline
+import HaloApplication
+import HaloDomain
+import HaloFoundation
+import HaloTestSupport
+import Testing
+
+@Suite("What the app hands an open timeline")
+@MainActor
+struct TimelineDependenciesTests {
+    @Test("every part reaches the model that uses it")
+    func reachesTheModels() throws {
+        let port = FakeTimelinePort()
+        let room = try RoomID("!r:x.org")
+        let me = try UserID("@me:x.org")
+        let preferences = PreferencesStore(port: FakePreferencesPort())
+        let effects = CustomEffectStore(port: EmptyCustomEffects())
+        let previews = LinkPreviewCoordinator(port: FakeLinkPreviewPort(), settings: { await MainActor.run { preferences.linkPreviewSettings } })
+        let rooms = FakeRoomPort(details: RoomDetails(
+            id: room, name: "R", topic: nil, isDirect: false, isEncrypted: false, joinedMemberCount: 2,
+            notificationMode: .allMessages, canEditDetails: false, canInvite: false))
+        let model = TimelineViewModel(
+            coordinator: TimelineCoordinator(port: port, room: room), room: room,
+            dependencies: TimelineDependencies(
+                ownUserID: me, preferences: preferences, customEffects: effects, linkPreviews: previews,
+                sendsTypingNotices: { false },
+                makeReport: { event, _, _ in
+                    ReportModel(
+                        subject: .message(event), room: room, rooms: rooms,
+                        context: ReportContext(homeserverHost: "x.org", supportAddress: nil), followUp: nil)
+                },
+                forwarder: ForwardCoordinator(timeline: port, media: FakeMediaPort()),
+                loadForwardTargets: { (sourceIsEncrypted: false, targets: []) }))
+
+        #expect(model.interactive.ownUserID == me)
+        #expect(model.interactive.customEffects === effects)
+        #expect(model.interactive.preferences === preferences)
+        #expect(model.composer.preferences === preferences)
+        #expect(model.linkPreviews != nil)
+        #expect(!model.sendsTypingNotices())
+        #expect(model.canForward)
+        let theirs = TimelineRow(id: "1", style: .message, sender: "Alice", text: "hi", eventID: try EventID("$m1"))
+        #expect(model.canReport(theirs))
+    }
+}

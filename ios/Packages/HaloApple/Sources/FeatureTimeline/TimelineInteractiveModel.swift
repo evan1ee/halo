@@ -35,12 +35,12 @@ public final class TimelineInteractiveModel {
     let messages: InteractiveMessageCoordinator
     private let now: @Sendable () -> Date
     /// The device preferences: effect sound, haptics, favourites and recents. `nil` in tests and previews.
-    @ObservationIgnored public var preferences: PreferencesStore?
+    @ObservationIgnored public internal(set) var preferences: PreferencesStore?
     /// The person's own Halo Emoji. `nil` in tests and previews: Express then offers no "+" and no Mine shelf.
-    @ObservationIgnored public var customEffects: CustomEffectStore?
+    @ObservationIgnored public internal(set) var customEffects: CustomEffectStore?
 
-    /// The signed-in account (set by the app): who "me" is for taking an item and for highlighting own assignments.
-    public var ownUserID: UserID?
+    /// The signed-in account: who "me" is for taking an item and for highlighting own assignments.
+    public internal(set) var ownUserID: UserID?
     /// Own list operations not yet in the timeline, by list; failed ones carry their error.
     public private(set) var pending: [EventID: [InteractiveMessageCoordinator.PendingOperation]] = [:]
     /// Why the last operation on a list failed, by list, for its card or sheet.

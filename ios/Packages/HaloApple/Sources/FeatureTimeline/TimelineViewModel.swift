@@ -30,11 +30,11 @@ public final class TimelineViewModel {
     public let selection = TimelineSelectionModel()
 
     /// Whether typing notices are sent while the user composes (Settings → Privacy → Typing notices).
-    public var sendsTypingNotices: @MainActor () -> Bool = { true }
+    public internal(set) var sendsTypingNotices: @MainActor () -> Bool = { true }
     /// KLIPY GIFs and stickers; `nil` hides them, and KLIPY links then show as plain links.
     public var klipy: KlipyCatalog?
     /// Link previews; `nil` shows none. Asked only while Settings → Privacy → Link previews is on.
-    public var linkPreviews: LinkPreviewCoordinator?
+    public internal(set) var linkPreviews: LinkPreviewCoordinator?
 
     func loadMembersIfNeeded() {
         guard !composer.membersRequested else { return }
@@ -45,7 +45,7 @@ public final class TimelineViewModel {
     }
 
     /// The device preferences that keep the emoji recents; `nil` keeps them in memory for this model only.
-    public var preferences: PreferencesStore? {
+    public internal(set) var preferences: PreferencesStore? {
         get { composer.preferences }
         set {
             composer.preferences = newValue
@@ -108,10 +108,10 @@ public final class TimelineViewModel {
     var clearedMarkedUnread = false
     /// The row currently being forwarded in `ForwardSheet`, if any.
     public private(set) var forwardingRow: TimelineRow?
-    /// Executes multi-target message forwarding (injected by composition root).
-    public var forwarder: ForwardCoordinator?
+    /// Executes multi-target message forwarding.
+    public internal(set) var forwarder: ForwardCoordinator?
     /// Loads the room encryption state and joined destination chats for `ForwardSheet`.
-    public var loadForwardTargets: (@Sendable () async -> (sourceIsEncrypted: Bool, targets: [ForwardTarget]))?
+    public internal(set) var loadForwardTargets: (@Sendable () async -> (sourceIsEncrypted: Bool, targets: [ForwardTarget]))?
     public var canForward: Bool { forwarder != nil && loadForwardTargets != nil }
 
     public func beginForward(_ row: TimelineRow) {
@@ -128,9 +128,8 @@ public final class TimelineViewModel {
         return ForwardViewModel(payload: payload, forwarder: forwarder, loadTargets: loadForwardTargets)
     }
 
-    /// Builds the report sheet's model for a message: its event, then the sender's ID and shown name; injected by the
-    /// composition root. `nil` hides "Report…".
-    public var makeReport: (@MainActor (EventID, _ senderID: String?, _ senderName: String?) -> ReportModel)?
+    /// Builds the report sheet's model for a message: its event, then the sender's ID and shown name. `nil` hides "Report…".
+    public internal(set) var makeReport: (@MainActor (EventID, _ senderID: String?, _ senderName: String?) -> ReportModel)?
 
     /// The report model for another person's message, or `nil` for your own, an unsent one, or when reporting isn't wired.
     public func reportModel(for row: TimelineRow) -> ReportModel? {
@@ -187,7 +186,8 @@ public final class TimelineViewModel {
         locale: Locale = .current, timeZone: TimeZone = .current,
         now: @escaping @Sendable () -> Date = { Date() },
         audioPlayer: AudioPlaybackController? = nil,
-        lifecycle: TimelineLifecycleModel? = nil
+        lifecycle: TimelineLifecycleModel? = nil,
+        dependencies: TimelineDependencies? = nil
     ) {
         self.coordinator = coordinator
         self.lifecycle = lifecycle ?? TimelineLifecycleModel()
@@ -243,6 +243,18 @@ public final class TimelineViewModel {
             }
         }
         configureSelection()
+        if let dependencies { use(dependencies) }
+    }
+
+    private func use(_ dependencies: TimelineDependencies) {
+        interactive.ownUserID = dependencies.ownUserID
+        interactive.customEffects = dependencies.customEffects
+        preferences = dependencies.preferences
+        linkPreviews = dependencies.linkPreviews
+        sendsTypingNotices = dependencies.sendsTypingNotices
+        makeReport = dependencies.makeReport
+        forwarder = dependencies.forwarder
+        loadForwardTargets = dependencies.loadForwardTargets
     }
 
     /// Wires multi-select to this timeline: its rows, the room's redaction power levels, and one redaction at a time.

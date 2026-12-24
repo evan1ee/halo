@@ -82,45 +82,55 @@ extension AppRoot {
             images: ImagePreparer(),
             videos: VideoPreparer(),
             readThrough: readThroughClosure,
-            lifecycle: TimelineLifecycleModel(room: makeRoomLifecycle(room))
+            lifecycle: TimelineLifecycleModel(room: makeRoomLifecycle(room)),
+            dependencies: makeTimelineDependencies(room)
         )
-        model.interactive.ownUserID = signedInUser
-        model.sendsTypingNotices = { [preferences] in preferences.sendTypingNotices }
-        model.preferences = preferences
-        model.interactive.customEffects = customEffects
-        model.linkPreviews = linkPreviews
-        if let context = reportContext {
-            model.makeReport = { [roomPort, profilePort, roomCoordinator, search] event, senderID, senderName in
-                let sender = senderID.flatMap { try? UserID($0) }
-                let followUp = sender.map { user in
-                    ReportModel.FollowUp(name: senderName ?? user.rawValue, activity: .viewProfile) { () async throws(HaloError) in
-                        try await profilePort.ignore(user)
-                        await roomCoordinator.refreshIgnoredUsers()
-                        await search.refreshIgnoredUsers()
-                    }
-                }
-                return ReportModel(subject: .message(event), room: room, rooms: roomPort, context: context, followUp: followUp)
-            }
-        }
-        model.forwarder = ForwardCoordinator(timeline: timelinePort, media: MatrixMediaPort(session: matrixSession))
-        model.loadForwardTargets = { @Sendable [roomCoordinator] in
-            let allRooms = await roomCoordinator.rooms
-            let sourceIsEncrypted = allRooms.first { $0.id == room }?.isEncrypted ?? false
-            let targets = allRooms
-                .filter { $0.membership == .joined }
-                .map { summary in
-                    ForwardTarget(
-                        id: summary.id,
-                        name: summary.name ?? String(localized: "Unnamed room"),
-                        isDirect: summary.isDirect,
-                        isEncrypted: summary.isEncrypted,
-                        avatar: summary.avatar
-                    )
-                }
-            return (sourceIsEncrypted, targets)
-        }
         configure(model)
         return model
+    }
+
+    private func makeTimelineDependencies(_ room: RoomID) -> TimelineDependencies {
+        TimelineDependencies(
+            ownUserID: signedInUser,
+            preferences: preferences,
+            customEffects: customEffects,
+            linkPreviews: linkPreviews,
+            sendsTypingNotices: { [preferences] in preferences.sendTypingNotices },
+            makeReport: makeMessageReport(room),
+            forwarder: ForwardCoordinator(timeline: timelinePort, media: MatrixMediaPort(session: matrixSession)),
+            loadForwardTargets: { @Sendable [roomCoordinator] in
+                let allRooms = await roomCoordinator.rooms
+                let sourceIsEncrypted = allRooms.first { $0.id == room }?.isEncrypted ?? false
+                let targets = allRooms
+                    .filter { $0.membership == .joined }
+                    .map { summary in
+                        ForwardTarget(
+                            id: summary.id,
+                            name: summary.name ?? String(localized: "Unnamed room"),
+                            isDirect: summary.isDirect,
+                            isEncrypted: summary.isEncrypted,
+                            avatar: summary.avatar
+                        )
+                    }
+                return (sourceIsEncrypted, targets)
+            }
+        )
+    }
+
+    /// Builds the report sheet's model for a message of `room`; `nil` when this account can't report.
+    private func makeMessageReport(_ room: RoomID) -> (@MainActor (EventID, String?, String?) -> ReportModel)? {
+        guard let context = reportContext else { return nil }
+        return { [roomPort, profilePort, roomCoordinator, search] event, senderID, senderName in
+            let sender = senderID.flatMap { try? UserID($0) }
+            let followUp = sender.map { user in
+                ReportModel.FollowUp(name: senderName ?? user.rawValue, activity: .viewProfile) { () async throws(HaloError) in
+                    try await profilePort.ignore(user)
+                    await roomCoordinator.refreshIgnoredUsers()
+                    await search.refreshIgnoredUsers()
+                }
+            }
+            return ReportModel(subject: .message(event), room: room, rooms: roomPort, context: context, followUp: followUp)
+        }
     }
 
     private func makeRoomLifecycle(_ room: RoomID) -> TimelineLifecycleModel.Room {

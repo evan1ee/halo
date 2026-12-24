@@ -57,7 +57,7 @@ struct CustomEffectTimelineTests {
     }
 }
 
-private struct EmptyCustomEffects: CustomEffectPort {
+struct EmptyCustomEffects: CustomEffectPort {
     func load() throws(HaloError) -> CustomEffectLibrary { CustomEffectLibrary() }
     func save(_ library: CustomEffectLibrary) throws(HaloError) {}
 }
