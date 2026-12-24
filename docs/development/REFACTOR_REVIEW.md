@@ -20,8 +20,6 @@ is well behind iOS in structure and in some guarantees.
 
 | # | Finding | Where | Level |
 |---|---|---|---|
-| A2 | Restore with a recovery key calls `restoreKeyBackupWithPassphrase`, which derives a key from the text instead of decoding it. A real recovery key cannot work; where the backup has a passphrase salt, a wrong key is also stored. | `web/src/matrix/client.ts` `restoreBackupWithRecoveryKey` | 3 |
-| A3 | Web Coin reports `complete` when chain entries are undecryptable, redacted or orphaned. iOS marks these `incomplete` or `degraded` (`classifyLeftovers`). The web can show a stale balance as confirmed. | `web/src/domain/coin/reducer.ts` | 3 |
 | A8 | The Coin outbox lives in the rebuildable search index. `clear()` and damage recovery delete the whole file, so an entry sent but not yet seen on the chain is forgotten, and the coordinator could then write a second entry at the same position. Move it to `halo.sqlite`, where the Badge outbox is. | `SearchIndexStore.swift` `discard` | 3 |
 
 ## B. Refactoring opportunities, ranked
@@ -95,7 +93,7 @@ and split by area. `HALO_UI_TESTS` in `scripts/prepush.sh` assumes one class nam
 
 ## Suggested order
 
-1. A2, A3, A5 and A8, each designed and approved first (Level 3).
+1. A8, designed first (Level 3).
 2. B3.
 3. B1, B7, B8 and the file moves of B5: mechanical, one PR.
 4. B4, starting with Coin.

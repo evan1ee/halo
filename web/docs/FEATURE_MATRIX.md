@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | **Matrix Auth & Sessions** | `m.login.password`, `.well-known` | Full | Full | Multi-session IndexedDB metadata + local Synapse quick-fill |
 | **E2EE & Crypto** | Olm/Megolm (Rust `matrix-sdk-crypto`) | Full | Full | Identical Rust crypto core via `@matrix-org/matrix-sdk-crypto-wasm` |
-| **Device Verification & Backup** | SAS / Cross-Signing / Recovery Key | Full | Supported | Self-verification trigger + recovery key backup restore |
+| **Device Verification & Backup** | SAS / Cross-Signing / Recovery Key | Full | Supported | Self-verification trigger; recovery key or passphrase verifies the browser and restores the backup |
 | **Read State & Badge Policy** | `ReadStatePolicy` (`E0`–`E6`), `BadgeCalculator`, `m.read` (unthreaded) | Full | Full | Exact deterministic port; `serverZero` never advances `readPosTs` |
 | **Core Messaging** | `m.room.message`, replies, `m.replace` edits, `m.reaction`, redactions, typing | Full | Full | Never reacts to `organize.list` messages (AGENTS.md §3) |
 | **Media Sharing** | `m.image`, `m.video`, `m.audio`, `m.file` | Full | Full | Authenticated `mxc://` fetch, encrypted attachments + image lightbox |
