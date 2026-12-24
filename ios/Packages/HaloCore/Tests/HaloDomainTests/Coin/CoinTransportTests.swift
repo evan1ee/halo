@@ -13,14 +13,14 @@ struct CoinTransportTests {
     func received(_ outgoing: CoinOutgoing, id raw: String, from sender: UserID = F.alice, device: DeviceID? = F.aliceDevice,
                   at timestamp: Int64 = 1_000) throws -> CoinEvent {
         try #require(CoinEvent.decoded(eventID: F.id(raw), room: F.room, sender: sender, senderDevice: device, timestamp: timestamp,
-                                       type: outgoing.type.rawValue, contentJSON: outgoing.contentJSON))
+                                       type: outgoing.type.rawValue, contentJSON: outgoing.contentJSON, isProven: true))
     }
 
     @Test("A ledger sent through CoinOutgoing and read back reduces as sent")
     func roundTrip() throws {
         let genesisOut = CoinOutgoing.genesis(CoinWire.Genesis(currency: F.currency, supplyCap: 1_000, coordinator: F.coordinator))
         let genesis = try #require(CoinEvent.decoded(eventID: F.ledger, room: F.room, sender: F.alice, senderDevice: F.aliceDevice,
-                                                     timestamp: 1, type: genesisOut.type.rawValue, contentJSON: genesisOut.contentJSON))
+                                                     timestamp: 1, type: genesisOut.type.rawValue, contentJSON: genesisOut.contentJSON, isProven: true))
         #expect(genesis.relatesTo == nil)
         let genesisHash = genesisOut.hash(sender: F.alice, room: F.room, ledger: nil)
 
@@ -50,17 +50,17 @@ struct CoinTransportTests {
     @Test("Decoding: other types, redacted, undecryptable and malformed content")
     func decoding() throws {
         #expect(CoinEvent.decoded(eventID: F.id("a"), room: F.room, sender: F.bob, senderDevice: nil, timestamp: 0,
-                                  type: "m.room.message", contentJSON: Data("{}".utf8)) == nil)
+                                  type: "m.room.message", contentJSON: Data("{}".utf8), isProven: true) == nil)
         let redacted = try #require(CoinEvent.decoded(eventID: F.id("r"), room: F.room, sender: F.alice, senderDevice: nil, timestamp: 0,
                                                       type: CoinEventType.settlement.rawValue, contentJSON: nil, isRedacted: true,
-                                                      relatesTo: F.ledger))
+                                                      relatesTo: F.ledger, isProven: true))
         #expect(redacted.payload == .redacted && redacted.relatesTo == F.ledger)
         let locked = try #require(CoinEvent.decoded(eventID: F.id("u"), room: F.room, sender: F.alice, senderDevice: nil, timestamp: 0,
-                                                    type: nil, contentJSON: nil, relatesTo: F.ledger))
+                                                    type: nil, contentJSON: nil, relatesTo: F.ledger, isProven: true))
         #expect(locked.payload == .undecryptable && locked.type == nil)
         let floaty = try #require(CoinEvent.decoded(eventID: F.id("f"), room: F.room, sender: F.alice, senderDevice: F.aliceDevice,
                                                     timestamp: 0, type: CoinEventType.settlement.rawValue,
-                                                    contentJSON: Data(#"{"v":1,"amount":1.5}"#.utf8), relatesTo: F.ledger))
+                                                    contentJSON: Data(#"{"v":1,"amount":1.5}"#.utf8), relatesTo: F.ledger, isProven: true))
         #expect(floaty.payload == .content(.object([:])) && floaty.relatesTo == F.ledger)
         let state = try #require(CoinReducer.reduce(genesis: F.genesis(), events: [floaty]))
         #expect(state.issues.contains(CoinIssue(eventID: F.id("f"), reason: .malformed)))

@@ -37,9 +37,8 @@ extension InteropTests {
         check(view, against: truth, "invited, sharing \(sharesHistory)")
         if sharesHistory {
             #expect(view.readable.count == 3, "MSC4268: the invitee decrypts the history the inviter shared")
-            // The SDK gives no sending device for events decrypted with a key from the bundle, so Coin can't check them: the
-            // ledger is incomplete, not complete (D192).
-            #expect(view.unattributed > 0 ? view.state?.status == .incomplete : view.state?.status == .complete)
+            // A key from the bundle doesn't say who sent the event, so nothing it decrypts counts, the genesis first of all (D192).
+            #expect(view.indexed?.isStartUnproven == true && view.state == nil)
         } else {
             #expect(view.genesisReadable == false && view.state == nil, "without sharing the genesis can't be read: no ledger")
         }
@@ -114,7 +113,7 @@ extension InteropTests {
         print("COIN share partial, rejoined without invite: \(bobView.summary); the entry sent while away \(bobView.readable[gap.eventID] == nil ? "does not decrypt" : "decrypts")")
         check(bobView, against: truth, "rejoined")
         #expect(bobView.readable[gap.eventID] == nil, "nothing shares the key of an entry sent while Bob was away")
-        #expect(bobView.genesisReadable && bobView.state?.status == .incomplete, "a missing key makes the ledger incomplete")
+        #expect(bobView.genesisReadable && bobView.state?.status != .complete, "what was read with a shared key or not at all is never a ledger")
 
         // Bob invites Dave: Bob can only share the keys he has.
         let dave = try await CoinMember(user + "h9", sharesHistory: true)

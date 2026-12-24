@@ -154,6 +154,8 @@ final class ServicesUITests: HaloUITestCase {
         let me = id(peer), other = id(user)
 
         let app = XCUIApplication()
+        // Answered already: the notifications sheet comes up at any moment after the launch and takes the next tap.
+        app.launchArguments = ["-halo.onboarding.notificationPrimingShown", "YES"]
         app.launch()
         dismissFirstRunSheets(app)
         guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
@@ -208,6 +210,9 @@ final class ServicesUITests: HaloUITestCase {
             _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: enabled, object: button)], timeout: 30)
             button.tap()
             if let recipient {
+                // The sheet lists the chat's members once they load; a typed ID is behind the last row then.
+                let manual = app.buttons["Enter Matrix ID manually…"]
+                if manual.waitForExistence(timeout: 5) { manual.tap() }
                 XCTAssertTrue(app.textFields["coin-recipient"].waitForExistence(timeout: 5), "\(action): a recipient field")
                 app.textFields["coin-recipient"].tap()
                 app.typeText(recipient)
@@ -457,7 +462,11 @@ final class ServicesUITests: HaloUITestCase {
         guard collections.waitForExistence(timeout: 5) else { return false }
         collections.tap()
         let row = app.buttons[id]
-        guard row.waitForExistence(timeout: 5) else { return false }
+        // At the largest text sizes the row starts below the screen, and a list only has the rows near what it shows.
+        if !row.waitForExistence(timeout: 5) {
+            for _ in 0..<5 where !row.exists { app.collectionViews.firstMatch.swipeUp() }
+        }
+        guard row.exists else { return false }
         row.tap()
         return true
     }

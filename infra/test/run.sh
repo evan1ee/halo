@@ -59,8 +59,8 @@ fi
 
 password="$(openssl rand -hex 12)"
 user="fault$(openssl rand -hex 3)"
-# h1…h15: fresh accounts whose first device signs itself (the history-sharing scenarios need verified devices).
-for name in "$user" "${user}peer" "${user}third" "${user}"h{1..15}; do
+# h1…h21: fresh accounts whose first device signs itself (nothing counts in a points ledger from a device that isn't verified).
+for name in "$user" "${user}peer" "${user}third" "${user}"h{1..21}; do
   printf %s "$password" | docker exec -i halo-test-synapse-1 register_new_matrix_user -c /data/homeserver.yaml -u "$name" --password-file /dev/stdin --no-admin http://localhost:8008 >/dev/null
 done
 export TEST_RUNNER_HALO_FAULT_SERVER="$HALO_TEST_PROXY" TEST_RUNNER_HALO_FAULT_DIRECT="$HALO_TEST_SERVER" TEST_RUNNER_HALO_FAULT_CONTROL="$HALO_TEST_CONTROL"

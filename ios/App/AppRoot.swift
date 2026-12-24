@@ -69,6 +69,8 @@ final class AppRoot {
     let accountHash: AccountHashBox
     let activeRecords = ActiveRecordsBox()
     let timelinePort: MatrixTimelinePort
+    /// Whose changed identity the person hasn't accepted: shown in chats, and nothing of theirs counts in a points ledger.
+    let identityWatch: MatrixIdentityWatch
     let roomListPort: MatrixRoomListPort
     let sessionCoordinator: SessionCoordinator
     let matrixSession: MatrixSessionPort
@@ -215,7 +217,9 @@ final class AppRoot {
         )
         readState = ReadStateCoordinator(rooms: roomCoordinator, port: SystemBadge(suiteName: suite, account: { [accountHash] in accountHash.value }), receipts: receipts)
 
-        timelinePort = MatrixTimelinePort(session: session)
+        let identityWatch = MatrixIdentityWatch(session: session, log: log)
+        self.identityWatch = identityWatch
+        timelinePort = MatrixTimelinePort(session: session, identities: identityWatch)
         let media = MediaLoader(port: MatrixMediaPort(session: session))
         self.media = media
         let linkPreviews = LinkPreviewCoordinator(
@@ -241,7 +245,7 @@ final class AppRoot {
         let search = MessageSearchEngine(
             source: MatrixMessageIndexSource(session: session), rooms: roomCoordinator, profiles: profilePort, encryption: encryption,
             preferences: preferences, environment: MessageSearchEngine.environment(conditions: conditionsBox, log: log), log: log,
-            coin: Self.coin(MatrixCoinTransport(session: session)))
+            coin: Self.coin(MatrixCoinTransport(session: session), identities: identityWatch))
         self.search = search
         // The index file is unreadable while the phone is locked: it closes before and opens again after.
         searchLock = ProtectedData(

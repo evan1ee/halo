@@ -86,7 +86,7 @@ struct RoomSearchViewModelTests {
         let roomSearch = RoomSearchViewModel(
             room: roomA,
             coordinator: coordinator,
-            jumpToEvent: { await timeline.jump(toEvent: $0) }
+            jumpToEvent: { await timeline.navigation.jump(toEvent: $0) }
         )
 
         roomSearch.open()
@@ -95,21 +95,21 @@ struct RoomSearchViewModelTests {
 
         #expect(searchPort.queries.allSatisfy { $0.room == roomA })
         #expect(roomSearch.highlightedEventID == (try EventID("$new")))
-        #expect(timeline.highlightedRowID == "item-$new")
-        #expect(!timeline.isFocused, "newest match is already in live rows")
+        #expect(timeline.navigation.highlightedRowID == "item-$new")
+        #expect(!timeline.navigation.isFocused, "newest match is already in live rows")
 
         // Step previous (↑ older) → $mid (still in live rows).
         roomSearch.stepPrevious()
         await waitUntil { roomSearch.positionText == "2 of 2+" && !roomSearch.isJumping }
         #expect(roomSearch.highlightedEventID == (try EventID("$mid")))
-        #expect(timeline.highlightedRowID == "item-$mid")
+        #expect(timeline.navigation.highlightedRowID == "item-$mid")
 
         // Step previous past page 1 → loads page 2 → jumps via M20-1 focused timeline to $old!
         roomSearch.stepPrevious()
-        await waitUntil { roomSearch.positionText == "3 of 3" && timeline.isFocused && !roomSearch.isJumping }
+        await waitUntil { roomSearch.positionText == "3 of 3" && timeline.navigation.isFocused && !roomSearch.isJumping }
         #expect(roomSearch.highlightedEventID == (try EventID("$old")))
-        #expect(timeline.isFocused, "M20-1 focused timeline opened around unloaded match $old")
-        #expect(timeline.highlightedRowID == "item-$old")
+        #expect(timeline.navigation.isFocused, "M20-1 focused timeline opened around unloaded match $old")
+        #expect(timeline.navigation.highlightedRowID == "item-$old")
         #expect(!roomSearch.canStepPrevious && roomSearch.canStepNext)
 
         roomSearch.stepNext()
@@ -140,7 +140,7 @@ struct RoomSearchViewModelTests {
         let coordinator = SearchCoordinator(port: FakeSearchPort(corpus: [
             try makeHit(room: roomA, id: "$one", body: "launch plan", ts: 100),
         ]), sleep: { _ in })
-        let roomSearch = RoomSearchViewModel(room: roomA, coordinator: coordinator, jumpToEvent: { await timeline.jump(toEvent: $0) })
+        let roomSearch = RoomSearchViewModel(room: roomA, coordinator: coordinator, jumpToEvent: { await timeline.navigation.jump(toEvent: $0) })
 
         #expect(!roomSearch.showsStatusRows)
         roomSearch.open()

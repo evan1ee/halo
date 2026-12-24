@@ -17,17 +17,18 @@ private let env = ProcessInfo.processInfo.environment
 extension InteropTests {
     @Test("A ledger sent through the Coin transport is read back live and from history with the coordinator's device", .timeLimit(.minutes(6)))
     func coinLedgerEncrypted() async throws {
-        let user = env["HALO_FAULT_USER"] ?? "", password = env["HALO_FAULT_PASSWORD"] ?? ""
+        let base = env["HALO_FAULT_USER"] ?? "", password = env["HALO_FAULT_PASSWORD"] ?? ""
         let direct = env["HALO_FAULT_DIRECT"] ?? "", server = env["HALO_FAULT_SERVER"] ?? ""
-        let http = try await TestPeer(server: direct, user: user + "peer", password: password)
+        let http = try await TestPeer(server: direct, user: base + "h17", password: password)
         Cleanup.current.add { await http.logout() }
         let room = try await http.makeEncryptedRoom()
-        let joiner = try await TestPeer(server: direct, user: user, password: password)
+        let joiner = try await TestPeer(server: direct, user: base + "h16", password: password)
         try await joiner.join(room)
         await joiner.logout()
 
-        let ann = try await coinSession("coin-ann", as: user, password: password, server: server)
-        let bob = try await coinSession("coin-bob", as: user + "peer", password: password, server: server)
+        let ann = try await coinSession("coin-ann", as: base + "h16", password: password, server: server)
+        let bob = try await coinSession("coin-bob", as: base + "h17", password: password, server: server)
+        for session in [ann, bob] { try await coinDeviceSigned(session) }
         let annID = try UserID(try await ann.signedInClient().userId())
         let bobID = try UserID(try await bob.signedInClient().userId())
         let annDevice = try DeviceID(try await ann.signedInClient().deviceId())
@@ -93,22 +94,23 @@ extension InteropTests {
     @Test("Cleartext Coin events in an encrypted room change no ledger, live or read back; a redacted encrypted entry still counts as one",
           .timeLimit(.minutes(6)))
     func coinCleartextIgnored() async throws {
-        let user = env["HALO_FAULT_USER"] ?? "", password = env["HALO_FAULT_PASSWORD"] ?? ""
+        let base = env["HALO_FAULT_USER"] ?? "", password = env["HALO_FAULT_PASSWORD"] ?? ""
         let direct = env["HALO_FAULT_DIRECT"] ?? "", server = env["HALO_FAULT_SERVER"] ?? ""
-        let http = try await TestPeer(server: direct, user: user + "peer", password: password)
+        let http = try await TestPeer(server: direct, user: base + "h19", password: password)
         Cleanup.current.add { await http.logout() }
         let room = try await http.makeEncryptedRoom()
-        let clear = try await TestPeer(server: direct, user: user, password: password)
+        let clear = try await TestPeer(server: direct, user: base + "h18", password: password)
         Cleanup.current.add { await clear.logout() }
         try await clear.join(room)
 
-        let ann = try await coinSession("coin-clear-ann", as: user, password: password, server: server)
-        let bob = try await coinSession("coin-clear-bob", as: user + "peer", password: password, server: server, sync: false)
+        let ann = try await coinSession("coin-clear-ann", as: base + "h18", password: password, server: server)
+        let bob = try await coinSession("coin-clear-bob", as: base + "h19", password: password, server: server, sync: false)
         let stage = try SearchStage(bob, coin: true)
         try await stage.start()
         Cleanup.current.add { await stage.kill() }
         _ = try await coinRoom(ann, room)
         _ = try await coinRoom(bob, room)
+        for session in [ann, bob] { try await coinDeviceSigned(session) }
         let annTransport = MatrixCoinTransport(session: ann)
         let me = try #require(await annTransport.identity())
         let mallory = CoinCoordinator(user: try UserID(try await bob.signedInClient().userId()), device: try DeviceID("EVILDEV"))
@@ -239,17 +241,17 @@ extension InteropTests {
 
     @Test("The coordinator's CoinService settles an intent through the search lanes and the outbox", .timeLimit(.minutes(6)))
     func coinServiceSettles() async throws {
-        let user = env["HALO_FAULT_USER"] ?? "", password = env["HALO_FAULT_PASSWORD"] ?? ""
+        let base = env["HALO_FAULT_USER"] ?? "", password = env["HALO_FAULT_PASSWORD"] ?? ""
         let direct = env["HALO_FAULT_DIRECT"] ?? "", server = env["HALO_FAULT_SERVER"] ?? ""
-        let http = try await TestPeer(server: direct, user: user + "peer", password: password)
+        let http = try await TestPeer(server: direct, user: base + "h21", password: password)
         Cleanup.current.add { await http.logout() }
         let room = try await http.makeEncryptedRoom()
-        let joiner = try await TestPeer(server: direct, user: user, password: password)
+        let joiner = try await TestPeer(server: direct, user: base + "h20", password: password)
         try await joiner.join(room)
         await joiner.logout()
 
         // Ann as the app wires her: search lanes with Coin into the index store, and the Coin service over it.
-        let ann = try await coinSession("coin-svc-ann", as: user, password: password, server: server, sync: false)
+        let ann = try await coinSession("coin-svc-ann", as: base + "h20", password: password, server: server, sync: false)
         let stage = try SearchStage(ann, coin: true)
         try await stage.start()
         Cleanup.current.add { await stage.kill() }
@@ -258,8 +260,9 @@ extension InteropTests {
         let outbox: any CoinOutboxPort = stage.coinOutbox
         let service = CoinService(index: stage.store, repair: stage.indexer, transport: annTransport, outbox: outbox,
                                   identity: { await annTransport.identity() }, isMember: { await annTransport.isJoinedMember($0, in: $1) })
-        let bob = try await coinSession("coin-svc-bob", as: user + "peer", password: password, server: server)
+        let bob = try await coinSession("coin-svc-bob", as: base + "h21", password: password, server: server)
         _ = try await coinRoom(bob, room)
+        for session in [ann, bob] { try await coinDeviceSigned(session) }
         let bobID = try UserID(try await bob.signedInClient().userId())
 
         func waitState(_ what: String, _ done: (CoinLedgerState) -> Bool) async throws -> CoinLedgerState {
@@ -315,6 +318,12 @@ func coinSession(_ name: String, as account: String, password: String, server: S
         try? await session.logout()  // best-effort: test cleanup
     }
     return session
+}
+
+/// Waits until the account's first device has signed itself. Nothing another device sends counts in a ledger until it is verified.
+func coinDeviceSigned(_ session: MatrixSessionPort) async throws {
+    let encryption = try await session.encryption()
+    try await SearchStage.wait(30, "the device to be signed") { encryption.verificationState() == .verified }
 }
 
 /// The room once the session has synced it.

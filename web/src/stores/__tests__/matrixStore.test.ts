@@ -31,7 +31,7 @@ describe('matrixStore', () => {
     vi.spyOn(haloMatrix, 'getClient').mockReturnValue(client as unknown as MatrixClient);
     const view = (roomId: string) =>
       new Promise<CoinRoomView>((resolve) => {
-        waiting.push({ roomId, finish: () => resolve({ ledger: null, unreadable: { ledgerId: roomId, issuer: '' }, read: 'done' }) });
+        waiting.push({ roomId, finish: () => resolve({ ledger: null, unreadable: { ledgerId: roomId, issuer: '' }, read: 'done', changedIdentities: [], needsVerification: false }) });
       });
     useMatrixStore.setState({
       activeRoomId: '!a',

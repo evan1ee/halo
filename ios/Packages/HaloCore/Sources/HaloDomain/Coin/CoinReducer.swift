@@ -6,9 +6,9 @@ import HaloFoundation
 /// on timestamps except intent expiry. Pure; works on Linux.
 public enum CoinReducer {
     /// The ledger created by `genesis`, from every event that relates to it (`events` may contain anything; unrelated events are
-    /// ignored). Nil when the genesis isn't a valid, readable genesis (redacted, undecryptable or malformed): there is no ledger.
+    /// ignored). Nil when the genesis isn't a valid, readable genesis from a proven sender: there is no ledger.
     public static func reduce(genesis: CoinEvent, events: [CoinEvent]) -> CoinLedgerState? {
-        guard genesis.type == CoinEventType.config.rawValue, genesis.relatesTo == nil, case .content(let value) = genesis.payload,
+        guard genesis.isProven, genesis.type == CoinEventType.config.rawValue, genesis.relatesTo == nil, case .content(let value) = genesis.payload,
               !CoinWire.isEdit(value), let object = value.object, let decoded = CoinWire.genesis(value)
         else { return nil }
         let context = Context(genesis: genesis, decoded: decoded, object: object, events: events)
@@ -45,6 +45,8 @@ public enum CoinReducer {
         var abandoned: Set<String> = []
         var authors: Set<UserID>
         var incomplete = false
+        /// Stopped at an entry whose sender isn't proven; counts as incomplete.
+        var unproven = false
         var degraded = false
         var frozen = false
         var forkPoint: CoinChainPosition?
@@ -110,18 +112,11 @@ public enum CoinReducer {
             }
         }
 
-        /// One copy per event ID: a redacted copy wins (the event is redacted now), then a decrypted one.
+        /// One copy per event ID, by `CoinEvent.preferred`.
         static func unique(_ events: [CoinEvent]) -> [CoinEvent] {
-            func rank(_ event: CoinEvent) -> Int {
-                switch event.payload {
-                case .redacted: 2
-                case .content: 1
-                case .undecryptable: 0
-                }
-            }
             var best: [EventID: CoinEvent] = [:]
             for event in events {
-                if let existing = best[event.eventID], rank(existing) >= rank(event) { continue }
+                if let existing = best[event.eventID], CoinEvent.preferred(existing, over: event) { continue }
                 best[event.eventID] = event
             }
             return best.values.sorted { Array($0.eventID.rawValue.utf8).lexicographicallyPrecedes(Array($1.eventID.rawValue.utf8)) }
@@ -142,6 +137,8 @@ public enum CoinReducer {
                         issues.insert(CoinIssue(eventID: event.eventID, reason: .malformed))
                         return
                     }
+                    // Never pending, so the coordinator can't settle a request its member didn't make.
+                    guard event.isProven else { issues.insert(CoinIssue(eventID: event.eventID, reason: .unprovenSender)); return }
                     intents[event.eventID] = IntentItem(event: event, intent: intent)
                     return
                 }
@@ -169,12 +166,13 @@ public enum CoinReducer {
             var result = walk(start, visited: &visited, invalid: &invalid, issues: &issues)
             classifyLeftovers(&result, visited: visited, invalid: invalid, issues: &issues)
 
-            let status: CoinLedgerStatus = result.frozen ? .frozen : result.degraded ? .degraded : result.incomplete ? .incomplete : .complete
+            let status: CoinLedgerStatus = result.frozen ? .frozen : result.degraded ? .degraded
+                : result.incomplete || result.unproven ? .incomplete : .complete
             return CoinLedgerState(
                 ledgerID: ledger, room: genesis.room, issuer: genesis.sender, currency: result.currency, supplyCap: result.supplyCap,
                 coordinator: result.coordinator, epoch: result.epoch, head: result.head, supply: result.supply, balances: result.balances,
                 status: status, issues: issues.sorted(), history: result.history, pendingIntents: pending(after: result),
-                forkPoint: result.forkPoint)
+                forkPoint: result.forkPoint, isHeldByUnprovenOnly: status == .incomplete && !result.incomplete)
         }
 
         /// Walks from `start` to a head, a fork or a gap.
@@ -183,11 +181,17 @@ public enum CoinReducer {
             while true {
                 var valid: [(item: ChainItem, next: Walk)] = []
                 var blocked = false
+                var unproven: Set<String> = []
                 for child in children[current.head.hash] ?? [] {
                     visited.insert(child.hash)
                     guard child.entry.seq == current.head.seq + 1 else {
                         if current.authors.contains(child.event.sender) { invalid.insert(child.hash) }
                         issues.insert(CoinIssue(eventID: child.event.eventID, reason: .wrongSequence))
+                        continue
+                    }
+                    if !child.event.isProven, mayFollow(child, current) {
+                        unproven.insert(child.hash)
+                        issues.insert(CoinIssue(eventID: child.event.eventID, reason: .unprovenSender))
                         continue
                     }
                     switch apply(child, to: current, issues: &issues) {
@@ -210,10 +214,13 @@ public enum CoinReducer {
                 }
                 if blocked {
                     current.incomplete = true
+                    current.blocked.formUnion(unproven)
                     return current
                 }
                 switch valid.count {
                 case 0:
+                    current.unproven = !unproven.isEmpty
+                    current.blocked.formUnion(unproven)
                     return current
                 case 1:
                     current = valid[0].next
@@ -291,6 +298,18 @@ public enum CoinReducer {
             next.history.append(CoinAppliedEntry(position: next.head, type: item.type, op: entry.operation.name, sender: event.sender,
                                                  timestamp: event.timestamp, operation: entry.operation))
             return .applied(next)
+        }
+
+        /// Whether `item`, whose sender isn't proven, could be the next entry if it were: the right user, on the coordinator's device where
+        /// that counts (or on one this device can't tell), in the right epoch. If not, `apply` says what is wrong with it.
+        func mayFollow(_ item: ChainItem, _ walk: Walk) -> Bool {
+            let event = item.event, operation = item.entry.operation
+            if operation.needsCoordinator {
+                guard event.sender == walk.coordinator.user, event.senderDevice == nil || event.senderDevice == walk.coordinator.device else { return false }
+            } else {
+                guard event.sender == genesis.sender else { return false }
+            }
+            return item.entry.epoch == walk.epoch + (operation.startsEpoch ? 1 : 0)
         }
 
         /// The epoch's coordinator user **and** device: an entry with no known device never qualifies.
@@ -395,6 +414,12 @@ public enum CoinReducer {
                     prev = parent.entry.prev
                 }
                 guard let cause else { continue }
+                if !item.event.isProven {
+                    // An unproven entry can't damage a ledger. It still says something is missing, until the chain has passed its place.
+                    issues.insert(CoinIssue(eventID: item.event.eventID, reason: .unprovenSender))
+                    if cause == .unknownPredecessor, item.entry.seq > result.head.seq { result.unproven = true }
+                    continue
+                }
                 issues.insert(CoinIssue(eventID: item.event.eventID, reason: cause))
                 if cause == .invalidPredecessor { result.degraded = true } else { result.incomplete = true }
             }

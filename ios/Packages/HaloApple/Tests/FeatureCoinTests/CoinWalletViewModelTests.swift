@@ -70,7 +70,7 @@ struct CoinWalletViewModelTests {
             for (id, out) in [("$g", genesisOut), ("$m", mint)] {
                 let event = try #require(CoinEvent.decoded(eventID: try EventID(id), room: CoinWalletViewModelTests.room, sender: CoinWalletViewModelTests.alice,
                                                            senderDevice: CoinWalletViewModelTests.device, timestamp: 1, type: out.type.rawValue,
-                                                           contentJSON: out.contentJSON))
+                                                           contentJSON: out.contentJSON, isProven: true))
                 events.append(.coin(event))
             }
             try await index.apply([.live(events)])
@@ -100,7 +100,7 @@ struct CoinWalletViewModelTests {
         let gap = CoinOutgoing.entry(CoinWire.Entry(seq: 3, prev: "unknown", epoch: 0, operation: .mint(to: CoinAccount(Self.bob), amount: 1)),
                                      ledger: Self.ledger)
         let event = try #require(CoinEvent.decoded(eventID: try EventID("$gap"), room: Self.room, sender: Self.alice, senderDevice: Self.device,
-                                                   timestamp: 2, type: gap.type.rawValue, contentJSON: gap.contentJSON))
+                                                   timestamp: 2, type: gap.type.rawValue, contentJSON: gap.contentJSON, isProven: true))
         try await stage.index.apply([.live([.coin(event)])])
         let hidden = try EventID("$hidden")
         // Declared in another chat: one this device can't read. A declared ledger in this chat would be hidden (D194: one per room).

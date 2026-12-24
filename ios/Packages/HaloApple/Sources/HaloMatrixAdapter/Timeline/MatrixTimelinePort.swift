@@ -27,7 +27,13 @@ public final class MatrixTimelinePort: TimelinePort {
     /// reflects the confirmed change even before the next sync tick updates `roomInfo().pinnedEventIds` or `accountData`.
     private let pinStore = PinOverlayStore()
 
-    public init(session: MatrixSessionPort) { self.session = session }
+    /// Remembers changed identities until they are accepted; without it (share extension) only the SDK's current state shows.
+    private let identities: MatrixIdentityWatch?
+
+    public init(session: MatrixSessionPort, identities: MatrixIdentityWatch? = nil) {
+        self.session = session
+        self.identities = identities
+    }
 
     /// What every conversation timeline shows (ADR-0027): the SDK's default events plus any `m.room.message` with a
     /// custom `msgtype`, which the mapper shows as its fallback text, and Interactive Message updates
@@ -124,7 +130,7 @@ public final class MatrixTimelinePort: TimelinePort {
             return state.timelines.removeValue(forKey: id)
         }
         let release: @Sendable () -> Void = { [weak self] in self?.closed(id) }
-        if let ready { return MatrixTimelineSession(pinStore: pinStore, session: session, roomID: id, room: room, timeline: ready, ownUserID: own, release: release) }
+        if let ready { return MatrixTimelineSession(pinStore: pinStore, session: session, identities: identities, roomID: id, room: room, timeline: ready, ownUserID: own, release: release) }
         do {
             let timeline = try await room.timelineWithConfiguration(configuration: Self.liveConfiguration())
             // Classic sync doesn't pre-fill a timeline the way sliding sync did: it starts empty and fills from the
@@ -132,7 +138,7 @@ public final class MatrixTimelinePort: TimelinePort {
             // arrives above the newest row right after the opening scroll. Bounded, so a room that needs the network
             // doesn't hold the open up; the page keeps loading in the background then.
             await Self.firstPage(of: timeline)
-            return MatrixTimelineSession(pinStore: pinStore, session: session, roomID: id, room: room, timeline: timeline, ownUserID: own, release: release)
+            return MatrixTimelineSession(pinStore: pinStore, session: session, identities: identities, roomID: id, room: room, timeline: timeline, ownUserID: own, release: release)
         } catch {
             release()
             throw ErrorMapper.map(error)
@@ -152,7 +158,7 @@ public final class MatrixTimelinePort: TimelinePort {
         do {
             let timeline = try await room.timelineWithConfiguration(configuration: config)
             await Self.firstPage(of: timeline)
-            return MatrixTimelineSession(pinStore: pinStore, session: session, roomID: id, room: room, timeline: timeline, ownUserID: own)
+            return MatrixTimelineSession(pinStore: pinStore, session: session, identities: identities, roomID: id, room: room, timeline: timeline, ownUserID: own)
         } catch {
             throw ErrorMapper.map(error)
         }
@@ -167,7 +173,7 @@ public final class MatrixTimelinePort: TimelinePort {
             filter: Self.filter(), internalIdPrefix: "focus-\(event.rawValue)", dateDividerMode: .daily, trackReadReceipts: .disabled, reportUtds: false)
         do {
             let timeline = try await room.timelineWithConfiguration(configuration: config)
-            return MatrixTimelineSession(pinStore: pinStore, session: session, roomID: id, room: room, timeline: timeline, ownUserID: own)
+            return MatrixTimelineSession(pinStore: pinStore, session: session, identities: identities, roomID: id, room: room, timeline: timeline, ownUserID: own)
         } catch { throw ErrorMapper.mapFocus(error) }
     }
 }
@@ -217,6 +223,7 @@ final class PinOverlayStore: Sendable {
 final class MatrixTimelineSession: TimelineSession {
     private let pinStore: PinOverlayStore
     private let session: MatrixSessionPort
+    private let identities: MatrixIdentityWatch?
     private let roomID: RoomID
     private let room: Room
     private let timeline: Timeline
@@ -226,9 +233,10 @@ final class MatrixTimelineSession: TimelineSession {
     /// The send handles of own messages that failed for an encryption reason ("send anyway").
     private let sendHandles = SendHandleStore()
 
-    init(pinStore: PinOverlayStore, session: MatrixSessionPort, roomID: RoomID, room: Room, timeline: Timeline, ownUserID: String, release: @escaping @Sendable () -> Void = {}) {
+    init(pinStore: PinOverlayStore, session: MatrixSessionPort, identities: MatrixIdentityWatch?, roomID: RoomID, room: Room, timeline: Timeline, ownUserID: String, release: @escaping @Sendable () -> Void = {}) {
         self.pinStore = pinStore
         self.session = session
+        self.identities = identities
         self.roomID = roomID
         self.room = room
         self.timeline = timeline
@@ -338,11 +346,21 @@ final class MatrixTimelineSession: TimelineSession {
 
     func identityAlerts() -> AsyncStream<[IdentityAlert]> {
         let (output, continuation) = AsyncStream<[IdentityAlert]>.makeStream(bufferingPolicy: .bufferingNewest(1))
-        let listener = IdentityListener(own: ownUserID, continuation: continuation)
+        let listener = IdentityListener(own: ownUserID, room: roomID, identities: identities, continuation: continuation)
         // The SDK reports the state of the members it knows when the subscription starts, then changes.
         let room = self.room
         let subscription = Task { try? await room.subscribeToIdentityStatusChanges(listener: listener) }  // best-effort: a read; the caller falls back to a default and nothing changes
-        continuation.onTermination = { _ in Task { await subscription.value?.cancel() } }
+        // A change that was seen stays until it is accepted, also when the old identity came back.
+        let remembered = Task { [identities] in
+            guard let identities else { return }
+            let changes = identities.changes()
+            listener.publish()
+            for await _ in changes { listener.publish() }
+        }
+        continuation.onTermination = { _ in
+            remembered.cancel()
+            Task { await subscription.value?.cancel() }
+        }
         return output
     }
 
@@ -352,6 +370,7 @@ final class MatrixTimelineSession: TimelineSession {
             // A verified contact whose identity changed stays "in violation" until verification is withdrawn or redone.
             if identity.wasPreviouslyVerified() { try await identity.withdrawVerification() }
             try await identity.pin()
+            try await identities?.accepted(user)
         } catch let error as HaloError { throw error } catch { throw ErrorMapper.map(error) }
     }
 
@@ -652,27 +671,38 @@ private final class TypingListener: TypingNotificationsListener {
 /// Keeps who is in a changed state and forwards the whole set on every change (the SDK reports differences only).
 private final class IdentityListener: IdentityStatusChangeListener {
     private let own: String
+    private let room: RoomID
+    private let identities: MatrixIdentityWatch?
     private let continuation: AsyncStream<[IdentityAlert]>.Continuation
     private let states = Mutex<[String: IdentityAlert.Kind]>([:])
 
-    init(own: String, continuation: AsyncStream<[IdentityAlert]>.Continuation) {
+    init(own: String, room: RoomID, identities: MatrixIdentityWatch?, continuation: AsyncStream<[IdentityAlert]>.Continuation) {
         self.own = own
+        self.room = room
+        self.identities = identities
         self.continuation = continuation
     }
 
     func call(identityStatusChange: [IdentityStatusChange]) {
-        let alerts = states.withLock { states -> [IdentityAlert] in
+        states.withLock { states in
             for change in identityStatusChange where change.userId != own {
                 switch change.changedTo {
                 case .pinViolation: states[change.userId] = .changed
                 case .verificationViolation: states[change.userId] = .verifiedBefore
                 case .verified, .pinned: states[change.userId] = nil
                 }
+                if states[change.userId] != nil, let user = try? UserID(change.userId) { identities?.changed(user, in: room) }
             }
-            return states.compactMap { id, kind in (try? UserID(id)).map { IdentityAlert(user: $0, kind: kind) } }
-                .sorted { $0.user.rawValue < $1.user.rawValue }
         }
-        continuation.yield(alerts)
+        publish()
+    }
+
+    func publish() {
+        var alerts = states.withLock { states in states.compactMap { id, kind in (try? UserID(id)).map { IdentityAlert(user: $0, kind: kind) } } }
+        for user in identities?.remembered(in: room) ?? [] where !alerts.contains(where: { $0.user == user }) {
+            alerts.append(IdentityAlert(user: user, kind: .changed))
+        }
+        continuation.yield(alerts.sorted { $0.user.rawValue < $1.user.rawValue })
     }
 }
 

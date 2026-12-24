@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import vectors from '../../../../docs/coin/conformance/coin_reducer_v1.json';
 import { reduceCoinLedger, type CoinLedgerState, type RawCoinEvent } from '../coin/reducer';
 
-type VectorEvent = (typeof vectors)[number]['genesis'] & { type?: string; relatesTo?: string; senderDevice?: string; content?: string };
+type VectorEvent = (typeof vectors)[number]['genesis'] & { type?: string; relatesTo?: string; senderDevice?: string; content?: string; unproven?: boolean };
 
 function rawEvent(event: VectorEvent): RawCoinEvent {
   return {
@@ -14,6 +14,7 @@ function rawEvent(event: VectorEvent): RawCoinEvent {
     originServerTs: event.timestamp,
     relatesTo: event.relatesTo,
     state: event.state as RawCoinEvent['state'],
+    unproven: event.unproven,
     content: event.content ? (JSON.parse(event.content) as Record<string, unknown>) : {},
   };
 }

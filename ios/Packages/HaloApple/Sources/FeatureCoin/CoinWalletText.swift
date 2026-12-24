@@ -43,8 +43,10 @@ enum CoinWalletText {
         }
     }
 
-    static func explanation(_ status: CoinLedgerStatus) -> String? {
+    static func explanation(_ status: CoinLedgerStatus, unprovenOnly: Bool = false) -> String? {
         switch status {
+        case .incomplete where unprovenOnly:
+            String(localized: "The newest entry can't be trusted yet: the device that sent it isn't verified, or its sender's identity changed. No balance is shown until that is settled.", bundle: .module)
         case .complete, .rebuilding: nil
         case .incomplete:
             String(localized: "Entries sent while you weren't in this chat, or whose keys haven't arrived, can't be read. Balances may be out of date.", bundle: .module)

@@ -5,6 +5,7 @@
 - **End-to-End Encryption:** Powered by `@matrix-org/matrix-sdk-crypto-wasm` (Rust `matrix-sdk-crypto`). Room keys remain in browser-isolated IndexedDB crypto storage and are never sent to any third-party service.
 - **Encrypted Attachments:** In encrypted rooms, files are encrypted on this device before upload; the homeserver gets neither their content, name nor type. Nothing is uploaded when encryption isn't ready. Received files are verified and decrypted on this device; one that fails shows nothing of its content. Only known image, audio and video types are shown, everything else is a download. See [the design](../../docs/security/WEB_ENCRYPTED_ATTACHMENTS.md).
 - **Recovery Key:** Unlocks the account's secret storage in memory for one attempt, then verifies this browser and restores the message backup. It never creates or replaces account keys. See [the design](../../docs/security/WEB_RECOVERY_KEY.md).
+- **Identity Setup:** An account with no identity, recovery key or backup can create them here, which verifies this browser. The recovery key is shown once, before anything changes on the account, and an existing identity is never replaced. See [the design](../../docs/security/WEB_IDENTITY_SETUP.md).
 - **No Extra Backend:** Halo Web talks directly to the user's Matrix homeserver.
 - **Halo Coin Authority:** Only encrypted timeline events in encrypted rooms are accepted (`isEncrypted === true`). Coordinator ops are pinned to `(coordinator.user, coordinator.device)`; unresolved forks freeze the ledger.
 - **Halo Badge Authority:** Admin definitions, awards, and revocations are verified against cleartext power-level-gated `one.mbm.halo.badge.anchor` state events using salted RFC 8785 Canonical JSON SHA-256 hashes.
@@ -34,7 +35,7 @@ npm run test:e2e
 ```
 Runs against the built production preview server across Desktop Chrome and Mobile Chrome (`Pixel 7`).
 
-With local Synapse running, `HALO_LIVE_SYNAPSE=1` also runs the live tests, in both `npm run test:e2e` and `npm test`. The recovery tests create and deactivate their own account.
+With local Synapse running, `HALO_LIVE_SYNAPSE=1` also runs the live tests, in both `npm run test:e2e` and `npm test`. The recovery, identity and points tests create and deactivate their own accounts.
 
 ### Live Interoperability Testing with Local Synapse + Halo iOS
 1. Start the repo's local Synapse stack:

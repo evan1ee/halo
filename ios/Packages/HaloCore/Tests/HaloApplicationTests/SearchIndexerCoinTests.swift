@@ -17,7 +17,7 @@ struct SearchIndexerCoinTests {
         let out = CoinOutgoing.genesis(CoinWire.Genesis(currency: CoinCurrency(code: "STAR", name: "Stars", decimals: 0), supplyCap: nil,
                                                         coordinator: CoinCoordinator(user: alice, device: device)))
         let event = try #require(CoinEvent.decoded(eventID: try EventID("$g"), room: room, sender: alice, senderDevice: device, timestamp: 1,
-                                                   type: out.type.rawValue, contentJSON: out.contentJSON))
+                                                   type: out.type.rawValue, contentJSON: out.contentJSON, isProven: true))
         return (event, out.hash(sender: alice, room: room, ledger: nil))
     }
 
@@ -26,7 +26,7 @@ struct SearchIndexerCoinTests {
         let out = CoinOutgoing.entry(CoinWire.Entry(seq: seq, prev: prev, epoch: 0, operation: .mint(to: CoinAccount(alice), amount: amount)),
                                      ledger: ledger)
         let event = try #require(CoinEvent.decoded(eventID: try EventID(id), room: room, sender: alice, senderDevice: device, timestamp: seq + 1,
-                                                   type: out.type.rawValue, contentJSON: out.contentJSON))
+                                                   type: out.type.rawValue, contentJSON: out.contentJSON, isProven: true))
         return (event, out.hash(sender: alice, room: room, ledger: ledger))
     }
 

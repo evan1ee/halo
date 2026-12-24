@@ -1,32 +1,19 @@
-import { execFile } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
-
-const script = fileURLToPath(new URL('./support/recoveryAccount.mjs', import.meta.url));
-const run = (args: string[], env: Record<string, string> = {}) =>
-  promisify(execFile)(process.execPath, [script, ...args], { env: { ...process.env, ...env }, maxBuffer: 16 * 1024 * 1024 });
-
-interface Setup {
-  account: { user: string; password: string };
-  recoveryKey: string;
-  roomName: string;
-}
+import { createRecoveryAccount, deactivateRecoveryAccount, type RecoverySetup } from './support/recovery';
 
 test.describe('Recovery key against live Synapse', () => {
   test.skip(process.env.HALO_LIVE_SYNAPSE !== '1', 'Set HALO_LIVE_SYNAPSE=1 with local Synapse on :8008 to run live integration tests');
-  let setup: Setup | undefined;
+  let setup: RecoverySetup | undefined;
 
   test.afterEach(async () => {
     if (!setup) return;
-    await run(['deactivate'], { HALO_RECOVERY_USER: setup.account.user, HALO_RECOVERY_PASSWORD: setup.account.password });
+    await deactivateRecoveryAccount(setup);
     setup = undefined;
   });
 
   test('a wrong key changes nothing; the right one verifies the browser and shows older messages', async ({ page }) => {
     test.setTimeout(90_000);
-    const { stdout } = await run([]);
-    setup = JSON.parse(stdout.trim().split('\n').at(-1)!) as Setup;
+    setup = await createRecoveryAccount();
     const { account, recoveryKey, roomName } = setup;
 
     await page.goto('/');

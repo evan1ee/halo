@@ -50,7 +50,7 @@ struct CoinLedgerDetailView: View {
                         CoinBalanceText(balance: ledger.myBalance, currency: currency)
                     }
                     CoinStatusLabel(status: ledger.state.status)
-                    if let explanation = CoinWalletText.explanation(ledger.state.status) {
+                    if let explanation = CoinWalletText.explanation(ledger.state.status, unprovenOnly: ledger.state.isHeldByUnprovenOnly) {
                         Text(explanation).font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
                     }
                     if !ledger.state.pendingIntents.isEmpty {
@@ -63,7 +63,7 @@ struct CoinLedgerDetailView: View {
                     actionButton(.send, String(localized: "Send", bundle: .module), "arrow.up.right", enabled: ledger.canSend, why: why)
                     actionButton(.burn, String(localized: "Give back", bundle: .module), "flame", enabled: ledger.canSend, why: why)
                     if ledger.isCoordinator {
-                        actionButton(.mint, String(localized: "Add points", bundle: .module), "plus.circle", enabled: ledger.isKnown, why: why)
+                        actionButton(.mint, String(localized: "Add points", bundle: .module), "plus.circle", enabled: ledger.canMint, why: why)
                     }
                 }
                 if ledger.isKnown { balances(ledger, currency) }

@@ -13,8 +13,8 @@ import Synchronization
 /// because 1,000-room benchmarks measured `42.1 s` first sync with the SDK index vs `11.8 s` without it, and the SDK's
 /// `runSearchBackfill` cannot be throttled independently of sync. Do not switch back without re-measuring at scale.
 public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, ListIndexPort, CoinIndexPort {
-    /// Any other version is deleted, except 5 (`upgradeFromFive`).
-    static let schemaVersion = 6
+    /// Any other version is deleted, except 5 and 6 (`upgrade`).
+    static let schemaVersion = 7
 
     private struct State {
         var pool: DatabasePool?
@@ -134,8 +134,8 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
         let version = try pool.read { try Int.fetchOne($0, sql: "PRAGMA user_version") ?? 0 }
         if version == 0 {
             try pool.write { try Self.createSchema($0) }
-        } else if version == 5 {
-            try pool.write { try Self.upgradeFromFive($0) }
+        } else if version == 5 || version == 6 {
+            try pool.write { try Self.upgrade($0) }
         } else if version != Self.schemaVersion {
             try pool.close()
             throw OtherVersion()
@@ -144,14 +144,14 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
         return pool
     }
 
-    /// Schema 5 also kept Coin events that arrived in cleartext, which the server could have written in anyone's name. Such a row
-    /// never has a device, so readable rows without one go, and their rooms are read again: that brings back the ones that were
-    /// encrypted. The rest stays: a row with a device was encrypted, a redacted row is all that remembers a deleted entry, and
-    /// a `coin_outbox` table still waits for `CoinOutboxStore` to take it over (`handOverCoinOutbox`).
-    private static func upgradeFromFive(_ db: Database) throws {
-        let suspect = "state = 'content' AND device IS NULL"  // l10n:exempt: SQL
+    /// Before schema 7 a Coin row didn't say whether its sender was proven, and schema 5 also kept cleartext ones. So every readable
+    /// row goes, and its room is read again, which asks the SDK. The rest stays: a redacted row is all that remembers a deleted
+    /// entry, and a `coin_outbox` table still waits for `CoinOutboxStore` to take it over (`handOverCoinOutbox`).
+    private static func upgrade(_ db: Database) throws {
+        let suspect = "state = 'content'"  // l10n:exempt: SQL
         for table in ["coverage", "gap"] { try db.execute(sql: "DELETE FROM \(table) WHERE room IN (SELECT room FROM coin_event WHERE \(suspect))") }
         try db.execute(sql: "DELETE FROM coin_event WHERE \(suspect)")
+        try db.execute(sql: "ALTER TABLE coin_event ADD COLUMN proven INTEGER NOT NULL DEFAULT 0")
         try db.execute(sql: "PRAGMA user_version = \(schemaVersion)")
     }
 
@@ -196,10 +196,11 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
             CREATE INDEX card_event_recipient ON card_event(recipient, ts DESC, event_id DESC) WHERE role = 'root';
             CREATE INDEX card_event_issuer ON card_event(issuer, ts DESC, event_id DESC) WHERE role = 'root';
             -- Coin events: the rows a ledger is reduced from, never a balance. `ledger_id` is the relation, or the
-            -- event itself for a genesis; `state` is content, redacted or undecryptable; `content` the canonical JSON text.
+            -- event itself for a genesis; `state` is content, redacted or undecryptable; `content` the canonical JSON text;
+            -- `proven` whether the SDK vouched for the sending device.
             CREATE TABLE coin_event (
               room INTEGER NOT NULL, event_id TEXT NOT NULL, ledger_id TEXT NOT NULL, relates_to TEXT, type TEXT, sender TEXT NOT NULL, device TEXT,
-              ts INTEGER NOT NULL, state TEXT NOT NULL, content TEXT,
+              ts INTEGER NOT NULL, state TEXT NOT NULL, content TEXT, proven INTEGER NOT NULL DEFAULT 0,
               PRIMARY KEY (room, event_id));
             CREATE INDEX coin_event_ledger ON coin_event(room, ledger_id);
             """)

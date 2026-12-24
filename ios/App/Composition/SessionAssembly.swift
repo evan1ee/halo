@@ -78,6 +78,7 @@ extension AppRoot {
                 let coinOutbox = CoinOutboxStore(database: accountDatabase, account: user, cipher: fieldCipher, movingFrom: searchIndex)
                 // Before anything can clear the index. While the phone is locked this fails; the first use tries again.
                 do { try await coinOutbox.moveFromSearchIndex() } catch { log.info("coin: the outbox isn't available yet", error: error) }
+                await identityWatch.attach(store: accountDatabase.map { IdentityChangeStore(database: $0, account: user) })
                 await search.attach(user, coinOutbox: coinOutbox) { searchIndex }
                 attachCards(index: searchIndex)
                 await shell?.scopeReady(self, user: user)
@@ -174,6 +175,7 @@ extension AppRoot {
 
     func resetAccountState() async {
         roomBackgrounds.detach()
+        identityWatch.detach()
         await receipts.reset()
         await readState.setAudit(nil)
         auditPort = nil
