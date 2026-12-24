@@ -23,11 +23,20 @@ export function HaloAvatar({ name, seed, mxcUrl, size = 'md', className }: HaloA
   useEffect(() => {
     let cancelled = false;
     if (!mxcUrl) return;
-    void haloMatrix.fetchAuthenticatedMedia(mxcUrl).then((url) => {
-      if (!cancelled) setImgUrl(url);
-    });
+    let release: (() => void) | undefined;
+    haloMatrix.openMedia({ source: { kind: 'plain', url: mxcUrl } }).then(
+      (opened) => {
+        if (cancelled) return opened.release();
+        release = opened.release;
+        setImgUrl(opened.url);
+      },
+      () => {
+        if (!cancelled) setImgUrl(null);
+      },
+    );
     return () => {
       cancelled = true;
+      release?.();
     };
   }, [mxcUrl]);
 
@@ -39,6 +48,7 @@ export function HaloAvatar({ name, seed, mxcUrl, size = 'md', className }: HaloA
       <img
         src={effectiveImgUrl}
         alt={name}
+        onError={() => setImgUrl(null)}
         className={cn(
           'shrink-0 rounded-full object-cover border border-[var(--halo-border)]',
           SIZE_CLASSES[size],

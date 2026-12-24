@@ -39,10 +39,12 @@ import { HaloComposerModals, type ComposerModalKind } from '@/features/interacti
 import { CoinDrawer } from '@/features/coin/CoinDrawer';
 import { BadgesDrawer } from '@/features/badges/BadgesDrawer';
 import { MediaAttachment } from './MediaAttachment';
+import { OutgoingAttachments } from './OutgoingAttachments';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import { haloMatrix } from '@/matrix/client';
 import { useAuthStore } from '@/stores/authStore';
 import { useMatrixStore, type TimelineItem } from '@/stores/matrixStore';
+import { useOutgoingAttachments } from '@/stores/outgoingAttachments';
 
 const QUICK_REACTIONS = ['👍', '❤️', '😂', '🎉', '🔥', '👀'];
 
@@ -72,6 +74,8 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
     toggleEffect,
     finishEffect,
   } = useMatrixStore();
+
+  const addAttachment = useOutgoingAttachments((s) => s.add);
 
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -168,16 +172,11 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
     }
   }
 
-  async function handleFileUpload(e: ChangeEvent<HTMLInputElement>) {
+  function handleFileUpload(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !activeRoomId) return;
     e.target.value = '';
-    setSending(true);
-    try {
-      await haloMatrix.sendMediaFile(activeRoomId, file);
-    } finally {
-      setSending(false);
-    }
+    addAttachment(activeRoomId, file);
   }
 
   async function toggleReaction(item: TimelineItem, key: string) {
@@ -346,7 +345,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                           {item.msgtype && ['m.image', 'm.video', 'm.audio', 'm.file'].includes(item.msgtype) && !item.isRedacted ? (
                             <MediaAttachment
                               msgtype={item.msgtype}
-                              mxcUrl={item.mediaUrl}
+                              media={item.media}
                               body={item.body}
                               mimetype={item.mediaMimetype}
                               size={item.mediaSize}
@@ -456,6 +455,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
       )}
 
       <div className="border-t border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] px-3 py-2.5">
+        <OutgoingAttachments roomId={activeRoomId} />
         {(replyingTo || editingItem) && (
           <div className="mb-2 flex items-center justify-between rounded-lg bg-[var(--halo-bg-primary)] px-3 py-1.5 text-xs border border-[var(--halo-border)]">
             <div className="truncate">
@@ -525,7 +525,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
           >
             <Paperclip className="h-4 w-4" />
           </Button>
-          <input ref={fileInputRef} type="file" className="hidden" onChange={(e) => void handleFileUpload(e)} />
+          <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileUpload} />
 
           <textarea
             rows={1}

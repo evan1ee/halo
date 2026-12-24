@@ -1,33 +1,75 @@
 import { useEffect, useState } from 'react';
 import { Download, FileText, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import type { MediaSource } from '@/matrix/attachments';
 import { haloMatrix } from '@/matrix/client';
+import { MediaError, type MediaErrorCode, type MediaRequest, type OpenMedia } from '@/matrix/mediaCache';
+
+const formatSize = (bytes: number) =>
+  bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${(bytes / 1024).toFixed(1)} KB`;
 
 interface MediaAttachmentProps {
   msgtype: string;
-  mxcUrl?: string;
+  media?: MediaSource;
   body: string;
   mimetype?: string;
   size?: number;
 }
 
-export function MediaAttachment({ msgtype, mxcUrl, body, mimetype, size }: MediaAttachmentProps) {
-  const [blobUrl, setBlobUrl] = useState<string | null>(null);
-  const [lightbox, setLightbox] = useState(false);
+type MediaState = { opened: OpenMedia } | { error: MediaErrorCode } | null;
+
+function useMedia(request: MediaRequest) {
+  // The timeline rebuilds its items on every event: compare what they say, not the objects.
+  const key = JSON.stringify(request);
+  const [attempt, setAttempt] = useState({ key, count: 0, allowLarge: false });
+  const [loaded, setLoaded] = useState<{ key: string; state: MediaState }>({ key, state: null });
+  const allowLarge = attempt.key === key && attempt.allowLarge;
 
   useEffect(() => {
     let cancelled = false;
-    if (!mxcUrl) return;
-    void haloMatrix.fetchAuthenticatedMedia(mxcUrl).then((url) => {
-      if (!cancelled) setBlobUrl(url);
-    });
+    let release: (() => void) | undefined;
+    haloMatrix.openMedia({ ...(JSON.parse(key) as MediaRequest), allowLarge }).then(
+      (opened) => {
+        if (cancelled) return opened.release();
+        release = opened.release;
+        setLoaded({ key, state: { opened } });
+      },
+      (err: unknown) => {
+        if (!cancelled) setLoaded({ key, state: { error: err instanceof MediaError ? err.code : 'unavailable' } });
+      },
+    );
     return () => {
       cancelled = true;
+      release?.();
     };
-  }, [mxcUrl]);
+  }, [key, allowLarge, attempt.count]);
 
-  if (!mxcUrl) return <span className="text-sm">{body}</span>;
+  return {
+    state: loaded.key === key ? loaded.state : null,
+    load(options?: { allowLarge: boolean }) {
+      setLoaded({ key, state: null });
+      setAttempt({ key, count: attempt.count + 1, allowLarge, ...options });
+    },
+  };
+}
 
-  if (msgtype === 'm.image') {
+export function MediaAttachment({ media, ...rest }: MediaAttachmentProps) {
+  if (!media) return <span className="text-sm">{rest.body}</span>;
+  return <LoadedAttachment media={media} {...rest} />;
+}
+
+function LoadedAttachment({ msgtype, media, body, mimetype, size }: MediaAttachmentProps & { media: MediaSource }) {
+  const { state, load } = useMedia({ source: media, mimetype, size });
+  const [lightbox, setLightbox] = useState(false);
+
+  const opened = state && 'opened' in state ? state.opened : null;
+  const error = state && 'error' in state ? state.error : null;
+  const blobUrl = opened?.url;
+  // A file whose type isn't safe to show is offered as a download, whatever the message calls it.
+  const shows = (kind: string) => !error && msgtype === `m.${kind}` && (!opened || opened.type.startsWith(`${kind}/`));
+
+  if (shows('image')) {
     return (
       <>
         <div className="mt-1">
@@ -77,7 +119,7 @@ export function MediaAttachment({ msgtype, mxcUrl, body, mimetype, size }: Media
     );
   }
 
-  if (msgtype === 'm.video' && blobUrl) {
+  if (shows('video') && blobUrl) {
     return (
       <video
         src={blobUrl}
@@ -87,24 +129,48 @@ export function MediaAttachment({ msgtype, mxcUrl, body, mimetype, size }: Media
     );
   }
 
-  if (msgtype === 'm.audio' && blobUrl) {
+  if (shows('audio') && blobUrl) {
     return <audio src={blobUrl} controls className="mt-1 max-w-full" />;
   }
 
-  const sizeLabel = size ? `${(size / 1024).toFixed(1)} KB` : mimetype ?? 'File';
+  const sizeLabel = size ? formatSize(size) : mimetype ?? 'File';
+  const card =
+    'mt-1 flex items-center gap-2.5 rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-primary)] px-3 py-2 text-xs';
+
+  if (blobUrl) {
+    return (
+      <a href={blobUrl} download={body} className={cn(card, 'hover:border-[var(--halo-accent)] transition-colors')}>
+        <FileText className="h-4 w-4 shrink-0 text-[var(--halo-accent)]" />
+        <div className="min-w-0 flex-1">
+          <div className="truncate font-medium">{body}</div>
+          <div className="text-[11px] text-[var(--halo-text-secondary)]">{sizeLabel}</div>
+        </div>
+        <Download className="h-3.5 w-3.5 shrink-0 text-[var(--halo-text-secondary)]" />
+      </a>
+    );
+  }
 
   return (
-    <a
-      href={blobUrl ?? '#'}
-      download={body}
-      className="mt-1 flex items-center gap-2.5 rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-primary)] px-3 py-2 text-xs hover:border-[var(--halo-accent)] transition-colors"
-    >
-      <FileText className="h-4 w-4 shrink-0 text-[var(--halo-accent)]" />
+    <div className={card}>
+      <FileText className="h-4 w-4 shrink-0 text-[var(--halo-text-secondary)]" />
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium">{body}</div>
-        <div className="text-[11px] text-[var(--halo-text-secondary)]">{sizeLabel}</div>
+        {error === 'undecryptable' || error === 'unavailable' ? (
+          <div className="text-[11px] text-[var(--halo-danger)]">
+            {error === 'undecryptable' ? "This file couldn't be decrypted." : "This file couldn't be loaded."}
+          </div>
+        ) : (
+          <div className="text-[11px] text-[var(--halo-text-secondary)]">
+            {error ? `Large file · ${sizeLabel}` : `Loading… · ${sizeLabel}`}
+          </div>
+        )}
       </div>
-      <Download className="h-3.5 w-3.5 shrink-0 text-[var(--halo-text-secondary)]" />
-    </a>
+      {error === 'unavailable' && (
+        <Button variant="ghost" size="small" onClick={() => load()}>Retry</Button>
+      )}
+      {error === 'needsConfirmation' && (
+        <Button variant="ghost" size="small" onClick={() => load({ allowLarge: true })}>Load file</Button>
+      )}
+    </div>
   );
 }

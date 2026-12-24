@@ -11,6 +11,8 @@ import {
   COIN_EVENT_TYPES,
 } from '@/domain/coin/protocol';
 import type { StoredSession } from '@/storage/haloDb';
+import { createAttachmentSend, type AttachmentSend } from './attachments';
+import { MediaCache, type MediaRequest, type OpenMedia } from './mediaCache';
 
 export interface LoginCredentials {
   homeserverUrl: string;
@@ -106,7 +108,7 @@ export async function loginWithPassword(creds: LoginCredentials): Promise<Stored
 export class HaloMatrixService {
   private client: MatrixClient | null = null;
   private cryptoReady = false;
-  private mediaCache = new Map<string, string>();
+  private readonly mediaCache = new MediaCache((mxcUrl, signal) => this.downloadMedia(mxcUrl, signal));
   private session: StoredSession | null = null;
 
   getClient(): MatrixClient | null {
@@ -126,29 +128,27 @@ export class HaloMatrixService {
     this.session = session;
 
     const safePrefix = `halo_${session.userId.replace(/[^a-zA-Z0-9]/g, '_')}`;
-    let store: Parameters<typeof sdk.createClient>[0]['store'];
-    try {
-      if (typeof indexedDB !== 'undefined') {
-        const idbStore = new sdk.IndexedDBStore({
-          indexedDB,
-          dbName: `${safePrefix}_sync`,
-        });
-        await idbStore.startup();
-        store = idbStore;
-      }
-    } catch {
-      // Fallback to in-memory store if IndexedDB is restricted (e.g. private browsing)
-      store = new sdk.MemoryStore();
-    }
+    const createClient = (store: Parameters<typeof sdk.createClient>[0]['store']) =>
+      sdk.createClient({
+        baseUrl: session.homeserverUrl,
+        accessToken: session.accessToken,
+        userId: session.userId,
+        deviceId: session.deviceId,
+        store,
+        timelineSupport: true,
+      });
 
-    const client = sdk.createClient({
-      baseUrl: session.homeserverUrl,
-      accessToken: session.accessToken,
-      userId: session.userId,
-      deviceId: session.deviceId,
-      store,
-      timelineSupport: true,
-    });
+    let client: MatrixClient;
+    try {
+      const store = new sdk.IndexedDBStore({ indexedDB, dbName: `${safePrefix}_sync` });
+      client = createClient(store);
+      // Only once the client has the store: it can't load saved users before that.
+      await store.startup();
+    } catch (err) {
+      // IndexedDB may be restricted (e.g. private browsing).
+      console.warn('[HaloMatrix] Saved sync data is unavailable, starting without it:', err);
+      client = createClient(new sdk.MemoryStore());
+    }
 
     // Initialize Rust Crypto WASM (identical audited crypto engine to Halo iOS)
     try {
@@ -174,9 +174,6 @@ export class HaloMatrixService {
         // ignore stop errors
       }
       this.client = null;
-    }
-    for (const url of this.mediaCache.values()) {
-      URL.revokeObjectURL(url);
     }
     this.mediaCache.clear();
     this.cryptoReady = false;
@@ -257,30 +254,8 @@ export class HaloMatrixService {
     await client.redactEvent(roomId, eventId, undefined, reason ? { reason } : undefined);
   }
 
-  async sendMediaFile(roomId: string, file: File): Promise<string> {
-    const client = this.requireClient();
-    const upload = await client.uploadContent(file, {
-      name: file.name,
-      type: file.type || 'application/octet-stream',
-    });
-    const mxcUrl = upload.content_uri;
-    const isImage = file.type.startsWith('image/');
-    const isVideo = file.type.startsWith('video/');
-    const isAudio = file.type.startsWith('audio/');
-    const msgtype = isImage ? 'm.image' : isVideo ? 'm.video' : isAudio ? 'm.audio' : 'm.file';
-
-    const content: Record<string, unknown> = {
-      msgtype,
-      body: file.name,
-      url: mxcUrl,
-      info: {
-        mimetype: file.type || 'application/octet-stream',
-        size: file.size,
-      },
-    };
-
-    const resp = await client.sendEvent(roomId, 'm.room.message' as never, content as never);
-    return resp.event_id;
+  createAttachmentSend(roomId: string, file: File): AttachmentSend {
+    return createAttachmentSend(this.requireClient(), roomId, file);
   }
 
   async sendCustomEvent(
@@ -430,25 +405,16 @@ export class HaloMatrixService {
     );
   }
 
-  async fetchAuthenticatedMedia(mxcUrl: string): Promise<string | null> {
-    const cached = this.mediaCache.get(mxcUrl);
-    if (cached) return cached;
+  /** Downloads a file, decrypting it if needed. Throws `MediaError`; call `release` when it is no longer on screen. */
+  openMedia(request: MediaRequest): Promise<OpenMedia> {
+    return this.mediaCache.open(request);
+  }
+
+  private async downloadMedia(mxcUrl: string, signal: AbortSignal): Promise<Response> {
     const httpUrl = this.mxcToHttpUrl(mxcUrl);
     const token = this.session?.accessToken;
-    if (!httpUrl || !token) return null;
-
-    try {
-      const resp = await fetch(httpUrl, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!resp.ok) return null;
-      const blob = await resp.blob();
-      const objUrl = URL.createObjectURL(blob);
-      this.mediaCache.set(mxcUrl, objUrl);
-      return objUrl;
-    } catch {
-      return null;
-    }
+    if (!httpUrl || !token) throw new Error('No session to download media with.');
+    return fetch(httpUrl, { headers: { Authorization: `Bearer ${token}` }, signal });
   }
 
   async getDeviceSecurityInfo(): Promise<{

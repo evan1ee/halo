@@ -35,6 +35,7 @@ import { reduceCoinLedger, type CoinLedgerState, type RawCoinEvent } from '@/dom
 import { BADGE_EVENT_TYPES } from '@/domain/badge/protocol';
 import { reduceRoomBadges, type RawBadgeEvent, type RoomBadgeState } from '@/domain/badge/reducer';
 import { decodeLifeShare, type LifeShareSnapshot } from '@/domain/lifeshare/codec';
+import { mediaSource, type MediaSource } from '@/matrix/attachments';
 import { haloMatrix } from '@/matrix/client';
 import { HaloStorage, type ReadIntentRecord } from '@/storage/haloDb';
 import { useAuthStore } from './authStore';
@@ -81,7 +82,7 @@ export interface TimelineItem {
   isDecryptionFailure: boolean;
   replyToEventId?: string;
   replyPreview?: { sender: string; body: string };
-  mediaUrl?: string;
+  media?: MediaSource;
   mediaMimetype?: string;
   mediaSize?: number;
   reactions: TimelineReactionGroup[];
@@ -804,7 +805,7 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
         isDecryptionFailure: ev.isDecryptionFailure(),
         replyToEventId,
         replyPreview,
-        mediaUrl: typeof effectiveContent.url === 'string' ? effectiveContent.url : undefined,
+        media: mediaSource(effectiveContent),
         mediaMimetype: typeof info?.mimetype === 'string' ? info.mimetype : undefined,
         mediaSize: typeof info?.size === 'number' ? info.size : undefined,
         reactions,
