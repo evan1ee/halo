@@ -18,9 +18,7 @@ is well behind iOS in structure and in some guarantees.
 
 ## A. Defects found on the way (fix before refactoring)
 
-| # | Finding | Where | Level |
-|---|---|---|---|
-| A8 | The Coin outbox lives in the rebuildable search index. `clear()` and damage recovery delete the whole file, so an entry sent but not yet seen on the chain is forgotten, and the coordinator could then write a second entry at the same position. Move it to `halo.sqlite`, where the Badge outbox is. | `SearchIndexStore.swift` `discard` | 3 |
+All of them (A1 to A8) are fixed.
 
 ## B. Refactoring opportunities, ranked
 
@@ -93,8 +91,7 @@ and split by area. `HALO_UI_TESTS` in `scripts/prepush.sh` assumes one class nam
 
 ## Suggested order
 
-1. A8, designed first (Level 3).
-2. B3.
-3. B1, B7, B8 and the file moves of B5: mechanical, one PR.
-4. B4, starting with Coin.
-5. B2, then the rest of B5, then B6 in steps.
+1. B3.
+2. B1, B7, B8 and the file moves of B5: mechanical, one PR.
+3. B4; its Coin part is done.
+4. B2, then the rest of B5, then B6 in steps.

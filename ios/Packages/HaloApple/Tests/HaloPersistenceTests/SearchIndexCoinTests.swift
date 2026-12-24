@@ -106,21 +106,4 @@ struct SearchIndexCoinTests {
         try await fresh.apply([.removeRooms([room])])
         #expect(try await fresh.coinLedgers(in: nil).isEmpty)
     }
-
-    @Test("The outbox keeps one entry per ledger with its exact content, across reopening")
-    func outbox() async throws {
-        let stage = try Stage()
-        let store = stage.store()
-        let (genesis, _) = try ledgerEvents()
-        #expect(try await store.outbox(ledger: ledger, in: room) == nil)
-        let outgoing = CoinOutgoing.entry(CoinWire.Entry(seq: 1, prev: "abc", epoch: 0, operation: .mint(to: CoinAccount(alice), amount: 3)), ledger: ledger)
-        var entry = CoinOutboxEntry(room: room, ledger: ledger, seq: 1, hash: outgoing.hash(sender: alice, room: room, ledger: ledger), outgoing: outgoing, sentAt: 5)
-        try await store.record(entry)
-        entry.sentAt = 9
-        try await store.record(entry)
-        #expect(try await stage.store().outbox(ledger: ledger, in: room) == entry)
-        #expect(try await store.outbox(ledger: genesis.eventID, in: otherRoom) == nil)
-        try await store.removeOutbox(ledger: ledger, in: room)
-        #expect(try await store.outbox(ledger: ledger, in: room) == nil)
-    }
 }

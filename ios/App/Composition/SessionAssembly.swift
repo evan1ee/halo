@@ -29,11 +29,13 @@ extension AppRoot {
                     log.error("Failed to load or create database field cipher")
                     fieldCipher = nil
                 }
+                var accountDatabase: HaloDatabase?
                 do {
                     let directory = Self.databaseDirectory(for: profile)
                     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
                     let dbPath = directory.appendingPathComponent("halo.sqlite").path
                     let (database, opened) = try HaloDatabase.openRecovering(path: dbPath)
+                    accountDatabase = database
                     if case .recovered = opened {
                         // Kept as halo.sqlite.damaged; drafts and unsent read receipts were in it.
                         log.error("halo.sqlite was damaged and was rebuilt; the old file is kept")
@@ -72,7 +74,11 @@ extension AppRoot {
                 AccountDataEraser.excludeFromBackup(.standard())
                 let lock = searchLock
                 let searchIndex = SearchIndexStore(directory: HaloShared.searchDirectory(for: user), cipher: fieldCipher, isReadable: { lock?.isReadable ?? true })
-                await search.attach(user) { searchIndex }
+                // Without a database it refuses every points entry of this device; reading ledgers still works.
+                let coinOutbox = CoinOutboxStore(database: accountDatabase, account: user, cipher: fieldCipher, movingFrom: searchIndex)
+                // Before anything can clear the index. While the phone is locked this fails; the first use tries again.
+                do { try await coinOutbox.moveFromSearchIndex() } catch { log.info("coin: the outbox isn't available yet", error: error) }
+                await search.attach(user, coinOutbox: coinOutbox) { searchIndex }
                 attachCards(index: searchIndex)
                 await shell?.scopeReady(self, user: user)
             case .signedOut:

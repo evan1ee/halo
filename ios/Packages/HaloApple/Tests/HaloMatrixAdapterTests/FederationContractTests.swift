@@ -48,7 +48,7 @@ struct FederationContractTests {
         Cleanup.current.add { await stage.kill() }
         let annTransport = MatrixCoinTransport(session: ann)
         let me = try #require(await annTransport.identity())
-        let service = CoinService(index: stage.store, repair: stage.indexer, transport: annTransport, outbox: stage.store,
+        let service = CoinService(index: stage.store, repair: stage.indexer, transport: annTransport, outbox: stage.coinOutbox,
                                   identity: { await annTransport.identity() }, isMember: { await annTransport.isJoinedMember($0, in: $1) })
         let carol = try await coinSession("fed-carol", as: user, password: password, server: FederationServer.second)
         _ = try await coinRoom(carol, room)

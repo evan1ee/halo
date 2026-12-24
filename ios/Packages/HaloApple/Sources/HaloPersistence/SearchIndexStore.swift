@@ -12,7 +12,7 @@ import Synchronization
 /// Rationale (ADR-0024): Halo maintains its own FTS5 index instead of enabling `matrix-rust-sdk`'s built-in Tantivy index
 /// because 1,000-room benchmarks measured `42.1 s` first sync with the SDK index vs `11.8 s` without it, and the SDK's
 /// `runSearchBackfill` cannot be throttled independently of sync. Do not switch back without re-measuring at scale.
-public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, ListIndexPort, CoinIndexPort, CoinOutboxPort {
+public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, ListIndexPort, CoinIndexPort {
     /// Any other version is deleted.
     static let schemaVersion = 5
 
@@ -169,11 +169,6 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
               ts INTEGER NOT NULL, state TEXT NOT NULL, content TEXT,
               PRIMARY KEY (room, event_id));
             CREATE INDEX coin_event_ledger ON coin_event(room, ledger_id);
-            -- The entry this device queued per ledger and hasn't seen on the chain; written by `CoinService`, not the lanes.
-            CREATE TABLE coin_outbox (
-              room_id TEXT NOT NULL, ledger_id TEXT NOT NULL, seq INTEGER NOT NULL, hash TEXT NOT NULL, type TEXT NOT NULL, content TEXT NOT NULL,
-              sent_at INTEGER NOT NULL,
-              PRIMARY KEY (room_id, ledger_id));
             """)
         // The tokeniser of HaloDomain has already folded the text; marks stay part of their word. Own triggers instead of GRDB's: taking a
         // row out of the full-text index costs 3 ms (secure-delete), so it only happens when the words change.
@@ -280,7 +275,6 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
                 try db.execute(sql: "DELETE FROM event WHERE id IN (SELECT id FROM event WHERE room = ? LIMIT 100)", arguments: [id])
                 if db.changesCount > 0 { return true }
                 for table in ["coverage", "gap", "pending", "card_event", "coin_event"] { try db.execute(sql: "DELETE FROM \(table) WHERE room = ?", arguments: [id]) }
-                try db.execute(sql: "DELETE FROM coin_outbox WHERE room_id = ?", arguments: [room.rawValue])
                 try db.execute(sql: "DELETE FROM room WHERE id = ?", arguments: [id])
                 return false
             }
@@ -784,39 +778,24 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
         }
     }
 
-    // MARK: Coin outbox (CoinOutboxPort)
+    // MARK: Coin outbox of earlier versions
 
-    public func outbox(ledger: EventID, in room: RoomID) async throws(HaloError) -> CoinOutboxEntry? {
+    /// Hands over the outbox that versions before `CoinOutboxStore` kept in this file, then deletes it here. `keep` runs again after
+    /// an interruption, so it must accept the same entries twice.
+    func handOverCoinOutbox(_ keep: @Sendable ([CoinOutboxEntry]) async throws -> Void) async throws(HaloError) {
         let pool = try await database()
         do {
-            return try await pool.read { db in
-                guard let row = try Row.fetchOne(db, sql: "SELECT seq, hash, type, content, sent_at FROM coin_outbox WHERE room_id = ? AND ledger_id = ?",
-                                                 arguments: [room.rawValue, ledger.rawValue]),
-                      let type = CoinEventType(rawValue: row["type"]), let outgoing = CoinOutgoing(type: type, contentJSON: Data((row["content"] as String).utf8))
-                else { return nil }
-                return CoinOutboxEntry(room: room, ledger: ledger, seq: row["seq"], hash: row["hash"], outgoing: outgoing, sentAt: row["sent_at"])
+            let entries: [CoinOutboxEntry]? = try await pool.read { db in
+                guard try db.tableExists("coin_outbox") else { return nil }
+                return try Row.fetchAll(db, sql: "SELECT room_id, ledger_id, seq, hash, type, content, sent_at FROM coin_outbox").compactMap { row in
+                    guard let room = try? RoomID(row["room_id"]), let ledger = try? EventID(row["ledger_id"]), let type = CoinEventType(rawValue: row["type"]),
+                          let outgoing = CoinOutgoing(type: type, contentJSON: Data((row["content"] as String).utf8)) else { return nil }
+                    return CoinOutboxEntry(room: room, ledger: ledger, seq: row["seq"], hash: row["hash"], outgoing: outgoing, sentAt: row["sent_at"])
+                }
             }
-        } catch { throw map(error) }
-    }
-
-    public func record(_ entry: CoinOutboxEntry) async throws(HaloError) {
-        let pool = try await database()
-        do {
-            try await pool.write { db in
-                try db.execute(
-                    sql: "INSERT OR REPLACE INTO coin_outbox (room_id, ledger_id, seq, hash, type, content, sent_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    arguments: [entry.room.rawValue, entry.ledger.rawValue, entry.seq, entry.hash, entry.outgoing.type.rawValue,
-                                String(decoding: entry.outgoing.contentJSON, as: UTF8.self), entry.sentAt])
-            }
-        } catch { throw map(error) }
-    }
-
-    public func removeOutbox(ledger: EventID, in room: RoomID) async throws(HaloError) {
-        let pool = try await database()
-        do {
-            try await pool.write { db in
-                try db.execute(sql: "DELETE FROM coin_outbox WHERE room_id = ? AND ledger_id = ?", arguments: [room.rawValue, ledger.rawValue])
-            }
+            guard let entries else { return }
+            try await keep(entries)
+            try await pool.write { try $0.execute(sql: "DROP TABLE IF EXISTS coin_outbox") }
         } catch { throw map(error) }
     }
 

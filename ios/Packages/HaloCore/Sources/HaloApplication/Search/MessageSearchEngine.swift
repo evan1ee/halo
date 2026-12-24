@@ -179,7 +179,8 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
     // MARK: Session
 
     /// Opens `user`'s index (made by `makeIndex`, only when the account changes) and begins to listen. Before the session's first sync.
-    public func attach(_ user: UserID, index makeIndex: @MainActor () -> any AccountSearchIndexPort) async {
+    /// Without `coinOutbox` there is no `CoinService`: it must never send what it can't remember.
+    public func attach(_ user: UserID, coinOutbox: (any CoinOutboxPort)? = nil, index makeIndex: @MainActor () -> any AccountSearchIndexPort) async {
         guard account != user else { return await gate.open() }
         await detach(deletingIndex: false)
         account = user
@@ -216,8 +217,8 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
         await indexer.begin()
         await gate.open()
         let statuses = await indexer.statuses(), lists = await rooms.summaryChanges(), keys = await encryption.snapshots()
-        if let coin, let coinIndex = store as? any CoinIndexPort, let outbox = store as? any CoinOutboxPort {
-            let service = CoinService(index: coinIndex, repair: self, transport: coin.transport, outbox: outbox, identity: coin.identity, isMember: coin.isMember, log: log)
+        if let coin, let coinIndex = store as? any CoinIndexPort, let coinOutbox {
+            let service = CoinService(index: coinIndex, repair: self, transport: coin.transport, outbox: coinOutbox, identity: coin.identity, isMember: coin.isMember, log: log)
             coinService = service
             let writes = indexWrites()
             following.append(Task { await service.run(changes: writes) })
