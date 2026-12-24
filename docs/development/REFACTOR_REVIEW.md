@@ -20,7 +20,6 @@ is well behind iOS in structure and in some guarantees.
 
 | # | Finding | Where | Level |
 |---|---|---|---|
-| A2 | Restore with a recovery key calls `restoreKeyBackupWithPassphrase`, which derives a key from the text instead of decoding it. A real recovery key cannot work; where the backup has a passphrase salt, a wrong key is also stored. | `web/src/matrix/client.ts` `restoreBackupWithRecoveryKey` | 3 |
 | A3 | Web Coin reports `complete` when chain entries are undecryptable, redacted or orphaned. iOS marks these `incomplete` or `degraded` (`classifyLeftovers`). The web can show a stale balance as confirmed. | `web/src/domain/coin/reducer.ts` | 3 |
 | A4 | `refreshActiveTimeline` awaits the reducers, then writes without checking the room is still selected. Switching rooms quickly can show one room's messages under another. | `web/src/stores/matrixStore.ts` | 1 |
 | A5 | `sendReadReceipt` swallows errors, then the read intent is stored as `confirmed: true`. It also sends a threaded receipt (`unthreaded = false`) where its comment promises unthreaded. | `web/src/matrix/client.ts`, `markActiveRoomRead` | 3 |
@@ -100,7 +99,7 @@ and split by area. `HALO_UI_TESTS` in `scripts/prepush.sh` assumes one class nam
 
 ## Suggested order
 
-1. A2, A3, A5 and A8, each designed and approved first (Level 3).
+1. A3, A5 and A8, each designed and approved first (Level 3).
 2. A6, then B3 with A4 and A7.
 3. B1, B7, B8 and the file moves of B5: mechanical, one PR.
 4. B4, starting with Coin.
