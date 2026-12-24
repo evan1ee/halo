@@ -36,14 +36,6 @@ Only effects have cross-platform vectors. The other reducers are hand-written tw
 - Export JSON vectors from the iOS fixtures into one shared folder and run them in both test suites, as the effects do.
 - Start with Coin: complete, incomplete, degraded, forked and takeover ledgers.
 
-### B5. Break up `RootView` in `HaloApp.swift` (medium effort, medium risk)
-`RootView.body` alone is about 310 lines, with some 20 `@State` values and three separate `scenePhase` handlers. The other types
-already have their own files.
-
-- Group the body into modifiers: app lock and privacy cover, scene lifecycle, matrix links, sheets.
-- Replace the sheet booleans with one `Identifiable` enum. Order matters in the scene-phase handlers, so move them unchanged and
-  cover them with the App Lock UI tests.
-
 ### B6. Slim `TimelineViewModel` (large effort, medium risk)
 Child models exist, but about 49 members only forward to `composer` or `mediaState`, so the split has not reduced the surface. Another
 12 dependencies are set after `init`, and a missed one silently hides a feature.
@@ -56,7 +48,7 @@ Child models exist, but about 49 members only forward to `composer` or `mediaSta
 
 ### B8. Split `HaloUITests.swift` (small effort, low risk)
 66 tests and shared helpers sit in one 4,280-line class, the third most changed file in 60 days. Move the helpers to a base class
-and split by area. Land open work on that file first, because it would conflict with the split. `HALO_UI_TESTS` in
+and split by area. `HALO_UI_TESTS` in
 `scripts/prepush.sh` assumes one class name, so update it in the same change.
 
 ## C. Looked at and best left alone
@@ -69,6 +61,6 @@ and split by area. Land open work on that file first, because it would conflict 
 
 ## Suggested order
 
-1. B8, once the open work on that file has landed.
+1. B8.
 2. B4; its Coin part is done.
-3. B2, then the rest of B5, then B6 in steps.
+3. B2, then B6 in steps.
