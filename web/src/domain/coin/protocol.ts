@@ -3,7 +3,7 @@ import {
   MAX_SAFE_CANONICAL_INT,
   sha256Hex,
 } from '../canonicalJson';
-import { isValidMatrixUserId } from '../interactive/envelope';
+import { isValidMatrixUserId } from '../identifiers';
 
 /**
  * Halo Coin Protocol (HCP v1) — Wire constants, validation, and canonical hashing.
