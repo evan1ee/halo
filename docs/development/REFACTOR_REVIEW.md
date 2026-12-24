@@ -40,11 +40,6 @@ Child models exist, but about 49 members only forward to `composer` or `mediaSta
 - Point views at the child models directly and delete the forwarders, one child at a time.
 - Move `collapsingStateRuns` and `groupingRuns` to the tests: production uses only `buildRows`, and they are its test oracle.
 
-### B8. Split `HaloUITests.swift` (small effort, low risk)
-66 tests and shared helpers sit in one 4,280-line class, the third most changed file in 60 days. Move the helpers to a base class
-and split by area. `HALO_UI_TESTS` in
-`scripts/prepush.sh` assumes one class name, so update it in the same change.
-
 ## C. Looked at and best left alone
 
 - **Merging the Coin and Badge services.** They look parallel but have different write models: Coin settles a chain through one
@@ -55,5 +50,4 @@ and split by area. `HALO_UI_TESTS` in
 
 ## Suggested order
 
-1. B8.
-2. B2, then B6 in steps.
+1. B2, then B6 in steps.

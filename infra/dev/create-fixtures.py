@@ -166,7 +166,7 @@ def main():
         call("POST", f"/_matrix/client/v3/join/{urllib.parse.quote(room)}", {}, token)
         values.update({P + "PEER_USER": peer, P + "PEER_PASSWORD": peer_pw, P + "UNREAD_ROOM": room})
 
-    # A room without messages on the peer account (signed in on the test iPhone) for HaloUITests.testEmptyRoomStaysResponsive.
+    # A room without messages on the peer account (signed in on the test iPhone) for RoomUITests.testEmptyRoomStaysResponsive.
     if not values.get(P + "EMPTY_ROOM"):
         values[P + "EMPTY_ROOM"] = create_room(login(values[P + "PEER_USER"], values[P + "PEER_PASSWORD"]), "Empty fixture")
 

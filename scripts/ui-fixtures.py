@@ -4,8 +4,8 @@
     scripts/ui-fixtures.py prepare    # make the rooms (once, then reused) and tag "Low priority fixture chat" m.lowpriority
     scripts/ui-fixtures.py clean      # remove that tag again (the shared account keeps no tag)
 
-Then run the UI tests with TEST_RUNNER_HALO_UI_TEST_FIXTURES=prepared, so the tests skip their own setup (ios/UITests/HaloUITests.swift,
-`fixtureRoom` and `tagLowPriority`). The rooms, names and message counts are the same as the tests make themselves.
+Then run the UI tests with TEST_RUNNER_HALO_UI_TEST_FIXTURES=prepared, so the tests skip their own setup (`fixtureRoom` in
+ios/UITests/HaloUITestCase.swift and `tagLowPriority` in ios/UITests/ChatListUITests.swift). The rooms, names and message counts are the same as the tests make themselves.
 Settings: TEST_RUNNER_HALO_UI_TEST_HOMESERVER / _USER / _PASSWORD (the account the phone is signed in to). Values are never printed.
 """
 from __future__ import annotations

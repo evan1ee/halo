@@ -5,7 +5,7 @@
     scripts/motion_audit.py keyboard send        # only these
     scripts/motion_audit.py --out DIR            # where the films, frame strips and the report go (default build/motion-audit)
 
-For each scenario of `HaloUITests.testMotionAudit` it records the simulator screen while the UI test runs, then asks ffmpeg for the
+For each scenario of `LaunchUITests.testMotionAudit` it records the simulator screen while the UI test runs, then asks ffmpeg for the
 difference between neighbouring frames. A run of frames that differ is a "burst" (something moved); each burst gets a strip of its frames
 (`<scenario>-burst-N.png`, one frame per cell, left to right) to be read by eye, and a table of how long it lasted and how big the largest
 step between two frames was. A frame that is nearly one flat colour in the middle of the content is listed as blank. Needs ffmpeg.
@@ -96,7 +96,7 @@ def film(udid, scenario, out, derived):
     try:
         test = subprocess.run(
             ["xcodebuild", "test-without-building", "-project", os.path.join(ROOT, "ios/Halo.xcodeproj"), "-scheme", "Halo-Debug",
-             "-destination", f"id={udid}", "-derivedDataPath", derived, "-only-testing:HaloUITests/HaloUITests/testMotionAudit"],
+             "-destination", f"id={udid}", "-derivedDataPath", derived, "-only-testing:HaloUITests/LaunchUITests/testMotionAudit"],
             env=env, text=True, capture_output=True)
     finally:
         stop.set()
