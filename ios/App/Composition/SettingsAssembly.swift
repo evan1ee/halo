@@ -85,6 +85,7 @@ extension AppRoot {
                 ]
             },
             appLock: appLock,
+            appIcon: appIconActions(),
             setUpRecovery: { [weak self] in
                 guard let self else { return .failure(SettingsMessage(String(localized: "Unavailable"))) }
                 switch await self.recovery.setUpRecovery() {
@@ -132,6 +133,18 @@ extension AppRoot {
             onSignOut: { [weak self] in
                 guard let self else { return }
                 Task { await self.auth.signOut() }
+            }
+        )
+    }
+
+    /// iOS keeps the chosen icon and shows its own notice when it changes.
+    func appIconActions() -> AppIconActions {
+        AppIconActions(
+            isSupported: { UIApplication.shared.supportsAlternateIcons },
+            currentName: { UIApplication.shared.alternateIconName },
+            setName: { name in
+                do { try await UIApplication.shared.setAlternateIconName(name) } catch { return false }
+                return true
             }
         )
     }
