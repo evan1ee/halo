@@ -123,10 +123,10 @@ public final class MatrixCoinTransport: CoinTransportPort, CoinLedgerSourcePort 
         let (related, relationsComplete) = try await relations(of: ledger, in: room)
         let matrixRoom = try await session.room(room)
         do {
-            var (read, cleartext) = try await events(from: ledger, in: matrixRoom, room: room, until: related)
+            var (read, notTheirs) = try await events(from: ledger, in: matrixRoom, room: room, until: related)
             read.events = read.events.filter { $0.relatesTo == ledger }
             let seen = Set(read.events.map(\.eventID))
-            read.missing = related.subtracting(seen).subtracting(cleartext)
+            read.missing = related.subtracting(seen).subtracting(notTheirs)
             read.truncated = read.truncated || !relationsComplete
             return read
         } catch let error as HaloError {
@@ -155,9 +155,9 @@ public final class MatrixCoinTransport: CoinTransportPort, CoinLedgerSourcePort 
     }
 
     /// The genesis and the Coin events after it, from a timeline focused on the genesis paged forwards until every related ID
-    /// was seen, the end, or the bound; and the Coin-typed events in cleartext, which count as seen so that one of them can't
+    /// was seen, the end, or the bound; and the Coin-typed events that aren't their sender's, which count as seen so that one of them can't
     /// make every read page to the bound.
-    private func events(from ledger: EventID, in room: Room, room id: RoomID, until related: Set<EventID>) async throws -> (CoinLedgerRead, cleartext: Set<EventID>) {
+    private func events(from ledger: EventID, in room: Room, room id: RoomID, until related: Set<EventID>) async throws -> (CoinLedgerRead, notTheirs: Set<EventID>) {
         let timeline = try await room.timelineWithConfiguration(configuration: TimelineConfiguration(
             focus: .event(eventId: ledger.rawValue, numContextEvents: 0, threadMode: .automatic(hideThreadedEvents: false)),
             filter: CoinEventExtractor.filter(), internalIdPrefix: "coin", dateDividerMode: .monthly, trackReadReceipts: .disabled,
@@ -176,9 +176,9 @@ public final class MatrixCoinTransport: CoinTransportPort, CoinLedgerSourcePort 
         }
         let events = try mirror.events()
         let genesis = events.first { $0.eventID == ledger }
-        let cleartext = mirror.cleartext
-        let truncated = !reachedEnd && !related.isSubset(of: cleartext.union(events.map(\.eventID)))
-        return (CoinLedgerRead(genesis: genesis, events: events.filter { $0.eventID != ledger }, truncated: truncated), cleartext)
+        let notTheirs = mirror.notTheirs
+        let truncated = !reachedEnd && !related.isSubset(of: notTheirs.union(events.map(\.eventID)))
+        return (CoinLedgerRead(genesis: genesis, events: events.filter { $0.eventID != ledger }, truncated: truncated), notTheirs)
     }
 }
 
@@ -187,11 +187,11 @@ extension SDKTimelineMirror where Element == CoinEventExtractor.Reading {
         self.init { item in item.asEvent().map { CoinEventExtractor.read($0, room: room) } ?? .none }
     }
 
-    /// The Coin-typed events that weren't encrypted.
-    var cleartext: Set<EventID> { peek { Set($0.compactMap { if case .cleartext(let id) = $0 { id } else { nil } }) } }
+    /// The Coin-typed events that weren't encrypted, or not by their sender.
+    var notTheirs: Set<EventID> { peek { Set($0.compactMap { if case .notTheirs(let id) = $0 { id } else { nil } }) } }
 
     /// Every Coin-typed event seen, whether it counts or not.
-    var eventIDs: Set<EventID> { cleartext.union(peek { $0.compactMap { $0.event?.eventID } }) }
+    var eventIDs: Set<EventID> { notTheirs.union(peek { $0.compactMap { $0.event?.eventID } }) }
 
     func events() throws(HaloError) -> [CoinEvent] { try items().compactMap(\.event) }
 }

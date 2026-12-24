@@ -4,6 +4,7 @@ import {
   loginWithPassword,
   type LoginCredentials,
 } from '@/matrix/client';
+import { forgetIdentityChanges } from '@/matrix/identityChanges';
 import { forgetDismissedBanner } from '@/features/identity/dismissedBanner';
 import { HaloStorage, type StoredSession, type UiPreferences } from '@/storage/haloDb';
 
@@ -161,6 +162,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (current) {
       await HaloStorage.deleteSession(current.userId);
       await HaloStorage.clearAccountDerivedData(current.userId);
+      forgetIdentityChanges(current.userId);
       forgetDismissedBanner(current.userId);
     }
     const remaining = await HaloStorage.listSessions();

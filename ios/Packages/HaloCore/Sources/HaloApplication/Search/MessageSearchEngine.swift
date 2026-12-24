@@ -134,9 +134,11 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
         public var transport: any CoinTransportPort
         public var identity: @Sendable () async -> CoinCoordinator?
         public var isMember: @Sendable (UserID, RoomID) async -> Bool?
+        public var identities: any IdentityChangePort
 
         public init(source: any CoinLedgerSourcePort, transport: any CoinTransportPort, identity: @escaping @Sendable () async -> CoinCoordinator?,
-                    isMember: @escaping @Sendable (UserID, RoomID) async -> Bool? = { _, _ in nil }) {
+                    isMember: @escaping @Sendable (UserID, RoomID) async -> Bool? = { _, _ in nil }, identities: any IdentityChangePort) {
+            self.identities = identities
             self.source = source
             self.transport = transport
             self.identity = identity
@@ -218,10 +220,19 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
         await gate.open()
         let statuses = await indexer.statuses(), lists = await rooms.summaryChanges(), keys = await encryption.snapshots()
         if let coin, let coinIndex = store as? any CoinIndexPort, let coinOutbox {
-            let service = CoinService(index: coinIndex, repair: self, transport: coin.transport, outbox: coinOutbox, identity: coin.identity, isMember: coin.isMember, log: log)
+            let identities = coin.identities
+            let service = CoinService(index: ProvenCoinIndex(coinIndex, identities: identities), repair: self, transport: coin.transport, outbox: coinOutbox,
+                                      identity: coin.identity, isMember: coin.isMember, isVerified: { await identities.isThisDeviceVerified() }, log: log)
             coinService = service
             let writes = indexWrites()
             following.append(Task { await service.run(changes: writes) })
+            let identityChanges = identities.changes()
+            following.append(Task {
+                for await rooms in identityChanges {
+                    writeListeners.yield(rooms)  // the rows are the same and read differently now
+                    await service.readUnprovenAgain()
+                }
+            })
         }
         following += [
             Task {
@@ -268,9 +279,6 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
         guard let indexer = indexerBox.current else { throw .storage(.unavailable) }
         try await indexer.repairCoin(ledger: ledger, in: room)
     }
-
-    /// The open account's Coin projection, or nil before `attach`.
-    public var coinIndex: (any CoinIndexPort)? { store as? any CoinIndexPort }
 
     /// The rooms whose index changed, each time the indexer commits (new messages, edits, deletions, history slices). A new stream
     /// per call; it keeps only the newest unread value and ends when the consumer stops listening.

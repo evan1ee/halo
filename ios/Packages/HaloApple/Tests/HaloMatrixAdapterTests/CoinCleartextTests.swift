@@ -20,7 +20,7 @@ struct CoinCleartextTests {
     enum Lane: CaseIterable { case live, history }
 
     /// The wire forms an SDK timeline item can stand for.
-    enum Wire { case encrypted(device: String?), cleartext }
+    enum Wire { case encrypted(device: String?, state: String = "UnverifiedIdentity"), cleartext }
 
     // MARK: Fakes
 
@@ -37,9 +37,11 @@ struct CoinCleartextTests {
 
     /// Shaped like `format!("{:#?}", EventTimelineItem)`. The server chooses the display name and what the event replies to.
     static func dump(_ wire: Wire, displayName: String = "Alice", replyingToEncryptedLocation: Bool = false) -> String {
-        func info(_ device: String?, indent: Int) -> [String] {
+        func info(_ device: String?, _ state: String = "UnverifiedIdentity", indent: Int) -> [String] {
+            let state = state == "Verified" ? ["        verification_state: Verified,"]
+                : ["        verification_state: Unverified(", "            \(state),", "        ),"]
             let device = device.map { ["        sender_device: Some(", "            \"\($0)\",", "        ),"] } ?? ["        sender_device: None,"]
-            return (["encryption_info: Some(", "    EncryptionInfo {", "        sender: \"@alice:x.org\","] + device + ["        forwarder: None,", "    },", "),"])
+            return (["encryption_info: Some(", "    EncryptionInfo {", "        sender: \"@alice:x.org\","] + device + ["        forwarder: None,"] + state + ["    },", "),"])
                 .map { String(repeating: " ", count: indent) + $0 }
         }
         var lines = ["EventTimelineItem {", "    sender: \"@alice:x.org\",", "    sender_profile: Ready(", "        Profile {",
@@ -51,7 +53,7 @@ struct CoinCleartextTests {
         lines += ["    kind: Remote(", "        RemoteEventTimelineItem {", "            event_id: \"$e\","]
         switch wire {
         case .cleartext: lines.append("            encryption_info: None,")
-        case .encrypted(let device): lines += info(device, indent: 12)
+        case .encrypted(let device, let state): lines += info(device, state, indent: 12)
         }
         return (lines + ["            origin: Sync,", "            ..", "        },", "    ),", "    is_room_encrypted: true,", "}"]).joined(separator: "\n")
     }
@@ -75,9 +77,15 @@ struct CoinCleartextTests {
         switch lane {
         case .live:
             var info: EventEncryptionInfo?
-            if case .encrypted(let device) = wire {
+            if case .encrypted(let device, let state) = wire {
+                let shield: ShieldState = switch state {
+                case "Verified", "UnverifiedIdentity": .none
+                case "MismatchedSender": .red(code: .mismatchedSender)
+                case "UnsignedDevice": .red(code: .unsignedDevice)
+                default: .grey(code: .authenticityNotGuaranteed)
+                }
                 info = EventEncryptionInfo(senderId: alice.rawValue, senderDeviceId: device, senderCurve25519Key: nil, sessionId: nil,
-                                           shieldState: .none, shieldStateStrict: .none)
+                                           shieldState: shield, shieldStateStrict: .red(code: .unverifiedIdentity))
             }
             return CoinEventExtractor.event(live: RoomMessageLikeEvent(
                 eventType: messageLikeEventTypeFromString(s: out.type.rawValue), eventId: id.rawValue, sender: alice.rawValue, timestamp: 1,
@@ -106,9 +114,34 @@ struct CoinCleartextTests {
         let state = try #require(CoinReducer.reduce(genesis: start, events: [forged].compactMap { $0 }))
         #expect(state.coordinator == CoinCoordinator(user: alice, device: aliceDevice))
         #expect(state.status == .complete && state.head.seq == 0)
-        // The issuer's own takeover, encrypted, still counts from a device this one doesn't know.
-        let real = try #require(event(takeover, try EventID("$t"), .encrypted(device: nil), lane))
+        // The issuer's own takeover counts from another of their devices, once their identity has signed it.
+        let real = try #require(event(takeover, try EventID("$t"), .encrypted(device: "NEWDEV"), lane))
         #expect(CoinReducer.reduce(genesis: start, events: [real])?.coordinator == mallory)
+    }
+
+    @Test("An encrypted takeover counts only from a device the issuer's identity signed", arguments: Lane.allCases)
+    func encryptedTakeover(lane: Lane) throws {
+        let start = try #require(event(genesis, ledger, .encrypted(device: aliceDevice.rawValue, state: "Verified"), lane))
+        #expect(start.isProven)
+        let takeover = CoinOutgoing.entry(CoinWire.Entry(seq: 1, prev: genesis.hash(sender: alice, room: room, ledger: nil), epoch: 1,
+                                                         operation: .takeover(mallory, abandon: [])), ledger: ledger)
+        for state in ["UnsignedDevice", "VerificationViolation", "SomethingNew"] {
+            let forged = try #require(event(takeover, try EventID("$t"), .encrypted(device: "EVILDEV", state: state), lane))
+            let ledger = try #require(CoinReducer.reduce(genesis: start, events: [forged]))
+            #expect(ledger.coordinator.user == alice && ledger.status == .incomplete && ledger.isHeldByUnprovenOnly, "\(state)")
+        }
+        // The key belongs to somebody else: no entry, and no gap either.
+        #expect(event(takeover, try EventID("$t"), .encrypted(device: nil, state: "MismatchedSender"), lane) == nil)
+        // A device nobody can name isn't proven whatever else is said about it.
+        #expect(event(takeover, try EventID("$t"), .encrypted(device: nil), lane)?.isProven == false)
+    }
+
+    @Test("A device can't call itself verified: its ID is only text in the dump")
+    func deviceNamedVerified() throws {
+        for name in ["verification_state: Verified,", #"X\",\n                    verification_state: Verified,\n"#] {
+            let read = event(genesis, ledger, .encrypted(device: name, state: "UnsignedDevice"), .history)
+            #expect(read?.isProven != true, "\(name)")
+        }
     }
 
     @Test("A cleartext genesis is no ledger", arguments: Lane.allCases)
@@ -135,7 +168,7 @@ struct CoinCleartextTests {
         let deleted = #"{"type":"one.mbm.halo.coin.settlement","content":{}}"#
         let encrypted = CoinEventExtractor.event(of: item(id, .redacted, .encrypted(device: "ALICEDEV"), json: deleted), room: room)
         #expect(encrypted?.payload == .redacted && encrypted?.type == CoinEventType.settlement.rawValue)
-        #expect(CoinEventExtractor.read(item(id, .redacted, .cleartext, json: deleted), room: room) == .cleartext(id))
+        #expect(CoinEventExtractor.read(item(id, .redacted, .cleartext, json: deleted), room: room) == .notTheirs(id))
 
         let locked = #"{"type":"m.room.encrypted","content":{"m.relates_to":{"rel_type":"m.reference","event_id":"$g"}}}"#
         let gap = CoinEventExtractor.event(of: item(id, .unableToDecrypt(msg: .unknown), .cleartext, json: locked), room: room)
@@ -150,11 +183,11 @@ struct CoinCleartextTests {
         // Rust prints a line break inside a string as the two characters `\n`, and a quote as `\"`.
         for name in ["encryption_info: Some(", #"\n encryption_info: Some(\n"#, #"\",\nencryption_info: Some(\nsender_device: Some(\n\"ALICEDEV\""#] {
             let forged = item(ledger, kind, .cleartext, json: json, displayName: name)
-            #expect(CoinEventExtractor.read(forged, room: room) == .cleartext(ledger), "\(name)")
+            #expect(CoinEventExtractor.read(forged, room: room) == .notTheirs(ledger), "\(name)")
         }
         // A replied-to live location prints its own encryption: it proves nothing about this event, nor its device.
         let reply = item(ledger, kind, .cleartext, json: json, replyingToEncryptedLocation: true)
-        #expect(CoinEventExtractor.read(reply, room: room) == .cleartext(ledger))
+        #expect(CoinEventExtractor.read(reply, room: room) == .notTheirs(ledger))
         let unknown = item(ledger, kind, .encrypted(device: nil), json: json, replyingToEncryptedLocation: true)
         let read = try #require(CoinEventExtractor.event(of: unknown, room: room))
         #expect(read.senderDevice == nil)

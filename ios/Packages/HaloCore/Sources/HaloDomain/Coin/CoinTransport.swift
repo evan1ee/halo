@@ -42,9 +42,9 @@ public struct CoinOutgoing: Sendable, Equatable {
 extension CoinEvent {
     /// A Coin event from what the SDK gives: the decrypted `content` JSON (or nothing when redacted or undecryptable). Returns nil
     /// for a type that isn't a Coin type. Content that isn't strict canonical-subset JSON is kept as an empty
-    /// object, which the reducer reports as `malformed`.
+    /// object, which the reducer reports as `malformed`. `isProven` has no default: every reader must have asked the SDK.
     public static func decoded(eventID: EventID, room: RoomID, sender: UserID, senderDevice: DeviceID?, timestamp: Int64,
-                               type: String?, contentJSON: Data?, isRedacted: Bool = false, relatesTo: EventID? = nil) -> CoinEvent? {
+                               type: String?, contentJSON: Data?, isRedacted: Bool = false, relatesTo: EventID? = nil, isProven: Bool) -> CoinEvent? {
         if let type, CoinEventType(rawValue: type) == nil { return nil }
         let payload: Payload
         var relation = relatesTo
@@ -58,7 +58,7 @@ extension CoinEvent {
             payload = .undecryptable
         }
         return CoinEvent(eventID: eventID, room: room, sender: sender, senderDevice: senderDevice, timestamp: timestamp, type: type,
-                         relatesTo: relation, payload: payload)
+                         relatesTo: relation, payload: payload, isProven: isProven)
     }
 }
 

@@ -91,9 +91,12 @@ public struct CoinEvent: Sendable, Hashable {
     /// The `m.reference` target as the server saw it (cleartext in encrypted rooms); nil for the genesis.
     public let relatesTo: EventID?
     public let payload: Payload
+    /// Whether the sending device is known to be `sender`'s: signed by their identity, with no identity change this person hasn't
+    /// accepted. Being encrypted isn't enough: anyone with the account's password can add a device, and the server can swap an identity.
+    public let isProven: Bool
 
     public init(eventID: EventID, room: RoomID, sender: UserID, senderDevice: DeviceID?, timestamp: Int64, type: String?,
-                relatesTo: EventID?, payload: Payload) {
+                relatesTo: EventID?, payload: Payload, isProven: Bool = true) {
         self.eventID = eventID
         self.room = room
         self.sender = sender
@@ -102,6 +105,13 @@ public struct CoinEvent: Sendable, Hashable {
         self.type = type
         self.relatesTo = relatesTo
         self.payload = payload
+        self.isProven = isProven
+    }
+
+    /// The same event from a sender whose identity changed and wasn't accepted yet.
+    public func unproven() -> CoinEvent {
+        CoinEvent(eventID: eventID, room: room, sender: sender, senderDevice: senderDevice, timestamp: timestamp, type: type,
+                  relatesTo: relatesTo, payload: payload, isProven: false)
     }
 }
 
@@ -146,6 +156,9 @@ public enum CoinIssueReason: String, Sendable, Hashable, Comparable {
     /// or forwarded, or read without encryption info): it can't be checked, so the walk stops there and the ledger is
     /// `incomplete`, never `complete` without it.
     case unknownDevice
+    /// An entry or a request in the name of someone who may send it, but not proven to come from them (`CoinEvent.isProven`). It may be
+    /// real, so an entry isn't skipped; it may be forged, so it changes nothing. A proven entry in the same place beats it.
+    case unprovenSender
 
     public static func < (lhs: CoinIssueReason, rhs: CoinIssueReason) -> Bool { lhs.rawValue < rhs.rawValue }
 }
@@ -212,6 +225,10 @@ public struct CoinLedgerState: Sendable, Equatable {
     public internal(set) var pendingIntents: [EventID]
     /// Where the ledger forked, when frozen.
     public internal(set) var forkPoint: CoinChainPosition?
+
+    /// Nothing but unproven entries keeps this ledger from being complete. The coordinator may then write the next entry,
+    /// which beats them; otherwise one forged event would stop the ledger for good.
+    public internal(set) var isHeldByUnprovenOnly: Bool = false
 
     public func balance(of account: CoinAccount) -> Int64 { balances[account] ?? 0 }
 }

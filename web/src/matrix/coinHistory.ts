@@ -1,4 +1,5 @@
 import { Direction, MatrixError, type MatrixClient, type MatrixEvent } from 'matrix-js-sdk';
+import { EventShieldColour, EventShieldReason } from 'matrix-js-sdk/lib/crypto-api';
 import {
   buildCoinSettlementContent,
   COIN_EVENT_TYPES,
@@ -13,14 +14,19 @@ import {
   type RawCoinEvent,
 } from '@/domain/coin/reducer';
 import { coinRelation } from '@/domain/coin/wire';
+import { IdentityChanges } from './identityChanges';
 
 /** What this device can say about a room's points ledger. */
 export interface CoinRoomView {
   /** Null when no readable ledger is known. */
   ledger: CoinLedgerState | null;
-  /** A ledger the room declares whose first event this device can't decrypt: it exists, and nothing else is known. */
+  /** A ledger whose first event this device can't decrypt, or can't tell who sent: it may exist, and nothing else is known. */
   unreadable: { ledgerId: string; issuer: string } | null;
   read: 'reading' | 'done' | 'failed';
+  /** Senders here whose identity changed: nothing of theirs counts until this person accepts it. */
+  changedIdentities: string[];
+  /** This device isn't verified, so nobody can tell who sends what it sends. */
+  needsVerification: boolean;
 }
 
 export type CoinWriteProblem =
@@ -28,6 +34,7 @@ export type CoinWriteProblem =
   | 'headMoved'
   | 'entryInvalid'
   | 'roomHasLedger'
+  | 'notVerified'
   | 'busy';
 
 export class CoinWriteError extends Error {
@@ -49,11 +56,22 @@ type CoinClient = Pick<
   | 'getEventMapper'
   | 'getRoom'
   | 'getUserId'
+  | 'off'
+  | 'on'
 >;
+
+/**
+ * What the SDK can say about who encrypted a readable event. `notTheirs`: the key belongs to somebody else than the sender the server
+ * names, so it is as good as cleartext.
+ */
+type Origin = 'proven' | 'unproven' | 'notTheirs';
 
 interface RoomHistory {
   events: Map<string, RawCoinEvent>;
-  /** SDK events that weren't readable yet: looked at again on every view, because their keys may arrive later. */
+  /**
+   * SDK events that weren't readable yet, or whose sender wasn't proven: looked at again on every view, because their keys may
+   * arrive later and their device may be verified later.
+   */
   waiting: Map<string, MatrixEvent>;
   unreadable: CoinRoomView['unreadable'];
   read: CoinRoomView['read'];
@@ -80,16 +98,22 @@ export class CoinHistory {
   private readonly appending = new Set<string>();
   /** Events that were named as a ledger's start and turned out not to be one. */
   private readonly dismissed = new Set<string>();
+  private readonly identities: IdentityChanges;
   private disposed = false;
 
   constructor(
     private readonly client: CoinClient,
     /** Called when a room's view may have changed without a Matrix event. */
     private readonly onChange: (roomId: string) => void,
-  ) {}
+  ) {
+    this.identities = new IdentityChanges(client, () => {
+      for (const roomId of this.rooms.keys()) this.onChange(roomId);
+    });
+  }
 
   dispose(): void {
     this.disposed = true;
+    this.identities.dispose();
     this.rooms.clear();
   }
 
@@ -103,7 +127,7 @@ export class CoinHistory {
   async view(roomId: string): Promise<CoinRoomView> {
     const history = this.history(roomId);
     await this.captureLoaded(roomId, history);
-    if (this.needsRead(roomId, history)) void this.read(roomId);
+    if (await this.needsRead(roomId, history)) void this.read(roomId);
     return this.reduce(history);
   }
 
@@ -132,8 +156,9 @@ export class CoinHistory {
     if (this.appending.has(roomId)) throw new CoinWriteError('busy');
     this.appending.add(roomId);
     try {
+      await this.requireVerified();
       const { ledger } = await this.refresh(roomId);
-      if (ledger?.status !== 'complete') throw new CoinWriteError('notReady');
+      if (!ledger || !(ledger.status === 'complete' || this.canWritePast(ledger))) throw new CoinWriteError('notReady');
       if (ledger.head.hash !== shown.hash) {
         this.onChange(roomId);
         throw new CoinWriteError('headMoved');
@@ -148,7 +173,9 @@ export class CoinHistory {
       });
       const type = COIN_EVENT_TYPES.settlement;
       const after = await this.reduceWith(roomId, type, content, ledger.genesisEventId);
-      if (after?.status !== 'complete' || after.head.seq !== ledger.head.seq + 1) {
+      // Forged entries further on may still hold the ledger; the coordinator writes past them one by one.
+      const isAccepted = after && (after.status === 'complete' || after.isHeldByUnprovenOnly);
+      if (!isAccepted || after.head.seq !== ledger.head.seq + 1) {
         throw new CoinWriteError('entryInvalid');
       }
       await send(type, content);
@@ -159,8 +186,25 @@ export class CoinHistory {
     }
   }
 
-  /** Throws unless this device is sure that the room has no ledger yet. */
+  /** Whether this device may add an entry although unproven ones claim the next place: its own is proven, so it takes the place. */
+  canWritePast(ledger: CoinLedgerState): boolean {
+    const { user, device } = ledger.coordinator;
+    return ledger.isHeldByUnprovenOnly && user === this.client.getUserId() && device === this.client.getDeviceId();
+  }
+
+  /** Throws unless the others can tell that what this device sends comes from this account. */
+  async requireVerified(): Promise<void> {
+    if (!(await this.identities.isThisDeviceVerified())) throw new CoinWriteError('notVerified');
+  }
+
+  /** This person accepts the identity `user` has now, so what `user` sends counts again. */
+  acceptIdentity(user: string): Promise<void> {
+    return this.identities.accept(user);
+  }
+
+  /** Throws unless this device is sure that the room has no ledger yet, and may start one. */
   async requireNoLedger(roomId: string): Promise<void> {
+    await this.requireVerified();
     const view = await this.refresh(roomId);
     if (view.ledger || view.unreadable) throw new CoinWriteError('roomHasLedger');
     if (view.read !== 'done') throw new CoinWriteError('notReady');
@@ -193,16 +237,24 @@ export class CoinHistory {
   }
 
   private async capture(roomId: string, history: RoomHistory, events: MatrixEvent[]): Promise<void> {
+    const origins = await this.origins(history, events);
     const unidentified: Array<{ source: MatrixEvent; event: RawCoinEvent }> = [];
     for (const source of events) {
       // The SDK deletes an event only if it is loaded; a ledger's entries mostly aren't.
       const deleted = redactedId(source);
       if (deleted !== undefined) this.markRedacted(history, deleted);
-      const event = coinEvent(source, roomId, history.events.get(source.getId() ?? ''));
-      if (!event) continue;
-      const held = history.events.get(event.eventId);
+      const origin = origins.get(source) ?? 'unproven';
+      const held = history.events.get(source.getId() ?? '');
+      const event = coinEvent(source, roomId, held, origin);
+      if (!event) {
+        // Unreadable until now, it looked like a missing entry. It never was one.
+        if (held && origin === 'notTheirs') this.forget(history, held.eventId);
+        continue;
+      }
       const best = held ? preferredCoinEvent(held, event) : event;
-      if (best.state === 'undecryptable') history.waiting.set(event.eventId, source);
+      // The device was looked up while its sender wasn't proven; the answer can be another one now.
+      if (held?.unproven && !best.unproven) history.lookedUp.delete(event.eventId);
+      if (best.state === 'undecryptable' || best.unproven) history.waiting.set(event.eventId, source);
       else history.waiting.delete(event.eventId);
       history.events.set(event.eventId, best);
       // Only chain entries are bound to a device; a request counts from any of its sender's devices.
@@ -214,11 +266,39 @@ export class CoinHistory {
     const devices = await this.devices(unidentified.map(({ event }) => event.sender));
     for (const { source, event } of unidentified) {
       history.lookedUp.add(event.eventId);
-      const senderDevice = sendingDevice(source, devices.get(event.sender));
+      const senderDevice = sendingDevice(source, devices.get(event.sender), !event.unproven);
       // Unless it was deleted while the devices were looked up.
       const isCurrent = history.events.get(event.eventId) === event;
       if (senderDevice !== undefined && isCurrent) history.events.set(event.eventId, { ...event, senderDevice });
     }
+  }
+
+  /** Asked again for every event that isn't proven yet. An event without an answer isn't proven. */
+  private async origins(history: RoomHistory, events: MatrixEvent[]): Promise<Map<MatrixEvent, Origin>> {
+    const open = events.filter((source) => {
+      const held = history.events.get(source.getId() ?? '');
+      const isSettled = held?.state === 'redacted' || (held?.state === 'content' && !held.unproven);
+      return !isSettled && isCoinTimelineEventType(source.getType()) && isReadable(source);
+    });
+    return new Map(await Promise.all(open.map(async (source) => [source, await this.origin(source)] as const)));
+  }
+
+  /**
+   * Who encrypted a readable event, as the SDK judges it now. A signed device of an identity this person hasn't verified is enough:
+   * whether that identity changed is asked separately, at each view.
+   */
+  private async origin(source: MatrixEvent): Promise<Origin> {
+    const info = await this.client
+      .getCrypto()
+      ?.getEncryptionInfoForEvent(source)
+      .catch(() => null);
+    if (info?.shieldReason === EventShieldReason.MISMATCHED_SENDER) return 'notTheirs';
+    return info?.shieldColour === EventShieldColour.NONE ? 'proven' : 'unproven';
+  }
+
+  private forget(history: RoomHistory, id: string): void {
+    history.events.delete(id);
+    history.waiting.delete(id);
   }
 
   private async devices(senders: string[]) {
@@ -232,12 +312,12 @@ export class CoinHistory {
 
   // Reading from the server
 
-  private needsRead(roomId: string, history: RoomHistory): boolean {
+  private async needsRead(roomId: string, history: RoomHistory): Promise<boolean> {
+    const genesis = roomCoinGenesis((await this.judged(history)).events);
     if (history.running) return false;
     if (history.isStale) return true;
     // A failed read waits for Retry, the next visit or a reconnection rather than asking again at every sync.
     if (history.read === 'failed') return false;
-    const genesis = roomCoinGenesis(history.events.values());
     if (genesis) return genesis.eventId !== history.readFor;
     return this.candidates(roomId, history).some((id) => !history.events.has(id) && !history.waiting.has(id));
   }
@@ -258,7 +338,7 @@ export class CoinHistory {
     const before = new Set(history.events.keys());
     try {
       await this.readGeneses(roomId, history);
-      const genesis = roomCoinGenesis(history.events.values());
+      const genesis = roomCoinGenesis((await this.judged(history)).events);
       history.readFor = genesis?.eventId ?? null;
       history.truncated = false;
       if (genesis) await this.readEntries(roomId, history, genesis.eventId, before);
@@ -362,10 +442,25 @@ export class CoinHistory {
 
   // Judging
 
+  /** The room's events, with everything of a sender whose identity isn't accepted marked as unproven. */
+  private async judged(history: RoomHistory): Promise<{ events: RawCoinEvent[]; senders: string[] }> {
+    const events = [...history.events.values()];
+    const senders = [...new Set(events.map((event) => event.sender))];
+    const unaccepted = await this.identities.unaccepted(senders);
+    return {
+      events: events.map((event) =>
+        event.state === 'content' && !event.unproven && unaccepted.has(event.sender) ? { ...event, unproven: true } : event,
+      ),
+      senders,
+    };
+  }
+
   private async reduce(history: RoomHistory): Promise<CoinRoomView> {
     // Taken together, before waiting: a read that ends meanwhile says nothing about these events.
-    const events = [...history.events.values()];
-    const { read, truncated, unreadable } = history;
+    const { read, truncated } = history;
+    const declared = history.unreadable;
+    const { events, senders } = await this.judged(history);
+    const needsVerification = !(await this.identities.isThisDeviceVerified());
     const genesis = roomCoinGenesis(events);
     const ledger = genesis && (await reduceCoinLedger(genesis, events));
     if (ledger) {
@@ -373,8 +468,17 @@ export class CoinHistory {
       // Gaps are expected until everything was asked for, and a ledger that couldn't be read to its end isn't complete.
       if (read === 'reading' && (status === 'complete' || status === 'incomplete')) ledger.status = 'rebuilding';
       else if ((read === 'failed' || truncated) && status === 'complete') ledger.status = 'incomplete';
+      if (read !== 'done' || truncated) ledger.isHeldByUnprovenOnly = false;
     }
-    return { ledger, unreadable: ledger ? null : unreadable, read };
+    const unproven = events.find(isUnprovenGenesis);
+    const unreadable = declared ?? (unproven ? { ledgerId: unproven.eventId, issuer: unproven.sender } : null);
+    return {
+      ledger,
+      unreadable: ledger ? null : unreadable,
+      read,
+      changedIdentities: this.identities.waiting(senders),
+      needsVerification,
+    };
   }
 
   /** The ledger as it would be with one more entry from this device. */
@@ -384,7 +488,7 @@ export class CoinHistory {
     content: Record<string, unknown>,
     ledger: string,
   ): Promise<CoinLedgerState | null> {
-    const events = [...this.history(roomId).events.values()];
+    const { events } = await this.judged(this.history(roomId));
     const genesis = events.find((event) => event.eventId === ledger);
     if (!genesis) return null;
     const next: RawCoinEvent = {
@@ -404,9 +508,14 @@ export class CoinHistory {
 
 /**
  * The Coin event `source` is, or undefined when it isn't one. Only encrypted events count: anything in cleartext could have been
- * written by the server. `held` is what the event was when it was last looked at.
+ * written by the server, and so could one whose key isn't its sender's. `held` is what the event was when it was last looked at.
  */
-function coinEvent(source: MatrixEvent, roomId: string, held: RawCoinEvent | undefined): RawCoinEvent | undefined {
+function coinEvent(
+  source: MatrixEvent,
+  roomId: string,
+  held: RawCoinEvent | undefined,
+  origin: Origin,
+): RawCoinEvent | undefined {
   const eventId = source.getId();
   // A message still being sent has a status and no real ID. It isn't on the ledger until the server has it.
   if (!eventId || source.status !== null || source.isState() || !source.isEncrypted()) return undefined;
@@ -415,7 +524,7 @@ function coinEvent(source: MatrixEvent, roomId: string, held: RawCoinEvent | und
     if (!held || held.state === 'redacted') return held;
     return asRedacted(held);
   }
-  if (held?.state === 'content') return held;
+  if (held?.state === 'content' && (!held.unproven || origin === 'unproven')) return held;
   const base = { eventId, roomId, sender: source.getSender() ?? '', originServerTs: source.getTs() };
   const wireRelation: unknown = source.getWireContent()['m.relates_to'];
   const clear = source.isDecryptionFailure() ? null : source.getClearContent();
@@ -426,13 +535,23 @@ function coinEvent(source: MatrixEvent, roomId: string, held: RawCoinEvent | und
       : undefined;
   }
   const type = source.getType();
-  if (!isCoinTimelineEventType(type)) return undefined;
+  if (!isCoinTimelineEventType(type) || origin === 'notTheirs') return undefined;
   // The relation travels outside the ciphertext, so that the server can list an event's relations.
   const content: Record<string, unknown> =
     clear['m.relates_to'] === undefined && wireRelation !== undefined
       ? { ...clear, 'm.relates_to': wireRelation }
       : clear;
-  return { ...base, type, relatesTo: coinRelation(content).eventId, state: 'content', content };
+  const unproven = origin === 'unproven' ? { unproven: true } : {};
+  return { ...base, type, relatesTo: coinRelation(content).eventId, state: 'content', content, ...unproven };
+}
+
+function isReadable(source: MatrixEvent): boolean {
+  return source.isEncrypted() && !source.isRedacted() && !source.isDecryptionFailure() && source.getClearContent() !== null;
+}
+
+/** A ledger may start here; whether it does can't be told until its sender is proven. */
+function isUnprovenGenesis(event: RawCoinEvent): boolean {
+  return event.unproven === true && event.type === COIN_EVENT_TYPES.config && event.relatesTo === undefined;
 }
 
 /** Keeps who sent it, its type and its ledger: what the server no longer tells. */
@@ -461,17 +580,19 @@ function isUnreadableGenesis(source: MatrixEvent): boolean {
 
 /**
  * The device that sent the event, found by the key that encrypted it. The `device_id` beside the ciphertext is only the
- * server's word, so it counts only for a device that is gone from the sender's list and can't be looked up any more.
+ * server's word, so it counts only for a proven event whose device is gone from the sender's list and can't be looked up any more.
  */
 function sendingDevice(
   source: MatrixEvent,
   devices: ReadonlyMap<string, { deviceId: string; getIdentityKey(): string | undefined }> | undefined,
+  isProven: boolean,
 ): string | undefined {
   const key = source.getSenderKey();
   if (!devices || !key) return undefined;
   for (const device of devices.values()) {
     if (device.getIdentityKey() === key) return device.deviceId;
   }
+  if (!isProven) return undefined;
   const claimed: unknown = source.getWireContent().device_id;
   return typeof claimed === 'string' && !devices.has(claimed) ? claimed : undefined;
 }

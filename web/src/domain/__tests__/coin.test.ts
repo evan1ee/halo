@@ -46,6 +46,7 @@ function ledger(status: CoinLedgerStatus, settledAmount: number | null): CoinLed
     pendingIntents: [],
     status,
     issues: [],
+    isHeldByUnprovenOnly: false,
   };
 }
 

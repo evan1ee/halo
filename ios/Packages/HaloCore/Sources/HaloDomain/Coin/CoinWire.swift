@@ -58,6 +58,14 @@ public enum CoinWire {
             }
         }
 
+        /// Whether the entry opens a new epoch: the ledger has another coordinator after it.
+        public var startsEpoch: Bool {
+            switch self {
+            case .authority, .takeover: true
+            default: false
+            }
+        }
+
         /// Only the epoch's coordinator device may write it; `takeover` and `resolve` are the issuer's, from any device.
         public var needsCoordinator: Bool {
             switch self {
