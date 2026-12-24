@@ -17,13 +17,15 @@ The status has the same meaning and the same words as on iOS. The first that app
 |---|---|---|---|
 | `frozen` | Two valid entries follow the same one and the issuer hasn't chosen | Last verified | No |
 | `degraded` | The issuer or a coordinator deleted an entry, built on an invalid one, or a settled request was deleted | Last verified | No |
-| `incomplete` | An entry of theirs can't be decrypted or read, its predecessor or request isn't held, its device is unknown, or the server couldn't be read to the end | Hidden | No |
+| `incomplete` | An entry of theirs can't be decrypted or read, its predecessor or request isn't held, its device is unknown, its sender isn't proven, or the server couldn't be read to the end | Hidden | Only the coordinator, by hand, and only past unproven entries |
 | `rebuilding` | The server is still being read | Hidden | No |
 | `complete` | None of these | Shown | Yes |
 
-Only the issuer and the coordinators the chain names can make a ledger incomplete or degraded. Other members can't stall it.
+Only events in the name of the issuer or of a coordinator the chain names can make a ledger incomplete or degraded. Other members can't
+stall it. An unproven event can make it incomplete at most.
 
-If the room's marker names a genesis this device can't decrypt, the client says that a ledger exists and offers nothing else. A new
+If the room's marker names a genesis this device can't decrypt, or a genesis isn't from a proven sender, the client says that a ledger
+exists and offers nothing else. A new
 ledger can be created only after the server was asked and named none.
 
 ## One set of rules, two reducers
@@ -44,13 +46,22 @@ or see a duplicate key; no Halo client writes either.
 Rules on what counts:
 
 - **Only encrypted events.** Cleartext in an encrypted room could have been written by the server.
+- **The sender must be proven.** The SDK is asked who encrypted the event: a device signed by the sender's identity counts, also without
+  verifying that person. An unsigned or unknown device, or a key from the backup, doesn't. Events that aren't proven are asked about again at
+  each view, because their device may be verified later. A key that belongs to somebody else makes the event as good as cleartext.
+- **A changed identity must be accepted** (`matrix/identityChanges.ts`). Until then nothing of that person counts, old entries included. The
+  change is remembered in `localStorage`, because the SDK forgets it when the old identity comes back. The ledger window shows who changed
+  and has the button to accept. iOS keeps the same list in `halo.sqlite` and uses the notice in the chat.
+- **The account's own events** count only while this browser is verified.
 - **The device is found by the key** that encrypted the entry. The `device_id` beside the ciphertext isn't authenticated, so it is used only
-  for a device that is no longer in the sender's list. Without that exception every ledger whose coordinator signed out an old device
+  for a proven event whose device is no longer in the sender's list. Without that exception every ledger whose coordinator signed out an old device
   would be unreadable.
 - **A message still being sent isn't an entry.**
 - **Deletions are remembered.** A deleted event loses its type and relation, so the client keeps both while the page is open.
 
 ## Writing
+
+An unverified browser sends nothing: no ledger, entry or request. The others couldn't tell who sent it.
 
 Before each entry the client reads the ledger again and sends nothing unless it is complete, its head is the one on screen, and the rules
 accept the new entry. One entry is sent at a time. If a send fails without an answer, the next attempt reads the ledger first, so an entry
@@ -60,6 +71,7 @@ Two tabs of the same session can still write at the same moment. That needs a lo
 
 ## Limits
 
+- Keys restored from the message backup don't say who sent them, so a ledger read with them stays `incomplete`. iOS is the same.
 - A new page load can't know that the **newest** entry was deleted before it: the server no longer lists it, and nothing refers to it.
   Later entries reveal the gap. iOS has the same limit on a device that never saw the entry.
 - Without a marker, a ledger outside the loaded messages is found only when older messages are loaded.

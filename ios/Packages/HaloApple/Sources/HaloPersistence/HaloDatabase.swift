@@ -87,7 +87,7 @@ public struct HaloDatabase: Sendable {
     /// Every table that holds one account's rows (each has `account` as its first key column).
     static let accountTables = [
         "read_intent", "draft", "audit_event", "notification_record", "life_share_policy", "life_share_record",
-        "halo_badge_outbox", "coin_outbox",
+        "halo_badge_outbox", "coin_outbox", "identity_change",
     ]
 
     /// Deletes one account's rows and leaves the other accounts' rows (removing one of several accounts, ADR-0031).
@@ -235,6 +235,14 @@ public struct HaloDatabase: Sendable {
                   account TEXT NOT NULL, room_id TEXT NOT NULL, ledger_id TEXT NOT NULL, seq INTEGER NOT NULL, hash TEXT NOT NULL,
                   type TEXT NOT NULL, content TEXT NOT NULL, sent_at INTEGER NOT NULL,
                   PRIMARY KEY (account, room_id, ledger_id)
+                )
+                """)
+        }
+        migrator.registerMigration("v15-identity-change") { db in
+            // Contacts whose identity changed and wasn't accepted, and where that was seen (`IdentityChangeStore`).
+            try db.execute(sql: """
+                CREATE TABLE identity_change (
+                  account TEXT NOT NULL, user_id TEXT NOT NULL, room_id TEXT NOT NULL, PRIMARY KEY (account, user_id, room_id)
                 )
                 """)
         }

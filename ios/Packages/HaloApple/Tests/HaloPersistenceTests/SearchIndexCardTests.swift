@@ -224,6 +224,6 @@ struct SearchIndexCardTests {
         #expect(try await store.statistics().messages == 0)
         try await store.apply(live(try root("$c")))
         #expect(try await card(store, "$c") != nil)
-        #expect(SearchIndexStore.schemaVersion == 6)  // schema 6 drops Coin rows that may never have been encrypted
+        #expect(SearchIndexStore.schemaVersion == 7)  // schema 7 says of each Coin row whether its sender was proven
     }
 }

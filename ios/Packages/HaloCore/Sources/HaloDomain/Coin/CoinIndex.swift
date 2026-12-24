@@ -91,6 +91,12 @@ public struct CoinIndexedLedger: Sendable, Equatable {
     public var ledgerID: EventID { genesis.eventID }
     public var room: RoomID { genesis.room }
 
+    /// A readable start whose sender isn't proven: the ledger exists, but nothing about it can be shown.
+    public var isStartUnproven: Bool { !genesis.isProven && genesis.type == CoinEventType.config.rawValue && genesis.storedContent != nil }
+
+    /// Whether the SDK may prove more of it when asked again: a device can be signed after it sent.
+    public var hasUnprovenContent: Bool { ([genesis] + events).contains { !$0.isProven && $0.storedContent != nil } }
+
     /// The ledger's state; nil when the genesis is invalid.
     public func reduced() -> CoinLedgerState? { CoinReducer.reduce(genesis: genesis, events: events) }
 
@@ -115,6 +121,34 @@ public protocol CoinIndexPort: Sendable {
     func coinLedgers(in rooms: Set<RoomID>?) async throws(HaloError) -> [CoinIndexedLedger]
     /// One ledger, or nil when the index has no genesis for it.
     func coinLedger(_ ledger: EventID, in room: RoomID) async throws(HaloError) -> CoinIndexedLedger?
+}
+
+/// The projection with everything of a sender whose identity changed marked unproven. Asked at each read instead of being stored: an
+/// accepted change counts at once.
+public struct ProvenCoinIndex: CoinIndexPort {
+    private let index: any CoinIndexPort
+    private let identities: any IdentityChangePort
+
+    public init(_ index: any CoinIndexPort, identities: any IdentityChangePort) {
+        self.index = index
+        self.identities = identities
+    }
+
+    public func coinLedgers(in rooms: Set<RoomID>?) async throws(HaloError) -> [CoinIndexedLedger] {
+        try await checked(try await index.coinLedgers(in: rooms))
+    }
+
+    public func coinLedger(_ ledger: EventID, in room: RoomID) async throws(HaloError) -> CoinIndexedLedger? {
+        try await checked([try await index.coinLedger(ledger, in: room)].compactMap { $0 }).first
+    }
+
+    private func checked(_ ledgers: [CoinIndexedLedger]) async throws(HaloError) -> [CoinIndexedLedger] {
+        guard !ledgers.isEmpty else { return [] }
+        let changed = try await identities.unaccepted(in: Set(ledgers.map(\.room)))
+        guard !changed.isEmpty else { return ledgers }
+        func check(_ event: CoinEvent) -> CoinEvent { changed.contains(event.sender) ? event.unproven() : event }
+        return ledgers.map { CoinIndexedLedger(genesis: check($0.genesis), events: $0.events.map(check)) }
+    }
 }
 
 /// Brings one ledger's rows in line with the server. Implemented by `SearchIndexer`, the index's only writer.

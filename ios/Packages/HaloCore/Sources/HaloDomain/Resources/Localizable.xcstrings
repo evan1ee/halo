@@ -2367,6 +2367,16 @@
         }
       }
     },
+    "Verify this device first. Until then nobody can tell that what it sends comes from you." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verify this device first. Until then nobody can tell that what it sends comes from you."
+          }
+        }
+      }
+    },
     "Video" : {
       "localizations" : {
         "en" : {

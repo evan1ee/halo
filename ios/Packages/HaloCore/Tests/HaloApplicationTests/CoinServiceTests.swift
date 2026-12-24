@@ -39,15 +39,16 @@ struct CoinServiceTests {
         let left = Mutex<Set<UserID>>([])
         /// People whose membership can't be read now (the member list is unavailable).
         let unknown = Mutex<Set<UserID>>([])
+        let identities = FakeIdentityChanges()
         let count = Mutex(0)
 
         func service() -> CoinService {
-            CoinService(index: index, repair: repair, transport: transport, outbox: outbox, identity: { self.me.withLock { $0 } },
+            CoinService(index: ProvenCoinIndex(index, identities: identities), repair: repair, transport: transport, outbox: outbox, identity: { self.me.withLock { $0 } },
                         isMember: { user, _ in
                             if self.unknown.withLock({ $0.contains(user) }) { return nil }
                             return !self.left.withLock { $0.contains(user) }
                         },
-                        now: { self.clock.withLock { $0 } })
+                        isVerified: { await self.identities.isThisDeviceVerified() }, now: { self.clock.withLock { $0 } })
         }
 
         /// The event as the server sends it back, from `sender`'s device.
@@ -298,5 +299,69 @@ struct CoinServiceTests {
         await #expect(throws: HaloError.invalidInput("COIN_LEDGER_INCOMPLETE")) {
             try await service.append(.mint(to: CoinAccount(Self.bob), amount: 1), ledger: Self.ledger, in: Self.room)
         }
+    }
+
+    @Test("An unverified device sends nothing: no ledger, entry or request, and it settles nothing")
+    func unverifiedDevice() async throws {
+        let stage = Stage(), service = stage.service()
+        try await stage.funded(service)
+        let intent = CoinWire.Intent(opID: "op-1", action: .transfer(to: Self.carol), amount: 5)
+        try await stage.echo(.intent(intent, ledger: Self.ledger), from: Self.bob, device: nil)
+        stage.identities.set(isVerified: false)
+        let sent = stage.transport.sent.count
+        let refused = HaloError.invalidInput("COIN_DEVICE_NOT_VERIFIED")
+        await #expect(throws: refused) { try await service.createLedger(in: Self.room, currency: CoinCurrency(code: "A", name: "A", decimals: 0), supplyCap: nil) }
+        await #expect(throws: refused) { try await service.append(.mint(to: .treasury, amount: 1), ledger: Self.ledger, in: Self.room) }
+        await #expect(throws: refused) { try await service.request(.burn, amount: 1, ledger: Self.ledger, in: Self.room) }
+        await service.settle(rooms: nil)
+        #expect(stage.transport.sent.count == sent)
+        stage.identities.set()
+        await service.settle(rooms: nil)
+        #expect(stage.transport.sent.count == sent + 1)
+    }
+
+    @Test("While someone's changed identity isn't accepted, nothing of theirs counts; accepting it brings everything back")
+    func changedIdentity() async throws {
+        let stage = Stage(), service = stage.service()
+        try await stage.funded(service)
+        let intent = CoinWire.Intent(opID: "op-1", action: .transfer(to: Self.carol), amount: 5)
+        try await stage.echo(.intent(intent, ledger: Self.ledger), from: Self.bob, device: nil)
+        stage.identities.set(changed: [Self.bob])
+        #expect(try await stage.state(service).pendingIntents.isEmpty)
+        let sent = stage.transport.sent.count
+        await service.settle(rooms: nil)
+        #expect(stage.transport.sent.count == sent)
+        // The issuer's: the ledger has no start that can be relied on.
+        stage.identities.set(changed: [Self.alice])
+        #expect(try await service.ledgers(in: Self.room).isEmpty)
+        // Not known who changed: no answer rather than a wrong one.
+        stage.identities.set(isUnavailable: true)
+        await #expect(throws: HaloError.storage(.unavailable)) { try await service.ledgers(in: Self.room) }
+        stage.identities.set()
+        #expect(try await stage.state(service).pendingIntents.count == 1)
+    }
+
+    @Test("The coordinator can write past an unproven entry, by hand only; its entry then takes the place")
+    func pastUnproven() async throws {
+        let stage = Stage(), service = stage.service()
+        try await stage.funded(service)
+        let intent = CoinWire.Intent(opID: "op-1", action: .transfer(to: Self.carol), amount: 5)
+        try await stage.echo(.intent(intent, ledger: Self.ledger), from: Self.bob, device: nil)
+        let forged = CoinOutgoing.entry(CoinSettler.entry(try await stage.state(service), .takeover(CoinCoordinator(user: Self.carol, device: Self.aliceDevice), abandon: [])),
+                                        ledger: Self.ledger)
+        let event = try #require(CoinEvent.decoded(eventID: try EventID("$forged"), room: Self.room, sender: Self.alice, senderDevice: try DeviceID("EVIL"),
+                                                   timestamp: 9, type: forged.type.rawValue, contentJSON: forged.contentJSON, isProven: false))
+        try await stage.index.apply([.live([.coin(event)])])
+        #expect(try await stage.state(service).status == .incomplete)
+        let sent = stage.transport.sent.count
+        await service.settle(rooms: nil)
+        await service.settle(rooms: nil)
+        #expect(stage.transport.sent.count == sent)
+        await #expect(throws: HaloError.invalidInput("COIN_LEDGER_INCOMPLETE")) { try await service.request(.burn, amount: 1, ledger: Self.ledger, in: Self.room) }
+
+        try await service.append(.mint(to: .treasury, amount: 1), ledger: Self.ledger, in: Self.room)
+        try await stage.echo(try #require(stage.transport.sent.last).event)
+        let state = try await stage.state(service)
+        #expect(state.status == .complete && state.coordinator.user == Self.alice && state.supply == 101)
     }
 }

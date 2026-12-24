@@ -731,6 +731,16 @@
         }
       }
     },
+    "The newest entry can't be trusted yet: the device that sent it isn't verified, or its sender's identity changed. No balance is shown until that is settled." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The newest entry can't be trusted yet: the device that sent it isn't verified, or its sender's identity changed. No balance is shown until that is settled."
+          }
+        }
+      }
+    },
     "The person who runs these points settles each request. The chat shows it once it's settled." : {
       "localizations" : {
         "en" : {
