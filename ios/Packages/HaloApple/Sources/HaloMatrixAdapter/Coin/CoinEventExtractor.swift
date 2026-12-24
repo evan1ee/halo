@@ -79,15 +79,15 @@ enum CoinEventExtractor {
             event = CoinEvent.decoded(eventID: id, room: room, sender: sender, senderDevice: senderDevice(inEncryptionInfo: encryption),
                                       timestamp: timestamp, type: type, contentJSON: json.map(self.content(ofEvent:)))
         case .redacted:
-            guard let json = item.lazyProvider.latestJson(), let object = jsonObject(json),
+            guard let json = item.lazyProvider.latestJson(), let object = EventJSON.object(json),
                   let type = object["type"] as? String, eventTypes.contains(type) else { return .none }
             // An encrypted event deleted before it got here has the type `m.room.encrypted`: a Coin type is only visible when this
             // device decrypted the event, or when it was never encrypted.
             guard encryptionInfo(inDebugModel: item.lazyProvider.debugInfo().model) != nil else { return .cleartext(id) }
             event = CoinEvent.decoded(eventID: id, room: room, sender: sender, senderDevice: nil, timestamp: timestamp, type: type,
-                                      contentJSON: nil, isRedacted: true, relatesTo: reference(in: object))
+                                      contentJSON: nil, isRedacted: true, relatesTo: EventJSON.reference(in: object))
         case .unableToDecrypt:
-            guard let json = item.lazyProvider.latestJson(), let object = jsonObject(json), let target = reference(in: object) else { return .none }
+            guard let json = item.lazyProvider.latestJson(), let object = EventJSON.object(json), let target = EventJSON.reference(in: object) else { return .none }
             event = CoinEvent.decoded(eventID: id, room: room, sender: sender, senderDevice: nil, timestamp: timestamp, type: nil,
                                       contentJSON: nil, relatesTo: target)
         default:
@@ -101,16 +101,5 @@ enum CoinEventExtractor {
     static func content(ofEvent json: String) -> Data {
         guard case .object(let event)? = try? CanonicalJSON.parse(Data(json.utf8)), let content = event["content"] else { return Data("{}".utf8) }
         return CanonicalJSON.encode(content)
-    }
-
-    private static func jsonObject(_ json: String) -> [String: Any]? {
-        (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any]
-    }
-
-    /// The cleartext `m.reference` target of an event (kept outside the ciphertext in encrypted rooms).
-    private static func reference(in event: [String: Any]) -> EventID? {
-        guard let relation = (event["content"] as? [String: Any])?[CoinProtocol.relationKey] as? [String: Any],
-              relation["rel_type"] as? String == "m.reference", let target = relation["event_id"] as? String else { return nil }
-        return try? EventID(target)
     }
 }

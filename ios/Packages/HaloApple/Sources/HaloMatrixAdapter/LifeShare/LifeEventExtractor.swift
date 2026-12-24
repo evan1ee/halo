@@ -15,22 +15,11 @@ enum LifeEventExtractor {
     private static let cache = Mutex(Cache())
 
     private struct Cache {
-        var entries: [String: LifeTimelineContent?] = [:]
-        var order: [String] = []
+        var entries = BoundedCache<LifeTimelineContent?>(capacity: 2_000)
         /// Sent by this device and not yet confirmed: "msgtype\nbody" → content.
         var pending: [String: LifeTimelineContent] = [:]
         var pendingOrder: [String] = []
-        static let capacity = 2_000
         static let pendingCapacity = 64
-
-        mutating func insert(_ value: LifeTimelineContent?, for key: String) {
-            if entries.updateValue(value, forKey: key) == nil { order.append(key) }
-            if order.count > Self.capacity {
-                let dropped = order.prefix(order.count - Self.capacity / 2)
-                for key in dropped { entries.removeValue(forKey: key) }
-                order.removeFirst(dropped.count)
-            }
-        }
 
         mutating func remember(_ value: LifeTimelineContent, for key: String) {
             if pending.updateValue(value, forKey: key) == nil { pendingOrder.append(key) }
@@ -65,7 +54,7 @@ enum LifeEventExtractor {
                 return cache.withLock { $0.pending[pendingKey(msgtype: msgtype, body: body)] }
             }
             let value = map(LifeShareCodec.decode(event: Data(json.utf8)))
-            cache.withLock { $0.insert(value, for: key) }
+            cache.withLock { $0.entries.insert(value, for: key) }
             return value
         }
     }
