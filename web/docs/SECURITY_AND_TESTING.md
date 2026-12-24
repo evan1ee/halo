@@ -34,7 +34,7 @@ npm run test:e2e
 ```
 Runs against the built production preview server across Desktop Chrome and Mobile Chrome (`Pixel 7`).
 
-With local Synapse running, `HALO_LIVE_SYNAPSE=1` also runs the live tests, in both `npm run test:e2e` and `npm test`. The recovery tests create and deactivate their own account.
+With local Synapse running, `HALO_LIVE_SYNAPSE=1` also runs the live tests, in both `npm run test:e2e` and `npm test`. The recovery and points tests create and deactivate their own account.
 
 ### Live Interoperability Testing with Local Synapse + Halo iOS
 1. Start the repo's local Synapse stack:
