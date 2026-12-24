@@ -66,5 +66,12 @@ struct AvatarTests {
         #expect(AvatarCircle.borderWidth(for: 52) >= 0.75)
         #expect(AvatarCircle.borderWidth(for: 80) <= 1.5)
     }
+
+    @Test("a small letter avatar has no ring, so its letter fills more of the circle; pictures and larger avatars keep it")
+    func smallLetterAvatarHasNoRing() {
+        #expect(!AvatarCircle.showsRing(size: 28, hasImage: false))
+        #expect(AvatarCircle.showsRing(size: 28, hasImage: true))
+        #expect(AvatarCircle.showsRing(size: 48, hasImage: false))
+    }
     #endif
 }
