@@ -2,10 +2,10 @@ name: swift-linux
 # Linux-buildable core targets (`HaloCore`).
 on:
   pull_request:
-    paths: ["ios/Packages/HaloCore/**", ".github/workflows/swift-linux.yml"]
+    paths: ["ios/Packages/HaloCore/**", "docs/coin/conformance/**", ".github/workflows/swift-linux.yml"]
   push:
     branches: [main]
-    paths: ["ios/Packages/HaloCore/**", ".github/workflows/swift-linux.yml"]
+    paths: ["ios/Packages/HaloCore/**", "docs/coin/conformance/**", ".github/workflows/swift-linux.yml"]
 permissions:
   contents: read
 jobs:

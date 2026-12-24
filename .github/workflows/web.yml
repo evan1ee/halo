@@ -5,12 +5,14 @@ on:
     paths:
       - "web/**"
       - "docs/effects/experience/conformance/**"
+      - "docs/coin/conformance/**"
       - ".github/workflows/web.yml"
   push:
     branches: [main]
     paths:
       - "web/**"
       - "docs/effects/experience/conformance/**"
+      - "docs/coin/conformance/**"
       - ".github/workflows/web.yml"
   workflow_dispatch:
 permissions:

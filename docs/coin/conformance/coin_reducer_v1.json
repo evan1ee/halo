@@ -1,0 +1,3061 @@
+[
+  {
+    "events" : [
+
+    ],
+    "expected" : {
+      "balances" : {
+
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$genesis",
+        "hash" : "6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b",
+        "seq" : 0
+      },
+      "history" : [
+
+      ],
+      "issues" : [
+
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "complete",
+      "supply" : 0,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "genesis only"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":100,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":30,\"epoch\":0,\"from\":\"@bob:x.org\",\"intent\":\"$i1\",\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"transfer\",\"prev\":\"b54219a1afa8e012e90db2aaeed90305f2e64fc1c348cff345c1e47d3b3864f5\",\"seq\":2,\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$t1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"action\":\"transfer\",\"amount\":30,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op_id\":\"op-i1\",\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$i1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@bob:x.org",
+        "state" : "content",
+        "timestamp" : 2000,
+        "type" : "one.mbm.halo.coin.intent"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 70,
+        "@carol:y.org" : 30
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$t1",
+        "hash" : "96c2f468f046d28758f9748d33dea4bb3ffae985fd115e525efd6b47ef6aee26",
+        "seq" : 2
+      },
+      "history" : [
+        "mint",
+        "transfer"
+      ],
+      "issues" : [
+
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "complete",
+      "supply" : 100,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "mint and settled transfer"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"action\":\"transfer\",\"amount\":30,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op_id\":\"op-i1\",\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$i1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@bob:x.org",
+        "state" : "content",
+        "timestamp" : 2000,
+        "type" : "one.mbm.halo.coin.intent"
+      },
+      {
+        "content" : "{\"amount\":30,\"epoch\":0,\"from\":\"@bob:x.org\",\"intent\":\"$i1\",\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"transfer\",\"prev\":\"b54219a1afa8e012e90db2aaeed90305f2e64fc1c348cff345c1e47d3b3864f5\",\"seq\":2,\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$t1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":100,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 70,
+        "@carol:y.org" : 30
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$t1",
+        "hash" : "96c2f468f046d28758f9748d33dea4bb3ffae985fd115e525efd6b47ef6aee26",
+        "seq" : 2
+      },
+      "history" : [
+        "mint",
+        "transfer"
+      ],
+      "issues" : [
+
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "complete",
+      "supply" : 100,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "arrival order does not matter"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":500,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"treasury\",\"v\":1}",
+        "eventID" : "$m",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":200,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"system_transfer\",\"prev\":\"637246de101bcd6bdc0be13b8ea0b3c78b295dcfcb65107aae5b33b0d863cf22\",\"reason\":\"Welcome\",\"seq\":2,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$s",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":50,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"reward\",\"prev\":\"42ba38b175c6a50615cc77e93b3b48e50f458e6b2d875fda33b1f5dbd9804e11\",\"reason\":\"Best review\",\"seq\":3,\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$r",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3030,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":200,\"epoch\":0,\"from\":\"@bob:x.org\",\"intent\":\"$b\",\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"burn\",\"prev\":\"fad4ac01cb7df821a288a8b1c005dcf3977d92615b72cc010cbde894873a1e96\",\"seq\":4,\"v\":1}",
+        "eventID" : "$burn",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3040,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"balances\":{\"@carol:y.org\":50,\"treasury\":300},\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"checkpoint\",\"prev\":\"4888f398adb84ccb9470d2fd121a22fea0e2a106207105914fb94cd81b3de4cd\",\"seq\":5,\"supply\":350,\"v\":1}",
+        "eventID" : "$cp",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3050,
+        "type" : "one.mbm.halo.coin.checkpoint"
+      },
+      {
+        "content" : "{\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"name\":\"Stars ⭐️\",\"op\":\"update\",\"prev\":\"0b1eabd3d90bfe2cd3962e6d1cdc651bd2ce2d3c201561b7f3571ac9f5f036f7\",\"seq\":6,\"supply_cap\":2000,\"v\":1}",
+        "eventID" : "$u",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3060,
+        "type" : "one.mbm.halo.coin.config"
+      },
+      {
+        "content" : "{\"action\":\"burn\",\"amount\":200,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op_id\":\"op-b\",\"v\":1}",
+        "eventID" : "$b",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@bob:x.org",
+        "state" : "content",
+        "timestamp" : 2000,
+        "type" : "one.mbm.halo.coin.intent"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@carol:y.org" : 50,
+        "treasury" : 300
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Stars ⭐️",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$u",
+        "hash" : "fd55e28e699f198381a636f76c95a34584919ff12c89ba08269e4aadb82883ed",
+        "seq" : 6
+      },
+      "history" : [
+        "mint",
+        "system_transfer",
+        "reward",
+        "burn",
+        "checkpoint",
+        "update"
+      ],
+      "issues" : [
+
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "complete",
+      "supply" : 350,
+      "supplyCap" : 2000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "treasury, reward, burn, checkpoint and update"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":100,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"coordinator\":{\"device\":\"BOBDEV\",\"user\":\"@bob:x.org\"},\"epoch\":1,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"authority\",\"prev\":\"b54219a1afa8e012e90db2aaeed90305f2e64fc1c348cff345c1e47d3b3864f5\",\"seq\":2,\"v\":1}",
+        "eventID" : "$hand",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.config"
+      },
+      {
+        "content" : "{\"amount\":7,\"epoch\":1,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"2f468546b5bc803622197a2b53057d5ec87b60845e4778ee5fc850b6efff0940\",\"seq\":3,\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$bobmint",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@bob:x.org",
+        "senderDevice" : "BOBDEV",
+        "state" : "content",
+        "timestamp" : 3030,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":99,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"2f468546b5bc803622197a2b53057d5ec87b60845e4778ee5fc850b6efff0940\",\"seq\":3,\"to\":\"@alice:x.org\",\"v\":1}",
+        "eventID" : "$stale",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3030,
+        "type" : "one.mbm.halo.coin.settlement"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 100,
+        "@carol:y.org" : 7
+      },
+      "coordinatorDevice" : "BOBDEV",
+      "coordinatorUser" : "@bob:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 1,
+      "head" : {
+        "eventID" : "$bobmint",
+        "hash" : "553c2230cadfcc29737163a525fa3013a40c4e7b5c1728756d1f21004bc2d1ae",
+        "seq" : 3
+      },
+      "history" : [
+        "mint",
+        "authority",
+        "mint"
+      ],
+      "issues" : [
+        "$stale unauthorized"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "complete",
+      "supply" : 107,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "authority moves to another device"
+  },
+  {
+    "events" : [
+
+    ],
+    "genesis" : {
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "redacted",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "redacted genesis is no ledger"
+  },
+  {
+    "events" : [
+
+    ],
+    "genesis" : {
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "state" : "undecryptable",
+      "timestamp" : 1000
+    },
+    "name" : "undecryptable genesis is no ledger"
+  },
+  {
+    "events" : [
+
+    ],
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":1,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "malformed genesis is no ledger"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":30,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"5c9ff18a2aeed323fcc3b2ccaa66a9b5a284775c6590a975a9a39363e5dbaf96\",\"seq\":3,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m3",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3030,
+        "type" : "one.mbm.halo.coin.settlement"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 10
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m1",
+        "hash" : "8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+        "$m3 unknownPredecessor"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "incomplete",
+      "supply" : 10,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "missing entry in the middle"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "eventID" : "$m2",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "state" : "undecryptable",
+        "timestamp" : 3020
+      },
+      {
+        "content" : "{\"amount\":30,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"5c9ff18a2aeed323fcc3b2ccaa66a9b5a284775c6590a975a9a39363e5dbaf96\",\"seq\":3,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m3",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3030,
+        "type" : "one.mbm.halo.coin.settlement"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 10
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m1",
+        "hash" : "8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+        "$m2 undecryptable",
+        "$m3 unknownPredecessor"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "incomplete",
+      "supply" : 10,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "undecryptable entry in the middle"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":20,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532\",\"seq\":2,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m2",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "eventID" : "$m3",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "state" : "undecryptable",
+        "timestamp" : 3030
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 30
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m2",
+        "hash" : "5c9ff18a2aeed323fcc3b2ccaa66a9b5a284775c6590a975a9a39363e5dbaf96",
+        "seq" : 2
+      },
+      "history" : [
+        "mint",
+        "mint"
+      ],
+      "issues" : [
+        "$m3 undecryptable"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "incomplete",
+      "supply" : 30,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "undecryptable entry at the end"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "eventID" : "$m2",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "redacted",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":30,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"5c9ff18a2aeed323fcc3b2ccaa66a9b5a284775c6590a975a9a39363e5dbaf96\",\"seq\":3,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m3",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3030,
+        "type" : "one.mbm.halo.coin.settlement"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 10
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m1",
+        "hash" : "8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+        "$m2 redacted",
+        "$m3 unknownPredecessor"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "degraded",
+      "supply" : 10,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "redacted entry in the middle"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":20,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532\",\"seq\":2,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m2",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "eventID" : "$m3",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "redacted",
+        "timestamp" : 3030,
+        "type" : "one.mbm.halo.coin.settlement"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 30
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m2",
+        "hash" : "5c9ff18a2aeed323fcc3b2ccaa66a9b5a284775c6590a975a9a39363e5dbaf96",
+        "seq" : 2
+      },
+      "history" : [
+        "mint",
+        "mint"
+      ],
+      "issues" : [
+        "$m3 redacted"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "degraded",
+      "supply" : 30,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "redacted entry at the end"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":20,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532\",\"seq\":2,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m2",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":0,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"5c9ff18a2aeed323fcc3b2ccaa66a9b5a284775c6590a975a9a39363e5dbaf96\",\"seq\":3,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m3",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3030,
+        "type" : "one.mbm.halo.coin.settlement"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 30
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m2",
+        "hash" : "5c9ff18a2aeed323fcc3b2ccaa66a9b5a284775c6590a975a9a39363e5dbaf96",
+        "seq" : 2
+      },
+      "history" : [
+        "mint",
+        "mint"
+      ],
+      "issues" : [
+        "$m3 malformed"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "incomplete",
+      "supply" : 30,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "malformed entry at the end"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":20,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532\",\"seq\":2,\"to\":\"@bob:x.org\",\"v\":2}",
+        "eventID" : "$m2",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 10
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m1",
+        "hash" : "8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+        "$m2 malformed"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "incomplete",
+      "supply" : 10,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "newer protocol version"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":20,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$m2\",\"rel_type\":\"m.replace\"},\"op\":\"mint\",\"prev\":\"8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532\",\"seq\":2,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m2",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 10
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m1",
+        "hash" : "8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+        "$m2 edited"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "complete",
+      "supply" : 10,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "an edit never counts"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":20,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532\",\"seq\":2,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m2",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "eventID" : "$m2",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "redacted",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 10
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m1",
+        "hash" : "8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+        "$m2 redacted"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "degraded",
+      "supply" : 10,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "a redacted copy beats a readable one"
+  },
+  {
+    "events" : [
+      {
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "state" : "undecryptable",
+        "timestamp" : 3010
+      },
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 10
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m1",
+        "hash" : "8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "complete",
+      "supply" : 10,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "a readable copy beats an undecryptable one"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":100,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":1,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"b54219a1afa8e012e90db2aaeed90305f2e64fc1c348cff345c1e47d3b3864f5\",\"seq\":2,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$nodev",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":2,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"5daa63a5944e34d5388257361a133cca7cc064606593a21e681b37bcd9924e82\",\"seq\":3,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$after",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3030,
+        "type" : "one.mbm.halo.coin.settlement"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 100
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m1",
+        "hash" : "b54219a1afa8e012e90db2aaeed90305f2e64fc1c348cff345c1e47d3b3864f5",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+        "$nodev unknownDevice"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "incomplete",
+      "supply" : 100,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "unknown coordinator device"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":20,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532\",\"seq\":2,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m2",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":30,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"5c9ff18a2aeed323fcc3b2ccaa66a9b5a284775c6590a975a9a39363e5dbaf96\",\"seq\":3,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m3",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3030,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":1,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"seq\":1,\"to\":\"@eve:x.org\",\"v\":1}",
+        "eventID" : "$orphan",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@eve:x.org",
+        "senderDevice" : "EVEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "eventID" : "$x",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@eve:x.org",
+        "state" : "undecryptable",
+        "timestamp" : 2000
+      },
+      {
+        "eventID" : "$x",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@eve:x.org",
+        "state" : "redacted",
+        "timestamp" : 2000,
+        "type" : "one.mbm.halo.coin.intent"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 60
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m3",
+        "hash" : "4d135ca226f5ac74d9cf309bc2a63722cfd22dba0ce47387343f1dc158e32225",
+        "seq" : 3
+      },
+      "history" : [
+        "mint",
+        "mint",
+        "mint"
+      ],
+      "issues" : [
+
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "complete",
+      "supply" : 60,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "strangers cannot make a ledger incomplete"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":50,\"epoch\":0,\"from\":\"@bob:x.org\",\"intent\":\"$i1\",\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"transfer\",\"prev\":\"8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532\",\"seq\":2,\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$bad",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":1,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"0e408a6d46087712acbffb8019a19045c0a524ba7ced57dfd6fd0217bfd71484\",\"seq\":3,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$after",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3030,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":1,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"d0ddede6bd70d6d352fe8ae0efe8b19b9fb2952a2bd4501766178b5afe488b70\",\"seq\":4,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$after2",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3040,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"action\":\"transfer\",\"amount\":30,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op_id\":\"op-i1\",\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$i1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@bob:x.org",
+        "state" : "content",
+        "timestamp" : 2000,
+        "type" : "one.mbm.halo.coin.intent"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 10
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m1",
+        "hash" : "8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+        "$after invalidPredecessor",
+        "$after2 invalidPredecessor",
+        "$bad intentMismatch"
+      ],
+      "pendingIntents" : [
+        "$i1"
+      ],
+      "status" : "degraded",
+      "supply" : 10,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "entry built on an invalid one"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":100,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":30,\"epoch\":0,\"from\":\"@bob:x.org\",\"intent\":\"$i1\",\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"transfer\",\"prev\":\"b54219a1afa8e012e90db2aaeed90305f2e64fc1c348cff345c1e47d3b3864f5\",\"seq\":2,\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$t1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 100
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m1",
+        "hash" : "b54219a1afa8e012e90db2aaeed90305f2e64fc1c348cff345c1e47d3b3864f5",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+        "$t1 intentMissing"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "incomplete",
+      "supply" : 100,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "settlement whose request is missing"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":100,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":30,\"epoch\":0,\"from\":\"@bob:x.org\",\"intent\":\"$i1\",\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"transfer\",\"prev\":\"b54219a1afa8e012e90db2aaeed90305f2e64fc1c348cff345c1e47d3b3864f5\",\"seq\":2,\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$t1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "eventID" : "$i1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@bob:x.org",
+        "state" : "undecryptable",
+        "timestamp" : 2000
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 100
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m1",
+        "hash" : "b54219a1afa8e012e90db2aaeed90305f2e64fc1c348cff345c1e47d3b3864f5",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+        "$t1 intentMissing"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "incomplete",
+      "supply" : 100,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "settlement whose request is undecryptable"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":100,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":30,\"epoch\":0,\"from\":\"@bob:x.org\",\"intent\":\"$i1\",\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"transfer\",\"prev\":\"b54219a1afa8e012e90db2aaeed90305f2e64fc1c348cff345c1e47d3b3864f5\",\"seq\":2,\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$t1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "eventID" : "$i1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@bob:x.org",
+        "state" : "redacted",
+        "timestamp" : 2000,
+        "type" : "one.mbm.halo.coin.intent"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 70,
+        "@carol:y.org" : 30
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$t1",
+        "hash" : "96c2f468f046d28758f9748d33dea4bb3ffae985fd115e525efd6b47ef6aee26",
+        "seq" : 2
+      },
+      "history" : [
+        "mint",
+        "transfer"
+      ],
+      "issues" : [
+        "$i1 intentRedacted"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "degraded",
+      "supply" : 100,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "settlement whose request was redacted"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":5,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532\",\"seq\":2,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$left",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":5,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532\",\"seq\":2,\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$right",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 10
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "forkPoint" : {
+        "eventID" : "$m1",
+        "hash" : "8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532",
+        "seq" : 1
+      },
+      "head" : {
+        "eventID" : "$m1",
+        "hash" : "8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+        "$left fork",
+        "$right fork"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "frozen",
+      "supply" : 10,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "fork freezes the ledger"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":5,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532\",\"seq\":2,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$left",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"abandon\":[\"7661649c1bf8a9beaeaa9a17ef01af3d2e32e9d22c59b2e1b17f225f1dd6fed7\"],\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"resolve\",\"prev\":\"3d83ab3dd1a730fe958b7acaa9d5c1bfe3be4a2dadd2007e285fe5eb6b93517c\",\"seq\":3,\"v\":1}",
+        "eventID" : "$resolve",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEPAD",
+        "state" : "content",
+        "timestamp" : 3030,
+        "type" : "one.mbm.halo.coin.config"
+      },
+      {
+        "content" : "{\"amount\":1,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"b37c4330093b83063b932af6a0d9c00d383c8b23f1c540fe7ae69e8b31433e86\",\"seq\":4,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$after",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3040,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":5,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532\",\"seq\":2,\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$right",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 16
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$after",
+        "hash" : "8f92246ee8edb7aedd90591ff92c52425fad201a70860efdbbbb79770e9c2ee1",
+        "seq" : 4
+      },
+      "history" : [
+        "mint",
+        "mint",
+        "resolve",
+        "mint"
+      ],
+      "issues" : [
+        "$right abandoned"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "complete",
+      "supply" : 16,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "fork the issuer resolved"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":5,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532\",\"seq\":2,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$left",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"abandon\":[\"7661649c1bf8a9beaeaa9a17ef01af3d2e32e9d22c59b2e1b17f225f1dd6fed7\"],\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"resolve\",\"prev\":\"3d83ab3dd1a730fe958b7acaa9d5c1bfe3be4a2dadd2007e285fe5eb6b93517c\",\"seq\":3,\"v\":1}",
+        "eventID" : "$resolve",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEPAD",
+        "state" : "content",
+        "timestamp" : 3030,
+        "type" : "one.mbm.halo.coin.config"
+      },
+      {
+        "content" : "{\"amount\":1,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"b37c4330093b83063b932af6a0d9c00d383c8b23f1c540fe7ae69e8b31433e86\",\"seq\":4,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$after",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3040,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":5,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532\",\"seq\":2,\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$right",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"abandon\":[\"3d83ab3dd1a730fe958b7acaa9d5c1bfe3be4a2dadd2007e285fe5eb6b93517c\"],\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"resolve\",\"prev\":\"7661649c1bf8a9beaeaa9a17ef01af3d2e32e9d22c59b2e1b17f225f1dd6fed7\",\"seq\":3,\"v\":1}",
+        "eventID" : "$counter",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3030,
+        "type" : "one.mbm.halo.coin.config"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 10
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "forkPoint" : {
+        "eventID" : "$m1",
+        "hash" : "8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532",
+        "seq" : 1
+      },
+      "head" : {
+        "eventID" : "$m1",
+        "hash" : "8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+        "$left fork",
+        "$right fork"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "frozen",
+      "supply" : 10,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "branches that abandon each other"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"abandon\":[\"3d83ab3dd1a730fe958b7acaa9d5c1bfe3be4a2dadd2007e285fe5eb6b93517c\"],\"coordinator\":{\"device\":\"BOBDEV\",\"user\":\"@bob:x.org\"},\"epoch\":1,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"takeover\",\"prev\":\"8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532\",\"seq\":2,\"v\":1}",
+        "eventID" : "$take",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.config"
+      },
+      {
+        "content" : "{\"amount\":3,\"epoch\":1,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"fa4929ecc777df2ef96871e43bf079d8b73eecb748c16ef8ce2bf8d088072f86\",\"seq\":3,\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$bm",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@bob:x.org",
+        "senderDevice" : "BOBDEV",
+        "state" : "content",
+        "timestamp" : 3030,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":5,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532\",\"seq\":2,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$left",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 10,
+        "@carol:y.org" : 3
+      },
+      "coordinatorDevice" : "BOBDEV",
+      "coordinatorUser" : "@bob:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 1,
+      "head" : {
+        "eventID" : "$bm",
+        "hash" : "c80bdba722b3d5a5418766a97ad6600da0c3e97494d125ffecedfe5e7bb868d8",
+        "seq" : 3
+      },
+      "history" : [
+        "mint",
+        "takeover",
+        "mint"
+      ],
+      "issues" : [
+        "$left abandoned"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "complete",
+      "supply" : 13,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "takeover abandons the old coordinator's entry"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"coordinator\":{\"device\":\"EVEDEV\",\"user\":\"@eve:x.org\"},\"epoch\":1,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"takeover\",\"prev\":\"8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532\",\"seq\":2,\"v\":1}",
+        "eventID" : "$evetake",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@eve:x.org",
+        "senderDevice" : "EVEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.config"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 10
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m1",
+        "hash" : "8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+        "$evetake unauthorized"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "complete",
+      "supply" : 10,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "only the issuer takes over"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":1,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532\",\"seq\":2,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$pad",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEPAD",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 10
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m1",
+        "hash" : "8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+        "$pad unauthorized"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "complete",
+      "supply" : 10,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "only the pinned device writes"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":5,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532\",\"seq\":2,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$left",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1-copy",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3015,
+        "type" : "one.mbm.halo.coin.settlement"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 15
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$left",
+        "hash" : "3d83ab3dd1a730fe958b7acaa9d5c1bfe3be4a2dadd2007e285fe5eb6b93517c",
+        "seq" : 2
+      },
+      "history" : [
+        "mint",
+        "mint"
+      ],
+      "issues" : [
+        "$m1-copy duplicate"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "complete",
+      "supply" : 15,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "the same entry twice is a duplicate"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":100,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":30,\"epoch\":0,\"from\":\"@bob:x.org\",\"intent\":\"$i1\",\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"transfer\",\"prev\":\"b54219a1afa8e012e90db2aaeed90305f2e64fc1c348cff345c1e47d3b3864f5\",\"seq\":2,\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$t1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":30,\"epoch\":0,\"from\":\"@bob:x.org\",\"intent\":\"$i2\",\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"transfer\",\"prev\":\"96c2f468f046d28758f9748d33dea4bb3ffae985fd115e525efd6b47ef6aee26\",\"seq\":3,\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$copy",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3030,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"action\":\"transfer\",\"amount\":30,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op_id\":\"op-i1\",\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$i1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@bob:x.org",
+        "state" : "content",
+        "timestamp" : 2000,
+        "type" : "one.mbm.halo.coin.intent"
+      },
+      {
+        "content" : "{\"action\":\"transfer\",\"amount\":30,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op_id\":\"op-i1\",\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$i2",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@bob:x.org",
+        "state" : "content",
+        "timestamp" : 2001,
+        "type" : "one.mbm.halo.coin.intent"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 70,
+        "@carol:y.org" : 30
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$t1",
+        "hash" : "96c2f468f046d28758f9748d33dea4bb3ffae985fd115e525efd6b47ef6aee26",
+        "seq" : 2
+      },
+      "history" : [
+        "mint",
+        "transfer"
+      ],
+      "issues" : [
+        "$copy intentConsumed"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "complete",
+      "supply" : 100,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "a request is settled once per op_id"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":100,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"action\":\"transfer\",\"amount\":30,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op_id\":\"op-i1\",\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$i1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@bob:x.org",
+        "state" : "content",
+        "timestamp" : 2000,
+        "type" : "one.mbm.halo.coin.intent"
+      },
+      {
+        "content" : "{\"action\":\"transfer\",\"amount\":30,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op_id\":\"op-i1\",\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$i2",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@bob:x.org",
+        "state" : "content",
+        "timestamp" : 2001,
+        "type" : "one.mbm.halo.coin.intent"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 100
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m1",
+        "hash" : "b54219a1afa8e012e90db2aaeed90305f2e64fc1c348cff345c1e47d3b3864f5",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+
+      ],
+      "pendingIntents" : [
+        "$i1"
+      ],
+      "status" : "complete",
+      "supply" : 100,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "the same request twice is pending once"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":100,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":30,\"epoch\":0,\"from\":\"@bob:x.org\",\"intent\":\"$i1\",\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"transfer\",\"prev\":\"b54219a1afa8e012e90db2aaeed90305f2e64fc1c348cff345c1e47d3b3864f5\",\"seq\":2,\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$t1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"action\":\"transfer\",\"amount\":30,\"expires_at\":2500,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op_id\":\"op-i1\",\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$i1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@bob:x.org",
+        "state" : "content",
+        "timestamp" : 2000,
+        "type" : "one.mbm.halo.coin.intent"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 100
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m1",
+        "hash" : "b54219a1afa8e012e90db2aaeed90305f2e64fc1c348cff345c1e47d3b3864f5",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+        "$t1 intentExpired"
+      ],
+      "pendingIntents" : [
+        "$i1"
+      ],
+      "status" : "complete",
+      "supply" : 100,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "expired request"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"epoch\":0,\"intent\":\"$big\",\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"reject\",\"prev\":\"8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532\",\"reason\":\"insufficient_balance\",\"seq\":2,\"v\":1}",
+        "eventID" : "$rej",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"action\":\"transfer\",\"amount\":11,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op_id\":\"op-big\",\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$big",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@bob:x.org",
+        "state" : "content",
+        "timestamp" : 2000,
+        "type" : "one.mbm.halo.coin.intent"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 10
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$rej",
+        "hash" : "856e73195ba000cf63001bc246dfe0f79423c641370961349dce89a42920adb8",
+        "seq" : 2
+      },
+      "history" : [
+        "mint",
+        "reject"
+      ],
+      "issues" : [
+
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "complete",
+      "supply" : 10,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "rejected request"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"epoch\":0,\"intent\":\"$big\",\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"reject\",\"prev\":\"8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532\",\"reason\":\"insufficient_balance\",\"seq\":2,\"v\":1}",
+        "eventID" : "$rej",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 10
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$rej",
+        "hash" : "856e73195ba000cf63001bc246dfe0f79423c641370961349dce89a42920adb8",
+        "seq" : 2
+      },
+      "history" : [
+        "mint",
+        "reject"
+      ],
+      "issues" : [
+
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "complete",
+      "supply" : 10,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "rejection of a request not held here"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":10,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":11,\"epoch\":0,\"from\":\"@bob:x.org\",\"intent\":\"$big\",\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"transfer\",\"prev\":\"8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532\",\"seq\":2,\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$over",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"action\":\"transfer\",\"amount\":11,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op_id\":\"op-big\",\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$big",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@bob:x.org",
+        "state" : "content",
+        "timestamp" : 2000,
+        "type" : "one.mbm.halo.coin.intent"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 10
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m1",
+        "hash" : "8f7c01183c2fecab72c51adef5c0448550bad8c13edd41311f646e2257488532",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+        "$over insufficientBalance"
+      ],
+      "pendingIntents" : [
+        "$big"
+      ],
+      "status" : "complete",
+      "supply" : 10,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "insufficient balance"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":100,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"action\":\"burn\",\"amount\":1,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op_id\":\"op-later\",\"v\":1}",
+        "eventID" : "$later",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@carol:y.org",
+        "state" : "content",
+        "timestamp" : 9000,
+        "type" : "one.mbm.halo.coin.intent"
+      },
+      {
+        "content" : "{\"action\":\"burn\",\"amount\":1,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op_id\":\"op-sooner\",\"v\":1}",
+        "eventID" : "$sooner",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@carol:y.org",
+        "state" : "content",
+        "timestamp" : 8000,
+        "type" : "one.mbm.halo.coin.intent"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 100
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m1",
+        "hash" : "b54219a1afa8e012e90db2aaeed90305f2e64fc1c348cff345c1e47d3b3864f5",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+
+      ],
+      "pendingIntents" : [
+        "$sooner",
+        "$later"
+      ],
+      "status" : "complete",
+      "supply" : 100,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "pending requests are in time order"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"action\":\"burn\",\"amount\":1,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"memo\":\"👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧\",\"op_id\":\"op-later\",\"v\":1}",
+        "eventID" : "$later",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@carol:y.org",
+        "state" : "content",
+        "timestamp" : 9000,
+        "type" : "one.mbm.halo.coin.intent"
+      },
+      {
+        "content" : "{\"action\":\"burn\",\"amount\":1,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"memo\":\"👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧a\",\"op_id\":\"op-sooner\",\"v\":1}",
+        "eventID" : "$sooner",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@carol:y.org",
+        "state" : "content",
+        "timestamp" : 8000,
+        "type" : "one.mbm.halo.coin.intent"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$genesis",
+        "hash" : "6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b",
+        "seq" : 0
+      },
+      "history" : [
+
+      ],
+      "issues" : [
+        "$sooner malformed"
+      ],
+      "pendingIntents" : [
+        "$later"
+      ],
+      "status" : "complete",
+      "supply" : 0,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "a memo is counted in characters"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":1000000,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$full",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":1,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"bc96352f4c809f79bc609799e124d06b9faf9e1be3e4b3eaf87f92944a7dfb5a\",\"seq\":2,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$over",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"update\",\"prev\":\"bc96352f4c809f79bc609799e124d06b9faf9e1be3e4b3eaf87f92944a7dfb5a\",\"seq\":2,\"supply_cap\":999999,\"v\":1}",
+        "eventID" : "$lower",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.config"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 1000000
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$full",
+        "hash" : "bc96352f4c809f79bc609799e124d06b9faf9e1be3e4b3eaf87f92944a7dfb5a",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+        "$lower capExceeded",
+        "$over capExceeded"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "complete",
+      "supply" : 1000000,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "supply cap"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":9007199254740991,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"89d2203b722e7eed1c092f6e424c4277c65a9cb8d641324055f653a23029f3a3\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$max",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":1,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"3f97b2a0f060fc337bdeffaf5b3804036b88e7807d96fca009b0a7e74f814cd6\",\"seq\":2,\"to\":\"@carol:y.org\",\"v\":1}",
+        "eventID" : "$overflow",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 9007199254740991
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$max",
+        "hash" : "3f97b2a0f060fc337bdeffaf5b3804036b88e7807d96fca009b0a7e74f814cd6",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+        "$overflow overflow"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "complete",
+      "supply" : 9007199254740991
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "largest supply"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":100,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":1,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"b54219a1afa8e012e90db2aaeed90305f2e64fc1c348cff345c1e47d3b3864f5\",\"seq\":5,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$seq",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"amount\":1,\"epoch\":3,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"b54219a1afa8e012e90db2aaeed90305f2e64fc1c348cff345c1e47d3b3864f5\",\"seq\":2,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$epoch",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.settlement"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 100
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m1",
+        "hash" : "b54219a1afa8e012e90db2aaeed90305f2e64fc1c348cff345c1e47d3b3864f5",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+        "$epoch wrongEpoch",
+        "$seq wrongSequence"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "complete",
+      "supply" : 100,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "wrong sequence number or epoch"
+  },
+  {
+    "events" : [
+      {
+        "content" : "{\"amount\":100,\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"mint\",\"prev\":\"6b3765ff7dbc936bf531ccb66fb091440b06380182019821c737a38ef988898b\",\"seq\":1,\"to\":\"@bob:x.org\",\"v\":1}",
+        "eventID" : "$m1",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3010,
+        "type" : "one.mbm.halo.coin.settlement"
+      },
+      {
+        "content" : "{\"balances\":{\"@bob:x.org\":99,\"treasury\":1},\"epoch\":0,\"m.relates_to\":{\"event_id\":\"$genesis\",\"rel_type\":\"m.reference\"},\"op\":\"checkpoint\",\"prev\":\"b54219a1afa8e012e90db2aaeed90305f2e64fc1c348cff345c1e47d3b3864f5\",\"seq\":2,\"supply\":100,\"v\":1}",
+        "eventID" : "$wrong",
+        "relatesTo" : "$genesis",
+        "room" : "!room:x.org",
+        "sender" : "@alice:x.org",
+        "senderDevice" : "ALICEDEV",
+        "state" : "content",
+        "timestamp" : 3020,
+        "type" : "one.mbm.halo.coin.checkpoint"
+      }
+    ],
+    "expected" : {
+      "balances" : {
+        "@bob:x.org" : 100
+      },
+      "coordinatorDevice" : "ALICEDEV",
+      "coordinatorUser" : "@alice:x.org",
+      "currencyName" : "Book club stars",
+      "epoch" : 0,
+      "head" : {
+        "eventID" : "$m1",
+        "hash" : "b54219a1afa8e012e90db2aaeed90305f2e64fc1c348cff345c1e47d3b3864f5",
+        "seq" : 1
+      },
+      "history" : [
+        "mint"
+      ],
+      "issues" : [
+        "$wrong checkpointMismatch"
+      ],
+      "pendingIntents" : [
+
+      ],
+      "status" : "complete",
+      "supply" : 100,
+      "supplyCap" : 1000000
+    },
+    "genesis" : {
+      "content" : "{\"coordinator\":{\"device\":\"ALICEDEV\",\"user\":\"@alice:x.org\"},\"currency\":{\"code\":\"STAR\",\"decimals\":0,\"name\":\"Book club stars\"},\"epoch\":0,\"op\":\"genesis\",\"seq\":0,\"supply_cap\":1000000,\"v\":1}",
+      "eventID" : "$genesis",
+      "room" : "!room:x.org",
+      "sender" : "@alice:x.org",
+      "senderDevice" : "ALICEDEV",
+      "state" : "content",
+      "timestamp" : 1000,
+      "type" : "one.mbm.halo.coin.config"
+    },
+    "name" : "checkpoint that disagrees"
+  }
+]

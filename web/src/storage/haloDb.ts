@@ -137,13 +137,31 @@ export const HaloStorage = {
     await db.delete('sessions', userId);
   },
 
-  async upsertReadIntent(record: Omit<ReadIntentRecord, 'key'>): Promise<void> {
+  /**
+   * Stores how far a room was read. Never moves backwards: by timestamp, unless the caller knows from the timeline that the
+   * event comes after the stored one. Returns whether it was stored.
+   */
+  async upsertReadIntent(
+    record: Omit<ReadIntentRecord, 'key'>,
+    { advancesOrder = false }: { advancesOrder?: boolean } = {},
+  ): Promise<boolean> {
     const db = await getHaloDb();
     const key = `${record.userId}::${record.roomId}`;
-    const existing = await db.get('readIntents', key);
-    // Monotonic read intent: never move backwards in timestamp
-    if (existing && existing.eventTs > record.eventTs) return;
-    await db.put('readIntents', { ...record, key });
+    const tx = db.transaction('readIntents', 'readwrite');
+    const existing = await tx.store.get(key);
+    const isStored = advancesOrder || !existing || existing.eventTs <= record.eventTs;
+    if (isStored) await tx.store.put({ ...record, key });
+    await tx.done;
+    return isStored;
+  },
+
+  /** The server has this position. Does nothing when the room was read further since. */
+  async confirmReadIntent(userId: string, roomId: string, eventId: string): Promise<void> {
+    const db = await getHaloDb();
+    const tx = db.transaction('readIntents', 'readwrite');
+    const existing = await tx.store.get(`${userId}::${roomId}`);
+    if (existing?.eventId === eventId) await tx.store.put({ ...existing, confirmed: true, updatedAt: Date.now() });
+    await tx.done;
   },
 
   async getReadIntents(userId: string): Promise<Map<string, ReadIntentRecord>> {

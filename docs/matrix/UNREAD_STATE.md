@@ -168,6 +168,15 @@ stateDiagram-v2
   Read --> Read: encrypted, server counts a non-message only (E3c)
 ```
 
+**Halo Web** follows the same lifecycle with `web/src/matrix/readReceipts.ts` (ADR-0038):
+
+| Step | Rule |
+|---|---|
+| Read | Opening a room reads it to its newest loaded event. The position is stored (`readIntents`, IndexedDB) before anything is sent. It never moves back: message order decides when both events are loaded, otherwise the timestamp. |
+| Send | Unthreaded `m.read` (D17). One at a time; a position read meanwhile is sent next. |
+| Failed | Stays unconfirmed. Sent again after 1 s, doubling to 5 minutes, and at once when the connection is back or the page is loaded again. A 4xx other than 401 and 429 is a refusal and isn't repeated until the next page load or read. |
+| Confirmed | Only when the server took the receipt **and** a sync response followed, as on iOS (E1 b). Until then the server's counts may be the old ones, and `INTENT_STALE` would show a room as unread that was just read. |
+
 ## 7. Coordinator responsibilities (`ReadStateCoordinator`)
 Implemented in `HaloApplication/ReadState/ReadStateCoordinator.swift` (single evaluator for room list, app badge, and auditor, R-05; `Feature*` never calls `ReadStatePolicy`, enforced by `scripts/check-boundaries.sh`):
 1. Subscribe to `RoomListCoordinator` read inputs, `readSnapshots()` (read inputs together with the sync responses they include, so "synced" never overtakes its list; ends carry-over, R-04), `excludedRoomChanges()` (left/hidden/ignored, R-03), `ReadReceiptCoordinator.readPositions()` (with `eventID` and `isSent`), and `NotificationRecordStore.changes()` (including Darwin signal `one.mbm.halo.db.changed`, R-13).

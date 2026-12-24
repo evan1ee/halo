@@ -20,11 +20,6 @@ is well behind iOS in structure and in some guarantees.
 
 | # | Finding | Where | Level |
 |---|---|---|---|
-| A3 | Web Coin reports `complete` when chain entries are undecryptable, redacted or orphaned. iOS marks these `incomplete` or `degraded` (`classifyLeftovers`). The web can show a stale balance as confirmed. | `web/src/domain/coin/reducer.ts` | 3 |
-| A4 | `refreshActiveTimeline` awaits the reducers, then writes without checking the room is still selected. Switching rooms quickly can show one room's messages under another. | `web/src/stores/matrixStore.ts` | 1 |
-| A5 | `sendReadReceipt` swallows errors, then the read intent is stored as `confirmed: true`. It also sends a threaded receipt (`unthreaded = false`) where its comment promises unthreaded. | `web/src/matrix/client.ts`, `markActiveRoomRead` | 3 |
-| A6 | `npm run typecheck` checks no files: the root config has `files: []` and needs `tsc -b`. The build step still type-checks, so CI is covered only by that. | `web/package.json` | 1 |
-| A7 | The `LocalEchoUpdated` listener is anonymous and never removed on unbind. | `web/src/stores/matrixStore.ts` `bindClient` | 1 |
 | A8 | The Coin outbox lives in the rebuildable search index. `clear()` and damage recovery delete the whole file, so an entry sent but not yet seen on the chain is forgotten, and the coordinator could then write a second entry at the same position. Move it to `halo.sqlite`, where the Badge outbox is. | `SearchIndexStore.swift` `discard` | 3 |
 
 ## B. Refactoring opportunities, ranked
@@ -54,7 +49,6 @@ wire relation, the second does not, so edits in encrypted rooms may show as extr
 
 - Extract pure functions: `normaliseEvent`, `collectTimeline`, `reduceInteractive` and `toTimelineItem`. Test them without the SDK.
 - Leave the store with subscriptions, selection and state. Drop the unused `rawEvent` field.
-- Fix A4 and A7 as part of this.
 
 ### B4. Shared conformance vectors for Coin, Badge, interactive messages and read state (medium effort, Level 3)
 Only effects have cross-platform vectors. The other reducers are hand-written twice, and A3 is what that drift looks like.
@@ -99,8 +93,8 @@ and split by area. `HALO_UI_TESTS` in `scripts/prepush.sh` assumes one class nam
 
 ## Suggested order
 
-1. A3, A5 and A8, each designed and approved first (Level 3).
-2. A6, then B3 with A4 and A7.
+1. A8, designed first (Level 3).
+2. B3.
 3. B1, B7, B8 and the file moves of B5: mechanical, one PR.
 4. B4, starting with Coin.
 5. B2, then the rest of B5, then B6 in steps.

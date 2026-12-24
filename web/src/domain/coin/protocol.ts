@@ -216,3 +216,12 @@ export function buildCoinSettlementContent(params: {
     },
   };
 }
+
+/** `12.5` with 2 decimals → 1250. Null for zero, a negative, too many decimals, or more than the protocol allows. */
+export function parseCoinAmount(text: string, decimals: number): number | null {
+  const match = /^(\d*)(?:[.,](\d+))?$/.exec(text.trim());
+  const [, whole = '', fraction = ''] = match ?? [];
+  if (!match || (!whole && !fraction) || fraction.length > decimals) return null;
+  const amount = Number(whole + fraction.padEnd(decimals, '0'));
+  return isValidCoinAmount(amount) ? amount : null;
+}
