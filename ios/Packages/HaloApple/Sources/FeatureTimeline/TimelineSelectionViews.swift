@@ -24,6 +24,10 @@ struct SelectableRow<Content: View>: View {
     var body: some View {
         // Modifiers, not a stack around the row: the row keeps its place in the list (its swipe actions, its identity).
         content()
+            #if canImport(UIKit)
+            // Inside the content shape below, which would otherwise widen the message's element to the whole row too.
+            .background { if row.style == .message || row.style == .ownMessage { RowElementFrameKeeper() } }
+            #endif
             .allowsHitTesting(!picking)
             .padding(.leading, picking ? selectionCheckColumn : 0)
             .overlay(alignment: .leading) {
@@ -50,6 +54,23 @@ struct SelectableRow<Content: View>: View {
     }
 
 }
+
+#if canImport(UIKit)
+/// Keeps a message's accessibility element as large as its bubble.
+///
+/// `List` gives a row whose only accessibility element is a SwiftUI one the frame of the whole cell, so a short message was as wide as
+/// the list to VoiceOver and the accessibility audit. It doesn't do that to a row that also holds a UIKit view. This one is empty and is
+/// no accessibility element itself, so VoiceOver gets no extra stop. Don't add `accessibilityHidden`: hidden, it no longer counts.
+private struct RowElementFrameKeeper: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {}
+}
+#endif
 
 /// The bar that replaces the composer while messages are selected: Cancel, the count, and Copy, Forward and Delete.
 struct SelectionBar: View {

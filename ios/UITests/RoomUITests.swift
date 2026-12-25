@@ -566,8 +566,7 @@ final class RoomUITests: HaloUITestCase {
         }
         func message(_ text: String) -> XCUIElement { app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch }
 
-        // The row's frame spans the screen; a short own message's bubble, which takes the press, sits at its trailing end.
-        message(first).coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).press(forDuration: 0.8)
+        message(first).press(forDuration: 0.8)
         let select = app.buttons["selectMessages"]
         XCTAssertTrue(select.waitForExistence(timeout: 3), "the action sheet offers Select")
         select.tap()
