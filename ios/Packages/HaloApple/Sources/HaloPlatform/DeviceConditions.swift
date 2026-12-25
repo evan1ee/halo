@@ -18,18 +18,15 @@ public final class DeviceConditions: Sendable {
         public init() {}
     }
 
-    private let monitor = NWPathMonitor()
+    private let monitor = Mutex<NWPathMonitor?>(nil)
+    private let queue = DispatchQueue(label: "halo.device-conditions")
     private let path = Mutex((onMobileData: false, offline: false))
     private let changed: @Sendable () -> Void
     private let tasks = Mutex<[Task<Void, Never>]>([])
 
     public init(changed: @escaping @Sendable () -> Void) {
         self.changed = changed
-        monitor.pathUpdateHandler = { [weak self] path in
-            self?.path.withLock { $0 = (path.isExpensive || path.isConstrained, path.status != .satisfied) }
-            changed()
-        }
-        monitor.start(queue: DispatchQueue(label: "halo.device-conditions"))
+        restartNetworkMonitor()
         tasks.withLock { tasks in
             for name in [Notification.Name.NSProcessInfoPowerStateDidChange, ProcessInfo.thermalStateDidChangeNotification] {
                 tasks.append(Task {
@@ -39,8 +36,23 @@ public final class DeviceConditions: Sendable {
         }
     }
 
+    /// Asks the system about the network anew. A monitor can stay at "no network" although there is one (seen after the machine
+    /// hibernated); a new one isn't stuck. Called when a request got through while `Snapshot.offline` was true.
+    public func restartNetworkMonitor() {
+        let fresh = NWPathMonitor()
+        fresh.pathUpdateHandler = { [weak self] path in
+            self?.path.withLock { $0 = (path.isExpensive || path.isConstrained, path.status != .satisfied) }
+            self?.changed()
+        }
+        monitor.withLock { current in
+            current?.cancel()
+            current = fresh
+        }
+        fresh.start(queue: queue)
+    }
+
     deinit {
-        monitor.cancel()
+        monitor.withLock { $0?.cancel() }
         for task in tasks.withLock({ $0 }) { task.cancel() }
     }
 

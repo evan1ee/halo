@@ -169,6 +169,7 @@ final class AppRoot {
             // Written inside the SDK's refresh lock, so the notification extension that refreshes next reads this pair.
             persistRefreshedSession: { refreshed in sessionKeychain.persistRefreshed(refreshed) },
             syncConditions: { conditionsBox.syncConditions },
+            offlineDisproved: { conditionsBox.current?.restartNetworkMonitor() },
             mediaRetention: { preferencesPort.load().mediaCacheRetention }
         )
         matrixSession = session
