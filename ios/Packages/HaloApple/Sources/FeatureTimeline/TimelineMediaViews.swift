@@ -40,6 +40,7 @@ struct ThumbnailView: View {
     let image: TimelineRow.Image
     let model: TimelineViewModel
     var isSticker = false
+    var corners: HaloBubbleCorners = HaloBubbleCorners(uniform: 12)
     var onOpen: (() -> Void)?
     @State private var data: Data?
     /// An animated sticker's full file, played in place of the still thumbnail.
@@ -48,10 +49,17 @@ struct ThumbnailView: View {
     @State private var failed = false
     @State private var attempt = 0
 
-    init(image: TimelineRow.Image, model: TimelineViewModel, isSticker: Bool = false, onOpen: (() -> Void)? = nil) {
+    init(
+        image: TimelineRow.Image,
+        model: TimelineViewModel,
+        isSticker: Bool = false,
+        corners: HaloBubbleCorners = HaloBubbleCorners(uniform: 12),
+        onOpen: (() -> Void)? = nil
+    ) {
         self.image = image
         self.model = model
         self.isSticker = isSticker
+        self.corners = corners
         self.onOpen = onOpen
         // A rebuilt view (scrolled back into view, list reset) paints the picture already loaded, on its first frame.
         _data = State(initialValue: model.mediaState.cachedThumbnail(for: image))
@@ -125,7 +133,7 @@ struct ThumbnailView: View {
             #endif
         }
         .modifier(ThumbnailSize(isSticker: isSticker, aspectRatio: image.aspectRatio))
-        .clipShape(.rect(cornerRadius: isSticker ? 0 : 12))
+        .clipShape(isSticker ? AnyShape(Rectangle()) : AnyShape(corners.shape))
         .task(id: LoadKey(shown: model.mediaState.showsPreview(of: image), attempt: attempt)) {
             guard isSticker || model.mediaState.showsPreview(of: image) else { return }
             let loaded = await model.mediaState.thumbnail(for: image)
@@ -148,13 +156,41 @@ struct ThumbnailView: View {
     }
 }
 
-struct FileTileView: View {
+struct FileTileView<Footer: View>: View {
     let file: TimelineRow.FileTile
     let isOpening: Bool
     let model: TimelineViewModel
     let isOwn: Bool
+    let bubbleCorners: HaloBubbleCorners
+    let senderName: String?
+    let showsFooter: Bool
     let open: () -> Void
     let cancel: () -> Void
+    let footer: Footer
+
+    init(
+        file: TimelineRow.FileTile,
+        isOpening: Bool,
+        model: TimelineViewModel,
+        isOwn: Bool,
+        bubbleCorners: HaloBubbleCorners = .uniform,
+        senderName: String? = nil,
+        showsFooter: Bool = false,
+        open: @escaping () -> Void,
+        cancel: @escaping () -> Void,
+        @ViewBuilder footer: () -> Footer
+    ) {
+        self.file = file
+        self.isOpening = isOpening
+        self.model = model
+        self.isOwn = isOwn
+        self.bubbleCorners = bubbleCorners
+        self.senderName = senderName
+        self.showsFooter = showsFooter
+        self.open = open
+        self.cancel = cancel
+        self.footer = footer()
+    }
 
     private var symbol: String {
         switch file.kind {
@@ -172,7 +208,10 @@ struct FileTileView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: HaloSpacing.s) {
+            if let senderName {
+                BubbleEmbeddedSenderLabel(name: senderName)
+            }
             if let thumbnail = file.thumbnail {
                 Button(action: open) {
                     ThumbnailView(image: thumbnail, model: model)
@@ -228,13 +267,46 @@ struct FileTileView: View {
                     .accessibilityIdentifier("cancel-open-file")
                 }
             }
+            if showsFooter {
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    footer
+                }
+            }
         }
-        .padding(10)
+        .padding(.horizontal, HaloSpacing.m)
+        .padding(.top, senderName != nil ? 7 : 10)
+        .padding(.bottom, showsFooter ? 7 : 10)
         .frame(maxWidth: 260, alignment: .leading)
-        .background(HaloBubbleFill(isOwn: isOwn), in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
-        .haloBackdropBase(cornerRadius: HaloRadius.medium)
-        .haloContrastBorder(cornerRadius: HaloRadius.medium)
+        .background(HaloBubbleFill(isOwn: isOwn), in: bubbleCorners.shape)
+        .haloBackdropBase(corners: bubbleCorners)
+        .haloContrastBorder(corners: bubbleCorners)
         .modifier(OptionalFileDragModifier(file: file, model: model))
+    }
+}
+
+extension FileTileView where Footer == EmptyView {
+    init(
+        file: TimelineRow.FileTile,
+        isOpening: Bool,
+        model: TimelineViewModel,
+        isOwn: Bool,
+        bubbleCorners: HaloBubbleCorners = .uniform,
+        senderName: String? = nil,
+        open: @escaping () -> Void,
+        cancel: @escaping () -> Void
+    ) {
+        self.init(
+            file: file,
+            isOpening: isOpening,
+            model: model,
+            isOwn: isOwn,
+            bubbleCorners: bubbleCorners,
+            senderName: senderName,
+            showsFooter: false,
+            open: open,
+            cancel: cancel
+        ) { EmptyView() }
     }
 }
 
@@ -259,13 +331,14 @@ private struct OptionalFileDragModifier: ViewModifier {
 struct KlipyMessageMedia: View {
     let url: URL
     let model: TimelineViewModel
+    var corners: HaloBubbleCorners = .uniform
     @State private var aspect: Double?
     @State private var failed = false
     @State private var attempt = 0
 
     var body: some View {
         AsyncAnimatedImage(id: "\(url.absoluteString)#\(attempt)", maxPixelSize: 660, load: { [model, url] in await model.klipyMedia(url) }) {
-            RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous)
+            corners.shape
                 .fill(HaloColor.textSecondary.opacity(0.12))
                 .overlay {
                     if failed {
@@ -283,7 +356,7 @@ struct KlipyMessageMedia: View {
                 }
         }
         .frame(width: 220, height: 220 / max(0.5, min(2, aspect ?? 1)))
-        .clipShape(.rect(cornerRadius: HaloRadius.medium, style: .continuous))
+        .clipShape(corners.shape)
         .task(id: attempt) {
             guard let data = await model.klipyMedia(url) else { failed = true; return }
             aspect = KlipyMessageMedia.aspectRatio(data)

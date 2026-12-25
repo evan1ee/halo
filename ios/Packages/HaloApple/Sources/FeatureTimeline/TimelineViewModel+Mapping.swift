@@ -331,6 +331,15 @@ extension TimelineViewModel {
             prevStyle = built.style
             rows.append(built)
         }
+        // Only the latest message in the conversation indicates read status inline; older messages
+        // keep their reader lists for Message Info. Focused excerpts that don't reach the room tail
+        // never mark an intermediate row as the latest message.
+        let latestReceiptIndex: Int? = (!isFocused || focusReachedEnd)
+            ? rows.lastIndex(where: { [.message, .ownMessage, .notice, .emote].contains($0.style) })
+            : nil
+        for index in rows.indices {
+            rows[index].showsReadStatus = (index == latestReceiptIndex)
+        }
         rowCache = nextCache
         return rows
     }

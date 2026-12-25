@@ -177,11 +177,12 @@ struct RowView: View {
 private struct ReceiptButtonView: View {
     let row: TimelineRow
     let model: TimelineViewModel
+    var onDarkMedia = false
     let onShowReaders: () -> Void
 
     var body: some View {
         Button(action: onShowReaders) {
-            ReceiptAvatars(row: row, model: model)
+            ReceiptAvatars(row: row, model: model, onDarkMedia: onDarkMedia)
                 .padding(DeliveryIndicator.hitSlop)
                 .contentShape(.rect)
         }
@@ -244,34 +245,39 @@ private struct MessageReactionBarView: View {
 private struct MessageFooterMetadataView: View {
     let row: TimelineRow
     let model: TimelineViewModel
+    var onDarkMedia = false
     let onShowReaders: () -> Void
+
+    private var metadataForeground: Color {
+        onDarkMedia ? HaloColor.mediaOverlayForeground : HaloColor.textSecondary
+    }
 
     var body: some View {
         HStack(spacing: HaloSpacing.xs) {
             if model.isPinned(row) {
                 Image(systemName: "pin.fill")
                     .font(.caption2)
-                    .foregroundStyle(HaloColor.textSecondary)
+                    .foregroundStyle(metadataForeground)
                     .accessibilityLabel(String(localized: "Pinned", bundle: .module))
             }
             if row.isEdited {
                 Text("Edited", bundle: .module)
                     .font(.caption2)
-                    .foregroundStyle(HaloColor.textSecondary)
+                    .foregroundStyle(metadataForeground)
                     .timelineMetadata()
             }
             if row.endsRun, let time = row.time {
                 Text(time)
                     .font(.caption2)
                     .monospacedDigit()
-                    .foregroundStyle(HaloColor.textSecondary)
+                    .foregroundStyle(metadataForeground)
                     .timelineMetadata()
             }
             if let delivery = row.shownDelivery {
-                DeliveryIndicator(delivery: delivery, row: row, model: model, showReaders: onShowReaders)
-            } else if row.style == .message, row.endsRun, row.seenBy > 0 {
+                DeliveryIndicator(delivery: delivery, row: row, model: model, onDarkMedia: onDarkMedia, showReaders: onShowReaders)
+            } else if row.style == .message, row.endsRun, row.showsReadStatus, row.seenBy > 0 {
                 // Read receipts under others' end-of-run messages sit in the reserved 16 pt footer so height never jumps.
-                ReceiptButtonView(row: row, model: model, onShowReaders: onShowReaders)
+                ReceiptButtonView(row: row, model: model, onDarkMedia: onDarkMedia, onShowReaders: onShowReaders)
             }
         }
         .frame(minHeight: 16)
@@ -290,46 +296,46 @@ private struct MessageExternalFooterView: View {
     }
 
     var body: some View {
-        Group {
-            if isFailedDelivery {
-                HStack(spacing: HaloSpacing.xs) {
-                    if model.isPinned(row) {
-                        Image(systemName: "pin.fill")
-                            .font(.caption2)
-                            .foregroundStyle(HaloColor.textSecondary)
-                            .accessibilityLabel(String(localized: "Pinned", bundle: .module))
-                    }
-                    if row.isEdited {
-                        Text("Edited", bundle: .module)
-                            .font(.caption2)
-                            .foregroundStyle(HaloColor.textSecondary)
-                            .timelineMetadata()
-                    }
-                    Button(action: onTriggerActions) {
-                        HStack(spacing: HaloSpacing.xs) {
-                            Image(systemName: "exclamationmark.circle.fill")
-                                .font(HaloTypography.caption)
-                            Text(row.status ?? String(localized: "Not sent", bundle: .module))
-                                .font(.caption2.weight(.semibold))
-                        }
-                        .foregroundStyle(HaloColor.danger)
-                        .padding(.horizontal, HaloSpacing.s)
-                        .padding(.vertical, HaloSpacing.xs)
-                        .background(HaloColor.danger.opacity(0.1), in: .capsule)
-                        .frame(minHeight: 44)
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.vertical, -HaloSpacing.s)
-                    .accessibilityLabel(String(localized: "\(row.status ?? String(localized: "Not sent", bundle: .module)). Tap to retry", bundle: .module))
-                    .accessibilityIdentifier("delivery-failed")
+        if isFailedDelivery {
+            HStack(spacing: HaloSpacing.xs) {
+                if model.isPinned(row) {
+                    Image(systemName: "pin.fill")
+                        .font(.caption2)
+                        .foregroundStyle(HaloColor.textSecondary)
+                        .accessibilityLabel(String(localized: "Pinned", bundle: .module))
                 }
-                .frame(minHeight: 16)
-            } else {
-                MessageFooterMetadataView(row: row, model: model, onShowReaders: onShowReaders)
+                if row.isEdited {
+                    Text("Edited", bundle: .module)
+                        .font(.caption2)
+                        .foregroundStyle(HaloColor.textSecondary)
+                        .timelineMetadata()
+                }
+                Button(action: onTriggerActions) {
+                    HStack(spacing: HaloSpacing.xs) {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .font(HaloTypography.caption)
+                        Text(row.status ?? String(localized: "Not sent", bundle: .module))
+                            .font(.caption2.weight(.semibold))
+                    }
+                    .foregroundStyle(HaloColor.danger)
+                    .padding(.horizontal, HaloSpacing.s)
+                    .padding(.vertical, HaloSpacing.xs)
+                    .background(HaloColor.danger.opacity(0.1), in: .capsule)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, -HaloSpacing.s)
+                .accessibilityLabel(String(localized: "\(row.status ?? String(localized: "Not sent", bundle: .module)). Tap to retry", bundle: .module))
+                .accessibilityIdentifier("delivery-failed")
+            }
+            .frame(minHeight: 16)
+            .haloBackdropChip()
+        } else {
+            MediaSmokedFooterChip { onDarkMedia in
+                MessageFooterMetadataView(row: row, model: model, onDarkMedia: onDarkMedia, onShowReaders: onShowReaders)
             }
         }
-        .haloBackdropChip()
     }
 }
 
@@ -417,13 +423,130 @@ private struct MessageTextBubbleView: View {
     }
 }
 
+private struct MediaPhotoTileContainer: View {
+    let row: TimelineRow
+    let image: TimelineRow.Image
+    let model: TimelineViewModel
+    let corners: HaloBubbleCorners
+    let senderName: String?
+    let showsCornerFooter: Bool
+    let onOpenPhoto: ((String) -> Void)?
+    let onShowReaders: () -> Void
+
+    var body: some View {
+        ThumbnailView(
+            image: image,
+            model: model,
+            isSticker: row.isSticker,
+            corners: corners,
+            onOpen: (!row.isSticker && model.mediaState.showsPreview(of: image)) ? { onOpenPhoto?(row.id) } : nil
+        )
+        .modifier(OptionalPhotoHairlineModifier(enabled: !row.isSticker, corners: corners))
+        .overlay(alignment: .topLeading) {
+            if !row.isSticker, let senderName {
+                MediaCornerSenderPill(name: senderName)
+                    .padding(HaloSpacing.s)
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if !row.isSticker, showsCornerFooter {
+                MediaCornerFooterPill {
+                    MessageFooterMetadataView(row: row, model: model, onDarkMedia: true, onShowReaders: onShowReaders)
+                }
+                .padding(HaloSpacing.s)
+            }
+        }
+        .accessibilityLabel(
+            row.isSticker
+                ? StickerName.readable(row.text) ?? String(localized: "Sticker", bundle: .module)
+                : String(localized: "Image", bundle: .module))
+    }
+}
+
+private struct OptionalPhotoHairlineModifier: ViewModifier {
+    let enabled: Bool
+    let corners: HaloBubbleCorners
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.haloMediaHairline(corners: corners)
+        } else {
+            content
+        }
+    }
+}
+
+private struct KlipyMediaContainer: View {
+    let row: TimelineRow
+    let url: URL
+    let model: TimelineViewModel
+    let corners: HaloBubbleCorners
+    let senderName: String?
+    let showsFooter: Bool
+    let onShowReaders: () -> Void
+
+    var body: some View {
+        KlipyMessageMedia(url: url, model: model, corners: corners)
+            .haloMediaHairline(corners: corners)
+            .overlay(alignment: .topLeading) {
+                if let senderName {
+                    MediaCornerSenderPill(name: senderName)
+                        .padding(HaloSpacing.s)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if showsFooter {
+                    MediaCornerFooterPill {
+                        MessageFooterMetadataView(row: row, model: model, onDarkMedia: true, onShowReaders: onShowReaders)
+                    }
+                    .padding(HaloSpacing.s)
+                }
+            }
+            .opacity(row.status == nil ? 1 : 0.6)
+    }
+}
+
+private struct InteractiveBubbleContainer: View {
+    let row: TimelineRow
+    let object: InteractiveTimelineState.Object
+    let model: TimelineViewModel
+    let bubbleFill: HaloBubbleFill
+    let bubbleCorners: HaloBubbleCorners
+    let senderName: String?
+    let showsFooter: Bool
+    let onShowReaders: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: HaloSpacing.xs) {
+            if let senderName {
+                BubbleEmbeddedSenderLabel(name: senderName)
+            }
+            InteractiveCardView(row: row, object: object, model: model)
+            if showsFooter {
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    MessageFooterMetadataView(row: row, model: model, onShowReaders: onShowReaders)
+                }
+            }
+        }
+        .padding(.horizontal, HaloSpacing.m)
+        .padding(.top, senderName != nil ? 7 : HaloSpacing.m)
+        .padding(.bottom, showsFooter ? 7 : HaloSpacing.m)
+        .background(bubbleFill, in: bubbleCorners.shape)
+        .haloBackdropBase(corners: bubbleCorners)
+        .haloContrastBorder(corners: bubbleCorners)
+    }
+}
+
 private struct MessageMediaAndCardStack: View {
     let row: TimelineRow
     let model: TimelineViewModel
     let bubbleFill: HaloBubbleFill
     let bubbleCorners: HaloBubbleCorners
-    let embedsSenderInsideBubble: Bool
-    let embedsFooterInsideBubble: Bool
+    let embeddedSenderName: String?
+    let embedsFooter: Bool
+    let embedsSenderInsideTextBubble: Bool
+    let embedsFooterInsideTextBubble: Bool
     let quotesInTextBubble: Bool
     let onOpenPhoto: ((String) -> Void)?
     let onShowReaders: () -> Void
@@ -431,17 +554,16 @@ private struct MessageMediaAndCardStack: View {
     var body: some View {
         VStack(alignment: row.style == .ownMessage ? .trailing : .leading, spacing: 2) {
             if let image = row.image {
-                // Pass `onOpen` so a failed thumbnail renders only its retry Button (no nested buttons).
-                ThumbnailView(
+                MediaPhotoTileContainer(
+                    row: row,
                     image: image,
                     model: model,
-                    isSticker: row.isSticker,
-                    onOpen: (!row.isSticker && model.mediaState.showsPreview(of: image)) ? { onOpenPhoto?(row.id) } : nil
+                    corners: bubbleCorners,
+                    senderName: embeddedSenderName,
+                    showsCornerFooter: embedsFooter && !row.showsText,
+                    onOpenPhoto: onOpenPhoto,
+                    onShowReaders: onShowReaders
                 )
-                .accessibilityLabel(
-                    row.isSticker
-                        ? StickerName.readable(row.text) ?? String(localized: "Sticker", bundle: .module)
-                        : String(localized: "Image", bundle: .module))
             }
             if let file = row.file {
                 FileTileView(
@@ -449,8 +571,12 @@ private struct MessageMediaAndCardStack: View {
                     isOpening: model.mediaState.openingRow == row.id,
                     model: model,
                     isOwn: row.style == .ownMessage,
+                    bubbleCorners: bubbleCorners,
+                    senderName: embeddedSenderName,
+                    showsFooter: embedsFooter,
                     open: { Task { await model.mediaState.openFile(row) } },
-                    cancel: { model.mediaState.cancelOpenFile() }
+                    cancel: { model.mediaState.cancelOpenFile() },
+                    footer: { MessageFooterMetadataView(row: row, model: model, onShowReaders: onShowReaders) }
                 )
             }
             if let audio = row.audio {
@@ -458,7 +584,11 @@ private struct MessageMediaAndCardStack: View {
                     row: row,
                     audio: audio,
                     model: model,
-                    isOwn: row.style == .ownMessage
+                    isOwn: row.style == .ownMessage,
+                    bubbleCorners: bubbleCorners,
+                    senderName: embeddedSenderName,
+                    showsFooter: embedsFooter,
+                    footer: { MessageFooterMetadataView(row: row, model: model, onShowReaders: onShowReaders) }
                 )
             }
             if let video = row.video {
@@ -468,36 +598,75 @@ private struct MessageMediaAndCardStack: View {
                     isOpening: model.mediaState.openingVideoRow == row.id,
                     model: model,
                     isOwn: row.style == .ownMessage,
+                    bubbleCorners: bubbleCorners,
+                    senderName: embeddedSenderName,
+                    showsFooter: embedsFooter,
                     open: { Task { await model.mediaState.openVideo(row) } },
-                    cancel: { model.mediaState.cancelOpenVideo() }
+                    cancel: { model.mediaState.cancelOpenVideo() },
+                    footer: {
+                        MessageFooterMetadataView(
+                            row: row,
+                            model: model,
+                            onDarkMedia: video.caption == nil,
+                            onShowReaders: onShowReaders
+                        )
+                    }
                 )
             }
             if let location = row.location {
-                LocationCardView(location: location, isOwn: row.style == .ownMessage)
-                    .opacity(row.status == nil ? 1 : 0.6)
+                LocationCardView(
+                    location: location,
+                    isOwn: row.style == .ownMessage,
+                    bubbleCorners: bubbleCorners,
+                    senderName: embeddedSenderName,
+                    showsFooter: embedsFooter,
+                    footer: { MessageFooterMetadataView(row: row, model: model, onShowReaders: onShowReaders) }
+                )
+                .opacity(row.status == nil ? 1 : 0.6)
             }
             if let life = row.life {
-                LifeCardView(content: life, isOwn: row.style == .ownMessage, isSuperseded: row.lifeSuperseded)
-                    .opacity(row.status == nil ? 1 : 0.6)
+                LifeCardView(
+                    content: life,
+                    isOwn: row.style == .ownMessage,
+                    isSuperseded: row.lifeSuperseded,
+                    bubbleCorners: bubbleCorners,
+                    senderName: embeddedSenderName,
+                    footer: embedsFooter
+                        ? AnyView(MessageFooterMetadataView(row: row, model: model, onShowReaders: onShowReaders))
+                        : nil
+                )
+                .opacity(row.status == nil ? 1 : 0.6)
             }
             if let object = row.interactive, row.showsInteractiveCard {
                 if case .card = object {
                     // A card is its own object, not text in a bubble (ADR-0030).
                     InteractiveCardView(row: row, object: object, model: model)
                 } else if case .effect = object {
-                    // Effects float directly in the timeline as text-free emblems.
+                    // Effects float bare in the timeline without bubble, sender name, time, or read status.
                     InteractiveCardView(row: row, object: object, model: model)
                 } else {
-                    InteractiveCardView(row: row, object: object, model: model)
-                        .padding(HaloSpacing.m)
-                        .background(bubbleFill, in: bubbleCorners.shape)
-                        .haloBackdropBase(corners: bubbleCorners)
-                        .haloContrastBorder(corners: bubbleCorners)
+                    InteractiveBubbleContainer(
+                        row: row,
+                        object: object,
+                        model: model,
+                        bubbleFill: bubbleFill,
+                        bubbleCorners: bubbleCorners,
+                        senderName: embeddedSenderName,
+                        showsFooter: embedsFooter,
+                        onShowReaders: onShowReaders
+                    )
                 }
             }
             if let notice = row.badgeNotice {
-                BadgeNoticeRow(row: row, notice: notice, model: model)
-                    .opacity(row.status == nil ? 1 : 0.6)
+                BadgeNoticeRow(
+                    row: row,
+                    notice: notice,
+                    model: model,
+                    bubbleCorners: bubbleCorners,
+                    showsFooter: embedsFooter,
+                    footer: { MessageFooterMetadataView(row: row, model: model, onShowReaders: onShowReaders) }
+                )
+                .opacity(row.status == nil ? 1 : 0.6)
             }
             if let step = row.cardStep {
                 CardStepRow(step: step, model: model)
@@ -508,12 +677,23 @@ private struct MessageMediaAndCardStack: View {
                     row: row,
                     poll: poll,
                     model: model,
-                    isOwn: row.style == .ownMessage
+                    isOwn: row.style == .ownMessage,
+                    bubbleCorners: bubbleCorners,
+                    senderName: embeddedSenderName,
+                    showsFooter: embedsFooter,
+                    footer: { MessageFooterMetadataView(row: row, model: model, onShowReaders: onShowReaders) }
                 )
             }
             if let url = row.klipyURL, model.showsKlipyMedia {
-                KlipyMessageMedia(url: url, model: model)
-                    .opacity(row.status == nil ? 1 : 0.6)
+                KlipyMediaContainer(
+                    row: row,
+                    url: url,
+                    model: model,
+                    corners: bubbleCorners,
+                    senderName: embeddedSenderName,
+                    showsFooter: embedsFooter,
+                    onShowReaders: onShowReaders
+                )
             } else if row.isJumboEmoji {
                 Text(row.text)
                     .font(.largeTitle)
@@ -526,8 +706,8 @@ private struct MessageMediaAndCardStack: View {
                     model: model,
                     bubbleFill: bubbleFill,
                     bubbleCorners: bubbleCorners,
-                    embedsSenderInsideBubble: embedsSenderInsideBubble,
-                    embedsFooterInsideBubble: embedsFooterInsideBubble,
+                    embedsSenderInsideBubble: embedsSenderInsideTextBubble,
+                    embedsFooterInsideBubble: embedsFooterInsideTextBubble,
                     quotesInTextBubble: quotesInTextBubble,
                     onShowReaders: onShowReaders
                 )
@@ -553,12 +733,39 @@ private struct MessageRowContent: View {
     let onRequestDelete: () -> Void
     let onRequestReport: () -> Void
     let onSaveAsSticker: ((Data, String) -> Void)?
-    @Environment(\.colorScheme) private var colorScheme
 
     private var bubbleFill: HaloBubbleFill { HaloBubbleFill(isOwn: row.style == .ownMessage) }
 
     private var bubbleCorners: HaloBubbleCorners {
         HaloBubbleCorners.grouped(isOwn: row.style == .ownMessage, continuesRun: row.continuesRun, endsRun: row.endsRun)
+    }
+
+    private var isHaloEffect: Bool {
+        if case .effect = row.interactive, row.showsInteractiveCard { return true }
+        return false
+    }
+
+    private var isHaloCard: Bool {
+        if case .card = row.interactive, row.showsInteractiveCard { return true }
+        return false
+    }
+
+    /// Pure emoji and Halo Emoji float bare without sender name, timestamp, or read status.
+    private var isBareExpressive: Bool {
+        row.isJumboEmoji || isHaloEffect
+    }
+
+    /// Halo Card already prints "From … · To …" and Badge already prints "<sender> awarded …".
+    private var hidesSenderName: Bool {
+        isBareExpressive || isHaloCard || row.badgeNotice != nil
+    }
+
+    private var isInteractiveBubbleObject: Bool {
+        guard row.showsInteractiveCard else { return false }
+        switch row.interactive {
+        case .dice, .list, .ledger, .wheel, .coinTransfer: return true
+        default: return false
+        }
     }
 
     private var hasTextBubble: Bool {
@@ -572,21 +779,40 @@ private struct MessageRowContent: View {
             || row.badgeNotice != nil || row.cardStep != nil || row.poll != nil
     }
 
-    private var embedsSenderInsideBubble: Bool {
-        row.style == .message && !row.continuesRun && row.sender != nil && hasTextBubble && !hasNonTextContentAbove
-    }
-
     private var isFailedDelivery: Bool {
         if case .failed = row.delivery { return true }
         return false
     }
 
-    private var hasFooterMetadata: Bool {
-        model.isPinned(row) || row.shownDelivery != nil || row.isEdited || (row.endsRun && row.time != nil)
+    private var hasEmbeddedSurface: Bool {
+        (hasTextBubble && !hasNonTextContentAbove)
+            || (row.image != nil && !row.isSticker)
+            || row.file != nil
+            || row.audio != nil
+            || row.video != nil
+            || row.location != nil
+            || row.life != nil
+            || row.poll != nil
+            || isInteractiveBubbleObject
+            || (row.klipyURL != nil && model.showsKlipyMedia)
     }
 
-    private var embedsFooterInsideBubble: Bool {
-        hasTextBubble && hasFooterMetadata && !isFailedDelivery && model.linkPreviewURL(for: row) == nil
+    private var wantsSender: Bool {
+        !hidesSenderName && row.style == .message && !row.continuesRun && row.sender != nil
+    }
+
+    private var embedsSenderInsideContent: Bool {
+        wantsSender && hasEmbeddedSurface
+    }
+
+    private var hasFooterMetadata: Bool {
+        if isBareExpressive { return isFailedDelivery }
+        return model.isPinned(row) || row.shownDelivery != nil || row.isEdited || (row.endsRun && row.time != nil)
+    }
+
+    private var embedsFooterInsideContent: Bool {
+        hasFooterMetadata && !isFailedDelivery && model.linkPreviewURL(for: row) == nil
+            && (hasEmbeddedSurface || row.badgeNotice != nil || hasTextBubble)
     }
 
     private var quotesInTextBubble: Bool {
@@ -608,13 +834,8 @@ private struct MessageRowContent: View {
                     }
                 }
                 VStack(alignment: row.style == .ownMessage ? .trailing : .leading, spacing: 4) {
-                    if !embedsSenderInsideBubble, let sender = row.sender, row.style == .message, !row.continuesRun {
-                        Text(sender)
-                            .font(HaloTypography.captionEmphasis)
-                            .foregroundStyle(AvatarTint.senderColor(for: sender, dark: colorScheme == .dark))
-                            .lineLimit(1)
-                            .haloBackdropChip()
-                            .timelineMetadata()
+                    if wantsSender && !embedsSenderInsideContent, let sender = row.sender {
+                        WhisperSenderPill(name: sender)
                     }
                     if let reply = row.reply, !quotesInTextBubble {
                         // No text bubble of its own to hold the quote (a photo, sticker, file…): the quote gets a small bubble above it.
@@ -629,8 +850,10 @@ private struct MessageRowContent: View {
                         model: model,
                         bubbleFill: bubbleFill,
                         bubbleCorners: bubbleCorners,
-                        embedsSenderInsideBubble: embedsSenderInsideBubble,
-                        embedsFooterInsideBubble: embedsFooterInsideBubble,
+                        embeddedSenderName: embedsSenderInsideContent ? row.sender : nil,
+                        embedsFooter: embedsFooterInsideContent,
+                        embedsSenderInsideTextBubble: embedsSenderInsideContent && hasTextBubble && !hasNonTextContentAbove,
+                        embedsFooterInsideTextBubble: embedsFooterInsideContent && hasTextBubble,
                         quotesInTextBubble: quotesInTextBubble,
                         onOpenPhoto: onOpenPhoto,
                         onShowReaders: onShowReaders
@@ -655,7 +878,7 @@ private struct MessageRowContent: View {
                         onReactionHaptic()
                         Task { await model.toggleReaction(on: row, key: "👍") }
                     }
-                    if hasFooterMetadata && !embedsFooterInsideBubble {
+                    if hasFooterMetadata && !embedsFooterInsideContent {
                         MessageExternalFooterView(
                             row: row,
                             model: model,
@@ -697,7 +920,7 @@ private struct MessageRowContent: View {
         .padding(row.style == .ownMessage ? .leading : .trailing, 48)
         .overlay(alignment: .bottomTrailing) {
             // Mid-run incoming messages have no footer; placing receipts in the existing 48 pt trailing gutter keeps row height strictly constant (0 pt jump).
-            if row.style == .message, !row.endsRun, row.seenBy > 0 {
+            if !isBareExpressive, row.style == .message, !row.endsRun, row.showsReadStatus, row.seenBy > 0 {
                 ReceiptButtonView(row: row, model: model, onShowReaders: onShowReaders)
             }
         }
@@ -728,7 +951,7 @@ private struct NoticeRowContent: View {
             }
             .contentShape(.rect)
             .modifier(ScrollSafeLongPressModifier(enabled: hasActions, onTrigger: onTriggerActions))
-            if row.isEdited || row.seenBy > 0 {
+            if row.isEdited || (row.showsReadStatus && row.seenBy > 0) {
                 HStack(spacing: HaloSpacing.xs) {
                     if row.isEdited {
                         Text("Edited", bundle: .module)
@@ -737,7 +960,7 @@ private struct NoticeRowContent: View {
                             .timelineMetadata()
                     }
                     Spacer(minLength: HaloSpacing.xs)
-                    if row.seenBy > 0 { ReceiptButtonView(row: row, model: model, onShowReaders: onShowReaders) }
+                    if row.showsReadStatus && row.seenBy > 0 { ReceiptButtonView(row: row, model: model, onShowReaders: onShowReaders) }
                 }
                 .frame(minHeight: 16)
             }
@@ -773,7 +996,7 @@ private struct EmoteRowContent: View {
                 .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
                 .contentShape(.rect)
                 .modifier(ScrollSafeLongPressModifier(enabled: hasActions, onTrigger: onTriggerActions))
-            if row.isEdited || row.seenBy > 0 {
+            if row.isEdited || (row.showsReadStatus && row.seenBy > 0) {
                 HStack(spacing: HaloSpacing.xs) {
                     if row.isEdited {
                         Text("Edited", bundle: .module)
@@ -782,7 +1005,7 @@ private struct EmoteRowContent: View {
                             .timelineMetadata()
                     }
                     Spacer(minLength: HaloSpacing.xs)
-                    if row.seenBy > 0 { ReceiptButtonView(row: row, model: model, onShowReaders: onShowReaders) }
+                    if row.showsReadStatus && row.seenBy > 0 { ReceiptButtonView(row: row, model: model, onShowReaders: onShowReaders) }
                 }
                 .frame(minHeight: 16)
             }
@@ -1137,6 +1360,7 @@ struct DeliveryIndicator: View {
     let delivery: TimelineRow.Delivery
     let row: TimelineRow
     let model: TimelineViewModel
+    var onDarkMedia = false
     let showReaders: () -> Void
 
     static func symbolName(for delivery: TimelineRow.Delivery) -> String? {
@@ -1148,6 +1372,10 @@ struct DeliveryIndicator: View {
         }
     }
 
+    private var metadataForeground: Color {
+        onDarkMedia ? HaloColor.mediaOverlayForeground : HaloColor.textSecondary
+    }
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -1155,7 +1383,7 @@ struct DeliveryIndicator: View {
         case .sending:
             Image(systemName: "circle.dotted")
                 .font(HaloTypography.caption)
-                .foregroundStyle(HaloColor.textSecondary)
+                .foregroundStyle(metadataForeground)
                 .haloSymbolPulse(reduceMotion: reduceMotion)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(String(localized: "Sending", bundle: .module))
@@ -1172,7 +1400,7 @@ struct DeliveryIndicator: View {
         case .sent:
             Image(systemName: "checkmark.circle")
                 .font(HaloTypography.caption)
-                .foregroundStyle(HaloColor.textSecondary)
+                .foregroundStyle(metadataForeground)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(String(localized: "Sent", bundle: .module))
                 .accessibilityIdentifier("delivery-sent")
@@ -1181,7 +1409,7 @@ struct DeliveryIndicator: View {
             // The pictures are 17 pt; the button reaches 14 pt past them on every side (a 45 pt target) and the
             // negative padding gives that space back, so the row's layout doesn't change.
             Button(action: showReaders) {
-                ReceiptAvatars(row: row, model: model).padding(Self.hitSlop).contentShape(Rectangle())
+                ReceiptAvatars(row: row, model: model, onDarkMedia: onDarkMedia).padding(Self.hitSlop).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("delivery-read")
@@ -1196,19 +1424,20 @@ struct DeliveryIndicator: View {
 struct ReceiptAvatars: View {
     let row: TimelineRow
     let model: TimelineViewModel
+    var onDarkMedia = false
 
     var body: some View {
         HStack(spacing: HaloSpacing.xxs) {
             HStack(spacing: -4) {
                 ForEach(row.readers) { reader in
                     SenderAvatar(name: reader.name, ref: reader.avatar, model: model, size: 16)
-                        .overlay(Circle().stroke(.background, lineWidth: 1))
+                        .overlay(Circle().stroke(onDarkMedia ? AnyShapeStyle(HaloColor.mediaBackdrop) : AnyShapeStyle(.background), lineWidth: 1))
                 }
             }
             if row.seenBy > row.readers.count {
                 Text("+\(row.seenBy - row.readers.count)")
                     .font(.caption2)
-                    .foregroundStyle(HaloColor.textSecondary)
+                    .foregroundStyle(onDarkMedia ? HaloColor.mediaOverlayForeground : HaloColor.textSecondary)
                     .fixedSize()
             }
         }

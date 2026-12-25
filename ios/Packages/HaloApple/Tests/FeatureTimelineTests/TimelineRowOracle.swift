@@ -38,4 +38,14 @@ enum TimelineRowOracle {
         }
         return result
     }
+
+    /// Shows inline read-receipt indicators only on the latest conversation message.
+    static func markingLatestReadStatus(_ rows: [TimelineRow]) -> [TimelineRow] {
+        var result = rows
+        let latestIndex = result.lastIndex(where: { [.message, .ownMessage, .notice, .emote].contains($0.style) })
+        for index in result.indices {
+            result[index].showsReadStatus = (index == latestIndex)
+        }
+        return result
+    }
 }
