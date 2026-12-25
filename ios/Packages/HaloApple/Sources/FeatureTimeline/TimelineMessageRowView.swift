@@ -54,12 +54,16 @@ struct RowView: View {
                     row: row,
                     model: model,
                     hasActions: hasActions,
+                    onOpenThread: onOpenThread,
                     onOpenPhoto: onOpenPhoto,
                     onTriggerActions: triggerActions,
                     onReactionHaptic: { reactionHaptic += 1 },
                     onShowReaders: { showingReaders = true },
                     onShowInfo: { showingInfo = true },
-                    onRequestDelete: { confirmingDelete = true }
+                    onShowSource: { showingSource = true },
+                    onRequestDelete: { confirmingDelete = true },
+                    onRequestReport: { reporting = model.reportModel(for: row) },
+                    onSaveAsSticker: onSaveAsSticker
                 )
             case .notice:
                 NoticeRowContent(
@@ -354,11 +358,16 @@ private struct MessageTextBubbleView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
+    private var usesBubbleColumn: Bool {
+        embedsSenderInsideBubble || (row.reply != nil && quotesInTextBubble)
+    }
+
     @ViewBuilder private var bodyAndFooter: some View {
         if embedsFooterInsideBubble {
             BubbleBodyAndFooterLayout(
                 forceStacked: dynamicTypeSize.isAccessibilitySize || row.isEdited || row.text.contains("\n") || row.richText != nil,
-                maxInlineTextWidth: horizontalSizeClass == .regular ? 220 : 110
+                maxInlineTextWidth: horizontalSizeClass == .regular ? 220 : 110,
+                fillsProposedWidth: usesBubbleColumn
             ) {
                 MessageTextBodyView(row: row)
                 MessageFooterMetadataView(row: row, model: model, onShowReaders: onShowReaders)
@@ -371,7 +380,7 @@ private struct MessageTextBubbleView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Group {
-                if embedsSenderInsideBubble || (row.reply != nil && quotesInTextBubble) {
+                if usesBubbleColumn {
                     ReplyBubbleColumn(spacing: 3) {
                         if embedsSenderInsideBubble, let sender = row.sender {
                             Text(sender)
@@ -534,12 +543,16 @@ private struct MessageRowContent: View {
     let row: TimelineRow
     let model: TimelineViewModel
     let hasActions: Bool
+    let onOpenThread: ((EventID) -> Void)?
     let onOpenPhoto: ((String) -> Void)?
     let onTriggerActions: () -> Void
     let onReactionHaptic: () -> Void
     let onShowReaders: () -> Void
     let onShowInfo: () -> Void
+    let onShowSource: () -> Void
     let onRequestDelete: () -> Void
+    let onRequestReport: () -> Void
+    let onSaveAsSticker: ((Data, String) -> Void)?
     @Environment(\.colorScheme) private var colorScheme
 
     private var bubbleFill: HaloBubbleFill { HaloBubbleFill(isOwn: row.style == .ownMessage) }
@@ -624,6 +637,19 @@ private struct MessageRowContent: View {
                     )
                     .contentShape(.rect)
                     .modifier(ScrollSafeLongPressModifier(enabled: hasActions, onTrigger: onTriggerActions))
+                    .modifier(MessageDesktopActionsModifier(
+                        row: row,
+                        model: model,
+                        hasActions: hasActions,
+                        onOpenThread: onOpenThread,
+                        onTriggerActions: onTriggerActions,
+                        onReactionHaptic: onReactionHaptic,
+                        onShowInfo: onShowInfo,
+                        onShowSource: onShowSource,
+                        onRequestDelete: onRequestDelete,
+                        onRequestReport: onRequestReport,
+                        onSaveAsSticker: onSaveAsSticker
+                    ))
                     .onTapGesture(count: 2) {
                         guard allowsDoubleTapReaction else { return }
                         onReactionHaptic()

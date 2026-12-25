@@ -43,6 +43,7 @@ public struct PagedPhotoViewer: View {
     @State private var bottomChromeHeight: CGFloat = 56
     @State private var toastMessage: String?
     @State private var toastTask: Task<Void, Never>?
+    @FocusState private var viewerFocused: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.saveToPhotos) private var saveToPhotos
@@ -93,6 +94,16 @@ public struct PagedPhotoViewer: View {
 
     private var dismissProgress: CGFloat {
         min(max(dragOffset / 240, 0), 1)
+    }
+
+    private func stepItem(by delta: Int) -> KeyPress.Result {
+        guard !items.isEmpty else { return .ignored }
+        let target = currentIndex + delta
+        guard items.indices.contains(target) else { return .ignored }
+        HaloMotion.animate(HaloMotion.snappy(reduceMotion: reduceMotion)) {
+            currentID = items[target].id
+        }
+        return .handled
     }
 
     public var body: some View {
@@ -198,6 +209,9 @@ public struct PagedPhotoViewer: View {
                             }
                         }
                         .disabled(isExporting)
+                        #if os(iOS)
+                        .hoverEffect(.highlight)
+                        #endif
                         .accessibilityLabel(String(localized: "Export media", bundle: .module))
                     }
                     #if canImport(UIKit)
@@ -220,6 +234,7 @@ public struct PagedPhotoViewer: View {
                         } label: {
                             Image(systemName: "ellipsis.circle")
                         }
+                        .labelStyle(.iconOnly)
                         .accessibilityLabel(String(localized: "More actions", bundle: .module))
                     }
                     #endif
@@ -232,12 +247,19 @@ public struct PagedPhotoViewer: View {
                 isZoomed = false
             }
         }
+        .focusable()
+        .focusEffectDisabled()
+        .focused($viewerFocused)
+        .onKeyPress(.leftArrow) { stepItem(by: -1) }
+        .onKeyPress(.rightArrow) { stepItem(by: 1) }
+        .onKeyPress(.escape) { dismiss(); return .handled }
         .presentationDragIndicator(.visible)
         #if canImport(UIKit)
         .turnsWithPhone()
         #endif
         .onAppear {
             isDismissed = false
+            viewerFocused = true
         }
         .onDisappear {
             isDismissed = true

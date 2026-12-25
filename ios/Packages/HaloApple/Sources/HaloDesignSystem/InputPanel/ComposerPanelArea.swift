@@ -272,6 +272,9 @@ public struct ComposerCircleButton: View {
         }
         .buttonStyle(.plain)
         .haloGlass(glass, in: .circle)
+        #if os(iOS)
+        .hoverEffect(.highlight)
+        #endif
         .accessibilityLabel(label)
         .accessibilityShowsLargeContentViewer { Label(label, systemImage: systemImage) }
     }

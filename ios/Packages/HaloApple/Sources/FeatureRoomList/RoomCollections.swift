@@ -90,6 +90,7 @@ public struct RoomCollectionsView: View {
     private let collections: [RoomCollection]
     private let waitingCards: Int
     private let onOpen: (RoomCollection) -> Void
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     public init(collections: [RoomCollection], waitingCards: Int = 0, onOpen: @escaping (RoomCollection) -> Void) {
         self.collections = collections
@@ -98,21 +99,92 @@ public struct RoomCollectionsView: View {
     }
 
     public var body: some View {
-        List {
-            ForEach(collections) { collection in
-                RoomCollectionRow(title: collection.title, detail: collection.detail,
-                                  notice: collection == .cards ? RoomCollection.waitingNotice(waitingCards) : nil) {
-                    FeatureIconBadge(systemName: collection.symbol, tone: collection.tone, size: RoomListViewModel.rowAvatarSize)
-                } action: {
-                    onOpen(collection)
+        Group {
+            if horizontalSizeClass == .regular {
+                ScrollView {
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 220, maximum: 320), spacing: HaloSpacing.m)],
+                        spacing: HaloSpacing.m
+                    ) {
+                        ForEach(collections) { collection in
+                            RoomCollectionCard(
+                                collection: collection,
+                                notice: collection == .cards ? RoomCollection.waitingNotice(waitingCards) : nil
+                            ) {
+                                onOpen(collection)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, HaloSpacing.l)
+                    .padding(.vertical, HaloSpacing.m)
+                    .frame(maxWidth: HaloLayout.collectionGridMaxWidth)
+                    .frame(maxWidth: .infinity)
                 }
-                .accessibilityIdentifier(collection.id)
+                .background(HaloColor.bgPrimary)
+            } else {
+                List {
+                    ForEach(collections) { collection in
+                        RoomCollectionRow(title: collection.title, detail: collection.detail,
+                                          notice: collection == .cards ? RoomCollection.waitingNotice(waitingCards) : nil) {
+                            FeatureIconBadge(systemName: collection.symbol, tone: collection.tone, size: RoomListViewModel.rowAvatarSize)
+                        } action: {
+                            onOpen(collection)
+                        }
+                        .accessibilityIdentifier(collection.id)
+                    }
+                    .listSectionSeparator(.hidden, edges: .top)
+                }
+                .listStyle(.plain)
             }
-            .listSectionSeparator(.hidden, edges: .top)
         }
-        .listStyle(.plain)
         .accessibilityIdentifier("collections")
         .haloGlassHeader(Text("Services", bundle: .module))
+    }
+}
+
+/// Grid card used by Services on regular-width iPad / Mac screens.
+private struct RoomCollectionCard: View {
+    let collection: RoomCollection
+    let notice: String?
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: HaloSpacing.m) {
+                HStack(alignment: .top) {
+                    FeatureIconBadge(systemName: collection.symbol, tone: collection.tone, size: 46)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(HaloTypography.captionEmphasis)
+                        .foregroundStyle(HaloColor.textSecondary)
+                        .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: HaloSpacing.xs) {
+                    Text(collection.title)
+                        .font(HaloTypography.bodyEmphasis)
+                        .foregroundStyle(HaloColor.textPrimary)
+                        .lineLimit(1)
+                    Text(notice ?? collection.detail)
+                        .font(notice == nil ? HaloTypography.subheadline : HaloTypography.subheadline.weight(.semibold))
+                        .foregroundStyle(notice == nil ? HaloColor.textSecondary : HaloColor.accent)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                }
+            }
+            .padding(HaloSpacing.l)
+            .frame(maxWidth: .infinity, minHeight: 136, alignment: .topLeading)
+            .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(HaloColor.textSecondary.opacity(0.10), lineWidth: 0.5)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        #if os(iOS)
+        .hoverEffect(.lift)
+        #endif
+        .accessibilityIdentifier(collection.id)
     }
 }
 

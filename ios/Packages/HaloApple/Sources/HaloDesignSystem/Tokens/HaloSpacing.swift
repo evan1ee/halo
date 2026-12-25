@@ -26,3 +26,15 @@ public enum HaloRadius {
     /// 24 pt — sheets
     public static let sheet: CGFloat = 24
 }
+
+/// Adaptive width and column metrics for iPad and Mac windows.
+public enum HaloLayout {
+    public static let timelineMaxWidth: CGFloat = 780
+    public static let detailContentMaxWidth: CGFloat = 680
+    public static let collectionGridMaxWidth: CGFloat = 820
+    public static let sidebarMinWidth: CGFloat = 290
+    public static let sidebarIdealWidth: CGFloat = 324
+    public static let sidebarMaxWidth: CGFloat = 390
+    public static let composerPopoverWidth: CGFloat = 376
+    public static let composerPopoverHeight: CGFloat = 420
+}

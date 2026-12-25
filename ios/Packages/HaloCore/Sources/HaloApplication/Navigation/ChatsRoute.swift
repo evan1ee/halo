@@ -160,3 +160,41 @@ public enum RoomInfoPresentation: Equatable, Sendable {
         isPad && regularWidth ? .inspector : .page
     }
 }
+
+/// What the trailing third-column inspector holds on regular-width iPad / Mac.
+public enum DetailInspectorDestination: Equatable, Hashable, Sendable {
+    case roomInfo(RoomID)
+    case thread(room: RoomID, rootEvent: EventID, focus: EventID? = nil)
+
+    public var roomID: RoomID {
+        switch self {
+        case .roomInfo(let room), .thread(let room, _, _): room
+        }
+    }
+}
+
+/// Keeps the trailing inspector synchronized with the active detail route.
+public enum DetailInspectorPolicy {
+    public static func updated(_ current: DetailInspectorDestination?, for path: [ChatsRoute]) -> DetailInspectorDestination? {
+        guard let current else { return nil }
+        guard case .room(let room, _) = path.last else { return nil }
+        switch current {
+        case .roomInfo:
+            return .roomInfo(room)
+        case .thread(let threadRoom, _, _):
+            return threadRoom == room ? current : nil
+        }
+    }
+}
+
+/// Pure keyboard-traversal policy for stepping between chats in the visible sidebar list.
+public enum RoomNavigationPolicy {
+    public static func adjacentRoom(in ids: [RoomID], current: RoomID?, delta: Int) -> RoomID? {
+        guard !ids.isEmpty, delta != 0 else { return nil }
+        guard let current, let index = ids.firstIndex(of: current) else {
+            return delta > 0 ? ids.first : ids.last
+        }
+        let target = min(max(index + delta, ids.startIndex), ids.index(before: ids.endIndex))
+        return target == index ? nil : ids[target]
+    }
+}

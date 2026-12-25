@@ -1,4 +1,5 @@
 #if canImport(SwiftUI)
+import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 import UniformTypeIdentifiers
@@ -40,11 +41,22 @@ struct TimelineDropModifier: ViewModifier {
             }
             .overlay {
                 if targeted {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(.tint, lineWidth: 3)
-                        .padding(4)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
+                    ZStack {
+                        RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous)
+                            .fill(HaloColor.bgPrimary.opacity(0.65))
+                            .padding(HaloSpacing.xs)
+                        RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous)
+                            .strokeBorder(HaloColor.accent, style: StrokeStyle(lineWidth: 2.5, dash: [8, 6]))
+                            .padding(HaloSpacing.xs)
+                        Label(String(localized: "Drop to attach to this chat", bundle: .module), systemImage: "arrow.down.doc.fill")
+                            .font(HaloTypography.bodyEmphasis)
+                            .foregroundStyle(HaloColor.textPrimary)
+                            .padding(.horizontal, HaloSpacing.l)
+                            .padding(.vertical, HaloSpacing.m)
+                            .haloGlass(.regular, in: .capsule)
+                    }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
                 }
             }
     }
@@ -62,7 +74,7 @@ struct TimelineDropModifier: ViewModifier {
             case .file:
                 load(provider, type: provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) ? .fileURL : .data) { data, name in
                     let type = name.flatMap { UTType(filenameExtension: ($0 as NSString).pathExtension) }
-                    await model.sendFile(data: data, filename: name ?? "file", mimeType: type?.preferredMIMEType ?? "application/octet-stream")
+                    await model.attachFile(data: data, filename: name ?? "file", mimeType: type?.preferredMIMEType ?? "application/octet-stream")
                 }
             case .text:
                 let type: UTType = provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) ? .url : .plainText

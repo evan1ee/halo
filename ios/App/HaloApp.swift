@@ -43,6 +43,7 @@ struct HaloApp: App {
             RootView(root: shell.active, shell: shell)
                 .id(shell.activeIdentity)  // another account: its own screens, with its own navigation
         }
+        .defaultSize(width: 1180, height: 780)
         .commands { HaloCommands() }
         .backgroundTask(.appRefresh(BackgroundRefreshScheduler.identifier())) { [shell] in
             let root = await shell.active
@@ -59,12 +60,15 @@ struct RootView: View {
     // A launch always shows the chat list (the founder's rule, 2026-11-26): the room or page that was open
     // when the app was last closed is not brought back. Notification taps and links still open their room.
     @State private var router: ChatsRouter
+    @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
     @State private var compactColumn: NavigationSplitViewColumn = .sidebar
     @State private var searchPresented = false
     @State private var pendingRoomSearch: RoomID?
-    /// The room whose info is docked as the trailing inspector on iPad; `inspectorModel` is its view model.
-    @State private var inspectorRoom: RoomID?
+    @State private var showingQuickSwitcher = false
+    /// What the trailing inspector holds on regular-width iPad / Mac (Room info or a side-by-side Thread).
+    @State private var inspector: DetailInspectorDestination?
     @State private var inspectorModel: RoomDetailsViewModel?
+    @State private var inspectorModelRoom: RoomID?
     @State private var searchModel: MessageSearchViewModel
     @State private var sheets = SheetQueue<RootSheet>()
     @State private var ownName = ""
@@ -133,7 +137,14 @@ struct RootView: View {
                         searchQuery: searchModel.query,
                         showsRoomMatches: searchModel.filter == .all,
                         selectedRoom: Self.isPad && horizontalSizeClass == .regular ? openRoom : nil,
-                        onRoomInfo: { router.openRoomInfo($0) },
+                        onRoomInfo: { room in
+                            if RoomInfoPresentation.style(isPad: Self.isPad, regularWidth: horizontalSizeClass == .regular) == .inspector {
+                                router.openRoom(room)
+                                inspector = .roomInfo(room)
+                            } else {
+                                router.openRoomInfo(room)
+                            }
+                        },
                         collections: Self.collections,
                         showsCollectionsRow: root.preferences.showsCollections,
                         waitingCards: root.waitingCards.count,
@@ -228,36 +239,71 @@ struct RootView: View {
                     }
     }
 
-    /// iPad: the chat list as a sidebar and the router's path as the detail; narrow windows collapse to one column.
+    /// iPad / Mac: the chat list as a sidebar and the router's path as the detail; narrow windows collapse to one column.
     private var splitShell: some View {
-        NavigationSplitView(preferredCompactColumn: $compactColumn) {
+        NavigationSplitView(columnVisibility: $columnVisibility, preferredCompactColumn: $compactColumn) {
             roomListRoot
+                .navigationSplitViewColumnWidth(
+                    min: HaloLayout.sidebarMinWidth,
+                    ideal: HaloLayout.sidebarIdealWidth,
+                    max: HaloLayout.sidebarMaxWidth
+                )
         } detail: {
             // The inspector hangs on the stack, not on a pushed room screen: presented from inside a destination it tore the
             // stack's content down ("Select a chat") while the router's path still held the room.
             NavigationStack(path: $router.path) {
-                ContentUnavailableView("Select a chat", systemImage: "bubble.left.and.bubble.right")
-                    .navigationDestination(for: ChatsRoute.self) { route in
-                        destination(for: route)
-                    }
+                EmptyDetailCanvas(
+                    onQuickSwitcher: { showingQuickSwitcher = true },
+                    onNewChat: { startNewChat() },
+                    onSavedMessages: { Task { await openSavedMessages() } },
+                    onServices: { router.push(.collections) }
+                )
+                .navigationDestination(for: ChatsRoute.self) { route in
+                    destination(for: route)
+                }
             }
         }
         .inspector(isPresented: Binding(
-            get: { inspectorModel != nil },
-            set: { if !$0 { inspectorRoom = nil } }
+            get: { inspector != nil },
+            set: { if !$0 { inspector = nil } }
         )) {
-            if let model = inspectorModel, let room = inspectorRoom {
-                roomInfoInspector(model, room: room).inspectorColumnWidth(min: 300, ideal: 340, max: 420)
+            switch inspector {
+            case .roomInfo(let room):
+                if let model = inspectorModel {
+                    roomInfoInspector(model, room: room)
+                        .inspectorColumnWidth(min: 300, ideal: 340, max: 420)
+                }
+            case .thread(let room, let rootEvent, let focus):
+                ThreadScreen(
+                    root: root,
+                    room: room,
+                    rootEvent: rootEvent,
+                    jumpTo: focus,
+                    onSwitchToInfo: { inspector = .roomInfo(room) },
+                    onClose: { inspector = nil }
+                )
+                .id(inspector)
+                .inspectorColumnWidth(min: 320, ideal: 370, max: 460)
+            case nil:
+                EmptyView()
             }
         }
         .onChange(of: router.path, initial: true) { compactColumn = router.path.isEmpty ? .sidebar : .detail }
         .onChange(of: router.path) { _, new in
-            // The inspector follows the room on screen and closes with it.
-            if inspectorRoom != nil {
-                if case .room(let room, _) = new.last { inspectorRoom = room } else { inspectorRoom = nil }
+            // The inspector follows the room on screen (info follows; threads close on room switch).
+            inspector = DetailInspectorPolicy.updated(inspector, for: new)
+        }
+        .onChange(of: inspector) { _, next in
+            if case .roomInfo(let room) = next {
+                if inspectorModelRoom != room || inspectorModel == nil {
+                    inspectorModelRoom = room
+                    inspectorModel = root.makeRoomDetails(room: room)
+                }
+            } else {
+                inspectorModelRoom = nil
+                inspectorModel = nil
             }
         }
-        .onChange(of: inspectorRoom) { _, room in inspectorModel = room.map { root.makeRoomDetails(room: $0) } }
     }
 
     private func roomInfoInspector(_ model: RoomDetailsViewModel, room: RoomID) -> some View {
@@ -273,7 +319,7 @@ struct RootView: View {
                 onOpenSuccessor: { openOrPreviewRoom($0) },
                 onSearchInRoom: { pendingRoomSearch = room },
                 onOpenBadges: { router.push(.roomBadges(room)) },
-                onLeft: { inspectorRoom = nil; router.removeRoom(room) }
+                onLeft: { inspector = nil; router.removeRoom(room) }
             )
         }
     }
@@ -307,22 +353,105 @@ struct RootView: View {
         return nil
     }
 
+    private var visibleJoinedRows: [RoomListViewModel.Row] {
+        guard case .loaded(_, let rows) = root.roomList.content else { return [] }
+        return rows.filter { !$0.isInvite }
+    }
+
+    private func currentRoomRow(_ room: RoomID) -> RoomListViewModel.Row? {
+        if let row = visibleJoinedRows.first(where: { $0.id == room }) { return row }
+        return root.roomList.lowPriorityRows.first(where: { $0.id == room })
+    }
+
+    private var quickSwitcherItems: [QuickSwitcherView.Item] {
+        var items: [QuickSwitcherView.Item] = []
+        let allRows = visibleJoinedRows + root.roomList.lowPriorityRows.filter { low in !visibleJoinedRows.contains(where: { $0.id == low.id }) }
+        for row in allRows {
+            let subtitle = row.preview ?? String(localized: "Conversation")
+            items.append(QuickSwitcherView.Item(
+                id: "room-\(row.id.rawValue)",
+                title: row.name,
+                subtitle: subtitle,
+                symbol: row.isFavourite ? "star.fill" : "bubble.left.and.bubble.right",
+                badge: row.hasUnread ? String(localized: "Unread") : String(localized: "Chat"),
+                action: { router.openRoom(row.id) }
+            ))
+        }
+        items.append(QuickSwitcherView.Item(
+            id: "action-saved-messages",
+            title: String(localized: "Saved Messages"),
+            subtitle: String(localized: "Private encrypted notes"),
+            symbol: "bookmark.fill",
+            badge: String(localized: "Shortcut"),
+            action: { Task { await openSavedMessages() } }
+        ))
+        items.append(QuickSwitcherView.Item(
+            id: "route-services",
+            title: String(localized: "Services"),
+            subtitle: String(localized: "Media Gallery, Daylog, Cards & Lists"),
+            symbol: "sparkles.rectangle.stack.fill",
+            badge: String(localized: "Hub"),
+            action: { router.push(.collections) }
+        ))
+        items.append(QuickSwitcherView.Item(
+            id: "route-settings",
+            title: String(localized: "Settings"),
+            subtitle: String(localized: "Notifications, appearance, security & storage"),
+            symbol: "gearshape.fill",
+            badge: String(localized: "App"),
+            action: { router.push(.settings) }
+        ))
+        return items
+    }
+
     /// The hardware-keyboard actions of this window: the app's command set calls them through a focused scene value, so
     /// they work wherever the focus is, and ⌘F / ⌘I address the open chat when there is one.
     private var shortcutActions: ShortcutActions {
         ShortcutActions(
             hasOpenRoom: openRoom != nil,
+            quickSwitcher: { showingQuickSwitcher = true },
             newChat: { startNewChat() },
             openSettings: { router.push(.settings) },
             search: {
                 if let room = openRoom { pendingRoomSearch = room } else { searchPresented = true }
             },
+            globalSearch: {
+                columnVisibility = .all
+                searchPresented = true
+            },
             toggleRoomInfo: {
                 guard let room = openRoom else { return }
                 switch RoomInfoPresentation.style(isPad: Self.isPad, regularWidth: horizontalSizeClass == .regular) {
-                case .inspector: inspectorRoom = inspectorRoom == room ? nil : room
+                case .inspector: inspector = inspector == .roomInfo(room) ? nil : .roomInfo(room)
                 case .page: router.openRoomInfo(room)
                 }
+            },
+            toggleSidebar: {
+                HaloMotion.animate(HaloMotion.standard(reduceMotion: HaloMotion.systemReduceMotion)) {
+                    columnVisibility = columnVisibility == .detailOnly ? .all : .detailOnly
+                }
+            },
+            selectAdjacentRoom: { delta in
+                let ids = visibleJoinedRows.map(\.id)
+                if let target = RoomNavigationPolicy.adjacentRoom(in: ids, current: openRoom, delta: delta) {
+                    router.openRoom(target)
+                }
+            },
+            selectAdjacentUnread: { delta in
+                let unreadIDs = visibleJoinedRows.filter { $0.hasUnread || $0.display != .none }.map(\.id)
+                if let target = RoomNavigationPolicy.adjacentRoom(in: unreadIDs, current: openRoom, delta: delta) {
+                    router.openRoom(target)
+                }
+            },
+            toggleCurrentRead: {
+                guard let room = openRoom, let row = currentRoomRow(room) else { return }
+                Task {
+                    if row.hasUnread { await root.roomList.markRead(room) } else { await root.roomList.markUnread(room) }
+                }
+            },
+            toggleCurrentMute: {
+                guard let room = openRoom, let row = currentRoomRow(room) else { return }
+                Task { await root.roomList.toggleMute(row) }
             },
             setFilter: { root.roomList.filter = $0 }
         )
@@ -436,6 +565,9 @@ struct RootView: View {
             previewRoom: { address, event in sheets.present(.roomPreview(root.makeRoomPreview(address: address, focusEvent: event))) }))
         .onChange(of: router) { _, new in root.savedNavigation = new }  // kept while another account is on screen
         .modifier(RootSheetsModifier(root: root, shell: shell, sheets: $sheets, openRoom: { router.openRoom($0, focus: $1) }, openOrPreviewRoom: { openOrPreviewRoom($0) }))
+        .sheet(isPresented: $showingQuickSwitcher) {
+            QuickSwitcherView(items: quickSwitcherItems)
+        }
         .modifier(SceneLifecycleModifier(root: root))
     }
 
@@ -553,7 +685,7 @@ struct RootView: View {
                 room: room,
                 jumpTo: focus,
                 pendingRoomSearch: $pendingRoomSearch,
-                inspectorRoom: $inspectorRoom,
+                inspector: $inspector,
                 openRoom: { openOrPreviewRoom($0) },
                 openRoomInfo: { router.openRoomInfo(room) },
                 openThread: { router.openThread(room: room, rootEvent: $0) },
