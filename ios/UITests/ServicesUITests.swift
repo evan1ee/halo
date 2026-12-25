@@ -8,10 +8,8 @@ final class ServicesUITests: HaloUITestCase {
     /// A LifeShare message draws its card in the chat (not its text), and the LifeShare preset row opens the dashboard and its settings.
     @MainActor
     func testLifeShareCardInChatAndDashboardFromMoreMenu() async throws {
-        // No text message: a row's accessibility element is as wide as the list, so the audit below would measure a short bubble against
-        // the page around it (the timeline's own finding, not the Daylog tab's).
-        let name = "Daylog fixture chat"
-        try await Self.fixtureRoom(named: name, messages: 0)
+        let name = "LifeShare fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 1)
         try await Self.sendLifeShareSleep(toRoomNamed: name)
         let app = XCUIApplication()
         app.launch()

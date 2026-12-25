@@ -152,6 +152,26 @@ final class ScreenAuditUITests: HaloUITestCase {
         }
     }
 
+    /// A short message must be measured on its own bubble, not on the empty row beside it: its accessibility element is as large as
+    /// what is drawn. The account's own rooms may hold anything, so the test makes its own.
+    @MainActor
+    func testShortMessagesPassAccessibilityAudit() async throws {
+        let name = "Short messages chat"
+        try await Self.fixtureRoom(named: name, messages: 3)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        let last = app.staticTexts["\(name) 3"].firstMatch
+        XCTAssertTrue(last.waitForExistence(timeout: 20), "The room shows its messages")
+        waitUntilStill(app)
+        for index in 1...3 {
+            XCTAssertLessThan(app.staticTexts["\(name) \(index)"].firstMatch.frame.width, app.frame.width * 0.75, "Message \(index) is as wide as its bubble")
+        }
+        try audit(app, screen: "short messages")
+        returnToChatList(app)
+    }
+
     /// Every English value of every String Catalog (read from the source tree, which a simulator can see).
     private func catalogEnglish() throws -> Set<String> {
         let ios = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
