@@ -22,6 +22,9 @@ public final class RoomDetailsViewModel: Identifiable {
     public private(set) var bannedMembers: [RoomMemberInfo] = []
     /// User ID whose remove/ban/unban request is currently in flight (double-tap protection).
     public private(set) var moderatingUserID: String?
+    public private(set) var isLoadingMoreMembers = false
+    public private(set) var isDirectPeerBlocked = false
+    public private(set) var isTogglingDirectBlock = false
     /// Set when changing the mode, moderating, or leaving fails; cleared by the next successful action or when dismissed.
     public private(set) var actionError: String?
 
@@ -226,6 +229,10 @@ public final class RoomDetailsViewModel: Identifiable {
     private let images: (any ImagePreparing)?
     private let media: MediaLoader?
     private let encryptor: (any RoomExportEncryptor)?
+    private let chats: (any ChatCreationPort)?
+    private let profiles: (any ProfilePort)?
+    private let ownUserID: UserID?
+    private let onIgnoreChanged: (@Sendable () async -> Void)?
 
     /// An avatar's image bytes (a small thumbnail); `nil` without a loader or when the download failed, so the initial stays.
     public func avatarData(_ ref: MediaRef) async -> Data? {
@@ -235,14 +242,36 @@ public final class RoomDetailsViewModel: Identifiable {
 
     public init(
         port: any RoomPort, room: RoomID, images: (any ImagePreparing)? = nil, media: MediaLoader? = nil,
-        encryptor: (any RoomExportEncryptor)? = nil
+        encryptor: (any RoomExportEncryptor)? = nil,
+        chats: (any ChatCreationPort)? = nil,
+        profiles: (any ProfilePort)? = nil,
+        ownUserID: UserID? = nil,
+        onIgnoreChanged: (@Sendable () async -> Void)? = nil
     ) {
         self.images = images
         self.media = media
         self.encryptor = encryptor
+        self.chats = chats
+        self.profiles = profiles
+        self.ownUserID = ownUserID
+        self.onIgnoreChanged = onIgnoreChanged
         self.port = port
         self.room = room
     }
+
+    /// Shareable `matrix.to` invite permalink for group chats; `nil` for 1:1 DMs or before loading.
+    public var inviteLinkURL: URL? {
+        guard case .loaded(let details, _) = content, !details.isDirect else { return nil }
+        return MentionFormatter.matrixToURL(for: room)
+    }
+
+    /// The other person in a 1:1 direct chat; `nil` for groups or before loading.
+    public var directPeer: RoomMemberInfo? {
+        guard case .loaded(let details, let members) = content, details.isDirect else { return nil }
+        return members.first { !$0.isMe }
+    }
+
+    public var canToggleDirectBlock: Bool { profiles != nil && directPeer != nil }
 
     /// The members shown under a heading; administrators and moderators carry role badges.
     public func load() async {
@@ -253,6 +282,7 @@ public final class RoomDetailsViewModel: Identifiable {
             let banned = try await port.bannedMembers(room, limit: Self.memberPage)
             bannedMembers = banned
             content = .loaded(details, members: members)
+            await refreshDirectPeerBlocked()
         } catch { content = .failed(HaloErrorCopy.message(for: error, during: .changeRoom)) }
     }
 
@@ -266,8 +296,36 @@ public final class RoomDetailsViewModel: Identifiable {
             let banned = try await port.bannedMembers(room, limit: Self.memberPage)
             bannedMembers = banned
             content = .loaded(details, members: members)
+            await refreshDirectPeerBlocked()
             actionError = nil
         } catch { actionError = HaloErrorCopy.message(for: error, during: .changeRoom) }
+    }
+
+    private func refreshDirectPeerBlocked() async {
+        guard let profiles, let peer = directPeer, let userID = try? UserID(peer.userID) else {
+            isDirectPeerBlocked = false
+            return
+        }
+        isDirectPeerBlocked = (try? await profiles.ignoredUsers())?.contains(userID) ?? false  // best-effort: leaves toggle state conservative
+    }
+
+    public func toggleDirectPeerBlock() async {
+        guard let profiles, let peer = directPeer, let userID = try? UserID(peer.userID), !isTogglingDirectBlock else { return }
+        isTogglingDirectBlock = true
+        defer { isTogglingDirectBlock = false }
+        do throws(HaloError) {
+            if isDirectPeerBlocked {
+                try await profiles.unignore(userID)
+                isDirectPeerBlocked = false
+            } else {
+                try await profiles.ignore(userID)
+                isDirectPeerBlocked = true
+            }
+            actionError = nil
+            await onIgnoreChanged?()
+        } catch {
+            actionError = HaloErrorCopy.message(for: error, during: .viewProfile)
+        }
     }
 
     // MARK: Basic moderation
@@ -408,7 +466,9 @@ public final class RoomDetailsViewModel: Identifiable {
 
     /// Asks for one more page of members (administrators and moderators stay first).
     public func loadMoreMembers() async {
-        guard hasMoreMembers, case .loaded(let details, _) = content else { return }
+        guard hasMoreMembers, !isLoadingMoreMembers, case .loaded(let details, _) = content else { return }
+        isLoadingMoreMembers = true
+        defer { isLoadingMoreMembers = false }
         do throws(HaloError) {
             let more = try await port.members(room, limit: requestedMembers + Self.memberPage)
             requestedMembers += Self.memberPage
@@ -479,11 +539,40 @@ public final class RoomDetailsViewModel: Identifiable {
             actionError = String(localized: "Enter a full Matrix ID, like @name:server.", bundle: .module)
             return false
         }
+        return await inviteUsers([user])
+    }
+
+    /// Invites one or more users to the chat and refreshes the member list best-effort.
+    @discardableResult
+    public func inviteUsers(_ users: [UserID]) async -> Bool {
+        guard !users.isEmpty else { return false }
         do throws(HaloError) {
-            try await port.invite([user], to: room)
+            try await port.invite(users, to: room)
             actionError = nil
+            await refreshModerationState()
             return true
-        } catch { actionError = HaloErrorCopy.message(for: error, during: .changeRoom); return false }
+        } catch {
+            actionError = HaloErrorCopy.message(for: error, during: .changeRoom)
+            return false
+        }
+    }
+
+    public func makeInviteModel() -> RoomInviteViewModel {
+        let existing: Set<String> = if case .loaded(_, let members) = content {
+            Set(members.map(\.userID))
+        } else {
+            []
+        }
+        return RoomInviteViewModel(
+            chats: chats,
+            existingMemberIDs: existing,
+            ownUserID: ownUserID,
+            loadAvatar: { [weak self] ref in await self?.avatarData(ref) },
+            onInvite: { [weak self] ids in
+                guard let self else { return nil }
+                return await self.inviteUsers(ids) ? nil : self.actionError
+            }
+        )
     }
 
     public func leave() async {

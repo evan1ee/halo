@@ -125,7 +125,6 @@ struct RowView: View {
                 model: model,
                 onOpenThread: onOpenThread,
                 onViewInfo: { showingInfo = true },
-                onViewSource: { showingSource = true },
                 onRequestDelete: { confirmingDelete = true },
                 onRequestReport: { reporting = model.reportModel(for: row) },
                 onSaveAsSticker: onSaveAsSticker
@@ -1059,13 +1058,19 @@ private struct MessageActionsSheet: View {
     let model: TimelineViewModel
     let onOpenThread: ((EventID) -> Void)?
     let onViewInfo: () -> Void
-    let onViewSource: () -> Void
     let onRequestDelete: () -> Void
     let onRequestReport: () -> Void
     let onSaveAsSticker: ((Data, String) -> Void)?
     @Environment(\.dismiss) private var dismiss
+    @State private var isLoadingSticker = false
+    @State private var stickerError: String?
+    @State private var copyFeedback = 0
 
-    private static let sheetReactions = ["👍", "👎", "🎉", "❤️", "😀", "😂"]
+    private static let sheetReactions = ["👍", "❤️", "😂", "😮", "🎉", "😀"]
+
+    private var reactedKeys: Set<String> {
+        Set(row.reactions.filter(\.reactedByMe).map(\.key))
+    }
 
     private var previewText: String {
         if let location = row.location { return location.title }
@@ -1081,219 +1086,338 @@ private struct MessageActionsSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: HaloSpacing.s) {
-                SenderAvatar(name: row.sender ?? (row.isOwn ? String(localized: "You", bundle: .module) : "?"), ref: row.avatar, model: model, size: 34)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(row.sender ?? (row.isOwn ? String(localized: "You", bundle: .module) : String(localized: "Message", bundle: .module)))
-                        .font(HaloTypography.headline)
-                        .foregroundStyle(HaloColor.textPrimary)
-                        .lineLimit(1)
-                    Text(previewText)
-                        .font(HaloTypography.body)
-                        .foregroundStyle(HaloColor.textSecondary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: HaloSpacing.s)
-                if let time = row.time {
-                    Text(time)
-                        .font(HaloTypography.caption)
-                        .foregroundStyle(HaloColor.textSecondary)
-                }
+            header
+            if let stickerError {
+                HaloBanner(
+                    tone: .danger,
+                    icon: "exclamationmark.triangle.fill",
+                    message: stickerError,
+                    onDismiss: { self.stickerError = nil }
+                )
+                .clipShape(RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
+                .padding(.horizontal, HaloSpacing.m)
+                .padding(.bottom, HaloSpacing.xs)
             }
-            .padding(.horizontal, HaloSpacing.l)
-            .padding(.top, HaloSpacing.l)
-            .padding(.bottom, HaloSpacing.m)
-
-            Divider()
 
             if row.eventID != nil {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: HaloSpacing.s) {
-                        ForEach(Self.sheetReactions, id: \.self) { emoji in
-                            Button {
-                                dismiss()
-                                Task { await model.toggleReaction(on: row, key: emoji) }
-                            } label: {
-                                Text(emoji)
-                                    .font(.title2)
-                                    .frame(minWidth: 44, minHeight: 44)
-                                    .contentShape(.rect)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        Button {
-                            dismiss()
-                            model.composer.beginReactionPicker(row)
-                        } label: {
-                            Image(systemName: "face.smiling")
-                                .font(.title3)
-                                .foregroundStyle(HaloColor.textSecondary)
-                                .frame(minWidth: 44, minHeight: 44)
-                                .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(String(localized: "More reactions", bundle: .module))
+                reactionStrip
+                ScrollView {
+                    VStack(spacing: HaloSpacing.s) {
+                        conversationGroup
+                        toolsGroup
+                        detailsGroup
+                        destructiveGroup
                     }
                     .padding(.horizontal, HaloSpacing.m)
+                    .padding(.top, HaloSpacing.xs)
+                    .padding(.bottom, HaloSpacing.l)
                 }
-                .padding(.vertical, HaloSpacing.xs)
-
-                Divider()
-
-                ScrollView {
-                    VStack(spacing: 0) {
-                        actionRow(String(localized: "Reply", bundle: .module), systemImage: "arrowshape.turn.up.left") {
-                            dismiss()
-                            model.composer.beginReply(row)
-                        }
-                        if row.canForward, model.canForward {
-                            actionRow(String(localized: "Forward", bundle: .module), systemImage: "arrowshape.turn.up.right") {
-                                dismiss()
-                                model.beginForward(row)
-                            }
-                        }
-                        if row.isSelectable {
-                            actionRow(String(localized: "Select", bundle: .module), systemImage: "checkmark.circle") {
-                                dismiss()
-                                Task { await model.selection.begin(with: row) }
-                            }
-                            .accessibilityIdentifier("selectMessages")
-                        }
-                        if let onOpenThread, let eventID = row.eventID {
-                            actionRow(String(localized: "Reply in thread", bundle: .module), systemImage: "bubble.left.and.text.bubble.right") {
-                                dismiss()
-                                onOpenThread(eventID)
-                            }
-                        }
-                        #if canImport(UIKit)
-                        if let text = row.copyableText {
-                            actionRow(String(localized: "Copy", bundle: .module), systemImage: "doc.on.doc") {
-                                UIPasteboard.general.string = text
-                                dismiss()
-                            }
-                        }
-                        #endif
-                        if row.audio != nil || row.video != nil {
-                            actionRow(String(localized: "Open file", bundle: .module), systemImage: "square.and.arrow.up") {
-                                dismiss()
-                                Task { await model.mediaState.openFile(row) }
-                            }
-                        }
-                        if let image = row.image, let onSaveAsSticker {
-                            actionRow(String(localized: "Add to Stickers", bundle: .module), systemImage: "face.smiling") {
-                                let isSticker = row.isSticker
-                                let filename = row.text.isEmpty ? "sticker.png" : row.text
-                                dismiss()
-                                Task {
-                                    let loaded: Data?
-                                    if isSticker {
-                                        if let full = await model.mediaState.stickerContent(for: image) {
-                                            loaded = full
-                                        } else {
-                                            loaded = await model.mediaState.thumbnail(for: image)
-                                        }
-                                    } else {
-                                        if let full = await model.mediaState.fullImageData(for: image) {
-                                            loaded = full
-                                        } else {
-                                            loaded = await model.mediaState.thumbnail(for: image)
-                                        }
-                                    }
-                                    if let loaded {
-                                        onSaveAsSticker(loaded, filename)
-                                    }
-                                }
-                            }
-                        }
-                        let pinned = model.isPinned(row)
-                        actionRow(pinned ? String(localized: "Unpin", bundle: .module) : String(localized: "Pin", bundle: .module), systemImage: pinned ? "pin.slash" : "pin") {
-                            dismiss()
-                            Task { await model.togglePin(row) }
-                        }
+            } else if row.failedLocalID != nil {
+                VStack(spacing: HaloSpacing.s) {
+                    actionCard {
                         actionRow(String(localized: "Message info", bundle: .module), systemImage: "info.circle") {
                             dismiss()
                             onViewInfo()
                         }
-                        if row.isEdited {
-                            actionRow(String(localized: "View edit history", bundle: .module), systemImage: "clock.arrow.circlepath") {
-                                dismiss()
-                                Task { await model.showEditHistory(row) }
-                            }
-                        }
-                        if row.source != nil {
-                            actionRow(String(localized: "View source", bundle: .module), systemImage: "chevron.left.forwardslash.chevron.right") {
-                                dismiss()
-                                onViewSource()
-                            }
-                        }
-                        if row.isOwn, row.canEdit {
-                            actionRow(String(localized: "Edit", bundle: .module), systemImage: "pencil") {
-                                dismiss()
-                                model.composer.beginEdit(row)
-                            }
-                        }
-                        if row.isOwn {
-                            actionRow(String(localized: "Delete", bundle: .module), systemImage: "trash", isDestructive: true) {
-                                dismiss()
-                                onRequestDelete()
-                            }
-                        } else if model.canReport(row) {
-                            actionRow(String(localized: "Report…", bundle: .module), systemImage: "exclamationmark.bubble", isDestructive: true) {
-                                dismiss()
-                                onRequestReport()
-                            }
-                            .accessibilityIdentifier("reportMessage")
-                            .accessibilityLabel(String(localized: "Report message", bundle: .module))
-                        }
                     }
-                    .padding(.vertical, HaloSpacing.xs)
-                }
-            } else if row.failedLocalID != nil {
-                VStack(spacing: 0) {
-                    actionRow(String(localized: "Message info", bundle: .module), systemImage: "info.circle") {
-                        dismiss()
-                        onViewInfo()
-                    }
-                    if row.canSendAnyway {
-                        actionRow(String(localized: "Send anyway", bundle: .module), systemImage: "paperplane") {
+                    actionCard {
+                        if row.canSendAnyway {
+                            actionRow(String(localized: "Send anyway", bundle: .module), systemImage: "paperplane") {
+                                dismiss()
+                                Task { await model.sendAnyway(row) }
+                            }
+                            rowDivider
+                        }
+                        actionRow(String(localized: "Try again", bundle: .module), systemImage: "arrow.clockwise") {
                             dismiss()
-                            Task { await model.sendAnyway(row) }
+                            Task { await model.retry(row) }
                         }
                     }
-                    actionRow(String(localized: "Try again", bundle: .module), systemImage: "arrow.clockwise") {
-                        dismiss()
-                        Task { await model.retry(row) }
-                    }
-                    actionRow(String(localized: "Delete", bundle: .module), systemImage: "trash", isDestructive: true) {
-                        dismiss()
-                        Task { await model.discard(row) }
+                    actionCard {
+                        actionRow(String(localized: "Delete", bundle: .module), systemImage: "trash", isDestructive: true) {
+                            dismiss()
+                            Task { await model.discard(row) }
+                        }
                     }
                 }
-                .padding(.vertical, HaloSpacing.xs)
+                .padding(.horizontal, HaloSpacing.m)
+                .padding(.top, HaloSpacing.xs)
                 Spacer(minLength: 0)
             }
         }
+        .haloFeedback(.success, trigger: copyFeedback)
         .presentationBackground(HaloColor.bgPrimary)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
 
-    private func actionRow(_ title: String, systemImage: String, isDestructive: Bool = false, action: @escaping () -> Void) -> some View {
+    private var header: some View {
+        HStack(spacing: HaloSpacing.s) {
+            SenderAvatar(name: row.sender ?? (row.isOwn ? String(localized: "You", bundle: .module) : "?"), ref: row.avatar, model: model, size: 34)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.sender ?? (row.isOwn ? String(localized: "You", bundle: .module) : String(localized: "Message", bundle: .module)))
+                    .font(HaloTypography.headline)
+                    .foregroundStyle(HaloColor.textPrimary)
+                    .lineLimit(1)
+                Text(previewText)
+                    .font(HaloTypography.body)
+                    .foregroundStyle(HaloColor.textSecondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: HaloSpacing.s)
+            if let time = row.time {
+                Text(time)
+                    .font(HaloTypography.caption)
+                    .foregroundStyle(HaloColor.textSecondary)
+            }
+        }
+        .padding(.horizontal, HaloSpacing.l)
+        .padding(.top, HaloSpacing.l)
+        .padding(.bottom, HaloSpacing.m)
+    }
+
+    private var reactionStrip: some View {
+        let active = reactedKeys
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: HaloSpacing.s) {
+                ForEach(Self.sheetReactions, id: \.self) { emoji in
+                    let isSelected = active.contains(emoji)
+                    Button {
+                        dismiss()
+                        Task { await model.toggleReaction(on: row, key: emoji) }
+                    } label: {
+                        Text(emoji)
+                            .font(.title2)
+                            .frame(width: 44, height: 44)
+                            .background(
+                                isSelected ? HaloColor.accent.opacity(0.18) : HaloColor.bgSecondary,
+                                in: Circle()
+                            )
+                            .overlay {
+                                if isSelected {
+                                    Circle().strokeBorder(HaloColor.accent, lineWidth: 1.5)
+                                }
+                            }
+                            .contentShape(.circle)
+                    }
+                    .buttonStyle(.haloPress)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                }
+                Button {
+                    dismiss()
+                    model.composer.beginReactionPicker(row)
+                } label: {
+                    Image(systemName: "face.smiling")
+                        .font(.title3)
+                        .foregroundStyle(HaloColor.textSecondary)
+                        .frame(width: 44, height: 44)
+                        .background(HaloColor.bgSecondary, in: Circle())
+                        .contentShape(.circle)
+                }
+                .buttonStyle(.haloPress)
+                .accessibilityLabel(String(localized: "More reactions", bundle: .module))
+            }
+            .padding(.horizontal, HaloSpacing.m)
+            .padding(.bottom, HaloSpacing.xs)
+        }
+    }
+
+    private var conversationGroup: some View {
+        actionCard {
+            actionRow(String(localized: "Reply", bundle: .module), systemImage: "arrowshape.turn.up.left") {
+                dismiss()
+                model.composer.beginReply(row)
+            }
+            if let onOpenThread, let eventID = row.eventID {
+                rowDivider
+                actionRow(String(localized: "Reply in thread", bundle: .module), systemImage: "bubble.left.and.text.bubble.right") {
+                    dismiss()
+                    onOpenThread(eventID)
+                }
+            }
+            if row.canForward, model.canForward {
+                rowDivider
+                actionRow(String(localized: "Forward", bundle: .module), systemImage: "arrowshape.turn.up.right") {
+                    dismiss()
+                    model.beginForward(row)
+                }
+            }
+            if row.isSelectable {
+                rowDivider
+                actionRow(String(localized: "Select", bundle: .module), systemImage: "checkmark.circle") {
+                    dismiss()
+                    Task { await model.selection.begin(with: row) }
+                }
+                .accessibilityIdentifier("selectMessages")
+            }
+        }
+    }
+
+    private var toolsGroup: some View {
+        let hasCopy = {
+            #if canImport(UIKit)
+            return row.copyableText != nil
+            #else
+            return false
+            #endif
+        }()
+        let hasOpenFile = row.audio != nil || row.video != nil
+        let hasSticker = row.image != nil && onSaveAsSticker != nil
+        let pinned = model.isPinned(row)
+
+        return actionCard {
+            #if canImport(UIKit)
+            if let text = row.copyableText {
+                actionRow(String(localized: "Copy", bundle: .module), systemImage: "doc.on.doc") {
+                    UIPasteboard.general.string = text
+                    copyFeedback += 1
+                    dismiss()
+                }
+                rowDivider
+            }
+            #endif
+            if hasOpenFile {
+                actionRow(String(localized: "Open file", bundle: .module), systemImage: "square.and.arrow.up") {
+                    dismiss()
+                    Task { await model.mediaState.openFile(row) }
+                }
+                rowDivider
+            } else if hasCopy && !hasSticker {
+                EmptyView()
+            }
+            if let image = row.image, let onSaveAsSticker {
+                actionRow(
+                    String(localized: "Add to Stickers", bundle: .module),
+                    systemImage: "face.smiling",
+                    isBusy: isLoadingSticker
+                ) {
+                    saveAsSticker(image: image, handler: onSaveAsSticker)
+                }
+                .disabled(isLoadingSticker)
+                rowDivider
+            }
+            actionRow(
+                pinned ? String(localized: "Unpin", bundle: .module) : String(localized: "Pin", bundle: .module),
+                systemImage: pinned ? "pin.slash" : "pin"
+            ) {
+                dismiss()
+                Task { await model.togglePin(row) }
+            }
+        }
+    }
+
+    private var detailsGroup: some View {
+        actionCard {
+            actionRow(String(localized: "Message info", bundle: .module), systemImage: "info.circle") {
+                dismiss()
+                onViewInfo()
+            }
+            if row.isEdited {
+                rowDivider
+                actionRow(String(localized: "View edit history", bundle: .module), systemImage: "clock.arrow.circlepath") {
+                    dismiss()
+                    Task { await model.showEditHistory(row) }
+                }
+            }
+            if row.isOwn, row.canEdit {
+                rowDivider
+                actionRow(String(localized: "Edit", bundle: .module), systemImage: "pencil") {
+                    dismiss()
+                    model.composer.beginEdit(row)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var destructiveGroup: some View {
+        if row.isOwn {
+            actionCard {
+                actionRow(String(localized: "Delete", bundle: .module), systemImage: "trash", isDestructive: true) {
+                    dismiss()
+                    onRequestDelete()
+                }
+            }
+        } else if model.canReport(row) {
+            actionCard {
+                actionRow(String(localized: "Report…", bundle: .module), systemImage: "exclamationmark.bubble", isDestructive: true) {
+                    dismiss()
+                    onRequestReport()
+                }
+                .accessibilityIdentifier("reportMessage")
+                .accessibilityLabel(String(localized: "Report message", bundle: .module))
+            }
+        }
+    }
+
+    private func saveAsSticker(image: TimelineRow.Image, handler: @escaping (Data, String) -> Void) {
+        guard !isLoadingSticker else { return }
+        let isSticker = row.isSticker
+        let filename = row.text.isEmpty ? "sticker.png" : row.text
+        isLoadingSticker = true
+        stickerError = nil
+        Task {
+            let loaded: Data?
+            if isSticker {
+                if let full = await model.mediaState.stickerContent(for: image) {
+                    loaded = full
+                } else {
+                    loaded = await model.mediaState.thumbnail(for: image)
+                }
+            } else {
+                if let full = await model.mediaState.fullImageData(for: image) {
+                    loaded = full
+                } else {
+                    loaded = await model.mediaState.thumbnail(for: image)
+                }
+            }
+            isLoadingSticker = false
+            if let loaded {
+                dismiss()
+                handler(loaded, filename)
+            } else {
+                stickerError = String(localized: "Couldn't load the image to add as a sticker.", bundle: .module)
+            }
+        }
+    }
+
+    private var rowDivider: some View {
+        Divider().padding(.leading, 52)
+    }
+
+    private func actionCard<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        VStack(spacing: 0) {
+            content()
+        }
+        .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
+    }
+
+    private func actionRow(
+        _ title: String,
+        systemImage: String,
+        isDestructive: Bool = false,
+        isBusy: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
         Button(action: action) {
             HStack(spacing: HaloSpacing.m) {
                 Image(systemName: systemImage)
-                    .font(.body)
+                    .font(HaloTypography.body)
                     .frame(width: 24, alignment: .center)
                 Text(title)
                     .font(HaloTypography.body)
                 Spacer()
+                if isBusy {
+                    ProgressView().controlSize(.small)
+                }
             }
             .foregroundStyle(isDestructive ? HaloColor.danger : HaloColor.textPrimary)
-            .padding(.horizontal, HaloSpacing.l)
-            .padding(.vertical, 13)
+            .padding(.horizontal, HaloSpacing.m)
+            .padding(.vertical, 12)
+            .frame(minHeight: 44)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.haloPressRow)
     }
 }
 

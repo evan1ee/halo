@@ -46,6 +46,7 @@ struct KlipyPanelModelTests {
         await model.start()
         #expect(model.phase == .ready && model.items.map(\.slug) == ["t1", "t2", "t3", "t4", "t5", "t6"] && model.hasMore)
         await model.loadMoreIfNeeded(after: try #require(model.items.last))
+        #expect(!model.isLoadingMore)
         #expect(model.items.map(\.slug).suffix(2) == ["t6", "t7"] && model.items.count == 7 && !model.hasMore)
     }
 

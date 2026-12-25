@@ -81,6 +81,16 @@
         }
       }
     },
+    "Blocking hides messages everywhere. Reporting sends this chat to your server admins and can also block %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blocking hides messages everywhere. Reporting sends this chat to your server admins and can also block %@."
+          }
+        }
+      }
+    },
     "Blocking hides this person's messages and invitations everywhere." : {
       "localizations" : {
         "en" : {
@@ -341,6 +351,26 @@
         }
       }
     },
+    "Report user" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report user"
+          }
+        }
+      }
+    },
+    "Report…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report…"
+          }
+        }
+      }
+    },
     "Save" : {
       "localizations" : {
         "en" : {
@@ -507,6 +537,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You don't see this person's messages."
+          }
+        }
+      }
+    },
+    "You don't see this person's messages. Reporting sends this chat to your server admins." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't see this person's messages. Reporting sends this chat to your server admins."
           }
         }
       }

@@ -158,6 +158,13 @@ public enum MentionFormatter {
         URL(string: "https://matrix.to/#/\(link(user))")
     }
 
+    /// A room's `matrix.to` permalink (`https://matrix.to/#/!id:server`), percent-encoding any unusual characters.
+    public static func matrixToURL(for room: RoomID) -> URL? {
+        let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!:._=-/+")
+        let encoded = room.rawValue.addingPercentEncoding(withAllowedCharacters: allowed) ?? room.rawValue
+        return URL(string: "https://matrix.to/#/\(encoded)")
+    }
+
     /// The user ID as a URL fragment. Current user IDs only use these characters; anything else (historical IDs) is
     /// percent-encoded so it can't end the link.
     static func link(_ user: UserID) -> String {

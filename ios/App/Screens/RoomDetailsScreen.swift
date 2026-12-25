@@ -7,6 +7,7 @@ import SwiftUI
 struct RoomDetailsScreen: View {
     @State private var model: RoomDetailsViewModel
     private let root: AppRoot
+    private let room: RoomID
     private let openRoom: @MainActor (RoomID) -> Void
     private let onSearchInRoom: @MainActor () -> Void
     private let onOpenBadges: @MainActor () -> Void
@@ -22,6 +23,7 @@ struct RoomDetailsScreen: View {
     ) {
         self.onOpenBadges = onOpenBadges
         self.root = root
+        self.room = room
         self.openRoom = openRoom
         self.onSearchInRoom = onSearchInRoom
         self.onLeft = onLeft
@@ -32,7 +34,7 @@ struct RoomDetailsScreen: View {
         RoomDetailsView(
             model: model,
             profileSheet: { member, dismissProfile in
-                root.makeUserProfile(member: member, onOpenRoom: { target in
+                root.makeUserProfile(member: member, in: room, onOpenRoom: { target in
                     dismissProfile()
                     openRoom(target)
                 }).map { AnyView(UserProfileView(model: $0)) }

@@ -81,10 +81,24 @@ public struct KlipyPanelView: View {
                 Task { await model.retry() }
             }
         default:
-            if model.items.isEmpty, model.isSearching {
-                ContentUnavailableView.search(text: model.searchText)
+            if model.items.isEmpty {
+                if model.isSearching {
+                    ContentUnavailableView.search(text: model.searchText)
+                } else {
+                    EmptyState(
+                        icon: isGIF ? "film" : "face.smiling",
+                        title: isGIF ? String(localized: "No GIFs available right now", bundle: .module) : String(localized: "No stickers available right now", bundle: .module),
+                        message: String(localized: "Try searching for a keyword above.", bundle: .module)
+                    )
+                }
             } else {
                 grid(model.items, id: "results")
+                if model.isLoadingMore {
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, HaloSpacing.s)
+                        .accessibilityLabel(String(localized: "Loading more", bundle: .module))
+                }
             }
         }
     }

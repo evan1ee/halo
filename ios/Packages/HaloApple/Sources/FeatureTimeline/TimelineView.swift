@@ -599,10 +599,6 @@ public struct TimelineView: View {
                     }
                 } else if showsPinnedBanner, !pins.isEmpty {
                     pinnedMessagesBanner(pins: pins)
-                } else if let roomTitle, !roomTitle.isEmpty {
-                    Text(roomTitle)
-                        .lineLimit(1)
-                        .haloToolbarTitle()
                 }
             }
             .sharedBackgroundVisibility(.hidden)
@@ -824,22 +820,35 @@ public struct TimelineView: View {
         } label: {
             HStack(spacing: HaloSpacing.xs) {
                 Image(systemName: "pin.fill")
-                    .font(.caption.weight(.semibold))
+                    .font(HaloTypography.captionEmphasis)
                     .foregroundStyle(HaloColor.accent)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(pins.count == 1 ? String(localized: "Pinned", bundle: .module) : String(localized: "Pinned \(index + 1)/\(pins.count)", bundle: .module))
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(HaloColor.textPrimary)
-                        .lineLimit(1)
-                        .haloNumericTextTransition(reduceMotion: reduceMotion)
+                    HStack(spacing: HaloSpacing.xs) {
+                        Text(pins.count == 1 ? String(localized: "Pinned", bundle: .module) : String(localized: "Pinned \(index + 1)/\(pins.count)", bundle: .module))
+                            .font(HaloTypography.caption2Emphasis)
+                            .foregroundStyle(HaloColor.textPrimary)
+                            .lineLimit(1)
+                            .haloNumericTextTransition(reduceMotion: reduceMotion)
+                        if pins.count > 1 {
+                            Spacer(minLength: HaloSpacing.xs)
+                            HStack(spacing: 3) {
+                                ForEach(0..<min(pins.count, 5), id: \.self) { dot in
+                                    Circle()
+                                        .fill(dot == index % min(pins.count, 5) ? HaloColor.accent : HaloColor.textSecondary.opacity(0.35))
+                                        .frame(width: 5, height: 5)
+                                }
+                            }
+                            .accessibilityHidden(true)
+                        }
+                    }
                     Text(current.preview)
-                        .font(.caption2)
+                        .font(HaloTypography.caption2)
                         .foregroundStyle(HaloColor.textSecondary)
                         .lineLimit(1)
                         .id(current.eventID)
                         .transition(HaloMotion.fade)
                 }
-                .frame(maxWidth: horizontalSizeClass == .regular ? .infinity : 165, alignment: .leading)
+                .frame(maxWidth: horizontalSizeClass == .regular ? .infinity : 230, alignment: .leading)
                 .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: index)
             }
             .padding(.horizontal, HaloSpacing.m)

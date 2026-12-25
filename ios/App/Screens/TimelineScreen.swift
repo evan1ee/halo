@@ -194,7 +194,7 @@ struct TimelineScreen: View {
                 #if os(iOS)
                 .hoverEffect(.highlight)
                 #endif
-                .accessibilityLabel("Chat info")
+                .accessibilityLabel(title.isEmpty ? String(localized: "Chat info") : String(localized: "Chat info for \(title)"))
                 .accessibilityIdentifier("roomInfo")
                 .haloGlass(.regular.interactive(), in: .circle)
             }

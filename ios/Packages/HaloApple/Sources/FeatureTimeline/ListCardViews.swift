@@ -287,6 +287,7 @@ struct ListFailures: View {
 struct ListDetailSheet: View {
     let root: EventID
     let model: any InteractiveListHost
+    var onOpenInChat: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @State private var newItem = ""
     @FocusState private var adding: Bool
@@ -348,6 +349,15 @@ struct ListDetailSheet: View {
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                if let onOpenInChat {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button(String(localized: "Show in chat", bundle: .module)) {
+                            dismiss()
+                            onOpenInChat()
+                        }
+                        .accessibilityIdentifier("sheet-open-in-chat")
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) { Button(String(localized: "Done", bundle: .module)) { dismiss() } }
             }
             .onAppear { model.loadMembersIfNeeded() }

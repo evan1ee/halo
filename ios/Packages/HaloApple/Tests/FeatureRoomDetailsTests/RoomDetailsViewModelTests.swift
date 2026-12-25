@@ -376,4 +376,71 @@ extension RoomDetailsViewModelTests {
         await model.toggleMute()
         #expect(port.modeChanges == [.mentionsAndKeywords, .mute, .mentionsAndKeywords])
     }
+
+    @Test("inviteLinkURL is exposed only for group chats and DM peer block toggles ignored state")
+    func inviteLinkAndDirectPeerBlock() async throws {
+        let groupID = try RoomID("!group:x.org")
+        let groupPort = FakeRoomPort(
+            details: RoomDetails(id: groupID, name: "Team", topic: nil, isDirect: false, isEncrypted: true, joinedMemberCount: 2, notificationMode: .allMessages),
+            members: [RoomMemberInfo(userID: "@a:x.org", displayName: "Ann", role: .administrator, isMe: true)]
+        )
+        let groupModel = RoomDetailsViewModel(port: groupPort, room: groupID)
+        await groupModel.load()
+        #expect(groupModel.inviteLinkURL?.absoluteString == "https://matrix.to/#/!group:x.org")
+        #expect(groupModel.directPeer == nil && !groupModel.canToggleDirectBlock)
+
+        let dmID = try RoomID("!dm:x.org")
+        let peerID = try UserID("@bob:x.org")
+        let profiles = FakeProfilePort(ignored: [])
+        let dmPort = FakeRoomPort(
+            details: RoomDetails(id: dmID, name: "Bob", topic: nil, isDirect: true, isEncrypted: true, joinedMemberCount: 2, notificationMode: .allMessages),
+            members: [
+                RoomMemberInfo(userID: "@a:x.org", displayName: "Ann", role: .user, isMe: true),
+                RoomMemberInfo(userID: "@bob:x.org", displayName: "Bob", role: .user),
+            ]
+        )
+        var ignoreChanged = 0
+        let dmModel = RoomDetailsViewModel(
+            port: dmPort, room: dmID, profiles: profiles,
+            onIgnoreChanged: { @Sendable in await MainActor.run { ignoreChanged += 1 } }
+        )
+        await dmModel.load()
+        #expect(dmModel.inviteLinkURL == nil)
+        #expect(dmModel.directPeer?.userID == peerID.rawValue && dmModel.canToggleDirectBlock)
+        #expect(!dmModel.isDirectPeerBlocked)
+
+        await dmModel.toggleDirectPeerBlock()
+        #expect(dmModel.isDirectPeerBlocked && profiles.ignored == [peerID])
+        await dmModel.toggleDirectPeerBlock()
+        #expect(!dmModel.isDirectPeerBlocked && profiles.ignored.isEmpty)
+        #expect(ignoreChanged == 2)
+    }
+
+    @Test("RoomInviteViewModel excludes existing members and self, supports selection and manual Matrix ID")
+    func roomInviteViewModelFilteringAndSelection() async throws {
+        let ann = UserSummary(id: try UserID("@a:x.org"), displayName: "Ann")
+        let bob = UserSummary(id: try UserID("@b:x.org"), displayName: "Bob")
+        let carol = UserSummary(id: try UserID("@c:x.org"), displayName: "Carol")
+        let chats = FakeChatCreationPort(directory: [ann, bob, carol], people: [ann, bob, carol])
+        var sent: [[UserID]] = []
+        let invite = RoomInviteViewModel(
+            chats: chats,
+            existingMemberIDs: [bob.id.rawValue],
+            ownUserID: ann.id,
+            onInvite: { ids in sent.append(ids); return nil }
+        )
+        await invite.loadPeople()
+        #expect(invite.listed.map(\.id) == [carol.id])
+
+        invite.toggle(carol)
+        #expect(invite.canInvite && invite.inviteButtonTitle == "Invite (1)")
+        #expect(await invite.sendInvites())
+        #expect(sent == [[carol.id]])
+
+        invite.toggle(carol)
+        invite.query = "@new:x.org"
+        #expect(invite.typedUser?.id.rawValue == "@new:x.org")
+        #expect(await invite.sendInvites())
+        #expect(sent.last?.map(\.rawValue) == ["@new:x.org"])
+    }
 }

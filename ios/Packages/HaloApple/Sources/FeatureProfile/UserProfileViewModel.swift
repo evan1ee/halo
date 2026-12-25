@@ -30,11 +30,21 @@ public final class UserProfileViewModel: Identifiable {
     private let media: MediaLoader?
     private let onOpenRoom: @MainActor (RoomID) -> Void
     private let onIgnoreChanged: (@Sendable () async -> Void)?
+    private let makeReport: (@MainActor (_ displayName: String) -> ReportModel?)?
+
+    public var canReport: Bool { !isMe && makeReport != nil }
+
+    public func makeReportModel(displayName: String) -> ReportModel? {
+        guard !isMe else { return nil }
+        return makeReport?(displayName)
+    }
 
     public init(
         profiles: any ProfilePort, chats: any ChatCreationPort, user: UserID, roomDisplayName: String?, isMe: Bool,
         avatar: MediaRef? = nil, media: MediaLoader? = nil,
-        onIgnoreChanged: (@Sendable () async -> Void)? = nil, onOpenRoom: @escaping @MainActor (RoomID) -> Void
+        onIgnoreChanged: (@Sendable () async -> Void)? = nil,
+        makeReport: (@MainActor (_ displayName: String) -> ReportModel?)? = nil,
+        onOpenRoom: @escaping @MainActor (RoomID) -> Void
     ) {
         self.profiles = profiles
         self.chats = chats
@@ -44,6 +54,7 @@ public final class UserProfileViewModel: Identifiable {
         self.avatar = avatar
         self.media = media
         self.onIgnoreChanged = onIgnoreChanged
+        self.makeReport = makeReport
         self.onOpenRoom = onOpenRoom
     }
 

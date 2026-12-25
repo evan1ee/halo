@@ -68,9 +68,13 @@ public struct ListCollectionView: View {
     }
 
     @ViewBuilder private func sheet(_ entry: ListCollection.Entry) -> some View {
+        let openAction: () -> Void = {
+            opened = nil
+            openInChat(entry.room, entry.id)
+        }
         switch entry.object {
-        case .list: ListDetailSheet(root: entry.id, model: model.host(for: entry))
-        default: LedgerSheet(root: entry.id, model: model.host(for: entry))
+        case .list: ListDetailSheet(root: entry.id, model: model.host(for: entry), onOpenInChat: openAction)
+        default: LedgerSheet(root: entry.id, model: model.host(for: entry), onOpenInChat: openAction)
         }
     }
 

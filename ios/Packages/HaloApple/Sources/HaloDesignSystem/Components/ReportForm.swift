@@ -23,6 +23,8 @@ public struct HaloReportForm: View {
         case message(senderName: String?)
         /// A room; `offersLeave` shows the "Also leave the room" switch.
         case room(offersLeave: Bool)
+        /// A room report initiated from a user's profile; `name` labels the optional "Also block" switch.
+        case roomUser(name: String)
     }
 
     public enum Phase: Sendable, Equatable {
@@ -60,7 +62,12 @@ public struct HaloReportForm: View {
         self.onClose = onClose
     }
 
-    private var isRoom: Bool { if case .room = kind { true } else { false } }
+    private var isRoom: Bool {
+        switch kind {
+        case .room, .roomUser: true
+        case .message: false
+        }
+    }
 
     private var title: String {
         isRoom ? String(localized: "Report chat", bundle: .module) : String(localized: "Report message", bundle: .module)
@@ -162,6 +169,7 @@ public struct HaloReportForm: View {
         case .message(let name?): String(localized: "Also block \(name)", bundle: .module)
         case .message(nil): nil
         case .room(let offersLeave): offersLeave ? String(localized: "Also leave the chat", bundle: .module) : nil
+        case .roomUser(let name): String(localized: "Also block \(name)", bundle: .module)
         }
     }
 

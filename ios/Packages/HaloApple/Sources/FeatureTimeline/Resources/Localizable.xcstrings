@@ -1663,6 +1663,16 @@
         }
       }
     },
+    "Couldn't load the image to add as a sticker." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load the image to add as a sticker."
+          }
+        }
+      }
+    },
     "Couldn't load to-dos" : {
       "localizations" : {
         "en" : {
@@ -1859,6 +1869,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete this message for everyone?"
+          }
+        }
+      }
+    },
+    "Deleting…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleting…"
           }
         }
       }
@@ -2239,6 +2259,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Event ID"
+          }
+        }
+      }
+    },
+    "Event ID copied" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Event ID copied"
           }
         }
       }
@@ -4105,12 +4135,12 @@
         }
       }
     },
-    "Pinned in room" : {
+    "Pinned in chat" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pinned in room"
+            "value" : "Pinned in chat"
           }
         }
       }
@@ -5603,6 +5633,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tap to try again"
+          }
+        }
+      }
+    },
+    "Technical details" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Technical details"
           }
         }
       }

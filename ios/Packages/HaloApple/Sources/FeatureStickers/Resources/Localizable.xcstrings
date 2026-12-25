@@ -467,6 +467,16 @@
         }
       }
     },
+    "Loading more" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading more"
+          }
+        }
+      }
+    },
     "Loading stickers…" : {
       "localizations" : {
         "en" : {
@@ -537,6 +547,16 @@
         }
       }
     },
+    "No GIFs available right now" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No GIFs available right now"
+          }
+        }
+      }
+    },
     "No sticker packs yet" : {
       "localizations" : {
         "en" : {
@@ -553,6 +573,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No sticker packs yet."
+          }
+        }
+      }
+    },
+    "No stickers available right now" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No stickers available right now"
           }
         }
       }
@@ -923,6 +953,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trending"
+          }
+        }
+      }
+    },
+    "Try searching for a keyword above." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try searching for a keyword above."
           }
         }
       }

@@ -171,7 +171,6 @@ struct RoomDetailsQuickActionStrip: View {
     let onEdit: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .headline) private var iconHeight = 22.0
 
     var body: some View {
         if dynamicTypeSize.isAccessibilitySize {
@@ -203,14 +202,11 @@ struct RoomDetailsQuickActionStrip: View {
     @ViewBuilder
     private var searchTile: some View {
         if let onSearch {
-            Button(action: onSearch) {
-                quickActionLabel(
-                    systemImage: "magnifyingglass",
-                    title: String(localized: "Search", bundle: .module)
-                )
-            }
-            .buttonStyle(.haloPressRow)
-            .modifier(RoomQuickActionTileModifier(highlightTone: nil))
+            HaloQuickActionTile(
+                systemImage: "magnifyingglass",
+                title: String(localized: "Search", bundle: .module),
+                action: onSearch
+            )
             .accessibilityLabel(String(localized: "Search in chat", bundle: .module))
             .accessibilityIdentifier("roomDetailsSearch")
         }
@@ -218,11 +214,13 @@ struct RoomDetailsQuickActionStrip: View {
 
     private var muteTile: some View {
         let title = isMuted ? String(localized: "Unmute", bundle: .module) : String(localized: "Mute", bundle: .module)
-        return Button(action: onToggleMute) {
-            quickActionLabel(systemImage: isMuted ? "bell.slash.fill" : "bell.fill", title: title)
-        }
-        .buttonStyle(.haloPressRow)
-        .modifier(RoomQuickActionTileModifier(highlightTone: isMuted ? .rose : nil))
+        return HaloQuickActionTile(
+            systemImage: isMuted ? "bell.slash.fill" : "bell.fill",
+            title: title,
+            isActive: isMuted,
+            tint: isMuted ? HaloColor.danger : nil,
+            action: onToggleMute
+        )
         .accessibilityLabel(title)
         .accessibilityIdentifier("roomQuickMute")
     }
@@ -230,14 +228,11 @@ struct RoomDetailsQuickActionStrip: View {
     @ViewBuilder
     private var inviteTile: some View {
         if canInvite {
-            Button(action: onInvite) {
-                quickActionLabel(
-                    systemImage: "person.badge.plus",
-                    title: String(localized: "Invite", bundle: .module)
-                )
-            }
-            .buttonStyle(.haloPressRow)
-            .modifier(RoomQuickActionTileModifier(highlightTone: nil))
+            HaloQuickActionTile(
+                systemImage: "person.badge.plus",
+                title: String(localized: "Invite", bundle: .module),
+                action: onInvite
+            )
             .accessibilityLabel(String(localized: "Invite someone", bundle: .module))
             .accessibilityIdentifier("inviteToRoom")
         }
@@ -246,104 +241,13 @@ struct RoomDetailsQuickActionStrip: View {
     @ViewBuilder
     private var editTile: some View {
         if canEditDetails {
-            Button(action: onEdit) {
-                quickActionLabel(
-                    systemImage: "pencil",
-                    title: String(localized: "Edit", bundle: .module)
-                )
-            }
-            .buttonStyle(.haloPressRow)
-            .modifier(RoomQuickActionTileModifier(highlightTone: nil))
+            HaloQuickActionTile(
+                systemImage: "pencil",
+                title: String(localized: "Edit", bundle: .module),
+                action: onEdit
+            )
             .accessibilityLabel(String(localized: "Edit name and topic", bundle: .module))
             .accessibilityIdentifier("editRoom")
-        }
-    }
-
-    private func quickActionLabel(systemImage: String, title: String) -> some View {
-        VStack(spacing: HaloSpacing.xs) {
-            Image(systemName: systemImage)
-                .font(HaloTypography.headline)
-                .symbolRenderingMode(.hierarchical)
-                .frame(height: iconHeight)  // the symbols differ in height; their titles must share one line
-                .accessibilityHidden(true)
-            Text(title)
-                .font(HaloTypography.captionEmphasis)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-        }
-        .padding(.horizontal, HaloSpacing.xs)
-        .padding(.vertical, HaloSpacing.s)
-        .frame(maxWidth: .infinity, minHeight: 74, maxHeight: .infinity)
-    }
-}
-
-/// Visual surface of one Liquid Glass tile inside `RoomDetailsQuickActionStrip`.
-/// Applied outside `Button`/`Menu` so glass/environment modifiers never cross `Menu`'s label attribute namespace.
-private struct RoomQuickActionTileModifier: ViewModifier {
-    let highlightTone: FeatureIconTone?
-
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.haloReduceTransparencyOverride) private var overrideReduceTransparency
-    @Environment(\.colorSchemeContrast) private var systemContrast
-    @Environment(\.haloColorSchemeContrastOverride) private var overrideContrast
-
-    private var contrast: ColorSchemeContrast {
-        HaloAccessibility.colorSchemeContrast(environment: systemContrast, override: overrideContrast)
-    }
-
-    func body(content: Content) -> some View {
-        let dark = colorScheme == .dark
-        let highContrast = contrast == .increased
-        let opaque = HaloAccessibility.reduceTransparency(
-            environment: reduceTransparency,
-            override: overrideReduceTransparency
-        ) || highContrast
-        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-
-        let foreground: Color = if let highlightTone {
-            highlightTone.foregroundColor(dark: dark, highContrast: highContrast)
-        } else {
-            HaloColor.textPrimary
-        }
-
-        let fill: Color = if let highlightTone {
-            highlightTone.backgroundColor(dark: dark)
-        } else if opaque {
-            HaloColor.bgElevated
-        } else {
-            HaloColor.bgElevated.opacity(dark ? 0.72 : 0.88)
-        }
-
-        let borderColor: Color = if let highlightTone {
-            highlightTone.foregroundColor(dark: dark, highContrast: highContrast).opacity(highContrast ? 0.45 : 0.16)
-        } else {
-            HaloColor.textPrimary.opacity(highContrast ? 0.35 : (dark ? 0.12 : 0.08))
-        }
-
-        content
-            .foregroundStyle(foreground)
-            .background(fill, in: shape)
-            .modifier(QuickActionGlassModifier(enabled: !opaque && highlightTone == nil, shape: shape))
-            .overlay(shape.strokeBorder(borderColor, lineWidth: highContrast ? 1.25 : 0.75))
-            .shadow(
-                color: HaloColor.mediaBackdrop.opacity(dark ? 0.25 : 0.06),
-                radius: 8,
-                y: 3
-            )
-            .contentShape(shape)
-    }
-}
-
-private struct QuickActionGlassModifier: ViewModifier {
-    let enabled: Bool
-    let shape: RoundedRectangle
-
-    func body(content: Content) -> some View {
-        if enabled {
-            content.haloGlass(.regular.interactive(), in: shape)
-        } else {
-            content
         }
     }
 }
@@ -480,14 +384,6 @@ struct RoomMemberRoleBadge: View {
     let label: String
     let powerLevel: RoomPowerLevel
 
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.colorSchemeContrast) private var systemContrast
-    @Environment(\.haloColorSchemeContrastOverride) private var overrideContrast
-
-    private var contrast: ColorSchemeContrast {
-        HaloAccessibility.colorSchemeContrast(environment: systemContrast, override: overrideContrast)
-    }
-
     private var tone: FeatureIconTone {
         switch powerLevel {
         case .infinite: .violet
@@ -498,17 +394,7 @@ struct RoomMemberRoleBadge: View {
     }
 
     var body: some View {
-        let dark = colorScheme == .dark
-        let highContrast = contrast == .increased
-        let bg = tone.backgroundColor(dark: dark)
-        let fg = tone.foregroundColor(dark: dark, highContrast: highContrast)
-
-        Text(label)
-            .font(HaloTypography.captionEmphasis)
-            .foregroundStyle(fg)
-            .padding(.horizontal, HaloSpacing.s)
-            .padding(.vertical, HaloSpacing.xxs)
-            .background(bg, in: Capsule())
+        HaloStatusPill(label, tone: tone)
     }
 }
 #endif

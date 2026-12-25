@@ -93,16 +93,6 @@
         }
       }
     },
-    "@name:server" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "@name:server"
-          }
-        }
-      }
-    },
     "Accept invitation" : {
       "localizations" : {
         "en" : {
@@ -193,6 +183,36 @@
         }
       }
     },
+    "Block" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Block"
+          }
+        }
+      }
+    },
+    "Block %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Block %@"
+          }
+        }
+      }
+    },
+    "Block %@?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Block %@?"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "en" : {
@@ -243,12 +263,32 @@
         }
       }
     },
+    "Chat name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat name"
+          }
+        }
+      }
+    },
     "Choose photo" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose photo"
+          }
+        }
+      }
+    },
+    "Clear search" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear search"
           }
         }
       }
@@ -473,12 +513,32 @@
         }
       }
     },
+    "Forget" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forget"
+          }
+        }
+      }
+    },
     "Forget room" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Forget room"
+          }
+        }
+      }
+    },
+    "Forget this chat?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forget this chat?"
           }
         }
       }
@@ -503,12 +563,32 @@
         }
       }
     },
+    "Invite (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invite (%lld)"
+          }
+        }
+      }
+    },
     "Invite only" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Invite only"
+          }
+        }
+      }
+    },
+    "Invite people" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invite people"
           }
         }
       }
@@ -653,12 +733,32 @@
         }
       }
     },
+    "Loading members…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading members…"
+          }
+        }
+      }
+    },
     "Loading more media" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Loading more media"
+          }
+        }
+      }
+    },
+    "Matches" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matches"
           }
         }
       }
@@ -749,6 +849,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No left or pending rooms"
+          }
+        }
+      }
+    },
+    "No one matched that search." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No one matched that search."
           }
         }
       }
@@ -913,6 +1023,16 @@
         }
       }
     },
+    "Recent people" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent people"
+          }
+        }
+      }
+    },
     "Rejoin" : {
       "localizations" : {
         "en" : {
@@ -943,12 +1063,32 @@
         }
       }
     },
+    "Remove %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %@"
+          }
+        }
+      }
+    },
     "Remove %@?" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove %@?"
+          }
+        }
+      }
+    },
+    "Remove chat photo?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove chat photo?"
           }
         }
       }
@@ -1063,12 +1203,52 @@
         }
       }
     },
+    "Search name or @name:server" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search name or @name:server"
+          }
+        }
+      }
+    },
+    "Searching…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching…"
+          }
+        }
+      }
+    },
+    "Share invite link" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share invite link"
+          }
+        }
+      }
+    },
     "Show more members" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show more members"
+          }
+        }
+      }
+    },
+    "Shown under the chat name in Room info." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shown under the chat name in Room info."
           }
         }
       }
@@ -1093,12 +1273,42 @@
         }
       }
     },
+    "Their messages and invitations will be hidden everywhere until you unblock them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Their messages and invitations will be hidden everywhere until you unblock them."
+          }
+        }
+      }
+    },
     "This chat has been replaced by a newer version." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "This chat has been replaced by a newer version."
+          }
+        }
+      }
+    },
+    "This removes the chat from your account. You can rejoin later only if invited or if the chat is public." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This removes the chat from your account. You can rejoin later only if invited or if the chat is public."
+          }
+        }
+      }
+    },
+    "This removes the photo for everyone in this chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This removes the photo for everyone in this chat."
           }
         }
       }
@@ -1129,6 +1339,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Topic"
+          }
+        }
+      }
+    },
+    "Type a name or a full Matrix ID like @name:server." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type a name or a full Matrix ID like @name:server."
           }
         }
       }
@@ -1169,6 +1389,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unbanning"
+          }
+        }
+      }
+    },
+    "Unblock %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unblock %@"
           }
         }
       }
@@ -1239,6 +1469,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Video from %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "What is this chat about?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What is this chat about?"
           }
         }
       }

@@ -311,7 +311,7 @@ struct RootView: View {
             RoomDetailsView(
                 model: model,
                 profileSheet: { member, dismissProfile in
-                    root.makeUserProfile(member: member, onOpenRoom: { target in
+                    root.makeUserProfile(member: member, in: room, onOpenRoom: { target in
                         dismissProfile()
                         openOrPreviewRoom(target)
                     }).map { AnyView(UserProfileView(model: $0)) }

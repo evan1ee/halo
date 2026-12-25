@@ -56,7 +56,8 @@ struct MessageInfoContent: View {
     let onViewSource: (() -> Void)?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var copiedEventID = false
+    @State private var copyFeedback = HaloCopyFeedback()
+    @State private var showingTechnicalDetails = false
 
     private var summaryText: String {
         if row.isSticker { return row.text.isEmpty ? String(localized: "Sticker", bundle: .module) : String(localized: "Sticker: \(row.text)", bundle: .module) }
@@ -156,37 +157,7 @@ struct MessageInfoContent: View {
                     }
                     if isPinned {
                         Divider()
-                        infoRow(title: String(localized: "Pinned", bundle: .module), value: String(localized: "Pinned in room", bundle: .module))
-                    }
-                    if let eventType = row.eventType {
-                        Divider()
-                        infoRow(title: String(localized: "Type", bundle: .module), value: eventType, monospaced: true)
-                    }
-                    if let eventID = row.eventID?.rawValue {
-                        Divider()
-                        VStack(alignment: .leading, spacing: HaloSpacing.xs) {
-                            Text("Event ID", bundle: .module)
-                                .font(HaloTypography.meta)
-                                .foregroundStyle(HaloColor.textSecondary)
-                            Text(eventID)
-                                .font(.footnote.monospaced())
-                                .foregroundStyle(HaloColor.textPrimary)
-                                .textSelection(.enabled)
-                                .fixedSize(horizontal: false, vertical: true)
-                            #if canImport(UIKit)
-                            Button {
-                                UIPasteboard.general.string = eventID
-                                copiedEventID = true
-                            } label: {
-                                Label(copiedEventID ? String(localized: "Copied", bundle: .module) : String(localized: "Copy event ID", bundle: .module), systemImage: copiedEventID ? "checkmark" : "doc.on.doc")
-                                    .font(HaloTypography.meta)
-                                    .foregroundStyle(HaloColor.accent)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            .buttonStyle(.haloPressRow)
-                            .accessibilityIdentifier("message-info-copy-event-id")
-                            #endif
-                        }
+                        infoRow(title: String(localized: "Pinned", bundle: .module), value: String(localized: "Pinned in chat", bundle: .module))
                     }
                 }
             }
@@ -231,29 +202,68 @@ struct MessageInfoContent: View {
                 }
             }
 
-            if row.source != nil, let onViewSource {
+            if row.eventType != nil || row.eventID != nil || (row.source != nil && onViewSource != nil) {
                 card {
-                    Button(action: onViewSource) {
-                        HStack(spacing: HaloSpacing.s) {
-                            Image(systemName: "chevron.left.forwardslash.chevron.right")
-                                .foregroundStyle(HaloColor.accent)
-                            Text("View source", bundle: .module)
-                                .font(HaloTypography.body)
-                                .foregroundStyle(HaloColor.accent)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 0)
+                    DisclosureGroup(isExpanded: $showingTechnicalDetails) {
+                        VStack(alignment: .leading, spacing: HaloSpacing.s) {
+                            if let eventType = row.eventType {
+                                Divider()
+                                infoRow(title: String(localized: "Type", bundle: .module), value: eventType, monospaced: true)
+                            }
+                            if let eventID = row.eventID?.rawValue {
+                                Divider()
+                                VStack(alignment: .leading, spacing: HaloSpacing.xs) {
+                                    Text("Event ID", bundle: .module)
+                                        .font(HaloTypography.meta)
+                                        .foregroundStyle(HaloColor.textSecondary)
+                                    Text(eventID)
+                                        .font(HaloTypography.codeFootnote)
+                                        .foregroundStyle(HaloColor.textPrimary)
+                                        .textSelection(.enabled)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Button {
+                                        copyFeedback.copy(eventID, announcement: String(localized: "Event ID copied", bundle: .module))
+                                    } label: {
+                                        Label(
+                                            copyFeedback.isCopied ? String(localized: "Copied", bundle: .module) : String(localized: "Copy event ID", bundle: .module),
+                                            systemImage: copyFeedback.isCopied ? "checkmark" : "doc.on.doc"
+                                        )
+                                        .font(HaloTypography.meta)
+                                        .foregroundStyle(copyFeedback.isCopied ? HaloColor.success : HaloColor.accent)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                    .buttonStyle(.haloPressRow)
+                                    .accessibilityIdentifier("message-info-copy-event-id")
+                                }
+                            }
+                            if row.source != nil, let onViewSource {
+                                Divider()
+                                Button(action: onViewSource) {
+                                    HStack(spacing: HaloSpacing.s) {
+                                        Image(systemName: "chevron.left.forwardslash.chevron.right")
+                                            .foregroundStyle(HaloColor.accent)
+                                        Text("View source", bundle: .module)
+                                            .font(HaloTypography.body)
+                                            .foregroundStyle(HaloColor.accent)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                        Spacer(minLength: 0)
+                                    }
+                                }
+                                .buttonStyle(.haloPressRow)
+                                .accessibilityIdentifier("message-info-view-source")
+                            }
                         }
+                        .padding(.top, HaloSpacing.xs)
+                    } label: {
+                        Text("Technical details", bundle: .module)
+                            .font(HaloTypography.bodyEmphasis)
+                            .foregroundStyle(HaloColor.textPrimary)
                     }
-                    .buttonStyle(.haloPressRow)
-                    .accessibilityIdentifier("message-info-view-source")
+                    .accessibilityIdentifier("message-info-technical-details")
                 }
             }
         }
-        .task(id: copiedEventID) {
-            guard copiedEventID else { return }
-            try? await Task.sleep(for: .seconds(1.5))
-            copiedEventID = false
-        }
+        .haloFeedback(.success, trigger: copyFeedback.triggerCount)
     }
 
     private func sectionHeader(_ title: String) -> some View {
@@ -280,7 +290,7 @@ struct MessageInfoContent: View {
                     .foregroundStyle(HaloColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(value)
-                    .font(monospaced ? .footnote.monospaced() : HaloTypography.body)
+                    .font(monospaced ? HaloTypography.codeFootnote : HaloTypography.body)
                     .foregroundStyle(valueColor)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -292,7 +302,7 @@ struct MessageInfoContent: View {
                     .foregroundStyle(HaloColor.textPrimary)
                 Spacer(minLength: HaloSpacing.s)
                 Text(value)
-                    .font(monospaced ? .footnote.monospaced() : HaloTypography.body)
+                    .font(monospaced ? HaloTypography.codeFootnote : HaloTypography.body)
                     .foregroundStyle(valueColor)
                     .multilineTextAlignment(.trailing)
                     .fixedSize(horizontal: false, vertical: true)

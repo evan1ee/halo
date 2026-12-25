@@ -10,10 +10,9 @@ public struct RoomDetailsView: View {
     @State private var model: RoomDetailsViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var editing = false
-    @State private var inviting = false
-    @State private var draftName = ""
-    @State private var draftTopic = ""
-    @State private var inviteText = ""
+    @State private var inviteModel: RoomInviteViewModel?
+    @State private var confirmingRemovePhoto = false
+    @State private var confirmingBlockDirectPeer = false
     @State private var picked: PhotosPickerItem?
     @State private var showingPhotoPicker = false
     @State private var pendingModeration: PendingModeration?
@@ -117,7 +116,7 @@ public struct RoomDetailsView: View {
                     canEditDetails: details.canEditDetails,
                     hasAvatar: model.hasAvatar,
                     showingPhotoPicker: $showingPhotoPicker,
-                    onRemovePhoto: { Task { await model.removePhoto() } }
+                    onRemovePhoto: { confirmingRemovePhoto = true }
                 ) {
                     if let local = model.localAvatar {
                         AvatarCircle(name: details.name ?? "?", imageData: local, size: 76)
@@ -135,8 +134,8 @@ public struct RoomDetailsView: View {
                     canEditDetails: details.canEditDetails,
                     onSearch: onSearchInRoom,
                     onToggleMute: { Task { await model.toggleMute() } },
-                    onInvite: { inviteText = ""; inviting = true },
-                    onEdit: { draftName = details.name ?? ""; draftTopic = details.topic ?? ""; editing = true }
+                    onInvite: { inviteModel = model.makeInviteModel() },
+                    onEdit: { editing = true }
                 )
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: HaloSpacing.m, leading: HaloSpacing.l, bottom: HaloSpacing.m, trailing: HaloSpacing.l))
@@ -204,6 +203,17 @@ public struct RoomDetailsView: View {
                     .accessibilityIdentifier("roomBadges")
                 }
 
+                if let inviteURL = model.inviteLinkURL {
+                    ShareLink(item: inviteURL) {
+                        RoomDetailsRow(
+                            systemImage: "link",
+                            tone: .indigo,
+                            title: String(localized: "Share invite link", bundle: .module)
+                        )
+                    }
+                    .accessibilityIdentifier("roomInviteLink")
+                }
+
                 if model.canExportEncryptedRoom {
                     NavigationLink {
                         RoomEncryptedExportView(model: model)
@@ -223,8 +233,19 @@ public struct RoomDetailsView: View {
                     memberRow(member)
                 }
                 if model.hasMoreMembers {
-                    Button(String(localized: "Show more members", bundle: .module)) { Task { await model.loadMoreMembers() } }
-                        .accessibilityIdentifier("roomMoreMembers")
+                    Button {
+                        Task { await model.loadMoreMembers() }
+                    } label: {
+                        HStack {
+                            Text(model.isLoadingMoreMembers ? String(localized: "Loading members…", bundle: .module) : String(localized: "Show more members", bundle: .module))
+                            if model.isLoadingMoreMembers {
+                                Spacer()
+                                ProgressView().controlSize(.small)
+                            }
+                        }
+                    }
+                    .disabled(model.isLoadingMoreMembers)
+                    .accessibilityIdentifier("roomMoreMembers")
                 }
             }
 
@@ -237,6 +258,32 @@ public struct RoomDetailsView: View {
             }
 
             Section {
+                if let peer = model.directPeer, model.canToggleDirectBlock {
+                    Button(role: model.isDirectPeerBlocked ? nil : .destructive) {
+                        if model.isDirectPeerBlocked {
+                            Task { await model.toggleDirectPeerBlock() }
+                        } else {
+                            confirmingBlockDirectPeer = true
+                        }
+                    } label: {
+                        HStack(spacing: HaloSpacing.m) {
+                            FeatureIconBadge(
+                                systemName: model.isDirectPeerBlocked ? "hand.raised.slash.fill" : "hand.raised.fill",
+                                tone: .rose,
+                                size: 28
+                            )
+                            Text(model.isDirectPeerBlocked ? String(localized: "Unblock \(peer.title)", bundle: .module) : String(localized: "Block \(peer.title)", bundle: .module))
+                                .font(HaloTypography.body)
+                                .foregroundStyle(model.isDirectPeerBlocked ? HaloColor.textPrimary : HaloColor.danger)
+                            Spacer()
+                            if model.isTogglingDirectBlock {
+                                ProgressView().controlSize(.small)
+                            }
+                        }
+                    }
+                    .disabled(model.isTogglingDirectBlock)
+                    .accessibilityIdentifier("roomDetailsBlockPeer")
+                }
                 if model.reportContext != nil {
                     Button(String(localized: "Report chat…", bundle: .module), role: .destructive) { reporting = model.makeReport() }
                         .accessibilityIdentifier("reportRoom")
@@ -301,19 +348,40 @@ public struct RoomDetailsView: View {
         } message: { pending in
             Text(moderationAlertMessage(pending))
         }
-        .alert(String(localized: "Edit chat", bundle: .module), isPresented: $editing) {
-            TextField(String(localized: "Name", bundle: .module), text: $draftName)
-            TextField(String(localized: "Topic", bundle: .module), text: $draftTopic)
-            Button(String(localized: "Save", bundle: .module)) {
-                let saved = draftName.trimmingCharacters(in: .whitespacesAndNewlines)
-                Task { if await model.saveDetails(name: draftName, topic: draftTopic) { onRenamed(saved) } }
+        .sheet(isPresented: $editing) {
+            EditRoomSheet(
+                initialName: details.name ?? "",
+                initialTopic: details.topic ?? ""
+            ) { name, topic in
+                let saved = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                if await model.saveDetails(name: name, topic: topic) {
+                    onRenamed(saved)
+                    return nil
+                }
+                return model.actionError
+            }
+        }
+        .sheet(item: $inviteModel) { invite in
+            RoomInviteSheet(model: invite)
+        }
+        .alert(String(localized: "Remove chat photo?", bundle: .module), isPresented: $confirmingRemovePhoto) {
+            Button(String(localized: "Remove photo", bundle: .module), role: .destructive) {
+                Task { await model.removePhoto() }
             }
             Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
+        } message: {
+            Text("This removes the photo for everyone in this chat.", bundle: .module)
         }
-        .alert(String(localized: "Invite someone", bundle: .module), isPresented: $inviting) {
-            TextField(String(localized: "@name:server", bundle: .module), text: $inviteText)
-            Button(String(localized: "Invite", bundle: .module)) { Task { _ = await model.invite(inviteText) } }
+        .alert(
+            String(localized: "Block \(model.directPeer?.title ?? "")?", bundle: .module),
+            isPresented: $confirmingBlockDirectPeer
+        ) {
+            Button(String(localized: "Block", bundle: .module), role: .destructive) {
+                Task { await model.toggleDirectPeerBlock() }
+            }
             Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
+        } message: {
+            Text("Their messages and invitations will be hidden everywhere until you unblock them.", bundle: .module)
         }
         .alert(String(localized: "Leave this chat?", bundle: .module), isPresented: $model.confirmsLeave) {
             Button(String(localized: "Leave", bundle: .module), role: .destructive) { Task { await model.leave() } }

@@ -173,6 +173,16 @@
         }
       }
     },
+    "Chat info for %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat info for %@"
+          }
+        }
+      }
+    },
     "Chats" : {
       "localizations" : {
         "en" : {

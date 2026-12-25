@@ -17,6 +17,7 @@ public final class KlipyPanelModel {
     public private(set) var items: [KlipyItem] = []
     public private(set) var phase = Phase.idle
     public private(set) var hasMore = false
+    public private(set) var isLoadingMore = false
     public private(set) var shelf = KlipyShelf()
     public private(set) var sendError: String?
     public private(set) var isSending = false
@@ -41,7 +42,6 @@ public final class KlipyPanelModel {
     private var page = 0
     private var generation = 0
     private var reload: Task<Void, Never>?
-    private var loadingMore = false
     private var shelfObservation: Task<Void, Never>?
 
     /// - Parameter send: sends the item's URL into the room (the timeline's view model).
@@ -87,9 +87,9 @@ public final class KlipyPanelModel {
 
     /// Loads the next page when the user nears the end of the grid.
     public func loadMoreIfNeeded(after item: KlipyItem) async {
-        guard hasMore, !loadingMore, phase == .ready, items.suffix(6).contains(where: { $0.id == item.id }) else { return }
-        loadingMore = true
-        defer { loadingMore = false }
+        guard hasMore, !isLoadingMore, phase == .ready, items.suffix(6).contains(where: { $0.id == item.id }) else { return }
+        isLoadingMore = true
+        defer { isLoadingMore = false }
         let started = generation
         do {
             let next = try await catalog.page(kind, query: searchText, page: page + 1)

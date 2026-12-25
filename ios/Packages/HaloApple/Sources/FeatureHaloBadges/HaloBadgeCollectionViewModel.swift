@@ -32,7 +32,7 @@ public struct HaloBadgeCollectionEnvironment: Sendable {
 @MainActor @Observable
 public final class HaloBadgeCollectionViewModel {
     /// One chat that has something for the person.
-    public struct Section: Identifiable, Equatable {
+    public struct Section: Identifiable, Equatable, Sendable {
         public let room: HaloBadgeCollectionRoom
         public let pending: [HaloBadgeGrant]
         public let collected: [HaloBadgeGrant]
@@ -60,27 +60,79 @@ public final class HaloBadgeCollectionViewModel {
 
     public func load() async {
         await service.resume()
-        var found: [Section] = []
-        var failed = 0
+        let rooms = await environment.rooms()
         let showsProgress = sections.isEmpty
-        for room in await environment.rooms() {
-            if Task.isCancelled { return }
-            guard await service.hasRecords(in: room.id) else { continue }
-            do {
-                let snapshot = try await service.snapshot(of: room.id)
-                let section = Section(room: room, pending: snapshot.pending, collected: snapshot.shelf.current)
-                guard !section.pending.isEmpty || !section.collected.isEmpty else { continue }
-                for grant in section.pending where issuerNames[room.id]?[grant.issuer] == nil {
-                    if let name = await environment.displayName(grant.issuer, room.id) { issuerNames[room.id, default: [:]][grant.issuer] = name }
+        var foundByIndex: [Int: Section] = [:]
+        var failed = 0
+        let service = service
+        let displayName = environment.displayName
+        let maxConcurrency = 6
+
+        enum LoadOutcome: Sendable {
+            case skip
+            case failed
+            case loaded(index: Int, section: Section, names: [UserID: String])
+        }
+
+        await withTaskGroup(of: LoadOutcome.self) { group in
+            var nextIndex = 0
+
+            func enqueue(_ index: Int) {
+                let room = rooms[index]
+                group.addTask {
+                    guard !Task.isCancelled else { return .skip }
+                    guard await service.hasRecords(in: room.id) else { return .skip }
+                    do {
+                        let snapshot = try await service.snapshot(of: room.id)
+                        let section = Section(room: room, pending: snapshot.pending, collected: snapshot.shelf.current)
+                        guard !section.pending.isEmpty || !section.collected.isEmpty else { return .skip }
+                        var names: [UserID: String] = [:]
+                        for grant in section.pending where names[grant.issuer] == nil {
+                            if let name = await displayName(grant.issuer, room.id) {
+                                names[grant.issuer] = name
+                            }
+                        }
+                        return .loaded(index: index, section: section, names: names)
+                    } catch {
+                        return .failed
+                    }
                 }
-                found.append(section)
-                // The first pass shows each chat as it arrives; a reload swaps the whole list at once so nothing jumps.
-                if showsProgress { sections = Self.ordered(found) }
-            } catch {
-                failed += 1
+            }
+
+            while nextIndex < min(maxConcurrency, rooms.count) {
+                enqueue(nextIndex)
+                nextIndex += 1
+            }
+
+            for await outcome in group {
+                if Task.isCancelled {
+                    group.cancelAll()
+                    return
+                }
+                switch outcome {
+                case .skip:
+                    break
+                case .failed:
+                    failed += 1
+                case .loaded(let index, let section, let names):
+                    for (issuer, name) in names where issuerNames[section.room.id]?[issuer] == nil {
+                        issuerNames[section.room.id, default: [:]][issuer] = name
+                    }
+                    foundByIndex[index] = section
+                    if showsProgress {
+                        let orderedFound = foundByIndex.keys.sorted().compactMap { foundByIndex[$0] }
+                        sections = Self.ordered(orderedFound)
+                    }
+                }
+                if nextIndex < rooms.count {
+                    enqueue(nextIndex)
+                    nextIndex += 1
+                }
             }
         }
-        sections = Self.ordered(found)
+
+        let orderedFound = foundByIndex.keys.sorted().compactMap { foundByIndex[$0] }
+        sections = Self.ordered(orderedFound)
         unreadableRooms = failed
         isLoading = false
     }

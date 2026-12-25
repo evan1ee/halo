@@ -344,7 +344,7 @@ public struct StickerPackDetailView: View {
                                     }
                                     .contextMenu {
                                         Button(String(localized: "Delete sticker", bundle: .module), systemImage: "trash", role: .destructive) {
-                                            Task { await model.removeSticker(shortcode: sticker.shortcode, from: ref) }
+                                            stickerToDelete = sticker
                                         }
                                     }
                                 }
@@ -505,6 +505,7 @@ private struct StickerDetailPreviewSheet: View {
     let onDelete: () -> Void
     @State private var data: Data?
     @State private var loadFailed = false
+    @State private var confirmingDelete = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -534,7 +535,9 @@ private struct StickerDetailPreviewSheet: View {
                         .font(HaloTypography.headline)
                         .foregroundStyle(HaloColor.textPrimary)
 
-                    Button(role: .destructive, action: onDelete) {
+                    Button(role: .destructive) {
+                        confirmingDelete = true
+                    } label: {
                         Label(String(localized: "Delete sticker", bundle: .module), systemImage: "trash")
                             .frame(maxWidth: .infinity)
                     }
@@ -542,6 +545,12 @@ private struct StickerDetailPreviewSheet: View {
                     .padding(.horizontal, HaloSpacing.l)
                 }
                 .padding(.vertical, HaloSpacing.m)
+            }
+            .alert(String(localized: "Delete sticker?", bundle: .module), isPresented: $confirmingDelete) {
+                Button(String(localized: "Delete", bundle: .module), role: .destructive, action: onDelete)
+                Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
+            } message: {
+                Text(String(localized: "Remove :\(sticker.shortcode): from this pack?", bundle: .module))
             }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

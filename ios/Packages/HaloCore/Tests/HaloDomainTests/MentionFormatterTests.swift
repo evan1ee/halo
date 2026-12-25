@@ -48,6 +48,12 @@ struct MentionFormatterTests {
         #expect(MentionFormatter.matrixToURL(for: historical)?.absoluteString == "https://matrix.to/#/@a%28b%29:x.org")
     }
 
+    @Test("matrixToURL builds a valid permalink for room IDs")
+    func matrixToURLForRoom() throws {
+        let room = try RoomID("!room_1:x.org")
+        #expect(MentionFormatter.matrixToURL(for: room)?.absoluteString == "https://matrix.to/#/!room_1:x.org")
+    }
+
     @Test("html() builds safe matrix.to pill HTML while keeping plain text separate (GA-30, M20-10)")
     func htmlFormattingForCleanPlainBody() throws {
         let simple = MentionFormatter.html("hello @Alice", mentions: [alice])

@@ -683,7 +683,7 @@ struct LocationTab: View {
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, HaloSpacing.s)
                         .padding(.vertical, HaloSpacing.xxs)
-                        .background(.regularMaterial, in: Capsule())
+                        .haloGlass(.regular, in: .capsule)
                 }
                 // Side by side above the tab pill; stacked only at accessibility text sizes.
                 if dynamicTypeSize.isAccessibilitySize {
@@ -724,7 +724,7 @@ struct LocationTab: View {
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.haloSecondary(.small))
-        .background(.ultraThinMaterial, in: Capsule())
+        .haloGlass(.regular.interactive(), in: .capsule)
         .disabled(pin.coordinate == nil)
         .accessibilityLabel(pin.coordinate == nil ? String(localized: "Move the map to choose a place", bundle: .module) : pinTitle)
         .accessibilityIdentifier("send-pinned-location")

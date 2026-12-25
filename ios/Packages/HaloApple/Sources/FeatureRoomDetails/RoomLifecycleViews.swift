@@ -132,6 +132,7 @@ public final class RoomPreviewViewModel: Identifiable {
 /// Sheet showing the honest preview and allowed action for any room lifecycle state.
 public struct RoomPreviewSheet: View {
     @State private var model: RoomPreviewViewModel
+    @State private var pendingForgetRoom: RoomID?
     private let onOpenRoom: @MainActor (RoomID, EventID?) -> Void
     private let onDismiss: @MainActor () -> Void
 
@@ -168,7 +169,13 @@ public struct RoomPreviewSheet: View {
                             onDecline: { id in Task { await model.declineInvite(id) } },
                             onKnock: { Task { await model.knock() } },
                             onCancelKnock: { id in Task { await model.cancelKnock(id) } },
-                            onForget: { id in Task { await model.forget(id) } },
+                            onForget: { id in
+                                if let id {
+                                    pendingForgetRoom = id
+                                } else {
+                                    Task { await model.forget(nil) }
+                                }
+                            },
                             onClose: onDismiss
                         )
                         .padding(HaloSpacing.l)
@@ -185,6 +192,21 @@ public struct RoomPreviewSheet: View {
                         .disabled(model.isActing)
                         .accessibilityIdentifier("room-preview-close")
                 }
+            }
+            .alert(
+                String(localized: "Forget this chat?", bundle: .module),
+                isPresented: Binding(get: { pendingForgetRoom != nil }, set: { if !$0 { pendingForgetRoom = nil } }),
+                presenting: pendingForgetRoom
+            ) { roomID in
+                Button(String(localized: "Forget", bundle: .module), role: .destructive) {
+                    pendingForgetRoom = nil
+                    Task { await model.forget(roomID) }
+                }
+                Button(String(localized: "Cancel", bundle: .module), role: .cancel) {
+                    pendingForgetRoom = nil
+                }
+            } message: { _ in
+                Text("This removes the chat from your account. You can rejoin later only if invited or if the chat is public.", bundle: .module)
             }
             .task { await model.load() }
             .onChange(of: model.openedRoom) { _, room in
@@ -466,6 +488,7 @@ public final class InactiveRoomsViewModel {
 /// Lists pending join requests (knocks), left rooms, and banned rooms with clear actions (zero stuck rows).
 public struct InactiveRoomsView: View {
     @State private var model: InactiveRoomsViewModel
+    @State private var roomToForget: RoomSummary?
     private let onOpenRoom: @MainActor (RoomID) -> Void
 
     public init(model: InactiveRoomsViewModel, onOpenRoom: @escaping @MainActor (RoomID) -> Void) {
@@ -505,7 +528,7 @@ public struct InactiveRoomsView: View {
                                 }
                             },
                             onCancelKnock: { Task { await model.cancelKnock(room.id) } },
-                            onForget: { Task { await model.forget(room.id) } }
+                            onForget: { roomToForget = room }
                         )
                     }
                 }
@@ -514,6 +537,21 @@ public struct InactiveRoomsView: View {
             .haloLoadingFade(model.isLoading && model.rooms.isEmpty)
         .navigationTitle(String(localized: "Left & Pending Rooms", bundle: .module))
         .navigationBarTitleDisplayMode(.inline)
+        .alert(
+            String(localized: "Remove \(roomToForget?.name ?? roomToForget?.id.rawValue ?? "")?", bundle: .module),
+            isPresented: Binding(get: { roomToForget != nil }, set: { if !$0 { roomToForget = nil } }),
+            presenting: roomToForget
+        ) { target in
+            Button(String(localized: "Remove", bundle: .module), role: .destructive) {
+                roomToForget = nil
+                Task { await model.forget(target.id) }
+            }
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {
+                roomToForget = nil
+            }
+        } message: { _ in
+            Text("This removes the chat from your account. You can rejoin later only if invited or if the chat is public.", bundle: .module)
+        }
         .task { await model.load() }
         .refreshable { await model.load() }
         .accessibilityIdentifier("inactive-rooms-view")

@@ -76,9 +76,13 @@ private struct RowElementFrameKeeper: UIViewRepresentable {
 struct SelectionBar: View {
     @Bindable var selection: TimelineSelectionModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var copyFeedback = 0
 
     private var countLabel: String {
-        selection.count == 0
+        if selection.isDeleting {
+            return String(localized: "Deleting…", bundle: .module)
+        }
+        return selection.count == 0
             ? String(localized: "Select messages", bundle: .module)
             : String(localized: "\(selection.count) selected", bundle: .module)
     }
@@ -105,15 +109,23 @@ struct SelectionBar: View {
                     .accessibilityIdentifier("selection-report")
             }
             HStack(spacing: HaloSpacing.s) {
-                actionButton(String(localized: "Copy", bundle: .module), "doc.on.doc", "selection-copy", enabled: selection.canCopy) {
+                actionButton(String(localized: "Copy", bundle: .module), "doc.on.doc", "selection-copy", enabled: selection.canCopy && !selection.isDeleting) {
                     #if canImport(UIKit)
+                    copyFeedback += 1
                     selection.copy { UIPasteboard.general.string = $0 }
                     #endif
                 }
                 actionButton(String(localized: "Forward", bundle: .module), "arrowshape.turn.up.right", "selection-forward", enabled: selection.canForward) {
                     selection.beginForward()
                 }
-                actionButton(String(localized: "Delete", bundle: .module), "trash", "selection-delete", enabled: selection.canDelete, destructive: true) {
+                actionButton(
+                    selection.isDeleting ? String(localized: "Deleting…", bundle: .module) : String(localized: "Delete", bundle: .module),
+                    "trash",
+                    "selection-delete",
+                    enabled: selection.canDelete,
+                    destructive: true,
+                    isBusy: selection.isDeleting
+                ) {
                     Task { await selection.requestDelete() }
                 }
             }
@@ -121,6 +133,7 @@ struct SelectionBar: View {
         .padding(.horizontal, HaloSpacing.l)
         .padding(.vertical, HaloSpacing.s)
         .haloBarBackground()
+        .haloFeedback(.success, trigger: copyFeedback)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("selection-bar")
         .alert(
@@ -135,13 +148,19 @@ struct SelectionBar: View {
     }
 
     private func actionButton(
-        _ title: String, _ systemImage: String, _ identifier: String, enabled: Bool, destructive: Bool = false, action: @escaping () -> Void
+        _ title: String, _ systemImage: String, _ identifier: String,
+        enabled: Bool, destructive: Bool = false, isBusy: Bool = false, action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             VStack(spacing: HaloSpacing.xxs) {
-                Image(systemName: systemImage)
-                    .font(HaloTypography.body)
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                if isBusy {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    Image(systemName: systemImage)
+                        .font(HaloTypography.body)
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                }
                 Text(title)
                     .font(HaloTypography.caption)
                     .lineLimit(1)
@@ -151,7 +170,7 @@ struct SelectionBar: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .foregroundStyle(enabled ? (destructive ? HaloColor.danger : HaloColor.accent) : HaloColor.textSecondary.opacity(0.5))
+        .foregroundStyle((enabled || isBusy) ? (destructive ? HaloColor.danger : HaloColor.accent) : HaloColor.textSecondary.opacity(0.5))
         .disabled(!enabled)
         .accessibilityIdentifier(identifier)
     }

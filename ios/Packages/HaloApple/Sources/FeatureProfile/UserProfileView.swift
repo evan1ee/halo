@@ -1,3 +1,4 @@
+import HaloApplication
 import HaloDesignSystem
 import HaloDomain
 import SwiftUI
@@ -8,6 +9,8 @@ public struct UserProfileView: View {
     @State private var avatar: Data?
     @State private var copyFeedback = HaloCopyFeedback()
     @State private var confirmingBlock = false
+    @State private var reporting: ReportModel?
+    @State private var reportingName = ""
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -108,12 +111,40 @@ public struct UserProfileView: View {
                         }
                     }
                     .accessibilityIdentifier("ignoreUser")
+                    if model.canReport {
+                        Button(role: .destructive) {
+                            reportingName = name
+                            reporting = model.makeReportModel(displayName: name)
+                        } label: {
+                            HStack(spacing: HaloSpacing.m) {
+                                FeatureIconBadge(
+                                    systemName: "flag.fill",
+                                    tone: .amber,
+                                    size: 28
+                                )
+                                Text("Report…", bundle: .module)
+                                    .font(HaloTypography.body)
+                                    .foregroundStyle(HaloColor.danger)
+                                Spacer()
+                            }
+                        }
+                        .accessibilityIdentifier("reportUser")
+                        .accessibilityLabel(String(localized: "Report user", bundle: .module))
+                    }
                 } footer: {
-                    Text(
-                        ignored
-                            ? String(localized: "You don't see this person's messages.", bundle: .module)
-                            : String(localized: "Blocking hides this person's messages and invitations everywhere.", bundle: .module)
-                    )
+                    if model.canReport {
+                        Text(
+                            ignored
+                                ? String(localized: "You don't see this person's messages. Reporting sends this chat to your server admins.", bundle: .module)
+                                : String(localized: "Blocking hides messages everywhere. Reporting sends this chat to your server admins and can also block \(name).", bundle: .module)
+                        )
+                    } else {
+                        Text(
+                            ignored
+                                ? String(localized: "You don't see this person's messages.", bundle: .module)
+                                : String(localized: "Blocking hides this person's messages and invitations everywhere.", bundle: .module)
+                        )
+                    }
                 }
             }
 
@@ -133,6 +164,9 @@ public struct UserProfileView: View {
             Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         } message: {
             Text("Their messages and invitations will be hidden everywhere until you unblock them.", bundle: .module)
+        }
+        .sheet(item: $reporting, onDismiss: { Task { await model.load() } }) { report in
+            UserProfileReportSheet(model: report, userName: reportingName)
         }
     }
 
@@ -236,6 +270,63 @@ struct UserProfileQuickActionStrip: View {
                     .accessibilityIdentifier("shareUserLink")
                 }
             }
+        }
+    }
+}
+
+/// Reports the chat where a user's profile was opened, offering an optional "Also block" toggle.
+private struct UserProfileReportSheet: View {
+    @Bindable var model: ReportModel
+    let userName: String
+    @Environment(\.dismiss) private var dismiss
+
+    private var reason: Binding<HaloReportReason?> {
+        Binding(
+            get: { model.reason.map(Self.shown) },
+            set: { model.reason = $0.map(Self.stored) }
+        )
+    }
+
+    private var phase: HaloReportForm.Phase {
+        switch model.phase {
+        case .editing: .editing
+        case .sending: .sending
+        case .sent(let error): .sent(followUpError: error)
+        }
+    }
+
+    var body: some View {
+        HaloReportForm(
+            kind: .roomUser(name: userName),
+            homeserverHost: model.context.homeserverHost,
+            supportAddress: model.context.supportAddress,
+            phase: phase,
+            canSubmit: model.canSubmit,
+            errorMessage: model.error,
+            reason: reason,
+            otherText: $model.otherText,
+            alsoFollowUp: $model.alsoFollowUp,
+            onSubmit: { Task { await model.submit() } },
+            onClose: { dismiss() }
+        )
+        .presentationDetents([.medium, .large])
+    }
+
+    private static func shown(_ reason: ReportModel.Reason) -> HaloReportReason {
+        switch reason {
+        case .spam: .spam
+        case .harassment: .harassment
+        case .inappropriate: .inappropriate
+        case .other: .other
+        }
+    }
+
+    private static func stored(_ reason: HaloReportReason) -> ReportModel.Reason {
+        switch reason {
+        case .spam: .spam
+        case .harassment: .harassment
+        case .inappropriate: .inappropriate
+        case .other: .other
         }
     }
 }

@@ -23,8 +23,21 @@ extension AppRoot {
     }
 
     /// The profile sheet of a room member; `nil` when the member's ID is not valid.
-    func makeUserProfile(member: RoomMemberInfo, onOpenRoom: @escaping @MainActor (RoomID) -> Void) -> UserProfileViewModel? {
+    func makeUserProfile(member: RoomMemberInfo, in room: RoomID? = nil, onOpenRoom: @escaping @MainActor (RoomID) -> Void) -> UserProfileViewModel? {
         guard let user = try? UserID(member.userID) else { return nil }
+        let context = reportContext
+        let makeReport: (@MainActor (String) -> ReportModel?)? = if let room, !member.isMe, let context {
+            { [roomPort, profilePort, roomCoordinator, search] displayName in
+                let followUp = ReportModel.FollowUp(name: displayName, activity: .viewProfile) { () async throws(HaloError) in
+                    try await profilePort.ignore(user)
+                    await roomCoordinator.refreshIgnoredUsers()
+                    await search.refreshIgnoredUsers()
+                }
+                return ReportModel(subject: .room, room: room, rooms: roomPort, context: context, followUp: followUp)
+            }
+        } else {
+            nil
+        }
         return UserProfileViewModel(
             profiles: profilePort, chats: chatCreation, user: user, roomDisplayName: member.displayName,
             isMe: member.isMe, avatar: member.avatar, media: media,
@@ -32,6 +45,7 @@ extension AppRoot {
                 await roomCoordinator.refreshIgnoredUsers()
                 await search.refreshIgnoredUsers()
             },
+            makeReport: makeReport,
             onOpenRoom: onOpenRoom
         )
     }
@@ -49,7 +63,14 @@ extension AppRoot {
     func makeRoomDetails(room: RoomID) -> RoomDetailsViewModel {
         let model = RoomDetailsViewModel(
             port: roomPort, room: room, images: ImagePreparer(maximumDimension: 512),
-            media: media, encryptor: CryptoKitRoomExportEncryptor()
+            media: media, encryptor: CryptoKitRoomExportEncryptor(),
+            chats: chatCreation,
+            profiles: profilePort,
+            ownUserID: signedInUser,
+            onIgnoreChanged: { [roomCoordinator, search] in
+                await roomCoordinator.refreshIgnoredUsers()
+                await search.refreshIgnoredUsers()
+            }
         )
         model.reportContext = reportContext
         model.backgrounds = roomBackgrounds
