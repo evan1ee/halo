@@ -182,9 +182,12 @@ public struct SearchIndexEntry: Sendable, Equatable, Codable {
     public let content: SearchableContent
     /// The Halo interactive object of the event, when its kind is indexed (`InteractiveIndexPolicy`); the card index is built from it.
     public let interactive: InteractiveEnvelope?
+    /// Of the event an `interactive` object came with.
+    public let origin: EventOrigin
 
     public init(room: RoomID, event: EventID, sender: UserID, senderName: String?, threadRoot: EventID?, timestamp: Date, content: SearchableContent,
-                interactive: InteractiveEnvelope? = nil) {
+                interactive: InteractiveEnvelope? = nil, origin: EventOrigin = .proven) {
+        self.origin = origin
         self.interactive = interactive
         self.room = room
         self.event = event
@@ -193,6 +196,22 @@ public struct SearchIndexEntry: Sendable, Equatable, Codable {
         self.threadRoot = threadRoot
         self.timestamp = timestamp
         self.content = content
+    }
+
+    /// Entries held before an event's origin was asked have none; `SearchHoldingFile` keeps those apart.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(room: try container.decode(RoomID.self, forKey: .room), event: try container.decode(EventID.self, forKey: .event),
+                  sender: try container.decode(UserID.self, forKey: .sender), senderName: try container.decodeIfPresent(String.self, forKey: .senderName),
+                  threadRoot: try container.decodeIfPresent(EventID.self, forKey: .threadRoot), timestamp: try container.decode(Date.self, forKey: .timestamp),
+                  content: try container.decode(SearchableContent.self, forKey: .content),
+                  interactive: try container.decodeIfPresent(InteractiveEnvelope.self, forKey: .interactive),
+                  origin: try container.decodeIfPresent(EventOrigin.self, forKey: .origin) ?? .unproven)
+    }
+
+    /// The same message without its interactive object.
+    public func withoutInteractive() -> SearchIndexEntry {
+        SearchIndexEntry(room: room, event: event, sender: sender, senderName: senderName, threadRoot: threadRoot, timestamp: timestamp, content: content)
     }
 
     /// What the full-text column holds.
@@ -332,13 +351,24 @@ public struct SearchInteractiveStep: Sendable, Equatable, Codable {
     /// `origin_server_ts`, unclamped: reduction orders by it.
     public let timestamp: Date
     public let envelope: InteractiveEnvelope
+    public let origin: EventOrigin
 
-    public init(room: RoomID, event: EventID, sender: UserID, timestamp: Date, envelope: InteractiveEnvelope) {
+    public init(room: RoomID, event: EventID, sender: UserID, timestamp: Date, envelope: InteractiveEnvelope, origin: EventOrigin = .proven) {
+        self.origin = origin
         self.room = room
         self.event = event
         self.sender = sender
         self.timestamp = timestamp
         self.envelope = envelope
+    }
+
+    /// Like `SearchIndexEntry`: one held earlier has no origin.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(room: try container.decode(RoomID.self, forKey: .room), event: try container.decode(EventID.self, forKey: .event),
+                  sender: try container.decode(UserID.self, forKey: .sender), timestamp: try container.decode(Date.self, forKey: .timestamp),
+                  envelope: try container.decode(InteractiveEnvelope.self, forKey: .envelope),
+                  origin: try container.decodeIfPresent(EventOrigin.self, forKey: .origin) ?? .unproven)
     }
 }
 

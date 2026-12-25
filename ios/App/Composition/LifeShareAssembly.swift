@@ -15,7 +15,7 @@ extension AppRoot {
     func attachLifeShare(database: HaloDatabase, account: UserID) {
         lifeShare = LifeShareCoordinator(
             health: HealthKitDataSource(),
-            sender: MatrixLifeSharePort(session: matrixSession),
+            sender: MatrixLifeSharePort(session: matrixSession, identities: identityWatch),
             store: LifeShareStore(database: database, account: account))
     }
 

@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CoinLedgerState, CoinLedgerStatus } from '@/domain/coin/reducer';
-import type { CoinHistory, CoinRoomView } from '@/matrix/coinHistory';
+import type { CoinRoomView } from '@/matrix/coinHistory';
+import type { IdentityChanges } from '@/matrix/identityChanges';
 import { useAuthStore } from '@/stores/authStore';
 import { useMatrixStore } from '@/stores/matrixStore';
 import { CoinDrawer } from '../CoinDrawer';
@@ -100,14 +101,14 @@ describe('CoinDrawer', () => {
   });
 
   it('asks about a changed identity and accepts it only on a click', () => {
-    const acceptIdentity = vi.fn(async () => {});
-    useMatrixStore.setState({ coinHistory: { acceptIdentity } as unknown as CoinHistory });
+    const accept = vi.fn(async () => {});
+    useMatrixStore.setState({ identities: { accept } as unknown as IdentityChanges });
     show({ ...view('complete'), changedIdentities: [BOB], needsVerification: true });
     expect(screen.getByRole('alert')).toHaveTextContent(BOB);
     expect(screen.getByRole('note')).toHaveTextContent(/Verify this device/);
-    expect(acceptIdentity).not.toHaveBeenCalled();
+    expect(accept).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
-    expect(acceptIdentity).toHaveBeenCalledWith(BOB);
-    useMatrixStore.setState({ coinHistory: null });
+    expect(accept).toHaveBeenCalledWith(BOB);
+    useMatrixStore.setState({ identities: null });
   });
 });

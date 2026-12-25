@@ -89,6 +89,11 @@ public final class MatrixIdentityWatch: IdentityChangePort {
         return stream
     }
 
+    /// Whether `room` is encrypted; true when it can't be told.
+    public func isEncrypted(_ room: RoomID) async -> Bool {
+        (try? await session.room(room))?.countsAsEncrypted ?? true  // best-effort: a room that was left isn't shown
+    }
+
     // MARK: Changes
 
     /// The people in `room` whose change was seen and not accepted.

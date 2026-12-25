@@ -224,6 +224,77 @@ struct SearchIndexCardTests {
         #expect(try await store.statistics().messages == 0)
         try await store.apply(live(try root("$c")))
         #expect(try await card(store, "$c") != nil)
-        #expect(SearchIndexStore.schemaVersion == 7)  // schema 7 says of each Coin row whether its sender was proven
+        #expect(SearchIndexStore.schemaVersion == 8)  // schema 8 says of each card row where it came from
+    }
+
+    private func from(_ origin: EventOrigin, _ entry: SearchIndexEntry) -> SearchIndexEntry {
+        SearchIndexEntry(room: entry.room, event: entry.event, sender: entry.sender, senderName: nil, threadRoot: nil, timestamp: entry.timestamp,
+                         content: entry.content, interactive: entry.interactive, origin: origin)
+    }
+
+    @Test("A doubtful copy never replaces a row that counts, and a better one replaces it; the origin survives reopening")
+    func origins() async throws {
+        let stage = try Stage(), store = stage.store()
+        try await store.apply(live(from(.unproven, try root("$c")), from(.clear, try step("$s", .accept, on: "$c", at: 1100))))
+        let doubtful = try #require(try await card(stage.store(), "$c"))
+        #expect(doubtful.root.origin == .unproven && doubtful.operations.map(\.origin) == [.clear] && doubtful.card == nil)
+        try await store.apply(live(try root("$c"), from(.unproven, try root("$c", title: "Something else"))))
+        let real = try #require(try await card(stage.store(), "$c"))
+        #expect(real.root.origin == .proven && real.card?.state.phase == .accepted && real.card?.state.root.title == "Breakfast in bed")
+    }
+
+    @Test("A doubtful card event is asked about again, later each time, until its sender is proven")
+    func readsDoubtfulAgain() async throws {
+        let stage = try Stage(), store = stage.store()
+        let a = try RoomID(roomA)
+        try await store.apply([.slice(SearchHistorySlice(reachedStart: true), .history(a))])
+        try await store.apply(live(from(.unproven, try root("$c")), try step("$s", .accept, on: "$c", at: 1100)))
+        #expect(try await store.statistics().undecryptable == 0, "it can be read, only not trusted")
+        stage.clock.withLock { $0 += 7 * 86_400 }
+        #expect(try await store.nextWork(rooms: [a], limit: 5) == [.retry(a, around: try EventID("$c"))])
+        try await store.apply(live(from(.unproven, try root("$c"))))
+        #expect(try await store.nextWork(rooms: [a], limit: 5).isEmpty)
+        try await store.retryUndecryptableNow()
+        #expect(try await store.nextWork(rooms: [a], limit: 5) == [.retry(a, around: try EventID("$c"))])
+        try await store.apply(live(try root("$c")))
+        stage.clock.withLock { $0 += 60 * 86_400 }
+        #expect(try await store.nextWork(rooms: [a], limit: 5).isEmpty)
+    }
+
+    @Test("Upgrading from schema 7 reads the rooms with card events again; the messages stay")
+    func upgrade() async throws {
+        let stage = try Stage()
+        var store = stage.store()
+        let a = try RoomID(roomA), b = try RoomID(roomB)
+        try await store.apply([.slice(SearchHistorySlice(entries: [try root("$c")], reachedStart: true), .history(a)),
+                               .slice(SearchHistorySlice(entries: [try entry("$m", sender: alice, room: roomB, at: 5, envelope: nil)], reachedStart: true), .history(b))])
+        await store.suspend(rooms: [])
+        do {
+            let queue = try DatabaseQueue(path: stage.directory.appendingPathComponent("search-index.sqlite").path)
+            try await queue.write { db in
+                try db.execute(sql: "ALTER TABLE card_event DROP COLUMN origin")
+                try db.execute(sql: "PRAGMA user_version = 7")
+            }
+            try queue.close()
+        }
+        store = stage.store()
+        #expect(try await card(store, "$c") == nil)
+        #expect(try await store.statistics().messages == 2)
+        #expect(try await store.nextWork(rooms: [a, b], limit: 5) == [.start(a)])
+        try await store.apply(live(try root("$c")))
+        #expect(try await card(store, "$c")?.card != nil)
+    }
+
+    @Test("A card an older version held while the phone was locked is found as a message, and its room read again")
+    func heldByOlderVersion() async throws {
+        let stage = try Stage()
+        let a = try RoomID(roomA)
+        let holding = SearchHoldingFile(directory: stage.directory, cipher: stage.cipher)
+        try holding.append([.slice(SearchHistorySlice(entries: [try root("$c")], reachedStart: true), .history(a)), .live([.message(try step("$s", .accept, on: "$c", at: 1100))])])
+        try FileManager.default.moveItem(at: stage.directory.appendingPathComponent("search-holding-8"), to: stage.directory.appendingPathComponent("search-holding-7"))
+        let store = stage.store()
+        #expect(try await card(store, "$c") == nil)
+        #expect(try await store.statistics().messages == 2)
+        #expect(try await store.nextWork(rooms: [a], limit: 5) == [.start(a)])
     }
 }

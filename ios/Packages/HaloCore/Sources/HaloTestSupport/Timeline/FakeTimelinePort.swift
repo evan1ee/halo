@@ -20,6 +20,8 @@ public final class FakeTimelinePort: TimelinePort {
         var typingCalls: [Bool] = []
         var identityAlerts: [IdentityAlert] = []
         var sentAnyway: [String] = []
+        var unprovenSenders: Set<UserID> = []
+        var unprovenContinuations: [UUID: AsyncStream<Set<UserID>>.Continuation] = [:]
         var identityContinuations: [UUID: AsyncStream<[IdentityAlert]>.Continuation] = [:]
         var acceptedIdentities: [UserID] = []
         var retried: [String] = []
@@ -92,6 +94,15 @@ public final class FakeTimelinePort: TimelinePort {
             return Array(rooms[id]?.identityContinuations.values ?? [:].values)
         }
         for continuation in continuations { continuation.yield(alerts) }
+    }
+
+    /// Sets whose events can't be told from the homeserver's word and tells every open session.
+    public func setUnprovenSenders(_ users: Set<UserID>, in id: RoomID) {
+        let continuations = rooms.withLock { rooms -> [AsyncStream<Set<UserID>>.Continuation] in
+            rooms[id]?.unprovenSenders = users
+            return Array(rooms[id]?.unprovenContinuations.values ?? [:].values)
+        }
+        for continuation in continuations { continuation.yield(users) }
     }
 
     /// The local IDs sent again after accepting the risk, in order.
@@ -224,6 +235,7 @@ public final class FakeTimelinePort: TimelinePort {
         func send(text: String, mentions: [Mention]) async throws(HaloError) { try await live.send(text: text, mentions: mentions) }
         func typingUsers() -> AsyncStream<[UserID]> { live.typingUsers() }
         func identityAlerts() -> AsyncStream<[IdentityAlert]> { live.identityAlerts() }
+        func unprovenSenders() -> AsyncStream<Set<UserID>> { live.unprovenSenders() }
         func sendAnyway(localID: String) async throws(HaloError) { try await live.sendAnyway(localID: localID) }
         func acceptIdentity(of user: UserID) async throws(HaloError) { try await live.acceptIdentity(of: user) }
         func setTyping(_ isTyping: Bool) async throws(HaloError) { try await live.setTyping(isTyping) }
@@ -303,6 +315,19 @@ public final class FakeTimelinePort: TimelinePort {
 
         func sendAnyway(localID: String) async throws(HaloError) {
             port.rooms.withLock { $0[room]?.sentAnyway.append(localID) }
+        }
+
+        func unprovenSenders() -> AsyncStream<Set<UserID>> {
+            let (stream, continuation) = AsyncStream<Set<UserID>>.makeStream(bufferingPolicy: .bufferingNewest(1))
+            let id = UUID()
+            let room = self.room
+            let current = port.rooms.withLock { rooms -> Set<UserID> in
+                rooms[room]?.unprovenContinuations[id] = continuation
+                return rooms[room]?.unprovenSenders ?? []
+            }
+            continuation.yield(current)
+            continuation.onTermination = { [port] _ in port.rooms.withLock { _ = $0[room]?.unprovenContinuations.removeValue(forKey: id) } }
+            return stream
         }
 
         func identityAlerts() -> AsyncStream<[IdentityAlert]> {

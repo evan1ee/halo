@@ -41,6 +41,8 @@ public protocol HaloBadgeTransportPort: Sendable {
     /// Whether the device's copy of room state holds any badge anchor. Local only: the collection asks this of every chat
     /// before paying for a `read`. False when it can't be told.
     func hasRecords(in room: RoomID) async -> Bool
+    /// Whether `room` is encrypted; true when it can't be told.
+    func isEncrypted(_ room: RoomID) async -> Bool
     /// Joined members now.
     func members(of room: RoomID) async throws(HaloError) -> Set<UserID>
     /// Sends one badge event (encrypted in an encrypted room) and returns its event ID once the server accepted it.

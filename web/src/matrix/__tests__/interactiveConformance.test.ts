@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import vectors from '../../../../docs/conformance/interactive_v1.json';
+import type { EventOrigin } from '@/domain/origin';
 import { computeCardStatus } from '@/domain/interactive/card';
 import { decodeInteractiveEvent } from '@/domain/interactive/envelope';
 import { reduceInteractive, type InteractiveState } from '../timeline';
@@ -13,6 +14,7 @@ interface InteractiveVector {
     type: string;
     content: Record<string, unknown>;
     redacted?: boolean;
+    origin?: EventOrigin;
   }>;
   expected: Record<string, unknown>;
 }
@@ -98,6 +100,7 @@ describe('Interactive message conformance (shared with iOS)', () => {
           originServerTs: event.timestamp,
           content: event.content,
           isRedacted: event.redacted,
+          origin: event.origin,
         }) ?? [],
     );
     const states = await reduceInteractive(events);

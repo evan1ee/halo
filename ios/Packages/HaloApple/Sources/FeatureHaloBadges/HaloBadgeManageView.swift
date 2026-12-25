@@ -96,6 +96,7 @@ struct HaloBadgeProblemRow: View {
         case .removed: String(localized: "Removed from the room", bundle: .module)
         case .waitingForKeys: String(localized: "Waiting for encryption keys", bundle: .module)
         case .changed: String(localized: "Doesn't match its record: not counted", bundle: .module)
+        case .unproven: String(localized: "Can't be verified: not counted", bundle: .module)
         case .malformed: String(localized: "Unreadable record", bundle: .module)
         case .unknownBadge: String(localized: "Award of a badge not in this room", bundle: .module)
         case .archivedBadge: String(localized: "Awarded after the badge was archived", bundle: .module)

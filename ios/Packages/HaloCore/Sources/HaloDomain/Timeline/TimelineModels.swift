@@ -58,14 +58,17 @@ public struct TimelineEvent: Sendable, Equatable {
     public let life: LifeTimelineContent?
     /// A Halo Badge notice (an `m.text` with `one.mbm.halo.badge.notify`, ADR-0033); `nil` for everything else.
     public let badgeNotice: HaloBadgeNoticeRef?
+    /// Read for events with an `interactive` object or a `life` snapshot; `.proven` for everything else, whose sender nothing asks about.
+    public private(set) var origin: EventOrigin
 
     public init(
         eventID: EventID?, sender: UserID?, senderName: String?, timestamp: Date, isOwn: Bool, kind: TimelineEventKind,
         sendState: SendState = .sent, reactions: [ReactionSummary] = [], replyTo: ReplyPreview? = nil, formattedBody: String? = nil,
         localID: String? = nil, senderAvatar: MediaRef? = nil, readBy: [UserID] = [], readReceipts: [ReadReceiptEntry] = [],
         eventType: String? = nil, sendFailure: SendFailure? = nil, interactive: InteractiveEnvelope? = nil,
-        life: LifeTimelineContent? = nil, badgeNotice: HaloBadgeNoticeRef? = nil
+        life: LifeTimelineContent? = nil, badgeNotice: HaloBadgeNoticeRef? = nil, origin: EventOrigin = .proven
     ) {
+        self.origin = origin
         self.interactive = interactive
         self.life = life
         self.badgeNotice = badgeNotice
@@ -92,10 +95,32 @@ public struct TimelineEvent: Sendable, Equatable {
         self.kind = kind
     }
 
+    fileprivate mutating func doubt() { origin = .unproven }
+
+    /// Whether this is a card, list, ledger, wheel or LifeShare snapshot whose sender can't be told: only its text shows. An update
+    /// has no row, so it isn't one.
+    public var isUnproven: Bool {
+        guard !origin.counts else { return false }
+        return life != nil || interactive.map { $0.role != .update && InteractiveReducer.provenKinds.contains($0.kind) } ?? false
+    }
+
     /// An Interactive Message update, which has no row of its own (ADR-0028). The type counts too: an own update that is
     /// still a local echo has no readable `interactive` object yet.
     public var isInteractiveUpdate: Bool {
         interactive?.role == .update || eventType == InteractiveCodec.updateEventType
+    }
+}
+
+extension [TimelineItem] {
+    /// The items with the events of `senders`, whose identity changed and wasn't accepted, made unproven.
+    public func doubting(_ senders: Set<UserID>) -> [TimelineItem] {
+        guard !senders.isEmpty else { return self }
+        return map { item in
+            guard case .event(var event) = item.content, event.interactive != nil || event.life != nil,
+                  let sender = event.sender, senders.contains(sender) else { return item }
+            event.doubt()
+            return TimelineItem(id: item.id, content: .event(event))
+        }
     }
 }
 

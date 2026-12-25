@@ -1233,6 +1233,16 @@
         }
       }
     },
+    "Can't be verified: it may not come from this person." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't be verified: it may not come from this person."
+          }
+        }
+      }
+    },
     "Can't open file" : {
       "localizations" : {
         "en" : {

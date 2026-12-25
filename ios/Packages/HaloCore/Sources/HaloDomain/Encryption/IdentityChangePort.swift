@@ -13,6 +13,14 @@ public protocol IdentityChangePort: Sendable {
     func changes() -> AsyncStream<Set<RoomID>>
 }
 
+extension IdentityChangePort {
+    /// Throws `DEVICE_NOT_VERIFIED` before something is sent that others count only from a sender they can tell.
+    public func requireProof(roomIsEncrypted: Bool) async throws(HaloError) {
+        guard roomIsEncrypted, await !isThisDeviceVerified() else { return }
+        throw .invalidInput("DEVICE_NOT_VERIFIED")
+    }
+}
+
 /// Keeps the changes across restarts. Implemented by `IdentityChangeStore`.
 public protocol IdentityChangeStorePort: Sendable {
     func load() async throws(HaloError) -> [UserID: Set<RoomID>]

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import vectors from '../../../../docs/conformance/badge_v1.json';
 import { BADGE_EVENT_TYPES } from '../badge/protocol';
+import type { EventOrigin } from '../origin';
 import { reduceRoomBadges, type RawBadgeEvent, type RoomBadgeState } from '../badge/reducer';
 
 interface BadgeVector {
@@ -14,6 +15,7 @@ interface BadgeVector {
     type?: string;
     state: 'content' | 'redacted' | 'undecryptable';
     content?: Record<string, unknown>;
+    origin?: EventOrigin;
   }>;
   anchors: Array<{ room: string; stateKey: string; sender: string; content: Record<string, unknown> }>;
   expected: unknown;
@@ -29,6 +31,7 @@ function timelineEvent(event: BadgeVector['events'][number]): RawBadgeEvent {
     content: event.content ?? {},
     isRedacted: event.state === 'redacted',
     isUndecryptable: event.state === 'undecryptable',
+    origin: event.origin,
   };
 }
 

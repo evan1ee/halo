@@ -1,4 +1,5 @@
 import type { CoinLedgerState, CoinLedgerStatus } from '@/domain/coin/reducer';
+import { NOT_VERIFIED_TEXT } from '@/domain/origin';
 import { CoinWriteError, type CoinWriteProblem } from '@/matrix/coinHistory';
 
 /** The words for a ledger's state: the same as in Halo for iOS (`CoinWalletText`). */
@@ -29,15 +30,12 @@ export function coinExplanation(ledger: CoinLedgerState): string | undefined {
   return COIN_STATUS_TEXT[ledger.status].explanation;
 }
 
-export const COIN_NOT_VERIFIED_TEXT =
-  'Verify this device first. Until then nobody can tell that what it sends comes from you.';
-
 const PROBLEM_TEXT: Record<CoinWriteProblem, string> = {
   notReady: "This ledger can't be read to its end right now, so nothing was sent.",
   headMoved: 'The ledger changed in the meantime, so nothing was sent. Check it and try again.',
   entryInvalid: "The ledger's rules don't allow this, for example because the balance is too low. Nothing was sent.",
   roomHasLedger: 'This room already has a points ledger.',
-  notVerified: COIN_NOT_VERIFIED_TEXT,
+  notVerified: NOT_VERIFIED_TEXT,
   busy: 'Another entry is still being sent.',
 };
 

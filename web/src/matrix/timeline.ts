@@ -1,15 +1,16 @@
 import { EventStatus, type MatrixEvent } from 'matrix-js-sdk';
 import { isBadgeTimelineEventType } from '@/domain/badge/protocol';
+import { counts, type EventOrigin } from '@/domain/origin';
 import { CARD_KIND, reduceCard, type CardState } from '@/domain/interactive/card';
 import { COIN_NOTICE_KIND, decodeCoinNotice, type CoinNotice } from '@/domain/interactive/coinNotice';
 import { DICE_KIND, decodeDice, type DiceState } from '@/domain/interactive/dice';
 import { EFFECT_KIND, decodeEffect, type EffectState } from '@/domain/interactive/effect';
-import { decodeInteractiveEvent, type DecodedInteractiveEvent } from '@/domain/interactive/envelope';
+import { decodeInteractiveEvent, INTERACTIVE_CONTENT_KEY, type DecodedInteractiveEvent } from '@/domain/interactive/envelope';
 import { LEDGER_KIND, reduceLedger, type LedgerState } from '@/domain/interactive/ledger';
 import { LIST_KIND, reduceList, type ListState } from '@/domain/interactive/list';
 import { isPollEndEvent, isPollResponseEvent, isPollStartEvent, reducePoll, type PollState } from '@/domain/interactive/poll';
 import { WHEEL_KIND, reduceWheel, type WheelState } from '@/domain/interactive/wheel';
-import { decodeLifeShare, type LifeShareSnapshot } from '@/domain/lifeshare/codec';
+import { decodeLifeShare, LIFESHARE_CONTENT_KEY, type LifeShareSnapshot } from '@/domain/lifeshare/codec';
 import { mediaSource, type MediaSource } from './attachments';
 
 /**
@@ -57,6 +58,8 @@ export interface TimelineItem {
   interactive?: InteractiveState;
   poll?: PollState;
   lifeShare?: LifeShareSnapshot;
+  /** A card, list, ledger, wheel or LifeShare message whose sender can't be told: only its text shows, with a line that says so. */
+  isUnproven: boolean;
 }
 
 /** One loaded event, read from the SDK once. */
@@ -73,6 +76,24 @@ export interface TimelineEvent {
   isEncrypted: boolean;
   isDecryptionFailure: boolean;
   sendStatus: TimelineItem['sendStatus'];
+  /** Only asked for what `needsProof`; unproven until then. */
+  origin: EventOrigin;
+}
+
+/** What others act on under its sender's name. Dice, effects, polls and Coin notices show no more than a message could say. */
+const PROVEN_KINDS: ReadonlySet<string> = new Set([CARD_KIND, LIST_KIND, LEDGER_KIND, WHEEL_KIND]);
+
+export function isProvenKind(kind: unknown): boolean {
+  return typeof kind === 'string' && PROVEN_KINDS.has(kind);
+}
+
+/** Whether an event of this type and content counts only from a sender this device, or another person's, can tell. */
+export function needsProof(type: string, content: Record<string, unknown>): boolean {
+  return (
+    isBadgeTimelineEventType(type) ||
+    isProvenKind(asRecord(content[INTERACTIVE_CONTENT_KEY])?.kind) ||
+    content[LIFESHARE_CONTENT_KEY] !== undefined
+  );
 }
 
 export function normaliseEvent(event: MatrixEvent): TimelineEvent | null {
@@ -99,6 +120,7 @@ export function normaliseEvent(event: MatrixEvent): TimelineEvent | null {
         : event.status === EventStatus.NOT_SENT
           ? 'failed'
           : 'confirmed',
+    origin: 'unproven',
   };
 }
 
@@ -192,6 +214,7 @@ export async function reduceInteractive(events: DecodedInteractiveEvent[]): Prom
 }
 
 async function reduceRoot(root: DecodedInteractiveEvent, events: DecodedInteractiveEvent[]): Promise<InteractiveState | null> {
+  if (isProvenKind(root.envelope.kind) && !counts(root.origin)) return null;
   switch (root.envelope.kind) {
     case DICE_KIND: {
       const state = decodeDice(root);
@@ -241,7 +264,9 @@ export function toTimelineItem(event: TimelineEvent, { collected, interactive, m
   const repliedTo = typeof replyToEventId === 'string' ? collected.byId.get(replyToEventId) : undefined;
   const sender = member(event.sender);
   const info = asRecord(content.info);
-  const isMessage = event.type === 'm.room.message';
+  // Never from an edit: a snapshot doesn't change after it was shared (ADR-0029).
+  const lifeShare = event.type === 'm.room.message' ? decodeLifeShare(event.content) : null;
+  const isUnproven = !counts(event.origin) && (lifeShare !== null || collected.interactive.some(({ eventId, envelope }) => eventId === event.eventId && isProvenKind(envelope.kind)));
   return {
     eventId: event.eventId,
     sender: event.sender,
@@ -268,7 +293,8 @@ export function toTimelineItem(event: TimelineEvent, { collected, interactive, m
     sendStatus: event.sendStatus,
     interactive: interactive.get(event.eventId),
     poll: isPollStartEvent(event.type) ? (reducePoll(event, collected.polls) ?? undefined) : undefined,
-    lifeShare: isMessage ? (decodeLifeShare(content) ?? undefined) : undefined,
+    lifeShare: isUnproven ? undefined : (lifeShare ?? undefined),
+    isUnproven,
   };
 }
 

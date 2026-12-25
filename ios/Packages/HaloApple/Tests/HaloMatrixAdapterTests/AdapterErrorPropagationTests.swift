@@ -38,7 +38,7 @@ struct AdapterErrorPropagationTests {
 
     @Test("The search history surfaces reducer corruption as an error instead of advancing the search anchor past dropped events, and recovers on reset")
     func historyMirrorPropagatesReducerError() throws {
-        let mirror = SDKTimelineMirror<SearchMapper.Item>(room: room)
+        let mirror = SDKTimelineMirror<SearchMapper.Item>(room: room) { true }
         let entry = SearchIndexEntry(
             room: room,
             event: try EventID("$s1"),

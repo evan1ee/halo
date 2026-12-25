@@ -13,8 +13,8 @@ import Synchronization
 /// because 1,000-room benchmarks measured `42.1 s` first sync with the SDK index vs `11.8 s` without it, and the SDK's
 /// `runSearchBackfill` cannot be throttled independently of sync. Do not switch back without re-measuring at scale.
 public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, ListIndexPort, CoinIndexPort {
-    /// Any other version is deleted, except 5 and 6 (`upgrade`).
-    static let schemaVersion = 7
+    /// Any other version is deleted, except 5 to 7 (`upgrade`).
+    static let schemaVersion = 8
 
     private struct State {
         var pool: DatabasePool?
@@ -87,7 +87,7 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
         if opened.isNew, let holding {
             var suspects: Set<RoomID> = []
             for operations in holding.takeUnchecked() {
-                let (kept, rooms) = Self.withoutSuspectCoin(operations)
+                let (kept, rooms) = Self.withoutSuspects(operations)
                 suspects.formUnion(rooms)
                 try await write(kept, to: opened.pool)
             }
@@ -134,8 +134,8 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
         let version = try pool.read { try Int.fetchOne($0, sql: "PRAGMA user_version") ?? 0 }
         if version == 0 {
             try pool.write { try Self.createSchema($0) }
-        } else if version == 5 || version == 6 {
-            try pool.write { try Self.upgrade($0) }
+        } else if (5..<Self.schemaVersion).contains(version) {
+            try pool.write { try Self.upgrade($0, from: version) }
         } else if version != Self.schemaVersion {
             try pool.close()
             throw OtherVersion()
@@ -144,15 +144,24 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
         return pool
     }
 
-    /// Before schema 7 a Coin row didn't say whether its sender was proven, and schema 5 also kept cleartext ones. So every readable
-    /// row goes, and its room is read again, which asks the SDK. The rest stays: a redacted row is all that remembers a deleted
-    /// entry, and a `coin_outbox` table still waits for `CoinOutboxStore` to take it over (`handOverCoinOutbox`).
-    private static func upgrade(_ db: Database) throws {
-        let suspect = "state = 'content'"  // l10n:exempt: SQL
-        for table in ["coverage", "gap"] { try db.execute(sql: "DELETE FROM \(table) WHERE room IN (SELECT room FROM coin_event WHERE \(suspect))") }
-        try db.execute(sql: "DELETE FROM coin_event WHERE \(suspect)")
-        try db.execute(sql: "ALTER TABLE coin_event ADD COLUMN proven INTEGER NOT NULL DEFAULT 0")
+    /// Before schema 7 a Coin row didn't say whether its sender was proven, and schema 5 also kept cleartext ones; before schema 8 a
+    /// card row didn't. So every readable one of them goes, and its room is read again, which asks the SDK. The rest stays: a
+    /// redacted Coin row is all that remembers a deleted entry, and a `coin_outbox` table still waits for `CoinOutboxStore` to take it
+    /// over (`handOverCoinOutbox`).
+    private static func upgrade(_ db: Database, from version: Int) throws {
+        if version < 7 {
+            try forget("coin_event", where: "state = 'content'", db)  // l10n:exempt: SQL
+            try db.execute(sql: "ALTER TABLE coin_event ADD COLUMN proven INTEGER NOT NULL DEFAULT 0")
+        }
+        try forget("card_event", where: "TRUE", db)
+        try db.execute(sql: "ALTER TABLE card_event ADD COLUMN origin TEXT NOT NULL DEFAULT 'unproven'")
         try db.execute(sql: "PRAGMA user_version = \(schemaVersion)")
+    }
+
+    /// Deletes these rows and forgets how far their rooms were read, so the history lane reads them again.
+    private static func forget(_ table: String, where condition: String, _ db: Database) throws {
+        for position in ["coverage", "gap"] { try db.execute(sql: "DELETE FROM \(position) WHERE room IN (SELECT room FROM \(table) WHERE \(condition))") }
+        try db.execute(sql: "DELETE FROM \(table) WHERE \(condition)")
     }
 
     /// Forgets how far these rooms were read, so the history lane starts again; what the index has of them stays.
@@ -182,15 +191,17 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
             CREATE TABLE coverage (room INTEGER PRIMARY KEY, state INTEGER NOT NULL, anchor TEXT, oldest INTEGER, updated_at INTEGER NOT NULL);
             -- newer_event_id '' asks for a comparison with the server first.
             CREATE TABLE gap (room INTEGER NOT NULL, newer_event_id TEXT NOT NULL, PRIMARY KEY (room, newer_event_id));
-            -- Events known by ID only: 0 no key yet, 1 nothing to search in them.
+            -- Events to come back to: 0 no key yet, 1 nothing to search in them, 2 a card event whose sender isn't proven yet.
             CREATE TABLE pending (
               room INTEGER NOT NULL, event_id TEXT NOT NULL, state INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, next_at INTEGER NOT NULL DEFAULT 0,
               PRIMARY KEY (room, event_id));
             CREATE INDEX pending_due ON pending(state, next_at);
             -- Card events (ADR-0030), written by the search lanes and deleted with the message: the cross-room card collection reads them.
+            -- `origin` is `EventOrigin` as the SDK said it when the event was read.
             CREATE TABLE card_event (
               room INTEGER NOT NULL, event_id TEXT NOT NULL, root_id TEXT NOT NULL, role TEXT NOT NULL, sender TEXT NOT NULL, ts INTEGER NOT NULL,
               kind TEXT NOT NULL, version INTEGER NOT NULL, op TEXT, op_id TEXT, data BLOB NOT NULL, issuer TEXT, recipient TEXT,
+              origin TEXT NOT NULL DEFAULT 'unproven',
               PRIMARY KEY (room, event_id));
             CREATE INDEX card_event_root ON card_event(room, root_id);
             CREATE INDEX card_event_recipient ON card_event(recipient, ts DESC, event_id DESC) WHERE role = 'root';
@@ -363,7 +374,7 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
             try db.execute(sql: "DELETE FROM pending WHERE room = ? AND event_id = ?", arguments: [id, event.rawValue])
             try redactCoin(event, room: id, db)
         case .coin(let event): try putCoin(event, room: try roomRow(event.room, db), db)
-        case .step(let step): try upsert(step, room: try roomRow(step.room, db), db)
+        case .step(let step): try upsert(step, room: try roomRow(step.room, db), stamp: stamp, db)
         }
     }
 
@@ -378,11 +389,11 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
         for entry in slice.entries { try upsert(entry, stamp: stamp, db) }
         for event in slice.undecryptable { try pend(event, room: room, stamp: stamp, db) }
         for event in slice.coin { try putCoin(event, room: room, db) }
-        for step in slice.steps { try upsert(step, room: room, db) }
+        for step in slice.steps { try upsert(step, room: room, stamp: stamp, db) }
         for event in slice.other {
             try db.execute(sql: "DELETE FROM event WHERE room = ? AND event_id = ?", arguments: [room, event.rawValue])
             try db.execute(sql: "DELETE FROM card_event WHERE room = ? AND event_id = ?", arguments: [room, event.rawValue])
-            try db.execute(sql: "DELETE FROM pending WHERE room = ? AND event_id = ? AND state = 0", arguments: [room, event.rawValue])
+            try db.execute(sql: "DELETE FROM pending WHERE room = ? AND event_id = ? AND state IN (0, 2)", arguments: [room, event.rawValue])
         }
         switch target {
         case .history:
@@ -420,23 +431,34 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
             """).execute(arguments: [
                 room, sender, entry.event.rawValue, entry.threadRoot?.rawValue, timestamp, entry.content.kind.rawValue, entry.content.body, encodeAttachment(entry.content.attachment), entry.indexText, stamp,
             ])
-        try db.cachedStatement(sql: "DELETE FROM pending WHERE room = ? AND event_id = ?").execute(arguments: [room, entry.event.rawValue])
+        try settle(entry.event, room: room, isProven: entry.interactive == nil || entry.origin.counts, stamp: stamp, db)
         if let envelope = entry.interactive {
-            try upsertCard(event: entry.event, sender: entry.sender, timestamp: entry.timestamp, envelope, room: room, db)
+            try upsertCard(event: entry.event, sender: entry.sender, timestamp: entry.timestamp, envelope, origin: entry.origin, room: room, db)
         }
     }
 
-    /// Remembers a message without a key; seen again without one, the next attempt comes later.
-    private static func pend(_ event: EventID, room: Int64, stamp: Int64, _ db: Database, onlyKnown: Bool = false) throws {
-        let attempts = try Int.fetchOne(db, sql: "SELECT attempts FROM pending WHERE room = ? AND event_id = ? AND state = 0", arguments: [room, event.rawValue])
+    /// A read event leaves the waiting ones, unless its sender isn't proven: the device may be signed later, or the news of it arrive
+    /// after the event.
+    static func settle(_ event: EventID, room: Int64, isProven: Bool, stamp: Int64, _ db: Database) throws {
+        if isProven {
+            try db.cachedStatement(sql: "DELETE FROM pending WHERE room = ? AND event_id = ?").execute(arguments: [room, event.rawValue])
+        } else {
+            try pend(event, room: room, stamp: stamp, db, state: 2)
+        }
+    }
+
+    /// Remembers a message without a key (`state` 0) or without a proven sender (2); seen again like that, the next attempt comes later.
+    private static func pend(_ event: EventID, room: Int64, stamp: Int64, _ db: Database, state: Int = 0, onlyKnown: Bool = false) throws {
+        let known = try Row.fetchOne(db, sql: "SELECT attempts, state FROM pending WHERE room = ? AND event_id = ? AND state IN (0, 2)", arguments: [room, event.rawValue])
+        let attempts: Int? = known?["attempts"], state = onlyKnown ? known?["state"] ?? state : state
         if attempts == nil, onlyKnown { return }
         let next = (attempts ?? 0) + 1
         try db.execute(
             sql: """
-                INSERT INTO pending (room, event_id, state, attempts, next_at) VALUES (?, ?, 0, ?, ?)
-                ON CONFLICT (room, event_id) DO UPDATE SET state = 0, attempts = excluded.attempts, next_at = excluded.next_at
+                INSERT INTO pending (room, event_id, state, attempts, next_at) VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT (room, event_id) DO UPDATE SET state = excluded.state, attempts = excluded.attempts, next_at = excluded.next_at
                 """,
-            arguments: [room, event.rawValue, next, stamp + Int64(SearchIndexPolicy.retryDelay(attempts: next) * 1000)])
+            arguments: [room, event.rawValue, state, next, stamp + Int64(SearchIndexPolicy.retryDelay(attempts: next) * 1000)])
     }
 
     static func isKnown(_ event: EventID, room: Int64, _ db: Database) throws -> Bool {
@@ -498,6 +520,7 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
                     case .gone:
                         try db.execute(sql: "DELETE FROM event WHERE room = ? AND event_id = ?", arguments: [room, recheck.event.rawValue])
                         try db.execute(sql: "DELETE FROM card_event WHERE room = ? AND event_id = ?", arguments: [room, recheck.event.rawValue])
+                        try db.execute(sql: "DELETE FROM pending WHERE room = ? AND event_id = ? AND state = 2", arguments: [room, recheck.event.rawValue])
                         try Self.redactCoin(recheck.event, room: room, db)
                     }
                 }
@@ -507,7 +530,7 @@ public final class SearchIndexStore: AccountSearchIndexPort, CardIndexPort, List
 
     public func retryUndecryptableNow() async throws(HaloError) {
         let pool = try await database()
-        do { try await pool.write { try $0.execute(sql: "UPDATE pending SET next_at = 0, attempts = 0 WHERE state = 0") } } catch { throw map(error) }
+        do { try await pool.write { try $0.execute(sql: "UPDATE pending SET next_at = 0, attempts = 0 WHERE state IN (0, 2)") } } catch { throw map(error) }
     }
 
     public func clear() async throws(HaloError) {

@@ -1,4 +1,5 @@
 import { compareUtf8 } from '../canonicalJson';
+import { counts, type EventOrigin } from '../origin';
 import { BADGE_EVENT_TYPES, computeBadgeAnchorHash, type BadgeTemplateArtwork } from './protocol';
 import {
   decodeBadgeAnchor,
@@ -21,6 +22,8 @@ export interface RawBadgeEvent {
   stateKey?: string;
   isRedacted?: boolean;
   isUndecryptable?: boolean;
+  /** Absent: proven, as in the shared vectors. */
+  origin?: EventOrigin;
 }
 
 export interface BadgeDefinition {
@@ -111,6 +114,10 @@ export async function reduceRoomBadges(
       problems.push({ stateKey, reason: !target ? 'missing' : target.isRedacted ? 'removed' : 'waitingForKeys' });
       continue;
     }
+    if (!counts(target.origin ?? 'proven')) {
+      problems.push({ stateKey, reason: 'unproven' });
+      continue;
+    }
     if (target.type !== BADGE_EVENT_TYPES[key.kind] || !(await isVouchedFor(target, anchor, named.hash))) {
       problems.push({ stateKey, reason: 'changed' });
       continue;
@@ -145,7 +152,7 @@ export async function reduceRoomBadges(
 
   // A response needs no anchor: its sender is the recipient.
   const responses = [...byId.values()].flatMap((ev) => {
-    if (ev.type !== BADGE_EVENT_TYPES.response || ev.isRedacted || ev.isUndecryptable) return [];
+    if (ev.type !== BADGE_EVENT_TYPES.response || ev.isRedacted || ev.isUndecryptable || !counts(ev.origin ?? 'proven')) return [];
     const response = decodeBadgeResponse(ev.content);
     return response ? [{ ev, response }] : [];
   });

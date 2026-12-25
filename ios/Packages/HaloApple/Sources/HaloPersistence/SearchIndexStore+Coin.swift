@@ -43,20 +43,38 @@ extension SearchIndexStore {
         }
     }
 
-    /// The rule of `upgrade` for operations an older version held while the phone was locked, and the rooms to read again.
-    static func withoutSuspectCoin(_ operations: [SearchIndexOperation]) -> (kept: [SearchIndexOperation], rooms: Set<RoomID>) {
+    /// The rule of `upgrade` for operations an older version held while the phone was locked, and the rooms to read again. An entry
+    /// loses its interactive object and stays findable.
+    static func withoutSuspects(_ operations: [SearchIndexOperation]) -> (kept: [SearchIndexOperation], rooms: Set<RoomID>) {
         var rooms: Set<RoomID> = []
         func isSuspect(_ event: CoinEvent) -> Bool {
             guard case .content = event.payload else { return false }
             rooms.insert(event.room)
             return true
         }
+        func withoutCard(_ entry: SearchIndexEntry) -> SearchIndexEntry {
+            guard entry.interactive != nil else { return entry }
+            rooms.insert(entry.room)
+            return entry.withoutInteractive()
+        }
         let kept = operations.compactMap { operation -> SearchIndexOperation? in
             switch operation {
             case .live(let events):
-                return .live(events.filter { if case .coin(let event) = $0 { !isSuspect(event) } else { true } })
+                return .live(events.compactMap { event -> SearchLiveEvent? in
+                    switch event {
+                    case .coin(let coin): return isSuspect(coin) ? nil : event
+                    case .message(let entry): return .message(withoutCard(entry))
+                    case .step(let step):
+                        rooms.insert(step.room)
+                        return nil
+                    case .edit, .undecryptable, .removed: return event
+                    }
+                })
             case .slice(var slice, let target):
                 slice.coin.removeAll(where: isSuspect)
+                slice.entries = slice.entries.map(withoutCard)
+                rooms.formUnion(slice.steps.map(\.room))
+                slice.steps = []
                 return .slice(slice, target)
             case .coinLedger(_, _, let read):
                 // Without some of its events the read would redact their rows, so it goes as a whole.

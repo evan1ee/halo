@@ -1,6 +1,7 @@
 import Foundation
 import HaloDomain
 import HaloFoundation
+import HaloTestSupport
 import MatrixRustSDK
 import Testing
 @testable import HaloMatrixAdapter
@@ -65,7 +66,7 @@ extension InteropTests {
         let content = try LifeShareCodec.encodeContent(snapshot)
         let body = LifeFallbackText.body(for: snapshot)
 
-        try await MatrixLifeSharePort(session: writer).send(content: content, to: room)
+        try await MatrixLifeSharePort(session: writer, identities: FakeIdentityChanges()).send(content: content, to: room)
 
         // The sender's own row is a card from the local echo on (no text-to-card flash), and once confirmed.
         let ownCard = try await writerMirror.wait(seconds: 30, "the own card") { mirror in mirror.lifeEvents().first { $0.isOwn } }

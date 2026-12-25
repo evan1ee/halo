@@ -48,16 +48,8 @@ export class IdentityChanges {
   }
 
   /** Whether this account's identity is confirmed here and has signed this device. */
-  async isThisDeviceVerified(): Promise<boolean> {
-    const user = this.client.getUserId();
-    const device = this.client.getDeviceId();
-    if (!user || !device) return false;
-    try {
-      const status = await this.client.getCrypto()?.getDeviceVerificationStatus(user, device);
-      return status?.crossSigningVerified ?? false;
-    } catch {
-      return false;
-    }
+  isThisDeviceVerified(): Promise<boolean> {
+    return isThisDeviceVerified(this.client);
   }
 
   /** This person accepts the identity `user` has now. */
@@ -97,6 +89,19 @@ export class IdentityChanges {
     } catch {
       // Without storage a change is remembered for as long as the page is open.
     }
+  }
+}
+
+/** Whether the client's account has its identity confirmed on this device, and that identity has signed it. */
+export async function isThisDeviceVerified(client: Pick<MatrixClient, 'getCrypto' | 'getDeviceId' | 'getUserId'>): Promise<boolean> {
+  const user = client.getUserId();
+  const device = client.getDeviceId();
+  if (!user || !device) return false;
+  try {
+    const status = await client.getCrypto()?.getDeviceVerificationStatus(user, device);
+    return status?.crossSigningVerified ?? false;
+  } catch {
+    return false;
   }
 }
 

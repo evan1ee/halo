@@ -97,6 +97,7 @@ pending ────────────────────────
 | Editing creates a new revision; awards pin the revision they were issued with, so history is never rewritten | schema |
 | Archive = revision with `status: archived`; "delete" = archive + hidden from management. Awards survive both | schema |
 | No expiry of pending awards | — |
+| In an encrypted room a definition, award, revocation or response counts only when its sender can be told (`EventOrigin`, ADR-0028 item 5); a record that can't is listed as *can't be verified*, an answer that can't is ignored | readers; an unverified device sends none |
 
 Self-award: an admin *can* award themselves through any client; the homeserver allows it because they hold the power level. The spec's "cannot award themselves through client-side manipulation" holds for **non-admins** (no anchor is possible). Halo's UI excludes the issuer from the picker; readers mark self-awards as such. *(Flagged: true prevention for admins is not enforceable in Matrix.)*
 
@@ -119,7 +120,7 @@ Self-award: an admin *can* award themselves through any client; the homeserver a
 
 ## 7. Security and privacy limits (stated honestly)
 
-1. **Homeserver trust.** Power levels are enforced by homeservers. A malicious homeserver can forge anchors, as it can forge any power-level decision in Matrix. We claim no cryptographic authority beyond Megolm sender authentication.
+1. **Homeserver trust.** Power levels are enforced by homeservers. A malicious homeserver can forge anchors, as it can forge any power-level decision in Matrix. In an encrypted room it can't write the record an anchor names: that has to come from a device signed by its sender's identity. In a room without encryption the homeserver's word is all there is. We claim no cryptographic authority beyond that.
 2. **Room members can decrypt everything in the room.** In E2EE the encryption boundary is the member set: any member's client can decrypt a recognition message or see another member's pending award. Halo's UI shows pending awards and messages only to the recipient and admins, but that is UI policy, not cryptography. *(D3, decided: accepted for v1; the UI says plainly who can see a message. Per-recipient encryption is a possible later extension.)*
 3. **Anchors are last-writer-wins.** An admin could overwrite an anchor with raw API calls. Halo never does; readers treat a changed hash as an invalid record ("record changed"), so tampering shows up and is never silently accepted.
 4. **Redaction.** An admin or the sender can redact an award event. The anchor remains, so Halo shows "record removed" instead of silently dropping it.

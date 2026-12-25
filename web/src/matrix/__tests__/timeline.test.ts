@@ -26,6 +26,7 @@ function event(eventId: string, patch: Partial<TimelineEvent> = {}): TimelineEve
     isEncrypted: true,
     isDecryptionFailure: false,
     sendStatus: 'confirmed',
+    origin: 'proven',
     ...patch,
   };
 }
@@ -148,6 +149,48 @@ describe('timeline rows', () => {
       { key: '👍', count: 2, senders: [BOB, ALICE], myEventId: '$4' },
       { key: '🎉', count: 1, senders: [BOB] },
     ]);
+  });
+
+  describe('what counts only from a sender that can be told', () => {
+    const interactive = (kind: string, data: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
+      msgtype: 'm.text', body: 'fallback', 'one.mbm.halo.interactive': { kind, v: 1, data, ...extra.envelope as object }, ...(extra.relation ? { 'm.relates_to': extra.relation } : {}),
+    });
+    const list = interactive('organize.list', { title: 'Shopping', mode: 'checklist', items: [{ id: 'milk', text: 'Milk' }] });
+    const life = (steps: number) => ({
+      msgtype: 'one.mbm.halo.life.activity', body: `${steps} steps`,
+      'one.mbm.halo.life': {
+        v: 1, signal: 'activity', snapshot_id: 'snapshot-00001', revision: 1, created_at: '2026-07-18T20:00:00Z', timezone: 'Europe/Berlin', day: '2026-07-18',
+        activity: { start: '2026-07-17T22:00:00Z', end: '2026-07-18T20:00:00Z', steps },
+      },
+    });
+
+    it('is only text without one', async () => {
+      const items = await rows([event('$list', { content: list, origin: 'unproven' }), event('$life', { content: life(9000), origin: 'unproven' })]);
+      expect(items).toMatchObject([
+        { body: 'fallback', interactive: undefined, isUnproven: true },
+        { body: '9000 steps', lifeShare: undefined, isUnproven: true },
+      ]);
+      const proven = await rows([event('$list', { content: list }), event('$life', { content: life(9000) })]);
+      expect(proven).toMatchObject([{ interactive: { kind: 'list' }, isUnproven: false }, { lifeShare: { activity: { steps: 9000 } }, isUnproven: false }]);
+    });
+
+    it('says so of a step that shows as a message too', async () => {
+      const step = interactive('organize.list', { item: 'milk' }, { envelope: { op: 'item.assign', op_id: 'op-1' }, relation: { rel_type: 'm.reference', event_id: '$list' } });
+      const [, doubtful] = await rows([event('$list', { content: list }), event('$step', { content: step, origin: 'unproven' })]);
+      expect(doubtful!.isUnproven).toBe(true);
+    });
+
+    it('has nothing to say about dice and messages', async () => {
+      const dice = interactive('play.dice', { sides: 6, values: [3] });
+      const items = await rows([event('$dice', { content: dice, origin: 'unproven' }), event('$text', { origin: 'unproven' })]);
+      expect(items).toMatchObject([{ interactive: { kind: 'dice' }, isUnproven: false }, { isUnproven: false }]);
+    });
+
+    it("never takes a snapshot's numbers from an edit", async () => {
+      const changed = event('$edit', { content: { ...life(1), 'm.new_content': life(1), 'm.relates_to': { rel_type: 'm.replace', event_id: '$life' } } });
+      const [item] = await rows([event('$life', { content: life(9000) }), changed]);
+      expect(item!.lifeShare?.activity?.steps).toBe(9000);
+    });
   });
 
   it('says what it cannot show', async () => {

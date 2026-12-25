@@ -142,6 +142,7 @@ struct SearchIndexCoinTests {
             let queue = try DatabaseQueue(path: stage.directory.appendingPathComponent("search-index.sqlite").path)
             try await queue.write { db in
                 try db.execute(sql: "ALTER TABLE coin_event DROP COLUMN proven")
+                try db.execute(sql: "ALTER TABLE card_event DROP COLUMN origin")
                 try db.execute(sql: "PRAGMA user_version = \(version)")
             }
             try queue.close()
@@ -155,14 +156,14 @@ struct SearchIndexCoinTests {
         #expect(Set(try #require(try await store.coinLedger(ledger, in: room)).events) == [events[0], deleted, locked])
     }
 
-    @Test("What an older version held while the phone was locked is left out, and its room read again", arguments: ["search-holding", "search-holding-6"])
+    @Test("What an older version held while the phone was locked is left out, and its room read again", arguments: ["search-holding", "search-holding-6", "search-holding-7"])
     func heldByOlderVersion(name: String) async throws {
         let stage = try Stage()
         let (genesis, events) = try ledgerEvents()
         let holding = SearchHoldingFile(directory: stage.directory, cipher: stage.cipher)
         try holding.append([.slice(SearchHistorySlice(reachedStart: true, coin: [genesis]), .history(room)), .live([.coin(events[0])]),
                             .coinLedger(room, ledger: ledger, CoinLedgerRead(genesis: genesis, events: events))])
-        try FileManager.default.moveItem(at: stage.directory.appendingPathComponent("search-holding-7"), to: stage.directory.appendingPathComponent(name))
+        try FileManager.default.moveItem(at: stage.directory.appendingPathComponent("search-holding-8"), to: stage.directory.appendingPathComponent(name))
         let store = stage.store()
         #expect(try await store.coinLedgers(in: [room]).isEmpty)
         #expect(try await store.nextWork(rooms: [room], limit: 5) == [.start(room)])

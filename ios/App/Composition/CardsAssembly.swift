@@ -12,9 +12,10 @@ import SwiftUI
 /// queue and the account's search index file, which holds the derived `card_event` rows; the search indexer, the file's only writer,
 /// repairs card rows from the server (resync).
 extension AppRoot {
-    func attachCards(index: SearchIndexStore) {
+    func attachCards(index store: SearchIndexStore) {
+        let index = ProvenCardIndex(store, identities: identityWatch) { [identityWatch] room in await identityWatch.isEncrypted(room) }
         listIndex = index
-        cards = CardCoordinator(sender: MatrixInteractiveSendPort(session: matrixSession), index: index, repairer: search)
+        cards = CardCoordinator(sender: MatrixInteractiveSendPort(session: matrixSession, identities: identityWatch), index: index, repairer: search)
         if let cards, let me = signedInUser { waitingCards.start(coordinator: cards, me: me, changes: Self.cardChanges(search)) }
     }
 
@@ -47,8 +48,8 @@ extension AppRoot {
                 }
             },
             changes: { Self.cardChanges(search) })
-        return ListCollectionViewModel(kind: kind, index: listIndex, sender: MatrixInteractiveSendPort(session: matrixSession), repairer: search, me: me,
-                                       environment: environment)
+        return ListCollectionViewModel(kind: kind, index: listIndex, sender: MatrixInteractiveSendPort(session: matrixSession, identities: identityWatch), repairer: search,
+                                       me: me, environment: environment)
     }
 
     /// What a chat's timeline needs to send the steps of the cards in it.
