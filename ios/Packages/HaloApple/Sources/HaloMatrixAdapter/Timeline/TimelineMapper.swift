@@ -45,6 +45,7 @@ enum TimelineMapper {
             return ReadReceiptEntry(userID: uid, timestamp: receipt.timestamp.map(date))
         }
         let normalizedReceipts = ReadReceiptPolicy.normalize(rawReceipts, ownUserID: ownID, sender: senderID)
+        let interactive = InteractiveEventExtractor.envelope(of: event), life = LifeEventExtractor.content(of: event)
         return HaloDomain.TimelineEvent(
             eventID: eventID, sender: senderID, senderName: senderName,
             timestamp: date(event.timestamp), isOwn: event.isOwn, kind: kind(of: event.content, ownUserID: ownUserID),
@@ -58,9 +59,9 @@ enum TimelineMapper {
             readReceipts: normalizedReceipts,
             eventType: event.eventTypeRaw,
             sendFailure: failure(of: event, localID: localID, handles: handles),
-            interactive: InteractiveEventExtractor.envelope(of: event),
-            life: LifeEventExtractor.content(of: event),
-            badgeNotice: HaloBadgeNoticeExtractor.notice(of: event))
+            interactive: interactive, life: life, badgeNotice: HaloBadgeNoticeExtractor.notice(of: event),
+            // Never cached: a device can be signed after it sent, and the SDK then maps the item again.
+            origin: interactive == nil && life == nil ? .proven : EventOrigin(of: event))
     }
 
     /// The HTML body of a text, notice or emote message, if the sender gave one in the standard format.

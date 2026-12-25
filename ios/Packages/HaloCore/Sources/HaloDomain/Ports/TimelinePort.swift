@@ -140,6 +140,10 @@ public protocol TimelineSession: Sendable {
     /// The members of this room whose identity changed and wasn't accepted, now and as it changes. The signed-in user is left out.
     func identityAlerts() -> AsyncStream<[IdentityAlert]>
 
+    /// Whose events in this room can't be told from the homeserver's word, now and as it changes (`IdentityChangePort.unaccepted`): unlike
+    /// `identityAlerts`, the signed-in user is one of them while this device isn't verified. Nobody in a room that isn't encrypted.
+    func unprovenSenders() -> AsyncStream<Set<UserID>>
+
     /// Accepts the contact's current identity: it is remembered and the alert ends. For a contact who had been verified this
     /// also drops the verification requirement (the person is told so first).
     func acceptIdentity(of user: UserID) async throws(HaloError)
@@ -162,6 +166,7 @@ extension TimelineSession {
     public func redactionPermissions() async -> RedactionPermissions { .ownOnly }
     public func sendAnyway(localID: String) async throws(HaloError) { throw .unsupported("SEND_ANYWAY_NOT_SUPPORTED") }
     public func identityAlerts() -> AsyncStream<[IdentityAlert]> { AsyncStream { $0.finish() } }
+    public func unprovenSenders() -> AsyncStream<Set<UserID>> { AsyncStream { $0.finish() } }
     public func acceptIdentity(of user: UserID) async throws(HaloError) { throw .unsupported("IDENTITY_NOT_SUPPORTED") }
     public func send(text: String) async throws(HaloError) { try await send(text: text, mentions: []) }
     public func reply(to event: EventID, text: String) async throws(HaloError) { try await reply(to: event, text: text, mentions: []) }

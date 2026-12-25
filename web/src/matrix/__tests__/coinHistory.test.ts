@@ -10,6 +10,7 @@ import {
   computeCoinEntryHash,
 } from '@/domain/coin/protocol';
 import { CoinHistory, type CoinRoomView } from '../coinHistory';
+import { IdentityChanges } from '../identityChanges';
 
 const ROOM = '!coin:halo.test';
 const ALICE = '@alice:halo.test';
@@ -192,6 +193,10 @@ function device(id: string) {
   return [id, { deviceId: id, getIdentityKey: () => `curve-${id}` }] as const;
 }
 
+function historyOf(room: FakeRoom): CoinHistory {
+  return new CoinHistory(room.client(), new IdentityChanges(room.client(), () => {}), () => {});
+}
+
 describe('CoinHistory', () => {
   let room: FakeRoom;
   let history: CoinHistory;
@@ -199,7 +204,7 @@ describe('CoinHistory', () => {
   beforeEach(async () => {
     window.localStorage.clear();
     room = new FakeRoom();
-    history = new CoinHistory(room.client(), () => {});
+    history = historyOf(room);
     await room.genesis();
   });
 
@@ -337,7 +342,7 @@ describe('CoinHistory', () => {
     await other.genesis();
     other.locked.add(GENESIS);
     other.mark(EVE);
-    expect((await new CoinHistory(other.client(), () => {}).refresh(ROOM)).unreadable).toBeNull();
+    expect((await historyOf(other).refresh(ROOM)).unreadable).toBeNull();
   });
 
   it("isn't complete when the server can't be asked, and doesn't ask again until told to", async () => {
@@ -360,7 +365,7 @@ describe('CoinHistory', () => {
 
   it('asks the server for nothing in a room without a ledger', async () => {
     const empty = new FakeRoom();
-    const other = new CoinHistory(empty.client(), () => {});
+    const other = historyOf(empty);
     expect(await other.refresh(ROOM)).toMatchObject({ ledger: null, unreadable: null, read: 'done' });
     await other.requireNoLedger(ROOM);
     expect(empty.fetchRoomEvent).not.toHaveBeenCalled();
@@ -445,7 +450,7 @@ describe('CoinHistory', () => {
 
     it('starts no ledger from an unproven sender, and says that one may exist', async () => {
       room.shields.set(GENESIS, EventShieldReason.UNSIGNED_DEVICE);
-      const other = new CoinHistory(room.client(), () => {});
+      const other = historyOf(room);
       expect(await other.refresh(ROOM)).toMatchObject({ ledger: null, unreadable: { ledgerId: GENESIS, issuer: ALICE } });
       await expect(other.requireNoLedger(ROOM)).rejects.toMatchObject({ problem: 'roomHasLedger' });
       room.shields.delete(GENESIS);
@@ -464,10 +469,11 @@ describe('CoinHistory', () => {
       expect(held.changedIdentities).toEqual([BOB]);
 
       history.dispose();
-      const reloaded = new CoinHistory(room.client(), () => {});
+      const identities = new IdentityChanges(room.client(), () => {});
+      const reloaded = new CoinHistory(room.client(), identities, () => {});
       await room.sync('$intent');
       expect((await reloaded.refresh(ROOM)).ledger?.pendingIntents).toEqual([]);
-      await reloaded.acceptIdentity(BOB);
+      await identities.accept(BOB);
       expect(room.trust.pinCurrentUserIdentity).toHaveBeenCalledWith(BOB);
       const accepted = await reloaded.view(ROOM);
       expect(accepted.ledger?.pendingIntents).toHaveLength(1);

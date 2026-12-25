@@ -27,6 +27,8 @@ public enum HaloErrorCopy {
             coreString("Key backup isn't set up on this account yet.")
         case .crypto(.verificationFailed):
             coreString("Verification didn't match. Try again.")
+        case .invalidInput("DEVICE_NOT_VERIFIED"):
+            coreString("Verify this device first. Until then nobody can tell that what it sends comes from you.")
         case .invalidInput:
             coreString("Check what you entered and try again.")
         case .unsupported:

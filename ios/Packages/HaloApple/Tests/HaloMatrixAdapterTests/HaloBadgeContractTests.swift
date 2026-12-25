@@ -30,8 +30,8 @@ extension InteropTests {
         let memberID = try UserID(try await memberSession.signedInClient().userId())
 
         let adminTransport = MatrixHaloBadgeTransport(session: adminSession), memberTransport = MatrixHaloBadgeTransport(session: memberSession)
-        let admin = HaloBadgeService(transport: adminTransport, outbox: FakeHaloBadgeOutbox())
-        let member = HaloBadgeService(transport: memberTransport, outbox: FakeHaloBadgeOutbox())
+        let admin = HaloBadgeService(transport: adminTransport, outbox: FakeHaloBadgeOutbox(), identities: FakeIdentityChanges())
+        let member = HaloBadgeService(transport: memberTransport, outbox: FakeHaloBadgeOutbox(), identities: FakeIdentityChanges())
 
         #expect(await adminTransport.canSetUp(in: room))
         #expect(await memberTransport.canAdminister(in: room) == false)

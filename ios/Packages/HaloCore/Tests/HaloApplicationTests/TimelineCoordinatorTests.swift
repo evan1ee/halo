@@ -157,6 +157,22 @@ struct TimelineCoordinatorTests {
         #expect(port.acceptedIdentities(in: room) == [bob])
     }
 
+    @Test("Whose events can't be told reaches the screen, and stays around an older event")
+    func unprovenSenders() async throws {
+        let port = FakeTimelinePort()
+        let room = try RoomID("!r:x.org"), bob = try UserID("@bob:x.org")
+        port.addRoom(room)
+        port.setUnprovenSenders([bob], in: room)
+        port.addFocus(try EventID("$old"), in: room, items: [])
+        let coordinator = TimelineCoordinator(port: port, room: room)
+        await coordinator.open()
+        #expect(await wait(coordinator) { if case .live(let s) = $0 { s.unprovenSenders == [bob] } else { false } } != nil)
+        try await coordinator.focus(on: try EventID("$old"))
+        #expect(await wait(coordinator) { if case .live(let s) = $0 { s.focus != nil && s.unprovenSenders == [bob] } else { false } } != nil)
+        port.setUnprovenSenders([], in: room)
+        #expect(await wait(coordinator) { if case .live(let s) = $0 { s.unprovenSenders.isEmpty } else { false } } != nil)
+    }
+
     @Test("Send anyway goes to the session once live, and not before (M18-2)")
     func sendAnyway() async throws {
         let port = FakeTimelinePort()

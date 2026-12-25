@@ -17,7 +17,7 @@ struct CardTimelineTests {
         TimelineItem(id: TimelineItemID(event.eventID.rawValue), content: .event(TimelineEvent(
             eventID: event.eventID, sender: event.sender, senderName: event.sender == alice ? "Alex" : "Sam",
             timestamp: Date(timeIntervalSince1970: Double(event.timestamp) / 1000), isOwn: own,
-            kind: .text(body, isEdited: false), interactive: event.envelope)))
+            kind: .text(body, isEdited: false), interactive: event.envelope, origin: event.origin)))
     }
 
     func open(_ port: FakeTimelinePort, until last: String) async -> TimelineViewModel {
@@ -66,6 +66,41 @@ struct CardTimelineTests {
         let all = rows(model)
         let applied = Dictionary(uniqueKeysWithValues: all.compactMap { row in row.cardStep.map { (row.eventID, $0.isApplied) } })
         #expect(applied == [forged.eventID: false, stranger.eventID: false, accept.eventID: true])
+        await model.stop()
+    }
+
+    @Test("what nobody can tell the sender of is only text: a doubtful step changes nothing, and a doubtful card isn't one")
+    func unprovenIsText() async throws {
+        let root = try CardFixtures.root(id: "$card", at: 500_000)
+        let accept = try CardFixtures.step(.accept, on: root, by: bob, at: 600_000, opID: "op-accept-1").with(origin: .unproven)
+        let other = try CardFixtures.root(id: "$other", at: 650_000).with(origin: .unproven)
+        let port = FakeTimelinePort()
+        port.addRoom(room, items: [item(root, body: "🎁"), item(accept, body: "✅ accepted"), item(other, body: "🎁 another")])
+        let model = await open(port, until: other.eventID.rawValue)
+        let all = rows(model)
+        guard case .card(let state)? = all.first(where: { $0.eventID == root.eventID })?.interactive else { Issue.record("expected a card"); return }
+        #expect(state.phase == .issued)
+        for id in [accept.eventID, other.eventID] {
+            let row = try #require(all.first { $0.eventID == id })
+            #expect(row.isUnproven && row.showsText && !row.showsInteractiveCard && row.cardStep == nil)
+        }
+        #expect(all.first { $0.eventID == root.eventID }?.isUnproven == false)
+        await model.stop()
+    }
+
+    @Test("when a sender's identity changes, their card turns into text, and back once that is accepted")
+    func identityChange() async throws {
+        let root = try CardFixtures.root(id: "$card", at: 500_000)
+        let port = FakeTimelinePort()
+        port.addRoom(room, items: [item(root, body: "🎁")])
+        let model = await open(port, until: root.eventID.rawValue)
+        #expect(rows(model).first { $0.eventID == root.eventID }?.showsInteractiveCard == true)
+        port.setUnprovenSenders([alice], in: room)
+        for _ in 0..<200_000 where rows(model).last?.isUnproven != true { await Task.yield() }
+        #expect(rows(model).last?.showsText == true && rows(model).last?.showsInteractiveCard == false)
+        port.setUnprovenSenders([], in: room)
+        for _ in 0..<200_000 where rows(model).last?.isUnproven == true { await Task.yield() }
+        #expect(rows(model).last?.showsInteractiveCard == true)
         await model.stop()
     }
 

@@ -3,9 +3,24 @@ import { CreditCard } from 'lucide-react';
 import { HaloPill } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { haloMatrix } from '@/matrix/client';
+import { countsAsEncrypted } from '@/matrix/senderOrigin';
 import { HaloStorage, type IndexedCardEntry } from '@/storage/haloDb';
 import { useAuthStore } from '@/stores/authStore';
 import { useMatrixStore } from '@/stores/matrixStore';
+
+/** Those that still count: the stored state is from when each room was last open, and an identity may have changed since. */
+async function countedCards(cards: IndexedCardEntry[]): Promise<IndexedCardEntry[]> {
+  const client = haloMatrix.getClient();
+  const { identities } = useMatrixStore.getState();
+  if (!client || !identities) return [];
+  const rooms = [...new Set(cards.map((card) => card.roomId))];
+  const encrypted = new Set((await Promise.all(rooms.map(async (roomId) => ((await countsAsEncrypted(client, roomId)) ? [roomId] : [])))).flat());
+  const inEncrypted = cards.filter((card) => encrypted.has(card.roomId));
+  const changed = await identities.unaccepted(inEncrypted.flatMap((card) => [card.issuer, card.recipient]));
+  // Either person's steps are part of the state, so a change of either one's identity puts it in doubt until the room is opened.
+  return cards.filter((card) => !encrypted.has(card.roomId) || (card.origin === 'proven' && !changed.has(card.issuer) && !changed.has(card.recipient)));
+}
 
 interface CardsCollectionModalProps {
   open: boolean;
@@ -20,7 +35,7 @@ export function CardsCollectionModal({ open, onOpenChange }: CardsCollectionModa
 
   useEffect(() => {
     if (!open || !session?.userId) return;
-    void HaloStorage.listCards(session.userId).then(setCards);
+    void HaloStorage.listCards(session.userId).then(countedCards).then(setCards);
   }, [open, session?.userId]);
 
   const filtered = cards.filter((c) => {

@@ -21,7 +21,9 @@ import { buildCoinFlipRootContent, buildWheelRootContent } from '@/domain/intera
 import { buildCardRootContent, CARD_CATEGORIES, type CardCategory } from '@/domain/interactive/card';
 import { buildPollStartContent } from '@/domain/interactive/poll';
 import { generateRandomId, generateUuid } from '@/lib/utils';
+import { IdentityNotices } from '@/features/identity/IdentityNotices';
 import { haloMatrix } from '@/matrix/client';
+import { useMatrixStore } from '@/stores/matrixStore';
 
 export type ComposerModalKind =
   | null
@@ -101,6 +103,10 @@ export function HaloComposerModals({
       ? cardRecipientDraft.value
       : (roomMembers.find((m) => m !== myUserId) ?? '');
   const setCardRecipient = (value: string) => setCardRecipientDraft({ roomId, value });
+
+  // Polls, dice and effects show no more than a message does, so they may be sent.
+  const needsVerification = useMatrixStore((state) => state.activeTrust.needsVerification);
+  const isHeldBack = needsVerification && (activeModal === 'list' || activeModal === 'ledger' || activeModal === 'wheel' || activeModal === 'card');
 
   async function submitPoll() {
     const cleanOpts = pollOpts.map((o) => o.trim()).filter(Boolean);
@@ -245,6 +251,7 @@ export function HaloComposerModals({
   return (
     <Dialog open={activeModal !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
+        {isHeldBack && <IdentityNotices needsVerification changed={[]} />}
         {activeModal === 'poll' && (
           <>
             <DialogHeader>
@@ -313,7 +320,7 @@ export function HaloComposerModals({
               />
               <div className="flex justify-end gap-2">
                 <Button variant="secondary" size="compact" onClick={onClose}>Cancel</Button>
-                <Button variant="accent" size="compact" disabled={busy} onClick={() => void submitList()}>
+                <Button variant="accent" size="compact" disabled={busy || isHeldBack} onClick={() => void submitList()}>
                   Create List
                 </Button>
               </div>
@@ -336,7 +343,7 @@ export function HaloComposerModals({
               />
               <div className="flex justify-end gap-2">
                 <Button variant="secondary" size="compact" onClick={onClose}>Cancel</Button>
-                <Button variant="accent" size="compact" disabled={busy} onClick={() => void submitLedger()}>
+                <Button variant="accent" size="compact" disabled={busy || isHeldBack} onClick={() => void submitLedger()}>
                   Create Ledger
                 </Button>
               </div>
@@ -351,7 +358,7 @@ export function HaloComposerModals({
               <DialogDescription>Provably fair draw compatible with Halo iOS.</DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
-              <Button variant="secondary" size="compact" className="w-full" disabled={busy} onClick={() => void submitWheel(true)}>
+              <Button variant="secondary" size="compact" className="w-full" disabled={busy || isHeldBack} onClick={() => void submitWheel(true)}>
                 🪙 Quick Send: 50/50 Coin Flip (Heads / Tails)
               </Button>
               <div className="text-center text-[11px] text-[var(--halo-text-secondary)]">or build a custom wheel</div>
@@ -371,7 +378,7 @@ export function HaloComposerModals({
               />
               <div className="flex justify-end gap-2">
                 <Button variant="secondary" size="compact" onClick={onClose}>Cancel</Button>
-                <Button variant="accent" size="compact" disabled={busy} onClick={() => void submitWheel(false)}>
+                <Button variant="accent" size="compact" disabled={busy || isHeldBack} onClick={() => void submitWheel(false)}>
                   Send Wheel
                 </Button>
               </div>
@@ -610,7 +617,7 @@ export function HaloComposerModals({
               />
               <div className="flex justify-end gap-2">
                 <Button variant="secondary" size="compact" onClick={onClose}>Cancel</Button>
-                <Button variant="accent" size="compact" disabled={busy} onClick={() => void submitCard()}>
+                <Button variant="accent" size="compact" disabled={busy || isHeldBack} onClick={() => void submitCard()}>
                   Issue Card
                 </Button>
               </div>

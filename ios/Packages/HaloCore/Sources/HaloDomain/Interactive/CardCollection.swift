@@ -30,7 +30,11 @@ public struct IndexedCardEvents: Sendable, Equatable {
         self.operations = operations
     }
 
-    /// The reduced card; nil when the root isn't a valid card.
+    /// The IDs of the steps that count: what a resync compares with the server. A doubtful one is left out, so it is read again and
+    /// counts once its device was signed.
+    public var countedSteps: Set<EventID> { Set(operations.filter(\.origin.counts).map(\.eventID)) }
+
+    /// The reduced card; nil when the root isn't a valid card or its sender can't be told.
     public var card: CollectedCard? {
         CardModule.state(of: root, in: operations).map { CollectedCard(room: room, state: $0) }
     }

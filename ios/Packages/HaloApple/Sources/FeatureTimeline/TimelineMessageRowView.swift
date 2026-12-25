@@ -185,7 +185,7 @@ struct RowView: View {
                                 LocationCardView(location: location, isOwn: row.style == .ownMessage)
                                     .opacity(row.status == nil ? 1 : 0.6)
                             }
-                            if let life = row.life {
+                            if let life = row.life, !row.isUnproven {
                                 LifeCardView(content: life, isOwn: row.style == .ownMessage, isSuperseded: row.lifeSuperseded)
                                     .opacity(row.status == nil ? 1 : 0.6)
                             }
@@ -248,6 +248,13 @@ struct RowView: View {
                                 .haloContrastBorder(cornerRadius: HaloRadius.bubble)
                                 .opacity(row.status == nil ? 1 : 0.6)
                                 .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
+                                if row.isUnproven {
+                                    Label { Text("Can't be verified: it may not come from this person.", bundle: .module) } icon: { Image(systemName: "exclamationmark.shield") }
+                                        .font(.caption2)
+                                        .foregroundStyle(HaloColor.textSecondary)
+                                        .haloBackdropChip()
+                                        .accessibilityIdentifier("unproven-sender")
+                                }
                                 if row.needsNewerHalo {
                                     Text("Update Halo to see this message as it was meant.", bundle: .module)
                                         .font(.caption2)

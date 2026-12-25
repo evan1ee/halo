@@ -14,6 +14,7 @@ public final class FakeHaloBadgeServer: Sendable {
         var anchors: [String: HaloBadgeAnchor] = [:]
         var events: [HaloBadgeEvent] = []
         var notices: [HaloBadgeNotice] = []
+        var isEncrypted = true
     }
 
     private struct State {
@@ -39,6 +40,16 @@ public final class FakeHaloBadgeServer: Sendable {
     public func setOffline(_ user: UserID, _ offline: Bool) {
         state.withLock { if offline { $0.offline.insert(user) } else { $0.offline.remove(user) } }
     }
+
+    public func setEncrypted(_ isEncrypted: Bool, in room: RoomID) { state.withLock { $0.rooms[room]?.isEncrypted = isEncrypted } }
+    /// What the SDK says of an event's sender.
+    public func setOrigin(_ origin: EventOrigin, of event: EventID, in room: RoomID) {
+        state.withLock { state in
+            let events = state.rooms[room]?.events ?? []
+            state.rooms[room]?.events = events.map { $0.eventID == event ? $0.with(origin: origin) : $0 }
+        }
+    }
+    fileprivate func isEncrypted(_ room: RoomID) -> Bool { state.withLock { $0.rooms[room]?.isEncrypted ?? true } }
 
     public func anchorLevel(in room: RoomID) -> Int64 { state.withLock { $0.rooms[room]?.anchorLevel ?? 50 } }
     public func notices(in room: RoomID) -> [HaloBadgeNotice] { state.withLock { $0.rooms[room]?.notices ?? [] } }
@@ -134,6 +145,7 @@ public final class FakeHaloBadgeTransport: HaloBadgeTransportPort {
     public func canSetUp(in room: RoomID) async -> Bool { server.level(of: user, in: room).user >= 100 }
     public func anchorLevel(in room: RoomID) async -> Int64? { server.anchorLevel(in: room) }
     public func hasRecords(in room: RoomID) async -> Bool { server.hasAnchors(room) }
+    public func isEncrypted(_ room: RoomID) async -> Bool { server.isEncrypted(room) }
     public func members(of room: RoomID) async throws(HaloError) -> Set<UserID> { server.members(room) }
 
     public func send(_ event: HaloBadgeOutgoing, in room: RoomID) async throws(HaloError) -> EventID {

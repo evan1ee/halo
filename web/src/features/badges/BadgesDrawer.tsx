@@ -18,7 +18,9 @@ import {
 import { filterVisibleGrants, type RoomBadgeState } from '@/domain/badge/reducer';
 import { generateBase64UrlToken } from '@/lib/utils';
 import { haloMatrix } from '@/matrix/client';
+import { IdentityNotices } from '@/features/identity/IdentityNotices';
 import { useAuthStore } from '@/stores/authStore';
+import { useMatrixStore } from '@/stores/matrixStore';
 
 const MATERIAL_GRADIENTS: Record<BadgeMaterial, [string, string]> = {
   gold: ['#F7D060', '#C98A1C'],
@@ -149,6 +151,9 @@ export function BadgesDrawer({
   const defs = badges ? Array.from(badges.definitions.values()) : [];
   const visibleGrants = badges ? filterVisibleGrants(badges.grants, myUserId, true) : [];
 
+  const { needsVerification, changedIdentities } = useMatrixStore((state) => state.activeTrust);
+  const doubtful = badges?.problems.filter(({ reason }) => reason === 'unproven').length ?? 0;
+
   async function handleCreateDefinition() {
     if (!name.trim()) return;
     setError(null);
@@ -256,6 +261,12 @@ export function BadgesDrawer({
           </Button>
         </div>
 
+        <IdentityNotices needsVerification={needsVerification} changed={changedIdentities} />
+        {doubtful > 0 && (
+          <p role="note" className="mb-3 text-xs text-[var(--halo-text-secondary)]">
+            {doubtful} badge {doubtful === 1 ? 'record' : 'records'} can't be verified, so {doubtful === 1 ? "it isn't" : "they aren't"} counted.
+          </p>
+        )}
         {error && (
           <div className="mb-3 rounded-lg border border-[var(--halo-danger)]/35 bg-[var(--halo-danger)]/10 px-3 py-2 text-xs text-[var(--halo-danger)]">
             {error}
@@ -302,10 +313,10 @@ export function BadgesDrawer({
                   </div>
                   {g.status === 'pending' && g.recipient === myUserId && (
                     <div className="flex gap-1">
-                      <Button size="iconSm" variant="accent" disabled={busy} onClick={() => void handleRespond(g.awardEventId, 'accept')} title="Accept">
+                      <Button size="iconSm" variant="accent" disabled={busy || needsVerification} onClick={() => void handleRespond(g.awardEventId, 'accept')} title="Accept">
                         <Check className="h-3.5 w-3.5" />
                       </Button>
-                      <Button size="iconSm" variant="secondary" disabled={busy} onClick={() => void handleRespond(g.awardEventId, 'decline')} title="Decline">
+                      <Button size="iconSm" variant="secondary" disabled={busy || needsVerification} onClick={() => void handleRespond(g.awardEventId, 'decline')} title="Decline">
                         <X className="h-3.5 w-3.5" />
                       </Button>
                     </div>
@@ -345,7 +356,7 @@ export function BadgesDrawer({
                 ))}
               </select>
             </div>
-            <Button variant="accent" className="w-full" disabled={busy || !name.trim()} onClick={() => void handleCreateDefinition()}>
+            <Button variant="accent" className="w-full" disabled={busy || needsVerification || !name.trim()} onClick={() => void handleCreateDefinition()}>
               Create Anchored Badge
             </Button>
           </div>
@@ -364,7 +375,7 @@ export function BadgesDrawer({
             </select>
             <Input value={recipient} onChange={(e) => setRecipient(e.target.value)} placeholder="@recipient:server" />
             <Input value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1000} placeholder="Recognition message (optional)" />
-            <Button variant="accent" className="w-full" disabled={busy} onClick={() => void handleAward()}>
+            <Button variant="accent" className="w-full" disabled={busy || needsVerification} onClick={() => void handleAward()}>
               Award Honor
             </Button>
           </div>

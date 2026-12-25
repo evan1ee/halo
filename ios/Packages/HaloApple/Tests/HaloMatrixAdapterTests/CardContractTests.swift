@@ -1,6 +1,7 @@
 import Foundation
 import HaloDomain
 import HaloFoundation
+import HaloTestSupport
 import MatrixRustSDK
 import Testing
 @testable import HaloMatrixAdapter
@@ -70,8 +71,8 @@ extension InteropTests {
         let annMirror = try await open(ann)
         let bobMirror = try await open(bob)
         let tabletMirror = try await open(tablet)
-        let annSend = MatrixInteractiveSendPort(session: ann), bobSend = MatrixInteractiveSendPort(session: bob)
-        let tabletSend = MatrixInteractiveSendPort(session: tablet)
+        let annSend = MatrixInteractiveSendPort(session: ann, identities: FakeIdentityChanges()), bobSend = MatrixInteractiveSendPort(session: bob, identities: FakeIdentityChanges())
+        let tabletSend = MatrixInteractiveSendPort(session: tablet, identities: FakeIdentityChanges())
 
         let title = "Breakfast \(UUID().uuidString.prefix(6))"
         let root = CardModule.Root(cardID: UUID().uuidString.lowercased(), template: "breakfast_in_bed", category: .experience, title: title,

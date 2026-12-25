@@ -63,6 +63,7 @@ struct CoinOutboxStoreTests {
                            arguments: [entry.room.rawValue, entry.ledger.rawValue, entry.seq, entry.hash, entry.outgoing.type.rawValue,
                                        String(decoding: entry.outgoing.contentJSON, as: UTF8.self), entry.sentAt])
             try db.execute(sql: "ALTER TABLE coin_event DROP COLUMN proven")
+            try db.execute(sql: "ALTER TABLE card_event DROP COLUMN origin")
             try db.execute(sql: "PRAGMA user_version = 5")  // so the index upgrade runs first and must leave the table
         }
         try queue.close()

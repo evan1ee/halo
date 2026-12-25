@@ -12,18 +12,21 @@ import {
 import { BADGE_EVENT_TYPES } from '@/domain/badge/protocol';
 import { reduceRoomBadges, type RawBadgeEvent, type RoomBadgeState } from '@/domain/badge/reducer';
 import { EFFECT_KIND, decodeEffect, type EffectState } from '@/domain/interactive/effect';
+import { CARD_KIND } from '@/domain/interactive/card';
 import { decodeInteractiveEvent } from '@/domain/interactive/envelope';
 import { deviceEffectCoordinator } from '@/features/effects/playbackCoordinator';
 import { haloMatrix } from '@/matrix/client';
 import { CoinHistory, type CoinRoomView } from '@/matrix/coinHistory';
+import { IdentityChanges } from '@/matrix/identityChanges';
 import { ReadReceipts } from '@/matrix/readReceipts';
+import { readTimeline, type RoomTrust } from '@/matrix/readTimeline';
 import {
   collectTimeline,
   isShown,
-  normaliseEvent,
   previewOf,
   reduceInteractive,
   toTimelineItem,
+  type CollectedTimeline,
   type InteractiveState,
   type TimelineItem,
 } from '@/matrix/timeline';
@@ -49,6 +52,8 @@ export interface RoomSummary {
   typingUsers: string[];
 }
 
+const NOTHING_IN_DOUBT: RoomTrust = { needsVerification: false, changedIdentities: [] };
+
 interface MatrixStoreState {
   rooms: RoomSummary[];
   totalBadgeCount: number;
@@ -58,6 +63,9 @@ interface MatrixStoreState {
   timeline: TimelineItem[];
   /** The open room's points ledger; null before the room was looked at. */
   activeCoin: CoinRoomView | null;
+  activeTrust: RoomTrust;
+  /** Whose identity changed; null while signed out. */
+  identities: IdentityChanges | null;
   /** Reads and extends points ledgers; null while signed out. */
   coinHistory: CoinHistory | null;
   /** Sends read positions; null while signed out. */
@@ -115,8 +123,12 @@ function getNotificationMode(client: MatrixClient, room: Room): NotificationMode
 }
 
 /** The cards of a room, for the collection of all rooms. */
-function indexCards(userId: string, roomId: string, states: Iterable<InteractiveState>): void {
-  const cards = [...states].flatMap(({ kind, state }) =>
+function indexCards(userId: string, roomId: string, collected: CollectedTimeline, states: Map<string, InteractiveState>): void {
+  // One that turned out not to be its sender's leaves the collection.
+  const roots = collected.interactive.filter(({ role, envelope }) => role === 'root' && envelope.kind === CARD_KIND);
+  void HaloStorage.removeCards(userId, roomId, roots.flatMap(({ eventId }) => (states.has(eventId) ? [] : [eventId])));
+  const clear = new Set(roots.flatMap(({ eventId, origin }) => (origin === 'clear' ? [eventId] : [])));
+  const cards = [...states.values()].flatMap(({ kind, state }) =>
     kind === 'card'
       ? [
           {
@@ -131,6 +143,7 @@ function indexCards(userId: string, roomId: string, states: Iterable<Interactive
             phase: state.phase,
             issuedAt: state.issuedAt,
             expiresAt: state.expiresAt,
+            origin: clear.has(state.eventId) ? ('clear' as const) : ('proven' as const),
           },
         ]
       : [],
@@ -157,6 +170,8 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
   roomQuery: '',
   timeline: [],
   activeCoin: null,
+  activeTrust: NOTHING_IN_DOUBT,
+  identities: null,
   coinHistory: null,
   readReceipts: null,
   activeBadges: null,
@@ -275,9 +290,10 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       }
     };
 
-    const coinHistory = new CoinHistory(client, scheduleTimelineRefresh);
+    const identities = new IdentityChanges(client, () => scheduleTimelineRefresh());
+    const coinHistory = new CoinHistory(client, identities, scheduleTimelineRefresh);
     const readReceipts = new ReadReceipts(client, scheduleRoomRefresh);
-    set({ coinHistory, readReceipts });
+    set({ identities, coinHistory, readReceipts });
     void readReceipts.start();
     // After a gap in the sync the loaded messages no longer follow on from the ones before.
     const onTimelineReset = (room: Room | undefined) => {
@@ -317,8 +333,9 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       if (roomRefreshTimer) clearTimeout(roomRefreshTimer);
       if (timelineRefreshTimer) clearTimeout(timelineRefreshTimer);
       coinHistory.dispose();
+      identities.dispose();
       readReceipts.dispose();
-      set({ coinHistory: null, readReceipts: null });
+      set({ identities: null, coinHistory: null, readReceipts: null });
       client.off(sdk.ClientEvent.Sync, onSync);
       client.off(sdk.RoomEvent.TimelineReset, onTimelineReset);
       client.off(sdk.RoomEvent.Timeline, onTimeline);
@@ -448,6 +465,7 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       editingItem: null,
       timeline: [],
       activeCoin: null,
+      activeTrust: NOTHING_IN_DOUBT,
       activeBadges: null,
     });
     if (roomId) {
@@ -469,7 +487,10 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
     const myUserId = client.getUserId() ?? '';
     const liveTimeline = room.getLiveTimeline();
     const canPaginateOlder = Boolean(liveTimeline.getPaginationToken(sdk.EventTimeline.BACKWARDS));
-    const events = liveTimeline.getEvents().flatMap((event) => normaliseEvent(event) ?? []);
+    const [coin, { events, trust }] = await Promise.all([
+      get().coinHistory?.view(roomId) ?? null,
+      readTimeline(client, get().identities, roomId, liveTimeline.getEvents()),
+    ]);
     const collected = collectTimeline(events, myUserId);
     const badges = collected.badges.map((event): RawBadgeEvent => ({ ...event, roomId, isUndecryptable: event.isDecryptionFailure }));
     const anchors = room.currentState.getStateEvents(BADGE_EVENT_TYPES.anchor).map(
@@ -484,12 +505,11 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       }),
     );
 
-    const [coin, roomBadges, interactive] = await Promise.all([
-      get().coinHistory?.view(roomId) ?? null,
+    const [roomBadges, interactive] = await Promise.all([
       anchors.length > 0 || badges.length > 0 ? reduceRoomBadges(roomId, anchors, badges) : null,
       reduceInteractive(collected.interactive),
     ]);
-    if (myUserId) indexCards(myUserId, roomId, interactive.values());
+    if (myUserId) indexCards(myUserId, roomId, collected, interactive);
 
     const member = (userId: string) => {
       const found = room.getMember(userId);
@@ -503,6 +523,7 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
     set({
       timeline: items,
       activeCoin: coin,
+      activeTrust: trust,
       activeBadges: roomBadges,
       canPaginateOlder,
     });

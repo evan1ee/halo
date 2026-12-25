@@ -10,7 +10,8 @@ extension TimelineViewModel {
         switch status {
         case .idle, .opening:
             content = .opening
-        case .live(let snapshot):
+        case .live(var snapshot):
+            snapshot.items = snapshot.items.doubting(snapshot.unprovenSenders)
             let previousTail = navigation.landed && !navigation.isFocused ? lastRowID : nil
             // A focused timeline is an excerpt: it says nothing about what was read or which messages are the newest.
             navigation.noteFocus(of: snapshot)
@@ -263,7 +264,8 @@ extension TimelineViewModel {
             } else if let event = currentEvent, event.eventID == nil, let envelope = event.interactive {
                 built.interactive = InteractiveTimelineState.pendingObject(for: envelope)
             }
-            if let event = currentEvent, let step = Self.cardStep(of: event, in: interactive) { built.cardStep = step }
+            built.isUnproven = currentEvent?.isUnproven ?? false
+            if let event = currentEvent, !built.isUnproven, let step = Self.cardStep(of: event, in: interactive) { built.cardStep = step }
             if let notice = currentEvent?.badgeNotice { built.badgeNotice = notice }
             if let event = currentEvent, let life = event.life {
                 built.life = life
@@ -295,7 +297,7 @@ extension TimelineViewModel {
     static func lifeRevisions(_ items: [TimelineItem]) -> [LifeRevisionIndex.Key: Int]? {
         var entries: [(sender: String, snapshot: LifeSnapshot)] = []
         for item in items {
-            guard case .event(let event) = item.content, case .snapshot(let snapshot) = event.life, let sender = event.sender else { continue }
+            guard case .event(let event) = item.content, event.origin.counts, case .snapshot(let snapshot) = event.life, let sender = event.sender else { continue }
             entries.append((sender.rawValue, snapshot))
         }
         return entries.isEmpty ? nil : LifeRevisionIndex.latest(entries)
@@ -330,7 +332,7 @@ extension TimelineViewModel {
                   let id = event.eventID, let sender = event.sender else { continue }
             let milliseconds = Int64((event.timestamp.timeIntervalSince1970 * 1_000).rounded())
             events.append(InteractiveEvent(eventID: id, sender: sender, timestamp: milliseconds, envelope: envelope,
-                                           isRedacted: event.kind == .redacted))
+                                           isRedacted: event.kind == .redacted, origin: event.origin))
         }
         return events
     }

@@ -11,7 +11,7 @@ struct BadgeConformanceTests {
 
     @Test("The committed badge rooms are what this reducer gives")
     func vectors() throws {
-        try ConformanceFile.check("badge_v1.json", (Self.lifecycle() + Self.trust() + Self.order() + Self.malformed()).map(Self.json))
+        try ConformanceFile.check("badge_v1.json", (Self.lifecycle() + Self.trust() + Self.origin() + Self.order() + Self.malformed()).map(Self.json))
     }
 
     // MARK: Cases
@@ -135,6 +135,38 @@ struct BadgeConformanceTests {
                     default: event
                     }
                 }
+            },
+        ]
+    }
+
+    static func origin() -> [(String, F)] {
+        [
+            room("a definition nobody can tell the sender of") { f in
+                let definition = f.define()
+                f.award(definition: definition, to: [F.bob])
+                doubt(&f, definition)
+            },
+            room("an award nobody can tell the sender of") { f in
+                let definition = f.define()
+                doubt(&f, f.award(definition: definition, to: [F.bob]))
+                f.award("award_two", definition: definition, to: [F.bob])
+            },
+            room("a revocation nobody can tell the sender of") { f in
+                let award = f.award(definition: f.define(), to: [F.bob])
+                f.respond(.accept, to: award, as: F.bob, id: "r_bob")
+                doubt(&f, f.revoke(award, recipient: F.bob, id: "rev_bob"))
+            },
+            room("an answer nobody can tell the sender of leaves the award pending") { f in
+                doubt(&f, f.respond(.accept, to: f.award(definition: f.define(), to: [F.bob]), as: F.bob, id: "r_bob"))
+            },
+            room("a doubtful first answer doesn't stand in the way of the real one") { f in
+                let award = f.award(definition: f.define(), to: [F.bob])
+                doubt(&f, f.respond(.decline, to: award, as: F.bob, id: "r_doubtful"))
+                f.respond(.accept, to: award, as: F.bob, id: "r_bob")
+            },
+            room("events of a room that isn't encrypted count") { f in
+                f.respond(.accept, to: f.award(definition: f.define(), to: [F.bob]), as: F.bob, id: "r_bob")
+                f.events = f.events.map { $0.with(origin: .clear) }
             },
         ]
     }
@@ -277,6 +309,10 @@ struct BadgeConformanceTests {
                        relatesTo: event.relatesTo, payload: payload)
     }
 
+    static func doubt(_ fixture: inout F, _ eventID: EventID) {
+        fixture.events = fixture.events.map { $0.eventID == eventID ? $0.with(origin: .unproven) : $0 }
+    }
+
     /// Changes an event's content and leaves its anchor as it was.
     static func change(_ fixture: inout F, _ eventID: EventID, _ edit: (inout Object) -> Void) {
         guard let index = fixture.events.firstIndex(where: { $0.eventID == eventID }), case .content(let value) = fixture.events[index].payload,
@@ -309,7 +345,8 @@ struct BadgeConformanceTests {
             case .undecryptable: ("undecryptable", nil)
             }
             return ConformanceFile.object(["eventID": event.eventID.rawValue, "room": event.room.rawValue, "sender": event.sender.rawValue,
-                                           "timestamp": event.timestamp, "type": event.type, "state": state, "content": content])
+                                           "timestamp": event.timestamp, "type": event.type, "state": state, "content": content,
+                                           "origin": event.origin == .proven ? nil : event.origin.rawValue])
         }
         let anchors: [[String: Any]] = fixture.anchors.map {
             ["room": $0.room.rawValue, "stateKey": $0.stateKey, "sender": $0.sender.rawValue, "content": parsed($0.contentJSON)]

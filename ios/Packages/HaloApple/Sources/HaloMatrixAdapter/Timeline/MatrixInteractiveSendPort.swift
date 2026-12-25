@@ -8,11 +8,16 @@ import MatrixRustSDK
 /// so the message survives the timeline used here being released, a restart and being offline; encrypted rooms stay encrypted.
 public final class MatrixInteractiveSendPort: InteractiveSendPort {
     private let session: MatrixSessionPort
+    private let identities: any IdentityChangePort
 
-    public init(session: MatrixSessionPort) { self.session = session }
+    public init(session: MatrixSessionPort, identities: any IdentityChangePort) {
+        self.session = session
+        self.identities = identities
+    }
 
     public func send(_ message: OutgoingInteractive, to room: RoomID) async throws(HaloError) {
         let matrixRoom = try await session.room(room)
+        if message.needsProof { try await identities.requireProof(roomIsEncrypted: matrixRoom.countsAsEncrypted) }
         let timeline: MatrixRustSDK.Timeline
         do { timeline = try await matrixRoom.timelineWithConfiguration(configuration: MatrixTimelinePort.liveConfiguration()) } catch {
             throw ErrorMapper.map(error)

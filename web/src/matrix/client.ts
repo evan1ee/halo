@@ -10,11 +10,23 @@ import {
   buildCoinLedgerMarkerContent,
   COIN_EVENT_TYPES,
 } from '@/domain/coin/protocol';
+import { NOT_VERIFIED_TEXT } from '@/domain/origin';
 import type { StoredSession } from '@/storage/haloDb';
 import { createAttachmentSend, type AttachmentSend } from './attachments';
 import { createRecoveryKey, identityState, IdentityError, setUpIdentity, type IdentityAttempt, type IdentityState } from './identity';
+import { isThisDeviceVerified } from './identityChanges';
 import { MediaCache, type MediaRequest, type OpenMedia } from './mediaCache';
 import { recover, RecoveryError, RecoveryKeyHolder, type RecoveryResult } from './recovery';
+import { countsAsEncrypted } from './senderOrigin';
+import { needsProof } from './timeline';
+
+/** What this device sent would count for nobody, because it isn't verified. */
+export class DeviceNotVerifiedError extends Error {
+  constructor() {
+    super(NOT_VERIFIED_TEXT);
+    this.name = 'DeviceNotVerifiedError';
+  }
+}
 
 export interface LoginCredentials {
   homeserverUrl: string;
@@ -277,6 +289,10 @@ export class HaloMatrixService {
     content: Record<string, unknown>,
   ): Promise<string> {
     const client = this.requireClient();
+    // Sent from a device nobody can tell is this account's, it would count for no one.
+    if (needsProof(eventType, content) && (await countsAsEncrypted(client, roomId)) && !(await isThisDeviceVerified(client))) {
+      throw new DeviceNotVerifiedError();
+    }
     const resp = await client.sendEvent(roomId, eventType as never, content as never);
     return resp.event_id;
   }

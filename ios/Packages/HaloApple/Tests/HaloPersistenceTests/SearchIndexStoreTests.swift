@@ -215,7 +215,7 @@ struct SearchIndexStoreTests {
         try await store.apply([.slice(SearchHistorySlice(entries: [try entry("b", "other", room: roomB)], oldest: try EventID("$b"), reachedStart: true), .history(b))])
         try await store.apply(live(try entry("6", "six")))
         #expect(try await store.nextWork(rooms: [a, b], limit: 5) == [.history(a, before: try EventID("$4"))])
-        for name in ["search-holding-7", "search-plan"] {
+        for name in ["search-holding-8", "search-plan"] {
             let data = try Data(contentsOf: stage.directory.appendingPathComponent(name))
             #expect(data.range(of: Data("fourplain".utf8)) == nil && data.range(of: Data("x.org".utf8)) == nil)
         }
@@ -225,7 +225,7 @@ struct SearchIndexStoreTests {
         stage.readable.withLock { $0 = true }
         for word in ["fourplain", "other", "six"] { #expect(try await find(later, word).count == 1, "\(word)") }
         #expect(try await later.coverage()[b]?.state == .complete)
-        #expect(!FileManager.default.fileExists(atPath: stage.directory.appendingPathComponent("search-holding-7").path))
+        #expect(!FileManager.default.fileExists(atPath: stage.directory.appendingPathComponent("search-holding-8").path))
     }
 
     @Test("a file that can't be opened now is kept, not deleted, and what arrives meanwhile is held")

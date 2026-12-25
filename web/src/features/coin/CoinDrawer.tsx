@@ -17,7 +17,8 @@ import { haloMatrix } from '@/matrix/client';
 import type { CoinRoomView, CoinSettlementOp } from '@/matrix/coinHistory';
 import { useAuthStore } from '@/stores/authStore';
 import { useMatrixStore } from '@/stores/matrixStore';
-import { COIN_NOT_VERIFIED_TEXT, COIN_STATUS_TEXT, coinErrorText, coinExplanation } from './coinText';
+import { IdentityNotices } from '@/features/identity/IdentityNotices';
+import { COIN_STATUS_TEXT, coinErrorText, coinExplanation } from './coinText';
 
 interface CoinDrawerProps {
   open: boolean;
@@ -76,19 +77,6 @@ export function CoinDrawer({
   async function handleRetry() {
     await coinHistory?.refresh(roomId);
     await onUpdated();
-  }
-
-  async function handleAcceptIdentity(userId: string) {
-    setError(null);
-    setBusy(true);
-    try {
-      await coinHistory?.acceptIdentity(userId);
-      await onUpdated();
-    } catch (err) {
-      setError(coinErrorText(err, "The new identity couldn't be accepted."));
-    } finally {
-      setBusy(false);
-    }
   }
 
   /** Adds an entry to the ledger as this screen shows it. */
@@ -222,21 +210,7 @@ export function CoinDrawer({
           </DialogDescription>
         </DialogHeader>
 
-        {isEncrypted && coin?.needsVerification && (
-          <p role="note" className="text-xs text-[var(--halo-text-secondary)]">{COIN_NOT_VERIFIED_TEXT}</p>
-        )}
-        {isEncrypted &&
-          coin?.changedIdentities.map((userId) => (
-            <div key={userId} role="alert" className="flex items-center justify-between gap-3 text-xs text-[var(--halo-text-secondary)]">
-              <span>
-                The identity of {userId} changed. Nothing they send counts here until you accept it. Check with them another way
-                first.
-              </span>
-              <Button size="small" variant="secondary" disabled={busy} onClick={() => void handleAcceptIdentity(userId)}>
-                Accept
-              </Button>
-            </div>
-          ))}
+        {isEncrypted && coin && <IdentityNotices needsVerification={coin.needsVerification} changed={coin.changedIdentities} />}
 
         {!isEncrypted ? (
           <div className="rounded-[var(--halo-radius-medium)] border border-[var(--halo-warning)]/40 bg-[var(--halo-warning)]/10 p-4 text-xs flex items-start gap-2.5">

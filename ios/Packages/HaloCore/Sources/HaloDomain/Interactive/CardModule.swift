@@ -206,7 +206,7 @@ public enum CardModule {
     /// Events from anyone but the two parties are dropped *before* de-duplication by `op_id`: otherwise a third member of the
     /// room could copy a party's `op_id` into an earlier-stamped event of their own and so suppress the real operation.
     public static func state(of root: InteractiveEvent, in events: [InteractiveEvent]) -> State? {
-        guard let decoded = decodeRoot(root.envelope), let recipient = try? UserID(decoded.recipient) else { return nil }
+        guard root.origin.counts, let decoded = decodeRoot(root.envelope), let recipient = try? UserID(decoded.recipient) else { return nil }
         let parties: Set<UserID> = [root.sender, recipient]
         return reduce(root: root, operations: InteractiveReducer.operations(for: root, in: events.filter { parties.contains($0.sender) }))
     }

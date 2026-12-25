@@ -31,9 +31,9 @@ private struct World {
     }
 
     /// A device of `user`, with its own outbox.
-    func device(_ user: UserID, outbox: FakeHaloBadgeOutbox = FakeHaloBadgeOutbox()) -> HaloBadgeService {
+    func device(_ user: UserID, outbox: FakeHaloBadgeOutbox = FakeHaloBadgeOutbox(), identities: FakeIdentityChanges = FakeIdentityChanges()) -> HaloBadgeService {
         let counter = counter
-        return HaloBadgeService(transport: FakeHaloBadgeTransport(server: server, user: user), outbox: outbox, now: { 5_000 },
+        return HaloBadgeService(transport: FakeHaloBadgeTransport(server: server, user: user), outbox: outbox, identities: identities, now: { 5_000 },
                                 newID: { "generated_id_\(counter.next())" })
     }
 
@@ -282,11 +282,63 @@ struct HaloBadgeServiceIntegrityTests {
         #expect(await bob.isAward(forged, in: W.room) == nil)  // can't tell offline
     }
 
+    @Test func whatNobodyCanTellTheSenderOfChangesNothing() async throws {
+        let world = World(), identities = FakeIdentityChanges()
+        let alice = world.device(W.alice), bob = world.device(W.bob, identities: identities)
+        let badge = try await alice.createBadge(name: "Helper", description: "", artwork: W.artwork, in: W.room)
+        try await alice.award(badge, to: [W.bob], message: nil, in: W.room)
+        let grant = try #require(try await bob.snapshot(of: W.room).pending.first)
+        try await bob.respond(.accept, to: grant)
+        let answer = try #require(world.server.events(in: W.room).last?.eventID)
+
+        world.server.setOrigin(.unproven, of: answer, in: W.room)
+        #expect(try await bob.snapshot(of: W.room).pending.count == 1)
+        world.server.setOrigin(.proven, of: answer, in: W.room)
+        #expect(try await bob.snapshot(of: W.room).pending.isEmpty)
+
+        // Alice's identity changed: her badge and award can't be told from what the homeserver could have sent.
+        #expect(await bob.isAward(grant.awardEventID, in: W.room) == true)
+        identities.set(changed: [W.alice])
+        let doubted = try await bob.snapshot(of: W.room).state
+        #expect(doubted.grants.isEmpty && doubted.badges.isEmpty)
+        #expect(Set(doubted.problems.map(\.kind)) == [.unproven])
+        #expect(await bob.isAward(grant.awardEventID, in: W.room) == false)
+        identities.set()
+        #expect(await bob.isAward(grant.awardEventID, in: W.room) == true)
+    }
+
+    @Test func aDeviceThatIsNotVerifiedSendsNothingInAnEncryptedRoom() async throws {
+        let world = World(), identities = FakeIdentityChanges(), outbox = FakeHaloBadgeOutbox()
+        let alice = world.device(W.alice, outbox: outbox, identities: identities)
+        identities.set(isVerified: false)
+        await #expect(throws: HaloError.invalidInput("DEVICE_NOT_VERIFIED")) {
+            try await alice.createBadge(name: "Helper", description: "", artwork: W.artwork, in: W.room)
+        }
+        #expect(outbox.entries.isEmpty && world.server.events(in: W.room).isEmpty)
+
+        // One already on its way waits until the device is verified.
+        identities.set()
+        world.server.setOffline(W.alice, true)
+        try await alice.createBadge(name: "Helper", description: "", artwork: W.artwork, in: W.room)
+        world.server.setOffline(W.alice, false)
+        identities.set(isVerified: false)
+        await alice.resume()
+        #expect(outbox.entries.count == 1 && world.server.events(in: W.room).isEmpty)
+        identities.set()
+        await alice.resume()
+        #expect(outbox.entries.isEmpty && world.server.events(in: W.room).count == 1)
+
+        identities.set(isVerified: false)
+        world.server.setEncrypted(false, in: W.room)
+        try await alice.createBadge(name: "Clear", description: "", artwork: W.artwork, in: W.room)
+        #expect(world.server.events(in: W.room).count == 2)
+    }
+
     @Test func aWriteThatKeepsFailingIsGivenUpOnlyAfterEnoughTriesAndTime() async throws {
         let world = World()
         let outbox = FakeHaloBadgeOutbox()
         let clock = Mutex<Int64>(1_000)
-        let bob = HaloBadgeService(transport: FakeHaloBadgeTransport(server: world.server, user: W.bob), outbox: outbox,
+        let bob = HaloBadgeService(transport: FakeHaloBadgeTransport(server: world.server, user: W.bob), outbox: outbox, identities: FakeIdentityChanges(),
                                    now: { clock.withLock { $0 } }, newID: { "stuck_response_id" })
         let alice = world.device(W.alice)
         let badge = try await alice.createBadge(name: "Helper", description: "", artwork: W.artwork, in: W.room)

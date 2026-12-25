@@ -6,7 +6,7 @@ import MatrixRustSDK
 /// Reads Coin events out of what the SDK delivers. Mapped at once: no upstream type is kept.
 /// Only events that were encrypted on the wire count: the homeserver can write a cleartext event in anyone's name. Of those, one whose
 /// key belongs to somebody else is dropped too, and one whose device the sender's identity didn't sign is marked unproven: the SDK
-/// decrypts both and only reports it (`Origin`).
+/// decrypts both and only reports it (`SenderOrigin`).
 enum CoinEventExtractor {
     static let eventTypes = CoinEventType.allCases.map(\.rawValue)
 
@@ -40,29 +40,10 @@ enum CoinEventExtractor {
         return try? DeviceID(String(rest[afterOpen..<close]))
     }
 
-    /// What the SDK knows about the device an event was encrypted on.
-    enum Origin: Equatable {
-        /// Signed by the sender's identity. Whether that identity changed is asked at each read (`IdentityChangePort`).
-        case proven
-        /// Unsigned or unknown, or its key came from a backup or another person, who could have made it up.
-        case unproven
-        /// The key is known to belong to someone other than the sender: like cleartext, the server's word only.
-        case notTheirs
-    }
-
-    /// From the lax shield: the strict one gives the same answer for an unsigned device as for a person nobody has verified yet.
-    static func origin(shield: ShieldState) -> Origin {
-        switch shield {
-        case .none: .proven
-        case .red(.mismatchedSender), .grey(.mismatchedSender): .notTheirs
-        case .red, .grey: .unproven
-        }
-    }
-
     /// From an `EncryptionInfo` dump, which prints `verification_state: Verified` or `Unverified(\n UnverifiedIdentity,\n )`. Any
     /// other state, one a later SDK adds included, isn't proven. Only the field's own line counts: whoever signs in chooses the device
     /// ID, which is printed before it.
-    static func origin(inEncryptionInfo model: String) -> Origin {
+    static func origin(inEncryptionInfo model: String) -> SenderOrigin {
         let lines = model.split(separator: "\n", omittingEmptySubsequences: false), field = "                    verification_state: "  // l10n:exempt: SDK debug format
         guard let start = lines.firstIndex(where: { $0.hasPrefix(field) }) else { return .unproven }
         let state = lines[start...].prefix(3).map { $0.trimmingCharacters(in: .whitespaces) }
@@ -78,7 +59,7 @@ enum CoinEventExtractor {
     /// A Coin event delivered live by `Room.subscribeToMessageLikeEvents`: decrypted content and the decryption's device.
     static func event(live event: RoomMessageLikeEvent, room: RoomID) -> CoinEvent? {
         guard let encryption = event.encryptionInfo, let id = try? EventID(event.eventId), let sender = try? UserID(event.sender) else { return nil }
-        let origin = origin(shield: encryption.shieldState), device = encryption.senderDeviceId.flatMap { try? DeviceID($0) }
+        let origin = SenderOrigin(shield: encryption.shieldState), device = encryption.senderDeviceId.flatMap { try? DeviceID($0) }
         guard origin != .notTheirs else { return nil }
         return CoinEvent.decoded(eventID: id, room: room, sender: sender,
                                  senderDevice: device, timestamp: Int64(clamping: event.timestamp), type: event.eventType.description,

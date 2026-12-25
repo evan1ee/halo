@@ -9,12 +9,13 @@ extension SearchIndexStore {
 
     /// The card row of an event: roots name their party, steps the root they belong to. The time is the event's own `origin_server_ts`,
     /// never clamped like the search ordering: card reduction sorts by it and every device must agree. A root that isn't a valid card isn't kept.
-    static func upsert(_ step: SearchInteractiveStep, room: Int64, _ db: Database) throws {
-        try db.cachedStatement(sql: "DELETE FROM pending WHERE room = ? AND event_id = ?").execute(arguments: [room, step.event.rawValue])
-        try upsertCard(event: step.event, sender: step.sender, timestamp: step.timestamp, step.envelope, room: room, db)
+    static func upsert(_ step: SearchInteractiveStep, room: Int64, stamp: Int64, _ db: Database) throws {
+        try settle(step.event, room: room, isProven: step.origin.counts, stamp: stamp, db)
+        try upsertCard(event: step.event, sender: step.sender, timestamp: step.timestamp, step.envelope, origin: step.origin, room: room, db)
     }
 
-    static func upsertCard(event: EventID, sender: UserID, timestamp: Date, _ envelope: InteractiveEnvelope, room: Int64, _ db: Database) throws {
+    /// A row that counts is never replaced by a doubtful copy.
+    static func upsertCard(event: EventID, sender: UserID, timestamp: Date, _ envelope: InteractiveEnvelope, origin: EventOrigin, room: Int64, _ db: Database) throws {
         let rootID: String, issuer: String?, recipient: String?
         if envelope.role == .root, envelope.kind != CardModule.kind {
             // Lists and ledgers belong to the chat, not to two parties: no issuer or recipient, so card queries never see them.
@@ -29,14 +30,15 @@ extension SearchIndexStore {
             (rootID, issuer, recipient) = (related.rawValue, nil, nil)
         }
         try db.cachedStatement(sql: """
-            INSERT INTO card_event (room, event_id, root_id, role, sender, ts, kind, version, op, op_id, data, issuer, recipient)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO card_event (room, event_id, root_id, role, sender, ts, kind, version, op, op_id, data, issuer, recipient, origin)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (room, event_id) DO UPDATE SET
               root_id = excluded.root_id, role = excluded.role, sender = excluded.sender, ts = excluded.ts, kind = excluded.kind, version = excluded.version,
-              op = excluded.op, op_id = excluded.op_id, data = excluded.data, issuer = excluded.issuer, recipient = excluded.recipient
+              op = excluded.op, op_id = excluded.op_id, data = excluded.data, issuer = excluded.issuer, recipient = excluded.recipient, origin = excluded.origin
+            WHERE excluded.origin <> 'unproven' OR card_event.origin = 'unproven'
             """).execute(arguments: [
                 room, event.rawValue, rootID, envelope.role.rawValue, sender.rawValue, milliseconds(timestamp), envelope.kind.rawValue,
-                envelope.version, envelope.op, envelope.opID, envelope.data, issuer, recipient,
+                envelope.version, envelope.op, envelope.opID, envelope.data, issuer, recipient, origin.rawValue,
             ])
     }
 
@@ -86,7 +88,7 @@ extension SearchIndexStore {
     }
 
     private static let cardColumns = """
-        SELECT r.room_id, c.event_id, c.root_id, c.role, c.sender, c.ts, c.kind, c.version, c.op, c.op_id, c.data
+        SELECT r.room_id, c.event_id, c.root_id, c.role, c.sender, c.ts, c.kind, c.version, c.op, c.op_id, c.data, c.origin
         FROM card_event c JOIN room r ON r.id = c.room
         """
 
@@ -100,7 +102,8 @@ extension SearchIndexStore {
         let envelope = InteractiveEnvelope(
             role: role, kind: InteractiveKind(rawValue: row["kind"]), version: row["version"], op: row["op"], opID: row["op_id"], data: data,
             relatesTo: role == .root ? nil : rootID)
-        return (room, rootID, InteractiveEvent(eventID: eventID, sender: sender, timestamp: row["ts"], envelope: envelope))
+        return (room, rootID, InteractiveEvent(eventID: eventID, sender: sender, timestamp: row["ts"], envelope: envelope,
+                                               origin: EventOrigin(rawValue: row["origin"]) ?? .unproven))
     }
 
     /// The operations of every root in one query per few hundred roots, matched on room and root ID.

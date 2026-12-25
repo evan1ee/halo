@@ -51,6 +51,7 @@ extension HaloErrorCopy {
     private static func refusedContent(_ error: HaloError, _ activity: Activity) -> String? {
         guard case .invalidInput(let reason) = error else { return nil }
         return switch (activity, reason) {
+        case (_, "DEVICE_NOT_VERIFIED"): message(for: error)
         case (.readPicture, "NOT_AN_IMAGE"), (.sendPicture, "NOT_AN_IMAGE"): coreString("That file isn't a picture.")
         case (.readPicture, "IMAGE_TOO_LARGE"), (.sendPicture, "IMAGE_TOO_LARGE"): coreString("That picture is too large to send.")
         case (.prepareVideo, "FILE_TOO_LARGE"): coreString("That video is too large to send.")

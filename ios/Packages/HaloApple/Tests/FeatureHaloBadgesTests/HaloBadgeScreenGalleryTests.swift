@@ -37,7 +37,7 @@ struct HaloBadgeScreenGalleryTests {
         let ids = GalleryIDs()
         let names: [UserID: String] = [alice: "Alice Chen", bob: "Bob Rivera", carol: "Carol Ng", dana: "Dana Park"]
         func model(_ user: UserID) -> HaloBadgeRoomViewModel {
-            let service = HaloBadgeService(transport: FakeHaloBadgeTransport(server: server, user: user), outbox: FakeHaloBadgeOutbox(),
+            let service = HaloBadgeService(transport: FakeHaloBadgeTransport(server: server, user: user), outbox: FakeHaloBadgeOutbox(), identities: FakeIdentityChanges(),
                                            newID: { "gallery_id_\(ids.next())" })
             return HaloBadgeRoomViewModel(service: service, room: room, environment: HaloBadgeRoomEnvironment(
                 displayName: { user, _ in names[user] }, roomName: { _ in "Launch Crew" }))

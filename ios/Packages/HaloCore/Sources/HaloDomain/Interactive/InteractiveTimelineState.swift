@@ -22,6 +22,8 @@ public struct InteractiveTimelineState: Sendable, Equatable {
         /// Halo should be updated to show it.
         case newerVersion
         case invalid
+        /// Nobody can tell that its sender sent it (`EventOrigin.unproven`).
+        case unproven
     }
 
     /// Root event ID → object.
@@ -72,6 +74,7 @@ public struct InteractiveTimelineState: Sendable, Equatable {
         let envelope = root.envelope
         guard let supported = supportedVersions[envelope.kind] else { return .fallback(.unknownKind) }
         guard envelope.version <= supported else { return .fallback(.newerVersion) }
+        guard root.origin.counts || !InteractiveReducer.provenKinds.contains(envelope.kind) else { return .fallback(.unproven) }
         switch envelope.kind {
         case DiceModule.kind:
             return DiceModule.decode(envelope).map(Object.dice) ?? .fallback(.invalid)

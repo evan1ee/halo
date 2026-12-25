@@ -1,5 +1,4 @@
 import { Direction, MatrixError, type MatrixClient, type MatrixEvent } from 'matrix-js-sdk';
-import { EventShieldColour, EventShieldReason } from 'matrix-js-sdk/lib/crypto-api';
 import {
   buildCoinSettlementContent,
   COIN_EVENT_TYPES,
@@ -14,7 +13,8 @@ import {
   type RawCoinEvent,
 } from '@/domain/coin/reducer';
 import { coinRelation } from '@/domain/coin/wire';
-import { IdentityChanges } from './identityChanges';
+import type { IdentityChanges } from './identityChanges';
+import { senderOrigin, type SenderOrigin } from './senderOrigin';
 
 /** What this device can say about a room's points ledger. */
 export interface CoinRoomView {
@@ -60,12 +60,6 @@ type CoinClient = Pick<
   | 'on'
 >;
 
-/**
- * What the SDK can say about who encrypted a readable event. `notTheirs`: the key belongs to somebody else than the sender the server
- * names, so it is as good as cleartext.
- */
-type Origin = 'proven' | 'unproven' | 'notTheirs';
-
 interface RoomHistory {
   events: Map<string, RawCoinEvent>;
   /**
@@ -98,22 +92,17 @@ export class CoinHistory {
   private readonly appending = new Set<string>();
   /** Events that were named as a ledger's start and turned out not to be one. */
   private readonly dismissed = new Set<string>();
-  private readonly identities: IdentityChanges;
   private disposed = false;
 
   constructor(
     private readonly client: CoinClient,
+    private readonly identities: IdentityChanges,
     /** Called when a room's view may have changed without a Matrix event. */
     private readonly onChange: (roomId: string) => void,
-  ) {
-    this.identities = new IdentityChanges(client, () => {
-      for (const roomId of this.rooms.keys()) this.onChange(roomId);
-    });
-  }
+  ) {}
 
   dispose(): void {
     this.disposed = true;
-    this.identities.dispose();
     this.rooms.clear();
   }
 
@@ -197,11 +186,6 @@ export class CoinHistory {
     if (!(await this.identities.isThisDeviceVerified())) throw new CoinWriteError('notVerified');
   }
 
-  /** This person accepts the identity `user` has now, so what `user` sends counts again. */
-  acceptIdentity(user: string): Promise<void> {
-    return this.identities.accept(user);
-  }
-
   /** Throws unless this device is sure that the room has no ledger yet, and may start one. */
   async requireNoLedger(roomId: string): Promise<void> {
     await this.requireVerified();
@@ -274,26 +258,13 @@ export class CoinHistory {
   }
 
   /** Asked again for every event that isn't proven yet. An event without an answer isn't proven. */
-  private async origins(history: RoomHistory, events: MatrixEvent[]): Promise<Map<MatrixEvent, Origin>> {
+  private async origins(history: RoomHistory, events: MatrixEvent[]): Promise<Map<MatrixEvent, SenderOrigin>> {
     const open = events.filter((source) => {
       const held = history.events.get(source.getId() ?? '');
       const isSettled = held?.state === 'redacted' || (held?.state === 'content' && !held.unproven);
       return !isSettled && isCoinTimelineEventType(source.getType()) && isReadable(source);
     });
-    return new Map(await Promise.all(open.map(async (source) => [source, await this.origin(source)] as const)));
-  }
-
-  /**
-   * Who encrypted a readable event, as the SDK judges it now. A signed device of an identity this person hasn't verified is enough:
-   * whether that identity changed is asked separately, at each view.
-   */
-  private async origin(source: MatrixEvent): Promise<Origin> {
-    const info = await this.client
-      .getCrypto()
-      ?.getEncryptionInfoForEvent(source)
-      .catch(() => null);
-    if (info?.shieldReason === EventShieldReason.MISMATCHED_SENDER) return 'notTheirs';
-    return info?.shieldColour === EventShieldColour.NONE ? 'proven' : 'unproven';
+    return new Map(await Promise.all(open.map(async (source) => [source, await senderOrigin(this.client, source)] as const)));
   }
 
   private forget(history: RoomHistory, id: string): void {
@@ -514,7 +485,7 @@ function coinEvent(
   source: MatrixEvent,
   roomId: string,
   held: RawCoinEvent | undefined,
-  origin: Origin,
+  origin: SenderOrigin,
 ): RawCoinEvent | undefined {
   const eventId = source.getId();
   // A message still being sent has a status and no real ID. It isn't on the ledger until the server has it.

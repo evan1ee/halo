@@ -62,13 +62,19 @@ public struct InteractiveEvent: Sendable, Equatable {
     public let timestamp: Int64
     public let envelope: InteractiveEnvelope
     public let isRedacted: Bool
+    public let origin: EventOrigin
 
-    public init(eventID: EventID, sender: UserID, timestamp: Int64, envelope: InteractiveEnvelope, isRedacted: Bool = false) {
+    public init(eventID: EventID, sender: UserID, timestamp: Int64, envelope: InteractiveEnvelope, isRedacted: Bool = false, origin: EventOrigin = .proven) {
         self.eventID = eventID
         self.sender = sender
         self.timestamp = timestamp
         self.envelope = envelope
         self.isRedacted = isRedacted
+        self.origin = origin
+    }
+
+    public func with(origin: EventOrigin) -> InteractiveEvent {
+        InteractiveEvent(eventID: eventID, sender: sender, timestamp: timestamp, envelope: envelope, isRedacted: isRedacted, origin: origin)
     }
 }
 
@@ -88,5 +94,11 @@ public struct OutgoingInteractive: Sendable, Equatable {
         self.mentions = mentions
         self.relatesTo = relatesTo
         self.payload = payload
+    }
+
+    /// Whether others count it only from a sender they can tell (`InteractiveReducer.provenKinds`).
+    public var needsProof: Bool {
+        let object = (try? JSONSerialization.jsonObject(with: payload)) as? [String: Any]  // best-effort: sending refuses what isn't JSON
+        return (object?["kind"] as? String).map { InteractiveReducer.provenKinds.contains(InteractiveKind(rawValue: $0)) } ?? false
     }
 }

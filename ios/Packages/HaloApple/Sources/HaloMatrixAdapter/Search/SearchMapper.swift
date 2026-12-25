@@ -27,7 +27,7 @@ enum SearchMapper {
         }
     }
 
-    static func map(_ item: MatrixRustSDK.TimelineItem, room: RoomID) -> Item {
+    static func map(_ item: MatrixRustSDK.TimelineItem, room: RoomID, isEncrypted: Bool) -> Item {
         guard let event = item.asEvent(), case .eventId(let raw) = event.eventOrTransactionId, let id = try? EventID(raw) else { return .none }
         let time = TimelineMapper.date(event.timestamp)
         guard case .msgLike(let content) = event.content else { return .other(id, time, threadRoot: nil) }
@@ -41,7 +41,8 @@ enum SearchMapper {
             if let coin = CoinEventExtractor.event(of: event, room: room), coin.payload != .undecryptable { return .coin(coin, time) }
             if let envelope = InteractiveIndexPolicy.indexed(InteractiveEventExtractor.envelope(of: event)), envelope.role == .update,
                let sender = try? UserID(event.sender) {
-                return .step(SearchInteractiveStep(room: room, event: id, sender: sender, timestamp: time, envelope: envelope))
+                return .step(SearchInteractiveStep(room: room, event: id, sender: sender, timestamp: time, envelope: envelope,
+                                                   origin: EventOrigin(of: event, inEncryptedRoom: isEncrypted)))
             }
             found = nil
         default: found = nil
@@ -53,7 +54,8 @@ enum SearchMapper {
         var interactive: InteractiveEnvelope?
         if case .message = content.kind { interactive = InteractiveIndexPolicy.indexed(InteractiveEventExtractor.envelope(of: event)) }
         return .message(SearchIndexEntry(
-            room: room, event: id, sender: sender, senderName: name, threadRoot: root, timestamp: time, content: found, interactive: interactive))
+            room: room, event: id, sender: sender, senderName: name, threadRoot: root, timestamp: time, content: found, interactive: interactive,
+            origin: interactive == nil ? .proven : EventOrigin(of: event, inEncryptedRoom: isEncrypted)))
     }
 
     /// `nil` for a type without words (a location, an unknown type).

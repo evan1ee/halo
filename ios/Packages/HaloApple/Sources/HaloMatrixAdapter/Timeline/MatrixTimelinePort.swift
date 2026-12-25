@@ -364,6 +364,24 @@ final class MatrixTimelineSession: TimelineSession {
         return output
     }
 
+    func unprovenSenders() -> AsyncStream<Set<UserID>> {
+        let (output, continuation) = AsyncStream<Set<UserID>>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        let task = Task { [identities, room, roomID] in
+            guard let identities else { return continuation.finish() }
+            let changes = identities.changes()
+            func publish() async {
+                guard room.countsAsEncrypted else { return }
+                do { continuation.yield(try await identities.unaccepted(in: [roomID])) } catch {
+                    continuation.yield(identities.remembered(in: roomID))  // the store can't be read now: what was seen since the start
+                }
+            }
+            await publish()
+            for await _ in changes { await publish() }
+        }
+        continuation.onTermination = { _ in task.cancel() }
+        return output
+    }
+
     func acceptIdentity(of user: UserID) async throws(HaloError) {
         do {
             guard let identity = try await session.userIdentity(user.rawValue) else { throw HaloError.notFound }
@@ -537,6 +555,7 @@ final class MatrixTimelineSession: TimelineSession {
     }
 
     func sendInteractive(_ message: OutgoingInteractive) async throws(HaloError) {
+        if message.needsProof { try await identities?.requireProof(roomIsEncrypted: room.countsAsEncrypted) }
         try await InteractiveSend.send(message, on: timeline)
     }
 
