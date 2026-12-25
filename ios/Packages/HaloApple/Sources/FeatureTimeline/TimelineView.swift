@@ -308,29 +308,7 @@ public struct TimelineView: View {
                         contentHeight: geometry.contentSize.height, bottomInset: geometry.contentInsets.bottom,
                         visibleMaxY: geometry.visibleRect.maxY)
                 } action: { _, value in
-                    measuredGap.value = value
-                    let atBottom = value.isAtBottom
-                    if atBottom != bottomVisible {
-                        bottomVisible = atBottom
-                    }
-                    if landed, (!bottomFollow.jumpingToBottom || atBottom), model.navigation.isAtBottom != atBottom {
-                        model.navigation.setAtBottom(atBottom)
-                    }
-                    if bottomFollow.onScrollGeometryChanged(atBottom: atBottom, scrollMoving: scrollMoving), !model.navigation.isFocused,
-                       let last = rows.last?.id {
-                        // To the content's end, where the bottom anchor keeps it. The newest row's bottom is 5.7 pt lower (its
-                        // row insets): aiming there made the two disagree while the keyboard rose, so the list flickered
-                        // between them and crept 5.7 pt after the keyboard stopped (iPhone 16, 2026-11-30).
-                        #if canImport(UIKit)
-                        if let scroll = scrollHandle.scrollView {
-                            scrollHandle.setOffsetY(Double(scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height))
-                        } else {
-                            proxy.scrollTo(last, anchor: .bottom)
-                        }
-                        #else
-                        proxy.scrollTo(last, anchor: .bottom)
-                        #endif
-                    }
+                    listMeasured(value, proxy: proxy)
                 }
                 // A finger dragging the conversation puts the keyboard or a panel away. A real drag
                 // gesture, not the scroll phase: that also changes for programmatic moves.
@@ -839,6 +817,32 @@ public struct TimelineView: View {
         bottomFollow.pinnedToBottom = true
     }
 
+    /// Where the end of the list is now, as the scroll geometry or the list itself reports it: updates what depends on being
+    /// at the bottom, and moves the list back to its end while it follows the newest row.
+    private func listMeasured(_ value: BottomGap, proxy: ScrollViewProxy) {
+        measuredGap.value = value
+        let atBottom = value.isAtBottom
+        if atBottom != bottomVisible {
+            bottomVisible = atBottom
+        }
+        if landed, (!bottomFollow.jumpingToBottom || atBottom), model.navigation.isAtBottom != atBottom {
+            model.navigation.setAtBottom(atBottom)
+        }
+        guard bottomFollow.onScrollGeometryChanged(atBottom: atBottom, scrollMoving: scrollMoving), !model.navigation.isFocused,
+              let last = model.lastRowID else { return }
+        // To the content's end, where the bottom anchor keeps it. The newest row's bottom is 5.7 pt lower (its
+        // row insets): aiming there made the two disagree while the keyboard rose, so the list flickered
+        // between them and crept 5.7 pt after the keyboard stopped (iPhone 16, 2026-11-30).
+        #if canImport(UIKit)
+        let moved = scrollHandle.moveToEnd { now in
+            if now != measuredGap.value { listMeasured(now, proxy: proxy) }
+        }
+        if !moved { proxy.scrollTo(last, anchor: .bottom) }
+        #else
+        proxy.scrollTo(last, anchor: .bottom)
+        #endif
+    }
+
     private func photoViewer(initial: TimelineViewModel.PhotoViewerItem) -> some View {
         let all = model.viewerPhotos
         let photos = all.isEmpty ? [initial] : all
@@ -919,6 +923,12 @@ struct BottomGap: Equatable {
     init(contentHeight: Double, bottomInset: Double, visibleMaxY: Double) {
         gap = contentHeight + bottomInset - visibleMaxY
         self.contentHeight = contentHeight
+    }
+
+    init(_ viewport: TimelineViewport) {
+        self.init(
+            contentHeight: viewport.contentHeight, bottomInset: viewport.bottomInset,
+            visibleMaxY: viewport.offsetY + viewport.containerHeight)
     }
 
     var isAtBottom: Bool { gap <= 8 }
