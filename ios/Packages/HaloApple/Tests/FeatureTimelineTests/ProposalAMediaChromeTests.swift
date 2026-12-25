@@ -253,6 +253,73 @@ struct ProposalAMediaChromeTests {
         #expect(focusedBuilt.allSatisfy { !$0.showsReadStatus })
     }
 
+    @Test("Hidden-preview videos keep sender/footer chrome and newerVersion LifeShare rows avoid duplicate footers")
+    func hiddenVideoChromeAndNewerLifeShareSingleFooter() throws {
+        // Hidden-preview video retains sender and footer chrome on the placeholder surface with 0 pt receipt jump.
+        let room = try RoomID("!hidden:example.org")
+        let hiddenVM = TimelineViewModel(
+            coordinator: TimelineCoordinator(port: FakeTimelinePort(), room: room),
+            previewsAllowed: { false },
+            locale: Locale(identifier: "en_US"),
+            timeZone: TimeZone(identifier: "UTC") ?? .gmt
+        )
+        let eventID = try EventID("$hv1")
+        let ref = MediaRef(token: "hv-ref")
+        var v0 = TimelineRow(
+            id: "hv", style: .message, sender: "evan", text: "clip.mp4", eventID: eventID,
+            video: .init(ref: ref, filename: "clip.mp4", duration: 42, aspectRatio: 16.0 / 9.0)
+        )
+        v0.time = "3:15 PM"
+        v0.endsRun = true
+        var v1 = v0
+        v1.seenBy = 1
+        v1.allReaders = try readers(1)
+        var v5 = v0
+        v5.seenBy = 5
+        v5.allReaders = try readers(5)
+
+        let hv0 = measureHeight(v0, model: hiddenVM)
+        let hv1 = measureHeight(v1, model: hiddenVM)
+        let hv5 = measureHeight(v5, model: hiddenVM)
+        #expect(hv0 > 0)
+        #expect(abs(hv0 - hv1) < 0.5, "hidden-preview video jumped 0->1 readers: \(hv0) -> \(hv1)")
+        #expect(abs(hv0 - hv5) < 0.5, "hidden-preview video jumped 0->5 readers: \(hv0) -> \(hv5)")
+
+        let hiddenView = RowView(row: v1, model: hiddenVM, onOpenThread: nil, onOpenPhoto: nil, onSaveAsSticker: nil)
+            .frame(width: 390)
+            .environment(\.haloGlassFallback, true)
+        let hiddenImg = try #require(ImageRenderer(content: hiddenView).uiImage)
+        var vNoChrome = TimelineRow(
+            id: "hv-plain", style: .message, sender: nil, text: "clip.mp4", eventID: eventID,
+            video: .init(ref: ref, filename: "clip.mp4", duration: 42, aspectRatio: 16.0 / 9.0)
+        )
+        vNoChrome.time = nil
+        vNoChrome.endsRun = false
+        let plainView = RowView(row: vNoChrome, model: hiddenVM, onOpenThread: nil, onOpenPhoto: nil, onSaveAsSticker: nil)
+            .frame(width: 390)
+            .environment(\.haloGlassFallback, true)
+        let plainImg = try #require(ImageRenderer(content: plainView).uiImage)
+        #expect(hiddenImg.pngData() != plainImg.pngData(), "hidden-preview video must render sender and footer chrome overlays")
+
+        // A `.newerVersion` LifeShare row keeps `showsText == true`; its footer must appear only once
+        // (inside the text bubble), not duplicated inside `LifeCardView`.
+        let vm = try makeViewModel()
+        var lifeNoTime = TimelineRow(id: "ln0", style: .message, sender: "evan", text: "New card", eventID: eventID)
+        lifeNoTime.life = .newerVersion
+        lifeNoTime.time = nil
+        lifeNoTime.endsRun = false
+
+        var lifeWithTime = lifeNoTime
+        lifeWithTime.time = "3:30 PM"
+        lifeWithTime.endsRun = true
+
+        // Short text ("New card") + inline timestamp inside MessageTextBubbleView adds ~0 pt height;
+        // a duplicated footer inside LifeCardView would add >= 16 pt of vertical height.
+        let hLifeNoTime = measureHeight(lifeNoTime, model: vm)
+        let hLifeWithTime = measureHeight(lifeWithTime, model: vm)
+        #expect(abs(hLifeWithTime - hLifeNoTime) < 6, "newerVersion LifeShare row should not duplicate its footer: \(hLifeNoTime) -> \(hLifeWithTime)")
+    }
+
     @Test("Proposal A media and bubble objects keep constant height when read receipts grow")
     func mediaAndObjectsNoHeightJump() throws {
         let vm = try makeViewModel()

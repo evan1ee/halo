@@ -631,7 +631,7 @@ private struct MessageMediaAndCardStack: View {
                     isSuperseded: row.lifeSuperseded,
                     bubbleCorners: bubbleCorners,
                     senderName: embeddedSenderName,
-                    footer: embedsFooter
+                    footer: (embedsFooter && !row.showsText)
                         ? AnyView(MessageFooterMetadataView(row: row, model: model, onShowReaders: onShowReaders))
                         : nil
                 )

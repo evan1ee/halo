@@ -128,81 +128,83 @@ struct VideoPosterView<Footer: View>: View {
 
     @ViewBuilder
     private var posterSurface: some View {
-        if !model.mediaState.showsPreview(of: video) {
-            Button {
-                model.mediaState.revealPreview(of: video)
-            } label: {
-                VStack(spacing: HaloSpacing.xs) {
-                    Image(systemName: "video")
-                        .font(HaloTypography.title)
-                    Text("Tap to show video", bundle: .module)
-                        .font(HaloTypography.meta)
-                    if let badge = durationBadge {
-                        Text(badge)
-                            .font(HaloTypography.caption.monospacedDigit())
-                            .foregroundStyle(HaloColor.textSecondary)
+        Group {
+            if !model.mediaState.showsPreview(of: video) {
+                Button {
+                    model.mediaState.revealPreview(of: video)
+                } label: {
+                    VStack(spacing: HaloSpacing.xs) {
+                        Image(systemName: "video")
+                            .font(HaloTypography.title)
+                        Text("Tap to show video", bundle: .module)
+                            .font(HaloTypography.meta)
+                        if let badge = durationBadge {
+                            Text(badge)
+                                .font(HaloTypography.caption.monospacedDigit())
+                                .foregroundStyle(HaloColor.textSecondary)
+                        }
+                    }
+                    .foregroundStyle(HaloColor.textPrimary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(HaloColor.bgSecondary)
+                }
+                .buttonStyle(.plain)
+                .aspectRatio(video.aspectRatio, contentMode: .fit)
+                .frame(maxWidth: maxPosterWidth)
+                .accessibilityIdentifier("show-video")
+            } else {
+                ZStack {
+                    if let thumbnail = video.thumbnail {
+                        ThumbnailView(image: thumbnail, model: model, corners: HaloBubbleCorners(uniform: 0))
+                            .allowsHitTesting(false)
+                    } else {
+                        posterFallback
+                    }
+
+                    // Subtle dark scrim for crisp play-button and badge contrast.
+                    HaloColor.mediaOverlayBackground.opacity(0.28)
+                        .allowsHitTesting(false)
+
+                    if isOpening {
+                        openingOverlay
+                    } else {
+                        playOverlay
                     }
                 }
-                .foregroundStyle(HaloColor.textPrimary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(HaloColor.bgSecondary)
-            }
-            .buttonStyle(.plain)
-            .aspectRatio(video.aspectRatio, contentMode: .fit)
-            .frame(maxWidth: maxPosterWidth)
-            .accessibilityIdentifier("show-video")
-        } else {
-            ZStack {
-                if let thumbnail = video.thumbnail {
-                    ThumbnailView(image: thumbnail, model: model)
-                        .allowsHitTesting(false)
-                } else {
-                    posterFallback
+                .aspectRatio(video.aspectRatio, contentMode: .fit)
+                .frame(maxWidth: maxPosterWidth)
+                .overlay(alignment: .topTrailing) {
+                    if !isOpening, let badge = durationBadge {
+                        Text(badge)
+                            .font(HaloTypography.captionEmphasis.monospacedDigit())
+                            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                            .foregroundStyle(HaloColor.mediaOverlayForeground)
+                            .padding(.horizontal, HaloSpacing.s)
+                            .padding(.vertical, HaloSpacing.xxs)
+                            .background(HaloColor.mediaOverlayBackground, in: .capsule)
+                            .padding(HaloSpacing.s)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
                 }
-
-                // Subtle dark scrim for crisp play-button and badge contrast.
-                HaloColor.mediaOverlayBackground.opacity(0.28)
-                    .allowsHitTesting(false)
-
-                if isOpening {
-                    openingOverlay
-                } else {
-                    playOverlay
-                }
+                .contentShape(.rect)
+                .accessibilityElement(children: isOpening ? .contain : .ignore)
+                .accessibilityLabel(posterAccessibilityLabel)
+                .accessibilityHint(isOpening ? String(localized: "Video is downloading", bundle: .module) : String(localized: "Opens full-screen video player", bundle: .module))
+                .accessibilityAddTraits(isOpening ? [] : .isButton)
             }
-            .aspectRatio(video.aspectRatio, contentMode: .fit)
-            .frame(maxWidth: maxPosterWidth)
-            .overlay(alignment: .topLeading) {
-                if let senderName {
-                    MediaCornerSenderPill(name: senderName)
-                        .padding(HaloSpacing.s)
-                }
+        }
+        .overlay(alignment: .topLeading) {
+            if let senderName {
+                MediaCornerSenderPill(name: senderName)
+                    .padding(HaloSpacing.s)
             }
-            .overlay(alignment: .topTrailing) {
-                if !isOpening, let badge = durationBadge {
-                    Text(badge)
-                        .font(HaloTypography.captionEmphasis.monospacedDigit())
-                        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-                        .foregroundStyle(HaloColor.mediaOverlayForeground)
-                        .padding(.horizontal, HaloSpacing.s)
-                        .padding(.vertical, HaloSpacing.xxs)
-                        .background(HaloColor.mediaOverlayBackground, in: .capsule)
-                        .padding(HaloSpacing.s)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if video.caption == nil, showsFooter {
+                MediaCornerFooterPill { footer }
+                    .padding(HaloSpacing.s)
             }
-            .overlay(alignment: .bottomTrailing) {
-                if video.caption == nil, showsFooter {
-                    MediaCornerFooterPill { footer }
-                        .padding(HaloSpacing.s)
-                }
-            }
-            .contentShape(.rect)
-            .accessibilityElement(children: isOpening ? .contain : .ignore)
-            .accessibilityLabel(posterAccessibilityLabel)
-            .accessibilityHint(isOpening ? String(localized: "Video is downloading", bundle: .module) : String(localized: "Opens full-screen video player", bundle: .module))
-            .accessibilityAddTraits(isOpening ? [] : .isButton)
         }
     }
 
