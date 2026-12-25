@@ -62,7 +62,7 @@ struct LocationCardView<Footer: View>: View {
                                 .font(.title)
                                 .symbolRenderingMode(.palette)
                                 .foregroundStyle(HaloColor.onAccent, HaloColor.danger)
-                                .shadow(color: .black.opacity(0.25), radius: 3, y: 2)
+                                .shadow(color: HaloColor.mediaBackdrop.opacity(0.25), radius: 3, y: 2)
                         }
                         .overlay(alignment: .topLeading) {
                             if let senderName {

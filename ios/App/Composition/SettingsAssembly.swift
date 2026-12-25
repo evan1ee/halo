@@ -13,10 +13,14 @@ import UIKit
 
 /// Settings model factory, diagnostics export, storage, and account-action adapters.
 extension AppRoot {
-    func makeSettingsConfiguration(onOpenStickers: @escaping @MainActor () -> Void) -> SettingsConfiguration {
+    func makeSettingsConfiguration(
+        onOpenStickers: @escaping @MainActor () -> Void,
+        onOpenAccounts: (@MainActor () -> Void)? = nil
+    ) -> SettingsConfiguration {
         SettingsConfiguration(
             version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?",
             build: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?",
+            supportAddress: Bundle.main.object(forInfoDictionaryKey: "HaloSupportAddress") as? String,
             preferences: preferences,
             onPrivateReceiptsChange: { [weak self] value in
                 guard let self else { return }
@@ -39,6 +43,7 @@ extension AppRoot {
                 guard let self else { return AnyView(EmptyView()) }
                 return AnyView(ProfileSettingsView(actions: self.profileSettings()))
             },
+            onOpenAccounts: onOpenAccounts,
             stickerPacks: stickerPackSettings(),
             onOpenStickers: onOpenStickers,
             devices: deviceSettings(),
@@ -161,7 +166,9 @@ extension AppRoot {
             let unexplained = (try? await auditPort.unexplainedCount()).map(String.init) ?? "unavailable"  // best-effort: the closure's nil or false is the failure the Settings screen shows
             lines.append("Read-state audit: \(events) events, \(unexplained) unexplained")  // l10n:exempt: diagnostics report stays English
         } else {
+            #if DEBUG
             lines.append("Read-state audit: off in this build")  // l10n:exempt: diagnostics report stays English
+            #endif
         }
         let reports = await storedMetricPayloads()
         lines.append("Crash and performance reports from iOS: \(reports.count)")  // l10n:exempt: diagnostics report stays English

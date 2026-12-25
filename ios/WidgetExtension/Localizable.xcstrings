@@ -61,6 +61,26 @@
         }
       }
     },
+    "Halo: open to update" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halo: open to update"
+          }
+        }
+      }
+    },
+    "Hidden by App Lock" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hidden by App Lock"
+          }
+        }
+      }
+    },
     "How many messages are waiting in Halo." : {
       "localizations" : {
         "en" : {

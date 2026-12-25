@@ -101,7 +101,7 @@ struct WheelCardView: View {
         .onTapGesture {
             if !isExpanded { toggleExpanded() }
         }
-        .sensoryFeedback(.impact(weight: .medium), trigger: tapCount)
+        .haloFeedback(.swipeThreshold, trigger: tapCount)
         .onChange(of: isExpanded) { _, expanded in
             if expanded { prepare(state) }
         }
@@ -275,7 +275,7 @@ struct WheelCardView: View {
                 // The hub is a fixed circle on the wheel, so the triangle stops growing before it leaves it.
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .frame(width: 52, height: 52)
-                .background(Circle().fill(HaloColor.mediaOverlayForeground).shadow(color: .black.opacity(0.25), radius: 3, y: 1))
+                .background(Circle().fill(HaloColor.mediaOverlayForeground).shadow(color: HaloColor.mediaBackdrop.opacity(0.25), radius: 3, y: 1))
                 .contentShape(.circle)
         }
         .buttonStyle(ScrollFriendlyTapButtonStyle())

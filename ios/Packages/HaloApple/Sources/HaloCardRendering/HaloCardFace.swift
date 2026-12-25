@@ -30,8 +30,8 @@ public struct HaloCardFace: View {
     }
 
     private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
-    private var ink: Color { model.artwork.usesDarkText ? Color.black.opacity(0.86) : .white }
-    private var secondaryInk: Color { model.artwork.usesDarkText ? Color.black.opacity(0.62) : Color.white.opacity(0.94) }
+    private var ink: Color { model.artwork.usesDarkText ? HaloColor.mediaBackdrop.opacity(0.86) : HaloColor.mediaOverlayForeground }
+    private var secondaryInk: Color { model.artwork.usesDarkText ? HaloColor.mediaBackdrop.opacity(0.62) : HaloColor.mediaOverlayForeground.opacity(0.94) }
     private var hasTicket: Bool { model.status == .redeemed || model.status == .fulfilled }
     private var isFaded: Bool { model.status == .completed || model.status == .expired }
     private var isDimmed: Bool { model.status == .rejected || model.status == .cancelled }
@@ -67,7 +67,7 @@ public struct HaloCardFace: View {
                     .strokeBorder(.white.opacity(0.28), lineWidth: 0.75)
                     .allowsHitTesting(false)
             }
-            .shadow(color: .black.opacity(0.18), radius: 5, y: 3)  // kept tight: a wider one darkened the timestamp above the next row
+            .shadow(color: HaloColor.mediaBackdrop.opacity(0.18), radius: 5, y: 3)  // kept tight: a wider one darkened the timestamp above the next row
             .animation(HaloMotion.standard(reduceMotion: reduceMotion), value: model.status)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(model.accessibilityLabel)
@@ -115,8 +115,8 @@ public struct HaloCardFace: View {
             (isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: HaloSpacing.xs)) : AnyLayout(HStackLayout(alignment: .center, spacing: HaloSpacing.m))) {
                 if let emoji = model.emoji, !emoji.isEmpty {
                     Text(emoji)
-                        .font(.system(size: emojiSize))
-                        .shadow(color: .black.opacity(0.18), radius: 3, y: 2)
+                        .font(.system(size: emojiSize))  // design-token:allow: scaled emoji artwork inside card face
+                        .shadow(color: HaloColor.mediaBackdrop.opacity(0.18), radius: 3, y: 2)
                         .accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
@@ -171,7 +171,7 @@ public struct HaloCardFace: View {
         .font(.caption2.weight(.semibold))
         .padding(.horizontal, HaloSpacing.s)
         .padding(.vertical, HaloSpacing.xxs + 1)
-        .background(model.artwork.usesDarkText ? Color.black.opacity(0.08) : model.artwork.scrimColor.opacity(0.48), in: .capsule)
+        .background(model.artwork.usesDarkText ? HaloColor.mediaBackdrop.opacity(0.08) : model.artwork.scrimColor.opacity(0.48), in: .capsule)
         .overlay {
             if !model.artwork.usesDarkText {
                 Capsule().strokeBorder(model.artwork.frameTint.opacity(0.55), lineWidth: 0.5)
@@ -196,7 +196,7 @@ public struct HaloCardFace: View {
             }
             .padding(.horizontal, HaloSpacing.m)
             .padding(.vertical, HaloSpacing.s)
-            .background(Color.black.opacity(model.artwork.usesDarkText ? 0.05 : 0.16))
+            .background(HaloColor.mediaBackdrop.opacity(model.artwork.usesDarkText ? 0.05 : 0.16))
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bandHeight = $0 }
     }
@@ -226,20 +226,20 @@ public struct HaloCardFace: View {
             .foregroundStyle(color)
             .padding(.horizontal, HaloSpacing.m)
             .padding(.vertical, HaloSpacing.xs)
-            .background(.white.opacity(0.88), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(color, lineWidth: 3) }
+            .background(HaloColor.mediaOverlayForeground.opacity(0.88), in: RoundedRectangle(cornerRadius: HaloRadius.small, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: HaloRadius.small, style: .continuous).strokeBorder(color, lineWidth: 3) }
             .rotationEffect(.degrees(-12))
-            .transition(reduceMotion ? .opacity : .scale(scale: 1.9).combined(with: .opacity))
+            .transition(HaloMotion.scalePop(reduceMotion: reduceMotion))
     }
 
     private func ribbon(_ text: String) -> some View {
         Text(text)
             .font(.system(.footnote, design: .rounded, weight: .heavy))
             .tracking(4)
-            .foregroundStyle(.white)
+            .foregroundStyle(HaloColor.mediaOverlayForeground)
             .frame(maxWidth: .infinity)
             .padding(.vertical, HaloSpacing.xs)
-            .background(Color.black.opacity(0.62))
+            .background(HaloColor.mediaOverlayBackground)
             .padding(.horizontal, -HaloSpacing.xl)  // longer than the card is wide, so the tilted ends still reach its sides
             .rotationEffect(.degrees(-16))
             // Clip to the card, not to the ribbon's own box: rotation doesn't grow the box, which cut the ribbon to a wedge.

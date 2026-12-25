@@ -271,12 +271,12 @@
         }
       }
     },
-    "Badges in this room" : {
+    "Badges in this chat" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Badges in this room"
+            "value" : "Badges in this chat"
           }
         }
       }
@@ -337,6 +337,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "Check your connection and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check your connection and try again."
           }
         }
       }
@@ -1121,12 +1131,12 @@
         }
       }
     },
-    "Some badges couldn't be loaded. Pull to try again." : {
+    "Some badges couldn't be loaded" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Some badges couldn't be loaded. Pull to try again."
+            "value" : "Some badges couldn't be loaded"
           }
         }
       }

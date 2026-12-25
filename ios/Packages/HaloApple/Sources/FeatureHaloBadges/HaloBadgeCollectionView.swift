@@ -25,23 +25,26 @@ public struct HaloBadgeCollectionView: View {
             VStack(alignment: .leading, spacing: HaloSpacing.xl) {
                 ForEach(model.sections) { section($0) }
                 if model.isLoading {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, HaloSpacing.xxl)
+                    LoadingState(.grid(columns: 3, count: 6))
                 } else if model.sections.isEmpty && model.unreadableRooms == 0 {
                     EmptyState(icon: "rosette", title: String(localized: "No badges yet", bundle: .module),
                                message: String(localized: "Badges you're awarded in any chat show up here.", bundle: .module))
                 }
                 if model.unreadableRooms > 0 {
-                    Text("Some badges couldn't be loaded. Pull to try again.", bundle: .module)
-                        .font(HaloTypography.meta)
-                        .foregroundStyle(HaloColor.textSecondary)
-                        .frame(maxWidth: .infinity)
+                    ErrorState(
+                        layout: .inline,
+                        title: String(localized: "Some badges couldn't be loaded", bundle: .module),
+                        message: String(localized: "Check your connection and try again.", bundle: .module)
+                    ) {
+                        Task { await model.load() }
+                    }
                 }
             }
             .padding(HaloSpacing.l)
         }
         .background(HaloColor.bgPrimary)
         .refreshable { await model.load() }
-        .haloGlassHeader(Text("Badges", bundle: .module))
+        .haloGlassHeader(Text("Badges", bundle: .module), surface: .bgPrimary)
         .task { await model.load() }
         .accessibilityIdentifier("badge-collection")
     }

@@ -79,25 +79,22 @@ struct CustomEffectLibrarySheet: View {
     @ViewBuilder private var content: some View {
         switch store.phase {
         case .loading:
-            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            LoadingState(.rows(count: 4))
+                .padding(.horizontal, HaloSpacing.l)
         case .failed:
-            ContentUnavailableView {
-                Label(String(localized: "Couldn't Load Your Halo Emoji", bundle: .module), systemImage: "exclamationmark.triangle")
-            } description: {
-                Text("They're still on this device. Try again in a moment.", bundle: .module)
-            } actions: {
-                Button(String(localized: "Try Again", bundle: .module)) { store.load() }
-            }
+            ErrorState(
+                title: String(localized: "Couldn't Load Your Halo Emoji", bundle: .module),
+                message: String(localized: "They're still on this device. Try again in a moment.", bundle: .module),
+                retryTitle: String(localized: "Try Again", bundle: .module)
+            ) { store.load() }
         case .ready where store.effects.isEmpty:
-            ContentUnavailableView {
-                Label(String(localized: "No Halo Emoji Yet", bundle: .module), systemImage: "wand.and.stars")
-            } description: {
-                Text("Write a recipe and it appears under Mine in Express.", bundle: .module)
-            } actions: {
-                Button(String(localized: "Create Halo Emoji", bundle: .module)) { path.append(.new) }
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityIdentifier("custom-effect-empty-create")
-            }
+            EmptyState(
+                icon: "wand.and.stars",
+                title: String(localized: "No Halo Emoji Yet", bundle: .module),
+                message: String(localized: "Write a recipe and it appears under Mine in Express.", bundle: .module),
+                actionTitle: String(localized: "Create Halo Emoji", bundle: .module)
+            ) { path.append(.new) }
+            .accessibilityIdentifier("custom-effect-empty-create")
             .onAppear { if path.isEmpty { startedHere = false } }
         case .ready:
             List {
@@ -330,7 +327,7 @@ struct CustomEffectPreview: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(red: 0.05, green: 0.06, blue: 0.16), Color(red: 0.12, green: 0.1, blue: 0.24)],
+            LinearGradient(colors: [HaloColor.effectPreviewNightTop, HaloColor.effectPreviewNightBottom],
                            startPoint: .top, endPoint: .bottom)
             if recipe == nil {
                 Text(fallbackEmoji).font(.largeTitle).scaleEffect(1.6).opacity(0.6).accessibilityHidden(true)

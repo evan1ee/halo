@@ -390,15 +390,34 @@ private struct ComposerGlassModifier: ViewModifier {
     let interactive: Bool
     @Environment(\.hasRoomBackdrop) private var hasBackdrop
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.haloGlassFallback) private var fallback
+    @Environment(\.accessibilityReduceTransparency) private var systemReduceTransparency
+    @Environment(\.haloReduceTransparencyOverride) private var overrideReduceTransparency
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.haloColorSchemeContrastOverride) private var overrideContrast
+    @Environment(\.legibilityWeight) private var legibilityWeight
 
     func body(content: Content) -> some View {
-        let opaque = reduceTransparency || contrast == .increased
-        let tintOpacity = opaque ? 0.88 : (colorScheme == .dark ? 0.50 : 0.46)
-        content.glassEffect(
-            .regular.tint(hasBackdrop ? HaloColor.bgPrimary.opacity(tintOpacity) : nil).interactive(interactive),
-            in: .rect(cornerRadius: cornerRadius, style: .continuous))
+        let contrast = HaloAccessibility.colorSchemeContrast(environment: systemContrast, override: overrideContrast)
+        let opaque = fallback
+            || HaloAccessibility.reduceTransparency(environment: systemReduceTransparency, override: overrideReduceTransparency)
+            || contrast == .increased
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        if opaque {
+            content
+                .background(HaloColor.bgElevated, in: shape)
+                .overlay {
+                    shape.strokeBorder(
+                        HaloColor.textSecondary.opacity(HaloAccessibility.borderOpacity(base: 0.25, contrast: contrast)),
+                        lineWidth: HaloAccessibility.strokeWidth(base: 0.75, contrast: contrast, legibilityWeight: legibilityWeight)
+                    )
+                }
+        } else {
+            let tintOpacity = colorScheme == .dark ? 0.50 : 0.46
+            content.glassEffect(
+                .regular.tint(hasBackdrop ? HaloColor.bgPrimary.opacity(tintOpacity) : nil).interactive(interactive),
+                in: shape)
+        }
     }
 }
 

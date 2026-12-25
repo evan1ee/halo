@@ -278,7 +278,7 @@ struct EffectCardView: View {
                     .padding(-HaloSpacing.s)
             }
         }
-        .sensoryFeedback(.impact(weight: .light), trigger: replayTapCount)
+        .haloFeedback(.send, trigger: replayTapCount)
         .accessibilityLabel([name, root.text].compactMap(\.self).joined(separator: ", "))
         .accessibilityHint(isPlaying ? String(localized: "Stops the effect", bundle: .module) : String(localized: "Plays the effect again", bundle: .module))
         .accessibilityIdentifier("effect-card")

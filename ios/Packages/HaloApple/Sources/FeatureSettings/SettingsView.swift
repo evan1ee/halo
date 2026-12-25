@@ -31,6 +31,7 @@ public struct VerifyDeviceAction {
 public struct SettingsConfiguration {
     public let version: String
     public let build: String
+    public let supportAddress: String?
     /// The app's one preference store (`PreferencesPort`); every toggle here writes through it, so the rest of the app sees the change at once.
     public let preferences: PreferencesStore
     public let onPrivateReceiptsChange: (Bool) -> Void
@@ -39,6 +40,7 @@ public struct SettingsConfiguration {
     public let initialProfile: SettingsProfileSummary?
     public let loadProfileSummary: (@Sendable () async -> SettingsProfileSummary)?
     public let makeProfileView: (@MainActor () -> AnyView)?
+    public let onOpenAccounts: (@MainActor () -> Void)?
     public let stickerPacks: StickerPackSettingsActions?
     public let onOpenStickers: (@MainActor () -> Void)?
     public let devices: DevicesSettingsActions?
@@ -68,6 +70,7 @@ public struct SettingsConfiguration {
     public init(
         version: String,
         build: String,
+        supportAddress: String? = nil,
         preferences: PreferencesStore,
         onPrivateReceiptsChange: @escaping (Bool) -> Void = { _ in },
         loadMediaPreviews: (@Sendable () async -> MediaPreviewChoice)? = nil,
@@ -75,6 +78,7 @@ public struct SettingsConfiguration {
         initialProfile: SettingsProfileSummary? = nil,
         loadProfileSummary: (@Sendable () async -> SettingsProfileSummary)? = nil,
         makeProfileView: (@MainActor () -> AnyView)? = nil,
+        onOpenAccounts: (@MainActor () -> Void)? = nil,
         stickerPacks: StickerPackSettingsActions? = nil,
         onOpenStickers: (@MainActor () -> Void)? = nil,
         devices: DevicesSettingsActions? = nil,
@@ -100,6 +104,7 @@ public struct SettingsConfiguration {
     ) {
         self.version = version
         self.build = build
+        self.supportAddress = supportAddress
         self.preferences = preferences
         self.onPrivateReceiptsChange = onPrivateReceiptsChange
         self.loadMediaPreviews = loadMediaPreviews
@@ -107,6 +112,7 @@ public struct SettingsConfiguration {
         self.initialProfile = initialProfile
         self.loadProfileSummary = loadProfileSummary
         self.makeProfileView = makeProfileView
+        self.onOpenAccounts = onOpenAccounts
         self.stickerPacks = stickerPacks
         self.onOpenStickers = onOpenStickers
         self.devices = devices
@@ -277,6 +283,18 @@ public struct SettingsView: View {
                         )
                     }
                     .accessibilityIdentifier("profile")
+                    if let onOpenAccounts = config.onOpenAccounts {
+                        Button(action: onOpenAccounts) {
+                            SettingsHubRow(
+                                systemImage: "person.2.fill",
+                                tone: .indigo,
+                                title: String(localized: "Accounts", bundle: .module),
+                                showsDisclosureChevron: true
+                            )
+                        }
+                        .buttonStyle(.haloPressRow)
+                        .accessibilityIdentifier("settings-accounts")
+                    }
                 }
             }
 
@@ -518,7 +536,6 @@ public struct SettingsView: View {
             Task { await refreshHubSummaries() }
         }
         .sheet(isPresented: $verifying) { verifyDevice?.makeView() }
-        .onChange(of: verifyDevice?.isNeeded() ?? false) { _, needed in if !needed { verifying = false } }
         .alert(String(localized: "Recovery key", bundle: .module), isPresented: Binding(get: { recoveryFailure != nil }, set: { if !$0 { recoveryFailure = nil } })) {
             if recoveryFailure?.offersReplace == true, let replaceRecovery {
                 Button(String(localized: "Replace backup", bundle: .module), role: .destructive) {
@@ -566,7 +583,7 @@ public struct SettingsView: View {
             Text("Synced data on this device will be removed. You can sign back in anytime.", bundle: .module)
         }
         .sheet(isPresented: $showingFeedback) {
-            FeedbackSheetView(version: version, build: build, exportDiagnosticsZip: exportDiagnosticsZip)
+            FeedbackSheetView(version: version, build: build, supportAddress: config.supportAddress, exportDiagnosticsZip: exportDiagnosticsZip)
         }
         .sheet(isPresented: $showingWhatsNew) {
             WhatsNewView(version: version) { showingWhatsNew = false }
@@ -751,9 +768,11 @@ public struct DiagnosticsView: View {
     private let reconcile: (@Sendable () async -> Void)?
     @State private var text = ""
     @State private var zipURL: URL?
+    @State private var preparingZip = false
+    @State private var zipFailed = false
     @State private var reconciling = false
     @State private var reconciled = false
-    @State private var copied = false
+    @State private var copyFeedback = HaloCopyFeedback()
 
     public init(
         report: @escaping @Sendable () async -> String,
@@ -769,15 +788,14 @@ public struct DiagnosticsView: View {
         List {
             Section {
                 Text(text.isEmpty ? String(localized: "Collecting…", bundle: .module) : text)
-                    .font(.system(.footnote, design: .monospaced))
+                    .font(HaloTypography.codeFootnote)
                     .textSelection(.enabled)
                     .accessibilityIdentifier("diagnostics-report")
                 #if canImport(UIKit)
                 Button {
-                    UIPasteboard.general.string = text
-                    copied = true
+                    copyFeedback.copy(text)
                 } label: {
-                    Label(copied ? String(localized: "Copied", bundle: .module) : String(localized: "Copy report", bundle: .module), systemImage: copied ? "checkmark" : "doc.on.doc")
+                    Label(copyFeedback.isCopied ? String(localized: "Copied", bundle: .module) : String(localized: "Copy report", bundle: .module), systemImage: copyFeedback.isCopied ? "checkmark" : "doc.on.doc")
                 }
                 .disabled(text.isEmpty)
                 #endif
@@ -786,11 +804,34 @@ public struct DiagnosticsView: View {
                         Label(String(localized: "Export diagnostics (.zip)", bundle: .module), systemImage: "archivebox")
                     }
                     .accessibilityIdentifier("export-diagnostics-zip")
+                } else if let exportZip {
+                    Button {
+                        preparingZip = true
+                        zipFailed = false
+                        Task {
+                            let url = await exportZip()
+                            preparingZip = false
+                            if let url { zipURL = url } else { zipFailed = true }
+                        }
+                    } label: {
+                        HStack {
+                            Label(String(localized: "Prepare diagnostics (.zip)", bundle: .module), systemImage: "archivebox")
+                            Spacer()
+                            if preparingZip { ProgressView().controlSize(.small) }
+                        }
+                    }
+                    .disabled(preparingZip)
+                    .accessibilityIdentifier("export-diagnostics-zip")
+                    if zipFailed {
+                        Text("Couldn't prepare diagnostics archive.", bundle: .module)
+                            .font(HaloTypography.caption)
+                            .foregroundStyle(HaloColor.danger)
+                    }
                 }
             } header: {
                 Text("Report", bundle: .module)
             } footer: {
-                Text("A short report you can share when something looks wrong. It holds no messages, names or account IDs.", bundle: .module)
+                Text("A short report you can share when something looks wrong. It includes device and crash diagnostics but holds no messages, names or account IDs.", bundle: .module)
             }
             if let reconcile {
                 Section {
@@ -800,36 +841,24 @@ public struct DiagnosticsView: View {
                         Task {
                             await reconcile()
                             text = await report()
-                            if let exportZip { zipURL = await exportZip() }
+                            zipURL = nil
                             reconciling = false
                             reconciled = true
                         }
                     } label: {
-                        Label(reconciling ? String(localized: "Reconciling…", bundle: .module) : String(localized: "Reconcile now", bundle: .module), systemImage: "arrow.triangle.2.circlepath")
+                        Label(reconciling ? String(localized: "Refreshing…", bundle: .module) : String(localized: "Refresh unread counts & badge", bundle: .module), systemImage: "arrow.triangle.2.circlepath")
                     }
                     .disabled(reconciling)
                     .accessibilityIdentifier("reconcile-now")
                 } footer: {
-                    Text(reconciled ? String(localized: "Unread state and badge reconciled.", bundle: .module) : String(localized: "Flushes pending read receipts and re-evaluates unread state and the app badge.", bundle: .module))
+                    Text(reconciled ? String(localized: "Unread counts and badge refreshed.", bundle: .module) : String(localized: "Sends pending read receipts and refreshes unread counts and the app badge.", bundle: .module))
                 }
             }
         }
+        .haloFeedback(.success, trigger: copyFeedback.triggerCount)
         .settingsSubpageChrome(title: String(localized: "Diagnostics", bundle: .module))
-        .toolbar {
-            if let zipURL {
-                ToolbarItem(placement: .primaryAction) { ShareLink(item: zipURL) }
-            } else if !text.isEmpty {
-                ToolbarItem(placement: .primaryAction) { ShareLink(item: text) }
-            }
-        }
         .task {
             text = await report()
-            if let exportZip { zipURL = await exportZip() }
-        }
-        .task(id: copied) {
-            guard copied else { return }
-            try? await Task.sleep(for: .seconds(1.5))
-            copied = false
         }
     }
 }

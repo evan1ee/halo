@@ -27,10 +27,9 @@ struct UserProfileHeroTests {
                 )
                 UserProfileQuickActionStrip(
                     showsMessage: true,
-                    copied: copied,
+                    isWorking: false,
                     shareURL: URL(string: "https://matrix.to/#/@maya:halo.mbm.one"),
-                    onMessage: {},
-                    onCopy: {}
+                    onMessage: {}
                 )
             }
             .padding(HaloSpacing.m)

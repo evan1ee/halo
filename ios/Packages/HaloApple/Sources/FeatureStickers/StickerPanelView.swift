@@ -154,7 +154,7 @@ public struct StickerPanelView: View {
             }
             Button(String(localized: "Cancel", bundle: .module), role: .cancel) { model.cancelNotice() }
         } message: {
-            Text("Your messages in this room are end-to-end encrypted, but this sticker's image is not. Sticker images are stored as ordinary media on your homeserver, so who can see them depends on the homeserver's media storage and access controls. This applies to sticker images only, not to your other messages.", bundle: .module)
+            Text("Your messages in this chat stay end-to-end encrypted, but sticker images are stored unencrypted on your server. This applies only to sticker images.", bundle: .module)
         }
         .preference(key: PanelCreateActionKey.self,
                     value: embedded && model.canCreatePack ? String(localized: "New sticker pack", bundle: .module) : nil)

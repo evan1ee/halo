@@ -56,7 +56,7 @@ public struct GlobalMediaGalleryView: View {
                 ErrorState(title: String(localized: "Couldn't load media", bundle: .module), message: error) {
                     Task { await model.load() }
                 }
-            } else if model.filteredItems.isEmpty && model.error == nil {
+            } else if model.filteredItems.isEmpty && !model.hasMore && model.error == nil {
                 EmptyState(
                     icon: "photo.on.rectangle.angled",
                     title: emptyTitle,
@@ -67,11 +67,20 @@ public struct GlobalMediaGalleryView: View {
                     model.selectedRoomID = nil
                     model.searchText = ""
                 }
+            } else if model.filteredItems.isEmpty && model.hasMore && !model.isLoading && !model.isLoadingMore && model.error == nil {
+                EmptyState(
+                    icon: "photo.on.rectangle.angled",
+                    title: emptyTitle,
+                    message: String(localized: "No matches in the chats loaded so far. Load older chats to keep looking.", bundle: .module),
+                    actionTitle: String(localized: "Load more chats", bundle: .module)
+                ) {
+                    Task { await model.loadMore() }
+                }
             }
         }
         .haloLoadingFade(model.isLoading && model.items.isEmpty)
         .navigationTitle("")
-        .searchable(text: $model.searchText, prompt: String(localized: "Search photos, files, rooms", bundle: .module))
+        .searchable(text: $model.searchText, prompt: String(localized: "Search photos, files, chats", bundle: .module))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
@@ -245,7 +254,7 @@ public struct GlobalMediaGalleryView: View {
                 : "bubble.left.and.bubble.right.fill")
                 .foregroundStyle(model.selectedRoomID == nil ? HaloColor.textPrimary : HaloColor.accent)
         }
-        .accessibilityLabel(String(localized: "Filter by room", bundle: .module))
+        .accessibilityLabel(String(localized: "Filter by chat", bundle: .module))
         .accessibilityIdentifier("global-media-room-filter")
     }
 
@@ -339,6 +348,32 @@ public struct GlobalMediaGalleryView: View {
 
     private var filesList: some View {
         List {
+            if let roomID = model.selectedRoomID, let roomName = model.availableRooms.first(where: { $0.id == roomID })?.name {
+                Section {
+                    HStack(spacing: HaloSpacing.s) {
+                        Button {
+                            model.selectedRoomID = nil
+                        } label: {
+                            HStack(spacing: HaloSpacing.xs) {
+                                Text(roomName).lineLimit(1)
+                                Image(systemName: "xmark").font(HaloTypography.captionEmphasis)
+                            }
+                            .font(HaloTypography.captionEmphasis)
+                            .foregroundStyle(HaloColor.accent)
+                            .padding(.horizontal, HaloSpacing.m)
+                            .padding(.vertical, HaloSpacing.xs)
+                            .background(HaloColor.accent.opacity(0.14), in: .capsule)
+                            .overlay(Capsule().strokeBorder(HaloColor.accent.opacity(0.35), lineWidth: 1))
+                            .frame(minHeight: 36)
+                        }
+                        .buttonStyle(.haloPress)
+                        .accessibilityLabel(String(localized: "Clear chat filter: \(roomName)", bundle: .module))
+                        Spacer()
+                    }
+                    .listRowInsets(EdgeInsets(top: HaloSpacing.xs, leading: HaloSpacing.l, bottom: HaloSpacing.xs, trailing: HaloSpacing.l))
+                    .listRowBackground(Color.clear)
+                }
+            }
             if let error = model.error, !model.items.isEmpty {
                 Section {
                     ErrorState(layout: .inline, title: String(localized: "Couldn't refresh media", bundle: .module), message: error) {
@@ -354,30 +389,30 @@ public struct GlobalMediaGalleryView: View {
                         Button {
                             selectedItem = entry
                         } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: entry.item.attachment.kind == .audio ? "waveform" : "doc.fill")
-                                    .font(.title3)
-                                    .foregroundStyle(.secondary)
-                                    .frame(width: 40, height: 40)
-                                    .background(.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
-                                VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: HaloSpacing.m) {
+                                FeatureIconBadge(
+                                    systemName: entry.item.attachment.kind == .audio ? "waveform" : "doc.fill",
+                                    tone: entry.item.attachment.kind == .audio ? .orange : .blue,
+                                    size: 40
+                                )
+                                VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
                                     Text(entry.item.attachment.body)
-                                        .font(.subheadline)
-                                        .foregroundStyle(.primary)
+                                        .font(HaloTypography.subheadline)
+                                        .foregroundStyle(HaloColor.textPrimary)
                                         .lineLimit(1)
-                                    HStack(spacing: 6) {
+                                    HStack(spacing: HaloSpacing.xs) {
                                         Text(entry.roomName)
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
+                                            .font(HaloTypography.caption)
+                                            .foregroundStyle(HaloColor.textSecondary)
                                             .lineLimit(1)
                                         Text("· \(entry.item.senderName)")
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
+                                            .font(HaloTypography.caption)
+                                            .foregroundStyle(HaloColor.textSecondary)
                                             .lineLimit(1)
                                         if let size = entry.item.attachment.size {
                                             Text("· \(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file))")
-                                                .font(.caption)
-                                                .foregroundStyle(.secondary)
+                                                .font(HaloTypography.caption)
+                                                .foregroundStyle(HaloColor.textSecondary)
                                         }
                                     }
                                 }

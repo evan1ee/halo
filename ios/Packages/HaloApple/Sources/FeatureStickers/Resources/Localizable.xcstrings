@@ -967,12 +967,12 @@
         }
       }
     },
-    "Your messages in this room are end-to-end encrypted, but this sticker's image is not. Sticker images are stored as ordinary media on your homeserver, so who can see them depends on the homeserver's media storage and access controls. This applies to sticker images only, not to your other messages." : {
+    "Your messages in this chat stay end-to-end encrypted, but sticker images are stored unencrypted on your server. This applies only to sticker images." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your messages in this room are end-to-end encrypted, but this sticker's image is not. Sticker images are stored as ordinary media on your homeserver, so who can see them depends on the homeserver's media storage and access controls. This applies to sticker images only, not to your other messages."
+            "value" : "Your messages in this chat stay end-to-end encrypted, but sticker images are stored unencrypted on your server. This applies only to sticker images."
           }
         }
       }

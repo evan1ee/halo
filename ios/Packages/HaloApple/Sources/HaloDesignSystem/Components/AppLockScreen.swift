@@ -41,7 +41,7 @@ public struct AppLockScreen: View {
     public var body: some View {
         VStack(spacing: HaloSpacing.l) {
             Image(systemName: "lock.fill")
-                .font(.largeTitle)
+                .font(HaloTypography.largeTitle)
                 .foregroundStyle(HaloColor.accent)
                 .accessibilityHidden(true)
             Text(title)
@@ -66,6 +66,7 @@ public struct AppLockScreen: View {
             .accessibilityIdentifier("app-lock-unlock")
             if let onClose {
                 Button(action: onClose) { Text("Close", bundle: .module) }
+                    .buttonStyle(.haloSecondary)
                     .accessibilityIdentifier("app-lock-close")
             }
         }

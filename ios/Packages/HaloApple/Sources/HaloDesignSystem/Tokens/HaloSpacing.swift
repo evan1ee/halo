@@ -15,10 +15,14 @@ public enum HaloSpacing {
 public enum HaloRadius {
     /// 6 pt — chips
     public static let small: CGFloat = 6
-    /// 12 pt — cards
+    /// 12 pt — cards and form fields
     public static let medium: CGFloat = 12
+    /// 16 pt — large interactive cards and quick-action tiles
+    public static let card: CGFloat = 16
     /// 18 pt — message bubbles (continuous corners)
     public static let bubble: CGFloat = 18
+    /// 22 pt — composer and search pills
+    public static let composer: CGFloat = 22
     /// 6 pt — inner stacked corners between consecutive bubbles in a sender run
     public static let bubbleGrouped: CGFloat = 6
     /// 4 pt — subtle tail anchor corner on the last bubble of a sender run

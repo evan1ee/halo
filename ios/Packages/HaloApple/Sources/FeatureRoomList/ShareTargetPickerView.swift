@@ -20,6 +20,7 @@ public struct ShareTargetPickerView: View {
     /// Set by the share extension, where `dismiss` can't close the sheet: "Later" calls it instead.
     private let onLater: (() -> Void)?
     @State private var query = ""
+    @State private var selectedTarget: RoomID?
     @Environment(\.dismiss) private var dismiss
 
     public init(model: ShareHandoffViewModel, targets: [Target], onLater: (() -> Void)? = nil) {
@@ -49,8 +50,26 @@ public struct ShareTargetPickerView: View {
                 }
                 Section(String(localized: "Send to", bundle: .module)) {
                     ForEach(filtered) { target in
-                        Button { Task { await model.send(to: target.id) } } label: { Text(target.name) }
-                            .disabled(model.isSending)
+                        let isSelected = selectedTarget == target.id
+                        Button {
+                            selectedTarget = isSelected ? nil : target.id
+                        } label: {
+                            HStack(spacing: HaloSpacing.m) {
+                                AvatarCircle(name: target.name, imageData: nil, size: 36, showsOuterFrame: false)
+                                Text(target.name)
+                                    .font(HaloTypography.body)
+                                    .foregroundStyle(HaloColor.textPrimary)
+                                    .lineLimit(1)
+                                Spacer()
+                                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(isSelected ? HaloColor.accent : HaloColor.textSecondary.opacity(0.45))
+                                    .accessibilityHidden(true)
+                            }
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.haloPressRow)
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
+                        .disabled(model.isSending)
                     }
                     if filtered.isEmpty {
                         Text(
@@ -72,10 +91,16 @@ public struct ShareTargetPickerView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     if model.isSending {
-                        HStack {
+                        HStack(spacing: HaloSpacing.xs) {
                             Text("Sending…", bundle: .module).font(HaloTypography.meta)
                             ProgressView()
                         }
+                    } else if let target = selectedTarget {
+                        Button(String(localized: "Send", bundle: .module)) {
+                            Task { await model.send(to: target) }
+                        }
+                        .font(HaloTypography.bodyEmphasis)
+                        .accessibilityIdentifier("shareSendConfirm")
                     } else {
                         Button(String(localized: "Later", bundle: .module)) {
                             if let onLater { onLater() } else { dismiss() }

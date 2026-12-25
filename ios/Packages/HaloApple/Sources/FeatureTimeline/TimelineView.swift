@@ -843,8 +843,8 @@ public struct TimelineView: View {
                 .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: index)
             }
             .padding(.horizontal, HaloSpacing.m)
-            .frame(height: horizontalSizeClass == .regular ? 38 : 44)
-            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .padding(.vertical, HaloSpacing.xs)
+            .frame(minHeight: 44)
             .contentShape(.capsule)
             .haloGlass(.regular.interactive(), in: .capsule)
             .accessibilityShowsLargeContentViewer()

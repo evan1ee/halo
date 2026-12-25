@@ -11,12 +11,12 @@
         }
       }
     },
-    "%@ is signed out on this iPhone and its messages, keys and drafts here are deleted. Your other accounts stay as they are." : {
+    "%@ is signed out on this device and its messages, keys and drafts here are deleted. Your other accounts stay as they are." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ is signed out on this iPhone and its messages, keys and drafts here are deleted. Your other accounts stay as they are."
+            "value" : "%@ is signed out on this device and its messages, keys and drafts here are deleted. Your other accounts stay as they are."
           }
         }
       }
@@ -47,6 +47,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add account"
+          }
+        }
+      }
+    },
+    "Block" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Block"
+          }
+        }
+      }
+    },
+    "Block %@?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Block %@?"
+          }
+        }
+      }
+    },
+    "Blocked users" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blocked users"
+          }
+        }
+      }
+    },
+    "Blocking hides this person's messages and invitations everywhere." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blocking hides this person's messages and invitations everywhere."
           }
         }
       }
@@ -91,12 +131,12 @@
         }
       }
     },
-    "Copy ID" : {
+    "Copy Matrix ID" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copy ID"
+            "value" : "Copy Matrix ID"
           }
         }
       }
@@ -151,42 +191,22 @@
         }
       }
     },
-    "Homeserver" : {
+    "Matrix ID" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Homeserver"
+            "value" : "Matrix ID"
           }
         }
       }
     },
-    "Ignore" : {
+    "Matrix ID copied" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ignore"
-          }
-        }
-      }
-    },
-    "Ignored users" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ignored users"
-          }
-        }
-      }
-    },
-    "Ignoring hides this person's messages and invitations everywhere." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ignoring hides this person's messages and invitations everywhere."
+            "value" : "Matrix ID copied"
           }
         }
       }
@@ -217,6 +237,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nobody"
+          }
+        }
+      }
+    },
+    "Others can find you using your Matrix ID." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Others can find you using your Matrix ID."
           }
         }
       }
@@ -281,12 +311,32 @@
         }
       }
     },
+    "Remove profile photo?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove profile photo?"
+          }
+        }
+      }
+    },
     "Remove this account?" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove this account?"
+          }
+        }
+      }
+    },
+    "Removing account…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removing account…"
           }
         }
       }
@@ -307,6 +357,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saved."
+          }
+        }
+      }
+    },
+    "Server" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server"
           }
         }
       }
@@ -337,6 +397,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign in again"
+          }
+        }
+      }
+    },
+    "Swipe an account to remove it from this device. App preferences are shared across accounts." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe an account to remove it from this device. App preferences are shared across accounts."
+          }
+        }
+      }
+    },
+    "Switching…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switching…"
           }
         }
       }
@@ -391,12 +471,32 @@
         }
       }
     },
-    "Unignore" : {
+    "Their messages and invitations will be hidden everywhere until you unblock them." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unignore"
+            "value" : "Their messages and invitations will be hidden everywhere until you unblock them."
+          }
+        }
+      }
+    },
+    "Unblock" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unblock"
+          }
+        }
+      }
+    },
+    "User ID copied" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "User ID copied"
           }
         }
       }
@@ -407,16 +507,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You don't see this person's messages."
-          }
-        }
-      }
-    },
-    "Your Matrix ID is %@. Others can find you with it." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your Matrix ID is %@. Others can find you with it."
           }
         }
       }

@@ -18,7 +18,7 @@ public struct WhatsNewView: View {
                 VStack(alignment: .leading, spacing: HaloSpacing.l) {
                     VStack(alignment: .leading, spacing: HaloSpacing.xs) {
                         Text("What's New in Halo", bundle: .module)
-                            .font(.largeTitle.bold())
+                            .font(HaloTypography.largeTitle)
                         Text("Version \(version)", bundle: .module)
                             .font(HaloTypography.meta)
                             .foregroundStyle(HaloColor.textSecondary)
@@ -41,9 +41,9 @@ public struct WhatsNewView: View {
                         detail: String(localized: "Browse custom sticker packs and send them in any chat.", bundle: .module)
                     )
                     featureRow(
-                        symbol: "ladybug",
-                        title: String(localized: "Beta feedback", bundle: .module),
-                        detail: String(localized: "On TestFlight, take a screenshot to send feedback directly, or use Settings → Send feedback to share an optional diagnostics archive.", bundle: .module)
+                        symbol: "envelope",
+                        title: String(localized: "Feedback & support", bundle: .module),
+                        detail: String(localized: "Use Settings → About & Feedback → Send feedback to reach support or share an optional diagnostics archive.", bundle: .module)
                     )
                 }
                 .padding(.horizontal, HaloSpacing.xl)
@@ -65,7 +65,7 @@ public struct WhatsNewView: View {
     private func featureRow(symbol: String, title: String, detail: String) -> some View {
         HStack(alignment: .top, spacing: HaloSpacing.m) {
             Image(systemName: symbol)
-                .font(.title2)
+                .font(HaloTypography.title)
                 .foregroundStyle(HaloColor.accent)
                 .frame(width: 32)
                 .accessibilityHidden(true)
@@ -84,11 +84,29 @@ public struct WhatsNewView: View {
 struct FeedbackSheetView: View {
     let version: String
     let build: String
+    let supportAddress: String?
     let exportDiagnosticsZip: (@Sendable () async -> URL?)?
     @Environment(\.dismiss) private var dismiss
     @State private var diagnosticsURL: URL?
     @State private var preparingZip = false
     @State private var zipError = false
+    @State private var copyFeedback = HaloCopyFeedback()
+
+    private var cleanSupportAddress: String? {
+        let trimmed = supportAddress?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    private var mailtoURL: URL? {
+        guard let address = cleanSupportAddress else { return nil }
+        var components = URLComponents()
+        components.scheme = "mailto"
+        components.path = address
+        components.queryItems = [
+            URLQueryItem(name: "subject", value: "Halo \(version) (\(build)) feedback")  // l10n:exempt: feedback mail subject for the developer
+        ]
+        return components.url
+    }
 
     private var feedbackSummary: String {
         "Halo \(version) (\(build)) feedback:\n\n"  // l10n:exempt: feedback mail template for the developer
@@ -102,10 +120,29 @@ struct FeedbackSheetView: View {
                         .font(HaloTypography.meta)
                         .foregroundStyle(HaloColor.textSecondary)
                 }
+                if let address = cleanSupportAddress {
+                    Section(String(localized: "Contact support", bundle: .module)) {
+                        if let mailtoURL {
+                            Link(destination: mailtoURL) {
+                                Label(String(localized: "Email \(address)", bundle: .module), systemImage: "envelope")
+                            }
+                        }
+                        Button {
+                            copyFeedback.copy(address, announcement: String(localized: "Support address copied", bundle: .module))
+                        } label: {
+                            Label(
+                                copyFeedback.isCopied
+                                    ? String(localized: "Copied", bundle: .module)
+                                    : String(localized: "Copy support address", bundle: .module),
+                                systemImage: copyFeedback.isCopied ? "checkmark" : "doc.on.doc"
+                            )
+                        }
+                    }
+                }
                 Section(String(localized: "Optional diagnostics", bundle: .module)) {
                     if let url = diagnosticsURL {
                         ShareLink(item: url, subject: Text("Halo \(version) (\(build)) feedback", bundle: .module)) {
-                            Label(String(localized: "Share feedback with diagnostics (.zip)", bundle: .module), systemImage: "square.and.arrow.up")
+                            Label(String(localized: "Share diagnostics (.zip)", bundle: .module), systemImage: "square.and.arrow.up")
                         }
                         Button(String(localized: "Remove diagnostics attachment", bundle: .module), role: .destructive) {
                             diagnosticsURL = nil
@@ -132,7 +169,7 @@ struct FeedbackSheetView: View {
                         }
                         .disabled(preparingZip)
                         if zipError {
-                            Text("Couldn't prepare diagnostics archive. You can still share feedback without it.", bundle: .module)
+                            Text("Couldn't prepare diagnostics archive. You can still send feedback without it.", bundle: .module)
                                 .font(HaloTypography.caption)
                                 .foregroundStyle(HaloColor.danger)
                         }
@@ -144,6 +181,7 @@ struct FeedbackSheetView: View {
                     }
                 }
             }
+            .haloFeedback(.success, trigger: copyFeedback.triggerCount)
             .navigationTitle(String(localized: "Send feedback", bundle: .module))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

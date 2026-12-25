@@ -16,7 +16,7 @@ struct EmptyDetailCanvas: View {
 
                 VStack(spacing: HaloSpacing.m) {
                     ZStack {
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        RoundedRectangle(cornerRadius: HaloRadius.composer, style: .continuous)
                             .fill(HaloColor.accent.gradient)
                             .frame(width: 68, height: 68)
                         Image(systemName: "bubble.left.and.bubble.right.fill")
@@ -31,7 +31,7 @@ struct EmptyDetailCanvas: View {
                         .foregroundStyle(HaloColor.textPrimary)
                         .accessibilityAddTraits(.isHeader)
 
-                    Text("Pick a conversation from the sidebar or jump straight in. All messages stay end-to-end encrypted.")
+                    Text("Pick a conversation from the sidebar or jump straight in.")
                         .font(HaloTypography.subheadline)
                         .foregroundStyle(HaloColor.textSecondary)
                         .multilineTextAlignment(.center)
@@ -75,7 +75,7 @@ struct EmptyDetailCanvas: View {
 
                 HStack(spacing: HaloSpacing.l) {
                     shortcutHint("⌘F", label: String(localized: "Search"))
-                    shortcutHint("⌘I", label: String(localized: "Chat info"))
+                    shortcutHint("⌘N", label: String(localized: "New chat"))
                     shortcutHint("⌃⌘S", label: String(localized: "Sidebar"))
                     shortcutHint("⌘,", label: String(localized: "Settings"))
                 }
@@ -118,7 +118,7 @@ struct EmptyDetailCanvas: View {
                                 .foregroundStyle(HaloColor.textSecondary)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
-                                .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                                .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.small, style: .continuous))
                         }
                     }
                     Text(subtitle)
@@ -130,14 +130,14 @@ struct EmptyDetailCanvas: View {
             }
             .padding(HaloSpacing.m)
             .frame(maxWidth: .infinity, minHeight: 74, alignment: .topLeading)
-            .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.card, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: HaloRadius.card, style: .continuous)
                     .strokeBorder(HaloColor.textSecondary.opacity(0.10), lineWidth: 0.5)
             }
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: HaloRadius.card, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.haloPress)
         #if os(iOS)
         .hoverEffect(.lift)
         #endif
@@ -150,7 +150,7 @@ struct EmptyDetailCanvas: View {
                 .foregroundStyle(HaloColor.textPrimary)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
-                .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.small, style: .continuous))
             Text(label)
                 .font(HaloTypography.caption)
                 .foregroundStyle(HaloColor.textSecondary)

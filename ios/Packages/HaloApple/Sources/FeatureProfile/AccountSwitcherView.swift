@@ -85,6 +85,8 @@ public struct AccountSwitcherView: View {
                             Button(String(localized: "Remove account", bundle: .module), systemImage: "trash", role: .destructive) { removing = row }
                         }
                     }
+                } footer: {
+                    Text("Swipe an account to remove it from this device. App preferences are shared across accounts.", bundle: .module)
                 }
                 Section {
                     Button {
@@ -109,10 +111,15 @@ public struct AccountSwitcherView: View {
                 if busy {
                     ZStack {
                         HaloColor.mediaBackdrop.opacity(0.18).ignoresSafeArea()
-                        ProgressView()
-                            .padding(HaloSpacing.l)
-                            .background(HaloColor.bgElevated, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
-                            .haloContrastBorder(cornerRadius: HaloRadius.medium)
+                        VStack(spacing: HaloSpacing.s) {
+                            ProgressView()
+                            Text(removing != nil ? String(localized: "Removing account…", bundle: .module) : String(localized: "Switching…", bundle: .module))
+                                .font(HaloTypography.meta)
+                                .foregroundStyle(HaloColor.textSecondary)
+                        }
+                        .padding(HaloSpacing.l)
+                        .background(HaloColor.bgElevated, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
+                        .haloContrastBorder(cornerRadius: HaloRadius.medium)
                     }
                 }
             }
@@ -131,7 +138,7 @@ public struct AccountSwitcherView: View {
                 }
                 Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
             } message: { row in
-                Text(String(localized: "\(row.id.rawValue) is signed out on this iPhone and its messages, keys and drafts here are deleted. Your other accounts stay as they are.", bundle: .module))
+                Text(String(localized: "\(row.id.rawValue) is signed out on this device and its messages, keys and drafts here are deleted. Your other accounts stay as they are.", bundle: .module))
             }
         }
     }
@@ -141,33 +148,30 @@ private struct AccountSwitcherRowView: View {
     let row: AccountSwitcherRow
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: HaloSpacing.m) {
             AvatarCircle(name: row.title, imageData: row.avatar, size: 44, showsOuterFrame: false)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(row.title).font(.body.weight(.semibold)).lineLimit(1)
-                Text(row.id.rawValue).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                Text(row.homeserver).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
+                Text(row.title).font(HaloTypography.bodyEmphasis).lineLimit(1)
+                if row.title != row.id.rawValue {
+                    Text(row.id.rawValue).font(HaloTypography.subheadline).foregroundStyle(HaloColor.textSecondary).lineLimit(1)
+                }
+                Text(row.homeserver).font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary).lineLimit(1)
                 if row.needsSignIn {
-                    Text(String(localized: "Sign in again", bundle: .module)).font(.caption.weight(.semibold)).foregroundStyle(HaloColor.warning)
+                    Text(String(localized: "Sign in again", bundle: .module)).font(HaloTypography.captionEmphasis).foregroundStyle(HaloColor.warning)
                 }
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: HaloSpacing.s)
             if let unread = row.unread, unread > 0 {
-                Text(unread, format: .number)
-                    .font(HaloTypography.captionEmphasis)
-                    .monospacedDigit()
-                    .foregroundStyle(HaloColor.onAttention)
-                    .padding(.horizontal, 7).padding(.vertical, 2)
-                    .background(Capsule().fill(HaloColor.attention))
+                UnreadIndicator(.count(unread))
                     .accessibilityLabel(String(localized: "\(unread) chats need attention", bundle: .module))
             }
             if row.isActive {
-                Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(HaloColor.accent)
+                Image(systemName: "checkmark").font(HaloTypography.bodyEmphasis).foregroundStyle(HaloColor.accent)
                     .accessibilityLabel(String(localized: "Current account", bundle: .module))
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, HaloSpacing.xs)
         .contentShape(.rect)
         // One element with a written label, like a chat row: the avatar's letter repeats the name and is not read.
         .accessibilityElement(children: .ignore)
@@ -175,7 +179,9 @@ private struct AccountSwitcherRowView: View {
     }
 
     private var accessibilityText: String {
-        var parts = [row.title, row.id.rawValue, row.homeserver]
+        var parts = [row.title]
+        if row.title != row.id.rawValue { parts.append(row.id.rawValue) }
+        parts.append(row.homeserver)
         if row.needsSignIn { parts.append(String(localized: "Sign in again", bundle: .module)) }
         if let unread = row.unread, unread > 0 { parts.append(String(localized: "\(unread) chats need attention", bundle: .module)) }
         if row.isActive { parts.append(String(localized: "Current account", bundle: .module)) }

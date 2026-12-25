@@ -175,12 +175,12 @@
         }
       }
     },
-    "Also leave the room" : {
+    "Also leave the chat" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Also leave the room"
+            "value" : "Also leave the chat"
           }
         }
       }
@@ -1265,22 +1265,22 @@
         }
       }
     },
+    "Report chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report chat"
+          }
+        }
+      }
+    },
     "Report message" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Report message"
-          }
-        }
-      }
-    },
-    "Report room" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Report room"
           }
         }
       }
@@ -1705,22 +1705,22 @@
         }
       }
     },
+    "Why are you reporting this chat?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Why are you reporting this chat?"
+          }
+        }
+      }
+    },
     "Why are you reporting this message?" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Why are you reporting this message?"
-          }
-        }
-      }
-    },
-    "Why are you reporting this room?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Why are you reporting this room?"
           }
         }
       }

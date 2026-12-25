@@ -15,7 +15,7 @@ import UniformTypeIdentifiers
 /// person picks, waiting for the server before it closes. It never starts sync. Without a session, or when
 /// the store can't be read, it falls back to leaving the items for Halo and a notification that opens it. With App Lock on
 /// it asks the device for Face ID or the passcode first, and until that succeeds it stages and shows nothing.
-final class ShareViewController: UIViewController {
+final class ShareViewController: UIViewController, UIPopoverPresentationControllerDelegate {
     private let label = UILabel()
     private let spinner = UIActivityIndicatorView(style: .large)
     private let gate = ShareGateModel(
@@ -31,7 +31,7 @@ final class ShareViewController: UIViewController {
         label.adjustsFontForContentSizeCategory = true
         label.numberOfLines = 0
         label.textAlignment = .center
-        label.text = String(localized: "Saving to Halo…")
+        label.text = String(localized: "Loading…")
         spinner.startAnimating()
         let stack = UIStackView(arrangedSubviews: [spinner, label])
         stack.axis = .vertical
@@ -88,6 +88,7 @@ final class ShareViewController: UIViewController {
     }
 
     private func stageAndFinish() async {
+        label.text = String(localized: "Saving to Halo…")
         let providers = (extensionContext?.inputItems as? [NSExtensionItem] ?? []).flatMap { $0.attachments ?? [] }
         let inbox = FileShareInbox(directory: HaloShared.shareInboxDirectory())
         let payload: SharePayload
@@ -105,9 +106,14 @@ final class ShareViewController: UIViewController {
         do {
             let targets = try await openTargets(inbox: inbox)
             spinner.stopAnimating()
+            guard let targets else { return }  // user cancelled account chooser
             show(targets: targets, payload: payload, inbox: inbox)
+        } catch let error as HaloError where error == .unauthorized(soft: false) || error == .unauthorized(soft: true) {
+            inbox.discard(payload)
+            spinner.stopAnimating()
+            finish(failure: String(localized: "Sign in to Halo to share."), notified: false)
         } catch {
-            // No session, or the store isn't readable: Halo sends it when the person opens it.
+            // Transient store/session error: Halo sends it when the person opens it.
             let notified = await Self.notifyReady()
             spinner.stopAnimating()
             finish(failure: nil, notified: notified)
@@ -117,12 +123,20 @@ final class ShareViewController: UIViewController {
     /// The SDK session, restored from the Keychain exactly as the notification extension does; kept for sending.
     private var coordinator: ShareCoordinator?
 
-    private func openTargets(inbox: FileShareInbox) async throws -> [ShareTargetPickerView.Target] {
+    private func openTargets(inbox: FileShareInbox) async throws -> [ShareTargetPickerView.Target]? {
         let keychain = HaloShared.keychain()
         let sessionKeychain = SessionKeychain(keychain: keychain)
         let registry = AccountRegistryStore(suiteName: "group.\(HaloShared.namespace())").load()
         // With several accounts the person picks the one to send from; one account goes straight to its chats.
-        let tag = await chooseAccount(registry).map { AccountHash.of($0) }
+        let choice = await chooseAccount(registry)
+        let tag: String?
+        switch choice {
+        case .selected(let accountID):
+            tag = accountID.map { AccountHash.of($0) }
+        case .cancelled:
+            extensionContext?.cancelRequest(withError: CocoaError(.userCancelled))
+            return nil
+        }
         guard let stored = ExtensionAccount.resolve(tag: tag, registry: registry, keychain: sessionKeychain)?.session else {
             throw HaloError.unauthorized(soft: false)
         }
@@ -141,24 +155,47 @@ final class ShareViewController: UIViewController {
         return targets.map { ShareTargetPickerView.Target(id: $0.id, name: $0.name) }
     }
 
-    /// Asks which account to send from when there is more than one; the active one is listed first. `nil` means the active one.
-    private func chooseAccount(_ registry: AccountRegistry) async -> AccountID? {
-        guard registry.profiles.count > 1 else { return nil }
+    private enum AccountChoice {
+        case selected(AccountID?)
+        case cancelled
+    }
+
+    private var popoverDismissHandler: (() -> Void)?
+
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        let handler = popoverDismissHandler
+        popoverDismissHandler = nil
+        handler?()
+    }
+
+    /// Asks which account to send from when there is more than one; the active one is listed first.
+    private func chooseAccount(_ registry: AccountRegistry) async -> AccountChoice {
+        guard registry.profiles.count > 1 else { return .selected(nil) }
         let ordered = registry.profiles.sorted { first, _ in first.id == registry.activeID }
         spinner.stopAnimating()
         defer { spinner.startAnimating() }
         return await withCheckedContinuation { continuation in
+            var resumed = false
+            let finish: (AccountChoice) -> Void = { [weak self] result in
+                guard !resumed else { return }
+                resumed = true
+                self?.popoverDismissHandler = nil
+                continuation.resume(returning: result)
+            }
             let sheet = UIAlertController(title: String(localized: "Send from"), message: nil, preferredStyle: .actionSheet)
             for profile in ordered {
                 let name = profile.displayName.map { "\($0) (\(profile.id.rawValue))" } ?? profile.id.rawValue
-                sheet.addAction(UIAlertAction(title: name, style: .default) { _ in continuation.resume(returning: profile.id) })
+                sheet.addAction(UIAlertAction(title: name, style: .default) { _ in finish(.selected(profile.id)) })
             }
-            sheet.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel) { [weak self] _ in
-                continuation.resume(returning: nil)
-                self?.extensionContext?.cancelRequest(withError: CocoaError(.userCancelled))
+            sheet.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel) { _ in
+                finish(.cancelled)
             })
-            sheet.popoverPresentationController?.sourceView = view
-            sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 0, height: 0)
+            if let popover = sheet.popoverPresentationController {
+                popover.sourceView = view
+                popover.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 0, height: 0)
+                popoverDismissHandler = { finish(.cancelled) }
+                popover.delegate = self
+            }
             present(sheet, animated: true)
         }
     }
@@ -236,6 +273,9 @@ enum ShareItemReader {
     static func read(_ provider: NSItemProvider) async throws(HaloError) -> FileShareInbox.Staged? {
         if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
             return try await file(provider, type: .image, isImage: true)
+        }
+        if provider.hasItemConformingToTypeIdentifier(UTType.movie.identifier) {
+            return try await file(provider, type: .movie, isImage: false)
         }
         if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
             return try await file(provider, type: .fileURL, isImage: false)

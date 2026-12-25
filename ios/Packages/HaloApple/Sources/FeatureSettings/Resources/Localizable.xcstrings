@@ -51,12 +51,12 @@
         }
       }
     },
-    "A short report you can share when something looks wrong. It holds no messages, names or account IDs." : {
+    "A short report you can share when something looks wrong. It includes device and crash diagnostics but holds no messages, names or account IDs." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A short report you can share when something looks wrong. It holds no messages, names or account IDs."
+            "value" : "A short report you can share when something looks wrong. It includes device and crash diagnostics but holds no messages, names or account IDs."
           }
         }
       }
@@ -101,12 +101,32 @@
         }
       }
     },
+    "Account management" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account management"
+          }
+        }
+      }
+    },
     "Account password" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Account password"
+          }
+        }
+      }
+    },
+    "Accounts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accounts"
           }
         }
       }
@@ -137,6 +157,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add"
+          }
+        }
+      }
+    },
+    "After approving in your browser, return to Halo and tap below." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After approving in your browser, return to Halo and tap below."
           }
         }
       }
@@ -247,16 +277,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Balanced"
-          }
-        }
-      }
-    },
-    "Beta feedback" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beta feedback"
           }
         }
       }
@@ -461,6 +481,16 @@
         }
       }
     },
+    "Contact support" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contact support"
+          }
+        }
+      }
+    },
     "Continue" : {
       "localizations" : {
         "en" : {
@@ -501,6 +531,16 @@
         }
       }
     },
+    "Copy support address" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy support address"
+          }
+        }
+      }
+    },
     "Couldn't load devices" : {
       "localizations" : {
         "en" : {
@@ -521,12 +561,22 @@
         }
       }
     },
-    "Couldn't prepare diagnostics archive. You can still share feedback without it." : {
+    "Couldn't prepare diagnostics archive." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn't prepare diagnostics archive. You can still share feedback without it."
+            "value" : "Couldn't prepare diagnostics archive."
+          }
+        }
+      }
+    },
+    "Couldn't prepare diagnostics archive. You can still send feedback without it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't prepare diagnostics archive. You can still send feedback without it."
           }
         }
       }
@@ -661,6 +711,16 @@
         }
       }
     },
+    "Devices couldn't be loaded. Check your connection and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devices couldn't be loaded. Check your connection and try again."
+          }
+        }
+      }
+    },
     "Diagnostics" : {
       "localizations" : {
         "en" : {
@@ -741,6 +801,16 @@
         }
       }
     },
+    "Email %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Email %@"
+          }
+        }
+      }
+    },
     "Encryption & backup" : {
       "localizations" : {
         "en" : {
@@ -767,16 +837,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enter your current password to continue."
-          }
-        }
-      }
-    },
-    "Enter your recovery key to read encrypted history." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter your recovery key to read encrypted history."
           }
         }
       }
@@ -821,22 +881,22 @@
         }
       }
     },
+    "Feedback & support" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feedback & support"
+          }
+        }
+      }
+    },
     "Fireworks, hugs and other effects people send play once when you see them. Sound, haptics and the picture are separate: turning one off leaves the others on. Sounds follow the Ring/Silent switch and stay quiet while other audio plays. With Reduce Motion on, here or in Accessibility settings, an effect shows as a still picture that fades in and out. Save battery uses simpler effects." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fireworks, hugs and other effects people send play once when you see them. Sound, haptics and the picture are separate: turning one off leaves the others on. Sounds follow the Ring/Silent switch and stay quiet while other audio plays. With Reduce Motion on, here or in Accessibility settings, an effect shows as a still picture that fades in and out. Save battery uses simpler effects."
-          }
-        }
-      }
-    },
-    "Flushes pending read receipts and re-evaluates unread state and the app badge." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flushes pending read receipts and re-evaluates unread state and the app badge."
           }
         }
       }
@@ -981,6 +1041,16 @@
         }
       }
     },
+    "Hide password" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide password"
+          }
+        }
+      }
+    },
     "Honest unread badges" : {
       "localizations" : {
         "en" : {
@@ -1061,12 +1131,12 @@
         }
       }
     },
-    "Last active " : {
+    "Last active %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last active "
+            "value" : "Last active %@"
           }
         }
       }
@@ -1331,16 +1401,6 @@
         }
       }
     },
-    "On TestFlight, take a screenshot to send feedback directly, or use Settings → Send feedback to share an optional diagnostics archive." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On TestFlight, take a screenshot to send feedback directly, or use Settings → Send feedback to share an optional diagnostics archive."
-          }
-        }
-      }
-    },
     "Open iOS Settings" : {
       "localizations" : {
         "en" : {
@@ -1501,26 +1561,6 @@
         }
       }
     },
-    "Reconcile now" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reconcile now"
-          }
-        }
-      }
-    },
-    "Reconciling…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reconciling…"
-          }
-        }
-      }
-    },
     "Recovery key" : {
       "localizations" : {
         "en" : {
@@ -1547,6 +1587,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reduce effect motion"
+          }
+        }
+      }
+    },
+    "Refresh unread counts & badge" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh unread counts & badge"
+          }
+        }
+      }
+    },
+    "Refreshing…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refreshing…"
           }
         }
       }
@@ -1611,12 +1671,12 @@
         }
       }
     },
-    "Reset identity" : {
+    "Reset encryption keys" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reset identity"
+            "value" : "Reset encryption keys"
           }
         }
       }
@@ -1701,22 +1761,22 @@
         }
       }
     },
-    "Security & App Lock" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Security & App Lock"
-          }
-        }
-      }
-    },
     "Send feedback" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Send feedback"
+          }
+        }
+      }
+    },
+    "Sends pending read receipts and refreshes unread counts and the app badge." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sends pending read receipts and refreshes unread counts and the app badge."
           }
         }
       }
@@ -1761,6 +1821,16 @@
         }
       }
     },
+    "Share diagnostics (.zip)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share diagnostics (.zip)"
+          }
+        }
+      }
+    },
     "Share feedback or a bug report. Diagnostics are never attached automatically — tap below only if you want to include a redacted diagnostics archive." : {
       "localizations" : {
         "en" : {
@@ -1781,22 +1851,22 @@
         }
       }
     },
-    "Share feedback with diagnostics (.zip)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Share feedback with diagnostics (.zip)"
-          }
-        }
-      }
-    },
     "Show Services" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show Services"
+          }
+        }
+      }
+    },
+    "Show password" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show password"
           }
         }
       }
@@ -1831,16 +1901,6 @@
         }
       }
     },
-    "Sign out %@?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign out %@?"
-          }
-        }
-      }
-    },
     "Sign out all other devices" : {
       "localizations" : {
         "en" : {
@@ -1857,6 +1917,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign out of Halo?"
+          }
+        }
+      }
+    },
+    "Sign out these devices?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign out these devices?"
+          }
+        }
+      }
+    },
+    "Sign out this device?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign out this device?"
           }
         }
       }
@@ -1967,6 +2047,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Support"
+          }
+        }
+      }
+    },
+    "Support address copied" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Support address copied"
           }
         }
       }
@@ -2121,12 +2211,12 @@
         }
       }
     },
-    "The row above your chats that opens Media Gallery, Daylog and Cards. When it's hidden, search the chat list for their names to open them." : {
+    "The row above your chats that opens Media Gallery, Daylog, Cards, To-dos, Expenses and Badges. When it's hidden, search the chat list for their names to open them." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The row above your chats that opens Media Gallery, Daylog and Cards. When it's hidden, search the chat list for their names to open them."
+            "value" : "The row above your chats that opens Media Gallery, Daylog, Cards, To-dos, Expenses and Badges. When it's hidden, search the chat list for their names to open them."
           }
         }
       }
@@ -2137,26 +2227,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The server didn't accept that password. Choose a longer or less common one."
-          }
-        }
-      }
-    },
-    "The sessions couldn't be loaded. Check your connection and try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The sessions couldn't be loaded. Check your connection and try again."
-          }
-        }
-      }
-    },
-    "The sessions couldn't be signed out. Check your connection and try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The sessions couldn't be signed out. Check your connection and try again."
           }
         }
       }
@@ -2201,12 +2271,12 @@
         }
       }
     },
-    "This account has no end-to-end identity yet, so there is nothing to reset." : {
+    "This account has no encryption keys yet, so there is nothing to reset." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This account has no end-to-end identity yet, so there is nothing to reset."
+            "value" : "This account has no encryption keys yet, so there is nothing to reset."
           }
         }
       }
@@ -2241,12 +2311,32 @@
         }
       }
     },
+    "Those devices couldn't be signed out. Check your connection and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Those devices couldn't be signed out. Check your connection and try again."
+          }
+        }
+      }
+    },
     "Tide" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tide"
+          }
+        }
+      }
+    },
+    "To manage or delete your account, visit your Matrix server provider's website." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To manage or delete your account, visit your Matrix server provider's website."
           }
         }
       }
@@ -2291,12 +2381,22 @@
         }
       }
     },
-    "Unread state and badge reconciled." : {
+    "Unread counts and badge refreshed." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unread state and badge reconciled."
+            "value" : "Unread counts and badge refreshed."
+          }
+        }
+      }
+    },
+    "Use Settings → About & Feedback → Send feedback to reach support or share an optional diagnostics archive." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Settings → About & Feedback → Send feedback to reach support or share an optional diagnostics archive."
           }
         }
       }
@@ -2377,6 +2477,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verify this device first: only a verified device can replace the key."
+          }
+        }
+      }
+    },
+    "Verify with another device or your recovery key to read encrypted history." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verify with another device or your recovery key to read encrypted history."
           }
         }
       }
@@ -2557,26 +2667,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your recovery key"
-          }
-        }
-      }
-    },
-    "these devices" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "these devices"
-          }
-        }
-      }
-    },
-    "this device" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "this device"
           }
         }
       }

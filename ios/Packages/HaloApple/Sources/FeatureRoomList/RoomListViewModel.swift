@@ -253,6 +253,8 @@ public final class RoomListViewModel {
     private var lastStatus: RoomListCoordinator.Status = .idle
     /// Every row matching `effectiveFilter` (before `visibleLimit`), so chat-name search finds rooms beyond the first page.
     private var allMatchingRows: [Row] = []
+    /// Every joined room regardless of active filter, low-priority tag, or paging (used by Share target picker and Quick Switcher).
+    public private(set) var allJoinedRows: [Row] = []
     /// O(1) room-name and room-avatar lookup across every known room (regardless of `visibleLimit` or `effectiveFilter`) without registering view observation.
     @ObservationIgnored private var roomNamesByID: [RoomID: String] = [:]
     @ObservationIgnored private var roomAvatarsByID: [RoomID: MediaRef] = [:]
@@ -561,6 +563,7 @@ public final class RoomListViewModel {
         case .idle:
             // The session is gone or changed (sign-out, account switch): nothing of the old account may stay on screen.
             allMatchingRows = []
+            allJoinedRows = []
             lowPriorityRows = []
             inviteRows = []
             actionFailure = nil  // its retry would act on the next account
@@ -605,6 +608,8 @@ public final class RoomListViewModel {
             if anyUnread != hasUnreadChats { hasUnreadChats = anyUnread }
             let invites = rows.filter(\.isInvite)
             if invites != inviteRows { inviteRows = invites }
+            let joined = rows.filter { !$0.isInvite }
+            if joined != allJoinedRows { allJoinedRows = joined }
             roomNamesByID = names
             roomAvatarsByID = avatars
             let matching = zip(currentRooms, rows).filter { Self.includes(effectiveFilter, room: $0.0, row: $0.1) }.map(\.1)

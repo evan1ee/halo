@@ -195,12 +195,32 @@ private struct HaloGlassModifier<S: Shape>: ViewModifier {
     let glass: Glass
     let shape: S
     @Environment(\.haloGlassFallback) private var fallback
+    @Environment(\.accessibilityReduceTransparency) private var systemReduceTransparency
+    @Environment(\.haloReduceTransparencyOverride) private var overrideReduceTransparency
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.haloColorSchemeContrastOverride) private var overrideContrast
+    @Environment(\.legibilityWeight) private var legibilityWeight
+
+    private var contrast: ColorSchemeContrast {
+        HaloAccessibility.colorSchemeContrast(environment: systemContrast, override: overrideContrast)
+    }
+
+    private var opaque: Bool {
+        fallback
+            || HaloAccessibility.reduceTransparency(environment: systemReduceTransparency, override: overrideReduceTransparency)
+            || contrast == .increased
+    }
 
     func body(content: Content) -> some View {
-        if fallback {
+        if opaque {
             content
-                .background(HaloColor.bgSecondary, in: shape)
-                .overlay { shape.stroke(HaloColor.textSecondary.opacity(0.25), lineWidth: 0.5) }
+                .background(HaloColor.bgElevated, in: shape)
+                .overlay {
+                    shape.stroke(
+                        HaloColor.textSecondary.opacity(HaloAccessibility.borderOpacity(base: 0.25, contrast: contrast)),
+                        lineWidth: HaloAccessibility.strokeWidth(base: 0.5, contrast: contrast, legibilityWeight: legibilityWeight)
+                    )
+                }
         } else {
             content.glassEffect(glass, in: shape)
         }

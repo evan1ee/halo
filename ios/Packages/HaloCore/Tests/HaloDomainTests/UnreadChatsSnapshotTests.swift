@@ -58,4 +58,11 @@ struct UnreadChatsSnapshotTests {
         let snapshot = UnreadChatsSnapshot(counts: ["!a:x": 4], names: names, updatedAt: now, appLockEnabled: false)
         #expect(snapshot.rows.map(\.name) == ["Alpha"] && !snapshot.namesHidden)
     }
+
+    @Test("when unread chats exist without shortcut names, summary falls back to totals instead of blank text")
+    func unnamedUnreadChatsFallbackToTotals() {
+        let snapshot = UnreadChatsSnapshot(counts: ["!new:x": 3], names: names, updatedAt: now)
+        #expect(snapshot.rows.isEmpty && snapshot.moreCount == 1 && snapshot.namesAvailable)
+        #expect(snapshot.summary == "3 unread messages in 1 chat.")
+    }
 }

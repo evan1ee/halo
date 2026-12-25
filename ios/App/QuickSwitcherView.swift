@@ -58,9 +58,10 @@ struct QuickSwitcherView: View {
                 Button("Close") { dismiss() }
                     .font(HaloTypography.captionEmphasis)
                     .foregroundStyle(HaloColor.textSecondary)
-                    .buttonStyle(.plain)
+                    .buttonStyle(.haloPress)
                     .padding(.horizontal, HaloSpacing.s)
                     .padding(.vertical, HaloSpacing.xs)
+                    .frame(minHeight: 44)
                     .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.small, style: .continuous))
             }
             .padding(.horizontal, HaloSpacing.l)
@@ -68,14 +69,16 @@ struct QuickSwitcherView: View {
 
             Divider()
 
+            ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: HaloSpacing.xxs) {
                     if filtered.isEmpty {
-                        Text("No matches")
-                            .font(HaloTypography.subheadline)
-                            .foregroundStyle(HaloColor.textSecondary)
-                            .padding(.vertical, HaloSpacing.xl)
-                            .frame(maxWidth: .infinity)
+                        EmptyState(
+                            icon: "magnifyingglass",
+                            title: String(localized: "No matches"),
+                            message: String(localized: "Try a different chat or service name.")
+                        )
+                        .padding(.vertical, HaloSpacing.xl)
                     } else {
                         ForEach(Array(filtered.enumerated()), id: \.element.id) { index, item in
                             let isSelected = index == min(selectedIndex, max(filtered.count - 1, 0))
@@ -90,7 +93,7 @@ struct QuickSwitcherView: View {
                                         .frame(width: 28, height: 28)
                                         .background(
                                             (isSelected ? HaloColor.accent : HaloColor.textSecondary).opacity(0.12),
-                                            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                            in: RoundedRectangle(cornerRadius: HaloRadius.small, style: .continuous)
                                         )
                                         .accessibilityHidden(true)
                                     VStack(alignment: .leading, spacing: 1) {
@@ -117,11 +120,12 @@ struct QuickSwitcherView: View {
                                     isSelected
                                         ? HaloColor.accent.opacity(0.14)
                                         : (hoveredID == item.id ? HaloColor.textPrimary.opacity(0.05) : Color.clear),
-                                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous)
                                 )
-                                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .contentShape(RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.haloPressRow)
+                            .id(index)
                             .onHover { hovering in
                                 hoveredID = hovering ? item.id : (hoveredID == item.id ? nil : hoveredID)
                                 if hovering { selectedIndex = index }
@@ -133,6 +137,10 @@ struct QuickSwitcherView: View {
                     }
                 }
                 .padding(HaloSpacing.s)
+            }
+            .onChange(of: selectedIndex) { _, next in
+                proxy.scrollTo(next, anchor: .center)
+            }
             }
         }
         .background(HaloColor.bgPrimary)

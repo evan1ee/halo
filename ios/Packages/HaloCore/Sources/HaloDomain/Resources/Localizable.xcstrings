@@ -1207,12 +1207,12 @@
         }
       }
     },
-    "History indexing paused while iPhone is warm" : {
+    "History indexing paused while this device is warm" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "History indexing paused while iPhone is warm"
+            "value" : "History indexing paused while this device is warm"
           }
         }
       }
@@ -2167,12 +2167,12 @@
         }
       }
     },
-    "This account is already on this iPhone. Choose it in the account list." : {
+    "This account is already on this device. Choose it in the account list." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This account is already on this iPhone. Choose it in the account list."
+            "value" : "This account is already on this device. Choose it in the account list."
           }
         }
       }

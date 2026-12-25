@@ -144,7 +144,7 @@ struct MoreTab: View {
             .padding(.bottom, ComposerPanelMetrics.tabPillClearance)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .sensoryFeedback(.impact(weight: .light), trigger: sendTapCount)
+        .haloFeedback(.send, trigger: sendTapCount)
         .sheet(isPresented: $composingList) {
             ListComposer(model: model) { input.dismiss() }
                 .presentationDetents([.large])

@@ -623,12 +623,12 @@
         }
       }
     },
-    "Pick a conversation from the sidebar or jump straight in. All messages stay end-to-end encrypted." : {
+    "Pick a conversation from the sidebar or jump straight in." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pick a conversation from the sidebar or jump straight in. All messages stay end-to-end encrypted."
+            "value" : "Pick a conversation from the sidebar or jump straight in."
           }
         }
       }
@@ -869,6 +869,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sent to %@."
+          }
+        }
+      }
+    },
+    "Service" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service"
           }
         }
       }
@@ -1119,6 +1129,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toggle Sidebar"
+          }
+        }
+      }
+    },
+    "Try a different chat or service name." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try a different chat or service name."
           }
         }
       }

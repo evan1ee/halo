@@ -256,7 +256,7 @@ public final class MessageSearchViewModel {
         switch reason {
         case .user: String(localized: "Paused in Settings.", bundle: .module)
         case .lowPower: String(localized: "Paused in Low Power Mode.", bundle: .module)
-        case .hot: String(localized: "Paused while your iPhone is warm.", bundle: .module)
+        case .hot: String(localized: "Paused while this device is warm.", bundle: .module)
         case .mobileData: String(localized: "Paused on mobile data.", bundle: .module)
         case .offline: String(localized: "Paused while offline.", bundle: .module)
         case .storageFull: String(localized: "Paused: no space left.", bundle: .module)

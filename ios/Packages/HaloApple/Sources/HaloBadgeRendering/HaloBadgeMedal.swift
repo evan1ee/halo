@@ -1,4 +1,5 @@
 #if canImport(SwiftUI)
+import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 
@@ -60,10 +61,10 @@ public struct HaloBadgeMedal: View, Animatable {
         }
         .frame(width: width, height: size)
         .compositingGroup()
-        .shadow(color: .black.opacity(colorScheme == .dark ? 0.6 : 0.22), radius: size * 0.05, x: 0, y: size * 0.035)  // design-token:allow
+        .shadow(color: HaloColor.mediaBackdrop.opacity(colorScheme == .dark ? 0.6 : 0.22), radius: size * 0.05, x: 0, y: size * 0.035)
         .overlay {
             // In dark appearance a faint rim light keeps the dark metals (graphite, enamel) from merging into the background.
-            if colorScheme == .dark { outline.stroke(.white.opacity(0.1), lineWidth: max(0.5, size * 0.006)) }  // design-token:allow
+            if colorScheme == .dark { outline.stroke(HaloColor.mediaOverlayForeground.opacity(0.1), lineWidth: max(0.5, size * 0.006)) }
         }
         .saturation(treatment == .muted ? 0 : 1)
         .opacity(treatment == .muted ? 0.55 : 1)
@@ -111,7 +112,7 @@ public struct HaloBadgeMedal: View, Animatable {
             inner.fill(LinearGradient(colors: [style.fieldTop, style.fieldBottom], startPoint: .top, endPoint: .bottom))
             if style.isEnamel {
                 // Glass-like enamel: a soft glow from below and a highlight pooled at the top.
-                inner.fill(RadialGradient(colors: [.white.opacity(0.28), .clear], center: UnitPoint(x: 0.5, y: 0.12),  // design-token:allow
+                inner.fill(RadialGradient(colors: [HaloColor.mediaOverlayForeground.opacity(0.28), .clear], center: UnitPoint(x: 0.5, y: 0.12),
                                           startRadius: 0, endRadius: size * 0.42))
             } else if detailed {
                 brushed.mask(inner)
@@ -168,7 +169,7 @@ public struct HaloBadgeMedal: View, Animatable {
 
     private var sheenLayer: some View {
         let start = UnitPoint(x: sheen - 0.45, y: sheen - 0.45), end = UnitPoint(x: sheen + 0.45, y: sheen + 0.45)
-        return outline.fill(LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: .white.opacity(0.32), location: 0.5),  // design-token:allow
+        return outline.fill(LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: HaloColor.mediaOverlayForeground.opacity(0.32), location: 0.5),
                                                    .init(color: .clear, location: 0.7)], startPoint: start, endPoint: end))
             .blendMode(.plusLighter)
             .allowsHitTesting(false)

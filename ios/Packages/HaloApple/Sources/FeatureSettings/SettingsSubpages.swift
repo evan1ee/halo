@@ -46,6 +46,7 @@ struct SettingsSubpageChrome: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .haloReadableListColumn()
             .modifier(AccessibilityStackedLabels())
             .haloTopFade(.grouped)
             .navigationTitle("")
@@ -169,24 +170,11 @@ struct SettingsProfileHeroCard: View {
     }
 
     private var verifiedPill: some View {
-        let dark = colorScheme == .dark
-        let highContrast = contrast == .increased
-        let pillTone: FeatureIconTone = .teal
-        let bgColor = pillTone.backgroundColor(dark: dark)
-        let fgColor = pillTone.foregroundColor(dark: dark, highContrast: highContrast)
-
-        return HStack(spacing: HaloSpacing.xs) {
-            Image(systemName: "checkmark.shield.fill")
-                .font(HaloTypography.captionEmphasis)
-                .accessibilityHidden(true)
-            Text("Verified device", bundle: .module)
-                .font(HaloTypography.captionEmphasis)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .foregroundStyle(fgColor)
-        .padding(.horizontal, HaloSpacing.s)
-        .padding(.vertical, HaloSpacing.xxs)
-        .background(bgColor, in: Capsule())
+        HaloStatusPill(
+            String(localized: "Verified device", bundle: .module),
+            systemImage: "checkmark.shield.fill",
+            tone: .teal
+        )
     }
 }
 
@@ -221,7 +209,7 @@ struct SettingsVerifyDeviceBanner: View {
                         .font(HaloTypography.bodyEmphasis)
                         .foregroundStyle(HaloColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("Enter your recovery key to read encrypted history.", bundle: .module)
+                    Text("Verify with another device or your recovery key to read encrypted history.", bundle: .module)
                         .font(HaloTypography.caption)
                         .foregroundStyle(tintForeground)
                         .fixedSize(horizontal: false, vertical: true)
@@ -557,7 +545,7 @@ struct SecuritySettingsView: View {
                         .disabled(!actions.deviceHasKey || changingRecoveryKey)
                         .accessibilityIdentifier("change-recovery-key")
                     }
-                    if resetIdentity != nil {
+                    if resetIdentity != nil, actions.offersChange {
                         Button(String(localized: "Lost your recovery key?", bundle: .module), action: onLostRecoveryKey)
                             .accessibilityIdentifier("lost-recovery-key")
                     }
@@ -584,8 +572,16 @@ struct SecuritySettingsView: View {
                     }
                 }
             }
+
+            Section {
+                Text("To manage or delete your account, visit your Matrix server provider's website.", bundle: .module)
+                    .font(HaloTypography.meta)
+                    .foregroundStyle(HaloColor.textSecondary)
+            } header: {
+                Text("Account management", bundle: .module)
+            }
         }
-        .settingsSubpageChrome(title: String(localized: "Security & App Lock", bundle: .module))
+        .settingsSubpageChrome(title: String(localized: "Security", bundle: .module))
     }
 }
 
@@ -622,7 +618,7 @@ struct ChatsMediaSettingsView: View {
             } header: {
                 Text("Chat list", bundle: .module)
             } footer: {
-                Text("The row above your chats that opens Media Gallery, Daylog and Cards. When it's hidden, search the chat list for their names to open them.", bundle: .module)
+                Text("The row above your chats that opens Media Gallery, Daylog, Cards, To-dos, Expenses and Badges. When it's hidden, search the chat list for their names to open them.", bundle: .module)
             }
 
             if loadMediaPreviews != nil, saveMediaPreviews != nil {
@@ -719,21 +715,33 @@ struct AboutSettingsView: View {
 
                 if let privacyURL = URL(string: "https://halo.mbm.one/privacy") {
                     Link(destination: privacyURL) {
-                        SettingsHubRow(
-                            systemImage: "hand.raised.fill",
-                            tone: .teal,
-                            title: String(localized: "Privacy policy", bundle: .module)
-                        )
+                        HStack {
+                            SettingsHubRow(
+                                systemImage: "hand.raised.fill",
+                                tone: .teal,
+                                title: String(localized: "Privacy policy", bundle: .module)
+                            )
+                            Image(systemName: "arrow.up.right")
+                                .font(HaloTypography.captionEmphasis)
+                                .foregroundStyle(HaloColor.textSecondary.opacity(0.6))
+                                .accessibilityHidden(true)
+                        }
                     }
                     .buttonStyle(.haloPressRow)
                 }
                 if let supportURL = URL(string: "https://halo.mbm.one/support") {
                     Link(destination: supportURL) {
-                        SettingsHubRow(
-                            systemImage: "questionmark.circle.fill",
-                            tone: .indigo,
-                            title: String(localized: "Support", bundle: .module)
-                        )
+                        HStack {
+                            SettingsHubRow(
+                                systemImage: "questionmark.circle.fill",
+                                tone: .indigo,
+                                title: String(localized: "Support", bundle: .module)
+                            )
+                            Image(systemName: "arrow.up.right")
+                                .font(HaloTypography.captionEmphasis)
+                                .foregroundStyle(HaloColor.textSecondary.opacity(0.6))
+                                .accessibilityHidden(true)
+                        }
                     }
                     .buttonStyle(.haloPressRow)
                 }

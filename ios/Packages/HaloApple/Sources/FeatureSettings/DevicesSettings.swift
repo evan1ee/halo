@@ -68,7 +68,7 @@ public final class DevicesSettingsModel {
             error = String(localized: "That password isn't right. Try again.", bundle: .module)
             pendingSignOut = ids
         case .failed?:
-            error = String(localized: "The sessions couldn't be signed out. Check your connection and try again.", bundle: .module)
+            error = String(localized: "Those devices couldn't be signed out. Check your connection and try again.", bundle: .module)
         }
     }
 
@@ -78,17 +78,18 @@ public final class DevicesSettingsModel {
             self.rows = rows
             error = nil
         } else {
-            error = String(localized: "The sessions couldn't be loaded. Check your connection and try again.", bundle: .module)
+            error = String(localized: "Devices couldn't be loaded. Check your connection and try again.", bundle: .module)
         }
         canSignOut = await actions.canSignOut()
         loaded = true
     }
 
-    /// "Active now" for the current device, otherwise when the homeserver last heard from the session.
+    /// "Active now" for the current device, otherwise when the server last heard from the device.
     func detail(_ row: DevicesSettingsActions.Row, now: Date = .now) -> String {
         if row.isCurrent { return String(localized: "This device", bundle: .module) }
         guard let lastSeen = row.lastSeen else { return String(localized: "Last active unknown", bundle: .module) }
-        return String(localized: "Last active ", bundle: .module) + lastSeen.formatted(.relative(presentation: .named, unitsStyle: .wide))
+        let relative = lastSeen.formatted(.relative(presentation: .named, unitsStyle: .wide))
+        return String(localized: "Last active \(relative)", bundle: .module)
     }
 }
 
@@ -179,7 +180,11 @@ struct DevicesSettingsView: View {
             }
         }
         .haloLoadingFade(!model.loaded)
-        .alert(String(localized: "Sign out \(model.pendingSignOut?.count == 1 ? String(localized: "this device", bundle: .module) : String(localized: "these devices", bundle: .module))?", bundle: .module), isPresented: Binding(
+        .alert(
+            model.pendingSignOut?.count == 1
+                ? String(localized: "Sign out this device?", bundle: .module)
+                : String(localized: "Sign out these devices?", bundle: .module),
+            isPresented: Binding(
             get: { model.pendingSignOut != nil }, set: { if !$0 { model.pendingSignOut = nil; password = "" } })) {
             SecureField(String(localized: "Account password", bundle: .module), text: $password)
             Button(String(localized: "Sign out", bundle: .module), role: .destructive) {

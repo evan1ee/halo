@@ -241,6 +241,16 @@
         }
       }
     },
+    "Drafts and unsent messages on this device will be removed. Your account and messages on the server stay safe." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drafts and unsent messages on this device will be removed. Your account and messages on the server stay safe."
+          }
+        }
+      }
+    },
     "Encrypted history is unlocked." : {
       "localizations" : {
         "en" : {
@@ -311,12 +321,32 @@
         }
       }
     },
-    "Halo's saved data on this phone is damaged." : {
+    "Halo's saved data on this device is damaged." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Halo's saved data on this phone is damaged."
+            "value" : "Halo's saved data on this device is damaged."
+          }
+        }
+      }
+    },
+    "Hide password" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide password"
+          }
+        }
+      }
+    },
+    "Hide recovery key" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide recovery key"
           }
         }
       }
@@ -351,12 +381,12 @@
         }
       }
     },
-    "Lost on this phone: drafts and anything not yet sent." : {
+    "Lost on this device: drafts and anything not yet sent." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lost on this phone: drafts and anything not yet sent."
+            "value" : "Lost on this device: drafts and anything not yet sent."
           }
         }
       }
@@ -501,6 +531,16 @@
         }
       }
     },
+    "Reset saved data?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset saved data?"
+          }
+        }
+      }
+    },
     "See public providers" : {
       "localizations" : {
         "en" : {
@@ -517,6 +557,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Set up"
+          }
+        }
+      }
+    },
+    "Show password" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show password"
+          }
+        }
+      }
+    },
+    "Show recovery key" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show recovery key"
           }
         }
       }
@@ -587,6 +647,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Signing out and in again fixes it. Your account and your messages on the server are not touched."
+          }
+        }
+      }
+    },
+    "Signing out to sign back in removes local drafts and unsent messages on this device. Your messages on the server stay safe." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signing out to sign back in removes local drafts and unsent messages on this device. Your messages on the server stay safe."
+          }
+        }
+      }
+    },
+    "Signing out…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signing out…"
           }
         }
       }

@@ -63,6 +63,7 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
         let content = genericWithoutBadge(request.content)
         let suite = "group.\(HaloShared.namespace())"
         do {
+            let appLockEnabled = AppLockSharedFlag(suiteName: suite).isEnabled
             let keychain = HaloShared.keychain()
             let sessionKeychain = SessionKeychain(keychain: keychain)
             let registry = AccountRegistryStore(suiteName: suite).load()
@@ -72,8 +73,8 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
             let stored = account.session
             // Each account's counts and foreground flag are its own; the icon adds up every account's.
             let attention = AttentionCache(suiteName: suite, account: AccountHash.of(stored.userID))
-            if registry.profiles.count > 1, registry.activeID != stored.userID {
-                // Only a notification for an account not shown in the app names it.
+            if !appLockEnabled, registry.profiles.count > 1, registry.activeID != stored.userID {
+                // Only a notification for an account not shown in the app names it, and never while App Lock is on.
                 content.subtitle = account.profile?.displayName ?? stored.userID.rawValue
             }
             metrics.step("keychain")
@@ -106,10 +107,16 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
             metrics.step("fetch")
             switch decision {
             case .deliver(let title, let body, let threadID, let badge, let outcome, let attentionCounts):
-                content.title = title
-                content.body = body
-                content.threadIdentifier = threadID
-                content.categoryIdentifier = NotificationActions.messageCategory  // Reply and Mark as read
+                if appLockEnabled {
+                    content.title = String(localized: "Halo")
+                    content.subtitle = ""
+                    content.body = String(localized: "New message")
+                } else {
+                    content.title = title
+                    content.body = body
+                    content.threadIdentifier = threadID
+                    content.categoryIdentifier = NotificationActions.messageCategory  // Reply and Mark as read
+                }
                 content.userInfo[PushPayloadKey.account] = AccountHash.of(stored.userID)  // a tap opens this account
                 // This account's count was just stored; the icon shows every account's.
                 content.badge = badge.map { _ in NSNumber(value: AttentionCache(suiteName: suite).combinedTotal()) }
@@ -120,7 +127,6 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
                 // com.apple.developer.usernotifications.filtering entitlement is granted.
                 deliver(silentSuppressedContent(), outcome: outcome, metrics: metrics)
             case .fallback(let outcome):
-                content.categoryIdentifier = NotificationActions.messageCategory
                 deliver(content, outcome: outcome, metrics: metrics)
             }
         } catch {

@@ -199,7 +199,7 @@ public struct RoomSearchIndexNotice: Sendable, Equatable {
         switch reason {
         case .user: coreString("History indexing paused in Settings")
         case .lowPower: coreString("History indexing paused in Low Power Mode")
-        case .hot: coreString("History indexing paused while iPhone is warm")
+        case .hot: coreString("History indexing paused while this device is warm")
         case .mobileData: coreString("History indexing paused on mobile data")
         case .offline: coreString("Offline · Searching messages on this device")
         case .storageFull: coreString("History indexing paused: no space left")

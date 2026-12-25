@@ -70,7 +70,7 @@ struct UnreadWidgetView: View {
                 AccessoryWidgetBackground()
                 VStack(spacing: 0) {
                     Image(systemName: "bubble.left.fill").font(.caption2)
-                    Text(snapshot.countText).font(.headline).minimumScaleFactor(0.6).privacySensitive()
+                    Text(snapshot.updatedAt == nil ? "—" : snapshot.countText).font(.headline).minimumScaleFactor(0.6).privacySensitive()
                 }
             }
             .accessibilityElement(children: .ignore)
@@ -83,12 +83,19 @@ struct UnreadWidgetView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         case .accessoryInline:
-            Text(snapshot.totalUnread == 0 ? "Halo: no unread" : "Halo: \(snapshot.countText) unread").privacySensitive()
+            Text(
+                snapshot.updatedAt == nil
+                    ? String(localized: "Halo: open to update")
+                    : (snapshot.totalUnread == 0
+                        ? String(localized: "Halo: no unread")
+                        : String(localized: "Halo: \(snapshot.countText) unread"))
+            )
+            .privacySensitive()
         default:
             VStack(alignment: .leading, spacing: 4) {
                 Label("Halo", systemImage: "bubble.left.fill").font(.caption).foregroundStyle(.secondary)
                 Spacer(minLength: 0)
-                Text(snapshot.countText).font(.system(.largeTitle, design: .rounded, weight: .bold)).privacySensitive()
+                Text(snapshot.updatedAt == nil ? "—" : snapshot.countText).font(.system(.largeTitle, design: .rounded, weight: .bold)).privacySensitive()
                 Text(snapshot.summary).font(.footnote).foregroundStyle(.secondary).lineLimit(3)
                 if stale, let updated = snapshot.updatedAt {
                     Text("As of \(updated, style: .time)").font(.caption2).foregroundStyle(.secondary)
@@ -160,8 +167,12 @@ struct UnreadChatsWidgetView: View {
             Label("Halo", systemImage: "bubble.left.fill").font(.caption).foregroundStyle(.secondary)
             if snapshot.namesHidden {
                 Spacer(minLength: 0)
-                Text(snapshot.totals.countText).font(.system(.largeTitle, design: .rounded, weight: .bold)).privacySensitive()
+                Text(snapshot.updatedAt == nil ? "—" : snapshot.totals.countText).font(.system(.largeTitle, design: .rounded, weight: .bold)).privacySensitive()
                 Text(snapshot.summary).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                Label("Hidden by App Lock", systemImage: "lock.fill").font(.caption2).foregroundStyle(.secondary)
+                if let updated = snapshot.updatedAt, UnreadWidgetSnapshot.isStale(updated, at: entry.date) {
+                    Text("As of \(updated, style: .time)").font(.caption2).foregroundStyle(.secondary)
+                }
                 Spacer(minLength: 0)
             } else if snapshot.rows.isEmpty {
                 Spacer(minLength: 0)

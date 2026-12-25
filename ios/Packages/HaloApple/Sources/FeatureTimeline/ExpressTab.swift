@@ -142,7 +142,7 @@ struct ExpressTab: View {
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.immediately)
         }
-        .sensoryFeedback(.impact(weight: .light), trigger: sendTapCount)
+        .haloFeedback(.send, trigger: sendTapCount)
         .sheet(item: $choice) { choice in
             EffectPicker(model: model, effect: choice.effect) { input.dismiss() }
                 .presentationDetents([.fraction(0.75)])

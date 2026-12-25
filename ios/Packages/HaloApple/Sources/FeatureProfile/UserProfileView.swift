@@ -6,7 +6,8 @@ import SwiftUI
 public struct UserProfileView: View {
     @State private var model: UserProfileViewModel
     @State private var avatar: Data?
-    @State private var copied = false
+    @State private var copyFeedback = HaloCopyFeedback()
+    @State private var confirmingBlock = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -57,10 +58,9 @@ public struct UserProfileView: View {
                     userID: profile.userID.rawValue,
                     initialSeed: initialSeed,
                     avatarData: avatar,
-                    copied: copied
+                    copied: copyFeedback.isCopied
                 ) {
-                    copy(profile.userID.rawValue)
-                    copied = true
+                    copyFeedback.copy(profile.userID.rawValue, announcement: String(localized: "User ID copied", bundle: .module))
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 0, leading: HaloSpacing.l, bottom: 0, trailing: HaloSpacing.l))
@@ -68,13 +68,9 @@ public struct UserProfileView: View {
 
                 UserProfileQuickActionStrip(
                     showsMessage: !model.isMe,
-                    copied: copied,
+                    isWorking: model.isWorking,
                     shareURL: model.shareURL,
-                    onMessage: { Task { await model.message() } },
-                    onCopy: {
-                        copy(profile.userID.rawValue)
-                        copied = true
-                    }
+                    onMessage: { Task { await model.message() } }
                 )
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: HaloSpacing.xs, leading: HaloSpacing.l, bottom: HaloSpacing.xs, trailing: HaloSpacing.l))
@@ -83,14 +79,18 @@ public struct UserProfileView: View {
 
             if let homeserver {
                 Section {
-                    LabeledContent(String(localized: "Homeserver", bundle: .module), value: homeserver)
+                    LabeledContent(String(localized: "Server", bundle: .module), value: homeserver)
                 }
             }
 
             if !model.isMe {
                 Section {
                     Button(role: ignored ? nil : .destructive) {
-                        Task { await model.toggleIgnore() }
+                        if ignored {
+                            Task { await model.toggleIgnore() }
+                        } else {
+                            confirmingBlock = true
+                        }
                     } label: {
                         HStack(spacing: HaloSpacing.m) {
                             FeatureIconBadge(
@@ -98,9 +98,13 @@ public struct UserProfileView: View {
                                 tone: .rose,
                                 size: 28
                             )
-                            Text(ignored ? String(localized: "Unignore", bundle: .module) : String(localized: "Ignore", bundle: .module))
+                            Text(ignored ? String(localized: "Unblock", bundle: .module) : String(localized: "Block", bundle: .module))
                                 .font(HaloTypography.body)
                                 .foregroundStyle(ignored ? HaloColor.textPrimary : HaloColor.danger)
+                            Spacer()
+                            if model.isWorking {
+                                ProgressView().controlSize(.small)
+                            }
                         }
                     }
                     .accessibilityIdentifier("ignoreUser")
@@ -108,7 +112,7 @@ public struct UserProfileView: View {
                     Text(
                         ignored
                             ? String(localized: "You don't see this person's messages.", bundle: .module)
-                            : String(localized: "Ignoring hides this person's messages and invitations everywhere.", bundle: .module)
+                            : String(localized: "Blocking hides this person's messages and invitations everywhere.", bundle: .module)
                     )
                 }
             }
@@ -122,11 +126,13 @@ public struct UserProfileView: View {
             }
         }
         .haloTopFade(.grouped)
+        .haloFeedback(.success, trigger: copyFeedback.triggerCount)
         .disabled(model.isWorking)
-        .task(id: copied) {
-            guard copied else { return }
-            try? await Task.sleep(for: .seconds(1.5))
-            copied = false
+        .alert(String(localized: "Block \(name)?", bundle: .module), isPresented: $confirmingBlock) {
+            Button(String(localized: "Block", bundle: .module), role: .destructive) { Task { await model.toggleIgnore() } }
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
+        } message: {
+            Text("Their messages and invitations will be hidden everywhere until you unblock them.", bundle: .module)
         }
     }
 
@@ -134,12 +140,6 @@ public struct UserProfileView: View {
         guard let colon = userID.firstIndex(of: ":") else { return nil }
         let domain = userID[userID.index(after: colon)...].trimmingCharacters(in: .whitespacesAndNewlines)
         return domain.isEmpty ? nil : domain
-    }
-
-    private func copy(_ text: String) {
-        #if canImport(UIKit)
-        UIPasteboard.general.string = text
-        #endif
     }
 }
 
@@ -179,10 +179,12 @@ struct UserProfileHeroHeader: View {
                 }
                 .padding(.horizontal, HaloSpacing.m)
                 .padding(.vertical, HaloSpacing.xs)
+                .frame(minHeight: 44)
                 .background(HaloColor.bgSecondary, in: Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.haloPress)
             .accessibilityLabel(copied ? String(localized: "Copied", bundle: .module) : String(localized: "Copy user ID", bundle: .module))
+            .accessibilityIdentifier("copyUserID")
         }
         .frame(maxWidth: .infinity)
         .padding(.top, HaloSpacing.xs)
@@ -190,130 +192,50 @@ struct UserProfileHeroHeader: View {
     }
 }
 
-/// Floating Liquid Glass quick-action strip beneath `UserProfileHeroHeader` (`Message`, `Copy ID`, `Share`).
+/// Floating Liquid Glass quick-action strip beneath `UserProfileHeroHeader` (`Message`, `Share`).
 struct UserProfileQuickActionStrip: View {
     let showsMessage: Bool
-    let copied: Bool
+    let isWorking: Bool
     let shareURL: URL?
     let onMessage: () -> Void
-    let onCopy: () -> Void
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(spacing: HaloSpacing.s) {
-                messageTile
-                HStack(spacing: HaloSpacing.s) {
-                    copyTile
-                    shareTile
+        if showsMessage || shareURL != nil {
+            HStack(spacing: HaloSpacing.s) {
+                if showsMessage {
+                    HaloQuickActionTile(
+                        systemImage: "bubble.left.fill",
+                        title: String(localized: "Message", bundle: .module),
+                        isBusy: isWorking,
+                        action: onMessage
+                    )
+                    .accessibilityIdentifier("messageUser")
+                }
+                if let shareURL {
+                    let shape = RoundedRectangle(cornerRadius: HaloRadius.card, style: .continuous)
+                    ShareLink(item: shareURL) {
+                        VStack(spacing: HaloSpacing.xs) {
+                            Image(systemName: "square.and.arrow.up")
+                                .font(HaloTypography.headline)
+                                .frame(height: 20)
+                                .accessibilityHidden(true)
+                            Text("Share", bundle: .module)
+                                .font(HaloTypography.captionEmphasis)
+                                .lineLimit(1)
+                        }
+                        .foregroundStyle(HaloColor.textPrimary)
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .padding(.horizontal, HaloSpacing.xs)
+                        .padding(.vertical, HaloSpacing.s)
+                        .background(HaloColor.bgElevated.opacity(0.82), in: shape)
+                        .haloGlass(.regular.interactive(), in: shape)
+                        .contentShape(shape)
+                    }
+                    .buttonStyle(.haloPressRow)
+                    .accessibilityLabel(String(localized: "Share profile link", bundle: .module))
+                    .accessibilityIdentifier("shareUserLink")
                 }
             }
-        } else {
-            HStack(spacing: HaloSpacing.s) {
-                messageTile
-                copyTile
-                shareTile
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var messageTile: some View {
-        if showsMessage {
-            Button(action: onMessage) {
-                tileLabel(systemImage: "bubble.left.fill", title: String(localized: "Message", bundle: .module))
-            }
-            .buttonStyle(.haloPressRow)
-            .modifier(UserProfileQuickTileModifier())
-            .accessibilityIdentifier("messageUser")
-        }
-    }
-
-    private var copyTile: some View {
-        Button(action: onCopy) {
-            tileLabel(
-                systemImage: copied ? "checkmark" : "doc.on.doc",
-                title: copied ? String(localized: "Copied", bundle: .module) : String(localized: "Copy ID", bundle: .module)
-            )
-        }
-        .buttonStyle(.haloPressRow)
-        .modifier(UserProfileQuickTileModifier())
-        .accessibilityLabel(copied ? String(localized: "Copied", bundle: .module) : String(localized: "Copy user ID", bundle: .module))
-        .accessibilityIdentifier("copyUserID")
-    }
-
-    @ViewBuilder
-    private var shareTile: some View {
-        if let shareURL {
-            ShareLink(item: shareURL) {
-                tileLabel(systemImage: "square.and.arrow.up", title: String(localized: "Share", bundle: .module))
-            }
-            .buttonStyle(.haloPressRow)
-            .modifier(UserProfileQuickTileModifier())
-            .accessibilityLabel(String(localized: "Share profile link", bundle: .module))
-            .accessibilityIdentifier("shareUserLink")
-        }
-    }
-
-    private func tileLabel(systemImage: String, title: String) -> some View {
-        VStack(spacing: HaloSpacing.xs) {
-            Image(systemName: systemImage)
-                .font(HaloTypography.headline)
-                .symbolRenderingMode(.hierarchical)
-                .accessibilityHidden(true)
-            Text(title)
-                .font(HaloTypography.captionEmphasis)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity, minHeight: 58)
-        .padding(.horizontal, HaloSpacing.xs)
-        .padding(.vertical, HaloSpacing.s)
-    }
-}
-
-private struct UserProfileQuickTileModifier: ViewModifier {
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.haloReduceTransparencyOverride) private var overrideReduceTransparency
-    @Environment(\.colorSchemeContrast) private var systemContrast
-    @Environment(\.haloColorSchemeContrastOverride) private var overrideContrast
-
-    private var contrast: ColorSchemeContrast {
-        HaloAccessibility.colorSchemeContrast(environment: systemContrast, override: overrideContrast)
-    }
-
-    func body(content: Content) -> some View {
-        let dark = colorScheme == .dark
-        let highContrast = contrast == .increased
-        let opaque = HaloAccessibility.reduceTransparency(
-            environment: reduceTransparency,
-            override: overrideReduceTransparency
-        ) || highContrast
-        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-        let fill: Color = opaque ? HaloColor.bgElevated : HaloColor.bgElevated.opacity(dark ? 0.72 : 0.88)
-        let borderColor = HaloColor.textPrimary.opacity(highContrast ? 0.35 : (dark ? 0.12 : 0.08))
-
-        content
-            .foregroundStyle(HaloColor.textPrimary)
-            .background(fill, in: shape)
-            .modifier(UserProfileGlassModifier(enabled: !opaque, shape: shape))
-            .overlay(shape.strokeBorder(borderColor, lineWidth: highContrast ? 1.25 : 0.75))
-            .shadow(color: HaloColor.mediaBackdrop.opacity(dark ? 0.25 : 0.06), radius: 8, y: 3)
-            .contentShape(shape)
-    }
-}
-
-private struct UserProfileGlassModifier: ViewModifier {
-    let enabled: Bool
-    let shape: RoundedRectangle
-
-    func body(content: Content) -> some View {
-        if enabled {
-            content.haloGlass(.regular.interactive(), in: shape)
-        } else {
-            content
         }
     }
 }

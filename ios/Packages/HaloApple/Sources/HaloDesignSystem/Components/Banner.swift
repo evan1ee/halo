@@ -97,7 +97,6 @@ public struct HaloBanner: View {
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(.rect)
             }
-            .padding(-HaloSpacing.s)
             .buttonStyle(.haloPress)
             .foregroundStyle(HaloColor.textSecondary)
             .accessibilityLabel(String(localized: "Dismiss", bundle: .module))

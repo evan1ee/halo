@@ -90,6 +90,11 @@ public struct AddToStickerPackSheet: View {
             }
             .haloFeedback(.success, trigger: savedPackName)
             .sheet(item: $newPack) { NewPackView(model: $0) }
+            .onChange(of: model.packs.count) { oldCount, newCount in
+                if newCount > oldCount, newPack == nil {
+                    dismiss()
+                }
+            }
             .task { await model.start() }
             .onDisappear { model.stop() }
         }

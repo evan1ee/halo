@@ -41,6 +41,16 @@
         }
       }
     },
+    "Clear chat filter: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear chat filter: %@"
+          }
+        }
+      }
+    },
     "Clear filters" : {
       "localizations" : {
         "en" : {
@@ -91,12 +101,12 @@
         }
       }
     },
-    "Filter by room" : {
+    "Filter by chat" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Filter by room"
+            "value" : "Filter by chat"
           }
         }
       }
@@ -117,6 +127,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Load more"
+          }
+        }
+      }
+    },
+    "Load more chats" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Load more chats"
           }
         }
       }
@@ -147,6 +167,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No files or audio yet"
+          }
+        }
+      }
+    },
+    "No matches in the chats loaded so far. Load older chats to keep looking." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No matches in the chats loaded so far. Load older chats to keep looking."
           }
         }
       }
@@ -211,12 +241,12 @@
         }
       }
     },
-    "Search photos, files, rooms" : {
+    "Search photos, files, chats" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Search photos, files, rooms"
+            "value" : "Search photos, files, chats"
           }
         }
       }

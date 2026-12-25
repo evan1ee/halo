@@ -36,13 +36,15 @@ struct AuthViewModelTests {
         for (typed, username) in [(" @alice:example.org ", "alice"), ("example.org", "")] {
             let coordinator = SessionCoordinator(port: port, keychain: InMemoryKeychain())
             let model = AuthViewModel(coordinator: coordinator)
-            await coordinator.start()
+            await model.start()
+            for _ in 0..<200 where model.screen != .server { await Task.yield() }
             model.server = typed
             await model.submitServer()
             guard case .choosingMethod(let details, _) = await coordinator.state else {
                 Issue.record("\(typed) found no server")
                 continue
             }
+            for _ in 0..<200 where model.screen != .credentials(host: "example.org", supportsPassword: true, supportsOIDC: false) { await Task.yield() }
             #expect(details.homeserverURL == url && model.username == username)
         }
     }
@@ -56,7 +58,13 @@ struct AuthViewModelTests {
         model.apply(.signedOut(failure: .unsupported("NO_SLIDING_SYNC")))
         #expect(model.errorMessage?.contains("sync") == true)
         model.apply(.discovering)
-        #expect(model.screen == .busy)
+        #expect(model.screen == .discovering)
+        let oidcDetails = ServerDetails(homeserverURL: URL(string: "https://oidc.example.org")!, supportsPassword: false, supportsOIDC: true, supportsNativeSlidingSync: true)
+        model.apply(.choosingMethod(oidcDetails, failure: nil))
+        model.apply(.authenticating(oidcDetails))
+        #expect(model.screen == .authenticating(host: "oidc.example.org", supportsPassword: false, supportsOIDC: true))
+        model.apply(.signingOut)
+        #expect(model.screen == .signingOut)
     }
 
     @Test("a session the server ended isn't blamed on the password, and an unexpected failure shows no code (DESIGN_SYSTEM §12)")
@@ -79,7 +87,7 @@ struct AuthViewModelTests {
         model.apply(.signedOut(failure: .invalidInput("SERVER_NAME")))
         #expect(model.errorMessage != nil)
         model.apply(.discovering)
-        #expect(model.screen == .busy && model.errorMessage == nil)
+        #expect(model.screen == .discovering && model.errorMessage == nil)
     }
 
     @Test("the full flow against the fake ends signed in")
@@ -122,7 +130,7 @@ struct AuthViewModelTests {
         #expect(model.canSubmitCredentials)
         await model.changeServer()
         for _ in 0..<200 where model.screen != .server { await Task.yield() }
-        #expect(model.screen == .server && model.password.isEmpty && model.errorMessage == nil)
+        #expect(model.screen == .server && model.username.isEmpty && model.password.isEmpty && model.errorMessage == nil)
     }
 
     @Test("OIDC login launches web auth presenter, completes callback and reaches signedIn; cancel returns to choosingMethod")
@@ -184,14 +192,14 @@ struct RecoveryViewModelTests {
 
         model.key = "wrong"
         await model.submit()
-        #expect(model.key.isEmpty)
         for _ in 0..<500_000 where model.errorMessage == nil { await Task.yield() }
+        #expect(model.key == "wrong", "failed verification keeps the key so typos can be fixed")
         #expect(model.errorMessage?.contains("doesn't match") == true)
 
         model.key = "right"
         await model.submit()
         for _ in 0..<500_000 where !model.isVerified { await Task.yield() }
-        #expect(model.isVerified && !model.needsRecovery && model.errorMessage == nil)
+        #expect(model.key.isEmpty && model.isVerified && !model.needsRecovery && model.errorMessage == nil)
     }
 
     @Test("error messages never echo the key or server text")

@@ -12,12 +12,17 @@ public final class AuthViewModel {
         case launching
         case server
         case credentials(host: String, supportsPassword: Bool, supportsOIDC: Bool)
-        case busy
+        case discovering
+        case authenticating(host: String, supportsPassword: Bool, supportsOIDC: Bool)
+        case signingOut
         /// The stored session couldn't be restored for a reason that may pass; the user can retry.
         case restoreFailed
         case signedIn
         case softLoggedOut
     }
+
+    private var lastMethod: (host: String, supportsPassword: Bool, supportsOIDC: Bool)?
+    private var pendingLocalpart: String?
 
     /// Where someone without an account can find a provider: a community-run list.
     static let providerListURL = URL(string: "https://servers.joinmatrix.org/")
@@ -59,25 +64,30 @@ public final class AuthViewModel {
         await coordinator.start()
     }
 
-    /// Finds the server of what was typed: a full address (`@you:example.org`), whose name then fills the username, or a server.
+    /// Finds the server of what was typed: a full address (`@you:example.org`), whose name then fills the username once discovered, or a server.
     public func submitServer() async {
         let typed = server.trimmingCharacters(in: .whitespacesAndNewlines)
         if let address = try? UserID(typed) {  // best-effort: anything but an address is taken as a server
-            username = address.localpart
+            pendingLocalpart = address.localpart
             await coordinator.discover(server: address.serverName)
         } else {
+            pendingLocalpart = nil
             await coordinator.discover(server: typed)
         }
     }
 
     public func changeServer() async {
+        username = ""
         password = ""
+        pendingLocalpart = nil
+        lastMethod = nil
         await coordinator.changeServer()
     }
 
     public func submitCredentials() async {
+        let user = username.trimmingCharacters(in: .whitespacesAndNewlines)
         let secret = password
-        await coordinator.loginPassword(username: username, password: secret)
+        await coordinator.loginPassword(username: user, password: secret)
     }
 
     /// Starts OIDC / OAuth 2.0 sign-in via the injected `runWebAuth` presenter.
@@ -103,14 +113,33 @@ public final class AuthViewModel {
             screen = .launching
             errorMessage = nil
         case .signedOut(let failure):
+            let wasLaunching = screen == .launching
             screen = .server
+            username = ""
+            if failure != nil || !wasLaunching {
+                pendingLocalpart = nil
+            }
+            lastMethod = nil
             errorMessage = failure.map { HaloErrorCopy.message(for: $0, during: .findServer) }
-        case .discovering, .authenticating, .signingOut:
-            screen = .busy
+        case .discovering:
+            screen = .discovering
+            errorMessage = nil
+        case .authenticating:
+            let method = lastMethod ?? (host: server.trimmingCharacters(in: .whitespacesAndNewlines), supportsPassword: true, supportsOIDC: false)
+            screen = .authenticating(host: method.host, supportsPassword: method.supportsPassword, supportsOIDC: method.supportsOIDC)
+            errorMessage = nil
+        case .signingOut:
+            screen = .signingOut
             errorMessage = nil
         case .choosingMethod(let details, let failure):
+            let host = details.homeserverURL.host() ?? ""
+            lastMethod = (host: host, supportsPassword: details.supportsPassword, supportsOIDC: details.supportsOIDC)
+            if let pendingLocalpart {
+                username = pendingLocalpart
+                self.pendingLocalpart = nil
+            }
             screen = .credentials(
-                host: details.homeserverURL.host() ?? "",
+                host: host,
                 supportsPassword: details.supportsPassword,
                 supportsOIDC: details.supportsOIDC)
             errorMessage = failure.map { HaloErrorCopy.message(for: $0, during: .signIn) }
@@ -121,7 +150,10 @@ public final class AuthViewModel {
         case .ready(let user):
             screen = .signedIn
             errorMessage = nil
+            username = ""
             password = ""
+            pendingLocalpart = nil
+            lastMethod = nil
             userLabel = user.rawValue
         case .softLoggedOut:
             screen = .softLoggedOut

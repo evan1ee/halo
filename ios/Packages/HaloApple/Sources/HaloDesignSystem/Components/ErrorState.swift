@@ -41,7 +41,7 @@ public struct ErrorState: View {
             } actions: {
                 if let onRetry {
                     Button(retryTitle, action: onRetry)
-                        .buttonStyle(.haloPrimary)
+                        .buttonStyle(.haloPrimarySolid(.regular))
                 }
             }
         case .inline:

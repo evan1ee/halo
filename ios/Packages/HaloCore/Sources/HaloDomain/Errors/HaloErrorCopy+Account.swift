@@ -10,7 +10,7 @@ extension HaloErrorCopy {
         case .invalidInput:
             coreString("Check the address and try again.")
         case .unsupported("ACCOUNT_ALREADY_ADDED"):
-            coreString("This account is already on this iPhone. Choose it in the account list.")
+            coreString("This account is already on this device. Choose it in the account list.")
         case .unsupported("NO_SLIDING_SYNC"):
             coreString("This server doesn't support the sync Halo needs.")
         case .unsupported:

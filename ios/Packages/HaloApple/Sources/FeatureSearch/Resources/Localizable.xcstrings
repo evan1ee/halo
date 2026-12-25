@@ -203,12 +203,12 @@
         }
       }
     },
-    "Paused while your iPhone is warm." : {
+    "Paused while this device is warm." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paused while your iPhone is warm."
+            "value" : "Paused while this device is warm."
           }
         }
       }

@@ -580,7 +580,7 @@ public struct CardDesignerView: View {
                 }
                 .padding(.horizontal, HaloSpacing.m)
                 .padding(.vertical, HaloSpacing.s + 2)
-                .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+                .transition(HaloMotion.slide(from: .top, reduceMotion: reduceMotion))
             }
         }
     }

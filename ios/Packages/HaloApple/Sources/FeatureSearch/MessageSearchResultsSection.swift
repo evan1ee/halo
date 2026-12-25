@@ -31,26 +31,16 @@ public struct MessageSearchResultsSection: View {
                 if model.isLoading && model.rows.isEmpty {
                     LoadingState(.rows(count: 3))
                         .listRowSeparator(.hidden)
-                } else if model.rows.isEmpty && model.searchedQuery == trimmed && model.errorMessage == nil {
-                    VStack(spacing: HaloSpacing.s) {
-                        Image(systemName: "magnifyingglass")
-                            .font(.title3)
-                            .foregroundStyle(HaloColor.textSecondary.opacity(0.6))
-                            .accessibilityHidden(true)
-                        Text(Self.emptyMessage(filter: model.filter, partial: model.coverage != nil))
-                            .font(HaloTypography.subheadline)
-                            .foregroundStyle(HaloColor.textSecondary)
-                            .multilineTextAlignment(.center)
-                            .accessibilityIdentifier("search-no-messages")
-                        if model.filter != .all {
-                            Button(String(localized: "Show all", bundle: .module)) {
-                                model.filter = .all
-                            }
-                            .buttonStyle(.haloSecondary(.small))
-                        }
+                } else if model.rows.isEmpty && model.searchedQuery.trimmingCharacters(in: .whitespacesAndNewlines) == trimmed && model.errorMessage == nil {
+                    EmptyState(
+                        icon: "magnifyingglass",
+                        title: Self.emptyMessage(filter: model.filter, partial: model.coverage != nil),
+                        actionTitle: model.filter != .all ? String(localized: "Show all", bundle: .module) : nil
+                    ) {
+                        model.filter = .all
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, HaloSpacing.xl)
+                    .accessibilityIdentifier("search-no-messages")
+                    .padding(.vertical, HaloSpacing.l)
                     .listRowSeparator(.hidden)
                 } else {
                     if model.isLoading {
@@ -83,6 +73,8 @@ public struct MessageSearchResultsSection: View {
                             .onAppear { Task { await model.loadMore() } }
                     }
                 }
+            } header: {
+                Text("Messages", bundle: .module)
             }
             .listSectionSeparator(.hidden, edges: .top)
         }

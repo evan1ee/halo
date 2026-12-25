@@ -17,6 +17,7 @@ public struct CoinSendSheet: View {
     @State private var amount = ""
     @State private var working = false
     @State private var creating = false
+    @State private var minting = false
     @FocusState private var amountFocused: Bool
 
     public init(model: CoinWalletViewModel, room: RoomID, close: @escaping @MainActor () -> Void) {
@@ -52,6 +53,11 @@ public struct CoinSendSheet: View {
         }
         .onAppear { model.actionError = nil }
         .sheet(isPresented: $creating) { CoinCreateSheet(model: model, room: room) }
+        .sheet(isPresented: $minting) {
+            if let ledger {
+                CoinActionSheet(model: model, id: ledger.id, action: .mint)
+            }
+        }
     }
 
     @ViewBuilder
@@ -100,6 +106,14 @@ public struct CoinSendSheet: View {
                 .accessibilityIdentifier("coin-send-balance")
                 if !ledger.canSend {
                     Text(why(ledger)).font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
+                    if ledger.canMint {
+                        Button {
+                            minting = true
+                        } label: {
+                            Label(String(localized: "Add points", bundle: .module), systemImage: "plus.circle")
+                        }
+                        .accessibilityIdentifier("coin-send-mint")
+                    }
                 }
             }
             Section(String(localized: "To", bundle: .module)) {

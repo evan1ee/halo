@@ -166,7 +166,7 @@ struct ListItemRow: View {
                 }
             }
         }
-        .sensoryFeedback(.selection, trigger: toggleCount)
+        .haloFeedback(.reaction, trigger: toggleCount)
     }
 
     private func toggle() {

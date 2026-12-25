@@ -39,6 +39,8 @@ struct IdentityResetSheet: View {
     @State private var isWorking = false
     @State private var message: String?
     @State private var approvalOpened = false
+    @State private var completed = false
+    @State private var showingPassword = false
 
     var body: some View {
         NavigationStack {
@@ -76,30 +78,60 @@ struct IdentityResetSheet: View {
                     Section { Text(message).foregroundStyle(HaloColor.danger).accessibilityIdentifier("identity-reset-message") }
                 }
             }
-            .navigationTitle(String(localized: "Reset identity", bundle: .module))
+            .navigationTitle(String(localized: "Reset encryption keys", bundle: .module))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(String(localized: "Cancel", bundle: .module)) { Task { await actions.cancel(); dismiss() } } } }
             .disabled(isWorking)
             .interactiveDismissDisabled(isWorking)
+            .onDisappear {
+                if !completed {
+                    Task { await actions.cancel() }
+                }
+            }
         }
     }
 
     @ViewBuilder private func requirement(_ need: IdentityResetActions.Need) -> some View {
         switch need {
         case .nothing:
-            Section { Text("This account has no end-to-end identity yet, so there is nothing to reset.", bundle: .module) }
+            Section { Text("This account has no encryption keys yet, so there is nothing to reset.", bundle: .module) }
         case .password:
             Section(String(localized: "Your account password", bundle: .module)) {
-                SecureField(String(localized: "Password", bundle: .module), text: $password)
+                HStack(spacing: HaloSpacing.xs) {
+                    Group {
+                        if showingPassword {
+                            TextField(String(localized: "Password", bundle: .module), text: $password)
+                        } else {
+                            SecureField(String(localized: "Password", bundle: .module), text: $password)
+                        }
+                    }
                     .textContentType(.password)
+                    .submitLabel(.done)
+                    .onSubmit { if !password.isEmpty { Task { await reset() } } }
                     .accessibilityIdentifier("identity-reset-password")
+                    Button { showingPassword.toggle() } label: {
+                        Image(systemName: showingPassword ? "eye.slash" : "eye")
+                            .foregroundStyle(HaloColor.textSecondary)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.haloPress)
+                    .accessibilityLabel(showingPassword ? String(localized: "Hide password", bundle: .module) : String(localized: "Show password", bundle: .module))
+                }
                 resetButton
             }
         case .browser(let url):
-            Section(String(localized: "Approve on your account page", bundle: .module)) {
+            Section {
                 Button(String(localized: "Open the approval page", bundle: .module)) { approvalOpened = true; openURL(url) }
                     .accessibilityIdentifier("identity-reset-open")
-                if approvalOpened { resetButton }
+                if approvalOpened {
+                    Text("After approving in your browser, return to Halo and tap below.", bundle: .module)
+                        .font(HaloTypography.meta)
+                        .foregroundStyle(HaloColor.textSecondary)
+                    resetButton
+                }
+            } header: {
+                Text("Approve on your account page", bundle: .module)
             }
         }
     }
@@ -123,7 +155,7 @@ struct IdentityResetSheet: View {
         isWorking = true
         defer { isWorking = false }
         switch await actions.reset(need == .password ? password : nil) {
-        case .success(let key): password = ""; finished(key)
+        case .success(let key): completed = true; password = ""; finished(key)
         case .failure(let failure): message = failure.text
         }
     }

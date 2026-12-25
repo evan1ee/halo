@@ -55,7 +55,7 @@ public struct RoomEncryptedExportView: View {
                     Text("Use at least 8 characters.", bundle: .module)
                         .foregroundStyle(HaloColor.warning)
                 } else {
-                    Text("The archive is encrypted on-device with AES-256-GCM (PBKDF2-HMAC-SHA256). Keep this passphrase safe — it is never stored.", bundle: .module)
+                    Text("Exports up to the 500 most recent messages into a password-protected file on this device. Your passphrase is never saved.", bundle: .module)
                 }
             }
 

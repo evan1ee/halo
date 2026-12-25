@@ -30,7 +30,7 @@ public struct CardCollectionView: View {
             content
         }
         .background(HaloColor.bgPrimary)
-        .haloGlassHeader(Text("Cards", bundle: .module))
+        .haloGlassHeader(Text("Cards", bundle: .module), surface: .bgPrimary)
         .toolbar { ToolbarItem(placement: .primaryAction) { filterMenu } }
         .navigationDestination(item: $opened) { root in
             if let card = model.card(root) {

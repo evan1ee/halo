@@ -112,7 +112,7 @@ struct EffectPicker: View {
     /// The chosen effect playing silently on a night sky, looping; its emoji alone with Reduce Motion.
     private var preview: some View {
         ZStack(alignment: .bottomLeading) {
-            LinearGradient(colors: [Color(red: 0.05, green: 0.06, blue: 0.16), Color(red: 0.12, green: 0.1, blue: 0.24)],
+            LinearGradient(colors: [HaloColor.effectPreviewNightTop, HaloColor.effectPreviewNightBottom],
                            startPoint: .top, endPoint: .bottom)
             if reduceMotion {
                 VStack(spacing: HaloSpacing.s) {

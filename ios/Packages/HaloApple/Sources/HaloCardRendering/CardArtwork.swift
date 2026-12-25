@@ -1,4 +1,5 @@
 #if canImport(SwiftUI)
+import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 
@@ -52,7 +53,7 @@ public enum CardArtwork: String, CaseIterable, Identifiable, Sendable {
     public var ambientColor: Color { colors[4] }
 
     /// High-contrast glyph ink over this artwork (dark charcoal on `paper`, crisp white on every other artwork).
-    public var foregroundInk: Color { usesDarkText ? Color.black.opacity(0.86) : .white }
+    public var foregroundInk: Color { usesDarkText ? HaloColor.mediaBackdrop.opacity(0.86) : HaloColor.mediaOverlayForeground }
 
     enum Pattern { case rays, waves, stars, dots, confetti, lines, leaves, grid }
 
@@ -126,7 +127,7 @@ public enum CardArtwork: String, CaseIterable, Identifiable, Sendable {
     var colors: [Color] { colorHexStops.map(Self.color) }
 
     private static func color(_ hex: UInt32) -> Color {
-        Color(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+        Color(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)  // design-token:allow: card mesh artwork palette helper
     }
 }
 
@@ -142,9 +143,9 @@ public struct CardArtworkView: View {
             MeshGradient(width: 3, height: 3,
                          points: [[0, 0], [0.5, 0], [1, 0], [0, 0.55], [0.55, 0.45], [1, 0.5], [0, 1], [0.5, 1], [1, 1]],
                          colors: artwork.colors)
-            CardPatternCanvas(pattern: artwork.pattern, tint: artwork.usesDarkText ? Color(red: 0.43, green: 0.33, blue: 0.21) : .white)
+            CardPatternCanvas(pattern: artwork.pattern, tint: artwork.usesDarkText ? Color(red: 0.43, green: 0.33, blue: 0.21) : .white)  // design-token:allow: paper foil pattern art ink
                 .opacity(artwork.usesDarkText ? 0.16 : 0.13)
-            LinearGradient(colors: [.white.opacity(0.18), .white.opacity(0.03), .clear], startPoint: .topLeading, endPoint: .center)
+            LinearGradient(colors: [HaloColor.mediaOverlayForeground.opacity(0.18), HaloColor.mediaOverlayForeground.opacity(0.03), .clear], startPoint: .topLeading, endPoint: .center)
         }
         .accessibilityHidden(true)
     }

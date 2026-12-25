@@ -62,6 +62,17 @@ struct RoomRowAccessibilityTests {
             indicator: .approximate
         )
         #expect(approx == "Encrypted, unread messages")
+
+        let quietUnread = RoomRow<EmptyView>.accessibilitySummary(
+            name: "Quiet group",
+            preview: "Hey",
+            timestamp: "Now",
+            isMuted: true,
+            isFavourite: false,
+            indicator: .none,
+            hasUnread: true
+        )
+        #expect(quietUnread == "Quiet group, Muted, unread messages, last message Hey, Now")
     }
 
     @Test("splits sender prefixes from multi-line and single-line previews while ignoring plain text and URLs")

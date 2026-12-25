@@ -443,6 +443,16 @@
         }
       }
     },
+    "Exports up to the 500 most recent messages into a password-protected file on this device. Your passphrase is never saved." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exports up to the 500 most recent messages into a password-protected file on this device. Your passphrase is never saved."
+          }
+        }
+      }
+    },
     "Files" : {
       "localizations" : {
         "en" : {
@@ -463,16 +473,6 @@
         }
       }
     },
-    "Forget" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Forget"
-          }
-        }
-      }
-    },
     "Forget room" : {
       "localizations" : {
         "en" : {
@@ -489,16 +489,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Go to new chat"
-          }
-        }
-      }
-    },
-    "Go to new room" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Go to new room"
           }
         }
       }
@@ -1089,16 +1079,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "That photo couldn't be loaded. Try another one."
-          }
-        }
-      }
-    },
-    "The archive is encrypted on-device with AES-256-GCM (PBKDF2-HMAC-SHA256). Keep this passphrase safe — it is never stored." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The archive is encrypted on-device with AES-256-GCM (PBKDF2-HMAC-SHA256). Keep this passphrase safe — it is never stored."
           }
         }
       }

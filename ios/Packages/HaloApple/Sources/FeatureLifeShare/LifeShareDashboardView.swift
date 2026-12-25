@@ -6,6 +6,7 @@ import HaloFoundation
 import HaloLifeRendering
 import MapKit
 import SwiftUI
+import UIKit
 
 /// LifeShare's home: today's signals as the cards others would see, each with Share; the daily recap;
 /// the current location through Halo's existing location message; what was shared recently.
@@ -28,11 +29,11 @@ public struct LifeShareDashboardView: View {
             }
             .padding(.horizontal, HaloSpacing.l)
             .padding(.vertical, HaloSpacing.m)
-            .frame(maxWidth: 640)
+            .frame(maxWidth: HaloLayout.detailContentMaxWidth)
             .frame(maxWidth: .infinity)
         }
         .background(HaloColor.bgPrimary)
-        .haloGlassHeader(Text("Daylog", bundle: .module))
+        .haloGlassHeader(Text("Daylog", bundle: .module), surface: .bgPrimary)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showingSettings = true } label: {
@@ -311,6 +312,13 @@ struct LocationSection: View {
                 Text("Location access is off for Halo. Turn it on in Settings to share where you are.", bundle: .module)
                     .font(HaloTypography.meta)
                     .foregroundStyle(HaloColor.textSecondary)
+                if let settingsURL = URL(string: UIApplication.openSettingsURLString) {
+                    Link(destination: settingsURL) {
+                        Label(String(localized: "Open Settings", bundle: .module), systemImage: "gear")
+                    }
+                    .buttonStyle(.haloSecondary)
+                    .accessibilityIdentifier("lifeshare-open-location-settings")
+                }
             } else {
                 Button { locating = true } label: {
                     Label(String(localized: "Use my current location", bundle: .module), systemImage: "location")
@@ -351,14 +359,12 @@ struct NoticeBanner: View {
     let dismiss: () -> Void
 
     var body: some View {
-        HaloBanner(
+        HaloToastBanner(
             tone: tone,
             icon: symbol,
             message: notice.text,
             onDismiss: dismiss
         )
-        .clipShape(.rect(cornerRadius: HaloRadius.medium, style: .continuous))
-        .shadow(color: .black.opacity(0.12), radius: 10, y: 3)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lifeshare-notice")
         .task(id: notice.id) {

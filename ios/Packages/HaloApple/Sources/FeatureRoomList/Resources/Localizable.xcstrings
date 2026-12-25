@@ -387,6 +387,16 @@
         }
       }
     },
+    "Decline invitation to %@?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decline invitation to %@?"
+          }
+        }
+      }
+    },
     "Discard" : {
       "localizations" : {
         "en" : {
@@ -873,6 +883,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search chats"
+          }
+        }
+      }
+    },
+    "Send" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send"
           }
         }
       }

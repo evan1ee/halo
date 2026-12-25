@@ -25,9 +25,9 @@ struct RoomLifecycleBanner: View {
 
     private var title: String {
         switch state {
-        case .upgraded: String(localized: "This room has been upgraded", bundle: .module)
-        case .left: String(localized: "You left this room", bundle: .module)
-        case .banned: String(localized: "You were banned from this room", bundle: .module)
+        case .upgraded: String(localized: "This chat has been upgraded", bundle: .module)
+        case .left: String(localized: "You left this chat", bundle: .module)
+        case .banned: String(localized: "You were banned from this chat", bundle: .module)
         case .knocked: String(localized: "Join request sent", bundle: .module)
         }
     }
@@ -35,13 +35,13 @@ struct RoomLifecycleBanner: View {
     private var detail: String {
         switch state {
         case .upgraded(let successor):
-            successor.reason ?? String(localized: "New messages now go to the replacement room.", bundle: .module)
+            successor.reason ?? String(localized: "New messages now go to the replacement chat.", bundle: .module)
         case .left:
-            String(localized: "You can't send new messages here. Forget this room to remove it.", bundle: .module)
+            String(localized: "You can't send new messages here. Remove this chat to clear it from your list.", bundle: .module)
         case .banned:
-            String(localized: "You can't rejoin or send messages here. Forget this room to remove it.", bundle: .module)
+            String(localized: "You can't rejoin or send messages here. Remove this chat to clear it from your list.", bundle: .module)
         case .knocked:
-            String(localized: "Waiting for a room administrator to accept your request.", bundle: .module)
+            String(localized: "Waiting for a chat administrator to accept your request.", bundle: .module)
         }
     }
 
@@ -117,10 +117,10 @@ struct RoomLifecycleBanner: View {
                 Button(role: .destructive) {
                     onForget()
                 } label: {
-                    Text("Forget room", bundle: .module)
+                    Text("Remove chat", bundle: .module)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.haloDestructive(.compact))
                 .accessibilityIdentifier("lifecycle-forget-room")
             case .knocked:
                 Button(role: .destructive) {
@@ -129,7 +129,7 @@ struct RoomLifecycleBanner: View {
                     Text("Cancel request", bundle: .module)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.haloSecondary(.compact))
                 .accessibilityIdentifier("lifecycle-cancel-knock")
             }
         }
@@ -139,7 +139,7 @@ struct RoomLifecycleBanner: View {
         Button {
             onOpenSuccessor(successorID)
         } label: {
-            Text("Go to new room", bundle: .module)
+            Text("Go to new chat", bundle: .module)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(.haloPrimary(.compact))
@@ -150,10 +150,10 @@ struct RoomLifecycleBanner: View {
         Button(role: .destructive) {
             onLeaveAndForget()
         } label: {
-            Text("Leave old room", bundle: .module)
+            Text("Leave old chat", bundle: .module)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.haloSecondary(.compact))
         .accessibilityIdentifier("lifecycle-leave-old-room")
     }
 }

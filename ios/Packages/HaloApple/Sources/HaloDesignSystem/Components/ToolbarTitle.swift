@@ -17,7 +17,7 @@ private struct HaloToolbarTitleModifier: ViewModifier {
             .foregroundStyle(HaloColor.textPrimary)
             .padding(.horizontal, HaloSpacing.m)
             .frame(minHeight: HaloToolbarTitle.minimumHeight)
-            .glassEffect(.regular, in: .capsule)
+            .haloGlass(.regular, in: .capsule)
             .accessibilityAddTraits(.isHeader)
             .accessibilityShowsLargeContentViewer()
             .accessibilityIdentifier("toolbar-title")

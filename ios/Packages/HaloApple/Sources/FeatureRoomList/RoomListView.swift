@@ -373,7 +373,7 @@ public struct RoomListView<SearchResults: View>: View {
                 }
                 .tint(HaloColor.warning)
             }
-            .swipeActions(edge: .trailing) {
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                 Button {
                     feedbackTrigger += 1
                     Task { await model.toggleMute(row) }
@@ -476,7 +476,7 @@ private struct RoomListFilterStrip: View {
                             )
                             .contentShape(.capsule)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.haloPress)
                     #if os(iOS)
                     .hoverEffect(.highlight)
                     #endif

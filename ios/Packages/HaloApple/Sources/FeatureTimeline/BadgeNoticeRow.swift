@@ -60,7 +60,7 @@ struct BadgeNoticeRow<Footer: View>: View {
             .buttonStyle(ScrollFriendlyTapButtonStyle())
             .disabled(model.badges.open == nil)
             .accessibilityElement(children: .combine)
-            .accessibilityHint(model.badges.open == nil ? "" : String(localized: "Opens this room's badges", bundle: .module))
+            .accessibilityHint(model.badges.open == nil ? "" : String(localized: "Opens this chat's badges", bundle: .module))
             .accessibilityIdentifier("badge-notice")
 
             if showsFooter {
@@ -97,7 +97,7 @@ struct BadgeNoticeRow<Footer: View>: View {
         case .checking: Text("Checking…", bundle: .module)
         case .unverified: Text("This award couldn't be verified.", bundle: .module)
         case .verified where isForMe: Text("Tap to see it and accept or decline.", bundle: .module)
-        case .verified: Text("Recognized in this room", bundle: .module)
+        case .verified: Text("Recognized in this chat", bundle: .module)
         }
     }
 }

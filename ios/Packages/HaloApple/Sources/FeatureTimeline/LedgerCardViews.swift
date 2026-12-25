@@ -233,7 +233,7 @@ struct LedgerSheet: View {
                             }
                         }
                     }
-                    .sensoryFeedback(.success, trigger: settleFeedback)
+                    .haloFeedback(.success, trigger: settleFeedback)
                     .navigationTitle(state.title)
                     .toolbar {
                         ToolbarItem(placement: .bottomBar) {

@@ -19,16 +19,21 @@ public extension View {
 public enum HaloTopFade {
     /// The system's own list backgrounds, so the fade has no visible edge where nothing is scrolled under it.
     public enum Surface: Sendable {
-        case plain, grouped
+        case plain, grouped, bgPrimary, bgSecondary
 
         var color: Color {
             #if canImport(UIKit)
             switch self {
             case .plain: Color(uiColor: .systemBackground)
             case .grouped: Color(uiColor: .systemGroupedBackground)
+            case .bgPrimary: HaloColor.bgPrimary
+            case .bgSecondary: HaloColor.bgSecondary
             }
             #else
-            HaloColor.bgPrimary
+            switch self {
+            case .bgSecondary: HaloColor.bgSecondary
+            default: HaloColor.bgPrimary
+            }
             #endif
         }
     }

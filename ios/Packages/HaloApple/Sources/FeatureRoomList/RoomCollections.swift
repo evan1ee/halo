@@ -20,7 +20,7 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    var title: String {
+    public var title: String {
         switch self {
         case .mediaGallery: String(localized: "Media Gallery", bundle: .module)
         case .daylog: String(localized: "Daylog", bundle: .module)
@@ -32,7 +32,7 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    var detail: String {
+    public var detail: String {
         switch self {
         case .mediaGallery: String(localized: "Photos, videos & files across chats", bundle: .module)
         case .daylog: String(localized: "Today's signals and who you share them with", bundle: .module)
@@ -44,7 +44,7 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    var symbol: String {
+    public var symbol: String {
         switch self {
         case .mediaGallery: "photo.on.rectangle.angled"
         case .daylog: "heart.text.square"
@@ -61,7 +61,7 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
         case .mediaGallery: .blue
         case .daylog: .rose
         case .cards: .violet
-        case .todos: .indigo
+        case .todos: .teal
         case .expenses: .green
         case .badges: .teal
         case .points: .amber
@@ -138,7 +138,7 @@ public struct RoomCollectionsView: View {
             }
         }
         .accessibilityIdentifier("collections")
-        .haloGlassHeader(Text("Services", bundle: .module))
+        .haloGlassHeader(Text("Services", bundle: .module), surface: horizontalSizeClass == .regular ? .bgPrimary : .plain)
     }
 }
 
@@ -173,14 +173,14 @@ private struct RoomCollectionCard: View {
             }
             .padding(HaloSpacing.l)
             .frame(maxWidth: .infinity, minHeight: 136, alignment: .topLeading)
-            .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous)
                     .strokeBorder(HaloColor.textSecondary.opacity(0.10), lineWidth: 0.5)
             }
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.haloPress)
         #if os(iOS)
         .hoverEffect(.lift)
         #endif
@@ -251,19 +251,19 @@ struct RoomCollectionRow<Icon: View>: View {
                     .padding(.horizontal, HaloSpacing.m)
                     .padding(.vertical, 11)
                     .frame(minHeight: 64, alignment: isAccessibility ? .top : .center)
-                    .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.card, style: .continuous))
                     .overlay {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        RoundedRectangle(cornerRadius: HaloRadius.card, style: .continuous)
                             .strokeBorder(HaloColor.textSecondary.opacity(0.10), lineWidth: 0.5)
                     }
-                    .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .contentShape(RoundedRectangle(cornerRadius: HaloRadius.card, style: .continuous))
             case .row:
                 rowContent
                     .padding(.vertical, 10)
                     .frame(minHeight: 68, alignment: isAccessibility ? .top : .center)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.haloPressRow)
         .foregroundStyle(HaloColor.textPrimary)
         .listRowInsets(style == .utilityCard
             ? EdgeInsets(top: 4, leading: HaloSpacing.l, bottom: 14, trailing: HaloSpacing.l)

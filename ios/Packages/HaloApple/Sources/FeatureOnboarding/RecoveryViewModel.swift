@@ -91,7 +91,6 @@ public final class RecoveryViewModel {
 
     public func submit() async {
         let entered = key
-        key = ""
         await coordinator.recover(recoveryKey: entered)
     }
 
@@ -143,6 +142,7 @@ public final class RecoveryViewModel {
         case .unknown: String(localized: "Checking…", bundle: .module)
         }
         isVerified = verified
+        if verified { key = "" }
         switch snapshot.recovery {
         case .idle:
             isWorking = false

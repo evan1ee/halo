@@ -157,7 +157,7 @@ struct RootView: View {
                             root.preparedTimelines.open(room) { router.openRoom(room) }
                         }
                     ) {
-                        MessageSearchResultsSection(model: searchModel, onVerify: { router.push(.settings) }) { row in
+                        MessageSearchResultsSection(model: searchModel, onVerify: { sheets.present(.deviceVerification) }) { row in
                             if let thread = row.threadRoot {
                                 router.openThread(room: row.roomID, rootEvent: thread, focus: row.eventID)
                             } else {
@@ -365,8 +365,7 @@ struct RootView: View {
 
     private var quickSwitcherItems: [QuickSwitcherView.Item] {
         var items: [QuickSwitcherView.Item] = []
-        let allRows = visibleJoinedRows + root.roomList.lowPriorityRows.filter { low in !visibleJoinedRows.contains(where: { $0.id == low.id }) }
-        for row in allRows {
+        for row in root.roomList.allJoinedRows {
             let subtitle = row.preview ?? String(localized: "Conversation")
             items.append(QuickSwitcherView.Item(
                 id: "room-\(row.id.rawValue)",
@@ -393,6 +392,16 @@ struct RootView: View {
             badge: String(localized: "Hub"),
             action: { router.push(.collections) }
         ))
+        for collection in Self.collections {
+            items.append(QuickSwitcherView.Item(
+                id: "service-\(collection.rawValue)",
+                title: collection.title,
+                subtitle: collection.detail,
+                symbol: collection.symbol,
+                badge: String(localized: "Service"),
+                action: { router.push(Self.route(for: collection)) }
+            ))
+        }
         items.append(QuickSwitcherView.Item(
             id: "route-settings",
             title: String(localized: "Settings"),
@@ -718,9 +727,13 @@ struct RootView: View {
             ThreadScreen(root: root, room: room, rootEvent: rootEvent, jumpTo: focus)
                 .id(route)
         case .settings:
-            SettingsView(config: root.makeSettingsConfiguration(onOpenStickers: {
-                router.push(.stickerLibrary)
-            }))
+            SettingsView(config: root.makeSettingsConfiguration(
+                onOpenStickers: { router.push(.stickerLibrary) },
+                onOpenAccounts: {
+                    shell.refreshRegistry()
+                    sheets.present(.accounts)
+                }
+            ))
         case .stickerLibrary:
             StickerLibraryView(model: root.makeStickerLibrary())
         case .collections:

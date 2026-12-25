@@ -45,6 +45,7 @@ public struct UnreadChatsSnapshot: Sendable, Equatable {
         if namesHidden { return totals.summary }
         if !namesAvailable { return coreString("Turn on \"Chats in Siri and Spotlight\" in Halo's settings to see chat names here.") }
         if rows.isEmpty, moreCount <= 0 { return coreString("No unread messages.") }
+        if rows.isEmpty { return totals.summary }
         return rows.map { "\($0.name), \($0.unread)" }.joined(separator: "; ")
     }
 }

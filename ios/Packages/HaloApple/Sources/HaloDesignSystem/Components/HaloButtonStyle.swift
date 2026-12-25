@@ -60,8 +60,8 @@ public enum HaloButtonMetrics {
             return role == .primary ? 0.55 : 0.42
         }
         switch (role, dark) {
-        case (.primary, false): return 0.09
-        case (.primary, true): return 0.18
+        case (.primary, false): return 0.16
+        case (.primary, true): return 0.22
         case (.secondary, false): return 0.07
         case (.secondary, true): return 0.10
         case (.destructive, _): return 0
@@ -149,7 +149,7 @@ public struct HaloGlassButtonStyle: ButtonStyle {
                 case .primary:
                     if !usesGlass || reduceTransparency || highContrast {
                         baseLabel
-                            .background(HaloColor.bgElevated, in: Capsule())
+                            .background(dark ? HaloColor.bgElevated : HaloColor.bgSecondary, in: Capsule())
                             .overlay {
                                 Capsule().strokeBorder(HaloColor.textPrimary.opacity(borderOpacity), lineWidth: stroke)
                             }
@@ -161,7 +161,7 @@ public struct HaloGlassButtonStyle: ButtonStyle {
                                 Capsule().strokeBorder(HaloColor.textPrimary.opacity(borderOpacity), lineWidth: stroke)
                             }
                             .shadow(
-                                color: Color.black.opacity(dark ? 0.28 : 0.08),
+                                color: HaloColor.mediaBackdrop.opacity(dark ? 0.28 : 0.08),
                                 radius: dark ? 8 : 6,
                                 y: 2
                             )

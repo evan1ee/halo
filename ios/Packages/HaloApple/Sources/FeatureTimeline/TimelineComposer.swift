@@ -553,8 +553,10 @@ struct Composer: View {
                                     .font(HaloTypography.caption)
                                     .symbolRenderingMode(.palette)
                                     .foregroundStyle(HaloColor.mediaOverlayForeground, HaloColor.mediaOverlayBackground)
+                                    .frame(minWidth: 44, minHeight: 44, alignment: .topTrailing)
+                                    .contentShape(.rect)
                             }
-                            .offset(x: 4, y: -4)
+                            .offset(x: 6, y: -6)
                             .accessibilityLabel(String(localized: "Remove video", bundle: .module))
                             .accessibilityIdentifier("remove-video")
                         }
@@ -588,8 +590,10 @@ struct Composer: View {
                                     .font(HaloTypography.caption)
                                     .symbolRenderingMode(.palette)
                                     .foregroundStyle(HaloColor.mediaOverlayForeground, HaloColor.mediaOverlayBackground)
+                                    .frame(minWidth: 44, minHeight: 44, alignment: .topTrailing)
+                                    .contentShape(.rect)
                             }
-                            .offset(x: 4, y: -4)
+                            .offset(x: 6, y: -6)
                             .accessibilityLabel(String(localized: "Remove photo", bundle: .module))
                             .accessibilityIdentifier("remove-photo")
                         }
@@ -620,7 +624,7 @@ struct Composer: View {
             return
         }
         guard let data = try? Data(contentsOf: url) else { model.composer.reportFileUnreadable(); return }
-        await model.sendFile(data: data, filename: url.lastPathComponent, mimeType: type?.preferredMIMEType ?? "application/octet-stream")
+        await model.attachFile(data: data, filename: url.lastPathComponent, mimeType: type?.preferredMIMEType ?? "application/octet-stream")
     }
 }
 #endif

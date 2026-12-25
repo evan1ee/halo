@@ -291,7 +291,7 @@ struct LifeRingsView: View, Equatable {
             if laps.second > 0 {
                 Circle().trim(from: 0, to: laps.second)
                     .stroke(spec.tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                    .shadow(color: .black.opacity(0.3), radius: 1.5)
+                    .shadow(color: HaloColor.mediaBackdrop.opacity(0.3), radius: 1.5)
             }
         }
         .rotationEffect(.degrees(-90))

@@ -49,6 +49,7 @@ public struct RecoveryView: View {
     @Bindable private var model: RecoveryViewModel
     @Environment(\.dismiss) private var dismiss
     @FocusState private var keyFocused: Bool
+    @State private var showingKey = false
 
     public init(model: RecoveryViewModel) { self.model = model }
 
@@ -56,8 +57,8 @@ public struct RecoveryView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(spacing: 16) {
-                Image(systemName: "lock.shield").font(.largeTitle).imageScale(.large).foregroundStyle(HaloColor.accent)
+            VStack(spacing: HaloSpacing.l) {
+                Image(systemName: "lock.shield").font(HaloTypography.largeTitle).imageScale(.large).foregroundStyle(HaloColor.accent)
                     .accessibilityHidden(true)
 
                 switch model.verificationPhase {
@@ -95,10 +96,12 @@ public struct RecoveryView: View {
                         buttonTitle: String(localized: "Try again", bundle: .module))
                 }
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 24)
-            .padding(.bottom, 16)
+            .padding(.horizontal, HaloSpacing.xl)
+            .padding(.top, HaloSpacing.xl)
+            .padding(.bottom, HaloSpacing.l)
         }
+        .scrollDismissesKeyboard(.interactively)
+        .onDisappear { model.key = "" }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .haloFeedback(.success, trigger: model.isVerified)
@@ -106,9 +109,9 @@ public struct RecoveryView: View {
 
     @ViewBuilder
     private var idleContent: some View {
-        Text("Verify this device", bundle: .module).font(.title3.bold())
+        Text("Verify this device", bundle: .module).font(HaloTypography.title3)
         Text("Compare emojis with another signed-in device or enter your recovery key to unlock encrypted history.", bundle: .module)
-            .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            .font(HaloTypography.subheadline).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
 
         Button {
             Task { await model.requestDeviceVerification() }
@@ -119,15 +122,39 @@ public struct RecoveryView: View {
         .buttonStyle(.haloSecondary)
         .accessibilityIdentifier("verify-other-device")
 
-        Divider().padding(.vertical, 4)
+        Divider().padding(.vertical, HaloSpacing.xs)
 
-        SecureField(String(localized: "Recovery key", bundle: .module), text: $model.key).textFieldStyle(.roundedBorder)
+        HStack(spacing: HaloSpacing.xs) {
+            Group {
+                if showingKey {
+                    TextField(String(localized: "Recovery key", bundle: .module), text: $model.key)
+                } else {
+                    SecureField(String(localized: "Recovery key", bundle: .module), text: $model.key)
+                }
+            }
+            .font(HaloTypography.code)
             .focused($keyFocused)
             .autocorrectionDisabled()
             #if os(iOS)
             .textInputAutocapitalization(.never)
             #endif
             .submitLabel(.go).onSubmit { if canSubmit { Task { await model.submit() } } }
+            Button {
+                showingKey.toggle()
+            } label: {
+                Image(systemName: showingKey ? "eye.slash" : "eye")
+                    .foregroundStyle(HaloColor.textSecondary)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.haloPress)
+            .accessibilityLabel(showingKey ? String(localized: "Hide recovery key", bundle: .module) : String(localized: "Show recovery key", bundle: .module))
+        }
+        .padding(.leading, HaloSpacing.m)
+        .padding(.trailing, HaloSpacing.xs)
+        .padding(.vertical, HaloSpacing.xxs)
+        .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
+        .haloContrastBorder(cornerRadius: HaloRadius.medium)
         if let message = model.errorMessage {
             ErrorState(layout: .inline, title: String(localized: "Couldn't verify", bundle: .module), message: message)
         }
@@ -139,15 +166,16 @@ public struct RecoveryView: View {
                 .disabled(!canSubmit)
                 .accessibilityIdentifier("verify-recovery-key")
             Button(String(localized: "Not now", bundle: .module)) { dismiss() }
+                .frame(minHeight: 44)
         }
     }
 
     @ViewBuilder
     private func incomingRequestContent(_ request: VerificationRequest) -> some View {
-        Text("Verification request", bundle: .module).font(.title3.bold())
+        Text("Verification request", bundle: .module).font(HaloTypography.title3)
         Text("\(request.deviceDisplayName ?? request.deviceID) wants to verify with this device.", bundle: .module)
-            .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-        HStack(spacing: 12) {
+            .font(HaloTypography.subheadline).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
+        HStack(spacing: HaloSpacing.m) {
             Button(role: .cancel) {
                 Task { await model.cancelVerification() }
             } label: {
@@ -167,43 +195,45 @@ public struct RecoveryView: View {
 
     @ViewBuilder
     private func waitingContent(title: String, subtitle: String) -> some View {
-        Text(title).font(.title3.bold())
+        Text(title).font(HaloTypography.title3)
         Text(subtitle)
-            .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-        ProgressView().padding(.vertical, 8)
+            .font(HaloTypography.subheadline).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
+        ProgressView().padding(.vertical, HaloSpacing.s)
         Button(String(localized: "Cancel", bundle: .module)) {
             Task { await model.cancelVerification() }
         }
+        .buttonStyle(.haloSecondary)
         .accessibilityIdentifier("cancel-verification")
     }
 
     @ViewBuilder
     private func comparingEmojisContent(_ emojis: [VerificationEmoji]) -> some View {
-        Text("Do these emojis match?", bundle: .module).font(.title3.bold())
+        Text("Do these emojis match?", bundle: .module).font(HaloTypography.title3)
         Text("Check that the same 7 emojis appear in the same order on your other device.", bundle: .module)
-            .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            .font(HaloTypography.subheadline).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
 
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 12)], spacing: 12) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: HaloSpacing.m)], spacing: HaloSpacing.m) {
             ForEach(Array(emojis.enumerated()), id: \.offset) { _, emoji in
-                VStack(spacing: 4) {
-                    Text(emoji.symbol).font(.largeTitle)
-                    Text(emoji.description).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                VStack(spacing: HaloSpacing.xs) {
+                    Text(emoji.symbol).font(HaloTypography.largeTitle)
+                    Text(emoji.description).font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary).lineLimit(1)
                 }
-                .padding(.vertical, 6)
+                .padding(.vertical, HaloSpacing.s)
                 .frame(maxWidth: .infinity)
-                .background(.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
+                .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.small, style: .continuous))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(emoji.description)
             }
         }
         .accessibilityIdentifier("sas-emojis")
 
-        HStack(spacing: 12) {
+        HStack(spacing: HaloSpacing.m) {
             Button(role: .destructive) {
                 Task { await model.declineVerification() }
             } label: {
                 Text("They don't match", bundle: .module).frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
+            .buttonStyle(.haloDestructive(.regular))
             .accessibilityIdentifier("decline-sas")
 
             Button {
@@ -218,22 +248,21 @@ public struct RecoveryView: View {
 
     @ViewBuilder
     private func comparingDecimalsContent(_ decimals: [UInt16]) -> some View {
-        Text("Do these numbers match?", bundle: .module).font(.title3.bold())
+        Text("Do these numbers match?", bundle: .module).font(HaloTypography.title3)
         Text("Check that the same numbers appear on your other device.", bundle: .module)
-            .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            .font(HaloTypography.subheadline).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
         Text(decimals.map(String.init).joined(separator: "  "))
-            .font(.title2.monospacedDigit().bold())
-            .padding()
-            .background(.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
+            .font(HaloTypography.title.monospacedDigit())
+            .padding(HaloSpacing.l)
+            .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.small, style: .continuous))
             .accessibilityIdentifier("sas-decimals")
-        HStack(spacing: 12) {
+        HStack(spacing: HaloSpacing.m) {
             Button(role: .destructive) {
                 Task { await model.declineVerification() }
             } label: {
                 Text("They don't match", bundle: .module).frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
+            .buttonStyle(.haloDestructive(.regular))
 
             Button {
                 Task { await model.approveVerification() }
@@ -246,9 +275,9 @@ public struct RecoveryView: View {
 
     @ViewBuilder
     private var verifiedContent: some View {
-        Text("Device verified", bundle: .module).font(.title3.bold())
+        Text("Device verified", bundle: .module).font(HaloTypography.title3)
         Text("Your encrypted message history is now unlocked.", bundle: .module)
-            .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            .font(HaloTypography.subheadline).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
         Button {
             dismiss()
         } label: {

@@ -102,8 +102,10 @@ public struct ChatLookPreview: View {
                     .padding(.vertical, HaloSpacing.xxs + 1)
                     .background(HaloColor.bgPrimary.opacity(0.76), in: .capsule)
                     .overlay(Capsule().strokeBorder(HaloColor.textSecondary.opacity(0.18), lineWidth: 0.5))
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(.capsule)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.haloPress)
                 .accessibilityIdentifier("bg-pattern-toggle")
             }
             if let onExpand {
@@ -114,8 +116,10 @@ public struct ChatLookPreview: View {
                         .padding(HaloSpacing.xs + 2)
                         .background(HaloColor.bgPrimary.opacity(0.76), in: .circle)
                         .overlay(Circle().strokeBorder(HaloColor.textSecondary.opacity(0.18), lineWidth: 0.5))
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(.circle)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.haloPress)
                 .accessibilityLabel(String(localized: "Full-screen preview", bundle: .module))
                 .accessibilityIdentifier("bg-fullscreen")
             }

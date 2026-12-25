@@ -352,8 +352,10 @@ public struct ChatBackgroundPickerView: View {
                             Text("Try pair", bundle: .module)
                                 .font(HaloTypography.captionEmphasis)
                                 .foregroundStyle(HaloColor.accent)
+                                .frame(minHeight: 44)
+                                .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.haloPressRow)
                         .accessibilityIdentifier("bg-try-pair")
                     }
                 }
@@ -374,15 +376,17 @@ public struct ChatBackgroundPickerView: View {
                             .font(HaloTypography.captionEmphasis)
                             .foregroundStyle(isActive ? HaloColor.onAccent : HaloColor.textSecondary)
                             .padding(.horizontal, HaloSpacing.m)
-                            .padding(.vertical, HaloSpacing.xs + 2)
+                            .padding(.vertical, HaloSpacing.s)
                             .background(isActive ? HaloColor.accent : HaloColor.bgElevated, in: .capsule)
                             .overlay {
                                 if !isActive {
                                     Capsule().strokeBorder(HaloColor.textSecondary.opacity(0.2), lineWidth: 0.5)
                                 }
                             }
+                            .frame(minHeight: 44)
+                            .contentShape(.capsule)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.haloPress)
                     .accessibilityAddTraits(isActive ? .isSelected : [])
                     .accessibilityIdentifier("bg-filter-\(item.rawValue)")
                 }
@@ -424,8 +428,10 @@ public struct ChatBackgroundPickerView: View {
                         Text("Reset", bundle: .module)
                             .font(HaloTypography.captionEmphasis)
                             .foregroundStyle(HaloColor.accent)
+                            .frame(minHeight: 44)
+                            .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.haloPressRow)
                     .accessibilityIdentifier("bg-graphic-reset")
                 }
             }
@@ -473,19 +479,19 @@ public struct ChatBackgroundPickerView: View {
                                                 Capsule()
                                                     .inset(by: 1)
                                                     .strokeBorder(
-                                                        LinearGradient(
-                                                            colors: [HaloColor.onAccent.opacity(0.42), .clear],
-                                                            startPoint: .top,
-                                                            endPoint: .bottom
-                                                        ),
-                                                        lineWidth: 0.75
-                                                    )
+                                                    LinearGradient(
+                                                        colors: [HaloColor.mediaOverlayForeground.opacity(0.42), .clear],
+                                                        startPoint: .top,
+                                                        endPoint: .bottom
+                                                    ),
+                                                    lineWidth: 0.75
+                                                )
                                             }
                                             .overlay {
                                                 if selected {
                                                     Image(systemName: "checkmark")
                                                         .font(HaloTypography.captionEmphasis)
-                                                        .foregroundStyle(HaloColor.onAccent)
+                                                        .foregroundStyle(HaloColor.mediaOverlayForeground)
                                                         .shadow(color: HaloColor.mediaBackdrop.opacity(0.45), radius: 1.5, y: 0.5)
                                                 }
                                             }
@@ -496,7 +502,7 @@ public struct ChatBackgroundPickerView: View {
                                     }
                                     .frame(width: 68)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.haloPress)
                                 .accessibilityAddTraits(selected ? .isSelected : [])
                                 .accessibilityIdentifier("bg-palette-\(palette.rawValue)")
                             }
@@ -564,16 +570,20 @@ public struct ChatBackgroundPickerView: View {
                     Text("Change", bundle: .module)
                         .font(HaloTypography.captionEmphasis)
                         .foregroundStyle(HaloColor.accent)
+                        .frame(minHeight: 44)
+                        .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.haloPressRow)
                 .accessibilityIdentifier("bg-change-photo")
 
                 Button(role: .destructive, action: onRemovePhoto) {
                     Text("Remove", bundle: .module)
                         .font(HaloTypography.captionEmphasis)
                         .foregroundStyle(HaloColor.danger)
+                        .frame(minHeight: 44)
+                        .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.haloPressRow)
                 .accessibilityIdentifier("bg-remove-photo")
             }
 

@@ -12,13 +12,19 @@ from pathlib import Path
 RAW_COLOR_RE = re.compile(
     r'(?:'
     r'Color\.(?:red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown|gray|white|black)\b'
+    r'|Color\(\s*red:'
     r'|\.(?:foregroundStyle|foregroundColor|tint|fill|stroke|background)\([^)\n]*\.(?:red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown|gray|white|black)\b'
+    r'|\.(?:shadow)\([^)\n]*color:\s*\.(?:black|white)\b'
     r'|colors:\s*\[[^\]]*\.(?:red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown|gray|white|black)\b'
     r')'
 )
 FIXED_FONT_RE = re.compile(r'\.font\(\s*\.system\(\s*size:')
 
-roots = [Path("ios/App")] + sorted(Path("ios/Packages/HaloApple/Sources").glob("Feature*"))
+roots = (
+    [Path("ios/App")]
+    + sorted(Path("ios/Packages/HaloApple/Sources").glob("Feature*"))
+    + sorted(Path("ios/Packages/HaloApple/Sources").glob("Halo*Rendering"))
+)
 violations: list[str] = []
 
 for root in roots:

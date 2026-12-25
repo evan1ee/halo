@@ -589,7 +589,7 @@ struct InactiveRoomRow: View {
             Button {
                 onOpenSuccessor(successor.roomID)
             } label: {
-                buttonLabel(String(localized: "Go to new room", bundle: .module), fullWidth: fullWidth)
+                buttonLabel(String(localized: "Go to new chat", bundle: .module), fullWidth: fullWidth)
             }
             .buttonStyle(.haloPrimary(.compact))
         }
@@ -600,7 +600,7 @@ struct InactiveRoomRow: View {
             } label: {
                 buttonLabel(String(localized: "Cancel request", bundle: .module), fullWidth: fullWidth)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.haloSecondary(.small))
         case .left:
             if room.successor == nil {
                 Button {
@@ -613,16 +613,16 @@ struct InactiveRoomRow: View {
             Button(role: .destructive) {
                 onForget()
             } label: {
-                buttonLabel(String(localized: "Forget", bundle: .module), fullWidth: fullWidth)
+                buttonLabel(String(localized: "Remove", bundle: .module), fullWidth: fullWidth)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.haloDestructive(.small))
         case .banned:
             Button(role: .destructive) {
                 onForget()
             } label: {
-                buttonLabel(String(localized: "Forget", bundle: .module), fullWidth: fullWidth)
+                buttonLabel(String(localized: "Remove", bundle: .module), fullWidth: fullWidth)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.haloDestructive(.small))
         case .joined, .invited:
             EmptyView()
         }

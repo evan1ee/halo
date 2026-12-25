@@ -23,45 +23,53 @@ struct SignInContent: View {
     @FocusState private var focus: Field?
     @State private var showingAccountHelp = false
     @State private var confirmingRestoreSignOut = false
+    @State private var confirmingDamagedSignOut = false
+    @State private var showingPassword = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: HaloSpacing.l) {
             Spacer(minLength: HaloSpacing.xl)
             Image(systemName: "bubble.left.and.bubble.right.fill")
-                .font(.largeTitle)
+                .font(HaloTypography.largeTitle)
                 .imageScale(.large)
                 .foregroundStyle(HaloColor.accent)
                 .accessibilityHidden(true)
-            Text("Halo", bundle: .module).font(.largeTitle.bold())
+            Text("Halo", bundle: .module).font(HaloTypography.largeTitle)
             switch model.screen {
             case .launching:
                 ProgressView().padding(.top, HaloSpacing.s)
-            case .server, .credentials, .busy:
-                let isBusy = model.screen == .busy
-                if case .credentials(let host, let supportsPassword, let supportsOIDC) = model.screen {
-                    credentialsContent(host: host, supportsPassword: supportsPassword, supportsOIDC: supportsOIDC, isBusy: false)
-                } else if isBusy, !model.username.isEmpty || !model.password.isEmpty {
-                    credentialsContent(host: model.server, supportsPassword: true, supportsOIDC: false, isBusy: true)
-                } else {
-                    serverContent(isBusy: isBusy)
-                }
+            case .signingOut:
+                ProgressView().padding(.top, HaloSpacing.s)
+                Text("Signing out…", bundle: .module)
+                    .font(HaloTypography.subheadline)
+                    .foregroundStyle(HaloColor.textSecondary)
+            case .discovering:
+                serverContent(isBusy: true)
+            case .server:
+                serverContent(isBusy: false)
+            case .credentials(let host, let supportsPassword, let supportsOIDC):
+                credentialsContent(host: host, supportsPassword: supportsPassword, supportsOIDC: supportsOIDC, isBusy: false)
+            case .authenticating(let host, let supportsPassword, let supportsOIDC):
+                credentialsContent(host: host, supportsPassword: supportsPassword, supportsOIDC: supportsOIDC, isBusy: true)
             case .restoreFailed:
                 if model.storeIsDamaged {
                     // A way out that says what it costs, instead of a retry that can't work.
-                    Text("Halo's saved data on this phone is damaged.", bundle: .module)
-                        .font(.headline).multilineTextAlignment(.center)
+                    Text("Halo's saved data on this device is damaged.", bundle: .module)
+                        .font(HaloTypography.headline).multilineTextAlignment(.center)
                     VStack(alignment: .leading, spacing: HaloSpacing.s) {
                         Label(String(localized: "Signing out and in again fixes it. Your account and your messages on the server are not touched.", bundle: .module), systemImage: "checkmark.circle")
-                        Label(String(localized: "Lost on this phone: drafts and anything not yet sent.", bundle: .module), systemImage: "square.and.pencil")
+                        Label(String(localized: "Lost on this device: drafts and anything not yet sent.", bundle: .module), systemImage: "square.and.pencil")
                         Label(String(localized: "Older encrypted messages need your recovery key, or another signed-in device, to read again.", bundle: .module), systemImage: "key")
                     }
-                    .font(.subheadline).foregroundStyle(.secondary)
-                    Button(role: .destructive) { Task { await model.signOut() } } label: { Text("Sign out and start again", bundle: .module).frame(maxWidth: .infinity) }
+                    .font(HaloTypography.subheadline).foregroundStyle(HaloColor.textSecondary)
+                    Button(role: .destructive) { confirmingDamagedSignOut = true } label: { Text("Sign out and start again", bundle: .module).frame(maxWidth: .infinity) }
                         .buttonStyle(.haloDestructive(.regular))
                         .accessibilityIdentifier("damaged-store-sign-out")
-                    Button(String(localized: "Try again", bundle: .module)) { Task { await model.retryRestore() } }
-                        .frame(minHeight: 44)
+                    Button { Task { await model.retryRestore() } } label: {
+                        Text("Try again", bundle: .module).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.haloSecondary)
                 } else {
                     Text("Your saved session couldn't be restored.", bundle: .module)
                         .font(HaloTypography.subheadline).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
@@ -73,8 +81,11 @@ struct SignInContent: View {
                 }
             case .softLoggedOut:
                 Text("Your session expired. Sign in again to continue.", bundle: .module)
-                    .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                Button { Task { await model.signOut() } } label: { Text("Sign in again", bundle: .module).frame(maxWidth: .infinity) }
+                    .font(HaloTypography.subheadline).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
+                Text("Signing out to sign back in removes local drafts and unsent messages on this device. Your messages on the server stay safe.", bundle: .module)
+                    .font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button { confirmingRestoreSignOut = true } label: { Text("Sign in again", bundle: .module).frame(maxWidth: .infinity) }
                     .buttonStyle(.haloPrimary)
             case .signedIn:
                 EmptyView()
@@ -105,6 +116,12 @@ struct SignInContent: View {
             Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         } message: {
             Text("Drafts and unsent messages on this device will be removed.", bundle: .module)
+        }
+        .alert(String(localized: "Reset saved data?", bundle: .module), isPresented: $confirmingDamagedSignOut) {
+            Button(String(localized: "Sign out and start again", bundle: .module), role: .destructive) { Task { await model.signOut() } }
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
+        } message: {
+            Text("Drafts and unsent messages on this device will be removed. Your account and messages on the server stay safe.", bundle: .module)
         }
     }
 
@@ -175,16 +192,40 @@ struct SignInContent: View {
                 .focused($focus, equals: .username)
                 .submitLabel(.next)
                 .onSubmit { focus = .password }
-            SecureField(String(localized: "Password", bundle: .module), text: $model.password)
+            HStack(spacing: HaloSpacing.xs) {
+                Group {
+                    if showingPassword {
+                        TextField(String(localized: "Password", bundle: .module), text: $model.password)
+                            #if os(iOS)
+                            .textInputAutocapitalization(.never)
+                            #endif
+                            .autocorrectionDisabled()
+                    } else {
+                        SecureField(String(localized: "Password", bundle: .module), text: $model.password)
+                    }
+                }
                 .plainInput(.password)
                 .font(HaloTypography.body)
-                .padding(HaloSpacing.m)
-                .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
-                .haloContrastBorder(cornerRadius: HaloRadius.medium)
                 .disabled(isBusy)
                 .focused($focus, equals: .password)
                 .submitLabel(.go)
                 .onSubmit { if model.canSubmitCredentials { Task { await model.submitCredentials() } } }
+                Button {
+                    showingPassword.toggle()
+                } label: {
+                    Image(systemName: showingPassword ? "eye.slash" : "eye")
+                        .foregroundStyle(HaloColor.textSecondary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.haloPress)
+                .accessibilityLabel(showingPassword ? String(localized: "Hide password", bundle: .module) : String(localized: "Show password", bundle: .module))
+            }
+            .padding(.leading, HaloSpacing.m)
+            .padding(.trailing, HaloSpacing.xs)
+            .padding(.vertical, HaloSpacing.xxs)
+            .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
+            .haloContrastBorder(cornerRadius: HaloRadius.medium)
             Button { Task { await model.submitCredentials() } } label: {
                 HStack(spacing: HaloSpacing.s) {
                     if isBusy { ProgressView().controlSize(.small) }
@@ -245,7 +286,7 @@ private extension View {
     @ViewBuilder func plainInput(_ kind: InputKind) -> some View {
         #if os(iOS)
         switch kind {
-        case .URL: textInputAutocapitalization(.never).autocorrectionDisabled().textContentType(.URL)
+        case .URL: textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.emailAddress).textContentType(.URL)
         case .username: textInputAutocapitalization(.never).autocorrectionDisabled().textContentType(.username)
         case .password: textContentType(.password)
         }

@@ -18,8 +18,9 @@ enum RootSheet: QueuedSheet {
     case accounts
     case whatsNew
     case notificationPriming
+    case deviceVerification
 
-    enum Kind { case newChat, roomPreview, inactiveRooms, accounts, whatsNew, notificationPriming }
+    enum Kind { case newChat, roomPreview, inactiveRooms, accounts, whatsNew, notificationPriming, deviceVerification }
 
     var kind: Kind {
         switch self {
@@ -29,6 +30,7 @@ enum RootSheet: QueuedSheet {
         case .accounts: .accounts
         case .whatsNew: .whatsNew
         case .notificationPriming: .notificationPriming
+        case .deviceVerification: .deviceVerification
         }
     }
 
@@ -54,20 +56,35 @@ struct RootSheetsModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
         .sheet(item: $sheets.current, onDismiss: { sheets.didDismiss() }) { view(for: $0) }
-        // Notifications priming: explain why Halo needs notifications before showing the system prompt.
+        // Notifications priming and What's New: decoupled so users with push enabled (or builds without a push gateway)
+        // still see What's New on upgrades, and swipe-dismissing priming still marks it seen.
         .task(id: root.auth.screen) {
-            guard root.push != nil, case .signedIn = root.auth.screen else { return }
-            let settings = await UNUserNotificationCenter.current().notificationSettings()
-            switch settings.authorizationStatus {
-            case .authorized, .provisional, .ephemeral:
-                UIApplication.shared.registerForRemoteNotifications()
-            case .notDetermined where !notificationPrimingShown:
-                sheets.present(.notificationPriming)
-            default:
+            guard case .signedIn = root.auth.screen else { return }
+            var showedPriming = false
+            if root.push != nil {
+                let settings = await UNUserNotificationCenter.current().notificationSettings()
+                switch settings.authorizationStatus {
+                case .authorized, .provisional, .ephemeral:
+                    UIApplication.shared.registerForRemoteNotifications()
+                case .notDetermined where !notificationPrimingShown:
+                    notificationPrimingShown = true
+                    sheets.present(.notificationPriming)
+                    showedPriming = true
+                default:
+                    break
+                }
+            }
+            if !showedPriming {
                 let currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
                 if root.preferences.lastSeenWhatsNewVersion != currentVersion {
                     sheets.present(.whatsNew)
                 }
+            }
+        }
+        // Incoming SAS verification request from another signed-in device.
+        .onChange(of: root.recovery.verificationPhase) { _, phase in
+            if case .incomingRequest = phase, case .signedIn = root.auth.screen {
+                sheets.present(.deviceVerification)
             }
         }
         // Share extension: what another app shared waits in the App Group inbox until the person picks a chat.
@@ -151,12 +168,13 @@ struct RootSheetsModifier: ViewModifier {
                 }
             )
             .presentationDetents([.medium, .large])
+        case .deviceVerification:
+            RecoveryView(model: root.recovery)
         }
     }
 
-    /// The joined chats the share sheet offers.
+    /// The joined chats the share sheet offers (unfiltered, unpaginated, including low-priority chats).
     private var shareTargets: [ShareTargetPickerView.Target] {
-        guard case .loaded(_, let rows) = root.roomList.content else { return [] }
-        return rows.filter { !$0.isInvite }.map { ShareTargetPickerView.Target(id: $0.id, name: $0.name) }
+        root.roomList.allJoinedRows.map { ShareTargetPickerView.Target(id: $0.id, name: $0.name) }
     }
 }

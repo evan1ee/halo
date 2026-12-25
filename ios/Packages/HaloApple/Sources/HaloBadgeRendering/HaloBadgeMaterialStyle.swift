@@ -61,7 +61,7 @@ struct HaloBadgeMaterialStyle: Sendable {
     }
 
     static func hex(_ value: UInt32) -> Color {
-        Color(red: Double((value >> 16) & 0xFF) / 255, green: Double((value >> 8) & 0xFF) / 255, blue: Double(value & 0xFF) / 255)
+        Color(red: Double((value >> 16) & 0xFF) / 255, green: Double((value >> 8) & 0xFF) / 255, blue: Double(value & 0xFF) / 255)  // design-token:allow: metallic badge palette helper
     }
 }
 

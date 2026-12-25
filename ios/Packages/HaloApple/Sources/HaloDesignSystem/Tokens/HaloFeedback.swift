@@ -26,4 +26,11 @@ public extension View {
     func haloFeedback<T: Equatable>(_ event: HaloFeedbackEvent, trigger: T) -> some View {
         sensoryFeedback(event.sensoryFeedback, trigger: trigger)
     }
+
+    /// Triggers a semantic haptic chosen from the previous and new values of `trigger`.
+    func haloFeedback<T: Equatable>(trigger: T, _ event: @escaping (T, T) -> HaloFeedbackEvent?) -> some View {
+        sensoryFeedback(trigger: trigger) { old, new in
+            event(old, new)?.sensoryFeedback
+        }
+    }
 }

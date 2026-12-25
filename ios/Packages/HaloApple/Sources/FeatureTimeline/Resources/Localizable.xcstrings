@@ -1653,6 +1653,26 @@
         }
       }
     },
+    "Couldn't load expenses" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load expenses"
+          }
+        }
+      }
+    },
+    "Couldn't load to-dos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load to-dos"
+          }
+        }
+      }
+    },
     "Couldn't open room" : {
       "localizations" : {
         "en" : {
@@ -2383,16 +2403,6 @@
         }
       }
     },
-    "Forget room" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Forget room"
-          }
-        }
-      }
-    },
     "Formatted body (HTML)" : {
       "localizations" : {
         "en" : {
@@ -2553,12 +2563,12 @@
         }
       }
     },
-    "Go to new room" : {
+    "Go to new chat" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Go to new room"
+            "value" : "Go to new chat"
           }
         }
       }
@@ -2863,12 +2873,12 @@
         }
       }
     },
-    "Leave old room" : {
+    "Leave old chat" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Leave old room"
+            "value" : "Leave old chat"
           }
         }
       }
@@ -3405,12 +3415,12 @@
         }
       }
     },
-    "New messages now go to the replacement room." : {
+    "New messages now go to the replacement chat." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "New messages now go to the replacement room."
+            "value" : "New messages now go to the replacement chat."
           }
         }
       }
@@ -3965,12 +3975,12 @@
         }
       }
     },
-    "Opens this room's badges" : {
+    "Opens this chat's badges" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opens this room's badges"
+            "value" : "Opens this chat's badges"
           }
         }
       }
@@ -4477,12 +4487,12 @@
         }
       }
     },
-    "Recognized in this room" : {
+    "Recognized in this chat" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recognized in this room"
+            "value" : "Recognized in this chat"
           }
         }
       }
@@ -4553,6 +4563,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove"
+          }
+        }
+      }
+    },
+    "Remove chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove chat"
           }
         }
       }
@@ -5727,6 +5747,16 @@
         }
       }
     },
+    "This chat has been upgraded" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This chat has been upgraded"
+          }
+        }
+      }
+    },
     "This chat isn't encrypted" : {
       "localizations" : {
         "en" : {
@@ -5813,16 +5843,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This list is no longer loaded"
-          }
-        }
-      }
-    },
-    "This room has been upgraded" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This room has been upgraded"
           }
         }
       }
@@ -6249,12 +6269,12 @@
         }
       }
     },
-    "Waiting for a room administrator to accept your request." : {
+    "Waiting for a chat administrator to accept your request." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Waiting for a room administrator to accept your request."
+            "value" : "Waiting for a chat administrator to accept your request."
           }
         }
       }
@@ -6439,22 +6459,22 @@
         }
       }
     },
-    "You can't rejoin or send messages here. Forget this room to remove it." : {
+    "You can't rejoin or send messages here. Remove this chat to clear it from your list." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can't rejoin or send messages here. Forget this room to remove it."
+            "value" : "You can't rejoin or send messages here. Remove this chat to clear it from your list."
           }
         }
       }
     },
-    "You can't send new messages here. Forget this room to remove it." : {
+    "You can't send new messages here. Remove this chat to clear it from your list." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can't send new messages here. Forget this room to remove it."
+            "value" : "You can't send new messages here. Remove this chat to clear it from your list."
           }
         }
       }
@@ -6469,12 +6489,12 @@
         }
       }
     },
-    "You left this room" : {
+    "You left this chat" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You left this room"
+            "value" : "You left this chat"
           }
         }
       }
@@ -6509,12 +6529,12 @@
         }
       }
     },
-    "You were banned from this room" : {
+    "You were banned from this chat" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You were banned from this room"
+            "value" : "You were banned from this chat"
           }
         }
       }

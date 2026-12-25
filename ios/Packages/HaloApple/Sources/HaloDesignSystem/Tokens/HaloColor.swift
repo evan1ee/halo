@@ -53,6 +53,10 @@ public enum HaloColor {
     /// High-contrast foreground on media overlays and dark viewer chrome.
     public static let mediaOverlayForeground = Color.white
 
+    /// Night-sky backdrop gradient stops for silent effect previews (always dark for particle legibility).
+    public static let effectPreviewNightTop = Color(red: 0.05, green: 0.06, blue: 0.16)
+    public static let effectPreviewNightBottom = Color(red: 0.12, green: 0.1, blue: 0.24)
+
     /// Asset bundle for every semantic colour token (used by contrast tests).
     public static let assetBundle: Bundle = .module
 }

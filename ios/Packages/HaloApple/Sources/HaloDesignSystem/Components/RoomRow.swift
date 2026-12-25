@@ -42,14 +42,17 @@ public struct RoomRow<AvatarContent: View>: View {
         timestamp: String?,
         isMuted: Bool,
         isFavourite: Bool,
-        indicator: UnreadIndicator.Style
+        indicator: UnreadIndicator.Style,
+        hasUnread: Bool = false
     ) -> String {
         var parts: [String] = [name]
         if isFavourite { parts.append(String(localized: "Favourite", bundle: .module)) }
         if isMuted { parts.append(String(localized: "Muted", bundle: .module)) }
         switch indicator {
         case .none:
-            break
+            if hasUnread {
+                parts.append(String(localized: "unread messages", bundle: .module))
+            }
         case .dot, .approximate:
             parts.append(String(localized: "unread messages", bundle: .module))
         case .count(let n):
@@ -154,7 +157,8 @@ public struct RoomRow<AvatarContent: View>: View {
                 timestamp: timestamp,
                 isMuted: isMuted,
                 isFavourite: isFavourite,
-                indicator: indicator
+                indicator: indicator,
+                hasUnread: hasUnread
             )
         )
     }

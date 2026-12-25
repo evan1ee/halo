@@ -63,7 +63,7 @@ public struct HaloReportForm: View {
     private var isRoom: Bool { if case .room = kind { true } else { false } }
 
     private var title: String {
-        isRoom ? String(localized: "Report room", bundle: .module) : String(localized: "Report message", bundle: .module)
+        isRoom ? String(localized: "Report chat", bundle: .module) : String(localized: "Report message", bundle: .module)
     }
 
     /// Who receives the report, and where to turn when they do nothing.
@@ -119,7 +119,7 @@ public struct HaloReportForm: View {
                         .accessibilityIdentifier("reportDetails")
                 }
             } header: {
-                Text(isRoom ? String(localized: "Why are you reporting this room?", bundle: .module) : String(localized: "Why are you reporting this message?", bundle: .module))
+                Text(isRoom ? String(localized: "Why are you reporting this chat?", bundle: .module) : String(localized: "Why are you reporting this message?", bundle: .module))
             }
             if let toggleTitle {
                 Section {
@@ -161,14 +161,14 @@ public struct HaloReportForm: View {
         switch kind {
         case .message(let name?): String(localized: "Also block \(name)", bundle: .module)
         case .message(nil): nil
-        case .room(let offersLeave): offersLeave ? String(localized: "Also leave the room", bundle: .module) : nil
+        case .room(let offersLeave): offersLeave ? String(localized: "Also leave the chat", bundle: .module) : nil
         }
     }
 
     private func sentView(followUpError: String?) -> some View {
         VStack(spacing: HaloSpacing.m) {
             Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 44))
+                .font(HaloTypography.largeTitle)
                 .foregroundStyle(HaloColor.accent)
                 .accessibilityHidden(true)
             Text("Report sent", bundle: .module)

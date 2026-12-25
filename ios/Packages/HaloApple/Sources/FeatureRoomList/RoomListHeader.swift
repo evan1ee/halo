@@ -8,6 +8,8 @@ import SwiftUI
 struct RoomListInviteRow: View {
     let row: RoomListViewModel.Row
     @Bindable var model: RoomListViewModel
+    @State private var confirmingDecline = false
+    @State private var loadingPreview = false
 
     var body: some View {
         HStack(alignment: .top, spacing: HaloSpacing.m) {
@@ -38,11 +40,21 @@ struct RoomListInviteRow: View {
                             .foregroundStyle(HaloColor.textSecondary)
                     }
                 } else {
-                    Button(String(localized: "Show details", bundle: .module)) {
-                        Task { await model.previewInvite(row.id) }
+                    Button {
+                        loadingPreview = true
+                        Task {
+                            await model.previewInvite(row.id)
+                            loadingPreview = false
+                        }
+                    } label: {
+                        HStack(spacing: HaloSpacing.xs) {
+                            Text("Show details", bundle: .module)
+                            if loadingPreview { ProgressView().controlSize(.small) }
+                        }
                     }
                     .font(HaloTypography.meta)
                     .buttonStyle(.borderless)
+                    .disabled(loadingPreview)
                     .frame(minHeight: 34)
                     .contentShape(.rect)
                     .accessibilityIdentifier("previewInvite-\(row.name)")
@@ -61,6 +73,16 @@ struct RoomListInviteRow: View {
         }
         .padding(.vertical, HaloSpacing.xs)
         .accessibilityIdentifier("invite-\(row.name)")
+        .confirmationDialog(
+            String(localized: "Decline invitation to \(row.name)?", bundle: .module),
+            isPresented: $confirmingDecline,
+            titleVisibility: .visible
+        ) {
+            Button(String(localized: "Decline", bundle: .module), role: .destructive) {
+                Task { await model.declineInvite(row.id) }
+            }
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
+        }
     }
 
     @ViewBuilder
@@ -71,7 +93,7 @@ struct RoomListInviteRow: View {
         .buttonStyle(.haloPrimary(.small))
         .accessibilityLabel(String(localized: "Accept invitation to \(row.name)", bundle: .module))
         Button(String(localized: "Decline", bundle: .module), role: .destructive) {
-            Task { await model.declineInvite(row.id) }
+            confirmingDecline = true
         }
         .buttonStyle(.haloDestructive(.small))
         .accessibilityLabel(String(localized: "Decline invitation to \(row.name)", bundle: .module))
@@ -211,7 +233,7 @@ struct RoomListFailureBar: View {
     let failure: RoomListViewModel.ActionFailure
 
     var body: some View {
-        HaloBanner(
+        HaloToastBanner(
             tone: .danger,
             icon: "exclamationmark.triangle.fill",
             message: failure.message,
@@ -219,10 +241,6 @@ struct RoomListFailureBar: View {
             onAction: { Task { await model.retryFailedAction() } },
             onDismiss: { model.dismissActionError() }
         )
-        .clipShape(.rect(cornerRadius: HaloRadius.bubble, style: .continuous))
-        .shadow(color: .black.opacity(0.12), radius: 10, y: 3)
-        .padding(.horizontal, HaloSpacing.l)
-        .padding(.bottom, HaloSpacing.s)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("room-list-failure")
     }

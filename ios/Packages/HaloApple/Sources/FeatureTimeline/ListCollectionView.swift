@@ -22,7 +22,7 @@ public struct ListCollectionView: View {
     public var body: some View {
         content
             .background(HaloColor.bgPrimary)
-        .haloGlassHeader(model.kind == .todos ? Text("To-dos", bundle: .module) : Text("Expenses", bundle: .module))
+        .haloGlassHeader(model.kind == .todos ? Text("To-dos", bundle: .module) : Text("Expenses", bundle: .module), surface: .bgPrimary)
         .sheet(item: $opened) { entry in
             sheet(entry).presentationDetents([.medium, .large])
         }
@@ -33,19 +33,27 @@ public struct ListCollectionView: View {
     @ViewBuilder private var content: some View {
         switch model.content {
         case .loading:
-            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            LoadingState(.rows(count: 4))
+                .padding(.horizontal, HaloSpacing.l)
         case .locked:
-            ContentUnavailableView(
-                model.kind == .todos ? String(localized: "Unlock to see your to-dos", bundle: .module) : String(localized: "Unlock to see your expenses", bundle: .module),
-                systemImage: "lock")
+            EmptyState(
+                icon: "lock",
+                title: model.kind == .todos ? String(localized: "Unlock to see your to-dos", bundle: .module) : String(localized: "Unlock to see your expenses", bundle: .module)
+            )
         case .failed(let message):
-            ContentUnavailableView(message, systemImage: "exclamationmark.triangle")
+            ErrorState(
+                title: model.kind == .todos ? String(localized: "Couldn't load to-dos", bundle: .module) : String(localized: "Couldn't load expenses", bundle: .module),
+                message: message
+            ) {
+                Task { await model.refresh() }
+            }
         case .loaded:
             if model.visible.isEmpty {
-                ContentUnavailableView(
-                    model.kind == .todos ? String(localized: "No to-dos yet", bundle: .module) : String(localized: "No expenses yet", bundle: .module),
-                    systemImage: model.kind == .todos ? "checklist" : "dollarsign.circle",
-                    description: Text("Ones sent in your chats appear here.", bundle: .module))
+                EmptyState(
+                    icon: model.kind == .todos ? "checklist" : "dollarsign.circle",
+                    title: model.kind == .todos ? String(localized: "No to-dos yet", bundle: .module) : String(localized: "No expenses yet", bundle: .module),
+                    message: String(localized: "Ones sent in your chats appear here.", bundle: .module)
+                )
             } else {
                 ScrollView {
                     LazyVStack(spacing: HaloSpacing.m) {
