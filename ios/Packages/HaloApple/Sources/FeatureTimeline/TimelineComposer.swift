@@ -22,15 +22,26 @@ struct Composer: View {
     @Binding var choosingFile: Bool
     var search: RoomSearchViewModel?
     var onOpenThreadMessage: (@MainActor (EventID, EventID) -> Void)?
+    var panelPopoverContent: (@MainActor (ComposerPanel) -> AnyView)?
     @FocusState private var focused: Bool
     @State private var sendTrigger = 0
     @State private var voiceHaptic = 0
     @State private var voice = VoiceRecorder()
+    @State private var popoverPanel: ComposerPanel?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    private var usesPopover: Bool {
+        panelPopoverContent != nil && ComposerPanelPresentation.style(
+            regularWidth: horizontalSizeClass == .regular,
+            keyboardOverlap: input.keyboardOverlap,
+            isMac: ProcessInfo.processInfo.isiOSAppOnMac
+        ) == .popover
+    }
 
     private var hasAccessoryRows: Bool {
         model.typingText != nil || !model.identityNotices.isEmpty || model.composer.sendError != nil || model.composer.isSendingImage || model.composer.isSendingVideo || model.composer.isSendingFile || model.composer.editing != nil
-            || model.composer.replyingTo != nil || !model.composer.mentionSuggestions.isEmpty || !model.composer.emojiSuggestions.isEmpty || !model.composer.pendingPhotos.isEmpty || !model.composer.pendingVideos.isEmpty
+            || model.composer.replyingTo != nil || !model.composer.mentionSuggestions.isEmpty || !model.composer.emojiSuggestions.isEmpty || !model.composer.pendingPhotos.isEmpty || !model.composer.pendingVideos.isEmpty || !model.composer.pendingFiles.isEmpty
     }
 
     private var isSearching: Bool { search?.isPresented == true }
@@ -74,7 +85,13 @@ struct Composer: View {
         .onChange(of: input.state.wantsFieldFocus) { _, wants in if !isSearching, focused != wants { focused = wants } }
         .onChange(of: isSearching) { _, searching in
             // Search takes the composer's place: an unfinished voice message can't stay recording out of sight.
-            if searching, voice.isRecording { voice.cancel() }
+            if searching {
+                popoverPanel = nil
+                if voice.isRecording { voice.cancel() }
+            }
+        }
+        .onChange(of: usesPopover) { _, nowPopover in
+            if !nowPopover { popoverPanel = nil }
         }
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.item]) { result in
             guard case .success(let url) = result else { return }
@@ -89,12 +106,32 @@ struct Composer: View {
     /// Send sits outside the field so a long message keeps the field's width (founder: "right side … is empty").
     private var inputRow: some View {
         HStack(alignment: .bottom, spacing: HaloSpacing.s) {
-            ComposerCircleButton(systemImage: input.state.panel == .attachments ? "keyboard" : "paperclip", label: String(localized: "Attach", bundle: .module)) { input.toggle(.attachments) }
-                .foregroundStyle(input.state.panel == .attachments ? HaloColor.accent : HaloColor.textPrimary)
+            let attachmentsActive = usesPopover ? popoverPanel == .attachments : input.state.panel == .attachments
+            ComposerCircleButton(systemImage: attachmentsActive ? "keyboard" : "paperclip", label: String(localized: "Attach", bundle: .module)) {
+                if usesPopover {
+                    popoverPanel = popoverPanel == .attachments ? nil : .attachments
+                } else {
+                    input.toggle(.attachments)
+                }
+            }
+                .foregroundStyle(attachmentsActive ? HaloColor.accent : HaloColor.textPrimary)
                 .disabled(voice.isRecording)
                 .opacity(voice.isRecording ? 0.35 : 1)
+                .popover(
+                    isPresented: Binding(
+                        get: { usesPopover && popoverPanel == .attachments },
+                        set: { if !$0, popoverPanel == .attachments { popoverPanel = nil } }
+                    ),
+                    arrowEdge: .bottom
+                ) {
+                    if let panelPopoverContent {
+                        panelPopoverContent(.attachments)
+                            .frame(width: HaloLayout.composerPopoverWidth, height: HaloLayout.composerPopoverHeight)
+                            .presentationCompactAdaptation(.none)
+                    }
+                }
                 .accessibilityIdentifier("attachment-button")
-                .accessibilityValue(input.state.panel == .attachments ? String(localized: "Open", bundle: .module) : "")
+                .accessibilityValue(attachmentsActive ? String(localized: "Open", bundle: .module) : "")
 
             HStack(alignment: .bottom, spacing: 0) {
                 if voice.isRecording {
@@ -124,21 +161,47 @@ struct Composer: View {
                                 model.composer.draft.removeAll { $0 == ComposerImagePaste.placeholder }
                             }
                         }
-                    Button { input.toggle(.expression) } label: {
-                        ComposerGlyph(input.state.showsKeyboardToggle(for: .expression) ? "keyboard" : "face.smiling", font: HaloTypography.title)
-                            .foregroundStyle(HaloColor.textSecondary)
+                        .onKeyPress(phases: .down) { press in
+                            handleComposerKeyPress(press)
+                        }
+                    let expressionActive = usesPopover ? popoverPanel == .expression : input.state.showsKeyboardToggle(for: .expression)
+                    Button {
+                        if usesPopover {
+                            popoverPanel = popoverPanel == .expression ? nil : .expression
+                        } else {
+                            input.toggle(.expression)
+                        }
+                    } label: {
+                        ComposerGlyph(expressionActive ? "keyboard" : "face.smiling", font: HaloTypography.title)
+                            .foregroundStyle(expressionActive ? HaloColor.accent : HaloColor.textSecondary)
                             .haloSymbolReplace(reduceMotion: reduceMotion)
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(input.state.showsKeyboardToggle(for: .expression) ? String(localized: "Show keyboard", bundle: .module) : String(localized: "Emoji, stickers and GIFs", bundle: .module))
+                    #if os(iOS)
+                    .hoverEffect(.highlight)
+                    #endif
+                    .popover(
+                        isPresented: Binding(
+                            get: { usesPopover && popoverPanel == .expression },
+                            set: { if !$0, popoverPanel == .expression { popoverPanel = nil } }
+                        ),
+                        arrowEdge: .bottom
+                    ) {
+                        if let panelPopoverContent {
+                            panelPopoverContent(.expression)
+                                .frame(width: HaloLayout.composerPopoverWidth, height: HaloLayout.composerPopoverHeight)
+                                .presentationCompactAdaptation(.none)
+                        }
+                    }
+                    .accessibilityLabel(expressionActive ? String(localized: "Show keyboard", bundle: .module) : String(localized: "Emoji, stickers and GIFs", bundle: .module))
                     .accessibilityIdentifier("sticker-button")
                     .accessibilityShowsLargeContentViewer {
                         Label(
-                            input.state.showsKeyboardToggle(for: .expression)
+                            expressionActive
                                 ? String(localized: "Show keyboard", bundle: .module)
                                 : String(localized: "Emoji, stickers and GIFs", bundle: .module),
-                            systemImage: input.state.showsKeyboardToggle(for: .expression) ? "keyboard" : "face.smiling"
+                            systemImage: expressionActive ? "keyboard" : "face.smiling"
                         )
                     }
                 }
@@ -164,6 +227,7 @@ struct Composer: View {
                     label: model.composer.editing != nil ? String(localized: "Save edit", bundle: .module) : String(localized: "Send", bundle: .module),
                     prominent: true
                 ) {
+                    popoverPanel = nil
                     sendTrigger += 1
                     Task { await model.send() }
                 }
@@ -376,6 +440,74 @@ struct Composer: View {
             }
             if !model.composer.pendingPhotos.isEmpty { pendingPhotoStrip }
             if !model.composer.pendingVideos.isEmpty { pendingVideoStrip }
+            if !model.composer.pendingFiles.isEmpty { pendingFileStrip }
+        }
+    }
+
+    private func handleComposerKeyPress(_ press: KeyPress) -> KeyPress.Result {
+        guard horizontalSizeClass == .regular || ProcessInfo.processInfo.isiOSAppOnMac else { return .ignored }
+        if press.key == .return && !press.modifiers.contains(.shift) && !press.modifiers.contains(.option) {
+            if let firstMention = model.composer.mentionSuggestions.first {
+                model.composer.pickMention(firstMention)
+                return .handled
+            }
+            if let firstEmoji = model.composer.emojiSuggestions.first {
+                model.composer.pickEmojiSuggestion(firstEmoji)
+                return .handled
+            }
+            if model.composer.canSend {
+                popoverPanel = nil
+                sendTrigger += 1
+                Task { await model.send() }
+                return .handled
+            }
+            return .ignored
+        }
+        if press.key == .upArrow && model.composer.draft.isEmpty && model.composer.editing == nil {
+            return model.beginEditLastOwnMessage() ? .handled : .ignored
+        }
+        if press.key == .escape {
+            if popoverPanel != nil { popoverPanel = nil; return .handled }
+            if model.composer.editing != nil { model.composer.cancelEdit(); return .handled }
+            if model.composer.replyingTo != nil { model.composer.cancelReply(); return .handled }
+            if input.state.panel != nil { input.dismiss(); return .handled }
+        }
+        return .ignored
+    }
+
+    private var pendingFileStrip: some View {
+        VStack(alignment: .leading, spacing: HaloSpacing.xs) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: HaloSpacing.s) {
+                    ForEach(Array(model.composer.pendingFiles.enumerated()), id: \.offset) { index, file in
+                        HStack(spacing: HaloSpacing.xs) {
+                            Image(systemName: "doc.fill")
+                                .font(HaloTypography.caption)
+                                .foregroundStyle(HaloColor.accent)
+                            Text(file.filename)
+                                .font(HaloTypography.captionEmphasis)
+                                .foregroundStyle(HaloColor.textPrimary)
+                                .lineLimit(1)
+                            Button { model.composer.removePendingFile(at: index) } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .font(HaloTypography.caption)
+                                    .foregroundStyle(HaloColor.textSecondary)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(String(localized: "Remove file", bundle: .module))
+                            .accessibilityIdentifier("remove-file")
+                        }
+                        .padding(.horizontal, HaloSpacing.s)
+                        .padding(.vertical, 6)
+                        .background(HaloColor.bgSecondary, in: .capsule)
+                    }
+                }
+                .padding(.horizontal, HaloSpacing.xs)
+            }
+            Text(model.composer.pendingFiles.count == 1
+                 ? String(localized: "File ready to send.", bundle: .module)
+                 : String(localized: "\(model.composer.pendingFiles.count) files ready to send.", bundle: .module))
+                .font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary)
         }
     }
 

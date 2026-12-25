@@ -4,9 +4,13 @@ import MapKit
 import SwiftUI
 
 /// Renders a shared `m.location` message as a compact static MapKit snapshot card with a centered pin and Apple Maps deep link.
-struct LocationCardView: View {
+struct LocationCardView<Footer: View>: View {
     let location: TimelineRow.Location
     let isOwn: Bool
+    let bubbleCorners: HaloBubbleCorners
+    let senderName: String?
+    let showsFooter: Bool
+    let footer: Footer
 
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var colorScheme
@@ -16,63 +20,98 @@ struct LocationCardView: View {
     private let mapAspectRatio: CGFloat = 240.0 / 136.0
     private let snapshotSize = CGSize(width: 340, height: 193)
 
-    var body: some View {
-        Button {
-            if let url = location.mapsURL {
-                openURL(url)
-            }
-        } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                HaloColor.bgSecondary
-                    .aspectRatio(mapAspectRatio, contentMode: .fit)
-                    .overlay {
-                        if let snapshot {
-                            Image(uiImage: snapshot)
-                                .resizable()
-                                .scaledToFill()
-                        } else {
-                            Image(systemName: "map")
-                                .font(.title2)
-                                .foregroundStyle(HaloColor.textSecondary)
-                        }
-                    }
-                    .overlay {
-                        Image(systemName: "mappin.circle.fill")
-                            .font(.title)
-                            .symbolRenderingMode(.palette)
-                            .foregroundStyle(HaloColor.onAccent, HaloColor.danger)
-                            .shadow(color: .black.opacity(0.25), radius: 3, y: 2)
-                    }
-                    .clipped()
+    init(
+        location: TimelineRow.Location,
+        isOwn: Bool,
+        bubbleCorners: HaloBubbleCorners = .uniform,
+        senderName: String? = nil,
+        showsFooter: Bool = false,
+        @ViewBuilder footer: () -> Footer
+    ) {
+        self.location = location
+        self.isOwn = isOwn
+        self.bubbleCorners = bubbleCorners
+        self.senderName = senderName
+        self.showsFooter = showsFooter
+        self.footer = footer()
+    }
 
-                HStack(spacing: HaloSpacing.s) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(location.title)
-                            .font(HaloTypography.headline)
-                            .foregroundStyle(HaloColor.textPrimary)
-                            .lineLimit(1)
-                        Text(location.subtitle)
-                            .font(HaloTypography.caption)
-                            .foregroundStyle(HaloColor.textSecondary)
-                            .lineLimit(1)
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                if let url = location.mapsURL {
+                    openURL(url)
+                }
+            } label: {
+                VStack(alignment: .leading, spacing: 0) {
+                    HaloColor.bgSecondary
+                        .aspectRatio(mapAspectRatio, contentMode: .fit)
+                        .overlay {
+                            if let snapshot {
+                                Image(uiImage: snapshot)
+                                    .resizable()
+                                    .scaledToFill()
+                            } else {
+                                Image(systemName: "map")
+                                    .font(.title2)
+                                    .foregroundStyle(HaloColor.textSecondary)
+                            }
+                        }
+                        .overlay {
+                            Image(systemName: "mappin.circle.fill")
+                                .font(.title)
+                                .symbolRenderingMode(.palette)
+                                .foregroundStyle(HaloColor.onAccent, HaloColor.danger)
+                                .shadow(color: .black.opacity(0.25), radius: 3, y: 2)
+                        }
+                        .overlay(alignment: .topLeading) {
+                            if let senderName {
+                                MediaCornerSenderPill(name: senderName)
+                                    .padding(HaloSpacing.s)
+                            }
+                        }
+                        .clipped()
+
+                    HStack(spacing: HaloSpacing.s) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(location.title)
+                                .font(HaloTypography.headline)
+                                .foregroundStyle(HaloColor.textPrimary)
+                                .lineLimit(1)
+                            Text(location.subtitle)
+                                .font(HaloTypography.caption)
+                                .foregroundStyle(HaloColor.textSecondary)
+                                .lineLimit(1)
+                        }
+                        Spacer(minLength: HaloSpacing.xs)
+                        Image(systemName: "arrow.up.right.circle.fill")
+                            .font(.title3)
+                            .foregroundStyle(HaloColor.accent)
                     }
-                    Spacer(minLength: HaloSpacing.xs)
-                    Image(systemName: "arrow.up.right.circle.fill")
-                        .font(.title3)
-                        .foregroundStyle(HaloColor.accent)
+                    .padding(.horizontal, HaloSpacing.s)
+                    .padding(.top, HaloSpacing.s)
+                    .padding(.bottom, showsFooter ? HaloSpacing.xxs : HaloSpacing.s)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(ScrollFriendlyTapButtonStyle())
+            .accessibilityLabel("\(location.title), \(location.subtitle)")
+            .accessibilityHint(String(localized: "Opens in Apple Maps", bundle: .module))
+
+            if showsFooter {
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    footer
                 }
                 .padding(.horizontal, HaloSpacing.s)
-                .padding(.vertical, HaloSpacing.s)
+                .padding(.bottom, 7)
             }
-            .frame(maxWidth: horizontalSizeClass == .regular ? 320 : .infinity)
-            .background(HaloBubbleFill(isOwn: isOwn))
-            .clipShape(RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
-            .haloBackdropBase(cornerRadius: HaloRadius.bubble)
-            .haloContrastBorder(cornerRadius: HaloRadius.bubble)
         }
-        .buttonStyle(ScrollFriendlyTapButtonStyle())
-        .accessibilityLabel("\(location.title), \(location.subtitle)")
-        .accessibilityHint(String(localized: "Opens in Apple Maps", bundle: .module))
+        .frame(maxWidth: horizontalSizeClass == .regular ? 320 : .infinity)
+        .background(HaloBubbleFill(isOwn: isOwn))
+        .clipShape(bubbleCorners.shape)
+        .haloBackdropBase(corners: bubbleCorners)
+        .haloContrastBorder(corners: bubbleCorners)
         .task(id: snapshotCacheKey) {
             if let cached = LocationSnapshotCache.shared.image(forKey: snapshotCacheKey) {
                 snapshot = cached
@@ -119,6 +158,23 @@ private final class LocationSnapshotCache {
 
     func store(_ image: UIImage, forKey key: String) {
         cache.setObject(image, forKey: key as NSString)
+    }
+}
+
+extension LocationCardView where Footer == EmptyView {
+    init(
+        location: TimelineRow.Location,
+        isOwn: Bool,
+        bubbleCorners: HaloBubbleCorners = .uniform,
+        senderName: String? = nil
+    ) {
+        self.init(
+            location: location,
+            isOwn: isOwn,
+            bubbleCorners: bubbleCorners,
+            senderName: senderName,
+            showsFooter: false
+        ) { EmptyView() }
     }
 }
 #endif

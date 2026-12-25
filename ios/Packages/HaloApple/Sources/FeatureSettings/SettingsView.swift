@@ -164,6 +164,7 @@ public struct SettingsView: View {
     private var exportDiagnosticsZip: (@Sendable () async -> URL?)? { config.exportDiagnosticsZip }
     private var reconcile: (@Sendable () async -> Void)? { config.reconcile }
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     private var makeProfileView: (@MainActor () -> AnyView)? { config.makeProfileView }
     private var stickerPacks: StickerPackSettingsActions? { config.stickerPacks }
     private var devices: DevicesSettingsActions? { config.devices }
@@ -260,7 +261,11 @@ public struct SettingsView: View {
     }
 
     public var body: some View {
-        List {
+        GeometryReader { proxy in
+            let horizontalMargin = horizontalSizeClass == .regular
+                ? max(HaloSpacing.l, (proxy.size.width - HaloLayout.detailContentMaxWidth) / 2)
+                : HaloSpacing.l
+            List {
             if let makeProfileView {
                 Section {
                     NavigationLink {
@@ -489,6 +494,8 @@ public struct SettingsView: View {
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.top, HaloSpacing.xs)
             }
+        }
+        .contentMargins(.horizontal, horizontalMargin, for: .scrollContent)
         }
         .modifier(AccessibilityStackedLabels())
         .haloTopFade(.grouped)

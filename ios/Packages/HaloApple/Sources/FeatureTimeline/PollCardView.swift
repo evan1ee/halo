@@ -8,17 +8,41 @@ import SwiftUI
 ///
 /// Supports single-choice and multi-select voting, changing votes, live disclosed results, undisclosed polls
 /// (counts hidden until ended), honest pending states while waiting for server confirmation, and ending own polls.
-struct PollCardView: View {
+struct PollCardView<Footer: View>: View {
     let row: TimelineRow
     let poll: PollDetails
     let model: TimelineViewModel
     let isOwn: Bool
+    let bubbleCorners: HaloBubbleCorners
+    let senderName: String?
+    let showsFooter: Bool
+    let footer: Footer
 
     @State private var confirmingEnd = false
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var systemContrast
     @Environment(\.haloColorSchemeContrastOverride) private var overrideContrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    init(
+        row: TimelineRow,
+        poll: PollDetails,
+        model: TimelineViewModel,
+        isOwn: Bool,
+        bubbleCorners: HaloBubbleCorners = .uniform,
+        senderName: String? = nil,
+        showsFooter: Bool = false,
+        @ViewBuilder footer: () -> Footer
+    ) {
+        self.row = row
+        self.poll = poll
+        self.model = model
+        self.isOwn = isOwn
+        self.bubbleCorners = bubbleCorners
+        self.senderName = senderName
+        self.showsFooter = showsFooter
+        self.footer = footer()
+    }
 
     private var pollAccentForeground: Color {
         let tone: FeatureIconTone = .blue
@@ -67,6 +91,9 @@ struct PollCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: HaloSpacing.s) {
+            if let senderName {
+                BubbleEmbeddedSenderLabel(name: senderName)
+            }
             HStack(alignment: .center, spacing: HaloSpacing.s) {
                 FeatureIconBadge(systemName: "chart.bar.xaxis", tone: .blue, size: 30)
                 Text(poll.question)
@@ -91,14 +118,16 @@ struct PollCardView: View {
 
             footerRow
         }
-        .padding(HaloSpacing.m)
+        .padding(.horizontal, HaloSpacing.m)
+        .padding(.top, senderName != nil ? 7 : HaloSpacing.m)
+        .padding(.bottom, showsFooter ? 7 : HaloSpacing.m)
         .frame(minWidth: 230, maxWidth: dynamicTypeSize.isAccessibilitySize ? 320 : 280, alignment: .leading)
         .background(
             HaloBubbleFill(isOwn: isOwn),
-            in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous)
+            in: bubbleCorners.shape
         )
-        .haloBackdropBase(cornerRadius: HaloRadius.bubble)
-        .haloContrastBorder(cornerRadius: HaloRadius.bubble)
+        .haloBackdropBase(corners: bubbleCorners)
+        .haloContrastBorder(corners: bubbleCorners)
         .opacity(row.status == nil ? 1 : 0.6)
         // Contain the children, or the card's identifier replaces each control's own.
         .accessibilityElement(children: .contain)
@@ -261,12 +290,32 @@ struct PollCardView: View {
             VStack(alignment: .leading, spacing: HaloSpacing.xs) {
                 statusView
                 if canEnd { endPollButton }
+                if showsFooter {
+                    HStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        footer
+                    }
+                }
+            }
+        } else if canEnd {
+            VStack(alignment: .leading, spacing: HaloSpacing.xs) {
+                HStack(spacing: HaloSpacing.s) {
+                    statusView
+                    Spacer(minLength: HaloSpacing.xs)
+                    endPollButton
+                }
+                if showsFooter {
+                    HStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        footer
+                    }
+                }
             }
         } else {
             HStack(spacing: HaloSpacing.s) {
                 statusView
                 Spacer(minLength: HaloSpacing.xs)
-                if canEnd { endPollButton }
+                if showsFooter { footer }
             }
         }
     }
@@ -308,6 +357,27 @@ struct PollCardView: View {
             parts.append(String(localized: "\(votes), \(percentage) percent", bundle: .module))
         }
         return parts.joined(separator: ", ")
+    }
+}
+
+extension PollCardView where Footer == EmptyView {
+    init(
+        row: TimelineRow,
+        poll: PollDetails,
+        model: TimelineViewModel,
+        isOwn: Bool,
+        bubbleCorners: HaloBubbleCorners = .uniform,
+        senderName: String? = nil
+    ) {
+        self.init(
+            row: row,
+            poll: poll,
+            model: model,
+            isOwn: isOwn,
+            bubbleCorners: bubbleCorners,
+            senderName: senderName,
+            showsFooter: false
+        ) { EmptyView() }
     }
 }
 #endif

@@ -25,6 +25,8 @@ public struct TimelineView: View {
     private let onFirstRows: (@MainActor () -> Void)?
     private let onRowsDrawn: (@MainActor () -> Void)?
     private let backdrop: RoomBackdrop?
+    private let roomTitle: String?
+    private let roomSubtitle: String?
     private let showsPinnedBanner: Bool
     private let isCovered: Bool
     private let staysOpen: @MainActor () -> Bool
@@ -77,6 +79,7 @@ public struct TimelineView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     /// Extra top content margin that keeps a short room anchored just above the composer.
     @State private var shortRoomTopMargin: Double = 0
     /// Recent short-room margin changes, to stop a layout loop instead of freezing (`ShortRoomAlignment`).
@@ -120,6 +123,8 @@ public struct TimelineView: View {
         onFirstRows: (@MainActor () -> Void)? = nil,
         onRowsDrawn: (@MainActor () -> Void)? = nil,
         backdrop: RoomBackdrop? = nil,
+        roomTitle: String? = nil,
+        roomSubtitle: String? = nil,
         showsPinnedBanner: Bool = true,
         isCovered: Bool = false,
         staysOpen: @escaping @MainActor () -> Bool = { false }
@@ -139,6 +144,8 @@ public struct TimelineView: View {
         self.onFirstRows = onFirstRows
         self.onRowsDrawn = onRowsDrawn
         self.backdrop = backdrop
+        self.roomTitle = roomTitle
+        self.roomSubtitle = roomSubtitle
         self.showsPinnedBanner = showsPinnedBanner
         self.isCovered = isCovered
         self.staysOpen = staysOpen
@@ -232,6 +239,8 @@ public struct TimelineView: View {
                                 onSaveAsSticker: onSaveAsSticker
                             )
                         }
+                            .frame(maxWidth: horizontalSizeClass == .regular ? HaloLayout.timelineMaxWidth : nil)
+                            .frame(maxWidth: .infinity)
                             .background(isRowHighlighted(row) ? HaloColor.accent.opacity(0.18) : .clear, in: .rect(cornerRadius: 8))
                             .animation(HaloMotion.highlightFade(reduceMotion: reduceMotion), value: isRowHighlighted(row))
                             // The pill's target: whether the first row that was unread at open is on screen.
@@ -241,9 +250,15 @@ public struct TimelineView: View {
                             .onDisappear { model.rowVisibility(row, isVisible: false) }
                             .listRowSeparator(.hidden, edges: .all)
                             .listRowBackground(backdrop == nil ? nil : Color.clear)
-                            // Messages of one group sit close together; a new sender or a gap gets more room above. Stickers,
+                            // Messages of one group sit close together; a new sender turn gets generous air above. Stickers,
                             // photos and videos have no bubble to separate them, so they keep a small gap even inside a group.
-                            .listRowInsets(EdgeInsets(top: row.continuesRun ? (row.isSticker || row.image != nil || row.video != nil ? 4 : 1) : 8, leading: 16, bottom: 1, trailing: 16))
+                            .listRowInsets(
+                                (row.style == .divider || row.style == .marker)
+                                    ? EdgeInsets(top: 10, leading: 16, bottom: 4, trailing: 16)
+                                    : (row.continuesRun
+                                        ? EdgeInsets(top: (row.isSticker || row.image != nil || row.video != nil) ? 4 : 2.5, leading: 16, bottom: 0.5, trailing: 16)
+                                        : EdgeInsets(top: 13, leading: 16, bottom: 1, trailing: 16))
+                            )
                     }
                 }
                 .listStyle(.plain)
@@ -566,73 +581,38 @@ public struct TimelineView: View {
             }
         }
         .haloRoomBackdropEnvironment(backdrop)  // the messages only: sheets below keep their own surfaces
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if horizontalSizeClass == .regular && showsPinnedBanner && !model.pinnedMessages.isEmpty {
+                pinnedMessagesBanner(pins: model.pinnedMessages)
+                    .frame(maxWidth: HaloLayout.timelineMaxWidth)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, HaloSpacing.l)
+                    .padding(.top, HaloSpacing.xs)
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .principal) {
                 let pins = model.pinnedMessages
-                if showsPinnedBanner, !pins.isEmpty {
-                    let index = min(max(activePinIndex, 0), pins.count - 1)
-                    let current = pins[index]
-                    Button {
-                        showingPinnedMessages = true
-                    } label: {
-                        HStack(spacing: HaloSpacing.xs) {
-                            Image(systemName: "pin.fill")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(HaloColor.accent)
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(pins.count == 1 ? String(localized: "Pinned", bundle: .module) : String(localized: "Pinned \(index + 1)/\(pins.count)", bundle: .module))
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(HaloColor.textPrimary)
-                                    .lineLimit(1)
-                                    .haloNumericTextTransition(reduceMotion: reduceMotion)
-                                Text(current.preview)
-                                    .font(.caption2)
-                                    .foregroundStyle(HaloColor.textSecondary)
-                                    .lineLimit(1)
-                                    .id(current.eventID)
-                                    .transition(HaloMotion.fade)
-                            }
-                            .frame(maxWidth: 165, alignment: .leading)
-                            .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: index)
-                        }
-                        .padding(.horizontal, HaloSpacing.m)
-                        .frame(height: 44)
-                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                        .contentShape(.capsule)
-                        .haloGlass(.regular.interactive(), in: .capsule)
-                        .accessibilityShowsLargeContentViewer()
+                if horizontalSizeClass == .regular {
+                    if let roomTitle, !roomTitle.isEmpty {
+                        regularHeaderTitle(title: roomTitle, subtitle: roomSubtitle)
                     }
-                    .buttonStyle(.plain)
-                    .highPriorityGesture(
-                        DragGesture(minimumDistance: 20)
-                            .onEnded { value in
-                                guard pins.count > 1, abs(value.translation.width) > abs(value.translation.height) else { return }
-                                HaloMotion.animate(HaloMotion.snappy(reduceMotion: reduceMotion)) {
-                                    if value.translation.width < -20 {
-                                        activePinIndex = (index + 1) % pins.count
-                                    } else if value.translation.width > 20 {
-                                        activePinIndex = (index - 1 + pins.count) % pins.count
-                                    }
-                                }
-                            }
-                    )
-                    .accessibilityAdjustableAction { direction in
-                        guard pins.count > 1 else { return }
-                        HaloMotion.animate(HaloMotion.snappy(reduceMotion: reduceMotion)) {
-                            switch direction {
-                            case .increment: activePinIndex = (index + 1) % pins.count
-                            case .decrement: activePinIndex = (index - 1 + pins.count) % pins.count
-                            @unknown default: break
-                            }
-                        }
-                    }
-                    .accessibilityLabel(pins.count == 1 ? String(localized: "Pinned message: \(current.preview)", bundle: .module) : String(localized: "Pinned \(index + 1) of \(pins.count): \(current.preview)", bundle: .module))
-                    .accessibilityIdentifier("pinned-messages-banner")
+                } else if showsPinnedBanner, !pins.isEmpty {
+                    pinnedMessagesBanner(pins: pins)
+                } else if let roomTitle, !roomTitle.isEmpty {
+                    Text(roomTitle)
+                        .lineLimit(1)
+                        .haloToolbarTitle()
                 }
             }
             .sharedBackgroundVisibility(.hidden)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
+            let usesPopoverPanel = ComposerPanelPresentation.style(
+                regularWidth: horizontalSizeClass == .regular,
+                keyboardOverlap: input.keyboardOverlap,
+                isMac: ProcessInfo.processInfo.isiOSAppOnMac
+            ) == .popover
             ZStack(alignment: .bottom) {
                 if let banner = model.lifecycle.banner, roomSearch?.isPresented != true {
                     RoomLifecycleBanner(
@@ -644,21 +624,38 @@ public struct TimelineView: View {
                         onForget: { Task { await model.lifecycle.forget() } },
                         onCancelKnock: { Task { await model.lifecycle.cancelJoinRequest() } }
                     )
+                    .frame(maxWidth: horizontalSizeClass == .regular ? HaloLayout.timelineMaxWidth : nil)
+                    .frame(maxWidth: .infinity)
                 } else if model.selection.isSelecting {
                     // Several messages are being selected: the bar replaces the composer until Cancel or the action is done.
                     SelectionBar(selection: model.selection)
+                        .frame(maxWidth: horizontalSizeClass == .regular ? HaloLayout.timelineMaxWidth : nil)
+                        .frame(maxWidth: .infinity)
                         .transition(HaloMotion.fade)
                 } else {
                     VStack(spacing: 0) {
                         Composer(
                             model: model, input: input, choosingFile: $choosingFile,
-                            search: roomSearch, onOpenThreadMessage: openThreadMessageHandler)
+                            search: roomSearch, onOpenThreadMessage: openThreadMessageHandler,
+                            panelPopoverContent: { panel in
+                                #if canImport(UIKit)
+                                AnyView(ComposerPanelContent(
+                                    panel: panel, model: model, input: input, gifPanel: gifPanel, stickerPanel: stickerPanel,
+                                    lifeShare: lifeShare, cardDesigner: cardDesigner, choosingFile: $choosingFile))
+                                #else
+                                AnyView(EmptyView())
+                                #endif
+                            })
                             .haloRoomBackdropEnvironment(backdrop)
+                            .frame(maxWidth: horizontalSizeClass == .regular ? HaloLayout.timelineMaxWidth : nil)
+                            .frame(maxWidth: .infinity)
                         #if canImport(UIKit)
-                        ComposerPanelArea(controller: input) { panel in
-                            ComposerPanelContent(
-                                panel: panel, model: model, input: input, gifPanel: gifPanel, stickerPanel: stickerPanel,
-                                lifeShare: lifeShare, cardDesigner: cardDesigner, choosingFile: $choosingFile)
+                        if !usesPopoverPanel {
+                            ComposerPanelArea(controller: input) { panel in
+                                ComposerPanelContent(
+                                    panel: panel, model: model, input: input, gifPanel: gifPanel, stickerPanel: stickerPanel,
+                                    lifeShare: lifeShare, cardDesigner: cardDesigner, choosingFile: $choosingFile)
+                            }
                         }
                         #endif
                     }
@@ -796,6 +793,91 @@ public struct TimelineView: View {
         if let onOpenThreadMessage { return onOpenThreadMessage }
         if let onOpenThread { return { @MainActor root, _ in onOpenThread(root) } }
         return nil
+    }
+
+    private func regularHeaderTitle(title: String, subtitle: String?) -> some View {
+        VStack(spacing: 0) {
+            Text(title)
+                .font(HaloTypography.headline)
+                .foregroundStyle(HaloColor.textPrimary)
+                .lineLimit(1)
+            if let subtitle, !subtitle.isEmpty {
+                Text(subtitle)
+                    .font(HaloTypography.caption)
+                    .foregroundStyle(HaloColor.textSecondary)
+                    .lineLimit(1)
+            }
+        }
+        .padding(.horizontal, HaloSpacing.m)
+        .frame(minHeight: HaloToolbarTitle.minimumHeight)
+        .haloGlass(.regular, in: .capsule)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("toolbar-title")
+    }
+
+    private func pinnedMessagesBanner(pins: [TimelineViewModel.PinnedMessage]) -> some View {
+        let index = min(max(activePinIndex, 0), pins.count - 1)
+        let current = pins[index]
+        return Button {
+            showingPinnedMessages = true
+        } label: {
+            HStack(spacing: HaloSpacing.xs) {
+                Image(systemName: "pin.fill")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(HaloColor.accent)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(pins.count == 1 ? String(localized: "Pinned", bundle: .module) : String(localized: "Pinned \(index + 1)/\(pins.count)", bundle: .module))
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(HaloColor.textPrimary)
+                        .lineLimit(1)
+                        .haloNumericTextTransition(reduceMotion: reduceMotion)
+                    Text(current.preview)
+                        .font(.caption2)
+                        .foregroundStyle(HaloColor.textSecondary)
+                        .lineLimit(1)
+                        .id(current.eventID)
+                        .transition(HaloMotion.fade)
+                }
+                .frame(maxWidth: horizontalSizeClass == .regular ? .infinity : 165, alignment: .leading)
+                .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: index)
+            }
+            .padding(.horizontal, HaloSpacing.m)
+            .frame(height: horizontalSizeClass == .regular ? 38 : 44)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .contentShape(.capsule)
+            .haloGlass(.regular.interactive(), in: .capsule)
+            .accessibilityShowsLargeContentViewer()
+        }
+        .buttonStyle(.plain)
+        #if os(iOS)
+        .hoverEffect(.highlight)
+        #endif
+        .highPriorityGesture(
+            DragGesture(minimumDistance: 20)
+                .onEnded { value in
+                    guard pins.count > 1, abs(value.translation.width) > abs(value.translation.height) else { return }
+                    HaloMotion.animate(HaloMotion.snappy(reduceMotion: reduceMotion)) {
+                        if value.translation.width < -20 {
+                            activePinIndex = (index + 1) % pins.count
+                        } else if value.translation.width > 20 {
+                            activePinIndex = (index - 1 + pins.count) % pins.count
+                        }
+                    }
+                }
+        )
+        .accessibilityAdjustableAction { direction in
+            guard pins.count > 1 else { return }
+            HaloMotion.animate(HaloMotion.snappy(reduceMotion: reduceMotion)) {
+                switch direction {
+                case .increment: activePinIndex = (index + 1) % pins.count
+                case .decrement: activePinIndex = (index - 1 + pins.count) % pins.count
+                @unknown default: break
+                }
+            }
+        }
+        .accessibilityLabel(pins.count == 1 ? String(localized: "Pinned message: \(current.preview)", bundle: .module) : String(localized: "Pinned \(index + 1) of \(pins.count): \(current.preview)", bundle: .module))
+        .accessibilityIdentifier("pinned-messages-banner")
     }
 
     private func isRowHighlighted(_ row: TimelineRow) -> Bool {

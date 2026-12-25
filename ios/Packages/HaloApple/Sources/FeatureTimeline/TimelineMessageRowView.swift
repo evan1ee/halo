@@ -28,8 +28,6 @@ struct RowView: View {
     @State private var reactionHaptic = 0
     @State private var replyHaptic = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
 
     private var hasActions: Bool { row.eventID != nil || row.failedLocalID != nil }
 
@@ -48,402 +46,47 @@ struct RowView: View {
         }
     }
 
-    private var bubbleFill: HaloBubbleFill { HaloBubbleFill(isOwn: row.style == .ownMessage) }
-
-    /// The message's words, without their bubble.
-    @ViewBuilder private var messageText: some View {
-        if let richText = row.richText {
-            RichTextMessageView(document: richText, isOwn: row.style == .ownMessage)
-        } else {
-            Text(row.styled ?? AttributedString(row.text))
-        }
-    }
-
-    private var quotesInTextBubble: Bool {
-        row.quotesReplyInTextBubble(showsKlipyMedia: model.showsKlipyMedia)
-    }
-
-    @ViewBuilder private var reactionBar: some View {
-        if !row.reactions.isEmpty {
-            ReactionFlowLayout(alignment: row.style == .ownMessage ? .trailing : .leading) {
-                ForEach(row.reactions) { chip in
-                    Button {
-                        reactionHaptic += 1
-                        Task { await model.toggleReaction(on: row, key: chip.key) }
-                    } label: {
-                        Text("\(chip.key) \(chip.count)")
-                            .font(HaloTypography.captionEmphasis)
-                            .foregroundStyle(chip.reactedByMe ? HaloColor.accent : HaloColor.textPrimary)
-                            .padding(.horizontal, HaloSpacing.s)
-                            .frame(minHeight: 30)
-                            .background(
-                                chip.reactedByMe ? HaloColor.accent.opacity(0.14) : HaloColor.textSecondary.opacity(0.12),
-                                in: .capsule
-                            )
-                            .overlay {
-                                if chip.reactedByMe || colorSchemeContrast == .increased {
-                                    Capsule()
-                                        .strokeBorder(
-                                            chip.reactedByMe ? HaloColor.accent : HaloColor.textSecondary.opacity(0.45),
-                                            lineWidth: HaloAccessibility.strokeWidth(base: 1, contrast: colorSchemeContrast, legibilityWeight: nil)
-                                        )
-                                }
-                            }
-                            .haloBackdropChip(cornerRadius: HaloRadius.bubble)
-                    }
-                    .buttonStyle(.haloPress)
-                    .accessibilityAddTraits(chip.reactedByMe ? .isSelected : [])
-                    .accessibilityHint(
-                        chip.reactedByMe
-                            ? String(localized: "Double-tap to remove reaction", bundle: .module)
-                            : String(localized: "Double-tap to react", bundle: .module)
-                    )
-                    .transition(HaloMotion.scalePop(reduceMotion: reduceMotion))
-                }
-            }
-            .transition(HaloMotion.scalePop(reduceMotion: reduceMotion))
-        }
-    }
-
-    private var allowsDoubleTapReaction: Bool {
-        row.eventID != nil && row.poll == nil && row.audio == nil && !row.showsInteractiveCard
-    }
-
-    @ViewBuilder private func receiptButton() -> some View {
-        Button { showingReaders = true } label: {
-            ReceiptAvatars(row: row, model: model)
-                .padding(DeliveryIndicator.hitSlop)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .padding(-DeliveryIndicator.hitSlop)
-        .accessibilityIdentifier("incoming-receipts")
-    }
-
     var body: some View {
         Group {
             switch row.style {
             case .message, .ownMessage:
-                HStack(alignment: .top, spacing: 6) {
-                    if row.style == .message {
-                        if row.continuesRun { Color.clear.frame(width: 28, height: 1) } else { SenderAvatar(name: row.sender ?? "?", ref: row.avatar, model: model) }
-                    }
-                    VStack(alignment: row.style == .ownMessage ? .trailing : .leading, spacing: 2) {
-                        if let sender = row.sender, row.style == .message, !row.continuesRun { Text(sender).font(.caption).lineLimit(1).haloBackdropCaption().timelineMetadata() }
-                        if let reply = row.reply, !quotesInTextBubble {
-                            // No text bubble of its own to hold the quote (a photo, sticker, file…): the quote gets a small bubble above it.
-                            ReplyQuoteCard(reply: reply) { Task { await model.navigation.jumpToReplyOriginal(from: row) } }
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding(HaloSpacing.xs)
-                                .background(bubbleFill, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
-                                .haloBackdropBase(cornerRadius: HaloRadius.bubble)
-                        }
-                        VStack(alignment: row.style == .ownMessage ? .trailing : .leading, spacing: 2) {
-                            if let image = row.image {
-                                // Pass `onOpen` so a failed thumbnail renders only its retry Button (no nested buttons).
-                                ThumbnailView(
-                                    image: image,
-                                    model: model,
-                                    isSticker: row.isSticker,
-                                    onOpen: (!row.isSticker && model.mediaState.showsPreview(of: image)) ? { onOpenPhoto?(row.id) } : nil
-                                )
-                                .accessibilityLabel(
-                                    row.isSticker
-                                        ? StickerName.readable(row.text) ?? String(localized: "Sticker", bundle: .module)
-                                        : String(localized: "Image", bundle: .module))
-                            }
-                            if let file = row.file {
-                                FileTileView(
-                                    file: file,
-                                    isOpening: model.mediaState.openingRow == row.id,
-                                    model: model,
-                                    isOwn: row.style == .ownMessage,
-                                    open: { Task { await model.mediaState.openFile(row) } },
-                                    cancel: { model.mediaState.cancelOpenFile() }
-                                )
-                            }
-                            if let audio = row.audio {
-                                AudioBubbleView(
-                                    row: row,
-                                    audio: audio,
-                                    model: model,
-                                    isOwn: row.style == .ownMessage
-                                )
-                            }
-                            if let video = row.video {
-                                VideoPosterView(
-                                    row: row,
-                                    video: video,
-                                    isOpening: model.mediaState.openingVideoRow == row.id,
-                                    model: model,
-                                    isOwn: row.style == .ownMessage,
-                                    open: { Task { await model.mediaState.openVideo(row) } },
-                                    cancel: { model.mediaState.cancelOpenVideo() }
-                                )
-                            }
-                            if let location = row.location {
-                                LocationCardView(location: location, isOwn: row.style == .ownMessage)
-                                    .opacity(row.status == nil ? 1 : 0.6)
-                            }
-                            if let life = row.life, !row.isUnproven {
-                                LifeCardView(content: life, isOwn: row.style == .ownMessage, isSuperseded: row.lifeSuperseded)
-                                    .opacity(row.status == nil ? 1 : 0.6)
-                            }
-                            if let object = row.interactive, row.showsInteractiveCard {
-                                if case .card = object {
-                                    // A card is its own object, not text in a bubble (ADR-0030).
-                                    InteractiveCardView(row: row, object: object, model: model)
-                                } else if case .effect = object {
-                                    // Effects float directly in the timeline as text-free emblems.
-                                    InteractiveCardView(row: row, object: object, model: model)
-                                } else {
-                                    InteractiveCardView(row: row, object: object, model: model)
-                                        .padding(HaloSpacing.m)
-                                        .background(bubbleFill, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
-                                .haloBackdropBase(cornerRadius: HaloRadius.bubble)
-                                        .haloContrastBorder(cornerRadius: HaloRadius.bubble)
-                                }
-                            }
-                            if let notice = row.badgeNotice {
-                                BadgeNoticeRow(row: row, notice: notice, model: model)
-                                    .opacity(row.status == nil ? 1 : 0.6)
-                            }
-                            if let step = row.cardStep {
-                                CardStepRow(step: step, model: model)
-                                    .opacity(row.status == nil ? 1 : 0.6)
-                            }
-                            if let poll = row.poll {
-                                PollCardView(
-                                    row: row,
-                                    poll: poll,
-                                    model: model,
-                                    isOwn: row.style == .ownMessage
-                                )
-                            }
-                            if let url = row.klipyURL, model.showsKlipyMedia {
-                                KlipyMessageMedia(url: url, model: model)
-                                    .opacity(row.status == nil ? 1 : 0.6)
-                            } else if row.isJumboEmoji {
-                                Text(row.text)
-                                    .font(.largeTitle)
-                                    .padding(.vertical, HaloSpacing.xxs)
-                                    .opacity(row.status == nil ? 1 : 0.6)
-                                    .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
-                            } else if row.showsText {
-                                Group {
-                                    if let reply = row.reply, quotesInTextBubble {
-                                        ReplyBubbleColumn {
-                                            ReplyQuoteCard(reply: reply) { Task { await model.navigation.jumpToReplyOriginal(from: row) } }
-                                            messageText
-                                        }
-                                    } else {
-                                        messageText
-                                    }
-                                }
-                                .padding(.horizontal, HaloSpacing.m)
-                                .padding(.vertical, HaloSpacing.s)
-                                .frame(maxWidth: horizontalSizeClass == .regular ? 520 : nil, alignment: .leading)
-                                .background(bubbleFill, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
-                                .haloBackdropBase(cornerRadius: HaloRadius.bubble)
-                                .haloContrastBorder(cornerRadius: HaloRadius.bubble)
-                                .opacity(row.status == nil ? 1 : 0.6)
-                                .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
-                                if row.isUnproven {
-                                    Label { Text("Can't be verified: it may not come from this person.", bundle: .module) } icon: { Image(systemName: "exclamationmark.shield") }
-                                        .font(.caption2)
-                                        .foregroundStyle(HaloColor.textSecondary)
-                                        .haloBackdropChip()
-                                        .accessibilityIdentifier("unproven-sender")
-                                }
-                                if row.needsNewerHalo {
-                                    Text("Update Halo to see this message as it was meant.", bundle: .module)
-                                        .font(.caption2)
-                                        .foregroundStyle(HaloColor.textSecondary)
-                                        .haloBackdropChip()
-                                }
-                            }
-                            if let link = model.linkPreviewURL(for: row) {
-                                LinkPreviewCardView(url: link, isOwn: row.style == .ownMessage, model: model)
-                            }
-                        }
-                        .contentShape(.rect)
-                        .modifier(ScrollSafeLongPressModifier(enabled: hasActions, onTrigger: triggerActions))
-                        .onTapGesture(count: 2) {
-                            guard allowsDoubleTapReaction else { return }
-                            reactionHaptic += 1
-                            Task { await model.toggleReaction(on: row, key: "👍") }
-                        }
-                        if model.isPinned(row) || row.shownDelivery != nil || row.isEdited || (row.endsRun && row.time != nil) {
-                            HStack(spacing: HaloSpacing.xs) {
-                                if model.isPinned(row) {
-                                    Image(systemName: "pin.fill")
-                                        .font(.caption2)
-                                        .foregroundStyle(HaloColor.textSecondary)
-                                        .accessibilityLabel(String(localized: "Pinned", bundle: .module))
-                                }
-                                if row.isEdited {
-                                    Text("Edited", bundle: .module)
-                                        .font(.caption2)
-                                        .foregroundStyle(HaloColor.textSecondary)
-                                        .timelineMetadata()
-                                }
-                                if case .failed = row.delivery {
-                                    Button { triggerActions() } label: {
-                                        HStack(spacing: HaloSpacing.xs) {
-                                            Image(systemName: "exclamationmark.circle.fill")
-                                                .font(HaloTypography.caption)
-                                            Text(row.status ?? String(localized: "Not sent", bundle: .module))
-                                                .font(.caption2.weight(.semibold))
-                                        }
-                                        .foregroundStyle(HaloColor.danger)
-                                        .padding(.horizontal, HaloSpacing.s)
-                                        .padding(.vertical, HaloSpacing.xs)
-                                        .background(HaloColor.danger.opacity(0.1), in: .capsule)
-                                        .frame(minHeight: 44)
-                                        .contentShape(.rect)
-                                    }
-                                    .buttonStyle(.plain)
-                                    .padding(.vertical, -HaloSpacing.s)
-                                    .accessibilityLabel(String(localized: "\(row.status ?? String(localized: "Not sent", bundle: .module)). Tap to retry", bundle: .module))
-                                    .accessibilityIdentifier("delivery-failed")
-                                } else {
-                                    if row.endsRun, let time = row.time {
-                                        Text(time).font(.caption2).foregroundStyle(HaloColor.textSecondary).timelineMetadata()
-                                    }
-                                    if let delivery = row.shownDelivery {
-                                        DeliveryIndicator(delivery: delivery, row: row, model: model) { showingReaders = true }
-                                    } else if row.style == .message, row.endsRun, row.seenBy > 0 {
-                                        // Read receipts under others' end-of-run messages sit in the reserved 16 pt footer so height never jumps.
-                                        receiptButton()
-                                    }
-                                }
-                            }
-                            .haloBackdropChip()
-                            .frame(minHeight: 16)
-                        }
-                        reactionBar
-                    }
-                    .frame(maxWidth: .infinity, alignment: row.style == .ownMessage ? .trailing : .leading)
-                    .accessibilityActions {
-                        if row.eventID != nil {
-                            Button(String(localized: "Reply", bundle: .module)) { model.composer.beginReply(row) }
-                            if row.canForward, model.canForward {
-                                Button(String(localized: "Forward", bundle: .module)) { model.beginForward(row) }
-                            }
-                            if row.isSelectable {
-                                Button(String(localized: "Select", bundle: .module)) { Task { await model.selection.begin(with: row) } }
-                            }
-                            Button(String(localized: "Message info", bundle: .module)) { showingInfo = true }
-                            Button(String(localized: "React thumbs up", bundle: .module)) { Task { await model.toggleReaction(on: row, key: "👍") } }
-                            Button(String(localized: "More reactions", bundle: .module)) { model.composer.beginReactionPicker(row) }
-                            if row.isOwn {
-                                if row.canEdit { Button(String(localized: "Edit", bundle: .module)) { model.composer.beginEdit(row) } }
-                                Button(String(localized: "Delete", bundle: .module)) { confirmingDelete = true }
-                            }
-                        } else if row.failedLocalID != nil {
-                            Button(String(localized: "Message info", bundle: .module)) { showingInfo = true }
-                            if row.canSendAnyway { Button(String(localized: "Send anyway", bundle: .module)) { Task { await model.sendAnyway(row) } } }
-                            Button(String(localized: "Try again", bundle: .module)) { Task { await model.retry(row) } }
-                            Button(String(localized: "Delete", bundle: .module)) { Task { await model.discard(row) } }
-                        }
-                    }
-                }
-                .padding(row.style == .ownMessage ? .leading : .trailing, 48)
-                .overlay(alignment: .bottomTrailing) {
-                    // Mid-run incoming messages have no footer; placing receipts in the existing 48 pt trailing gutter keeps row height strictly constant (0 pt jump).
-                    if row.style == .message, !row.endsRun, row.seenBy > 0 {
-                        receiptButton()
-                    }
-                }
+                MessageRowContent(
+                    row: row,
+                    model: model,
+                    hasActions: hasActions,
+                    onOpenThread: onOpenThread,
+                    onOpenPhoto: onOpenPhoto,
+                    onTriggerActions: triggerActions,
+                    onReactionHaptic: { reactionHaptic += 1 },
+                    onShowReaders: { showingReaders = true },
+                    onShowInfo: { showingInfo = true },
+                    onShowSource: { showingSource = true },
+                    onRequestDelete: { confirmingDelete = true },
+                    onRequestReport: { reporting = model.reportModel(for: row) },
+                    onSaveAsSticker: onSaveAsSticker
+                )
             case .notice:
-                VStack(alignment: .leading, spacing: 2) {
-                    Group {
-                        if let richText = row.richText {
-                            RichTextMessageView(document: richText, isOwn: false)
-                                .font(.callout)
-                                .haloBackdropChip()
-                                .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
-                        } else {
-                            Text(row.styled ?? AttributedString(row.text)).font(.callout).haloBackdropCaption()
-                                .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
-                        }
-                    }
-                    .contentShape(.rect)
-                    .modifier(ScrollSafeLongPressModifier(enabled: hasActions, onTrigger: triggerActions))
-                    if row.isEdited || row.seenBy > 0 {
-                        HStack(spacing: HaloSpacing.xs) {
-                            if row.isEdited {
-                                Text("Edited", bundle: .module)
-                                    .font(.caption2)
-                                    .foregroundStyle(HaloColor.textSecondary)
-                                    .timelineMetadata()
-                            }
-                            Spacer(minLength: HaloSpacing.xs)
-                            if row.seenBy > 0 { receiptButton() }
-                        }
-                        .frame(minHeight: 16)
-                    }
-                    reactionBar
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityActions {
-                    if row.eventID != nil {
-                        Button(String(localized: "Reply", bundle: .module)) { model.composer.beginReply(row) }
-                        if row.canForward, model.canForward {
-                            Button(String(localized: "Forward", bundle: .module)) { model.beginForward(row) }
-                        }
-                        Button(String(localized: "Message info", bundle: .module)) { showingInfo = true }
-                        Button(String(localized: "More reactions", bundle: .module)) { model.composer.beginReactionPicker(row) }
-                    }
-                }
+                NoticeRowContent(
+                    row: row,
+                    model: model,
+                    hasActions: hasActions,
+                    onTriggerActions: triggerActions,
+                    onReactionHaptic: { reactionHaptic += 1 },
+                    onShowReaders: { showingReaders = true },
+                    onShowInfo: { showingInfo = true }
+                )
             case .emote:
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(row.text).italic()
-                        .haloBackdropChip()
-                        .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
-                        .contentShape(.rect)
-                        .modifier(ScrollSafeLongPressModifier(enabled: hasActions, onTrigger: triggerActions))
-                    if row.isEdited || row.seenBy > 0 {
-                        HStack(spacing: HaloSpacing.xs) {
-                            if row.isEdited {
-                                Text("Edited", bundle: .module)
-                                    .font(.caption2)
-                                    .foregroundStyle(HaloColor.textSecondary)
-                                    .timelineMetadata()
-                            }
-                            Spacer(minLength: HaloSpacing.xs)
-                            if row.seenBy > 0 { receiptButton() }
-                        }
-                        .frame(minHeight: 16)
-                    }
-                    reactionBar
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityActions {
-                    if row.eventID != nil {
-                        Button(String(localized: "Reply", bundle: .module)) { model.composer.beginReply(row) }
-                        if row.canForward, model.canForward {
-                            Button(String(localized: "Forward", bundle: .module)) { model.beginForward(row) }
-                        }
-                        Button(String(localized: "Message info", bundle: .module)) { showingInfo = true }
-                        Button(String(localized: "More reactions", bundle: .module)) { model.composer.beginReactionPicker(row) }
-                    }
-                }
+                EmoteRowContent(
+                    row: row,
+                    model: model,
+                    hasActions: hasActions,
+                    onTriggerActions: triggerActions,
+                    onReactionHaptic: { reactionHaptic += 1 },
+                    onShowReaders: { showingReaders = true },
+                    onShowInfo: { showingInfo = true }
+                )
             case .placeholder:
-                // A deleted, unreadable or unknown message still belongs to its sender: a quiet outlined bubble on their side,
-                // aligned with the incoming avatar column when from someone else.
-                HStack(alignment: .top, spacing: 6) {
-                    if !row.isOwn { Color.clear.frame(width: 28, height: 1) }
-                    VStack(alignment: row.isOwn ? .trailing : .leading, spacing: 2) {
-                        if !row.isOwn, !row.continuesRun, let sender = row.sender { Text(sender).font(.caption).lineLimit(1).haloBackdropCaption().timelineMetadata() }
-                        Label(row.text, systemImage: Self.placeholderSymbol(row.placeholder))
-                            .font(.footnote).italic().haloBackdropCaption()
-                            .padding(.horizontal, 10).padding(.vertical, 6)
-                            .overlay(RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous).strokeBorder(HaloColor.textSecondary.opacity(0.4)))
-                    }
-                    .frame(maxWidth: .infinity, alignment: row.isOwn ? .trailing : .leading)
-                }
-                .padding(row.isOwn ? .leading : .trailing, 48)
+                PlaceholderRowContent(row: row)
             case .state:
                 Text(row.text)
                     .font(.footnote)
@@ -468,10 +111,10 @@ struct RowView: View {
                 .accessibilityAddTraits(.isHeader)
             case .divider:
                 Text(row.text)
-                    .font(.caption)
+                    .font(HaloTypography.captionEmphasis)
                     .multilineTextAlignment(.center)
                     .haloBackdropPill()
-                    .padding(.vertical, HaloSpacing.xs)
+                    .padding(.vertical, HaloSpacing.s)
                     .frame(maxWidth: .infinity)
                     .accessibilityAddTraits(.isHeader)
             }
@@ -525,6 +168,888 @@ struct RowView: View {
             Button(String(localized: "Delete", bundle: .module), role: .destructive) { Task { await model.delete(row) } }
             Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         } message: { Text("It can't be undone.", bundle: .module) }
+    }
+}
+
+// MARK: - Shallow Row Subviews
+// Kept as standalone `View` structs so SwiftUI type metadata stays shallow on iOS's 1 MB main-thread stack.
+
+private struct ReceiptButtonView: View {
+    let row: TimelineRow
+    let model: TimelineViewModel
+    var onDarkMedia = false
+    let onShowReaders: () -> Void
+
+    var body: some View {
+        Button(action: onShowReaders) {
+            ReceiptAvatars(row: row, model: model, onDarkMedia: onDarkMedia)
+                .padding(DeliveryIndicator.hitSlop)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .padding(-DeliveryIndicator.hitSlop)
+        .accessibilityIdentifier("incoming-receipts")
+    }
+}
+
+private struct MessageReactionBarView: View {
+    let row: TimelineRow
+    let model: TimelineViewModel
+    let onReactionHaptic: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+
+    var body: some View {
+        if !row.reactions.isEmpty {
+            ReactionFlowLayout(alignment: row.style == .ownMessage ? .trailing : .leading) {
+                ForEach(row.reactions) { chip in
+                    Button {
+                        onReactionHaptic()
+                        Task { await model.toggleReaction(on: row, key: chip.key) }
+                    } label: {
+                        Text("\(chip.key) \(chip.count)")
+                            .font(HaloTypography.captionEmphasis)
+                            .foregroundStyle(chip.reactedByMe ? HaloColor.accent : HaloColor.textPrimary)
+                            .padding(.horizontal, HaloSpacing.s)
+                            .frame(minHeight: 30)
+                            .background(
+                                chip.reactedByMe ? HaloColor.accent.opacity(0.14) : HaloColor.textSecondary.opacity(0.12),
+                                in: .capsule
+                            )
+                            .overlay {
+                                if chip.reactedByMe || colorSchemeContrast == .increased {
+                                    Capsule()
+                                        .strokeBorder(
+                                            chip.reactedByMe ? HaloColor.accent : HaloColor.textSecondary.opacity(0.45),
+                                            lineWidth: HaloAccessibility.strokeWidth(base: 1, contrast: colorSchemeContrast, legibilityWeight: nil)
+                                        )
+                                }
+                            }
+                            .haloBackdropChip(cornerRadius: HaloRadius.bubble)
+                    }
+                    .buttonStyle(.haloPress)
+                    .accessibilityAddTraits(chip.reactedByMe ? .isSelected : [])
+                    .accessibilityHint(
+                        chip.reactedByMe
+                            ? String(localized: "Double-tap to remove reaction", bundle: .module)
+                            : String(localized: "Double-tap to react", bundle: .module)
+                    )
+                    .transition(HaloMotion.scalePop(reduceMotion: reduceMotion))
+                }
+            }
+            .transition(HaloMotion.scalePop(reduceMotion: reduceMotion))
+        }
+    }
+}
+
+private struct MessageFooterMetadataView: View {
+    let row: TimelineRow
+    let model: TimelineViewModel
+    var onDarkMedia = false
+    let onShowReaders: () -> Void
+
+    private var metadataForeground: Color {
+        onDarkMedia ? HaloColor.mediaOverlayForeground : HaloColor.textSecondary
+    }
+
+    var body: some View {
+        HStack(spacing: HaloSpacing.xs) {
+            if model.isPinned(row) {
+                Image(systemName: "pin.fill")
+                    .font(.caption2)
+                    .foregroundStyle(metadataForeground)
+                    .accessibilityLabel(String(localized: "Pinned", bundle: .module))
+            }
+            if row.isEdited {
+                Text("Edited", bundle: .module)
+                    .font(.caption2)
+                    .foregroundStyle(metadataForeground)
+                    .timelineMetadata()
+            }
+            if row.endsRun, let time = row.time {
+                Text(time)
+                    .font(.caption2)
+                    .monospacedDigit()
+                    .foregroundStyle(metadataForeground)
+                    .timelineMetadata()
+            }
+            if let delivery = row.shownDelivery {
+                DeliveryIndicator(delivery: delivery, row: row, model: model, onDarkMedia: onDarkMedia, showReaders: onShowReaders)
+            } else if row.style == .message, row.endsRun, row.showsReadStatus, row.seenBy > 0 {
+                // Read receipts under others' end-of-run messages sit in the reserved 16 pt footer so height never jumps.
+                ReceiptButtonView(row: row, model: model, onDarkMedia: onDarkMedia, onShowReaders: onShowReaders)
+            }
+        }
+        .frame(minHeight: 16)
+    }
+}
+
+private struct MessageExternalFooterView: View {
+    let row: TimelineRow
+    let model: TimelineViewModel
+    let onTriggerActions: () -> Void
+    let onShowReaders: () -> Void
+
+    private var isFailedDelivery: Bool {
+        if case .failed = row.delivery { return true }
+        return false
+    }
+
+    var body: some View {
+        if isFailedDelivery {
+            HStack(spacing: HaloSpacing.xs) {
+                if model.isPinned(row) {
+                    Image(systemName: "pin.fill")
+                        .font(.caption2)
+                        .foregroundStyle(HaloColor.textSecondary)
+                        .accessibilityLabel(String(localized: "Pinned", bundle: .module))
+                }
+                if row.isEdited {
+                    Text("Edited", bundle: .module)
+                        .font(.caption2)
+                        .foregroundStyle(HaloColor.textSecondary)
+                        .timelineMetadata()
+                }
+                Button(action: onTriggerActions) {
+                    HStack(spacing: HaloSpacing.xs) {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .font(HaloTypography.caption)
+                        Text(row.status ?? String(localized: "Not sent", bundle: .module))
+                            .font(.caption2.weight(.semibold))
+                    }
+                    .foregroundStyle(HaloColor.danger)
+                    .padding(.horizontal, HaloSpacing.s)
+                    .padding(.vertical, HaloSpacing.xs)
+                    .background(HaloColor.danger.opacity(0.1), in: .capsule)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, -HaloSpacing.s)
+                .accessibilityLabel(String(localized: "\(row.status ?? String(localized: "Not sent", bundle: .module)). Tap to retry", bundle: .module))
+                .accessibilityIdentifier("delivery-failed")
+            }
+            .frame(minHeight: 16)
+            .haloBackdropChip()
+        } else {
+            MediaSmokedFooterChip { onDarkMedia in
+                MessageFooterMetadataView(row: row, model: model, onDarkMedia: onDarkMedia, onShowReaders: onShowReaders)
+            }
+        }
+    }
+}
+
+private struct MessageTextBodyView: View {
+    let row: TimelineRow
+
+    var body: some View {
+        if let richText = row.richText {
+            RichTextMessageView(document: richText, isOwn: row.style == .ownMessage)
+        } else {
+            Text(row.styled ?? AttributedString(row.text))
+        }
+    }
+}
+
+private struct MessageTextBubbleView: View {
+    let row: TimelineRow
+    let model: TimelineViewModel
+    let bubbleFill: HaloBubbleFill
+    let bubbleCorners: HaloBubbleCorners
+    let embedsSenderInsideBubble: Bool
+    let embedsFooterInsideBubble: Bool
+    let quotesInTextBubble: Bool
+    let onShowReaders: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    private var usesBubbleColumn: Bool {
+        embedsSenderInsideBubble || (row.reply != nil && quotesInTextBubble)
+    }
+
+    @ViewBuilder private var bodyAndFooter: some View {
+        if embedsFooterInsideBubble {
+            BubbleBodyAndFooterLayout(
+                forceStacked: dynamicTypeSize.isAccessibilitySize || row.isEdited || row.text.contains("\n") || row.richText != nil,
+                maxInlineTextWidth: horizontalSizeClass == .regular ? 220 : 110,
+                fillsProposedWidth: usesBubbleColumn
+            ) {
+                MessageTextBodyView(row: row)
+                MessageFooterMetadataView(row: row, model: model, onShowReaders: onShowReaders)
+            }
+        } else {
+            MessageTextBodyView(row: row)
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Group {
+                if usesBubbleColumn {
+                    ReplyBubbleColumn(spacing: 3) {
+                        if embedsSenderInsideBubble, let sender = row.sender {
+                            Text(sender)
+                                .font(HaloTypography.captionEmphasis)
+                                .foregroundStyle(AvatarTint.senderColor(for: sender, dark: colorScheme == .dark))
+                                .lineLimit(1)
+                                .timelineMetadata()
+                        }
+                        if let reply = row.reply, quotesInTextBubble {
+                            ReplyQuoteCard(reply: reply) { Task { await model.navigation.jumpToReplyOriginal(from: row) } }
+                        }
+                        bodyAndFooter
+                    }
+                } else {
+                    bodyAndFooter
+                }
+            }
+            .padding(.horizontal, HaloSpacing.m)
+            .padding(.top, embedsSenderInsideBubble ? 7 : HaloSpacing.s)
+            .padding(.bottom, embedsFooterInsideBubble ? 7 : HaloSpacing.s)
+            .frame(maxWidth: horizontalSizeClass == .regular ? 520 : nil, alignment: .leading)
+            .background(bubbleFill, in: bubbleCorners.shape)
+            .haloBackdropBase(corners: bubbleCorners)
+            .haloContrastBorder(corners: bubbleCorners)
+            .opacity(row.status == nil ? 1 : 0.6)
+            .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
+            if row.isUnproven {
+                Label { Text("Can't be verified: it may not come from this person.", bundle: .module) } icon: { Image(systemName: "exclamationmark.shield") }
+                    .font(.caption2)
+                    .foregroundStyle(HaloColor.textSecondary)
+                    .haloBackdropChip()
+                    .accessibilityIdentifier("unproven-sender")
+            }
+            if row.needsNewerHalo {
+                Text("Update Halo to see this message as it was meant.", bundle: .module)
+                    .font(.caption2)
+                    .foregroundStyle(HaloColor.textSecondary)
+                    .haloBackdropChip()
+            }
+        }
+    }
+}
+
+private struct MediaPhotoTileContainer: View {
+    let row: TimelineRow
+    let image: TimelineRow.Image
+    let model: TimelineViewModel
+    let corners: HaloBubbleCorners
+    let senderName: String?
+    let showsCornerFooter: Bool
+    let onOpenPhoto: ((String) -> Void)?
+    let onShowReaders: () -> Void
+
+    var body: some View {
+        ThumbnailView(
+            image: image,
+            model: model,
+            isSticker: row.isSticker,
+            corners: corners,
+            onOpen: (!row.isSticker && model.mediaState.showsPreview(of: image)) ? { onOpenPhoto?(row.id) } : nil
+        )
+        .modifier(OptionalPhotoHairlineModifier(enabled: !row.isSticker, corners: corners))
+        .overlay(alignment: .topLeading) {
+            if !row.isSticker, let senderName {
+                MediaCornerSenderPill(name: senderName)
+                    .padding(HaloSpacing.s)
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if !row.isSticker, showsCornerFooter {
+                MediaCornerFooterPill {
+                    MessageFooterMetadataView(row: row, model: model, onDarkMedia: true, onShowReaders: onShowReaders)
+                }
+                .padding(HaloSpacing.s)
+            }
+        }
+        .accessibilityLabel(
+            row.isSticker
+                ? StickerName.readable(row.text) ?? String(localized: "Sticker", bundle: .module)
+                : String(localized: "Image", bundle: .module))
+    }
+}
+
+private struct OptionalPhotoHairlineModifier: ViewModifier {
+    let enabled: Bool
+    let corners: HaloBubbleCorners
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.haloMediaHairline(corners: corners)
+        } else {
+            content
+        }
+    }
+}
+
+private struct KlipyMediaContainer: View {
+    let row: TimelineRow
+    let url: URL
+    let model: TimelineViewModel
+    let corners: HaloBubbleCorners
+    let senderName: String?
+    let showsFooter: Bool
+    let onShowReaders: () -> Void
+
+    var body: some View {
+        KlipyMessageMedia(url: url, model: model, corners: corners)
+            .haloMediaHairline(corners: corners)
+            .overlay(alignment: .topLeading) {
+                if let senderName {
+                    MediaCornerSenderPill(name: senderName)
+                        .padding(HaloSpacing.s)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if showsFooter {
+                    MediaCornerFooterPill {
+                        MessageFooterMetadataView(row: row, model: model, onDarkMedia: true, onShowReaders: onShowReaders)
+                    }
+                    .padding(HaloSpacing.s)
+                }
+            }
+            .opacity(row.status == nil ? 1 : 0.6)
+    }
+}
+
+private struct InteractiveBubbleContainer: View {
+    let row: TimelineRow
+    let object: InteractiveTimelineState.Object
+    let model: TimelineViewModel
+    let bubbleFill: HaloBubbleFill
+    let bubbleCorners: HaloBubbleCorners
+    let senderName: String?
+    let showsFooter: Bool
+    let onShowReaders: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: HaloSpacing.xs) {
+            if let senderName {
+                BubbleEmbeddedSenderLabel(name: senderName)
+            }
+            InteractiveCardView(row: row, object: object, model: model)
+            if showsFooter {
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    MessageFooterMetadataView(row: row, model: model, onShowReaders: onShowReaders)
+                }
+            }
+        }
+        .padding(.horizontal, HaloSpacing.m)
+        .padding(.top, senderName != nil ? 7 : HaloSpacing.m)
+        .padding(.bottom, showsFooter ? 7 : HaloSpacing.m)
+        .background(bubbleFill, in: bubbleCorners.shape)
+        .haloBackdropBase(corners: bubbleCorners)
+        .haloContrastBorder(corners: bubbleCorners)
+    }
+}
+
+private struct MessageMediaAndCardStack: View {
+    let row: TimelineRow
+    let model: TimelineViewModel
+    let bubbleFill: HaloBubbleFill
+    let bubbleCorners: HaloBubbleCorners
+    let embeddedSenderName: String?
+    let embedsFooter: Bool
+    let embedsSenderInsideTextBubble: Bool
+    let embedsFooterInsideTextBubble: Bool
+    let quotesInTextBubble: Bool
+    let onOpenPhoto: ((String) -> Void)?
+    let onShowReaders: () -> Void
+
+    var body: some View {
+        VStack(alignment: row.style == .ownMessage ? .trailing : .leading, spacing: 2) {
+            if let image = row.image {
+                MediaPhotoTileContainer(
+                    row: row,
+                    image: image,
+                    model: model,
+                    corners: bubbleCorners,
+                    senderName: embeddedSenderName,
+                    showsCornerFooter: embedsFooter && !row.showsText,
+                    onOpenPhoto: onOpenPhoto,
+                    onShowReaders: onShowReaders
+                )
+            }
+            if let file = row.file {
+                FileTileView(
+                    file: file,
+                    isOpening: model.mediaState.openingRow == row.id,
+                    model: model,
+                    isOwn: row.style == .ownMessage,
+                    bubbleCorners: bubbleCorners,
+                    senderName: embeddedSenderName,
+                    showsFooter: embedsFooter,
+                    open: { Task { await model.mediaState.openFile(row) } },
+                    cancel: { model.mediaState.cancelOpenFile() },
+                    footer: { MessageFooterMetadataView(row: row, model: model, onShowReaders: onShowReaders) }
+                )
+            }
+            if let audio = row.audio {
+                AudioBubbleView(
+                    row: row,
+                    audio: audio,
+                    model: model,
+                    isOwn: row.style == .ownMessage,
+                    bubbleCorners: bubbleCorners,
+                    senderName: embeddedSenderName,
+                    showsFooter: embedsFooter,
+                    footer: { MessageFooterMetadataView(row: row, model: model, onShowReaders: onShowReaders) }
+                )
+            }
+            if let video = row.video {
+                VideoPosterView(
+                    row: row,
+                    video: video,
+                    isOpening: model.mediaState.openingVideoRow == row.id,
+                    model: model,
+                    isOwn: row.style == .ownMessage,
+                    bubbleCorners: bubbleCorners,
+                    senderName: embeddedSenderName,
+                    showsFooter: embedsFooter,
+                    open: { Task { await model.mediaState.openVideo(row) } },
+                    cancel: { model.mediaState.cancelOpenVideo() },
+                    footer: {
+                        MessageFooterMetadataView(
+                            row: row,
+                            model: model,
+                            onDarkMedia: video.caption == nil,
+                            onShowReaders: onShowReaders
+                        )
+                    }
+                )
+            }
+            if let location = row.location {
+                LocationCardView(
+                    location: location,
+                    isOwn: row.style == .ownMessage,
+                    bubbleCorners: bubbleCorners,
+                    senderName: embeddedSenderName,
+                    showsFooter: embedsFooter,
+                    footer: { MessageFooterMetadataView(row: row, model: model, onShowReaders: onShowReaders) }
+                )
+                .opacity(row.status == nil ? 1 : 0.6)
+            }
+            if let life = row.life, !row.isUnproven {
+                LifeCardView(
+                    content: life,
+                    isOwn: row.style == .ownMessage,
+                    isSuperseded: row.lifeSuperseded,
+                    bubbleCorners: bubbleCorners,
+                    senderName: embeddedSenderName,
+                    footer: (embedsFooter && !row.showsText)
+                        ? AnyView(MessageFooterMetadataView(row: row, model: model, onShowReaders: onShowReaders))
+                        : nil
+                )
+                .opacity(row.status == nil ? 1 : 0.6)
+            }
+            if let object = row.interactive, row.showsInteractiveCard {
+                if case .card = object {
+                    // A card is its own object, not text in a bubble (ADR-0030).
+                    InteractiveCardView(row: row, object: object, model: model)
+                } else if case .effect = object {
+                    // Effects float bare in the timeline without bubble, sender name, time, or read status.
+                    InteractiveCardView(row: row, object: object, model: model)
+                } else {
+                    InteractiveBubbleContainer(
+                        row: row,
+                        object: object,
+                        model: model,
+                        bubbleFill: bubbleFill,
+                        bubbleCorners: bubbleCorners,
+                        senderName: embeddedSenderName,
+                        showsFooter: embedsFooter,
+                        onShowReaders: onShowReaders
+                    )
+                }
+            }
+            if let notice = row.badgeNotice {
+                BadgeNoticeRow(
+                    row: row,
+                    notice: notice,
+                    model: model,
+                    bubbleCorners: bubbleCorners,
+                    showsFooter: embedsFooter,
+                    footer: { MessageFooterMetadataView(row: row, model: model, onShowReaders: onShowReaders) }
+                )
+                .opacity(row.status == nil ? 1 : 0.6)
+            }
+            if let step = row.cardStep {
+                CardStepRow(step: step, model: model)
+                    .opacity(row.status == nil ? 1 : 0.6)
+            }
+            if let poll = row.poll {
+                PollCardView(
+                    row: row,
+                    poll: poll,
+                    model: model,
+                    isOwn: row.style == .ownMessage,
+                    bubbleCorners: bubbleCorners,
+                    senderName: embeddedSenderName,
+                    showsFooter: embedsFooter,
+                    footer: { MessageFooterMetadataView(row: row, model: model, onShowReaders: onShowReaders) }
+                )
+            }
+            if let url = row.klipyURL, model.showsKlipyMedia {
+                KlipyMediaContainer(
+                    row: row,
+                    url: url,
+                    model: model,
+                    corners: bubbleCorners,
+                    senderName: embeddedSenderName,
+                    showsFooter: embedsFooter,
+                    onShowReaders: onShowReaders
+                )
+            } else if row.isJumboEmoji {
+                Text(row.text)
+                    .font(.largeTitle)
+                    .padding(.vertical, HaloSpacing.xxs)
+                    .opacity(row.status == nil ? 1 : 0.6)
+                    .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
+            } else if row.showsText {
+                MessageTextBubbleView(
+                    row: row,
+                    model: model,
+                    bubbleFill: bubbleFill,
+                    bubbleCorners: bubbleCorners,
+                    embedsSenderInsideBubble: embedsSenderInsideTextBubble,
+                    embedsFooterInsideBubble: embedsFooterInsideTextBubble,
+                    quotesInTextBubble: quotesInTextBubble,
+                    onShowReaders: onShowReaders
+                )
+            }
+            if let link = model.linkPreviewURL(for: row) {
+                LinkPreviewCardView(url: link, isOwn: row.style == .ownMessage, model: model)
+            }
+        }
+    }
+}
+
+private struct MessageRowContent: View {
+    let row: TimelineRow
+    let model: TimelineViewModel
+    let hasActions: Bool
+    let onOpenThread: ((EventID) -> Void)?
+    let onOpenPhoto: ((String) -> Void)?
+    let onTriggerActions: () -> Void
+    let onReactionHaptic: () -> Void
+    let onShowReaders: () -> Void
+    let onShowInfo: () -> Void
+    let onShowSource: () -> Void
+    let onRequestDelete: () -> Void
+    let onRequestReport: () -> Void
+    let onSaveAsSticker: ((Data, String) -> Void)?
+
+    private var bubbleFill: HaloBubbleFill { HaloBubbleFill(isOwn: row.style == .ownMessage) }
+
+    private var bubbleCorners: HaloBubbleCorners {
+        HaloBubbleCorners.grouped(isOwn: row.style == .ownMessage, continuesRun: row.continuesRun, endsRun: row.endsRun)
+    }
+
+    private var isHaloEffect: Bool {
+        if case .effect = row.interactive, row.showsInteractiveCard { return true }
+        return false
+    }
+
+    private var isHaloCard: Bool {
+        if case .card = row.interactive, row.showsInteractiveCard { return true }
+        return false
+    }
+
+    /// Pure emoji and Halo Emoji float bare without sender name, timestamp, or read status.
+    private var isBareExpressive: Bool {
+        row.isJumboEmoji || isHaloEffect
+    }
+
+    /// Halo Card already prints "From … · To …" and Badge already prints "<sender> awarded …".
+    private var hidesSenderName: Bool {
+        isBareExpressive || isHaloCard || row.badgeNotice != nil
+    }
+
+    private var isInteractiveBubbleObject: Bool {
+        guard row.showsInteractiveCard else { return false }
+        switch row.interactive {
+        case .dice, .list, .ledger, .wheel, .coinTransfer: return true
+        default: return false
+        }
+    }
+
+    private var hasTextBubble: Bool {
+        row.showsText && !row.isJumboEmoji && !(row.klipyURL != nil && model.showsKlipyMedia)
+    }
+
+    private var hasNonTextContentAbove: Bool {
+        row.image != nil || row.file != nil || row.audio != nil || row.video != nil
+            || row.location != nil || row.showsLifeCard
+            || (row.interactive != nil && row.showsInteractiveCard)
+            || row.badgeNotice != nil || row.cardStep != nil || row.poll != nil
+    }
+
+    private var isFailedDelivery: Bool {
+        if case .failed = row.delivery { return true }
+        return false
+    }
+
+    private var hasEmbeddedSurface: Bool {
+        (hasTextBubble && !hasNonTextContentAbove)
+            || (row.image != nil && !row.isSticker)
+            || row.file != nil
+            || row.audio != nil
+            || row.video != nil
+            || row.location != nil
+            || row.showsLifeCard
+            || row.poll != nil
+            || isInteractiveBubbleObject
+            || (row.klipyURL != nil && model.showsKlipyMedia)
+    }
+
+    private var wantsSender: Bool {
+        !hidesSenderName && row.style == .message && !row.continuesRun && row.sender != nil
+    }
+
+    private var embedsSenderInsideContent: Bool {
+        wantsSender && hasEmbeddedSurface
+    }
+
+    private var hasFooterMetadata: Bool {
+        if isBareExpressive { return isFailedDelivery }
+        return model.isPinned(row) || row.shownDelivery != nil || row.isEdited || (row.endsRun && row.time != nil)
+    }
+
+    private var embedsFooterInsideContent: Bool {
+        hasFooterMetadata && !isFailedDelivery && model.linkPreviewURL(for: row) == nil
+            && (hasEmbeddedSurface || row.badgeNotice != nil || hasTextBubble)
+    }
+
+    private var quotesInTextBubble: Bool {
+        row.quotesReplyInTextBubble(showsKlipyMedia: model.showsKlipyMedia)
+    }
+
+    private var allowsDoubleTapReaction: Bool {
+        row.eventID != nil && row.poll == nil && row.audio == nil && !row.showsInteractiveCard
+    }
+
+    var body: some View {
+        VStack(alignment: row.style == .ownMessage ? .trailing : .leading, spacing: HaloSpacing.xs) {
+            HStack(alignment: .bottom, spacing: 6) {
+                if row.style == .message {
+                    if row.endsRun {
+                        SenderAvatar(name: row.sender ?? "?", ref: row.avatar, model: model)
+                    } else {
+                        Color.clear.frame(width: 28, height: 1)
+                    }
+                }
+                VStack(alignment: row.style == .ownMessage ? .trailing : .leading, spacing: 4) {
+                    if wantsSender && !embedsSenderInsideContent, let sender = row.sender {
+                        WhisperSenderPill(name: sender)
+                    }
+                    if let reply = row.reply, !quotesInTextBubble {
+                        // No text bubble of its own to hold the quote (a photo, sticker, file…): the quote gets a small bubble above it.
+                        ReplyQuoteCard(reply: reply) { Task { await model.navigation.jumpToReplyOriginal(from: row) } }
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(HaloSpacing.xs)
+                            .background(bubbleFill, in: bubbleCorners.shape)
+                            .haloBackdropBase(corners: bubbleCorners)
+                    }
+                    MessageMediaAndCardStack(
+                        row: row,
+                        model: model,
+                        bubbleFill: bubbleFill,
+                        bubbleCorners: bubbleCorners,
+                        embeddedSenderName: embedsSenderInsideContent ? row.sender : nil,
+                        embedsFooter: embedsFooterInsideContent,
+                        embedsSenderInsideTextBubble: embedsSenderInsideContent && hasTextBubble && !hasNonTextContentAbove,
+                        embedsFooterInsideTextBubble: embedsFooterInsideContent && hasTextBubble,
+                        quotesInTextBubble: quotesInTextBubble,
+                        onOpenPhoto: onOpenPhoto,
+                        onShowReaders: onShowReaders
+                    )
+                    .contentShape(.rect)
+                    .modifier(ScrollSafeLongPressModifier(enabled: hasActions, onTrigger: onTriggerActions))
+                    .modifier(MessageDesktopActionsModifier(
+                        row: row,
+                        model: model,
+                        hasActions: hasActions,
+                        onOpenThread: onOpenThread,
+                        onTriggerActions: onTriggerActions,
+                        onReactionHaptic: onReactionHaptic,
+                        onShowInfo: onShowInfo,
+                        onShowSource: onShowSource,
+                        onRequestDelete: onRequestDelete,
+                        onRequestReport: onRequestReport,
+                        onSaveAsSticker: onSaveAsSticker
+                    ))
+                    .onTapGesture(count: 2) {
+                        guard allowsDoubleTapReaction else { return }
+                        onReactionHaptic()
+                        Task { await model.toggleReaction(on: row, key: "👍") }
+                    }
+                    if hasFooterMetadata && !embedsFooterInsideContent {
+                        MessageExternalFooterView(
+                            row: row,
+                            model: model,
+                            onTriggerActions: onTriggerActions,
+                            onShowReaders: onShowReaders
+                        )
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: row.style == .ownMessage ? .trailing : .leading)
+                .accessibilityActions {
+                    if row.eventID != nil {
+                        Button(String(localized: "Reply", bundle: .module)) { model.composer.beginReply(row) }
+                        if row.canForward, model.canForward {
+                            Button(String(localized: "Forward", bundle: .module)) { model.beginForward(row) }
+                        }
+                        if row.isSelectable {
+                            Button(String(localized: "Select", bundle: .module)) { Task { await model.selection.begin(with: row) } }
+                        }
+                        Button(String(localized: "Message info", bundle: .module)) { onShowInfo() }
+                        Button(String(localized: "React thumbs up", bundle: .module)) { Task { await model.toggleReaction(on: row, key: "👍") } }
+                        Button(String(localized: "More reactions", bundle: .module)) { model.composer.beginReactionPicker(row) }
+                        if row.isOwn {
+                            if row.canEdit { Button(String(localized: "Edit", bundle: .module)) { model.composer.beginEdit(row) } }
+                            Button(String(localized: "Delete", bundle: .module)) { onRequestDelete() }
+                        }
+                    } else if row.failedLocalID != nil {
+                        Button(String(localized: "Message info", bundle: .module)) { onShowInfo() }
+                        if row.canSendAnyway { Button(String(localized: "Send anyway", bundle: .module)) { Task { await model.sendAnyway(row) } } }
+                        Button(String(localized: "Try again", bundle: .module)) { Task { await model.retry(row) } }
+                        Button(String(localized: "Delete", bundle: .module)) { Task { await model.discard(row) } }
+                    }
+                }
+            }
+            if !row.reactions.isEmpty {
+                MessageReactionBarView(row: row, model: model, onReactionHaptic: onReactionHaptic)
+                    .padding(.leading, row.style == .message ? 34 : 0)
+            }
+        }
+        .padding(row.style == .ownMessage ? .leading : .trailing, 48)
+        .overlay(alignment: .bottomTrailing) {
+            // Mid-run incoming messages have no footer; placing receipts in the existing 48 pt trailing gutter keeps row height strictly constant (0 pt jump).
+            if !isBareExpressive, row.style == .message, !row.endsRun, row.showsReadStatus, row.seenBy > 0 {
+                ReceiptButtonView(row: row, model: model, onShowReaders: onShowReaders)
+            }
+        }
+    }
+}
+
+private struct NoticeRowContent: View {
+    let row: TimelineRow
+    let model: TimelineViewModel
+    let hasActions: Bool
+    let onTriggerActions: () -> Void
+    let onReactionHaptic: () -> Void
+    let onShowReaders: () -> Void
+    let onShowInfo: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Group {
+                if let richText = row.richText {
+                    RichTextMessageView(document: richText, isOwn: false)
+                        .font(.callout)
+                        .haloBackdropChip()
+                        .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
+                } else {
+                    Text(row.styled ?? AttributedString(row.text)).font(.callout).haloBackdropCaption()
+                        .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
+                }
+            }
+            .contentShape(.rect)
+            .modifier(ScrollSafeLongPressModifier(enabled: hasActions, onTrigger: onTriggerActions))
+            if row.isEdited || (row.showsReadStatus && row.seenBy > 0) {
+                HStack(spacing: HaloSpacing.xs) {
+                    if row.isEdited {
+                        Text("Edited", bundle: .module)
+                            .font(.caption2)
+                            .foregroundStyle(HaloColor.textSecondary)
+                            .timelineMetadata()
+                    }
+                    Spacer(minLength: HaloSpacing.xs)
+                    if row.showsReadStatus && row.seenBy > 0 { ReceiptButtonView(row: row, model: model, onShowReaders: onShowReaders) }
+                }
+                .frame(minHeight: 16)
+            }
+            MessageReactionBarView(row: row, model: model, onReactionHaptic: onReactionHaptic)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityActions {
+            if row.eventID != nil {
+                Button(String(localized: "Reply", bundle: .module)) { model.composer.beginReply(row) }
+                if row.canForward, model.canForward {
+                    Button(String(localized: "Forward", bundle: .module)) { model.beginForward(row) }
+                }
+                Button(String(localized: "Message info", bundle: .module)) { onShowInfo() }
+                Button(String(localized: "More reactions", bundle: .module)) { model.composer.beginReactionPicker(row) }
+            }
+        }
+    }
+}
+
+private struct EmoteRowContent: View {
+    let row: TimelineRow
+    let model: TimelineViewModel
+    let hasActions: Bool
+    let onTriggerActions: () -> Void
+    let onReactionHaptic: () -> Void
+    let onShowReaders: () -> Void
+    let onShowInfo: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(row.text).italic()
+                .haloBackdropChip()
+                .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
+                .contentShape(.rect)
+                .modifier(ScrollSafeLongPressModifier(enabled: hasActions, onTrigger: onTriggerActions))
+            if row.isEdited || (row.showsReadStatus && row.seenBy > 0) {
+                HStack(spacing: HaloSpacing.xs) {
+                    if row.isEdited {
+                        Text("Edited", bundle: .module)
+                            .font(.caption2)
+                            .foregroundStyle(HaloColor.textSecondary)
+                            .timelineMetadata()
+                    }
+                    Spacer(minLength: HaloSpacing.xs)
+                    if row.showsReadStatus && row.seenBy > 0 { ReceiptButtonView(row: row, model: model, onShowReaders: onShowReaders) }
+                }
+                .frame(minHeight: 16)
+            }
+            MessageReactionBarView(row: row, model: model, onReactionHaptic: onReactionHaptic)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityActions {
+            if row.eventID != nil {
+                Button(String(localized: "Reply", bundle: .module)) { model.composer.beginReply(row) }
+                if row.canForward, model.canForward {
+                    Button(String(localized: "Forward", bundle: .module)) { model.beginForward(row) }
+                }
+                Button(String(localized: "Message info", bundle: .module)) { onShowInfo() }
+                Button(String(localized: "More reactions", bundle: .module)) { model.composer.beginReactionPicker(row) }
+            }
+        }
+    }
+}
+
+private struct PlaceholderRowContent: View {
+    let row: TimelineRow
+
+    var body: some View {
+        // A deleted, unreadable or unknown message still belongs to its sender: a quiet outlined bubble on their side,
+        // aligned with the incoming avatar column when from someone else.
+        HStack(alignment: .top, spacing: 6) {
+            if !row.isOwn { Color.clear.frame(width: 28, height: 1) }
+            VStack(alignment: row.isOwn ? .trailing : .leading, spacing: 2) {
+                if !row.isOwn, !row.continuesRun, let sender = row.sender { Text(sender).font(.caption).lineLimit(1).haloBackdropCaption().timelineMetadata() }
+                Label(row.text, systemImage: RowView.placeholderSymbol(row.placeholder))
+                    .font(.footnote).italic().haloBackdropCaption()
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .overlay(RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous).strokeBorder(HaloColor.textSecondary.opacity(0.4)))
+            }
+            .frame(maxWidth: .infinity, alignment: row.isOwn ? .trailing : .leading)
+        }
+        .padding(row.isOwn ? .leading : .trailing, 48)
     }
 }
 
@@ -842,6 +1367,7 @@ struct DeliveryIndicator: View {
     let delivery: TimelineRow.Delivery
     let row: TimelineRow
     let model: TimelineViewModel
+    var onDarkMedia = false
     let showReaders: () -> Void
 
     static func symbolName(for delivery: TimelineRow.Delivery) -> String? {
@@ -853,6 +1379,10 @@ struct DeliveryIndicator: View {
         }
     }
 
+    private var metadataForeground: Color {
+        onDarkMedia ? HaloColor.mediaOverlayForeground : HaloColor.textSecondary
+    }
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -860,7 +1390,7 @@ struct DeliveryIndicator: View {
         case .sending:
             Image(systemName: "circle.dotted")
                 .font(HaloTypography.caption)
-                .foregroundStyle(HaloColor.textSecondary)
+                .foregroundStyle(metadataForeground)
                 .haloSymbolPulse(reduceMotion: reduceMotion)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(String(localized: "Sending", bundle: .module))
@@ -877,7 +1407,7 @@ struct DeliveryIndicator: View {
         case .sent:
             Image(systemName: "checkmark.circle")
                 .font(HaloTypography.caption)
-                .foregroundStyle(HaloColor.textSecondary)
+                .foregroundStyle(metadataForeground)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(String(localized: "Sent", bundle: .module))
                 .accessibilityIdentifier("delivery-sent")
@@ -886,7 +1416,7 @@ struct DeliveryIndicator: View {
             // The pictures are 17 pt; the button reaches 14 pt past them on every side (a 45 pt target) and the
             // negative padding gives that space back, so the row's layout doesn't change.
             Button(action: showReaders) {
-                ReceiptAvatars(row: row, model: model).padding(Self.hitSlop).contentShape(Rectangle())
+                ReceiptAvatars(row: row, model: model, onDarkMedia: onDarkMedia).padding(Self.hitSlop).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("delivery-read")
@@ -901,19 +1431,20 @@ struct DeliveryIndicator: View {
 struct ReceiptAvatars: View {
     let row: TimelineRow
     let model: TimelineViewModel
+    var onDarkMedia = false
 
     var body: some View {
         HStack(spacing: HaloSpacing.xxs) {
             HStack(spacing: -4) {
                 ForEach(row.readers) { reader in
                     SenderAvatar(name: reader.name, ref: reader.avatar, model: model, size: 16)
-                        .overlay(Circle().stroke(.background, lineWidth: 1))
+                        .overlay(Circle().stroke(onDarkMedia ? AnyShapeStyle(HaloColor.mediaBackdrop) : AnyShapeStyle(.background), lineWidth: 1))
                 }
             }
             if row.seenBy > row.readers.count {
                 Text("+\(row.seenBy - row.readers.count)")
                     .font(.caption2)
-                    .foregroundStyle(HaloColor.textSecondary)
+                    .foregroundStyle(onDarkMedia ? HaloColor.mediaOverlayForeground : HaloColor.textSecondary)
                     .fixedSize()
             }
         }

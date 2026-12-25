@@ -21,7 +21,7 @@ struct TimelineScreen: View {
     /// The room has finished arriving (no navigation transition in flight over it).
     @State private var isOnScreen = false
     @Binding private var pendingRoomSearch: RoomID?
-    @Binding private var inspectorRoom: RoomID?
+    @Binding private var inspector: DetailInspectorDestination?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     private let root: AppRoot
@@ -42,7 +42,7 @@ struct TimelineScreen: View {
         room: RoomID,
         jumpTo: EventID? = nil,
         pendingRoomSearch: Binding<RoomID?> = .constant(nil),
-        inspectorRoom: Binding<RoomID?> = .constant(nil),
+        inspector: Binding<DetailInspectorDestination?> = .constant(nil),
         openRoom: @escaping @MainActor (RoomID) -> Void,
         openRoomInfo: @escaping @MainActor () -> Void,
         openThread: @escaping @MainActor (EventID) -> Void,
@@ -66,7 +66,7 @@ struct TimelineScreen: View {
         self.root = root
         self.room = room
         _pendingRoomSearch = pendingRoomSearch
-        _inspectorRoom = inspectorRoom
+        _inspector = inspector
         let timeline = root.makeRoomTimeline(room: room, jumpTo: jumpTo)
         root.configureCards(timeline, room: room)
         root.configureCoin(timeline, room: room, openWallet: openWallet)
@@ -85,8 +85,8 @@ struct TimelineScreen: View {
         return rows.first(where: { $0.id == room })?.avatar
     }
 
-    /// On regular-width iPad, Room info docks as a trailing third column; on iPhone and
-    /// compact Slide Over / Split View it pushes as a page on the navigation stack.
+    /// On regular-width iPad / Mac, Room info and Threads dock as a trailing third column; on iPhone and
+    /// compact Slide Over / Split View they push as pages on the navigation stack.
     private var usesInspector: Bool {
         RoomInfoPresentation.style(
             isPad: UIDevice.current.userInterfaceIdiom == .pad,
@@ -94,11 +94,30 @@ struct TimelineScreen: View {
         ) == .inspector
     }
 
+    private var isInfoInspectorOpen: Bool {
+        inspector == .roomInfo(room)
+    }
+
+    private var roomSubtitle: String? {
+        guard horizontalSizeClass == .regular else { return nil }
+        return model.lifecycle.isEncrypted == true ? String(localized: "End-to-end encrypted") : nil
+    }
+
     private func toggleRoomInfo() {
         if usesInspector {
-            inspectorRoom = inspectorRoom == room ? nil : room
+            inspector = isInfoInspectorOpen ? nil : .roomInfo(room)
         } else {
             openRoomInfo()
+        }
+    }
+
+    private func handleOpenThread(_ rootEvent: EventID, focus: EventID? = nil) {
+        if usesInspector {
+            inspector = .thread(room: room, rootEvent: rootEvent, focus: focus)
+        } else if let focus {
+            openThreadMessage(rootEvent, focus)
+        } else {
+            openThread(rootEvent)
         }
     }
 
@@ -111,8 +130,8 @@ struct TimelineScreen: View {
             lifeShare: lifeSharePanel,
             cardDesigner: cardDesigner,
             onOpenCardCollection: openCards,
-            onOpenThread: openThread,
-            onOpenThreadMessage: openThreadMessage,
+            onOpenThread: { handleOpenThread($0) },
+            onOpenThreadMessage: { handleOpenThread($0, focus: $1) },
             onSaveAsSticker: { data, filename in
                 stickerToSave = PendingStickerSave(data: data, filename: filename)
             },
@@ -127,6 +146,8 @@ struct TimelineScreen: View {
                 root.roomFirstRows = nil
             },
             backdrop: root.roomBackgrounds.backdrop(for: room),
+            roomTitle: title.isEmpty ? nil : title,
+            roomSubtitle: roomSubtitle,
             isCovered: isCovered,
             staysOpen: { staysOpen(model) }
         )
@@ -138,15 +159,41 @@ struct TimelineScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                if horizontalSizeClass == .regular {
+                    Button {
+                        roomSearch.open(holdingFocus: false)
+                    } label: {
+                        Image(systemName: "magnifyingglass")
+                            .frame(width: 44, height: 44)
+                            .contentShape(.circle)
+                    }
+                    .buttonStyle(.plain)
+                    #if os(iOS)
+                    .hoverEffect(.highlight)
+                    #endif
+                    .accessibilityLabel("Search in chat")
+                    .accessibilityIdentifier("room-search-button")
+                    .haloGlass(.regular.interactive(), in: .circle)
+                }
                 Button { toggleRoomInfo() } label: {
                     AvatarView(name: title, ref: roomAvatar, size: 30, showsOuterFrame: false) { [roomList = root.roomList] in
                         await roomList.avatarData($0)
+                    }
+                    .overlay {
+                        if isInfoInspectorOpen {
+                            Circle()
+                                .strokeBorder(HaloColor.accent, lineWidth: 2)
+                                .frame(width: 34, height: 34)
+                        }
                     }
                     .frame(width: 44, height: 44)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
+                #if os(iOS)
+                .hoverEffect(.highlight)
+                #endif
                 .accessibilityLabel("Chat info")
                 .accessibilityIdentifier("roomInfo")
                 .haloGlass(.regular.interactive(), in: .circle)
@@ -164,7 +211,7 @@ struct TimelineScreen: View {
                 if onScreen { roomSearch.releaseFocus() }
             }
         }
-        .onChange(of: inspectorRoom) { _, new in
+        .onChange(of: inspector) { _, new in
             // A rename made in the inspector shows in the title when it closes.
             if new == nil { Task { title = await root.roomName(room) ?? title } }
         }

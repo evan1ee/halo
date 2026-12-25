@@ -128,9 +128,25 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     public var eventType: String?
     /// The text was edited; "View edit history" is offered.
     public var isEdited = false
-    /// The state shown under an own message. "Sent" shows once per group, under its last message; anything still sending, not
-    /// sent or read keeps its own mark wherever it is, so an unconfirmed message never looks confirmed.
-    public var shownDelivery: Delivery? { delivery == .sent && !endsRun ? nil : delivery }
+    /// Whether this row may display inline read-receipt indicators in the timeline.
+    /// `buildRows(_:)` enables this only on the latest conversation message; older messages
+    /// retain `seenBy` and `allReaders` for Message Info.
+    public var showsReadStatus = true
+    /// The state shown under an own message. Confirmed status ("sent" checkmark or "read" avatars)
+    /// shows only on the latest message (`showsReadStatus == true`); anything still sending or
+    /// failed keeps its own mark wherever it is, so an unconfirmed message never looks confirmed.
+    public var shownDelivery: Delivery? {
+        switch delivery {
+        case .sent:
+            (showsReadStatus && endsRun) ? .sent : nil
+        case .read:
+            showsReadStatus ? .read : nil
+        case .sending, .failed:
+            delivery
+        case nil:
+            nil
+        }
+    }
     /// How many other people's newest read receipt is on this confirmed message; 0 for unsent/room events.
     public var seenBy = 0
     /// All of them, for the list behind the avatars and Message Info; ordered newest-read first (matching Element Web).

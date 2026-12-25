@@ -7,6 +7,7 @@ public struct ChatLookPreview: View {
     private let showsRichSample: Bool
     private let showsPattern: Binding<Bool>?
     private let onExpand: (() -> Void)?
+    @Environment(\.colorScheme) private var colorScheme
 
     public init(
         backdrop: RoomBackdrop? = nil,
@@ -34,32 +35,23 @@ public struct ChatLookPreview: View {
             }
             Spacer(minLength: 0)
             Text("Today", bundle: .module)
-                .font(HaloTypography.caption)
+                .font(HaloTypography.captionEmphasis)
                 .haloBackdropPill()
                 .padding(.bottom, HaloSpacing.xxs)
 
             if showsRichSample {
-                VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
-                    Text(verbatim: "Sam")
-                        .font(HaloTypography.caption)
-                        .haloBackdropCaption()
-                        .padding(.leading, HaloSpacing.xs)
-                    bubble(String(localized: "How does this look?", bundle: .module), isOwn: false)
-                    Text(verbatim: "9:24")
-                        .font(HaloTypography.caption)
-                        .haloBackdropCaption()
-                        .padding(.leading, HaloSpacing.xs)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                VStack(alignment: .trailing, spacing: HaloSpacing.xxs) {
-                    bubble(String(localized: "Just right.", bundle: .module), isOwn: true)
-                    Text(verbatim: "9:26")
-                        .font(HaloTypography.caption)
-                        .haloBackdropCaption()
-                        .padding(.trailing, HaloSpacing.xs)
-                }
-                .frame(maxWidth: .infinity, alignment: .trailing)
+                bubble(
+                    String(localized: "How does this look?", bundle: .module),
+                    isOwn: false,
+                    sender: "Sam",  // l10n:exempt: sample contact name in preview
+                    time: "9:24"  // l10n:exempt: sample timestamp in preview
+                )
+                bubble(
+                    String(localized: "Just right.", bundle: .module),
+                    isOwn: true,
+                    sender: nil,
+                    time: "9:26"  // l10n:exempt: sample timestamp in preview
+                )
             } else {
                 bubble(String(localized: "How does this look?", bundle: .module), isOwn: false)
                 bubble(String(localized: "Just right.", bundle: .module), isOwn: true)
@@ -130,16 +122,37 @@ public struct ChatLookPreview: View {
         }
     }
 
-    private func bubble(_ message: String, isOwn: Bool) -> some View {
-        Text(message)
-            .font(HaloTypography.body)
-            .foregroundStyle(HaloColor.textPrimary)
-            .padding(.horizontal, HaloSpacing.m)
-            .padding(.vertical, HaloSpacing.s)
-            .background(HaloBubbleFill(isOwn: isOwn), in: .rect(cornerRadius: HaloRadius.bubble, style: .continuous))
-            .haloBackdropBase(cornerRadius: HaloRadius.bubble)
-            .frame(maxWidth: .infinity, alignment: isOwn ? .trailing : .leading)
-            .accessibilityHidden(true)
+    private func bubble(_ message: String, isOwn: Bool, sender: String? = nil, time: String? = nil) -> some View {
+        let corners = HaloBubbleCorners.grouped(isOwn: isOwn, continuesRun: false, endsRun: true)
+        return VStack(alignment: .leading, spacing: 2) {
+            if let sender {
+                Text(verbatim: sender)
+                    .font(HaloTypography.captionEmphasis)
+                    .foregroundStyle(AvatarTint.senderColor(for: sender, dark: colorScheme == .dark))
+            }
+            if let time {
+                HStack(alignment: .lastTextBaseline, spacing: HaloSpacing.s) {
+                    Text(message)
+                        .font(HaloTypography.body)
+                        .foregroundStyle(HaloColor.textPrimary)
+                    Text(verbatim: time)
+                        .font(HaloTypography.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(HaloColor.textSecondary)
+                }
+            } else {
+                Text(message)
+                    .font(HaloTypography.body)
+                    .foregroundStyle(HaloColor.textPrimary)
+            }
+        }
+        .padding(.horizontal, HaloSpacing.m)
+        .padding(.top, sender != nil ? 7 : HaloSpacing.s)
+        .padding(.bottom, time != nil ? 7 : HaloSpacing.s)
+        .background(HaloBubbleFill(isOwn: isOwn), in: corners.shape)
+        .haloBackdropBase(corners: corners)
+        .frame(maxWidth: .infinity, alignment: isOwn ? .trailing : .leading)
+        .accessibilityHidden(true)
     }
 }
 

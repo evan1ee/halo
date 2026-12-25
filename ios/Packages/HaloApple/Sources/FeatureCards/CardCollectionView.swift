@@ -14,6 +14,7 @@ public struct CardCollectionView: View {
     @Namespace private var namespace
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     /// A card shows this much of its height when another is stacked on it: enough for who gave it, its emoji and title.
     private static let visibleFraction: CGFloat = 0.7
@@ -53,6 +54,8 @@ public struct CardCollectionView: View {
         .accessibilityIdentifier("card-side-picker")
         .padding(.horizontal, HaloSpacing.l)
         .padding(.vertical, HaloSpacing.s)
+        .frame(maxWidth: horizontalSizeClass == .regular ? HaloLayout.detailContentMaxWidth : nil)
+        .frame(maxWidth: .infinity)
     }
 
     /// The side that isn't shown says when a card waits there; the shown one has its own section for them.
@@ -116,7 +119,7 @@ public struct CardCollectionView: View {
                 .padding(.horizontal, HaloSpacing.l)
         case .locked:
             ContentUnavailableView(String(localized: "Your cards are locked", bundle: .module), systemImage: "lock",
-                                   description: Text("Unlock your phone and they appear here.", bundle: .module))
+                                   description: Text("Unlock your device and they appear here.", bundle: .module))
                 .accessibilityIdentifier("card-collection-locked")
         case .failed(let message):
             ErrorState(title: String(localized: "Cards couldn't be loaded", bundle: .module), message: message) {
@@ -129,7 +132,9 @@ public struct CardCollectionView: View {
 
     private var wallet: some View {
         GeometryReader { proxy in
-            let height = max(proxy.size.width - HaloSpacing.l * 2, 0) / HaloCardFace.aspectRatio
+            let maxWidth = horizontalSizeClass == .regular ? HaloLayout.detailContentMaxWidth : proxy.size.width
+            let effectiveWidth = min(proxy.size.width, maxWidth)
+            let height = max(effectiveWidth - HaloSpacing.l * 2, 0) / HaloCardFace.aspectRatio
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: HaloSpacing.m) {
                     ForEach(model.sections) { section in
@@ -149,6 +154,8 @@ public struct CardCollectionView: View {
                 .padding(.horizontal, HaloSpacing.l)
                 .padding(.top, HaloSpacing.s)
                 .padding(.bottom, HaloSpacing.xxl)
+                .frame(maxWidth: horizontalSizeClass == .regular ? HaloLayout.detailContentMaxWidth : nil)
+                .frame(maxWidth: .infinity)
             }
             .refreshable { await model.refresh() }
             .animation(HaloMotion.standard(reduceMotion: reduceMotion), value: model.sections.map { $0.cards.map(\.id) })

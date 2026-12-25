@@ -243,6 +243,10 @@ public struct ComposerCircleButton: View {
     private let label: String
     private let prominent: Bool
     private let action: () -> Void
+    @Environment(\.hasRoomBackdrop) private var hasBackdrop
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
     public init(systemImage: String, label: String, prominent: Bool = false, action: @escaping () -> Void) {
         self.systemImage = systemImage
@@ -252,13 +256,27 @@ public struct ComposerCircleButton: View {
     }
 
     public var body: some View {
+        let opaque = reduceTransparency || contrast == .increased
+        let glass: Glass = {
+            if prominent {
+                return .regular.tint(HaloColor.accent).interactive()
+            }
+            if hasBackdrop {
+                let tintOpacity = opaque ? 0.86 : (colorScheme == .dark ? 0.42 : 0.34)
+                return .regular.tint(HaloColor.bgPrimary.opacity(tintOpacity)).interactive()
+            }
+            return .regular.interactive()
+        }()
         Button(action: action) {
             ComposerGlyph(systemImage)
                 .foregroundStyle(prominent ? HaloColor.onAccent : HaloColor.textPrimary)
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .haloGlass(prominent ? .regular.tint(HaloColor.accent).interactive() : .regular.interactive(), in: .circle)
+        .haloGlass(glass, in: .circle)
+        #if os(iOS)
+        .hoverEffect(.highlight)
+        #endif
         .accessibilityLabel(label)
         .accessibilityShowsLargeContentViewer { Label(label, systemImage: systemImage) }
     }

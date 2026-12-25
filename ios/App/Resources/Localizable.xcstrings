@@ -113,6 +113,16 @@
         }
       }
     },
+    "App" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App"
+          }
+        }
+      }
+    },
     "Badges aren't available" : {
       "localizations" : {
         "en" : {
@@ -183,12 +193,42 @@
         }
       }
     },
+    "Close" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
+    "Close thread" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close thread"
+          }
+        }
+      }
+    },
     "Complete" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Complete"
+          }
+        }
+      }
+    },
+    "Conversation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversation"
           }
         }
       }
@@ -243,6 +283,16 @@
         }
       }
     },
+    "End-to-end encrypted" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End-to-end encrypted"
+          }
+        }
+      }
+    },
     "Favourites" : {
       "localizations" : {
         "en" : {
@@ -263,12 +313,32 @@
         }
       }
     },
+    "Gallery, Daylog, Cards & Lists" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gallery, Daylog, Cards & Lists"
+          }
+        }
+      }
+    },
     "Halo couldn't open its local storage. Restart Halo and try again." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Halo couldn't open its local storage. Restart Halo and try again."
+          }
+        }
+      }
+    },
+    "Hub" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hub"
           }
         }
       }
@@ -303,6 +373,26 @@
         }
       }
     },
+    "Jump to a chat, service, or setting…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jump to a chat, service, or setting…"
+          }
+        }
+      }
+    },
+    "Jump to any chat or service" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jump to any chat or service"
+          }
+        }
+      }
+    },
     "Left & Pending Chats" : {
       "localizations" : {
         "en" : {
@@ -319,6 +409,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mark all read"
+          }
+        }
+      }
+    },
+    "Media Gallery, Daylog, Cards & Lists" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Media Gallery, Daylog, Cards & Lists"
           }
         }
       }
@@ -363,6 +463,36 @@
         }
       }
     },
+    "Next Chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next Chat"
+          }
+        }
+      }
+    },
+    "Next Unread Chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next Unread Chat"
+          }
+        }
+      }
+    },
+    "No matches" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No matches"
+          }
+        }
+      }
+    },
     "Not asked yet" : {
       "localizations" : {
         "en" : {
@@ -389,6 +519,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not available now"
+          }
+        }
+      }
+    },
+    "Notifications, appearance, security & storage" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications, appearance, security & storage"
           }
         }
       }
@@ -483,6 +623,16 @@
         }
       }
     },
+    "Pick a conversation from the sidebar or jump straight in. All messages stay end-to-end encrypted." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a conversation from the sidebar or jump straight in. All messages stay end-to-end encrypted."
+          }
+        }
+      }
+    },
     "Points aren't available" : {
       "localizations" : {
         "en" : {
@@ -503,12 +653,52 @@
         }
       }
     },
+    "Previous Chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous Chat"
+          }
+        }
+      }
+    },
+    "Previous Unread Chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous Unread Chat"
+          }
+        }
+      }
+    },
+    "Private encrypted notes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private encrypted notes"
+          }
+        }
+      }
+    },
     "Queued for %@. It will finish sending when Halo connects." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Queued for %@. It will finish sending when Halo connects."
+          }
+        }
+      }
+    },
+    "Quick Switcher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quick Switcher"
           }
         }
       }
@@ -583,12 +773,32 @@
         }
       }
     },
+    "Search all chats" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search all chats"
+          }
+        }
+      }
+    },
     "Search chats & messages" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search chats & messages"
+          }
+        }
+      }
+    },
+    "Search in chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search in chat"
           }
         }
       }
@@ -663,6 +873,16 @@
         }
       }
     },
+    "Services" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Services"
+          }
+        }
+      }
+    },
     "Set Chats Shown" : {
       "localizations" : {
         "en" : {
@@ -679,6 +899,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Settings"
+          }
+        }
+      }
+    },
+    "Shortcut" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shortcut"
           }
         }
       }
@@ -733,6 +963,16 @@
         }
       }
     },
+    "Sidebar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sidebar"
+          }
+        }
+      }
+    },
     "Sign in again to see your cards." : {
       "localizations" : {
         "en" : {
@@ -759,6 +999,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start a chat?"
+          }
+        }
+      }
+    },
+    "Start a direct or group chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start a direct or group chat"
           }
         }
       }
@@ -839,6 +1089,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thread"
+          }
+        }
+      }
+    },
+    "Toggle Mute" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toggle Mute"
+          }
+        }
+      }
+    },
+    "Toggle Read Status" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toggle Read Status"
+          }
+        }
+      }
+    },
+    "Toggle Sidebar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toggle Sidebar"
           }
         }
       }

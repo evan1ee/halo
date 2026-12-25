@@ -173,5 +173,44 @@ struct RoomBackdropTests {
         let hasTransparent = stride(from: 3, to: pixels.count, by: 4).contains { pixels[$0] < 200 }
         #expect(hasTransparent)
     }
+
+    @Test("smoked date pill meets WCAG AA (>= 4.5:1) over both white and black wallpapers")
+    func smokedDatePillIsReadable() {
+        for backdrop in [white, black] {
+            let pillBg = ColorMath.mix(black, RoomBackdropChip.smokedPillOpacity, over: backdrop)
+            #expect(ColorMath.contrast(white, pillBg) >= 4.5, "backdrop=\(backdrop)")
+        }
+    }
+
+    @Test("grouped bubble corners round outer edges, tighten inner stacked edges, and anchor the run tail")
+    func bubbleCornersGroupCorrectly() {
+        let outer = HaloRadius.bubble
+        let inner = HaloRadius.bubbleGrouped
+        let tail = HaloRadius.bubbleTail
+
+        let incSolo = HaloBubbleCorners.grouped(isOwn: false, continuesRun: false, endsRun: true)
+        #expect(incSolo == HaloBubbleCorners(topLeading: outer, bottomLeading: tail, bottomTrailing: outer, topTrailing: outer))
+
+        let incFirst = HaloBubbleCorners.grouped(isOwn: false, continuesRun: false, endsRun: false)
+        #expect(incFirst == HaloBubbleCorners(topLeading: outer, bottomLeading: inner, bottomTrailing: outer, topTrailing: outer))
+
+        let incMid = HaloBubbleCorners.grouped(isOwn: false, continuesRun: true, endsRun: false)
+        #expect(incMid == HaloBubbleCorners(topLeading: inner, bottomLeading: inner, bottomTrailing: outer, topTrailing: outer))
+
+        let incLast = HaloBubbleCorners.grouped(isOwn: false, continuesRun: true, endsRun: true)
+        #expect(incLast == HaloBubbleCorners(topLeading: inner, bottomLeading: tail, bottomTrailing: outer, topTrailing: outer))
+
+        let ownSolo = HaloBubbleCorners.grouped(isOwn: true, continuesRun: false, endsRun: true)
+        #expect(ownSolo == HaloBubbleCorners(topLeading: outer, bottomLeading: outer, bottomTrailing: tail, topTrailing: outer))
+
+        let ownFirst = HaloBubbleCorners.grouped(isOwn: true, continuesRun: false, endsRun: false)
+        #expect(ownFirst == HaloBubbleCorners(topLeading: outer, bottomLeading: outer, bottomTrailing: inner, topTrailing: outer))
+
+        let ownMid = HaloBubbleCorners.grouped(isOwn: true, continuesRun: true, endsRun: false)
+        #expect(ownMid == HaloBubbleCorners(topLeading: outer, bottomLeading: outer, bottomTrailing: inner, topTrailing: inner))
+
+        let ownLast = HaloBubbleCorners.grouped(isOwn: true, continuesRun: true, endsRun: true)
+        #expect(ownLast == HaloBubbleCorners(topLeading: outer, bottomLeading: outer, bottomTrailing: tail, topTrailing: inner))
+    }
 }
 #endif

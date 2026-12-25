@@ -171,3 +171,13 @@ public enum ComposerPanelMetrics {
         max(panelHeight, windowHeight - topInset - reserved)
     }
 }
+
+/// Decides whether composer panels open as a docked bottom drawer (touch/software keyboard) or an anchored popover (Mac / regular width with hardware keyboard).
+public enum ComposerPanelPresentation: Equatable, Sendable {
+    case drawer
+    case popover
+
+    public static func style(regularWidth: Bool, keyboardOverlap: Double, isMac: Bool) -> Self {
+        (isMac || (regularWidth && keyboardOverlap <= 0)) ? .popover : .drawer
+    }
+}

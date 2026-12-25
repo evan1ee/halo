@@ -56,6 +56,11 @@ public enum AvatarTint {
         return hues[avatarColorIndex(for: trimmed, count: hues.count)]
     }
 
+    /// Deterministic WCAG AA (>= 4.5:1) sender-name ink over every received bubble surface, light and dark.
+    public static func senderNameColor(for name: String, dark: Bool) -> RGB {
+        letter(hue(for: name), dark: dark)
+    }
+
     private static func blend(_ top: RGB, over bottom: RGB, amount: Double) -> RGB {
         RGB(
             r: bottom.r + (top.r - bottom.r) * amount,
@@ -67,6 +72,13 @@ public enum AvatarTint {
 
 #if canImport(SwiftUI)
 import SwiftUI
+
+public extension AvatarTint {
+    static func senderColor(for name: String, dark: Bool) -> Color {
+        let rgb = senderNameColor(for: name, dark: dark)
+        return Color(.sRGB, red: rgb.r, green: rgb.g, blue: rgb.b)
+    }
+}
 
 /// A round avatar with an optional circular outer frame and inner ring: shows the image when `imageData` decodes,
 /// otherwise the initial of `name` in a stable soft tint. Loading the bytes is the caller's job.

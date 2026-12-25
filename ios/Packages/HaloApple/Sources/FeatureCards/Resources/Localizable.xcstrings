@@ -581,12 +581,12 @@
         }
       }
     },
-    "Unlock your phone and they appear here." : {
+    "Unlock your device and they appear here." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unlock your phone and they appear here."
+            "value" : "Unlock your device and they appear here."
           }
         }
       }

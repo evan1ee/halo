@@ -65,7 +65,10 @@ extension TimelineViewModel {
     /// Sends the draft. The message shows up in the timeline as a local echo.
     public func send() async {
         guard composer.canSend else { return }
-        if !composer.pendingPhotos.isEmpty || !composer.pendingVideos.isEmpty { await sendPendingMedia(); return }
+        if !composer.pendingPhotos.isEmpty || !composer.pendingVideos.isEmpty || !composer.pendingFiles.isEmpty {
+            await sendPendingMedia()
+            return
+        }
         let text = composer.draft
         composer.isSending = true
         composer.sendError = nil
@@ -147,13 +150,45 @@ extension TimelineViewModel {
         }
     }
 
-    /// Sends all pending photos and videos in order, attaching the composer text as the first item's caption.
+    /// Stages a dropped or picked file in the composer so the person confirms before sending.
+    public func attachFile(data: Data, filename: String, mimeType: String) async {
+        guard !composer.isSendingFile else { return }
+        guard data.count <= OutgoingFile.maximumBytes else {
+            composer.reportFileTooLarge()
+            return
+        }
+        guard composer.pendingFiles.count < TimelineComposerModel.maxPendingFiles else { return }
+        composer.sendError = nil
+        composer.pendingFiles.append(OutgoingFile(data: data, filename: filename, mimeType: mimeType))
+    }
+
+    /// Loads the newest editable own message into the composer (used by `↑` in an empty composer on hardware keyboards).
+    @discardableResult
+    public func beginEditLastOwnMessage() -> Bool {
+        guard case .live(let rows, _, _, _) = content else { return false }
+        guard let target = rows.reversed().first(where: { $0.isOwn && $0.canEdit && $0.eventID != nil }) else {
+            return false
+        }
+        composer.beginEdit(target)
+        return true
+    }
+
+    /// Sends all pending photos, videos, and staged files in order, attaching composer text as caption (or text message for files).
     func sendPendingMedia() async {
         if !composer.pendingPhotos.isEmpty {
             await sendPendingPhotos()
             guard composer.sendError == nil else { return }
         }
-        guard !composer.pendingVideos.isEmpty else { return }
+        if !composer.pendingVideos.isEmpty {
+            await sendPendingVideos()
+            guard composer.sendError == nil else { return }
+        }
+        if !composer.pendingFiles.isEmpty {
+            await sendPendingFiles()
+        }
+    }
+
+    func sendPendingVideos() async {
         composer.isSendingVideo = true
         composer.sendError = nil
         defer { composer.isSendingVideo = false }
@@ -174,6 +209,31 @@ extension TimelineViewModel {
             } catch {
                 composer.sendError = HaloErrorCopy.message(for: error, during: .sendVideo)
                 return
+            }
+        }
+    }
+
+    func sendPendingFiles() async {
+        composer.isSendingFile = true
+        composer.sendError = nil
+        defer { composer.isSendingFile = false }
+        while let file = composer.pendingFiles.first {
+            do {
+                try await coordinator.sendingSession().sendFile(file)
+                composer.pendingFiles.removeFirst()
+            } catch {
+                composer.sendError = HaloErrorCopy.message(for: error, during: .sendFile)
+                return
+            }
+        }
+        let trailingText = composer.draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trailingText.isEmpty {
+            do {
+                try await coordinator.sendingSession().send(text: composer.draft, mentions: composer.pendingMentions)
+                composer.pendingMentions = []
+                composer.draft = ""
+            } catch {
+                composer.sendError = HaloErrorCopy.message(for: error, during: .sendMessage)
             }
         }
     }

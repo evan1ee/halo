@@ -10,6 +10,7 @@ import Observation
 public final class TimelineComposerModel {
     public static let maxPendingPhotos = 10
     public static let maxPendingVideos = 5
+    public static let maxPendingFiles = 5
 
     /// The Article editor's text: kept while the editor is closed, cleared once the article was sent.
     public var articleDraft = ""
@@ -49,6 +50,7 @@ public final class TimelineComposerModel {
     public internal(set) var pendingPhotos: [OutgoingImage] = []
     public internal(set) var isSendingVideo = false
     public internal(set) var pendingVideos: [OutgoingFile] = []
+    public internal(set) var pendingFiles: [OutgoingFile] = []
     public internal(set) var isSendingFile = false
 
     var isRestoringDraft = false
@@ -58,8 +60,8 @@ public final class TimelineComposerModel {
     public init() {}
 
     public var canSend: Bool {
-        (!draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !pendingPhotos.isEmpty || !pendingVideos.isEmpty)
-            && !isSending && !isSendingImage && !isSendingVideo
+        (!draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !pendingPhotos.isEmpty || !pendingVideos.isEmpty || !pendingFiles.isEmpty)
+            && !isSending && !isSendingImage && !isSendingVideo && !isSendingFile
     }
 
     public var pendingPhoto: OutgoingImage? { pendingPhotos.first }
@@ -190,6 +192,17 @@ public final class TimelineComposerModel {
         let items = pendingVideos
         pendingVideos.removeAll()
         for item in items { Self.cleanUpStagedVideo(item) }
+    }
+
+    /// Drops one pending file at `index`; the typed text and other attachments stay.
+    public func removePendingFile(at index: Int) {
+        guard pendingFiles.indices.contains(index) else { return }
+        pendingFiles.remove(at: index)
+    }
+
+    /// Drops all staged files; the typed text stays.
+    public func removePendingFiles() {
+        pendingFiles.removeAll()
     }
 
     static func cleanUpStagedVideo(_ video: OutgoingFile) {

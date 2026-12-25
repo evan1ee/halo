@@ -118,11 +118,12 @@ public struct LoadingState: View {
     }
 
     fileprivate static func placeholderRow(index: Int, avatarSize: CGFloat = 40) -> some View {
-        HStack(alignment: .center, spacing: HaloSpacing.m) {
+        let airy = avatarSize > 40
+        return HStack(alignment: .center, spacing: airy ? 14 : HaloSpacing.m) {
             Circle()
                 .fill(HaloColor.bgSecondary)
                 .frame(width: avatarSize, height: avatarSize)
-            VStack(alignment: .leading, spacing: HaloSpacing.xs) {
+            VStack(alignment: .leading, spacing: airy ? 5 : HaloSpacing.xs) {
                 HStack {
                     Text(index.isMultiple(of: 2) ? String(localized: "Conversation name", bundle: .module) : String(localized: "Project channel", bundle: .module))
                         .font(HaloTypography.bodyEmphasis)
@@ -131,11 +132,11 @@ public struct LoadingState: View {
                         .font(HaloTypography.caption)
                 }
                 Text("Latest message preview placeholder text", bundle: .module)
-                    .font(avatarSize > 40 ? HaloTypography.subheadline : HaloTypography.meta)
+                    .font(airy ? HaloTypography.subheadline : HaloTypography.meta)
                     .lineLimit(1)
             }
         }
-        .padding(.vertical, avatarSize > 40 ? HaloSpacing.xs : HaloSpacing.xxs)
+        .padding(.vertical, airy ? 10 : HaloSpacing.xxs)
     }
 }
 
@@ -171,12 +172,12 @@ public struct RoomListPlaceholderRows: View {
     public var body: some View {
         ForEach(0..<max(1, count), id: \.self) { index in
             // One element for VoiceOver, one timer and one trace for the whole block: the first row speaks for it.
-            LoadingState.placeholderRow(index: index, avatarSize: 48)
-                .frame(minHeight: 56, alignment: .center)
-                .alignmentGuide(.listRowSeparatorLeading) { _ in 48 + HaloSpacing.m }
-                .listRowInsets(EdgeInsets(top: 4, leading: HaloSpacing.l, bottom: 4, trailing: HaloSpacing.l))  // as the rows that replace it
+            LoadingState.placeholderRow(index: index, avatarSize: 52)
+                .frame(minHeight: 68, alignment: .center)
+                .alignmentGuide(.listRowSeparatorLeading) { _ in 52 + 14 }
+                .listRowInsets(EdgeInsets(top: 5, leading: HaloSpacing.l, bottom: 5, trailing: HaloSpacing.l))  // as the rows that replace it
                 .opacity(isDue ? 1 : 0)
-                .listRowSeparator(isDue ? .automatic : .hidden)
+                .listRowSeparator(.hidden)
                 .redacted(reason: .placeholder)
                 .allowsHitTesting(false)
                 .accessibilityElement(children: .ignore)

@@ -67,9 +67,84 @@ struct ReplyBubbleColumn: Layout {
     }
 
     private func columnWidth(proposal: ProposedViewSize, subviews: Subviews) -> CGFloat {
-        let natural = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        let natural = ceil(subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0)
         guard let offered = proposal.width else { return natural }
         return min(natural, offered)
+    }
+}
+
+/// Lays out a message bubble's body and trailing metadata footer either side-by-side (for short single-line
+/// messages) or stacked with the footer tucked at the bottom-trailing corner.
+///
+/// Bounding inline eligibility strictly by the body's own width (`maxInlineTextWidth`) ensures that
+/// adding/growing read receipts (`0 -> 1 -> 5` readers) never flips a message between inline and stacked
+/// modes, keeping row height constant (0 pt vertical jump).
+struct BubbleBodyAndFooterLayout: Layout {
+    var forceStacked: Bool
+    var maxInlineTextWidth: CGFloat
+    /// When placed inside `ReplyBubbleColumn`, expand to the column's proposed width so the footer
+    /// stays flush with the bubble's trailing edge even when the sender name or reply quote is wider.
+    var fillsProposedWidth = false
+    var inlineGap: CGFloat = 10
+    var verticalGap: CGFloat = 3
+
+    /// Absorbs 2×/3× Retina pixel-grid snapping when `ReplyBubbleColumn` probes `.unspecified` width
+    /// and passes the snapped width back into the constrained pass.
+    private static let pixelSnapTolerance: CGFloat = 0.5
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let body = subviews.first else { return .zero }
+        guard subviews.count >= 2 else {
+            return body.sizeThatFits(proposal)
+        }
+        let footer = subviews[1]
+        let bodyNatural = body.sizeThatFits(.unspecified)
+        let footerSize = footer.sizeThatFits(.unspecified)
+        let contentSize: CGSize
+        if fitsInline(bodyNatural: bodyNatural, footerSize: footerSize, maxWidth: proposal.width) {
+            contentSize = CGSize(
+                width: ceil(bodyNatural.width + inlineGap + footerSize.width),
+                height: max(bodyNatural.height, footerSize.height)
+            )
+        } else {
+            let bodyConstrained = body.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+            contentSize = CGSize(
+                width: ceil(max(bodyConstrained.width, footerSize.width)),
+                height: bodyConstrained.height + verticalGap + footerSize.height
+            )
+        }
+        let resolvedWidth: CGFloat
+        if fillsProposedWidth, let proposedWidth = proposal.width, proposedWidth.isFinite {
+            resolvedWidth = proposedWidth
+        } else {
+            resolvedWidth = proposal.width.map { min(contentSize.width, $0) } ?? contentSize.width
+        }
+        return CGSize(width: resolvedWidth, height: contentSize.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let body = subviews.first else { return }
+        guard subviews.count >= 2 else {
+            body.place(at: CGPoint(x: bounds.minX, y: bounds.minY), anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: nil))
+            return
+        }
+        let footer = subviews[1]
+        let bodyNatural = body.sizeThatFits(.unspecified)
+        let footerSize = footer.sizeThatFits(.unspecified)
+        if fitsInline(bodyNatural: bodyNatural, footerSize: footerSize, maxWidth: bounds.width) {
+            let bodyY = bounds.minY + max(0, (bounds.height - bodyNatural.height) / 2)
+            body.place(at: CGPoint(x: bounds.minX, y: bodyY), anchor: .topLeading, proposal: ProposedViewSize(bodyNatural))
+            footer.place(at: CGPoint(x: bounds.maxX - footerSize.width, y: bounds.maxY - footerSize.height), anchor: .topLeading, proposal: ProposedViewSize(footerSize))
+        } else {
+            body.place(at: CGPoint(x: bounds.minX, y: bounds.minY), anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: nil))
+            footer.place(at: CGPoint(x: bounds.maxX - footerSize.width, y: bounds.maxY - footerSize.height), anchor: .topLeading, proposal: ProposedViewSize(footerSize))
+        }
+    }
+
+    private func fitsInline(bodyNatural: CGSize, footerSize: CGSize, maxWidth: CGFloat?) -> Bool {
+        guard !forceStacked, bodyNatural.width <= maxInlineTextWidth else { return false }
+        guard let maxWidth else { return true }
+        return bodyNatural.width + inlineGap + footerSize.width <= maxWidth + Self.pixelSnapTolerance
     }
 }
 #endif

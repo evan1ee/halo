@@ -6,6 +6,8 @@ import SwiftUI
 
 private struct LifeCardIsOwnKey: EnvironmentKey { static let defaultValue = false }
 private struct LifeCardIsSupersededKey: EnvironmentKey { static let defaultValue = false }
+private struct LifeCardBubbleCornersKey: EnvironmentKey { static let defaultValue = HaloBubbleCorners.uniform }
+private struct LifeCardHasOuterShellKey: EnvironmentKey { static let defaultValue = false }
 
 extension EnvironmentValues {
     /// The viewer sent the card: tint it like an own bubble. Set by `LifeCardView`.
@@ -18,6 +20,17 @@ extension EnvironmentValues {
     var lifeCardIsSuperseded: Bool {
         get { self[LifeCardIsSupersededKey.self] }
         set { self[LifeCardIsSupersededKey.self] = newValue }
+    }
+
+    var lifeCardBubbleCorners: HaloBubbleCorners {
+        get { self[LifeCardBubbleCornersKey.self] }
+        set { self[LifeCardBubbleCornersKey.self] = newValue }
+    }
+
+    /// When true, `LifeCardView` draws the outer bubble fill, corners, sender name, and footer.
+    var lifeCardHasOuterShell: Bool {
+        get { self[LifeCardHasOuterShellKey.self] }
+        set { self[LifeCardHasOuterShellKey.self] = newValue }
     }
 }
 
@@ -37,6 +50,8 @@ struct LifeCardFrame<Summary: View, Details: View>: View {
 
     @Environment(\.lifeCardIsOwn) private var isOwn
     @Environment(\.lifeCardIsSuperseded) private var isSuperseded
+    @Environment(\.lifeCardBubbleCorners) private var bubbleCorners
+    @Environment(\.lifeCardHasOuterShell) private var hasOuterShell
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 36
 
@@ -54,25 +69,31 @@ struct LifeCardFrame<Summary: View, Details: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: HaloSpacing.m) {
+        let content = VStack(alignment: .leading, spacing: HaloSpacing.m) {
             header
             summary
             if isExpanded {
                 details.transition(HaloMotion.fade)
             }
         }
-        .padding(HaloSpacing.m)
-        .frame(maxWidth: LifeCardMetrics.maxWidth, alignment: .leading)
-        .background(HaloBubbleFill(isOwn: isOwn),
-                    in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
-        .haloBackdropBase(cornerRadius: HaloRadius.bubble)
-        .contentShape(RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+        .contentShape(.rect)
         .onTapGesture(perform: toggle)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenSummary)
         .accessibilityHint(String(localized: "Shows or hides more details", bundle: .module))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(named: isExpanded ? String(localized: "Show less", bundle: .module) : String(localized: "Show more", bundle: .module), toggle)
+
+        if hasOuterShell {
+            content
+        } else {
+            content
+                .padding(HaloSpacing.m)
+                .frame(maxWidth: LifeCardMetrics.maxWidth, alignment: .leading)
+                .background(HaloBubbleFill(isOwn: isOwn), in: bubbleCorners.shape)
+                .haloBackdropBase(corners: bubbleCorners)
+                .haloContrastBorder(corners: bubbleCorners)
+        }
     }
 
     private func toggle() {

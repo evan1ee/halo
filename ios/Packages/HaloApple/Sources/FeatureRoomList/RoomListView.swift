@@ -19,6 +19,7 @@ public struct RoomListView<SearchResults: View>: View {
     private let onNewChat: (() -> Void)?
     private let searchResults: SearchResults
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var previousTopIDs: [RoomID]?
     @State private var feedbackTrigger = 0
 
@@ -77,9 +78,10 @@ public struct RoomListView<SearchResults: View>: View {
         RoomCollectionRow(
             title: RoomCollection.collectionsTitle,
             detail: collections.map(\.title).formatted(.list(type: .and, width: .narrow)),
-            notice: RoomCollection.waitingNotice(waitingCards)
+            notice: RoomCollection.waitingNotice(waitingCards),
+            style: .utilityCard
         ) {
-            FeatureIconBadge(systemName: "sparkles.rectangle.stack.fill", tone: .indigo, size: RoomListViewModel.rowAvatarSize)
+            FeatureIconBadge(systemName: "sparkles.rectangle.stack.fill", tone: .indigo, size: 44)
         } action: {
             onOpenCollections()
         }
@@ -110,6 +112,9 @@ public struct RoomListView<SearchResults: View>: View {
                 let showsCollections = listed.row || !listed.matches.isEmpty
                 let hasRoomSection = isLoaded && (trimmedQuery.isEmpty || !listRows.isEmpty || showsCollections)
                 ScrollViewReader { proxy in List {
+                    if horizontalSizeClass == .regular && isLoaded && trimmedQuery.isEmpty {
+                        RoomListFilterStrip(model: model)
+                    }
                     if hasRoomSection {
                         Section {
                             if listed.row { collectionsRow }
@@ -124,6 +129,7 @@ public struct RoomListView<SearchResults: View>: View {
                             ForEach(listRows) { row in
                                 if row.isInvite {
                                     RoomListInviteRow(row: row, model: model)
+                                        .listRowSeparator(.hidden)
                                 } else {
                                     joinedRoomRow(row)
                                 }
@@ -174,6 +180,7 @@ public struct RoomListView<SearchResults: View>: View {
                 .listStyle(.plain)
                 .scrollDismissesKeyboard(.interactively)
                 .haloTopFade()
+                .haloBottomFade()
                 .contentMargins(.top, 8, for: .scrollContent)
                 .refreshable { await model.refresh() }
                 .accessibilityIdentifier("room-list")
@@ -320,13 +327,13 @@ public struct RoomListView<SearchResults: View>: View {
         }
         .foregroundStyle(HaloColor.textPrimary)
 
-        // The chat open beside the sidebar (iPad). A `List(selection:)` in a `NavigationSplitView` sidebar made the split view
+        // The chat open beside the sidebar (iPad/Mac). A `List(selection:)` in a `NavigationSplitView` sidebar made the split view
         // reset the detail's stack on every tap, so the highlight and the selected trait are drawn here.
         let isOpen = selectedRoom == row.id
-        content
-            .listRowInsets(RoomListMetrics.rowInsets)
+        SidebarRowChrome(isOpen: isOpen, isRegular: horizontalSizeClass == .regular) {
+            content
+        }
             .accessibilityAddTraits(isOpen ? .isSelected : [])
-            .listRowBackground(isOpen ? HaloColor.accent.opacity(0.18) : nil)
             .accessibilityAction(named: row.hasUnread ? String(localized: "Mark read", bundle: .module) : String(localized: "Mark unread", bundle: .module)) {
                 Task {
                     if row.hasUnread {
@@ -413,7 +420,7 @@ public struct RoomListView<SearchResults: View>: View {
 public struct RoomListFilterMenu: View {
     @Bindable private var model: RoomListViewModel
 
-    private static let options: [(filter: RoomListFilter, title: String, symbol: String)] = [
+    static let options: [(filter: RoomListFilter, title: String, symbol: String)] = [
         (.all, String(localized: "All", bundle: .module), "tray.full"),
         (.unread, String(localized: "Unread", bundle: .module), "envelope.badge"),
         (.people, String(localized: "People", bundle: .module), "person.2"),
@@ -443,6 +450,79 @@ public struct RoomListFilterMenu: View {
         }
         .accessibilityLabel(String(localized: "Filter rooms", bundle: .module))
         .accessibilityIdentifier("room-filter-menu")
+    }
+}
+
+/// Compact horizontal filter chip strip shown below search on regular-width iPad / Mac sidebars.
+private struct RoomListFilterStrip: View {
+    @Bindable var model: RoomListViewModel
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: HaloSpacing.s) {
+                ForEach(RoomListFilterMenu.options, id: \.title) { option in
+                    let isSelected = model.filter == option.filter
+                    Button {
+                        model.filter = option.filter
+                    } label: {
+                        Text(option.title)
+                            .font(HaloTypography.captionEmphasis)
+                            .foregroundStyle(isSelected ? HaloColor.onAccent : HaloColor.textSecondary)
+                            .padding(.horizontal, HaloSpacing.m)
+                            .padding(.vertical, 6)
+                            .background(
+                                isSelected ? HaloColor.accent : HaloColor.bgSecondary,
+                                in: .capsule
+                            )
+                            .contentShape(.capsule)
+                    }
+                    .buttonStyle(.plain)
+                    #if os(iOS)
+                    .hoverEffect(.highlight)
+                    #endif
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    .accessibilityIdentifier("sidebar-filter-chip-\(option.title)")
+                }
+            }
+            .padding(.vertical, 2)
+        }
+        .listRowInsets(EdgeInsets(top: 2, leading: HaloSpacing.m, bottom: 8, trailing: HaloSpacing.m))
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+}
+
+/// Gives sidebar rows an inset continuous rounded pill selection and subtle pointer hover on regular-width windows.
+private struct SidebarRowChrome<Content: View>: View {
+    let isOpen: Bool
+    let isRegular: Bool
+    @ViewBuilder let content: Content
+    @State private var isHovered = false
+
+    var body: some View {
+        if isRegular {
+            content
+                .padding(.horizontal, HaloSpacing.s)
+                .background(
+                    isOpen
+                        ? HaloColor.accent.opacity(0.16)
+                        : (isHovered ? HaloColor.textPrimary.opacity(0.05) : Color.clear),
+                    in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                )
+                .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .onHover { isHovered = $0 }
+                #if os(iOS)
+                .hoverEffect(.highlight)
+                #endif
+                .listRowInsets(EdgeInsets(top: 3, leading: HaloSpacing.s, bottom: 3, trailing: HaloSpacing.s))
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+        } else {
+            content
+                .listRowInsets(RoomListMetrics.rowInsets)
+                .listRowSeparator(.hidden)
+                .listRowBackground(isOpen ? HaloColor.accent.opacity(0.18) : nil)
+        }
     }
 }
 

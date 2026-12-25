@@ -10,14 +10,38 @@ import UIKit
 ///
 /// Reads `player.activeID == row.id` before touching live playback properties (`currentTime`, `phase`, `rate`) so
 /// inactive audio rows never re-render while another message plays.
-struct AudioBubbleView: View {
+struct AudioBubbleView<Footer: View>: View {
     let row: TimelineRow
     let audio: TimelineRow.Audio
     let model: TimelineViewModel
     let isOwn: Bool
+    let bubbleCorners: HaloBubbleCorners
+    let senderName: String?
+    let showsFooter: Bool
+    let footer: Footer
 
     @State private var scrubbingFraction: Double?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    init(
+        row: TimelineRow,
+        audio: TimelineRow.Audio,
+        model: TimelineViewModel,
+        isOwn: Bool,
+        bubbleCorners: HaloBubbleCorners = .uniform,
+        senderName: String? = nil,
+        showsFooter: Bool = false,
+        @ViewBuilder footer: () -> Footer
+    ) {
+        self.row = row
+        self.audio = audio
+        self.model = model
+        self.isOwn = isOwn
+        self.bubbleCorners = bubbleCorners
+        self.senderName = senderName
+        self.showsFooter = showsFooter
+        self.footer = footer()
+    }
 
     private var player: AudioPlaybackController { model.mediaState.audioPlayer }
 
@@ -99,6 +123,9 @@ struct AudioBubbleView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: HaloSpacing.xs) {
+            if let senderName {
+                BubbleEmbeddedSenderLabel(name: senderName)
+            }
             HStack(alignment: .center, spacing: HaloSpacing.s) {
                 playButton
 
@@ -123,16 +150,24 @@ struct AudioBubbleView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("audio-error")
             }
+
+            if showsFooter {
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    footer
+                }
+            }
         }
         .padding(.horizontal, HaloSpacing.m)
-        .padding(.vertical, HaloSpacing.s)
+        .padding(.top, senderName != nil ? 7 : HaloSpacing.s)
+        .padding(.bottom, showsFooter ? 7 : HaloSpacing.s)
         .frame(minWidth: 220, maxWidth: dynamicTypeSize.isAccessibilitySize ? 320 : 270, alignment: .leading)
         .background(
             HaloBubbleFill(isOwn: isOwn),
-            in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous)
+            in: bubbleCorners.shape
         )
-        .haloBackdropBase(cornerRadius: HaloRadius.bubble)
-        .haloContrastBorder(cornerRadius: HaloRadius.bubble)
+        .haloBackdropBase(corners: bubbleCorners)
+        .haloContrastBorder(corners: bubbleCorners)
         .opacity(row.status == nil ? 1 : 0.6)
         .accessibilityIdentifier("audio-bubble")
     }
@@ -366,6 +401,27 @@ private struct HorizontalScrubGesture: UIGestureRecognizerRepresentable {
             // Only engage horizontal drags so vertical swipes pass straight through to the timeline List.
             return abs(velocity.x) > abs(velocity.y)
         }
+    }
+}
+
+extension AudioBubbleView where Footer == EmptyView {
+    init(
+        row: TimelineRow,
+        audio: TimelineRow.Audio,
+        model: TimelineViewModel,
+        isOwn: Bool,
+        bubbleCorners: HaloBubbleCorners = .uniform,
+        senderName: String? = nil
+    ) {
+        self.init(
+            row: row,
+            audio: audio,
+            model: model,
+            isOwn: isOwn,
+            bubbleCorners: bubbleCorners,
+            senderName: senderName,
+            showsFooter: false
+        ) { EmptyView() }
     }
 }
 #endif

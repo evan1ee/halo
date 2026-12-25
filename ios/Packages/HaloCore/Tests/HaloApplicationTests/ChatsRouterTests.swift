@@ -212,4 +212,32 @@ struct ChatsRouterSplitTests {
         pad.push(.collections)
         #expect(pad.path == [.collections])
     }
+
+    @Test("DetailInspectorPolicy follows rooms for Room info, closes threads on room switch, and closes on non-room routes")
+    func detailInspectorPolicy() throws {
+        let rootEvent = try EventID("$root")
+        #expect(DetailInspectorPolicy.updated(nil, for: [.room(roomA, focus: nil)]) == nil)
+        #expect(DetailInspectorPolicy.updated(.roomInfo(roomA), for: [.room(roomB, focus: nil)]) == .roomInfo(roomB))
+        #expect(DetailInspectorPolicy.updated(.roomInfo(roomA), for: [.settings]) == nil)
+        #expect(DetailInspectorPolicy.updated(.roomInfo(roomA), for: []) == nil)
+
+        let thread = DetailInspectorDestination.thread(room: roomA, rootEvent: rootEvent, focus: nil)
+        #expect(DetailInspectorPolicy.updated(thread, for: [.room(roomA, focus: nil)]) == thread)
+        #expect(DetailInspectorPolicy.updated(thread, for: [.room(roomB, focus: nil)]) == nil)
+        #expect(DetailInspectorPolicy.updated(thread, for: [.collections]) == nil)
+        #expect(thread.roomID == roomA)
+    }
+
+    @Test("RoomNavigationPolicy steps forward and backward and clamps cleanly at boundaries")
+    func roomNavigationPolicy() {
+        let ids = [roomA, roomB]
+        #expect(RoomNavigationPolicy.adjacentRoom(in: [], current: nil, delta: 1) == nil)
+        #expect(RoomNavigationPolicy.adjacentRoom(in: ids, current: roomA, delta: 0) == nil)
+        #expect(RoomNavigationPolicy.adjacentRoom(in: ids, current: nil, delta: 1) == roomA)
+        #expect(RoomNavigationPolicy.adjacentRoom(in: ids, current: nil, delta: -1) == roomB)
+        #expect(RoomNavigationPolicy.adjacentRoom(in: ids, current: roomA, delta: 1) == roomB)
+        #expect(RoomNavigationPolicy.adjacentRoom(in: ids, current: roomB, delta: -1) == roomA)
+        #expect(RoomNavigationPolicy.adjacentRoom(in: ids, current: roomB, delta: 1) == nil)
+        #expect(RoomNavigationPolicy.adjacentRoom(in: ids, current: roomA, delta: -1) == nil)
+    }
 }

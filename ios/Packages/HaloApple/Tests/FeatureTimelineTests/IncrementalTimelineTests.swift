@@ -34,7 +34,12 @@ struct IncrementalTimelineTests {
 
     /// What the view model made before this change: every row mapped again.
     private func fullRebuild(_ items: [TimelineItem], in model: TimelineViewModel) -> [TimelineRow] {
-        TimelineRowOracle.collapsingStateRuns(TimelineRowOracle.groupingRuns(items.map(model.row), items: items), items: items)
+        TimelineRowOracle.markingLatestReadStatus(
+            TimelineRowOracle.collapsingStateRuns(
+                TimelineRowOracle.groupingRuns(items.map(model.row), items: items),
+                items: items
+            )
+        )
     }
 
     @Test("one new message among 2,000 maps one row")

@@ -369,6 +369,16 @@
         }
       }
     },
+    "%lld files ready to send." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld files ready to send."
+          }
+        }
+      }
+    },
     "%lld messages" : {
       "localizations" : {
         "en" : {
@@ -1993,6 +2003,16 @@
         }
       }
     },
+    "Drop to attach to this chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop to attach to this chat"
+          }
+        }
+      }
+    },
     "Edit" : {
       "localizations" : {
         "en" : {
@@ -2299,6 +2319,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "File"
+          }
+        }
+      }
+    },
+    "File ready to send." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File ready to send."
           }
         }
       }
@@ -3215,6 +3245,16 @@
         }
       }
     },
+    "More actions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More actions"
+          }
+        }
+      }
+    },
     "More photos" : {
       "localizations" : {
         "en" : {
@@ -3231,6 +3271,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "More reactions"
+          }
+        }
+      }
+    },
+    "More reactions…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More reactions…"
           }
         }
       }
@@ -4275,6 +4325,26 @@
         }
       }
     },
+    "React" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "React"
+          }
+        }
+      }
+    },
+    "React %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "React %@"
+          }
+        }
+      }
+    },
     "React thumbs up" : {
       "localizations" : {
         "en" : {
@@ -4483,6 +4553,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove"
+          }
+        }
+      }
+    },
+    "Remove file" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove file"
           }
         }
       }

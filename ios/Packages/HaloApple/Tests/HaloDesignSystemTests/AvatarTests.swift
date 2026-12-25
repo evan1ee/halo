@@ -46,6 +46,32 @@ struct AvatarTests {
         }
     }
 
+    @Test("every deterministic sender-name ink meets WCAG AA (>= 4.5:1) on every received bubble fill, light and dark")
+    func senderNameContrastAcrossAllBubbles() {
+        func toAvatarRGB(_ rgb: FeatureIconTone.RGB) -> AvatarTint.RGB {
+            AvatarTint.RGB(r: rgb.r, g: rgb.g, b: rgb.b)
+        }
+        let sampleNames = ["shirdn", "evan", "Alice", "Bob", "Carol", "Dave", "Sam", "?", "  "]
+        let lightBubbles: [AvatarTint.RGB] = [
+            AvatarTint.RGB(r: 0.9569, g: 0.9608, b: 0.9686),
+            AvatarTint.RGB(r: 1, g: 1, b: 1),
+        ] + HaloBubbleTheme.allCases.compactMap { $0.fills(dark: false).map { toAvatarRGB($0.received) } }
+        let darkBubbles: [AvatarTint.RGB] = [
+            AvatarTint.RGB(r: 0.0902, g: 0.0980, b: 0.1176),
+        ] + HaloBubbleTheme.allCases.compactMap { $0.fills(dark: true).map { toAvatarRGB($0.received) } }
+
+        for name in sampleNames {
+            let lightInk = AvatarTint.senderNameColor(for: name, dark: false)
+            for bubble in lightBubbles {
+                #expect(contrast(lightInk, bubble) >= 4.5, "light \(name)")
+            }
+            let darkInk = AvatarTint.senderNameColor(for: name, dark: true)
+            for bubble in darkBubbles {
+                #expect(contrast(darkInk, bubble) >= 4.5, "dark \(name)")
+            }
+        }
+    }
+
     @Test("a name with no letter is grey; the same name always gets the same hue")
     func hueChoice() {
         #expect(AvatarTint.hue(for: "  ") == AvatarTint.neutral)

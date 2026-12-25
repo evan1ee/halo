@@ -19,6 +19,22 @@ public enum HaloRadius {
     public static let medium: CGFloat = 12
     /// 18 pt — message bubbles (continuous corners)
     public static let bubble: CGFloat = 18
+    /// 6 pt — inner stacked corners between consecutive bubbles in a sender run
+    public static let bubbleGrouped: CGFloat = 6
+    /// 4 pt — subtle tail anchor corner on the last bubble of a sender run
+    public static let bubbleTail: CGFloat = 4
     /// 24 pt — sheets
     public static let sheet: CGFloat = 24
+}
+
+/// Adaptive width and column metrics for iPad and Mac windows.
+public enum HaloLayout {
+    public static let timelineMaxWidth: CGFloat = 780
+    public static let detailContentMaxWidth: CGFloat = 680
+    public static let collectionGridMaxWidth: CGFloat = 820
+    public static let sidebarMinWidth: CGFloat = 290
+    public static let sidebarIdealWidth: CGFloat = 324
+    public static let sidebarMaxWidth: CGFloat = 390
+    public static let composerPopoverWidth: CGFloat = 376
+    public static let composerPopoverHeight: CGFloat = 420
 }
