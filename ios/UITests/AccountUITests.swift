@@ -77,7 +77,11 @@ final class AccountUITests: HaloUITestCase {
             }
             XCTAssertTrue(chatsBar.waitForExistence(timeout: 1))
             let chats = Date().timeIntervalSince(tapped)
+            // iOS may offer to save the password; its prompt covers the first-run sheet, and either would hide the chat list from the audit.
+            let savePassword = [XCUIApplication(bundleIdentifier: "com.apple.springboard"), app].map { $0.buttons["Not Now"] }
+            if let notNow = savePassword.first(where: { $0.waitForExistence(timeout: 2) }) { notNow.tap() }
             if skip.waitForExistence(timeout: 2) { skip.tap() }
+            XCTAssertTrue(skip.waitForNonExistence(timeout: 5), "The first-run sheet is gone before the audit")
             if app.buttons["focus-show-all"].waitForExistence(timeout: 1) { app.buttons["focus-show-all"].tap() }
             let rowsShown = app.collectionViews.firstMatch.buttons.element(boundBy: 1).waitForExistence(timeout: 60)
             let note = XCTAttachment(string: String(format: "sign-in: Chats after %.2f s, rows %@ after %.2f s", chats,

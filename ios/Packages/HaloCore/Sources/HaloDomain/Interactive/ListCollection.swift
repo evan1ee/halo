@@ -16,7 +16,7 @@ public enum ListCollection {
         public let operations: [InteractiveEvent]
     }
 
-    /// Entries with the most recently changed first; roots that aren't a valid list or ledger are left out.
+    /// Entries with the most recently changed first; roots that aren't a valid list or ledger, or whose sender can't be told, are left out.
     public static func entries(_ found: [IndexedCardEvents]) -> [Entry] {
         found.compactMap { item -> Entry? in
             let id = item.root.eventID
@@ -25,9 +25,9 @@ public enum ListCollection {
             case .list, .ledger: break
             default: return nil
             }
-            let newest = item.operations.map(\.timestamp).max() ?? item.root.timestamp
+            let newest = item.operations.filter(\.origin.counts).map(\.timestamp).max() ?? item.root.timestamp
             return Entry(room: item.room, id: id, object: object, lastActivity: max(newest, item.root.timestamp),
-                         steps: Set(item.operations.map(\.eventID)), operations: item.operations)
+                         steps: item.countedSteps, operations: item.operations)
         }
         .sorted { ($0.lastActivity, $0.id.rawValue) > ($1.lastActivity, $1.id.rawValue) }
     }

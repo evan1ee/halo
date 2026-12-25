@@ -37,7 +37,7 @@ struct PreparedTimelinesTests {
 
         await model.startAhead()
         while rows(model).count < 3 { await Task.yield() }
-        #expect(!model.isPresented && model.landed)
+        #expect(!model.isPresented && model.navigation.landed)
         #expect(model.composer.draft == "half written")
         // Even rows reported as on screen (they can't be, but nothing may slip through) and an active app report nothing.
         model.setActive(true)
@@ -53,7 +53,7 @@ struct PreparedTimelinesTests {
         model.present()
         model.present()  // a second appearance changes nothing
         #expect(presented == 1 && model.isPresented)
-        #expect(model.landingRow == model.lastRowID, "lands at the newest row now (D95)")
+        #expect(model.navigation.landingRow == model.lastRowID, "lands at the newest row now (D95)")
         for _ in 0..<200_000 where markers.receipts.isEmpty || markers.unreadFlags[room] == true { await Task.yield() }
         #expect(markers.unreadFlags[room] == false)
         #expect(markers.receipts.map(\.event.rawValue).last == "$e3")
@@ -72,16 +72,16 @@ struct PreparedTimelinesTests {
             readThrough: { position.withLock { $0 } }, dwell: .zero, sleep: { _ in })
         await model.startAhead()
         while rows(model).count < 2 { await Task.yield() }
-        #expect(model.unreadMarkerID == nil, "everything was read when it started")
+        #expect(model.navigation.unreadMarkerID == nil, "everything was read when it started")
         // Meanwhile a message arrives and the read position moves back (read on another device up to message 1 only).
         try port.emit(.append([try message(4)]), in: room)
         while model.lastRowID != "i4" { await Task.yield() }
         position.withLock { $0 = Date(timeIntervalSince1970: 1) }
 
         model.present()
-        #expect(model.landingRow == "i4" && model.isAtBottom)
-        for _ in 0..<200_000 where model.unreadMarkerID == nil { await Task.yield() }
-        #expect(model.unreadMarkerID == "i2")
+        #expect(model.navigation.landingRow == "i4" && model.navigation.isAtBottom)
+        for _ in 0..<200_000 where model.navigation.unreadMarkerID == nil { await Task.yield() }
+        #expect(model.navigation.unreadMarkerID == "i2")
         await model.stop()
     }
 
@@ -147,7 +147,7 @@ struct PreparedTimelinesTests {
         }
         await cache.prepare(room)
         let model = try #require(cache.take(room))
-        #expect(model.landed && model.canShow && model.lastRowID == "i2", "the screen pushed now has its rows on the first frame")
+        #expect(model.navigation.landed && model.canShow && model.lastRowID == "i2", "the screen pushed now has its rows on the first frame")
         #expect(!model.isPresented)
         for _ in 0..<5_000 { await Task.yield() }
         #expect(markers.receipts.isEmpty, "nothing is reported before the screen shows the room")

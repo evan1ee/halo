@@ -1,4 +1,5 @@
 import { MatrixError, MatrixEvent, type IEvent } from 'matrix-js-sdk';
+import { CryptoEvent, EventShieldColour, EventShieldReason } from 'matrix-js-sdk/lib/crypto-api';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildCoinGenesisContent,
@@ -9,6 +10,7 @@ import {
   computeCoinEntryHash,
 } from '@/domain/coin/protocol';
 import { CoinHistory, type CoinRoomView } from '../coinHistory';
+import { IdentityChanges } from '../identityChanges';
 
 const ROOM = '!coin:halo.test';
 const ALICE = '@alice:halo.test';
@@ -33,6 +35,12 @@ class FakeRoom {
     [BOB, new Map([device('BOBPHONE')])],
     [EVE, new Map([device('EVEPHONE')])],
   ]);
+  /** What the SDK says about an event's sender, where it isn't "signed by the sender's identity". */
+  readonly shields = new Map<string, EventShieldReason>();
+  /** Whose identity the SDK reports as changed now. */
+  readonly swapped = new Set<string>();
+  readonly listeners = new Map<string, Set<(...args: never[]) => void>>();
+  isVerified = true;
   offline = false;
   pageSize = 2;
   head = '';
@@ -139,13 +147,38 @@ class FakeRoom {
 
   readonly getUserDeviceInfo = vi.fn(async (users: string[]) => new Map(users.map((user) => [user, this.devices.get(user)!])));
 
+  readonly trust = {
+    getUserDeviceInfo: this.getUserDeviceInfo,
+    getEncryptionInfoForEvent: async (event: MatrixEvent) => {
+      const shieldReason = this.shields.get(event.getId()!) ?? null;
+      return { shieldColour: shieldReason === null ? EventShieldColour.NONE : EventShieldColour.RED, shieldReason };
+    },
+    getUserVerificationStatus: async (user: string) => ({
+      needsUserApproval: this.swapped.has(user),
+      isCrossSigningVerified: () => false,
+      wasCrossSigningVerified: () => false,
+    }),
+    getDeviceVerificationStatus: async () => ({ crossSigningVerified: this.isVerified }),
+    pinCurrentUserIdentity: vi.fn(async (user: string) => void this.swapped.delete(user)),
+  };
+
+  /** The server gives `user` another identity, and the SDK notices. */
+  swap(user: string): void {
+    this.swapped.add(user);
+    for (const listener of this.listeners.get(CryptoEvent.UserTrustStatusChanged) ?? []) {
+      (listener as (...args: unknown[]) => void)(user, { needsUserApproval: true });
+    }
+  }
+
   client(): ConstructorParameters<typeof CoinHistory>[0] {
     return {
       fetchRelations: this.fetchRelations,
       fetchRoomEvent: this.fetchRoomEvent,
       decryptEventIfNeeded: (event: MatrixEvent) => this.decrypt(event),
       getEventMapper: () => (raw: Partial<IEvent>) => new MatrixEvent(raw),
-      getCrypto: () => ({ getUserDeviceInfo: this.getUserDeviceInfo }),
+      getCrypto: () => this.trust,
+      on: (name: string, listener: () => void) => this.listeners.set(name, (this.listeners.get(name) ?? new Set()).add(listener)),
+      off: (name: string, listener: () => void) => this.listeners.get(name)?.delete(listener),
       getUserId: () => ALICE,
       getDeviceId: () => PHONE,
       getRoom: () => ({
@@ -160,13 +193,18 @@ function device(id: string) {
   return [id, { deviceId: id, getIdentityKey: () => `curve-${id}` }] as const;
 }
 
+function historyOf(room: FakeRoom): CoinHistory {
+  return new CoinHistory(room.client(), new IdentityChanges(room.client(), () => {}), () => {});
+}
+
 describe('CoinHistory', () => {
   let room: FakeRoom;
   let history: CoinHistory;
 
   beforeEach(async () => {
+    window.localStorage.clear();
     room = new FakeRoom();
-    history = new CoinHistory(room.client(), () => {});
+    history = historyOf(room);
     await room.genesis();
   });
 
@@ -295,6 +333,8 @@ describe('CoinHistory', () => {
       ledger: null,
       unreadable: { ledgerId: GENESIS, issuer: ALICE },
       read: 'done',
+      changedIdentities: [],
+      needsVerification: false,
     });
     await expect(history.requireNoLedger(ROOM)).rejects.toMatchObject({ problem: 'roomHasLedger' });
 
@@ -302,7 +342,7 @@ describe('CoinHistory', () => {
     await other.genesis();
     other.locked.add(GENESIS);
     other.mark(EVE);
-    expect((await new CoinHistory(other.client(), () => {}).refresh(ROOM)).unreadable).toBeNull();
+    expect((await historyOf(other).refresh(ROOM)).unreadable).toBeNull();
   });
 
   it("isn't complete when the server can't be asked, and doesn't ask again until told to", async () => {
@@ -325,11 +365,148 @@ describe('CoinHistory', () => {
 
   it('asks the server for nothing in a room without a ledger', async () => {
     const empty = new FakeRoom();
-    const other = new CoinHistory(empty.client(), () => {});
-    expect(await other.refresh(ROOM)).toEqual({ ledger: null, unreadable: null, read: 'done' });
+    const other = historyOf(empty);
+    expect(await other.refresh(ROOM)).toMatchObject({ ledger: null, unreadable: null, read: 'done' });
     await other.requireNoLedger(ROOM);
     expect(empty.fetchRoomEvent).not.toHaveBeenCalled();
     expect(empty.fetchRelations).not.toHaveBeenCalled();
+  });
+
+  describe('who sent it', () => {
+    /** Someone with the password signs in and writes an entry in the issuer's name. */
+    async function forge(id: string, op: 'mint' | 'takeover', reason: EventShieldReason, fromDevice = 'EVIL'): Promise<void> {
+      const isMint = op === 'mint';
+      const content = isMint
+        ? buildCoinSettlementContent({
+            genesisEventId: GENESIS, seq: room.seq + 1, prev: room.head, epoch: 0, op, fields: { to: EVE, amount: 1_000 },
+          })
+        : {
+            v: 1, op, seq: room.seq + 1, prev: room.head, epoch: 1, coordinator: { user: EVE, device: 'EVEPHONE' }, abandon: [],
+            'm.relates_to': { rel_type: 'm.reference', event_id: GENESIS },
+          };
+      room.store(id, ALICE, isMint ? COIN_EVENT_TYPES.settlement : COIN_EVENT_TYPES.config, content, fromDevice);
+      room.shields.set(id, reason);
+    }
+
+    beforeEach(async () => {
+      await room.mint('$m1', 10);
+      await room.sync(GENESIS, '$m1');
+    });
+
+    it('follows a takeover from another device the issuer signed', async () => {
+      await forge('$t', 'takeover', EventShieldReason.UNSIGNED_DEVICE, 'ALICELAPTOP');
+      room.shields.delete('$t');
+      const { ledger } = await history.refresh(ROOM);
+      expect(ledger?.status).toBe('complete');
+      expect(ledger?.coordinator).toEqual({ user: EVE, device: 'EVEPHONE' });
+    });
+
+    it.each([EventShieldReason.UNSIGNED_DEVICE, EventShieldReason.UNKNOWN_DEVICE, EventShieldReason.VERIFICATION_VIOLATION])(
+      "doesn't follow a takeover from a device the issuer never signed (%s)",
+      async (reason) => {
+        await forge('$t', 'takeover', reason);
+        const { ledger } = await history.refresh(ROOM);
+        expect(ledger?.coordinator).toEqual({ user: ALICE, device: PHONE });
+        expect(ledger?.status).toBe('incomplete');
+        expect(ledger?.isHeldByUnprovenOnly).toBe(true);
+      },
+    );
+
+    it("doesn't take the coordinator's device ID on an unsigned device for the coordinator", async () => {
+      await forge('$m2', 'mint', EventShieldReason.UNSIGNED_DEVICE, PHONE);
+      const view = await history.refresh(ROOM);
+      expect(view.ledger?.balances.get(EVE)).toBeUndefined();
+      expect(view.ledger?.status).toBe('incomplete');
+    });
+
+    it("ignores an entry whose key isn't its sender's, also when the key comes later", async () => {
+      await forge('$t', 'takeover', EventShieldReason.MISMATCHED_SENDER);
+      room.locked.add('$t');
+      expect((await history.refresh(ROOM)).ledger?.status).toBe('incomplete');
+      room.locked.delete('$t');
+      const { ledger } = await history.refresh(ROOM);
+      expect(ledger?.status).toBe('complete');
+      expect(ledger?.coordinator.user).toBe(ALICE);
+    });
+
+    it('counts an entry once its device is verified, without reading the ledger again', async () => {
+      await room.mint('$m2', 20);
+      room.shields.set('$m2', EventShieldReason.UNSIGNED_DEVICE);
+      expect((await history.refresh(ROOM)).ledger?.status).toBe('incomplete');
+      room.shields.delete('$m2');
+      const view = await history.view(ROOM);
+      expect(view.ledger?.status).toBe('complete');
+      expect(bob(view)).toBe(30);
+    });
+
+    it('waits for no request from an unproven sender', async () => {
+      const intent = buildCoinIntentContent({ genesisEventId: GENESIS, opId: 'op', action: 'transfer', to: EVE, amount: 1 });
+      room.store('$intent', BOB, COIN_EVENT_TYPES.intent, intent, 'BOBEVIL');
+      room.shields.set('$intent', EventShieldReason.UNSIGNED_DEVICE);
+      const { ledger } = await history.refresh(ROOM);
+      expect(ledger?.pendingIntents).toEqual([]);
+      expect(ledger?.status).toBe('complete');
+    });
+
+    it('starts no ledger from an unproven sender, and says that one may exist', async () => {
+      room.shields.set(GENESIS, EventShieldReason.UNSIGNED_DEVICE);
+      const other = historyOf(room);
+      expect(await other.refresh(ROOM)).toMatchObject({ ledger: null, unreadable: { ledgerId: GENESIS, issuer: ALICE } });
+      await expect(other.requireNoLedger(ROOM)).rejects.toMatchObject({ problem: 'roomHasLedger' });
+      room.shields.delete(GENESIS);
+      await other.view(ROOM);
+      await vi.waitFor(async () => expect((await other.view(ROOM)).ledger?.status).toBe('complete'));
+    });
+
+    it('counts nothing of a changed identity until it is accepted, even if the server swaps it back and the page is reloaded', async () => {
+      const intent = buildCoinIntentContent({ genesisEventId: GENESIS, opId: 'op', action: 'transfer', to: EVE, amount: 1 });
+      room.store('$intent', BOB, COIN_EVENT_TYPES.intent, intent, 'BOBPHONE');
+      expect((await history.refresh(ROOM)).ledger?.pendingIntents).toHaveLength(1);
+      room.swap(BOB);
+      room.swapped.delete(BOB);
+      const held = await history.view(ROOM);
+      expect(held.ledger?.pendingIntents).toEqual([]);
+      expect(held.changedIdentities).toEqual([BOB]);
+
+      history.dispose();
+      const identities = new IdentityChanges(room.client(), () => {});
+      const reloaded = new CoinHistory(room.client(), identities, () => {});
+      await room.sync('$intent');
+      expect((await reloaded.refresh(ROOM)).ledger?.pendingIntents).toEqual([]);
+      await identities.accept(BOB);
+      expect(room.trust.pinCurrentUserIdentity).toHaveBeenCalledWith(BOB);
+      const accepted = await reloaded.view(ROOM);
+      expect(accepted.ledger?.pendingIntents).toHaveLength(1);
+      expect(accepted.changedIdentities).toEqual([]);
+    });
+
+    it("counts nothing of a sender whose identity can't be checked", async () => {
+      const intent = buildCoinIntentContent({ genesisEventId: GENESIS, opId: 'op', action: 'transfer', to: EVE, amount: 1 });
+      room.store('$intent', BOB, COIN_EVENT_TYPES.intent, intent, 'BOBPHONE');
+      vi.spyOn(room.trust, 'getUserVerificationStatus').mockRejectedValue(new Error('no crypto'));
+      expect((await history.refresh(ROOM)).ledger?.pendingIntents).toEqual([]);
+    });
+
+    it('lets an unverified device neither count its own entries nor send anything', async () => {
+      const shown = (await history.refresh(ROOM)).ledger!.head;
+      room.isVerified = false;
+      expect(await history.view(ROOM)).toMatchObject({ ledger: null, unreadable: { ledgerId: GENESIS }, needsVerification: true });
+      const send = vi.fn(async () => '$sent');
+      const refused = { problem: 'notVerified' };
+      await expect(history.append(ROOM, shown, 'mint', { to: BOB, amount: 5 }, send)).rejects.toMatchObject(refused);
+      await expect(history.requireNoLedger(ROOM)).rejects.toMatchObject(refused);
+      await expect(history.requireVerified()).rejects.toMatchObject(refused);
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it('lets the coordinator write past unproven entries, which then lose their place', async () => {
+      await forge('$t', 'takeover', EventShieldReason.UNSIGNED_DEVICE);
+      const shown = (await history.refresh(ROOM)).ledger!.head;
+      const after = await history.append(ROOM, shown, 'mint', { to: BOB, amount: 5 }, async () => '$sent');
+      expect(after.status).toBe('complete');
+      expect(after.coordinator.user).toBe(ALICE);
+      expect(after.balances.get(BOB)).toBe(15);
+    });
   });
 
   describe('append', () => {

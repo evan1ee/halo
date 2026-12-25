@@ -164,7 +164,7 @@ public actor CardCoordinator {
     }
 
     private func remember(_ found: [IndexedCardEvents]) {
-        for card in found { indexedSteps[card.root.eventID] = Set(card.operations.map(\.eventID)) }
+        for card in found { indexedSteps[card.root.eventID] = card.countedSteps }
     }
 
     // MARK: Resync (ADR-0030)

@@ -12,8 +12,8 @@ const createUser = fileURLToPath(new URL('../../../infra/dev/create-user.sh', im
 const passwordLogin = ({ user, password }) => ({ type: 'm.login.password', identifier: { type: 'm.id.user', user }, password });
 
 /** An account per run: matrix-js-sdk loses the new signing keys when it resets the identity of an account that has one. */
-function createAccount() {
-  const account = { user: `webrecovery${Date.now()}`, password: randomBytes(16).toString('hex') };
+export function createAccount() {
+  const account = { user: `webrecovery${Date.now()}${randomBytes(3).toString('hex')}`, password: randomBytes(16).toString('hex') };
   execFileSync(createUser, [account.user], { env: { ...process.env, HALO_DEV_PASSWORD: account.password }, stdio: ['ignore', 'ignore', 'inherit'] });
   return account;
 }
@@ -83,7 +83,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     await deactivate({ user, password });
     process.exit(0);
   }
-  const { account, client, recoveryKey, roomName } = await setUpRecovery();
-  await client.logout(true);
-  process.stdout.write(`\n${JSON.stringify({ account, recoveryKey, roomName })}\n`, () => process.exit(0));
+  if (command === 'create') {
+    process.stdout.write(`\n${JSON.stringify({ account: createAccount() })}\n`, () => process.exit(0));
+  } else {
+    const { account, client, recoveryKey, roomName } = await setUpRecovery();
+    await client.logout(true);
+    process.stdout.write(`\n${JSON.stringify({ account, recoveryKey, roomName })}\n`, () => process.exit(0));
+  }
 }

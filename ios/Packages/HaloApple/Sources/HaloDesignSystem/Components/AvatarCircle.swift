@@ -119,6 +119,12 @@ public struct AvatarCircle: View {
         max(0.75, min(1.5, size * 0.02))
     }
 
+    /// Whether the ring is drawn inside the outer frame. A small letter avatar goes without: the ring would take a fifth of
+    /// the circle, leaving a 9 pt letter beside more ring than letter, which fails the audit's contrast check in a timeline.
+    public static func showsRing(size: CGFloat, hasImage: Bool) -> Bool {
+        hasImage || size >= 40
+    }
+
     private func color(_ rgb: AvatarTint.RGB) -> Color {
         Color(.sRGB, red: rgb.r, green: rgb.g, blue: rgb.b)
     }
@@ -164,7 +170,7 @@ public struct AvatarCircle: View {
                 ZStack {
                     Circle()
                         .fill(HaloColor.bgElevated)
-                    avatarContent(diameter: Self.innerDiameter(for: size))
+                    avatarContent(diameter: Self.showsRing(size: size, hasImage: imageData != nil) ? Self.innerDiameter(for: size) : size)
                 }
                 .frame(width: size, height: size)
                 .clipShape(Circle())

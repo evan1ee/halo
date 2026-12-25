@@ -33,7 +33,7 @@ private struct Room {
 
     func model(_ user: UserID) -> HaloBadgeRoomViewModel {
         let counter = counter
-        let service = HaloBadgeService(transport: FakeHaloBadgeTransport(server: server, user: user), outbox: FakeHaloBadgeOutbox(),
+        let service = HaloBadgeService(transport: FakeHaloBadgeTransport(server: server, user: user), outbox: FakeHaloBadgeOutbox(), identities: FakeIdentityChanges(),
                                        newID: { "generated_id_\(counter.next())" })
         let bob = Self.bob, carol = Self.carol
         return HaloBadgeRoomViewModel(service: service, room: Self.id, environment: HaloBadgeRoomEnvironment(
@@ -173,7 +173,7 @@ struct HaloBadgeAllChatsTests {
 
         let launch = Room.id
         func collection(_ user: UserID) -> HaloBadgeCollectionViewModel {
-            let service = HaloBadgeService(transport: FakeHaloBadgeTransport(server: room.server, user: user), outbox: FakeHaloBadgeOutbox())
+            let service = HaloBadgeService(transport: FakeHaloBadgeTransport(server: room.server, user: user), outbox: FakeHaloBadgeOutbox(), identities: FakeIdentityChanges())
             return HaloBadgeCollectionViewModel(service: service, environment: HaloBadgeCollectionEnvironment(
                 rooms: { [HaloBadgeCollectionRoom(id: quiet, name: "Quiet"), HaloBadgeCollectionRoom(id: launch, name: "Launch Crew")] },
                 displayName: { _, _ in "Alice" }))

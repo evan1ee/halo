@@ -7,19 +7,20 @@ import HaloFoundation
 extension SearchIndexStore {
     // MARK: Coin writes: the rules of `CoinProjection`, against the same cases in `SearchIndexCoinTests`.
 
-    private static func coinRank(_ state: String) -> Int { state == "redacted" ? 2 : (state == "content" ? 1 : 0) }
+    private static func coinRank(_ state: String, proven: Bool) -> Int { state == "redacted" ? 3 : (state == "content" ? (proven ? 2 : 1) : 0) }
 
-    /// A decrypted row is never replaced by an undecryptable copy; a redacted copy replaces any other. Rows without a ledger aren't kept.
+    /// A decrypted row is never replaced by an undecryptable copy, nor a proven one by an unproven one; a redacted copy replaces any
+    /// other. Rows without a ledger aren't kept.
     static func putCoin(_ event: CoinEvent, room: Int64, _ db: Database) throws {
         guard let ledger = event.ledgerID else { return }
-        if let old = try String.fetchOne(db, sql: "SELECT state FROM coin_event WHERE room = ? AND event_id = ?", arguments: [room, event.eventID.rawValue]),
-           coinRank(event.storedState) < coinRank(old) { return }
+        if let old = try Row.fetchOne(db, sql: "SELECT state, proven FROM coin_event WHERE room = ? AND event_id = ?", arguments: [room, event.eventID.rawValue]),
+           coinRank(event.storedState, proven: event.isProven) < coinRank(old["state"], proven: old["proven"]) { return }
         try db.cachedStatement(sql: """
-            INSERT OR REPLACE INTO coin_event (room, event_id, ledger_id, relates_to, type, sender, device, ts, state, content)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT OR REPLACE INTO coin_event (room, event_id, ledger_id, relates_to, type, sender, device, ts, state, content, proven)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """).execute(arguments: [
                 room, event.eventID.rawValue, ledger.rawValue, event.relatesTo?.rawValue, event.type, event.sender.rawValue, event.senderDevice?.rawValue,
-                event.timestamp, event.storedState, event.storedContent,
+                event.timestamp, event.storedState, event.storedContent, event.isProven,
             ])
     }
 
@@ -42,20 +43,38 @@ extension SearchIndexStore {
         }
     }
 
-    /// The rule of `upgradeFromFive` for operations an older version held while the phone was locked, and the rooms to read again.
-    static func withoutSuspectCoin(_ operations: [SearchIndexOperation]) -> (kept: [SearchIndexOperation], rooms: Set<RoomID>) {
+    /// The rule of `upgrade` for operations an older version held while the phone was locked, and the rooms to read again. An entry
+    /// loses its interactive object and stays findable.
+    static func withoutSuspects(_ operations: [SearchIndexOperation]) -> (kept: [SearchIndexOperation], rooms: Set<RoomID>) {
         var rooms: Set<RoomID> = []
         func isSuspect(_ event: CoinEvent) -> Bool {
-            guard event.senderDevice == nil, case .content = event.payload else { return false }
+            guard case .content = event.payload else { return false }
             rooms.insert(event.room)
             return true
+        }
+        func withoutCard(_ entry: SearchIndexEntry) -> SearchIndexEntry {
+            guard entry.interactive != nil else { return entry }
+            rooms.insert(entry.room)
+            return entry.withoutInteractive()
         }
         let kept = operations.compactMap { operation -> SearchIndexOperation? in
             switch operation {
             case .live(let events):
-                return .live(events.filter { if case .coin(let event) = $0 { !isSuspect(event) } else { true } })
+                return .live(events.compactMap { event -> SearchLiveEvent? in
+                    switch event {
+                    case .coin(let coin): return isSuspect(coin) ? nil : event
+                    case .message(let entry): return .message(withoutCard(entry))
+                    case .step(let step):
+                        rooms.insert(step.room)
+                        return nil
+                    case .edit, .undecryptable, .removed: return event
+                    }
+                })
             case .slice(var slice, let target):
                 slice.coin.removeAll(where: isSuspect)
+                slice.entries = slice.entries.map(withoutCard)
+                rooms.formUnion(slice.steps.map(\.room))
+                slice.steps = []
                 return .slice(slice, target)
             case .coinLedger(_, _, let read):
                 // Without some of its events the read would redact their rows, so it goes as a whole.
@@ -106,7 +125,7 @@ extension SearchIndexStore {
     }
 
     private static let coinColumns = """
-        SELECT r.room_id, c.event_id, c.relates_to, c.type, c.sender, c.device, c.ts, c.state, c.content
+        SELECT r.room_id, c.event_id, c.relates_to, c.type, c.sender, c.device, c.ts, c.state, c.content, c.proven
         FROM coin_event c JOIN room r ON r.id = c.room
         """
 
@@ -121,7 +140,8 @@ extension SearchIndexStore {
                     let relatesTo = (row["relates_to"] as String?).flatMap { try? EventID($0) }
                     let device = (row["device"] as String?).flatMap { try? DeviceID($0) }
                     projection.apply(CoinEvent(eventID: id, room: room, sender: sender, senderDevice: device, timestamp: row["ts"], type: row["type"],
-                                               relatesTo: relatesTo, payload: CoinEvent.payload(state: row["state"], content: row["content"])))
+                                               relatesTo: relatesTo, payload: CoinEvent.payload(state: row["state"], content: row["content"]),
+                                               isProven: row["proven"]))
                 }
                 return projection
             }

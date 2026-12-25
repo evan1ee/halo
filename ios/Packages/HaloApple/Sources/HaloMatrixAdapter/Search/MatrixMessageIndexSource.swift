@@ -24,6 +24,7 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
         let json: String
         /// Read in the listener, which has the decryption's device.
         var coin: CoinEvent?
+        var origin = EventOrigin.unproven
     }
 
     private struct State {
@@ -170,7 +171,8 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
 
     private func listen(_ room: Room, _ id: RoomID, _ type: MessageLikeEventType, _ kind: Raw.Kind) -> TaskHandle {
         room.subscribeToMessageLikeEvents(eventType: type, listener: EventListener { [weak self] event in
-            guard let event = try? Raw(room: id, kind: kind, event: EventID(event.eventId), sender: event.sender, timestamp: event.timestamp, json: event.contentJson) else { return }
+            guard let event = try? Raw(room: id, kind: kind, event: EventID(event.eventId), sender: event.sender, timestamp: event.timestamp, json: event.contentJson,
+                                       origin: EventOrigin(live: event.encryptionInfo, inEncryptedRoom: room.countsAsEncrypted)) else { return }
             self?.received(event)
         })
     }
@@ -226,7 +228,7 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
         case .step:
             guard let envelope = InteractiveIndexPolicy.envelope(ofUpdateContent: event.json), let sender = try? UserID(event.sender) else { return nil }
             return .step(SearchInteractiveStep(room: event.room, event: event.event, sender: sender,
-                                               timestamp: TimelineMapper.date(event.timestamp), envelope: envelope))
+                                               timestamp: TimelineMapper.date(event.timestamp), envelope: envelope, origin: event.origin))
         case .redaction:
             // Older room versions keep the deleted event's ID outside the content, where only the typed event has it.
             guard let room = try? await session.room(event.room), let full = try? await room.loadOrFetchEvent(eventId: event.event.rawValue),  // best-effort: a read; the caller falls back to a default and nothing changes
@@ -240,7 +242,7 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
             return .message(SearchIndexEntry(
                 room: event.room, event: event.event, sender: sender, senderName: await name(of: event.sender, in: event.room), threadRoot: parsed.threadRoot,
                 timestamp: TimelineMapper.date(event.timestamp), content: content,
-                interactive: event.kind == .message ? Self.interactive(in: event.json) : nil))
+                interactive: event.kind == .message ? Self.interactive(in: event.json) : nil, origin: event.origin))
         }
     }
 
@@ -367,7 +369,7 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
         let timeline = try await room.timelineWithConfiguration(configuration: TimelineConfiguration(
             focus: .event(eventId: event.rawValue, numContextEvents: 0, threadMode: .automatic(hideThreadedEvents: false)),
             filter: Self.historyFilter(), internalIdPrefix: "search", dateDividerMode: .monthly, trackReadReceipts: .disabled, reportUtds: false))
-        let mirror = SDKTimelineMirror<SearchMapper.Item>(room: id)
+        let mirror = SDKTimelineMirror<SearchMapper.Item>(room: id) { room.countsAsEncrypted }
         let handle = await timeline.addListener(listener: mirror)
         defer { handle.cancel() }
         await mirror.settle(after: 0)  // the first update carries what is there
@@ -424,7 +426,9 @@ private final class EventListener: RoomMessageLikeEventsListener {
 }
 
 extension SDKTimelineMirror where Element == SearchMapper.Item {
-    convenience init(room: RoomID) { self.init { SearchMapper.map($0, room: room) } }
+    convenience init(room: RoomID, isEncrypted: @escaping @Sendable () -> Bool) {
+        self.init { SearchMapper.map($0, room: room, isEncrypted: isEncrypted()) }
+    }
 
     /// Until every message is readable, nothing changed for a second and a half, or 20 seconds passed.
     func waitForKeys() async {

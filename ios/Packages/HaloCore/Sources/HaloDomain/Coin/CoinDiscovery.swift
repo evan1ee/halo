@@ -121,13 +121,13 @@ public enum CoinDiscovery {
         return .success(marker)
     }
 
-    /// The ledgers to show as `incomplete` from their markers: consistent markers whose genesis this device can't decrypt and
-    /// that aren't already read from their genesis. A decrypted genesis decides by itself: a valid one is a ledger, anything else
+    /// The ledgers to show as `incomplete` from their markers: consistent markers whose genesis this device can't decrypt, or whose
+    /// sender isn't proven (`unproven`), and that aren't already read from their genesis. A decrypted genesis decides by itself: a valid one is a ledger, anything else
     /// (another kind of message) is nothing, whatever the marker says.
-    public static func declared(_ reads: [CoinMarkerRead], readable: Set<EventID>) -> [CoinDeclaredLedger] {
+    public static func declared(_ reads: [CoinMarkerRead], readable: Set<EventID>, unproven: Set<EventID> = []) -> [CoinDeclaredLedger] {
         var seen: Set<EventID> = []
         return reads.compactMap { read in
-            guard case .success(let marker) = check(read), read.genesis?.isDecrypted == false, !readable.contains(marker.ledgerID),
+            guard case .success(let marker) = check(read), read.genesis?.isDecrypted == false || unproven.contains(marker.ledgerID), !readable.contains(marker.ledgerID),
                   seen.insert(marker.ledgerID).inserted else { return nil }
             return CoinDeclaredLedger(marker: marker)
         }

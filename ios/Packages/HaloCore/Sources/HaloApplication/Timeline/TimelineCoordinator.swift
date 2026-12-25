@@ -14,6 +14,8 @@ public actor TimelineCoordinator {
         public var typing: [UserID]
         /// Members whose identity changed and wasn't accepted.
         public var identityAlerts: [IdentityAlert] = []
+        /// Whose events in `items` can't be told from the homeserver's word (`TimelineSession.unprovenSenders`).
+        public var unprovenSenders: Set<UserID> = []
         /// The event the timeline is opened around; `nil` at the newest messages.
         public var focus: EventID?
         /// There is nothing newer than the loaded events of a focused timeline.
@@ -60,6 +62,7 @@ public actor TimelineCoordinator {
     private var snapshot = Snapshot(items: [], isPaginating: false, reachedStart: false, paginationError: nil)
     private var typingSubscription: Task<Void, Never>?
     private var identitySubscription: Task<Void, Never>?
+    private var senderSubscription: Task<Void, Never>?
     private var typingSentAt: ContinuousClock.Instant?
     private let now: @Sendable () -> ContinuousClock.Instant
 
@@ -77,6 +80,7 @@ public actor TimelineCoordinator {
         subscription?.cancel()
         typingSubscription?.cancel()
         identitySubscription?.cancel()
+        senderSubscription?.cancel()
     }
 
     /// The current status, then its changes; latest value wins.
@@ -109,6 +113,8 @@ public actor TimelineCoordinator {
         typingSubscription = nil
         identitySubscription?.cancel()
         identitySubscription = nil
+        senderSubscription?.cancel()
+        senderSubscription = nil
         if typingSentAt != nil { try? await session?.setTyping(false) }  // best-effort: typing notices and paging are not worth an error; the next one retries
         typingSentAt = nil
         let closing = session, live = liveSession
@@ -160,7 +166,9 @@ public actor TimelineCoordinator {
 
     /// The rows on screen stay until the first items of the new session arrive.
     private func start(focus: EventID?) {
+        let unproven = snapshot.unprovenSenders
         snapshot = Snapshot(items: [], isPaginating: false, reachedStart: false, paginationError: nil, typing: snapshot.typing, identityAlerts: snapshot.identityAlerts)
+        snapshot.unprovenSenders = unproven
         snapshot.focus = focus
         consecutiveFailures = 0
         subscribe()
@@ -258,6 +266,16 @@ public actor TimelineCoordinator {
         identitySubscription = Task { [weak self] in
             for await alerts in updates { await self?.applyIdentity(alerts) }
         }
+        let senders = session.unprovenSenders()
+        senderSubscription = Task { [weak self] in
+            for await users in senders { await self?.applyUnproven(users) }
+        }
+    }
+
+    private func applyUnproven(_ users: Set<UserID>) {
+        guard session != nil, snapshot.unprovenSenders != users else { return }
+        snapshot.unprovenSenders = users
+        if case .live = status { publish() }
     }
 
     private func applyIdentity(_ alerts: [IdentityAlert]) {

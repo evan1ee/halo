@@ -76,9 +76,9 @@ struct OpeningOnRoomEventsTests {
         port.addRoom(room, items: [join], older: [[old]])
         let model = TimelineViewModel(coordinator: TimelineCoordinator(port: port, room: room))
         await model.start()
-        for _ in 0..<500_000 where model.landingRow == nil { await Task.yield() }
+        for _ in 0..<500_000 where model.navigation.landingRow == nil { await Task.yield() }
         guard case .live(let rows, _, _, _) = model.content else { Issue.record("not live"); return }
-        #expect(rows.contains { $0.text == "hello" } && model.landingRow == "join")
+        #expect(rows.contains { $0.text == "hello" } && model.navigation.landingRow == "join")
         await model.stop()
     }
 }

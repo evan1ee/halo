@@ -51,6 +51,8 @@ export interface IndexedCardEntry {
   phase: string;
   issuedAt: number;
   expiresAt?: number;
+  /** What its events were when the room was last read (`EventOrigin`). */
+  origin: 'proven' | 'clear';
 }
 
 export interface UiPreferences {
@@ -88,14 +90,16 @@ interface HaloDerivedSchema extends DBSchema {
 }
 
 const DB_NAME = 'halo-web-derived';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbPromise: Promise<IDBPDatabase<HaloDerivedSchema>> | null = null;
 
 export function getHaloDb(): Promise<IDBPDatabase<HaloDerivedSchema>> {
   if (!dbPromise) {
     dbPromise = openDB<HaloDerivedSchema>(DB_NAME, DB_VERSION, {
-      upgrade(db) {
+      upgrade(db, oldVersion, _newVersion, transaction) {
+        // Version 1 didn't ask whether a card's sender could be told. Each room's cards come back when it is opened.
+        if (oldVersion === 1) void transaction.objectStore('cardIndex').clear();
         if (!db.objectStoreNames.contains('sessions')) {
           db.createObjectStore('sessions', { keyPath: 'userId' });
         }
@@ -208,6 +212,14 @@ export const HaloStorage = {
     for (const e of entries) {
       tx.store.put({ ...e, key: `${e.userId}::${e.roomId}::${e.eventId}` });
     }
+    await tx.done;
+  },
+
+  async removeCards(userId: string, roomId: string, eventIds: string[]): Promise<void> {
+    if (eventIds.length === 0) return;
+    const db = await getHaloDb();
+    const tx = db.transaction('cardIndex', 'readwrite');
+    for (const eventId of eventIds) void tx.store.delete(`${userId}::${roomId}::${eventId}`);
     await tx.done;
   },
 

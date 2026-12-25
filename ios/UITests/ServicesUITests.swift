@@ -22,9 +22,14 @@ final class ServicesUITests: HaloUITestCase {
         // The chat's own way in: attachment panel → Daylog, a tile for each signal.
         app.buttons["attachment-button"].tap()
         XCTAssertTrue(app.buttons["attach-tab-daylog"].waitForExistence(timeout: 3), "The attachment panel has Daylog")
+        // The panel opens on Gallery, so a new simulator asks for Photos; no audit can run behind a system prompt.
+        let denyPhotos = [XCUIApplication(bundleIdentifier: "com.apple.springboard"), app].map { $0.buttons["Don’t Allow"] }
+        denyPhotos.first { $0.waitForExistence(timeout: 2) }?.tap()
         app.buttons["attach-tab-daylog"].tap()
         let sleepTile = app.buttons["daylog-tile-sleep"]
         XCTAssertTrue(sleepTile.waitForExistence(timeout: 3), "Daylog offers Sleep")
+        waitUntilStill(app)
+        try audit(app, screen: "daylog tab")
         sleepTile.tap()
         XCTAssertTrue(app.descendants(matching: .any)["lifeshare-panel-sleep"].waitForExistence(timeout: 8), "Sleep shows inline")
         let screenshot = XCTAttachment(screenshot: app.screenshot())
@@ -154,6 +159,8 @@ final class ServicesUITests: HaloUITestCase {
         let me = id(peer), other = id(user)
 
         let app = XCUIApplication()
+        // Answered already: the notifications sheet comes up at any moment after the launch and takes the next tap.
+        app.launchArguments = ["-halo.onboarding.notificationPrimingShown", "YES"]
         app.launch()
         dismissFirstRunSheets(app)
         guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
@@ -208,6 +215,9 @@ final class ServicesUITests: HaloUITestCase {
             _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: enabled, object: button)], timeout: 30)
             button.tap()
             if let recipient {
+                // The sheet lists the chat's members once they load; a typed ID is behind the last row then.
+                let manual = app.buttons["Enter Matrix ID manually…"]
+                if manual.waitForExistence(timeout: 5) { manual.tap() }
                 XCTAssertTrue(app.textFields["coin-recipient"].waitForExistence(timeout: 5), "\(action): a recipient field")
                 app.textFields["coin-recipient"].tap()
                 app.typeText(recipient)
@@ -365,7 +375,8 @@ final class ServicesUITests: HaloUITestCase {
         let mint = app.buttons["coin-action-mint"]
         if mint.waitForExistence(timeout: 5), mint.isEnabled {
             mint.tap()
-            XCTAssertTrue(app.textFields["coin-amount"].waitForExistence(timeout: 15), "Add points opens")  // the page may be repairing from the server
+            // Its bar button, not the amount field: with members listed, that is below the fold at the largest text size.
+            XCTAssertTrue(app.buttons["coin-action-confirm"].waitForExistence(timeout: 15), "Add points opens")  // the page may be repairing from the server
             try check("add-points")
             app.buttons["Cancel"].tap()
         }
@@ -457,7 +468,11 @@ final class ServicesUITests: HaloUITestCase {
         guard collections.waitForExistence(timeout: 5) else { return false }
         collections.tap()
         let row = app.buttons[id]
-        guard row.waitForExistence(timeout: 5) else { return false }
+        // At the largest text sizes the row starts below the screen, and a list only has the rows near what it shows.
+        if !row.waitForExistence(timeout: 5) {
+            for _ in 0..<5 where !row.exists { app.collectionViews.firstMatch.swipeUp() }
+        }
+        guard row.exists else { return false }
         row.tap()
         return true
     }

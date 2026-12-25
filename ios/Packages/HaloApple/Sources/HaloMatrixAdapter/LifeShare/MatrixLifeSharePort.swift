@@ -9,8 +9,12 @@ import MatrixRustSDK
 /// (ADR-0027), because the typed message API drops a custom msgtype's other fields.
 public final class MatrixLifeSharePort: LifeShareSendPort {
     private let session: MatrixSessionPort
+    private let identities: any IdentityChangePort
 
-    public init(session: MatrixSessionPort) { self.session = session }
+    public init(session: MatrixSessionPort, identities: any IdentityChangePort) {
+        self.session = session
+        self.identities = identities
+    }
 
     public func send(content: Data, to room: RoomID) async throws(HaloError) {
         guard let object = try? JSONSerialization.jsonObject(with: content) as? [String: Any],
@@ -19,6 +23,7 @@ public final class MatrixLifeSharePort: LifeShareSendPort {
         else { throw .invalidInput("LIFE_CONTENT") }
         let decoded = LifeEventExtractor.map(LifeShareCodec.decode(msgtype: msgtype, content: object))
         guard let decoded else { throw .invalidInput("LIFE_INVALID") }
+        try await identities.requireProof(roomIsEncrypted: try await session.room(room).countsAsEncrypted)
         let timeline = try await timeline(of: room)
         // Registered before queueing so the local echo, which can arrive before the call returns, already shows the card.
         LifeEventExtractor.rememberSent(msgtype: msgtype, body: body, content: decoded)

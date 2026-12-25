@@ -1,11 +1,15 @@
-import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CoinLedgerState, CoinLedgerStatus } from '@/domain/coin/reducer';
 import type { CoinRoomView } from '@/matrix/coinHistory';
+import type { IdentityChanges } from '@/matrix/identityChanges';
 import { useAuthStore } from '@/stores/authStore';
+import { useMatrixStore } from '@/stores/matrixStore';
 import { CoinDrawer } from '../CoinDrawer';
 
 const ALICE = '@alice:halo.test';
+const BOB = '@bob:halo.test';
+const trusted = { changedIdentities: [], needsVerification: false };
 
 function view(status: CoinLedgerStatus, read: CoinRoomView['read'] = 'done'): CoinRoomView {
   const ledger: CoinLedgerState = {
@@ -24,8 +28,9 @@ function view(status: CoinLedgerStatus, read: CoinRoomView['read'] = 'done'): Co
     ],
     status,
     issues: [],
+    isHeldByUnprovenOnly: false,
   };
-  return { ledger, unreadable: null, read };
+  return { ledger, unreadable: null, read, ...trusted };
 }
 
 function show(coin: CoinRoomView | null) {
@@ -74,15 +79,36 @@ describe('CoinDrawer', () => {
     const { unmount } = show(null);
     expect(screen.queryByRole('button', create)).not.toBeInTheDocument();
     unmount();
-    const failed = show({ ledger: null, unreadable: null, read: 'failed' });
+    const failed = show({ ledger: null, unreadable: null, read: 'failed', ...trusted });
     expect(screen.queryByRole('button', create)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
     failed.unmount();
-    const hidden = show({ ledger: null, unreadable: { ledgerId: '$genesis', issuer: ALICE }, read: 'done' });
+    const hidden = show({ ledger: null, unreadable: { ledgerId: '$genesis', issuer: ALICE }, read: 'done', ...trusted });
     expect(screen.queryByRole('button', create)).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(/can't read how it started/);
     hidden.unmount();
-    show({ ledger: null, unreadable: null, read: 'done' });
+    show({ ledger: null, unreadable: null, read: 'done', ...trusted });
     expect(screen.getByRole('button', create)).toBeInTheDocument();
+  });
+
+  it('lets only the coordinator go on past entries that are merely unproven, and says why nothing else works', () => {
+    const held = view('incomplete');
+    held.ledger!.isHeldByUnprovenOnly = true;
+    show(held);
+    expect(screen.getByRole('button', { name: 'Mint to User' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Request Transfer' })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent(/can't be trusted yet/);
+  });
+
+  it('asks about a changed identity and accepts it only on a click', () => {
+    const accept = vi.fn(async () => {});
+    useMatrixStore.setState({ identities: { accept } as unknown as IdentityChanges });
+    show({ ...view('complete'), changedIdentities: [BOB], needsVerification: true });
+    expect(screen.getByRole('alert')).toHaveTextContent(BOB);
+    expect(screen.getByRole('note')).toHaveTextContent(/Verify this device/);
+    expect(accept).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
+    expect(accept).toHaveBeenCalledWith(BOB);
+    useMatrixStore.setState({ identities: null });
   });
 });

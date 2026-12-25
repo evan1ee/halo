@@ -32,7 +32,8 @@ public struct EmptyState: View {
         } actions: {
             if let actionTitle, let onAction {
                 Button(actionTitle, action: onAction)
-                    .buttonStyle(.haloPrimary)
+                    // Part of the content, not floating over it, so no glass: through it the title's measured contrast changes from one moment to the next.
+                    .buttonStyle(.haloPrimarySolid(.regular))
             }
         }
     }

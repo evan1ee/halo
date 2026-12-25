@@ -112,7 +112,7 @@ public struct CoinSendSheet: View {
                         amountFocused = true
                     } label: {
                         HStack(spacing: HaloSpacing.s) {
-                            AvatarCircle(name: member.name, imageData: nil, size: 30, showsOuterFrame: false)
+                            CoinMemberAvatar(name: member.name)
                             Text(verbatim: member.name).foregroundStyle(HaloColor.textPrimary)
                             Spacer(minLength: HaloSpacing.s)
                             if recipient == member.id {

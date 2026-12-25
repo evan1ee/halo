@@ -198,7 +198,7 @@ public struct HaloBadgeEvent: Sendable, Hashable {
 
     public let eventID: EventID
     public let room: RoomID
-    /// Authenticated by the homeserver: the only identity a response is checked against.
+    /// As the homeserver names it; `origin` says whether that is known to be true.
     public let sender: UserID
     /// `origin_server_ts`, milliseconds: orders lifecycle steps and is shown as the award date.
     public let timestamp: Int64
@@ -206,8 +206,10 @@ public struct HaloBadgeEvent: Sendable, Hashable {
     public let type: String?
     public let relatesTo: EventID?
     public let payload: Payload
+    public let origin: EventOrigin
 
-    public init(eventID: EventID, room: RoomID, sender: UserID, timestamp: Int64, type: String?, relatesTo: EventID?, payload: Payload) {
+    public init(eventID: EventID, room: RoomID, sender: UserID, timestamp: Int64, type: String?, relatesTo: EventID?, payload: Payload,
+                origin: EventOrigin = .proven) {
         self.eventID = eventID
         self.room = room
         self.sender = sender
@@ -215,6 +217,11 @@ public struct HaloBadgeEvent: Sendable, Hashable {
         self.type = type
         self.relatesTo = relatesTo
         self.payload = payload
+        self.origin = origin
+    }
+
+    public func with(origin: EventOrigin) -> HaloBadgeEvent {
+        HaloBadgeEvent(eventID: eventID, room: room, sender: sender, timestamp: timestamp, type: type, relatesTo: relatesTo, payload: payload, origin: origin)
     }
 }
 

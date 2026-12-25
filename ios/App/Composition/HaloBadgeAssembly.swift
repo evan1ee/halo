@@ -13,7 +13,7 @@ extension AppRoot {
     /// Builds the service when the account's database opens, then finishes any writes a previous run left.
     func attachHaloBadges(database: HaloDatabase, account: UserID, cipher: FieldCipher?) {
         let service = HaloBadgeService(transport: MatrixHaloBadgeTransport(session: matrixSession),
-                                       outbox: HaloBadgeOutboxStore(database: database, account: account, cipher: cipher), log: log)
+                                       outbox: HaloBadgeOutboxStore(database: database, account: account, cipher: cipher), identities: identityWatch, log: log)
         haloBadges = service
         Task { await service.resume() }
     }

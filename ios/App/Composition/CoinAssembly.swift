@@ -10,9 +10,9 @@ import SwiftUI
 /// Halo Coin's composition (see `docs/ARCHITECTURE_RATIONALE.md`, ADR-0032): one adapter object reads ledgers, sends, and names this session's device;
 /// the account's `CoinService` comes from the search engine once it is attached.
 extension AppRoot {
-    static func coin(_ transport: MatrixCoinTransport) -> MessageSearchEngine.Coin {
+    static func coin(_ transport: MatrixCoinTransport, identities: MatrixIdentityWatch) -> MessageSearchEngine.Coin {
         MessageSearchEngine.Coin(source: transport, transport: transport, identity: { await transport.identity() },
-                                  isMember: { await transport.isJoinedMember($0, in: $1) })
+                                  isMember: { await transport.isJoinedMember($0, in: $1) }, identities: identities)
     }
 
     /// The wallet's view model; nil before the account's index is open.

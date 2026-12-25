@@ -10,10 +10,23 @@ import {
   buildCoinLedgerMarkerContent,
   COIN_EVENT_TYPES,
 } from '@/domain/coin/protocol';
+import { NOT_VERIFIED_TEXT } from '@/domain/origin';
 import type { StoredSession } from '@/storage/haloDb';
 import { createAttachmentSend, type AttachmentSend } from './attachments';
+import { createRecoveryKey, identityState, IdentityError, setUpIdentity, type IdentityAttempt, type IdentityState } from './identity';
+import { isThisDeviceVerified } from './identityChanges';
 import { MediaCache, type MediaRequest, type OpenMedia } from './mediaCache';
 import { recover, RecoveryError, RecoveryKeyHolder, type RecoveryResult } from './recovery';
+import { countsAsEncrypted } from './senderOrigin';
+import { needsProof } from './timeline';
+
+/** What this device sent would count for nobody, because it isn't verified. */
+export class DeviceNotVerifiedError extends Error {
+  constructor() {
+    super(NOT_VERIFIED_TEXT);
+    this.name = 'DeviceNotVerifiedError';
+  }
+}
 
 export interface LoginCredentials {
   homeserverUrl: string;
@@ -112,6 +125,7 @@ export class HaloMatrixService {
   private readonly mediaCache = new MediaCache((mxcUrl, signal) => this.downloadMedia(mxcUrl, signal));
   private session: StoredSession | null = null;
   private recoveryKey = new RecoveryKeyHolder();
+  /** The client whose secret storage is in use: recovery and identity setup share one key holder. */
   private recovering: MatrixClient | null = null;
 
   getClient(): MatrixClient | null {
@@ -142,7 +156,10 @@ export class HaloMatrixService {
         deviceId: session.deviceId,
         store,
         timelineSupport: true,
-        cryptoCallbacks: { getSecretStorageKey: recoveryKey.getSecretStorageKey },
+        cryptoCallbacks: {
+          getSecretStorageKey: recoveryKey.getSecretStorageKey,
+          cacheSecretStorageKey: recoveryKey.cacheSecretStorageKey,
+        },
       });
 
     let client: MatrixClient;
@@ -272,6 +289,10 @@ export class HaloMatrixService {
     content: Record<string, unknown>,
   ): Promise<string> {
     const client = this.requireClient();
+    // Sent from a device nobody can tell is this account's, it would count for no one.
+    if (needsProof(eventType, content) && (await countsAsEncrypted(client, roomId)) && !(await isThisDeviceVerified(client))) {
+      throw new DeviceNotVerifiedError();
+    }
     const resp = await client.sendEvent(roomId, eventType as never, content as never);
     return resp.event_id;
   }
@@ -425,6 +446,8 @@ export class HaloMatrixService {
     userId: string;
     cryptoReady: boolean;
     crossSigningReady: boolean;
+    /** Null when the server couldn't be asked. */
+    identity: IdentityState | null;
     keyBackupActive: boolean;
     devices: Array<{ deviceId: string; displayName: string; verified: boolean }>;
   }> {
@@ -433,12 +456,19 @@ export class HaloMatrixService {
     const deviceId = client.getDeviceId() ?? '';
     const crypto = client.getCrypto();
     let crossSigningReady = false;
+    let identity: IdentityState | null = null;
     let keyBackupActive = false;
     const devices: Array<{ deviceId: string; displayName: string; verified: boolean }> = [];
 
     if (crypto) {
       try {
-        crossSigningReady = await crypto.isCrossSigningReady();
+        identity = await identityState(client);
+      } catch (err) {
+        console.warn('[HaloMatrix] The account’s identity could not be checked:', err);
+      }
+      try {
+        // After a failed setup the SDK trusts an identity that only this device knows.
+        crossSigningReady = identity !== 'none' && (await crypto.isCrossSigningReady());
       } catch {
         crossSigningReady = false;
       }
@@ -472,6 +502,7 @@ export class HaloMatrixService {
       userId,
       cryptoReady: this.cryptoReady,
       crossSigningReady,
+      identity,
       keyBackupActive,
       devices,
     };
@@ -491,6 +522,26 @@ export class HaloMatrixService {
     this.recovering = client;
     try {
       return await recover(client, this.recoveryKey, input, { isActive: () => this.client === client, onProgress });
+    } finally {
+      if (this.recovering === client) this.recovering = null;
+    }
+  }
+
+  identityState(): Promise<IdentityState> {
+    return identityState(this.requireClient());
+  }
+
+  createRecoveryKey(): Promise<string> {
+    return createRecoveryKey(this.requireClient());
+  }
+
+  /** Creates the account's identity, opened by a key from `createRecoveryKey`, and verifies this browser. */
+  async setUpIdentity(recoveryKey: string, requestPassword: IdentityAttempt['requestPassword']): Promise<void> {
+    const client = this.requireClient();
+    if (this.recovering === client) throw new IdentityError('busy');
+    this.recovering = client;
+    try {
+      await setUpIdentity(client, this.recoveryKey, recoveryKey, { isActive: () => this.client === client, requestPassword });
     } finally {
       if (this.recovering === client) this.recovering = null;
     }

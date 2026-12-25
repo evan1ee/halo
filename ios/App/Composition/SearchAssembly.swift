@@ -62,7 +62,7 @@ extension AppRoot {
             roomCoverage: { await searchEngine.roomCoverage(for: room) },
             jumpToEvent: { [weak timeline] event in
                 guard let timeline else { return false }
-                return await timeline.jump(toEvent: event)
+                return await timeline.navigation.jump(toEvent: event)
             }
         )
     }

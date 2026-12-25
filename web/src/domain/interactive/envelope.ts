@@ -1,5 +1,6 @@
 import { compareUtf8 } from '../canonicalJson';
 import { isValidMatrixEventId } from '../identifiers';
+import { counts, type EventOrigin } from '../origin';
 import { hasAtMost } from '../text';
 
 export const INTERACTIVE_CONTENT_KEY = 'one.mbm.halo.interactive';
@@ -17,6 +18,8 @@ export interface RawInteractiveMatrixEvent {
   originServerTs: number;
   content: Record<string, unknown>;
   isRedacted?: boolean;
+  /** Absent: proven, as in the shared vectors. What reads events from the SDK always says it. */
+  origin?: EventOrigin;
 }
 
 export interface InteractiveEnvelope {
@@ -36,6 +39,7 @@ export interface DecodedInteractiveEvent {
   envelope: InteractiveEnvelope;
   fallbackBody: string;
   isRedacted: boolean;
+  origin: EventOrigin;
 }
 
 const KIND_REGEX = /^[a-z0-9_]+\.[a-z0-9_]+$/;
@@ -134,12 +138,14 @@ export function decodeInteractiveEvent(
     },
     fallbackBody,
     isRedacted: Boolean(event.isRedacted),
+    origin: event.origin ?? 'proven',
   };
 }
 
 /**
  * Deterministic operation ordering & deduplication matching HaloDomain `InteractiveReducer`.
- * 1. Filter operations matching root (eventID, kind, version, non-redacted, role != root).
+ * 1. Filter operations matching root (eventID, kind, version, non-redacted, role != root) whose sender can be told: a forged copy
+ *    must not take the place of the real one with the same op_id.
  * 2. Sort by (originServerTs ASC, eventId UTF-8 bytewise ASC).
  * 3. Deduplicate by op_id (first seen in total order wins).
  */
@@ -151,6 +157,7 @@ export function selectInteractiveOperations(
     (ev) =>
       ev.role !== 'root' &&
       !ev.isRedacted &&
+      counts(ev.origin) &&
       ev.relatesTo === root.eventId &&
       ev.envelope.kind === root.envelope.kind &&
       ev.envelope.version === root.envelope.version &&

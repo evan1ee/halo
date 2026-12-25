@@ -4,7 +4,7 @@ import HaloFoundation
 /// How a Coin event is kept in the projection and in held index operations: the content as canonical
 /// JSON text, so it reads back to the same value and the same hash.
 extension CoinEvent: Codable {
-    private enum CodingKeys: String, CodingKey { case eventID, room, sender, senderDevice, timestamp, type, relatesTo, state, content }
+    private enum CodingKeys: String, CodingKey { case eventID, room, sender, senderDevice, timestamp, type, relatesTo, state, content, unproven }
 
     /// `content`, `redacted` or `undecryptable`.
     public var storedState: String {
@@ -38,7 +38,8 @@ extension CoinEvent: Codable {
                   timestamp: try container.decode(Int64.self, forKey: .timestamp), type: try container.decodeIfPresent(String.self, forKey: .type),
                   relatesTo: try container.decodeIfPresent(EventID.self, forKey: .relatesTo),
                   payload: Self.payload(state: try container.decode(String.self, forKey: .state),
-                                        content: try container.decodeIfPresent(String.self, forKey: .content)))
+                                        content: try container.decodeIfPresent(String.self, forKey: .content)),
+                  isProven: try container.decodeIfPresent(Bool.self, forKey: .unproven) != true)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -52,6 +53,7 @@ extension CoinEvent: Codable {
         try container.encodeIfPresent(relatesTo, forKey: .relatesTo)
         try container.encode(storedState, forKey: .state)
         try container.encodeIfPresent(storedContent, forKey: .content)
+        if !isProven { try container.encode(true, forKey: .unproven) }
     }
 
     /// The ledger this event belongs to: its relation, or itself for a genesis.
@@ -61,12 +63,13 @@ extension CoinEvent: Codable {
         return nil
     }
 
-    /// Which of two copies of one event the projection keeps: redacted beats content beats undecryptable.
+    /// Which of two copies of one event the projection keeps: redacted beats content beats undecryptable, and
+    /// proven content beats unproven: a device that is signed later proves what it sent before.
     public static func preferred(_ lhs: CoinEvent, over rhs: CoinEvent) -> Bool {
         func rank(_ event: CoinEvent) -> Int {
             switch event.payload {
-            case .redacted: 2
-            case .content: 1
+            case .redacted: 3
+            case .content: event.isProven ? 2 : 1
             case .undecryptable: 0
             }
         }
@@ -87,6 +90,12 @@ public struct CoinIndexedLedger: Sendable, Equatable {
 
     public var ledgerID: EventID { genesis.eventID }
     public var room: RoomID { genesis.room }
+
+    /// A readable start whose sender isn't proven: the ledger exists, but nothing about it can be shown.
+    public var isStartUnproven: Bool { !genesis.isProven && genesis.type == CoinEventType.config.rawValue && genesis.storedContent != nil }
+
+    /// Whether the SDK may prove more of it when asked again: a device can be signed after it sent.
+    public var hasUnprovenContent: Bool { ([genesis] + events).contains { !$0.isProven && $0.storedContent != nil } }
 
     /// The ledger's state; nil when the genesis is invalid.
     public func reduced() -> CoinLedgerState? { CoinReducer.reduce(genesis: genesis, events: events) }
@@ -114,6 +123,34 @@ public protocol CoinIndexPort: Sendable {
     func coinLedger(_ ledger: EventID, in room: RoomID) async throws(HaloError) -> CoinIndexedLedger?
 }
 
+/// The projection with everything of a sender whose identity changed marked unproven. Asked at each read instead of being stored: an
+/// accepted change counts at once.
+public struct ProvenCoinIndex: CoinIndexPort {
+    private let index: any CoinIndexPort
+    private let identities: any IdentityChangePort
+
+    public init(_ index: any CoinIndexPort, identities: any IdentityChangePort) {
+        self.index = index
+        self.identities = identities
+    }
+
+    public func coinLedgers(in rooms: Set<RoomID>?) async throws(HaloError) -> [CoinIndexedLedger] {
+        try await checked(try await index.coinLedgers(in: rooms))
+    }
+
+    public func coinLedger(_ ledger: EventID, in room: RoomID) async throws(HaloError) -> CoinIndexedLedger? {
+        try await checked([try await index.coinLedger(ledger, in: room)].compactMap { $0 }).first
+    }
+
+    private func checked(_ ledgers: [CoinIndexedLedger]) async throws(HaloError) -> [CoinIndexedLedger] {
+        guard !ledgers.isEmpty else { return [] }
+        let changed = try await identities.unaccepted(in: Set(ledgers.map(\.room)))
+        guard !changed.isEmpty else { return ledgers }
+        func check(_ event: CoinEvent) -> CoinEvent { changed.contains(event.sender) ? event.unproven() : event }
+        return ledgers.map { CoinIndexedLedger(genesis: check($0.genesis), events: $0.events.map(check)) }
+    }
+}
+
 /// Brings one ledger's rows in line with the server. Implemented by `SearchIndexer`, the index's only writer.
 public protocol CoinIndexRepairPort: Sendable {
     /// Throws when the server can't be asked (offline): nothing changes then.
@@ -138,7 +175,7 @@ public struct CoinProjection: Sendable, Equatable {
     public mutating func redact(_ id: EventID, in room: RoomID) {
         guard let old = rows[room]?[id] else { return }
         let redacted = CoinEvent(eventID: old.eventID, room: old.room, sender: old.sender, senderDevice: old.senderDevice,
-                                 timestamp: old.timestamp, type: old.type, relatesTo: old.relatesTo, payload: .redacted)
+                                 timestamp: old.timestamp, type: old.type, relatesTo: old.relatesTo, payload: .redacted, isProven: old.isProven)
         if redacted.ledgerID == nil { rows[room]?[id] = nil } else { rows[room]?[id] = redacted }
     }
 

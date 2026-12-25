@@ -24,7 +24,7 @@ struct ThreadScreen: View {
         self.onSwitchToInfo = onSwitchToInfo
         self.onClose = onClose
         let timeline = root.makeTimeline(room: room, threadRoot: rootEvent)
-        timeline.initialEvent = jumpTo
+        timeline.navigation.initialEvent = jumpTo
         _model = State(initialValue: timeline)
     }
 

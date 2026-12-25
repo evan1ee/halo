@@ -11,7 +11,7 @@ struct InteractiveConformanceTests {
 
     @Test("The committed messages are what these modules give")
     func vectors() throws {
-        let cases = Self.envelopes() + Self.lists() + Self.ledgers() + Self.wheels() + Self.cards() + Self.others()
+        let cases = Self.envelopes() + Self.lists() + Self.ledgers() + Self.wheels() + Self.cards() + Self.origins() + Self.others()
         try ConformanceFile.check("interactive_v1.json", cases.map { name, events in
             ["name": name, "events": events.map(\.json), "expected": Self.expected(events)]
         })
@@ -29,10 +29,13 @@ struct InteractiveConformanceTests {
         var type: String
         var content: Object
         var redacted = false
+        /// Absent means proven.
+        var origin = EventOrigin.proven
 
         var json: Object {
             var json: Object = ["eventID": id, "sender": sender, "timestamp": timestamp, "type": type, "content": content]
             if redacted { json["redacted"] = true }
+            if origin != .proven { json["origin"] = origin.rawValue }
             return json
         }
     }
@@ -58,6 +61,8 @@ struct InteractiveConformanceTests {
     }
 
     static func redacted(_ event: Event) -> Event { var event = event; event.redacted = true; return event }
+
+    static func from(_ origin: EventOrigin, _ event: Event) -> Event { var event = event; event.origin = origin; return event }
 
     static func related(_ event: Event, _ relation: Object) -> Event {
         var event = event
@@ -303,6 +308,30 @@ struct InteractiveConformanceTests {
         ]
     }
 
+    static func origins() -> [(String, [Event])] {
+        let edit = { (id: String, text: String, time: Int64) in op(list, "item.edit", ["item": "milk", "text": text], id, at: time, opID: "same") }
+        let spend: Object = ["expense": ["id": "x", "payer": bob, "amount_minor": 900, "description": "Taxi", "split": ["type": "equal", "among": [ann, bob]]] as Object]
+        let lunch = root(wheel, ["title": "Lunch", "items": [["id": "a", "label": "Pizza", "weight": 1], ["id": "b", "label": "Soup", "weight": 1]] as [Object], "max_plays": 1] as Object)
+        let coffee = root(card, ["card_id": "0b1c2d3e-card", "template": "coffee", "category": "service", "title": "One coffee", "art": ["template": "coffee"], "recipient": bob] as Object)
+        let trip = root(ledger, ["title": "Trip", "currency": "EUR"] as Object)
+        let accept = op(card, "accept", Object(), "a1", by: bob, at: 2_000, as: .text)
+        return [
+            ("origin: a list nobody can tell the sender of is only text", [from(.unproven, listRoot()), check("c1", at: 2_000)]),
+            ("origin: a ledger nobody can tell the sender of is only text", [from(.unproven, trip)]),
+            ("origin: a wheel nobody can tell the sender of is only text", [from(.unproven, lunch)]),
+            ("origin: a card nobody can tell the sender of is only text", [from(.unproven, coffee), accept]),
+            ("origin: a tick nobody can tell the sender of", [listRoot(), from(.unproven, check("c1", at: 2_000))]),
+            ("origin: an expense nobody can tell the sender of", [trip, from(.unproven, op(ledger, "expense.add", spend, "e1", by: bob, at: 2_000)),
+                                                                  op(ledger, "expense.add", spend, "e2", by: bob, at: 3_000)]),
+            ("origin: a spin nobody can tell the sender of uses up nothing", [lunch, from(.unproven, op(wheel, "wheel.spin", Object(), "s1", by: bob, at: 2_000)),
+                                                                             op(wheel, "wheel.spin", Object(), "s2", by: bob, at: 3_000)]),
+            ("origin: a card step nobody can tell the sender of", [coffee, from(.unproven, accept)]),
+            ("origin: a doubtful copy of an op_id doesn't replace the real one", [listRoot(), from(.unproven, edit("e1", "Doubtful", 2_000)), edit("e2", "Real", 3_000)]),
+            ("origin: in a room that isn't encrypted everything counts", [from(.clear, listRoot()), from(.clear, check("c1", at: 2_000))]),
+            ("origin: dice show no more than a message does", [from(.unproven, root("play.dice", ["sides": 6, "values": [3]] as Object))]),
+        ]
+    }
+
     static func others() -> [(String, [Event])] {
         func dice(_ sides: Any, _ values: Any) -> [Event] { [root("play.dice", ["sides": sides, "values": values])] }
         func notice(_ change: Object = [:]) -> [Event] {
@@ -324,7 +353,7 @@ struct InteractiveConformanceTests {
         let decoded = events.compactMap { event -> InteractiveEvent? in
             guard let envelope = InteractiveCodec.decode(type: event.type, content: event.content), let id = try? EventID(event.id),
                   let sender = try? UserID(event.sender) else { return nil }
-            return InteractiveEvent(eventID: id, sender: sender, timestamp: event.timestamp, envelope: envelope, isRedacted: event.redacted)
+            return InteractiveEvent(eventID: id, sender: sender, timestamp: event.timestamp, envelope: envelope, isRedacted: event.redacted, origin: event.origin)
         }
         // A message shown as its fallback text has no entry.
         var results = Object()

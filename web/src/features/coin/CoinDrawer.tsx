@@ -17,7 +17,8 @@ import { haloMatrix } from '@/matrix/client';
 import type { CoinRoomView, CoinSettlementOp } from '@/matrix/coinHistory';
 import { useAuthStore } from '@/stores/authStore';
 import { useMatrixStore } from '@/stores/matrixStore';
-import { COIN_STATUS_TEXT, coinErrorText } from './coinText';
+import { IdentityNotices } from '@/features/identity/IdentityNotices';
+import { COIN_STATUS_TEXT, coinErrorText, coinExplanation } from './coinText';
 
 interface CoinDrawerProps {
   open: boolean;
@@ -68,6 +69,8 @@ export function CoinDrawer({
 
   // A balance is only known on a ledger read to its end, so nothing is asked for or added on any other.
   const canWrite = ledger?.status === 'complete';
+  // The coordinator's next entry takes the place that unproven ones claim.
+  const canMint = canWrite || (ledger !== null && isCoordinatorDevice && ledger.isHeldByUnprovenOnly);
   // While entries are missing, what was verified so far isn't anybody's balance.
   const showsBalances = ledger !== null && ledger.status !== 'incomplete' && ledger.status !== 'rebuilding';
 
@@ -136,7 +139,7 @@ export function CoinDrawer({
   }
 
   async function handleSendTransferIntent() {
-    if (!ledger || !canWrite) return;
+    if (!ledger || !canWrite || !coinHistory) return;
     const recipient = targetUser.trim();
     const amt = parseCoinAmount(amountStr, ledger.currency.decimals);
     if (!recipient.startsWith('@') || recipient === myUserId || amt === null) {
@@ -146,6 +149,7 @@ export function CoinDrawer({
     setError(null);
     setBusy(true);
     try {
+      await coinHistory.requireVerified();
       const content = buildCoinIntentContent({
         genesisEventId: ledger.genesisEventId,
         opId: generateUuid(),
@@ -206,6 +210,8 @@ export function CoinDrawer({
           </DialogDescription>
         </DialogHeader>
 
+        {isEncrypted && coin && <IdentityNotices needsVerification={coin.needsVerification} changed={coin.changedIdentities} />}
+
         {!isEncrypted ? (
           <div className="rounded-[var(--halo-radius-medium)] border border-[var(--halo-warning)]/40 bg-[var(--halo-warning)]/10 p-4 text-xs flex items-start gap-2.5">
             <Lock className="h-4 w-4 shrink-0 text-[var(--halo-warning)] mt-0.5" />
@@ -218,8 +224,8 @@ export function CoinDrawer({
           </div>
         ) : !ledger && coin?.unreadable ? (
           <p role="status" className="text-xs text-[var(--halo-text-secondary)]">
-            This room has a points ledger, but this device can&apos;t read how it started. So no balance is shown and nothing can
-            be sent.
+            This room has a points ledger, but this device can&apos;t read how it started, or can&apos;t tell who started it. So no
+            balance is shown and nothing can be sent.
           </p>
         ) : !ledger && coin?.read === 'failed' ? (
           <CoinReadFailed onRetry={handleRetry} />
@@ -277,9 +283,9 @@ export function CoinDrawer({
             {coin?.read === 'failed' ? (
               <CoinReadFailed onRetry={handleRetry} />
             ) : (
-              COIN_STATUS_TEXT[ledger.status].explanation && (
+              coinExplanation(ledger) && (
                 <p role="status" className="text-xs text-[var(--halo-text-secondary)]">
-                  {COIN_STATUS_TEXT[ledger.status].explanation}
+                  {coinExplanation(ledger)}
                 </p>
               )
             )}
@@ -353,7 +359,7 @@ export function CoinDrawer({
                   <Send className="h-3.5 w-3.5" /> Request Transfer
                 </Button>
                 {isCoordinatorDevice && (
-                  <Button size="compact" variant="secondary" disabled={busy || !canWrite} onClick={() => void handleMint()}>
+                  <Button size="compact" variant="secondary" disabled={busy || !canMint} onClick={() => void handleMint()}>
                     Mint to User
                   </Button>
                 )}

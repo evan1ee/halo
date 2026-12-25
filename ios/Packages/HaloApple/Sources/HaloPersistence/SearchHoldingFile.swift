@@ -11,15 +11,16 @@ final class SearchHoldingFile: Sendable {
     static let maximumBytes = 50_000_000
 
     private let operations: URL
-    /// What versions before index schema 6 held: it may contain Coin events that were never encrypted.
-    private let unchecked: URL
+    /// What versions before index schema 8 held, oldest first: their Coin events (before 7) and interactive objects don't say whether
+    /// the sender was proven.
+    private let unchecked: [URL]
     private let planned: URL
     private let cipher: FieldCipher
     private let lock = Mutex(())
 
     init(directory: URL, cipher: FieldCipher) {
-        operations = directory.appendingPathComponent("search-holding-6")
-        unchecked = directory.appendingPathComponent("search-holding")
+        operations = directory.appendingPathComponent("search-holding-8")
+        unchecked = ["search-holding", "search-holding-6", "search-holding-7"].map { directory.appendingPathComponent($0) }
         planned = directory.appendingPathComponent("search-plan")
         self.cipher = cipher
     }
@@ -45,7 +46,7 @@ final class SearchHoldingFile: Sendable {
     func take() -> [[SearchIndexOperation]] { read(operations) }
 
     /// Held by an older version, before everything in `take()`.
-    func takeUnchecked() -> [[SearchIndexOperation]] { read(unchecked) }
+    func takeUnchecked() -> [[SearchIndexOperation]] { unchecked.flatMap(read) }
 
     private func read(_ file: URL) -> [[SearchIndexOperation]] {
         lock.withLock { _ in
@@ -57,7 +58,7 @@ final class SearchHoldingFile: Sendable {
     func clear() {
         lock.withLock { _ in
             try? FileManager.default.removeItem(at: operations)
-            try? FileManager.default.removeItem(at: unchecked)
+            for file in unchecked { try? FileManager.default.removeItem(at: file) }
             try? FileManager.default.removeItem(at: planned)
         }
     }

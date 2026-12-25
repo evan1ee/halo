@@ -24,7 +24,7 @@ struct PinnedMessagesSheet: View {
                         ForEach(pins) { pin in
                             Button {
                                 dismiss()
-                                Task { await model.jump(toEvent: pin.eventID) }
+                                Task { await model.navigation.jump(toEvent: pin.eventID) }
                             } label: {
                                 HStack(alignment: .top, spacing: HaloSpacing.s) {
                                     SenderAvatar(name: pin.sender, ref: pin.avatar, model: model, size: 34)

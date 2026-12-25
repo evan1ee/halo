@@ -4,8 +4,9 @@ import HaloFoundation
 import MatrixRustSDK
 
 /// Reads Coin events out of what the SDK delivers. Mapped at once: no upstream type is kept.
-/// Only events that were encrypted on the wire count: the homeserver can write a cleartext event in anyone's name, and an entry
-/// such as the issuer's `takeover` is valid from any device, so the reducer couldn't tell a forged one.
+/// Only events that were encrypted on the wire count: the homeserver can write a cleartext event in anyone's name. Of those, one whose
+/// key belongs to somebody else is dropped too, and one whose device the sender's identity didn't sign is marked unproven: the SDK
+/// decrypts both and only reports it (`SenderOrigin`).
 enum CoinEventExtractor {
     static let eventTypes = CoinEventType.allCases.map(\.rawValue)
 
@@ -39,20 +40,37 @@ enum CoinEventExtractor {
         return try? DeviceID(String(rest[afterOpen..<close]))
     }
 
+    /// From an `EncryptionInfo` dump, which prints `verification_state: Verified` or `Unverified(\n UnverifiedIdentity,\n )`. Any
+    /// other state, one a later SDK adds included, isn't proven. Only the field's own line counts: whoever signs in chooses the device
+    /// ID, which is printed before it.
+    static func origin(inEncryptionInfo model: String) -> SenderOrigin {
+        let lines = model.split(separator: "\n", omittingEmptySubsequences: false), field = "                    verification_state: "  // l10n:exempt: SDK debug format
+        guard let start = lines.firstIndex(where: { $0.hasPrefix(field) }) else { return .unproven }
+        let state = lines[start...].prefix(3).map { $0.trimmingCharacters(in: .whitespaces) }
+        if state[0] == "verification_state: Verified," { return .proven }  // l10n:exempt: SDK debug format
+        guard state.count == 3, state[0] == "verification_state: Unverified(", state[2] == ")," else { return .unproven }  // l10n:exempt: SDK debug format
+        switch state[1] {
+        case "UnverifiedIdentity,": return .proven
+        case "MismatchedSender,": return .notTheirs
+        default: return .unproven
+        }
+    }
+
     /// A Coin event delivered live by `Room.subscribeToMessageLikeEvents`: decrypted content and the decryption's device.
     static func event(live event: RoomMessageLikeEvent, room: RoomID) -> CoinEvent? {
-        guard event.encryptionInfo != nil, let id = try? EventID(event.eventId), let sender = try? UserID(event.sender) else { return nil }
+        guard let encryption = event.encryptionInfo, let id = try? EventID(event.eventId), let sender = try? UserID(event.sender) else { return nil }
+        let origin = SenderOrigin(shield: encryption.shieldState), device = encryption.senderDeviceId.flatMap { try? DeviceID($0) }
+        guard origin != .notTheirs else { return nil }
         return CoinEvent.decoded(eventID: id, room: room, sender: sender,
-                                 senderDevice: event.encryptionInfo?.senderDeviceId.flatMap { try? DeviceID($0) },
-                                 timestamp: Int64(clamping: event.timestamp), type: event.eventType.description,
-                                 contentJSON: Data(event.contentJson.utf8))
+                                 senderDevice: device, timestamp: Int64(clamping: event.timestamp), type: event.eventType.description,
+                                 contentJSON: Data(event.contentJson.utf8), isProven: origin == .proven && device != nil)
     }
 
     /// What a timeline item is to Coin.
     enum Reading: Equatable {
         case coin(CoinEvent)
-        /// A Coin-typed event that wasn't encrypted: never an entry, and not a gap in a ledger either.
-        case cleartext(EventID)
+        /// A Coin-typed event that wasn't encrypted, or whose key isn't its sender's: never an entry, and not a gap in a ledger either.
+        case notTheirs(EventID)
         case none
 
         var event: CoinEvent? { if case .coin(let event) = self { event } else { nil } }
@@ -73,23 +91,27 @@ enum CoinEventExtractor {
             let type = eventType.description
             guard eventTypes.contains(type) else { return .none }
             let debug = item.lazyProvider.debugInfo()
-            guard let encryption = encryptionInfo(inDebugModel: debug.model) else { return .cleartext(id) }
+            guard let encryption = encryptionInfo(inDebugModel: debug.model) else { return .notTheirs(id) }
+            let origin = origin(inEncryptionInfo: encryption), device = senderDevice(inEncryptionInfo: encryption)
+            guard origin != .notTheirs else { return .notTheirs(id) }
             // Halo never edits Coin events: an edit's JSON never counts, so the original is read.
             let json = debug.originalJson ?? item.lazyProvider.latestJson()
-            event = CoinEvent.decoded(eventID: id, room: room, sender: sender, senderDevice: senderDevice(inEncryptionInfo: encryption),
-                                      timestamp: timestamp, type: type, contentJSON: json.map(self.content(ofEvent:)))
+            event = CoinEvent.decoded(eventID: id, room: room, sender: sender, senderDevice: device,
+                                      timestamp: timestamp, type: type, contentJSON: json.map(self.content(ofEvent:)),
+                                      isProven: origin == .proven && device != nil)
         case .redacted:
             guard let json = item.lazyProvider.latestJson(), let object = EventJSON.object(json),
                   let type = object["type"] as? String, eventTypes.contains(type) else { return .none }
             // An encrypted event deleted before it got here has the type `m.room.encrypted`: a Coin type is only visible when this
             // device decrypted the event, or when it was never encrypted.
-            guard encryptionInfo(inDebugModel: item.lazyProvider.debugInfo().model) != nil else { return .cleartext(id) }
+            guard let encryption = encryptionInfo(inDebugModel: item.lazyProvider.debugInfo().model),
+                  origin(inEncryptionInfo: encryption) != .notTheirs else { return .notTheirs(id) }
             event = CoinEvent.decoded(eventID: id, room: room, sender: sender, senderDevice: nil, timestamp: timestamp, type: type,
-                                      contentJSON: nil, isRedacted: true, relatesTo: EventJSON.reference(in: object))
+                                      contentJSON: nil, isRedacted: true, relatesTo: EventJSON.reference(in: object), isProven: false)
         case .unableToDecrypt:
             guard let json = item.lazyProvider.latestJson(), let object = EventJSON.object(json), let target = EventJSON.reference(in: object) else { return .none }
             event = CoinEvent.decoded(eventID: id, room: room, sender: sender, senderDevice: nil, timestamp: timestamp, type: nil,
-                                      contentJSON: nil, relatesTo: target)
+                                      contentJSON: nil, relatesTo: target, isProven: false)
         default:
             event = nil
         }

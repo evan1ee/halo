@@ -16,6 +16,7 @@ import {
   Reply,
   RotateCw,
   Send,
+  ShieldAlert,
   SmilePlus,
   Sparkles,
   Trash2,
@@ -38,6 +39,8 @@ import { EffectCard } from '@/features/effects/EffectCard';
 import { HaloComposerModals, type ComposerModalKind } from '@/features/interactive/HaloComposerModals';
 import { CoinDrawer } from '@/features/coin/CoinDrawer';
 import { BadgesDrawer } from '@/features/badges/BadgesDrawer';
+import { IdentityNotices } from '@/features/identity/IdentityNotices';
+import { UNPROVEN_TEXT } from '@/domain/origin';
 import { MediaAttachment } from './MediaAttachment';
 import { OutgoingAttachments } from './OutgoingAttachments';
 import { cn, formatRelativeTime } from '@/lib/utils';
@@ -60,6 +63,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
     activeRoomId,
     timeline,
     activeCoin,
+    activeTrust,
     activeBadges,
     isLoadingOlder,
     canPaginateOlder,
@@ -262,6 +266,12 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         </div>
       </header>
 
+      {(activeTrust.changedIdentities.length > 0 || (activeTrust.needsVerification && timeline.some((item) => item.isUnproven))) && (
+        <div className="space-y-2 border-b border-[var(--halo-border)] px-4 py-2">
+          <IdentityNotices needsVerification={activeTrust.needsVerification} changed={activeTrust.changedIdentities} />
+        </div>
+      )}
+
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-3">
         {canPaginateOlder && (
           <div className="flex justify-center pb-3">
@@ -389,6 +399,12 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                             <span className="whitespace-pre-wrap">{item.body}</span>
                           )}
                         </div>
+                      )}
+
+                      {item.isUnproven && (
+                        <span className="mt-1 flex items-center gap-1 px-1 text-[11px] text-[var(--halo-text-secondary)]">
+                          <ShieldAlert className="h-3 w-3 shrink-0" aria-hidden /> {UNPROVEN_TEXT}
+                        </span>
                       )}
 
                       {!isTodo && item.reactions.length > 0 && (

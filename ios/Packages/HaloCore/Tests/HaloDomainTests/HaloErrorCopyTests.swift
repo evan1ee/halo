@@ -104,6 +104,8 @@ struct HaloErrorCopyTests {
         (.sendFile, .invalidInput("EMPTY_FILE"), "That file is empty."),
         (.readPicture, .invalidInput("NOT_AN_IMAGE"), "That file isn't a picture."),
         (.addStickers, .invalidInput("TOO_MANY_IMAGES"), "A pack can hold at most 120 stickers."),
+        (.sendInteractive, .invalidInput("DEVICE_NOT_VERIFIED"), "Verify this device first. Until then nobody can tell that what it sends comes from you."),
+        (.sendMessage, .invalidInput("DEVICE_NOT_VERIFIED"), "Verify this device first. Until then nobody can tell that what it sends comes from you."),  // LifeShare
         (.shareToHalo, .invalidInput("SHARE_TOO_LARGE"), "That is too large to send. The limit is 50 MB."),
         (.searchMessages, .storage(.unavailable), "Search isn't ready yet. Try again in a moment."),
         (.appLock, .unsupported("NO_PASSCODE"), "Set a passcode for this device in Settings first. App Lock uses it."),

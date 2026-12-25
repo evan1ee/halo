@@ -30,6 +30,7 @@ public struct HaloBadgeRoomSnapshot: Sendable, Equatable {
 public actor HaloBadgeService {
     private let transport: any HaloBadgeTransportPort
     private let outbox: any HaloBadgeOutboxPort
+    private let identities: any IdentityChangePort
     private let now: @Sendable () -> Int64
     private let newID: @Sendable () -> String
     private let log: HaloLog?
@@ -37,7 +38,7 @@ public actor HaloBadgeService {
     /// - Parameters:
     ///   - now: milliseconds since 1970.
     ///   - newID: a fresh random identifier (`HaloBadgeWire.isIdentifier`); injected so tests are deterministic.
-    public init(transport: any HaloBadgeTransportPort, outbox: any HaloBadgeOutboxPort,
+    public init(transport: any HaloBadgeTransportPort, outbox: any HaloBadgeOutboxPort, identities: any IdentityChangePort,
                 now: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
                 newID: @escaping @Sendable () -> String = {
                     var generator = SystemRandomNumberGenerator()
@@ -46,6 +47,7 @@ public actor HaloBadgeService {
                 log: HaloLog? = nil) {
         self.transport = transport
         self.outbox = outbox
+        self.identities = identities
         self.now = now
         self.newID = newID
         self.log = log
@@ -55,7 +57,7 @@ public actor HaloBadgeService {
 
     public func snapshot(of room: RoomID) async throws(HaloError) -> HaloBadgeRoomSnapshot {
         guard let me = await transport.me() else { throw .forbidden }
-        let read = try await transport.read(room: room)
+        let read = try await read(room, changed: try await unaccepted(in: room))
         let members = try await transport.members(of: room)
         let isAdmin = await transport.canAdminister(in: room)
         let canSetUp = await transport.canSetUp(in: room)
@@ -65,20 +67,36 @@ public actor HaloBadgeService {
                                      canSetUp: canSetUp, restrictedToAdmins: anchorLevel.map { $0 >= HaloBadgeProtocol.adminLevel }, inFlight: inFlight)
     }
 
+    /// Who can't be told from the homeserver's word in `room`; nil when it isn't encrypted and that word is all there is.
+    private func unaccepted(in room: RoomID) async throws(HaloError) -> Set<UserID>? {
+        guard await transport.isEncrypted(room) else { return nil }
+        return try await identities.unaccepted(in: [room])
+    }
+
+    private func read(_ room: RoomID, changed: Set<UserID>?) async throws(HaloError) -> HaloBadgeRoomRead {
+        var read = try await transport.read(room: room)
+        guard let changed else { return read }
+        read.events = read.events.map { $0.with(origin: $0.origin.judged(senderChanged: changed.contains($0.sender), roomIsEncrypted: true)) }
+        return read
+    }
+
     /// Whether anything was ever anchored in `room`; see `HaloBadgeTransportPort.hasRecords`.
     public func hasRecords(in room: RoomID) async -> Bool { await transport.hasRecords(in: room) }
 
     /// Whether `award` is an anchored award of `room`: what a chat notice is checked against. Nil when the room can't be read now.
     /// Awards never stop being awards (a revoked one is still in history), so one read answers every notice it lists.
     public func isAward(_ award: EventID, in room: RoomID) async -> Bool? {
-        if knownAwards[room]?.contains(award) == true { return true }
-        guard let state = try? await snapshot(of: room).state else { return nil }  // best-effort: the notice stays "checking"
-        let awards = Set(state.grants.map(\.awardEventID))
-        knownAwards[room] = awards
-        return awards.contains(award)
+        do {
+            let changed = try await unaccepted(in: room)
+            if let known = knownAwards[room], known.changed == changed, known.awards.contains(award) { return true }
+            let awards = Set(HaloBadgeReducer.reduce(try await read(room, changed: changed)).grants.map(\.awardEventID))
+            knownAwards[room] = (changed, awards)
+            return awards.contains(award)
+        } catch { return nil }  // the notice stays "checking"
     }
 
-    private var knownAwards: [RoomID: Set<EventID>] = [:]
+    /// Of the last read, with whose identity was in doubt then.
+    private var knownAwards: [RoomID: (changed: Set<UserID>?, awards: Set<EventID>)] = [:]
 
     // MARK: Administration
 
@@ -169,6 +187,8 @@ public actor HaloBadgeService {
     public func resume() async {
         guard let entries = try? await outbox.badgeOutbox() else { return }  // best-effort: a locked outbox is retried on the next resume
         for entry in entries {
+            // Sent now it would count for nobody; it waits until this device is verified.
+            if entry.step == .send, await transport.isEncrypted(entry.room), await !identities.isThisDeviceVerified() { continue }
             do { try await drive(entry) } catch {
                 log?.info("badge: a queued write was dropped", error: error)
             }
@@ -176,6 +196,7 @@ public actor HaloBadgeService {
     }
 
     private func start(_ entry: HaloBadgeOutboxEntry) async throws(HaloError) {
+        try await identities.requireProof(roomIsEncrypted: await transport.isEncrypted(entry.room))
         try await outbox.record(entry)
         try await drive(entry)
     }
@@ -232,7 +253,7 @@ public actor HaloBadgeService {
 
     private func currentRevision(of badgeID: String, in room: RoomID) async throws(HaloError) -> HaloBadgeRevision {
         try await requireAdmin(in: room)
-        guard let badge = try await transport.read(room: room).reduced.badges[badgeID] else { throw .notFound }
+        guard let badge = HaloBadgeReducer.reduce(try await read(room, changed: try await unaccepted(in: room))).badges[badgeID] else { throw .notFound }
         return badge.current
     }
 
@@ -242,8 +263,4 @@ public actor HaloBadgeService {
                                              anchorKey: .definition(badgeID: definition.badgeID, revision: definition.revision), notify: [],
                                              attemptedAt: now()))
     }
-}
-
-private extension HaloBadgeRoomRead {
-    var reduced: HaloBadgeRoomState { HaloBadgeReducer.reduce(self) }
 }

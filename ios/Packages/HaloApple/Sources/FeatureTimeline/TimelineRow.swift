@@ -103,8 +103,11 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     /// The LifeShare snapshot of a `one.mbm.halo.life.*` message (ADR-0029); the view draws its card instead of `text`, which
     /// stays the body other apps show (and the accessibility fallback). Independent of `interactive`.
     public var life: LifeTimelineContent?
+    /// A card, list, ledger, wheel or LifeShare message whose sender can't be told (`TimelineEvent.isUnproven`): its text shows with a
+    /// line that says so.
+    public var isUnproven = false
     /// A snapshot draws its card instead of the text; a newer schema keeps the text and adds the "update Halo" hint.
-    public var showsLifeCard: Bool { if case .snapshot = life { true } else { false } }
+    public var showsLifeCard: Bool { if !isUnproven, case .snapshot = life { true } else { false } }
     /// A Halo Badge notice (ADR-0033): the view draws a compact badge chip instead of `text`, which stays the body other apps show.
     public var badgeNotice: HaloBadgeNoticeRef?
     /// A later revision of the same snapshot from the same sender is loaded: the card says "Updated".

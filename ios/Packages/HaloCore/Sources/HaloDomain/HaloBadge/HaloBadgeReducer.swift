@@ -92,6 +92,8 @@ public struct HaloBadgeProblem: Sendable, Hashable {
         case waitingForKeys
         /// Sender, room, type, key or hash don't match the anchor: tampered or overwritten.
         case changed
+        /// Nobody can tell that its sender sent it (`EventOrigin.unproven`).
+        case unproven
         /// The content isn't valid v1 badge content.
         case malformed
         /// An award of a badge that doesn't exist in this room, or of a revision of another badge.
@@ -119,7 +121,7 @@ public struct HaloBadgeRoomState: Sendable, Equatable {
 /// Trust model: an administrative event counts only when a `one.mbm.halo.badge.anchor` state event names it, was sent by the
 /// same user, and carries its hash. The homeserver accepts that state event only from a power level allowed to send it, so the
 /// anchor is the proof of admin authority at send time; a later demotion doesn't rewrite history. A response counts only when its
-/// homeserver-authenticated sender is the recipient.
+/// sender is the recipient. The homeserver alone can't name either sender: an event whose `origin` is unproven changes nothing.
 public enum HaloBadgeReducer {
     /// Total order of lifecycle steps: `(origin_server_ts, event_id)`.
     struct Moment: Comparable {
@@ -162,6 +164,7 @@ public enum HaloBadgeReducer {
             case .undecryptable: problem(.waitingForKeys); continue
             case .content(let value): content = value
             }
+            guard event.origin.counts else { problem(.unproven); continue }
             guard event.sender == anchor.sender, let type = event.type.flatMap(HaloBadgeEventType.init(rawValue:)), type.needsAnchor,
                   let object = content.object, HaloBadgeWire.hash(type: type.rawValue, content: object, sender: event.sender, room: read.room) == target.hash
             else { problem(.changed); continue }
@@ -192,7 +195,7 @@ public enum HaloBadgeReducer {
 
         // Responses: decoded once, grouped by the award they answer.
         var responses: [EventID: [(event: HaloBadgeEvent, response: HaloBadgeResponse)]] = [:]
-        for event in events.values where event.type == HaloBadgeEventType.response.rawValue {
+        for event in events.values where event.type == HaloBadgeEventType.response.rawValue && event.origin.counts {
             guard case .content(let value) = event.payload, let response = HaloBadgeWire.decodeResponse(value, relatesTo: event.relatesTo) else { continue }
             responses[response.award, default: []].append((event, response))
         }

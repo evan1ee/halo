@@ -15,6 +15,7 @@ public actor CoinService {
     private let outbox: any CoinOutboxPort
     private let identity: @Sendable () async -> CoinCoordinator?
     private let isMember: @Sendable (UserID, RoomID) async -> Bool?
+    private let isVerified: @Sendable () async -> Bool
     private let now: @Sendable () -> Int64
     private let log: HaloLog?
 
@@ -22,16 +23,22 @@ public actor CoinService {
     private var again = false
     /// Ledgers repaired at a head, so an incomplete ledger is read from the server once per change, not on every write.
     private var repairedAt: [EventID: Int64] = [:]
+    /// When a ledger was last read again because of unproven events (milliseconds since 1970).
+    private var askedAgainAt: [EventID: Int64] = [:]
+    /// A sender's device is often known a moment after its first event, or verified later. Anyone can send unproven events, so asking is paced.
+    static let askAgainAfter: Int64 = 60_000
     /// Ledgers this device, as issuer, has seen declared (or declared itself) since it started.
     private var declared: Set<EventID> = []
 
     /// - Parameters:
     ///   - identity: this session's user and device; nil while signed out.
+    ///   - isVerified: whether the account signed this device. Others count nothing an unverified device sends, so it sends nothing.
     ///   - now: milliseconds since 1970.
     public init(
         index: any CoinIndexPort, repair: any CoinIndexRepairPort, transport: any CoinTransportPort, outbox: any CoinOutboxPort,
         identity: @escaping @Sendable () async -> CoinCoordinator?,
         isMember: @escaping @Sendable (UserID, RoomID) async -> Bool? = { _, _ in nil },
+        isVerified: @escaping @Sendable () async -> Bool = { true },
         now: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }, log: HaloLog? = nil
     ) {
         self.index = index
@@ -40,6 +47,7 @@ public actor CoinService {
         self.outbox = outbox
         self.identity = identity
         self.isMember = isMember
+        self.isVerified = isVerified
         self.now = now
         self.log = log
     }
@@ -64,11 +72,13 @@ public actor CoinService {
     /// Ledgers a trustworthy discovery marker declares in `rooms` (all joined rooms when nil) whose genesis this device can't
     /// decrypt. Each is `incomplete` and has no balance: nothing may be sent or settled on it.
     public func declaredLedgers(in rooms: Set<RoomID>? = nil) async throws(HaloError) -> [CoinDeclaredLedger] {
-        let readable = try await index.coinLedgers(in: rooms).filter { $0.reduced() != nil }
+        let indexed = try await index.coinLedgers(in: rooms)
+        let readable = indexed.filter { $0.reduced() != nil }
         let known = Set(readable.map(\.ledgerID))
         // One ledger per room: a room whose ledger this device reads shows no declared one beside it.
         let readRooms = Set(readable.map(\.room))
-        return CoinDiscovery.declared(try await transport.markers(in: rooms, known: known), readable: known)
+        return CoinDiscovery.declared(try await transport.markers(in: rooms, known: known), readable: known,
+                                      unproven: Set(indexed.filter(\.isStartUnproven).map(\.ledgerID)))
             .filter { !readRooms.contains($0.room) }
     }
 
@@ -95,10 +105,14 @@ public actor CoinService {
     /// One ledger per room: refused with `COIN_ROOM_HAS_LEDGER` when this device knows one there, read or declared.
     public func createLedger(in room: RoomID, currency: CoinCurrency, supplyCap: Int64?) async throws(HaloError) {
         guard let me = await identity() else { throw .forbidden }
-        if try await !index.coinLedgers(in: [room]).filter({ $0.reduced() != nil }).isEmpty {
+        try await requireVerified()
+        let indexed = try await index.coinLedgers(in: [room])
+        if indexed.contains(where: { $0.reduced() != nil }) {
             throw .invalidInput("COIN_ROOM_HAS_LEDGER")  // l10n:exempt: error code
         }
-        if let declared = try? await transport.markers(in: [room], known: []), !CoinDiscovery.declared(declared, readable: []).isEmpty {  // best-effort: without room state the index's answer stands; the earliest genesis still wins
+        let unproven = Set(indexed.filter(\.isStartUnproven).map(\.ledgerID))
+        let markers = (try? await transport.markers(in: [room], known: [])) ?? []  // best-effort: without room state the index's answer stands; the earliest genesis still wins
+        if !CoinDiscovery.declared(markers, readable: [], unproven: unproven).isEmpty {
             throw .invalidInput("COIN_ROOM_HAS_LEDGER")  // l10n:exempt: error code
         }
         try await transport.send(.genesis(CoinWire.Genesis(currency: currency, supplyCap: supplyCap, coordinator: me)), to: room)
@@ -108,6 +122,7 @@ public actor CoinService {
     @discardableResult
     public func request(_ action: CoinWire.Action, amount: Int64, memo: String? = nil, expiresAt: Int64? = nil, ledger: EventID,
                         in room: RoomID) async throws(HaloError) -> String {
+        try await requireVerified()
         // A balance is only known on a complete ledger (never from missing history); only the room's ledger counts.
         guard let state = try await roomLedger(ledger, in: room)?.reduced() else { throw .invalidInput("COIN_LEDGER_NOT_READY") }  // l10n:exempt: error code
         guard state.status == .complete else { throw .invalidInput("COIN_LEDGER_INCOMPLETE") }  // l10n:exempt: error code
@@ -122,10 +137,12 @@ public actor CoinService {
     /// A chain entry written by a person (mint, reward, update, authority, takeover, resolve, checkpoint), through the same
     /// one-in-flight outbox as the settlement loop. Throws `.invalidInput("COIN_ENTRY_IN_FLIGHT")` while an entry of this device is still on its way, and
     /// `.invalidInput("COIN_LEDGER_NOT_READY")` while the ledger can't be reduced, `.invalidInput("COIN_LEDGER_INCOMPLETE")` while it
-    /// is incomplete (an entry on a head that may not be the real one could fork). `takeover` and `resolve` go on a degraded or
+    /// is incomplete (an entry on a head that may not be the real one could fork), unless only unproven entries hold it and this device is the
+    /// coordinator: its entry then beats them. A person decides that, never the settlement loop. `takeover` and `resolve` go on a degraded or
     /// frozen ledger: they are how the issuer repairs it.
     public func append(_ operation: CoinWire.Operation, ledger: EventID, in room: RoomID) async throws(HaloError) {
         guard let me = await identity() else { throw .forbidden }
+        try await requireVerified()
         guard let indexed = try await roomLedger(ledger, in: room), let state = indexed.reduced() else {
             throw .invalidInput("COIN_LEDGER_NOT_READY")  // l10n:exempt: error code
         }
@@ -134,7 +151,7 @@ public actor CoinService {
         case .reward(let to, _, _), .systemTransfer(let to, _, _): try await requireMember(to, in: room)
         default: break
         }
-        guard state.status != .incomplete else { throw .invalidInput("COIN_LEDGER_INCOMPLETE") }  // l10n:exempt: error code
+        guard state.status != .incomplete || (state.isHeldByUnprovenOnly && state.coordinator == me) else { throw .invalidInput("COIN_LEDGER_INCOMPLETE") }  // l10n:exempt: error code
         if let pending = try await outbox.outbox(ledger: ledger, in: room), pending.seq > state.head.seq { throw .invalidInput("COIN_ENTRY_IN_FLIGHT") }  // l10n:exempt: error code
         try await write(CoinSettler.entry(state, operation), state: state, sender: me.user)
     }
@@ -144,7 +161,21 @@ public actor CoinService {
         guard await isMember(user, room) == true else { throw .invalidInput("COIN_NOT_MEMBER") }  // l10n:exempt: error code
     }
 
+    private func requireVerified() async throws(HaloError) {
+        guard await isVerified() else { throw .invalidInput("COIN_DEVICE_NOT_VERIFIED") }  // l10n:exempt: error code
+    }
+
     // MARK: Coordinator loop
+
+    /// Reads ledgers with unproven events again: after a device was verified or an identity accepted, the SDK may prove them.
+    public func readUnprovenAgain() async {
+        guard let ledgers = try? await index.coinLedgers(in: nil) else { return }  // best-effort: opening a ledger reads it again too
+        for ledger in ledgers where ledger.hasUnprovenContent {
+            do { try await repair.repairCoin(ledger: ledger.ledgerID, in: ledger.room) } catch {
+                log?.info("coin: reading unproven entries again failed", error: error)
+            }
+        }
+    }
 
     /// Settles every ledger the projection has, then again after each index write that touches a room, until `changes` ends.
     public func run(changes: AsyncStream<Set<RoomID>>) async {
@@ -179,7 +210,7 @@ public actor CoinService {
         for ledger in ledgers {
             guard let state = ledger.reduced() else { continue }
             if state.issuer == me.user { await declareIfNeeded(state) }
-            guard state.coordinator == me else { continue }
+            guard state.coordinator == me, await isVerified() else { continue }
             do { try await step(ledger, state, me: me) } catch {
                 log?.warning("coin: settling a ledger failed", error: error)
             }
@@ -212,6 +243,12 @@ public actor CoinService {
             repairedAt[ledger.ledgerID] = state.head.seq
             try await repair.repairCoin(ledger: ledger.ledgerID, in: ledger.room)  // the write it causes brings the next pass
             return
+        }
+        if ledger.hasUnprovenContent, now() - (askedAgainAt[ledger.ledgerID] ?? 0) >= Self.askAgainAfter {
+            askedAgainAt[ledger.ledgerID] = now()
+            do { try await repair.repairCoin(ledger: ledger.ledgerID, in: ledger.room) } catch {
+                log?.info("coin: reading unproven entries again failed", error: error)  // the proven ones don't wait for it
+            }
         }
         // The settler is pure: the one membership it may need (the oldest intent's recipient) is asked first.
         var recipient: (user: UserID, member: Bool?)?

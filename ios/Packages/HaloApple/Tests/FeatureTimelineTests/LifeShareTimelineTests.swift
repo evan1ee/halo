@@ -23,10 +23,10 @@ struct LifeShareTimelineTests {
     }
 
     func item(_ id: String, from sender: UserID, life: LifeTimelineContent?, body: String = "😴 Slept 7h", secondsAgo: TimeInterval = 60,
-              reactions: [ReactionSummary] = []) throws -> TimelineItem {
+              reactions: [ReactionSummary] = [], origin: EventOrigin = .proven) throws -> TimelineItem {
         TimelineItem(id: TimelineItemID(id), content: .event(TimelineEvent(
             eventID: try EventID("$" + id), sender: sender, senderName: sender.rawValue, timestamp: Self.now.addingTimeInterval(-secondsAgo),
-            isOwn: false, kind: .text(body, isEdited: false), reactions: reactions, eventType: "m.room.message", life: life)))
+            isOwn: false, kind: .text(body, isEdited: false), reactions: reactions, eventType: "m.room.message", life: life, origin: origin)))
     }
 
     @Test("A LifeShare message draws its card; its text stays the readable fallback")
@@ -51,6 +51,18 @@ struct LifeShareTimelineTests {
             try item("c", from: ann, life: .snapshot(Self.sleep(revision: 2, minutes: 450)), secondsAgo: 60),
         ])
         #expect(rows.map(\.lifeSuperseded) == [true, false, false])
+    }
+
+    @Test("A snapshot nobody can tell the sender of is only text, and makes no real one look outdated")
+    func unproven() throws {
+        let model = TimelineViewModel(coordinator: TimelineCoordinator(port: FakeTimelinePort(), room: room))
+        let rows = model.buildRows([
+            try item("a", from: ann, life: .snapshot(Self.sleep(revision: 1)), secondsAgo: 600),
+            try item("b", from: ann, life: .snapshot(Self.sleep(revision: 2, minutes: 60)), secondsAgo: 60, origin: .unproven),
+        ])
+        #expect(rows.map(\.lifeSuperseded) == [false, false])
+        #expect(rows.map(\.isUnproven) == [false, true])
+        #expect(rows[0].showsLifeCard && !rows[1].showsLifeCard && rows[1].showsText)
     }
 
     @Test("A newer schema shows the body with the card's update hint; a malformed one is plain text")

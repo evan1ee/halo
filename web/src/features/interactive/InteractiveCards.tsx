@@ -26,6 +26,10 @@ import type { CoinLedgerState } from '@/domain/coin/reducer';
 import type { LifeShareSnapshot } from '@/domain/lifeshare/codec';
 import { cn, generateRandomId, generateUuid } from '@/lib/utils';
 import { haloMatrix } from '@/matrix/client';
+import { useMatrixStore } from '@/stores/matrixStore';
+
+/** What this device sends here would count for nobody, so the cards' buttons are off. */
+const useIsHeldBack = () => useMatrixStore((state) => state.activeTrust.needsVerification);
 
 export function PollCard({
   roomId,
@@ -148,12 +152,13 @@ export function ListCard({
   myUserId: string;
 }) {
   const [newText, setNewText] = useState('');
+  const isHeldBack = useIsHeldBack();
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const doneCount = list.items.filter((i) => i.checked).length;
 
   async function toggleCheck(itemId: string, checked: boolean) {
-    if (list.closed || busyId) return;
+    if (list.closed || busyId || isHeldBack) return;
     setBusyId(itemId);
     try {
       const { eventType, content } = buildListOp({
@@ -170,7 +175,7 @@ export function ListCard({
 
   async function addItem() {
     const trimmed = newText.trim();
-    if (!trimmed || list.closed || busyId) return;
+    if (!trimmed || list.closed || busyId || isHeldBack) return;
     setBusyId('add');
     try {
       const { eventType, content } = buildListOp({
@@ -187,7 +192,7 @@ export function ListCard({
   }
 
   async function removeItem(itemId: string) {
-    if (list.closed || busyId) return;
+    if (list.closed || busyId || isHeldBack) return;
     setBusyId(itemId);
     try {
       const { eventType, content } = buildListOp({
@@ -203,6 +208,7 @@ export function ListCard({
   }
 
   async function toggleClosed() {
+    if (isHeldBack) return;
     setBusyId('close');
     try {
       const { eventType, content } = buildListOp({
@@ -239,7 +245,7 @@ export function ListCard({
             >
               <button
                 type="button"
-                disabled={list.closed || busyId === item.id}
+                disabled={list.closed || isHeldBack || busyId === item.id}
                 onClick={() => void toggleCheck(item.id, !item.checked)}
                 className={cn(
                   'h-4 w-4 shrink-0 rounded border flex items-center justify-center transition-colors cursor-pointer',
@@ -264,6 +270,7 @@ export function ListCard({
               {canDelete && !list.closed && (
                 <button
                   type="button"
+                  disabled={isHeldBack}
                   onClick={() => void removeItem(item.id)}
                   aria-label="Remove item"
                   className="opacity-0 group-hover:opacity-100 text-[var(--halo-text-secondary)] hover:text-[var(--halo-danger)] cursor-pointer"
@@ -290,7 +297,7 @@ export function ListCard({
             placeholder="Add item…"
             className="h-8 text-xs"
           />
-          <Button size="iconSm" variant="accent" onClick={() => void addItem()} disabled={!newText.trim() || busyId === 'add'}>
+          <Button size="iconSm" variant="accent" onClick={() => void addItem()} disabled={!newText.trim() || isHeldBack || busyId === 'add'}>
             <Plus className="h-3.5 w-3.5" />
           </Button>
         </div>
@@ -300,6 +307,7 @@ export function ListCard({
         <div className="flex justify-end">
           <button
             type="button"
+            disabled={isHeldBack}
             onClick={() => void toggleClosed()}
             className="text-[11px] text-[var(--halo-text-secondary)] hover:text-[var(--halo-text-primary)] cursor-pointer"
           >
@@ -325,7 +333,9 @@ export function LedgerCard({
   const [adding, setAdding] = useState(false);
   const [desc, setDesc] = useState('');
   const [amountStr, setAmountStr] = useState('');
-  const [busy, setBusy] = useState(false);
+  const isHeldBack = useIsHeldBack();
+  const [sending, setBusy] = useState(false);
+  const busy = sending || isHeldBack;
 
   const activeExpenses = ledger.entries.filter((e) => !e.voided);
 
@@ -477,10 +487,11 @@ export function WheelCard({
   myUserId: string;
 }) {
   const [spinning, setSpinning] = useState(false);
+  const isHeldBack = useIsHeldBack();
   const isConfirmed = wheel.eventId.startsWith('$');
   const lastSpin = wheel.spins[wheel.spins.length - 1];
   const myPlays = wheel.playsByUser.get(myUserId) ?? 0;
-  const canSpin = isConfirmed && (wheel.maxPlays === undefined || myPlays < wheel.maxPlays);
+  const canSpin = isConfirmed && !isHeldBack && (wheel.maxPlays === undefined || myPlays < wheel.maxPlays);
 
   const slices = useMemo(() => {
     const totalWeight = wheel.items.reduce((s, i) => s + i.weight, 0);
@@ -624,7 +635,9 @@ export function GiveCardWidget({
   card: CardState;
   myUserId: string;
 }) {
-  const [busy, setBusy] = useState(false);
+  const isHeldBack = useIsHeldBack();
+  const [sending, setBusy] = useState(false);
+  const busy = sending || isHeldBack;
   const [nowMs] = useState(() => Date.now());
   const status = computeCardStatus(card, nowMs);
   const isIssuer = myUserId === card.issuer;

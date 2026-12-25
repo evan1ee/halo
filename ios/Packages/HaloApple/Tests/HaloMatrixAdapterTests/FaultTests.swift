@@ -2,6 +2,7 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 import HaloTestSupport
+import Synchronization
 import Testing
 @testable import HaloMatrixAdapter
 
@@ -22,6 +23,33 @@ struct FaultTests {
         try await stage.proxy.heal()
         try await stage.wait(60, "the missed message") { stage.mirror.shows("missed") }
         stage.report("outage", since: back)
+    }
+
+    @Test("The system wrongly says there is no network: sync runs all the same, and comes back after a real outage", .timeLimit(.minutes(4)))
+    func stuckOfflineMonitor() async throws {
+        let disproved = Mutex(0)
+        let stage = try await TestStage(conditions: { .init(offline: true) }, offlineDisproved: { disproved.withLock { $0 += 1 } })
+        try await stage.wait(30, "sync runs") { stage.sync.last == .running }
+        #expect(disproved.withLock { $0 } == 1, "the wrong monitor is reported once")
+        try await stage.peer.send("while the monitor is stuck", to: stage.room)
+        try await stage.wait(30, "the message") { stage.mirror.shows("while the monitor is stuck") }
+
+        // Now the server really is out of reach: "offline" stays on screen, and the server is asked only now and then.
+        // Not "refuse", which stops listening and so can't count what was tried.
+        try await stage.proxy.fault(["action": "drop", "path": "/sync"])
+        try await stage.wait(60, "sync reports the outage") { stage.sync.last == .offline }
+        let before = stage.sync.history.count
+        try await stage.peer.send("missed", to: stage.room)
+        try await Task.sleep(for: .seconds(20))
+        #expect(stage.sync.history.dropFirst(before).allSatisfy { $0 == .offline }, "\(stage.sync.history.dropFirst(before))")
+        let tries = try await stage.proxy.hits()
+        #expect((1...3).contains(tries), "\(tries) sync requests from the first failure to 20 s later")
+        print("FAULT stuckOfflineMonitor: \(tries) sync requests while offline")
+        let back = ContinuousClock.now
+        try await stage.proxy.heal()
+        try await stage.wait(90, "the missed message, after at most one long rest") { stage.mirror.shows("missed") }
+        stage.report("stuckOfflineMonitor", since: back)
+        #expect(disproved.withLock { $0 } == 2)
     }
 
     @Test("A half-open connection: the hung sync is given up and the message still arrives", .timeLimit(.minutes(4)))

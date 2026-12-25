@@ -29,13 +29,13 @@ struct SearchIndexCoinTests {
         let out = CoinOutgoing.genesis(CoinWire.Genesis(currency: CoinCurrency(code: "STAR", name: "Stars", decimals: 0), supplyCap: nil,
                                                         coordinator: CoinCoordinator(user: alice, device: device)))
         let genesis = try #require(CoinEvent.decoded(eventID: ledger, room: room, sender: alice, senderDevice: device, timestamp: 1,
-                                                     type: out.type.rawValue, contentJSON: out.contentJSON))
+                                                     type: out.type.rawValue, contentJSON: out.contentJSON, isProven: true))
         var prev = out.hash(sender: alice, room: room, ledger: nil), events: [CoinEvent] = []
         for (seq, amount) in [(Int64(1), Int64(10)), (2, 5)] {
             let entry = CoinOutgoing.entry(CoinWire.Entry(seq: seq, prev: prev, epoch: 0, operation: .mint(to: CoinAccount(alice), amount: amount)),
                                            ledger: ledger)
             events.append(try #require(CoinEvent.decoded(eventID: try EventID("$m\(seq)"), room: room, sender: alice, senderDevice: device,
-                                                         timestamp: seq + 1, type: entry.type.rawValue, contentJSON: entry.contentJSON)))
+                                                         timestamp: seq + 1, type: entry.type.rawValue, contentJSON: entry.contentJSON, isProven: true)))
             prev = entry.hash(sender: alice, room: room, ledger: ledger)
         }
         return (genesis, events)
@@ -108,66 +108,69 @@ struct SearchIndexCoinTests {
         #expect(try await fresh.coinLedgers(in: nil).isEmpty)
     }
 
-    /// The same content as a cleartext event was stored: readable, with no device.
-    func forged(_ event: CoinEvent, _ id: String) throws -> CoinEvent {
-        CoinEvent(eventID: try EventID(id), room: event.room, sender: event.sender, senderDevice: nil, timestamp: event.timestamp,
-                  type: event.type, relatesTo: event.relatesTo, payload: event.payload)
+    /// The same event as an older version stored it: nothing says whether its sender was proven.
+    func unproven(_ event: CoinEvent, _ id: String) throws -> CoinEvent {
+        CoinEvent(eventID: try EventID(id), room: event.room, sender: event.sender, senderDevice: event.senderDevice, timestamp: event.timestamp,
+                  type: event.type, relatesTo: event.relatesTo, payload: event.payload, isProven: false)
     }
 
-    @Test("Upgrading from schema 5 drops readable rows without a device and reads their rooms again; everything else stays")
-    func upgrade() async throws {
+    @Test("A proven copy replaces an unproven one and never the other way round; the mark survives reopening")
+    func provenPrecedence() async throws {
+        let stage = try Stage()
+        let store = stage.store()
+        let (genesis, events) = try ledgerEvents()
+        try await store.apply(live([genesis, events[0].unproven()]))
+        #expect(try await stage.store().coinLedger(ledger, in: room)?.events == [events[0].unproven()])
+        try await store.apply(live([events[0], events[0].unproven()]))
+        #expect(try await stage.store().coinLedger(ledger, in: room)?.events == [events[0]])
+    }
+
+    @Test("Upgrading from schema 5 or 6 drops readable rows and reads their rooms again; everything else stays", arguments: [5, 6])
+    func upgrade(version: Int) async throws {
         let stage = try Stage()
         var store = stage.store()
         let (genesis, events) = try ledgerEvents()
-        let other = CoinEvent(eventID: try EventID("$o"), room: otherRoom, sender: alice, senderDevice: device, timestamp: 1,
-                              type: genesis.type, relatesTo: nil, payload: genesis.payload)
         let locked = CoinEvent(eventID: try EventID("$u"), room: room, sender: alice, senderDevice: nil, timestamp: 9, type: nil,
-                               relatesTo: ledger, payload: .undecryptable)
-        try await store.apply([.slice(SearchHistorySlice(reachedStart: true, coin: [genesis] + events), .history(room)),
-                               .slice(SearchHistorySlice(reachedStart: true, coin: [other]), .history(otherRoom))])
+                               relatesTo: ledger, payload: .undecryptable, isProven: false)
         let deleted = CoinEvent(eventID: events[1].eventID, room: room, sender: alice, senderDevice: nil, timestamp: 3, type: events[1].type,
-                                relatesTo: ledger, payload: .redacted)
-        try await store.apply(live([try forged(events[0], "$forged"), try forged(genesis, "$g2"), locked, deleted]))
+                                relatesTo: ledger, payload: .redacted, isProven: false)
+        try await store.apply([.slice(SearchHistorySlice(reachedStart: true, coin: [genesis] + events), .history(room)),
+                               .slice(SearchHistorySlice(reachedStart: true), .history(otherRoom))])
+        try await store.apply(live([locked, deleted]))
         await store.suspend(rooms: [])
         do {
             let queue = try DatabaseQueue(path: stage.directory.appendingPathComponent("search-index.sqlite").path)
-            try await queue.write { try $0.execute(sql: "PRAGMA user_version = 5") }
+            try await queue.write { db in
+                try db.execute(sql: "ALTER TABLE coin_event DROP COLUMN proven")
+                try db.execute(sql: "ALTER TABLE card_event DROP COLUMN origin")
+                try db.execute(sql: "PRAGMA user_version = \(version)")
+            }
             try queue.close()
         }
 
         store = stage.store()
-        #expect(try await store.coinLedgers(in: [room]).map(\.ledgerID) == [ledger])
-        let rows = try #require(try await store.coinLedger(ledger, in: room))
-        #expect(rows.genesis == genesis)
-        #expect(Set(rows.events) == [events[0], deleted, locked])
-        #expect(try await store.coinLedger(other.eventID, in: otherRoom) != nil)
+        #expect(try await store.coinLedgers(in: [room]).isEmpty)
         #expect(try await store.nextWork(rooms: [room, otherRoom], limit: 5) == [.start(room)])
-        await store.suspend(rooms: [])
-        // An encrypted event without a known device is kept from now on.
-        store = stage.store()
-        try await store.apply(live([try forged(genesis, "$g2")]))
-        await store.suspend(rooms: [])
-        #expect(try await stage.store().coinLedgers(in: [room]).count == 2)
+        // Reading again brings them back, and the deleted entry is still known to be deleted.
+        try await store.apply(live([genesis] + events))
+        #expect(Set(try #require(try await store.coinLedger(ledger, in: room)).events) == [events[0], deleted, locked])
     }
 
-    @Test("What an older version held while the phone was locked is checked the same way before it is applied")
-    func heldByOlderVersion() async throws {
+    @Test("What an older version held while the phone was locked is left out, and its room read again", arguments: ["search-holding", "search-holding-6", "search-holding-7"])
+    func heldByOlderVersion(name: String) async throws {
         let stage = try Stage()
         let (genesis, events) = try ledgerEvents()
-        let bad = try forged(events[0], "$forged")
         let holding = SearchHoldingFile(directory: stage.directory, cipher: stage.cipher)
-        try holding.append([.slice(SearchHistorySlice(reachedStart: true, coin: [genesis, bad]), .history(room)), .live([.coin(events[0]), .coin(bad)]),
-                            .coinLedger(room, ledger: ledger, CoinLedgerRead(genesis: genesis, events: [bad]))])
-        // Before schema 6 the file had this name.
-        try FileManager.default.moveItem(at: stage.directory.appendingPathComponent("search-holding-6"),
-                                         to: stage.directory.appendingPathComponent("search-holding"))
+        try holding.append([.slice(SearchHistorySlice(reachedStart: true, coin: [genesis]), .history(room)), .live([.coin(events[0])]),
+                            .coinLedger(room, ledger: ledger, CoinLedgerRead(genesis: genesis, events: events))])
+        try FileManager.default.moveItem(at: stage.directory.appendingPathComponent("search-holding-8"), to: stage.directory.appendingPathComponent(name))
         let store = stage.store()
-        #expect(try await store.coinLedger(ledger, in: room)?.events == [events[0]])
+        #expect(try await store.coinLedgers(in: [room]).isEmpty)
         #expect(try await store.nextWork(rooms: [room], limit: 5) == [.start(room)])
         #expect(holding.takeUnchecked().isEmpty)
-        // This version only holds events that were encrypted, so theirs are applied as they are.
+        // This version writes down whether the sender was proven, so what it held is applied as it is.
         await store.suspend(rooms: [])
-        try holding.append([.live([.coin(bad)])])
-        #expect(try await stage.store().coinLedger(ledger, in: room)?.events.contains(bad) == true)
+        try holding.append([.live([.coin(genesis), .coin(try unproven(events[0], "$x"))])])
+        #expect(try await stage.store().coinLedger(ledger, in: room)?.events == [try unproven(events[0], "$x")])
     }
 }

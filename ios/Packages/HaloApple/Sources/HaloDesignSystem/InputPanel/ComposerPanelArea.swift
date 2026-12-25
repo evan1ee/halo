@@ -119,7 +119,9 @@ public struct PanelTabPill<Tab: Hashable & Identifiable>: View {
                                 }
                                 .frame(height: 26)
                                 if showsTitles {
+                                    // The accent on the selected tab's grey capsule fails the contrast check for text this small: the icon alone carries it.
                                     Text(item.title).font(HaloTypography.captionEmphasis).minimumScaleFactor(0.6)
+                                        .foregroundStyle(selection == item.tab ? HaloColor.textPrimary : HaloColor.textSecondary)
                                 }
                             }
                             // Titled tabs share the pill's width; icons alone sit close together in a compact pill.

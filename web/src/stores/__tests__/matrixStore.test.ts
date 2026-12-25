@@ -1,8 +1,11 @@
 import { MatrixEvent, type MatrixClient } from 'matrix-js-sdk';
 import { TypedEventEmitter } from 'matrix-js-sdk/lib/models/typed-event-emitter';
+import { EventShieldColour } from 'matrix-js-sdk/lib/crypto-api';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { haloMatrix } from '@/matrix/client';
 import type { CoinHistory, CoinRoomView } from '@/matrix/coinHistory';
+import type { IdentityChanges } from '@/matrix/identityChanges';
+import { HaloStorage } from '@/storage/haloDb';
 import { useMatrixStore } from '../matrixStore';
 
 function room(roomId: string, body: string) {
@@ -31,7 +34,7 @@ describe('matrixStore', () => {
     vi.spyOn(haloMatrix, 'getClient').mockReturnValue(client as unknown as MatrixClient);
     const view = (roomId: string) =>
       new Promise<CoinRoomView>((resolve) => {
-        waiting.push({ roomId, finish: () => resolve({ ledger: null, unreadable: { ledgerId: roomId, issuer: '' }, read: 'done' }) });
+        waiting.push({ roomId, finish: () => resolve({ ledger: null, unreadable: { ledgerId: roomId, issuer: '' }, read: 'done', changedIdentities: [], needsVerification: false }) });
       });
     useMatrixStore.setState({
       activeRoomId: '!a',
@@ -69,6 +72,42 @@ describe('matrixStore', () => {
     waiting[0]!.finish();
     await older;
     expect(useMatrixStore.getState().timeline).toBe(latest);
+  });
+
+  describe('a card whose sender can no longer be told', () => {
+    const content = {
+      msgtype: 'm.text',
+      body: 'Alice gave Bob a card',
+      'one.mbm.halo.interactive': {
+        kind: 'give.card',
+        v: 1,
+        data: { card_id: '0b1c2d3e-card', template: 'coffee', category: 'service', title: 'One coffee', art: { template: 'coffee' }, recipient: '@alice:halo.test' },
+      },
+    };
+
+    it('shows as text and leaves the collection', async () => {
+      const source = new MatrixEvent({ event_id: '$card', room_id: '!c', sender: '@bob:halo.test', type: 'm.room.encrypted', origin_server_ts: 1, content: {} });
+      Object.assign(source, { clearEvent: { type: 'm.room.message', content } });
+      const entry = { ...room('!c', ''), getLiveTimeline: () => ({ getEvents: () => [source], getPaginationToken: () => null }) };
+      const crypto = { getEncryptionInfoForEvent: async () => ({ shieldColour: EventShieldColour.NONE, shieldReason: null }) };
+      const client = { getRoom: () => entry, getUserId: () => '@alice:halo.test', isRoomEncrypted: () => true, getCrypto: () => crypto };
+      vi.spyOn(haloMatrix, 'getClient').mockReturnValue(client as unknown as MatrixClient);
+      const changed = new Set<string>();
+      const identities = { unaccepted: async () => changed, waiting: () => [...changed], isThisDeviceVerified: async () => true };
+      useMatrixStore.setState({ activeRoomId: '!c', coinHistory: null, identities: identities as unknown as IdentityChanges });
+      const state = () => useMatrixStore.getState();
+
+      await state().refreshActiveTimeline();
+      expect(state().timeline[0]).toMatchObject({ isUnproven: false, interactive: { kind: 'card' } });
+      await vi.waitFor(async () => expect(await HaloStorage.listCards('@alice:halo.test')).toMatchObject([{ eventId: '$card', origin: 'proven' }]));
+
+      changed.add('@bob:halo.test');
+      await state().refreshActiveTimeline();
+      expect(state().timeline[0]).toMatchObject({ isUnproven: true, body: 'Alice gave Bob a card', interactive: undefined });
+      expect(state().activeTrust).toEqual({ needsVerification: false, changedIdentities: ['@bob:halo.test'] });
+      await vi.waitFor(async () => expect(await HaloStorage.listCards('@alice:halo.test')).toEqual([]));
+      useMatrixStore.setState({ identities: null });
+    });
   });
 
   it('leaves no listener on a client it was unbound from', () => {

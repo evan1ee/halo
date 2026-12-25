@@ -56,6 +56,8 @@ public struct CoinWalletLedger: Sendable, Equatable, Identifiable {
     /// Balances are known and actions allowed only when the ledger isn't incomplete; sending needs it complete.
     public var isKnown: Bool { state.status != .incomplete }
     public var canSend: Bool { state.status == .complete && (myBalance ?? 0) > 0 }
+    /// The coordinator can also add points past entries that only can't be proven: the new entry takes their place.
+    public var canMint: Bool { isKnown || state.isHeldByUnprovenOnly }
     public var isCoordinator: Bool { me == state.coordinator.user }
     public var isIssuer: Bool { me == state.issuer }
 }

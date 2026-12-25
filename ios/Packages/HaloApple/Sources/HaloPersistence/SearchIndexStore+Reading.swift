@@ -85,7 +85,7 @@ extension SearchIndexStore {
                 }
                 // One per room: a slice around it usually answers for its neighbours too.
                 result += try works(
-                    "SELECT r.room_id, p.event_id, max(p.rowid) FROM pending p JOIN room r ON r.id = p.room WHERE p.state = 0 AND p.next_at <= ? GROUP BY p.room LIMIT 100",
+                    "SELECT r.room_id, p.event_id, max(p.rowid) FROM pending p JOIN room r ON r.id = p.room WHERE p.state IN (0, 2) AND p.next_at <= ? GROUP BY p.room LIMIT 100",
                     [stamp]) { room, event in event.map { .retry(room, around: $0) } }
                 if result.count >= limit { return Array(result.prefix(limit)) }
                 let coverage = try Self.coverage(db)

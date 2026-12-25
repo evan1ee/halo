@@ -159,7 +159,7 @@ public struct TimelineView: View {
 
     /// The room has what it lands on and few enough rows to show them at once (see `revealedAtOnce`).
     private func startsPlaced(_ rows: [TimelineRow]) -> Bool {
-        model.landed && !model.isFocused && !rows.isEmpty && rows.count <= Self.immediateRevealRows
+        model.navigation.landed && !model.navigation.isFocused && !rows.isEmpty && rows.count <= Self.immediateRevealRows
     }
 
     private var bodyContent: some View {
@@ -244,7 +244,7 @@ public struct TimelineView: View {
                             .background(isRowHighlighted(row) ? HaloColor.accent.opacity(0.18) : .clear, in: .rect(cornerRadius: 8))
                             .animation(HaloMotion.highlightFade(reduceMotion: reduceMotion), value: isRowHighlighted(row))
                             // The pill's target: whether the first row that was unread at open is on screen.
-                            .onScrollVisibilityChange { if row.id == model.unreadMarkerID { markerVisible = $0 } }
+                            .onScrollVisibilityChange { if row.id == model.navigation.unreadMarkerID { markerVisible = $0 } }
                             // A row counts as seen when at least half of it is on screen; the 0.5 s dwell is in the view model.
                             .onScrollVisibilityChange(threshold: 0.5) { model.rowVisibility(row, isVisible: $0) }
                             .onDisappear { model.rowVisibility(row, isVisible: false) }
@@ -323,29 +323,7 @@ public struct TimelineView: View {
                         contentHeight: geometry.contentSize.height, bottomInset: geometry.contentInsets.bottom,
                         visibleMaxY: geometry.visibleRect.maxY)
                 } action: { _, value in
-                    measuredGap.value = value
-                    let atBottom = value.isAtBottom
-                    if atBottom != bottomVisible {
-                        bottomVisible = atBottom
-                    }
-                    if landed, (!bottomFollow.jumpingToBottom || atBottom), model.isAtBottom != atBottom {
-                        model.setAtBottom(atBottom)
-                    }
-                    if bottomFollow.onScrollGeometryChanged(atBottom: atBottom, scrollMoving: scrollMoving), !model.isFocused,
-                       let last = rows.last?.id {
-                        // To the content's end, where the bottom anchor keeps it. The newest row's bottom is 5.7 pt lower (its
-                        // row insets): aiming there made the two disagree while the keyboard rose, so the list flickered
-                        // between them and crept 5.7 pt after the keyboard stopped (iPhone 16, 2026-11-30).
-                        #if canImport(UIKit)
-                        if let scroll = scrollHandle.scrollView {
-                            scrollHandle.setOffsetY(Double(scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height))
-                        } else {
-                            proxy.scrollTo(last, anchor: .bottom)
-                        }
-                        #else
-                        proxy.scrollTo(last, anchor: .bottom)
-                        #endif
-                    }
+                    listMeasured(value, proxy: proxy)
                 }
                 // A finger dragging the conversation puts the keyboard or a panel away. A real drag
                 // gesture, not the scroll phase: that also changes for programmatic moves.
@@ -368,7 +346,7 @@ public struct TimelineView: View {
                         if !landed {
                             landed = true
                             listPlaced = true
-                            model.setAtBottom(bottomVisible)
+                            model.navigation.setAtBottom(bottomVisible)
                         }
                     }
                 }
@@ -424,8 +402,8 @@ public struct TimelineView: View {
                 // Opening a room: the newest row goes to the bottom. `.defaultScrollAnchor(.bottom)` already opens the list there, so
                 // when that row is on screen nothing is scrolled and the list never visibly moves.
                 // `.task(id:)` also runs for a value that was already set when this list first appeared (onChange wouldn't).
-                .task(id: model.landingRow) {
-                    guard let landing = model.landingRow else { return }
+                .task(id: model.navigation.landingRow) {
+                    guard let landing = model.navigation.landingRow else { return }
                     try? await Task.sleep(for: .milliseconds(Self.firstLayoutWait))  // let the list lay the rows out first
                     // A lazy list estimates the height of rows it hasn't laid out, so one jump to a row far below the visible
                     // part lands short; jumping again after each layout converges (at most ~2 s).
@@ -434,7 +412,7 @@ public struct TimelineView: View {
                         if Task.isCancelled { return }
                         // Placed only when the newest row is still there one check later: right after the first scroll the list
                         // replaces estimated row heights with real ones and can move again.
-                        if model.landingIsUnread ? markerVisible : bottomVisible {
+                        if bottomVisible {
                             confirmed += 1
                             if confirmed >= 2 { break }
                             try? await Task.sleep(for: .milliseconds(Self.confirmationGap))
@@ -443,16 +421,15 @@ public struct TimelineView: View {
                         confirmed = 0
                         // Landing at the bottom means the newest row now: history can still be arriving in batches after
                         // the landing row was chosen (seen on a reopened room), and that row would leave the list mid-history.
-                        let target = model.landingIsUnread ? landing : (model.lastRowID ?? landing)
-                        proxy.scrollTo(target, anchor: model.landingIsUnread ? .top : .bottom)
+                        proxy.scrollTo(model.lastRowID ?? landing, anchor: .bottom)
                         try? await Task.sleep(for: .milliseconds(120))
                     }
                     listPlaced = true
                     // Settle first: `landingShown()` clears `landingRow`, which changes this task's id and cancels it.
                     try? await Task.sleep(for: .milliseconds(250))  // let the scroll settle before history may load
                     landed = true
-                    model.landingShown()
-                    model.setAtBottom(bottomVisible)
+                    model.navigation.landingShown()
+                    model.navigation.setAtBottom(bottomVisible)
                 }
                 // A newer last row (own echo or incoming message) scrolls into view when the user is at the bottom. Earlier
                 // history prepended at the top doesn't change the last row, so reading old messages isn't disturbed.
@@ -461,13 +438,13 @@ public struct TimelineView: View {
                     // scrolled up reading history, stay put so the "↓ N new" pill lets the user jump down on their own.
                     guard let last = rows.last, last.id != followedTail else { return }
                     followedTail = last.id
-                    guard landed, !model.isFocused, model.isAtBottom || last.isOwn else { return }
+                    guard landed, !model.navigation.isFocused, model.navigation.isAtBottom || last.isOwn else { return }
                     for step in 0..<3 {
                         HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) { proxy.scrollTo(last.id, anchor: .bottom) }
                         try? await Task.sleep(for: .milliseconds(step == 0 ? 200 : 250))
                     }
                 }
-                .onChange(of: model.jumpRequest) { _, target in
+                .onChange(of: model.navigation.jumpRequest) { _, target in
                     guard let target else { return }
                     heldPlace = nil
                     jumpToBottomTask?.cancel()
@@ -479,12 +456,12 @@ public struct TimelineView: View {
                     bottomFollow.detach()  // a reply/pin jump leaves the bottom: new rows must not pull the reader back down
                     if target != rows.last?.id {
                         bottomVisible = false
-                        model.setAtBottom(false)
+                        model.navigation.setAtBottom(false)
                     }
                     HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) { proxy.scrollTo(target, anchor: .center) }
-                    model.jumpHandled()
+                    model.navigation.jumpHandled()
                     Task {
-                        if model.isFocused {
+                        if model.navigation.isFocused {
                             // A list that was just filled estimates its row heights: placed again once they are real.
                             for _ in 0..<3 {
                                 try? await Task.sleep(for: .milliseconds(120))
@@ -493,12 +470,12 @@ public struct TimelineView: View {
                         }
                         await confirmBottomAfterJump()
                         try? await Task.sleep(for: .seconds(1.5))
-                        model.clearHighlight()
+                        model.navigation.clearHighlight()
                     }
                 }
                 // The marker is above the viewport once the user is at the bottom and the marker is out of sight.
                 .overlay(alignment: .top) {
-                    if let marker = model.unreadMarkerID,
+                    if let marker = model.navigation.unreadMarkerID,
                        UnreadPill.isShown(hasMarker: true, landed: landed, markerOnScreen: markerVisible, atBottom: bottomVisible) {
                         Button {
                             jumpToBottomTask?.cancel()
@@ -526,19 +503,19 @@ public struct TimelineView: View {
                 // When scrolled up, offer a floating button (or "↓ N new" pill) to return to the newest row.
                 .overlay(alignment: .bottomTrailing) {
                     ZStack {
-                        if landed, model.isFocused || !model.isAtBottom || !bottomVisible, let last = rows.last?.id {
+                        if landed, model.navigation.isFocused || !model.navigation.isAtBottom || !bottomVisible, let last = rows.last?.id {
                             Button {
                                 jumpToBottomTask?.cancel()
-                                if model.isFocused {
+                                if model.navigation.isFocused {
                                     bottomFollow.beginJumpToBottom()
                                     Task {
-                                        await model.returnToNewest()
+                                        await model.navigation.returnToNewest()
                                         bottomFollow.cancelJumpToBottom()
                                     }
                                     return
                                 }
                                 bottomFollow.beginJumpToBottom()
-                                model.setAtBottom(true)
+                                model.navigation.setAtBottom(true)
                                 let wasMoving = scrollMoving
                                 let initialTarget = model.lastRowID ?? last
                                 if wasMoving {
@@ -564,7 +541,7 @@ public struct TimelineView: View {
                                     }
                                 }
                             } label: {
-                                if model.isFocused {
+                                if model.navigation.isFocused {
                                     Label(String(localized: "Newest", bundle: .module), systemImage: "arrow.down")
                                         .font(HaloTypography.meta.weight(.bold))
                                         .foregroundStyle(HaloColor.textPrimary)
@@ -572,8 +549,8 @@ public struct TimelineView: View {
                                         .padding(.vertical, HaloSpacing.s)
                                         .contentShape(.capsule)
                                         .haloGlass(.regular.interactive(), in: .capsule)
-                                } else if model.newSinceDetached > 0 {
-                                    Label(String(localized: "\(model.newSinceDetached) new", bundle: .module), systemImage: "arrow.down")
+                                } else if model.navigation.newSinceDetached > 0 {
+                                    Label(String(localized: "\(model.navigation.newSinceDetached) new", bundle: .module), systemImage: "arrow.down")
                                         .font(HaloTypography.meta.weight(.bold))
                                         .foregroundStyle(HaloColor.textPrimary)
                                         .padding(.horizontal, HaloSpacing.m)
@@ -593,12 +570,12 @@ public struct TimelineView: View {
                             .buttonStyle(.plain)
                             .padding(.trailing, HaloSpacing.s)
                             .padding(.bottom, HaloSpacing.m)
-                            .accessibilityLabel(model.isFocused ? String(localized: "Back to the newest messages", bundle: .module) : model.newSinceDetached > 0 ? String(localized: "\(model.newSinceDetached) new messages, jump to bottom", bundle: .module) : String(localized: "Jump to bottom", bundle: .module))
+                            .accessibilityLabel(model.navigation.isFocused ? String(localized: "Back to the newest messages", bundle: .module) : model.navigation.newSinceDetached > 0 ? String(localized: "\(model.navigation.newSinceDetached) new messages, jump to bottom", bundle: .module) : String(localized: "Jump to bottom", bundle: .module))
                             .accessibilityIdentifier("jump-to-bottom")
                             .transition(HaloMotion.scalePop(reduceMotion: reduceMotion))
                         }
                     }
-                    .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: landed && (model.isFocused || !model.isAtBottom || !bottomVisible))
+                    .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: landed && (model.navigation.isFocused || !model.navigation.isAtBottom || !bottomVisible))
                 }
                 }
             }
@@ -717,14 +694,14 @@ public struct TimelineView: View {
         #endif
         .overlay { EffectsOverlay(model: model.interactive, preferences: model.preferences) }
         .overlay(alignment: .top) {
-            if model.isJumping {
+            if model.navigation.isJumping {
                 ProgressView().padding(HaloSpacing.s).haloGlass(.regular, in: .circle).padding(.top, HaloSpacing.s)
                     .accessibilityLabel(String(localized: "Looking for the message", bundle: .module))
             }
         }
-        .alert(String(localized: "Message not found", bundle: .module), isPresented: Binding(get: { model.jumpError != nil }, set: { if !$0 { model.dismissJumpError() } })) {
+        .alert(String(localized: "Message not found", bundle: .module), isPresented: Binding(get: { model.navigation.jumpError != nil }, set: { if !$0 { model.navigation.dismissJumpError() } })) {
             Button(String(localized: "OK", bundle: .module), role: .cancel) {}
-        } message: { Text(model.jumpError ?? "") }
+        } message: { Text(model.navigation.jumpError ?? "") }
         .alert(String(localized: "Can't open file", bundle: .module), isPresented: Binding(get: { model.mediaState.openFileError != nil }, set: { if !$0 { model.mediaState.dismissOpenFileError() } })) {
             Button(String(localized: "OK", bundle: .module), role: .cancel) {}
         } message: { Text(model.mediaState.openFileError ?? "") }
@@ -904,7 +881,7 @@ public struct TimelineView: View {
     }
 
     private func isRowHighlighted(_ row: TimelineRow) -> Bool {
-        if model.highlightedRowID == row.id { return true }
+        if model.navigation.highlightedRowID == row.id { return true }
         if let roomSearch, roomSearch.isPresented, let target = roomSearch.highlightedEventID, row.eventID == target {
             return true
         }
@@ -916,10 +893,36 @@ public struct TimelineView: View {
     private func confirmBottomAfterJump() async {
         try? await Task.sleep(for: .milliseconds(350))  // the jump's animation has begun, or has nothing to do
         while scrollMoving, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(50)) }
-        guard measuredGap.value?.isAtBottom == true, !bottomVisible || !model.isAtBottom else { return }
+        guard measuredGap.value?.isAtBottom == true, !bottomVisible || !model.navigation.isAtBottom else { return }
         bottomVisible = true
-        model.setAtBottom(true)
+        model.navigation.setAtBottom(true)
         bottomFollow.pinnedToBottom = true
+    }
+
+    /// Where the end of the list is now, as the scroll geometry or the list itself reports it: updates what depends on being
+    /// at the bottom, and moves the list back to its end while it follows the newest row.
+    private func listMeasured(_ value: BottomGap, proxy: ScrollViewProxy) {
+        measuredGap.value = value
+        let atBottom = value.isAtBottom
+        if atBottom != bottomVisible {
+            bottomVisible = atBottom
+        }
+        if landed, (!bottomFollow.jumpingToBottom || atBottom), model.navigation.isAtBottom != atBottom {
+            model.navigation.setAtBottom(atBottom)
+        }
+        guard bottomFollow.onScrollGeometryChanged(atBottom: atBottom, scrollMoving: scrollMoving), !model.navigation.isFocused,
+              let last = model.lastRowID else { return }
+        // To the content's end, where the bottom anchor keeps it. The newest row's bottom is 5.7 pt lower (its
+        // row insets): aiming there made the two disagree while the keyboard rose, so the list flickered
+        // between them and crept 5.7 pt after the keyboard stopped (iPhone 16, 2026-11-30).
+        #if canImport(UIKit)
+        let moved = scrollHandle.moveToEnd { now in
+            if now != measuredGap.value { listMeasured(now, proxy: proxy) }
+        }
+        if !moved { proxy.scrollTo(last, anchor: .bottom) }
+        #else
+        proxy.scrollTo(last, anchor: .bottom)
+        #endif
     }
 
     private func photoViewer(initial: TimelineViewModel.PhotoViewerItem) -> some View {
@@ -1002,6 +1005,12 @@ struct BottomGap: Equatable {
     init(contentHeight: Double, bottomInset: Double, visibleMaxY: Double) {
         gap = contentHeight + bottomInset - visibleMaxY
         self.contentHeight = contentHeight
+    }
+
+    init(_ viewport: TimelineViewport) {
+        self.init(
+            contentHeight: viewport.contentHeight, bottomInset: viewport.bottomInset,
+            visibleMaxY: viewport.offsetY + viewport.containerHeight)
     }
 
     var isAtBottom: Bool { gap <= 8 }

@@ -106,6 +106,10 @@ public final class MatrixHaloBadgeTransport: HaloBadgeTransportPort {
         return members
     }
 
+    public func isEncrypted(_ room: RoomID) async -> Bool {
+        (try? await session.room(room))?.countsAsEncrypted ?? true  // best-effort: a room that can't be read shows nothing anyway
+    }
+
     // MARK: Writing
 
     public func send(_ event: HaloBadgeOutgoing, in room: RoomID) async throws(HaloError) -> EventID {
@@ -186,7 +190,7 @@ public final class MatrixHaloBadgeTransport: HaloBadgeTransportPort {
         let timeline = try await room.timelineWithConfiguration(configuration: TimelineConfiguration(
             focus: .live(hideThreadedEvents: false), filter: HaloBadgeEventExtractor.filter(), internalIdPrefix: "badge", dateDividerMode: .monthly,
             trackReadReceipts: .disabled, reportUtds: false))
-        let mirror = SDKTimelineMirror<HaloBadgeEvent?>(room: id)
+        let mirror = SDKTimelineMirror<HaloBadgeEvent?>(room: id) { room.countsAsEncrypted }
         let handle = await timeline.addListener(listener: mirror)
         await mirror.settle(after: 0)
         let open = OpenBadgeTimeline(timeline: timeline, mirror: mirror, handle: handle)
@@ -244,7 +248,7 @@ enum HaloBadgeEventExtractor {
     static func filter() -> TimelineFilter { .includeCustom(eventTypes: eventTypes, msgtypes: [], allCustomMsgtypes: false) }
 
     /// A badge event, an undecryptable event (the reader keeps it only when an anchor names it), or nil.
-    static func event(of item: EventTimelineItem, room: RoomID) -> HaloBadgeEvent? {
+    static func event(of item: EventTimelineItem, room: RoomID, isEncrypted: Bool) -> HaloBadgeEvent? {
         guard case .eventId(let raw) = item.eventOrTransactionId, let id = try? EventID(raw), let sender = try? UserID(item.sender),
               case .msgLike(let content) = item.content else { return nil }
         let timestamp = Int64(clamping: item.timestamp)
@@ -256,7 +260,7 @@ enum HaloBadgeEventExtractor {
             let debug = item.lazyProvider.debugInfo()
             guard let json = debug.originalJson ?? item.lazyProvider.latestJson(), let object = EventJSON.object(json) else { return nil }
             return HaloBadgeEvent(eventID: id, room: room, sender: sender, timestamp: timestamp, type: type, relatesTo: EventJSON.reference(in: object),
-                                  payload: .content(canonicalContent(ofEvent: json)))
+                                  payload: .content(canonicalContent(ofEvent: json)), origin: EventOrigin(of: item, inEncryptedRoom: isEncrypted))
         case .redacted:
             guard let json = item.lazyProvider.latestJson(), let object = EventJSON.object(json), let type = object["type"] as? String,
                   eventTypes.contains(type) else { return nil }
@@ -279,8 +283,8 @@ enum HaloBadgeEventExtractor {
 }
 
 extension SDKTimelineMirror where Element == HaloBadgeEvent? {
-    convenience init(room: RoomID) {
-        self.init { item in item.asEvent().flatMap { HaloBadgeEventExtractor.event(of: $0, room: room) } }
+    convenience init(room: RoomID, isEncrypted: @escaping @Sendable () -> Bool) {
+        self.init { item in item.asEvent().flatMap { HaloBadgeEventExtractor.event(of: $0, room: room, isEncrypted: isEncrypted()) } }
     }
 
     var eventIDs: Set<EventID> { peek { Set($0.compactMap { $0?.eventID }) } }

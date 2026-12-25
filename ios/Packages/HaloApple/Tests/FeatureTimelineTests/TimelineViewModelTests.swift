@@ -576,14 +576,14 @@ struct TimelineViewModelTests {
     func firstUnread() {
         let items = [timed("a", 10), timed("b", 20, own: true), timed("c", 30), timed("d", 40)]
         let read = Date(timeIntervalSince1970: 20)
-        #expect(TimelineViewModel.firstUnreadItemID(items, readThrough: read) == "c")
-        #expect(TimelineViewModel.firstUnreadItemID(items, readThrough: Date(timeIntervalSince1970: 40)) == nil)
-        #expect(TimelineViewModel.firstUnreadItemID(items, readThrough: nil) == nil)
+        #expect(TimelineNavigationModel.firstUnreadItemID(items, readThrough: read) == "c")
+        #expect(TimelineNavigationModel.firstUnreadItemID(items, readThrough: Date(timeIntervalSince1970: 40)) == nil)
+        #expect(TimelineNavigationModel.firstUnreadItemID(items, readThrough: nil) == nil)
         // Own messages and state events never count as the unread landing point.
-        #expect(TimelineViewModel.firstUnreadItemID([timed("x", 50, own: true)], readThrough: read) == nil)
-        #expect(TimelineViewModel.firstUnreadItemID([timed("y", 50, kind: .redacted)], readThrough: read) == nil)
+        #expect(TimelineNavigationModel.firstUnreadItemID([timed("x", 50, own: true)], readThrough: read) == nil)
+        #expect(TimelineNavigationModel.firstUnreadItemID([timed("y", 50, kind: .redacted)], readThrough: read) == nil)
         // Everything loaded is unread: land on the oldest message loaded.
-        #expect(TimelineViewModel.firstUnreadItemID(items, readThrough: Date(timeIntervalSince1970: 0)) == "a")
+        #expect(TimelineNavigationModel.firstUnreadItemID(items, readThrough: Date(timeIntervalSince1970: 0)) == "a")
     }
 
     @Test("with everything read, or no known position, the timeline lands on the newest row at the bottom")
@@ -592,9 +592,9 @@ struct TimelineViewModelTests {
             let vm = TimelineViewModel(
                 coordinator: TimelineCoordinator(port: FakeTimelinePort(), room: try! RoomID("!r:x.org")),
                 locale: Locale(identifier: "en_US"), timeZone: TimeZone(identifier: "UTC") ?? .gmt)
-            vm.readThroughAtOpen = readThrough
+            vm.navigation.readThroughAtOpen = readThrough
             vm.apply(.live(TimelineCoordinator.Snapshot(items: [timed("a", 10), timed("c", 30)], isPaginating: false, reachedStart: true, paginationError: nil)))
-            #expect(vm.landingRow == "c" && !vm.landingIsUnread)
+            #expect(vm.navigation.landingRow == "c")
         }
     }
 
@@ -603,18 +603,18 @@ struct TimelineViewModelTests {
         let vm = TimelineViewModel(
             coordinator: TimelineCoordinator(port: FakeTimelinePort(), room: try RoomID("!r:x.org")),
             locale: Locale(identifier: "en_US"), timeZone: TimeZone(identifier: "UTC") ?? .gmt)
-        vm.readThroughAtOpen = Date(timeIntervalSince1970: 20)
+        vm.navigation.readThroughAtOpen = Date(timeIntervalSince1970: 20)
         func snapshot(_ items: [TimelineItem]) -> TimelineCoordinator.Status {
             .live(TimelineCoordinator.Snapshot(items: items, isPaginating: false, reachedStart: true, paginationError: nil))
         }
         vm.apply(snapshot([]))
-        #expect(vm.landingRow == nil)  // nothing loaded yet: wait for the first items
+        #expect(vm.navigation.landingRow == nil)  // nothing loaded yet: wait for the first items
         vm.apply(snapshot([timed("a", 10), timed("c", 30)]))
-        #expect(vm.landingRow == "c" && !vm.landingIsUnread)
-        #expect(vm.unreadMarkerID == "c")
-        vm.landingShown()
+        #expect(vm.navigation.landingRow == "c")
+        #expect(vm.navigation.unreadMarkerID == "c")
+        vm.navigation.landingShown()
         vm.apply(snapshot([timed("a", 10), timed("c", 30), timed("d", 40)]))
-        #expect(vm.landingRow == nil)
+        #expect(vm.navigation.landingRow == nil)
     }
 
     @Test("the first unread message stays marked for the whole visit, and nothing is marked when all is read or the position is unknown (FR-4)")
@@ -623,23 +623,23 @@ struct TimelineViewModelTests {
             let vm = TimelineViewModel(
                 coordinator: TimelineCoordinator(port: FakeTimelinePort(), room: try RoomID("!r:x.org")),
                 locale: Locale(identifier: "en_US"), timeZone: TimeZone(identifier: "UTC") ?? .gmt)
-            vm.readThroughAtOpen = readThrough
+            vm.navigation.readThroughAtOpen = readThrough
             return vm
         }
         func snapshot(_ items: [TimelineItem]) -> TimelineCoordinator.Status {
             .live(TimelineCoordinator.Snapshot(items: items, isPaginating: false, reachedStart: true, paginationError: nil))
         }
         let vm = try make(Date(timeIntervalSince1970: 20))
-        #expect(vm.unreadMarkerID == nil)
+        #expect(vm.navigation.unreadMarkerID == nil)
         vm.apply(snapshot([timed("a", 10), timed("c", 30), timed("d", 40)]))
-        #expect(vm.unreadMarkerID == "c")
-        vm.landingShown()
+        #expect(vm.navigation.unreadMarkerID == "c")
+        vm.navigation.landingShown()
         vm.apply(snapshot([timed("a", 10), timed("c", 30), timed("d", 40), timed("e", 50)]))
-        #expect(vm.unreadMarkerID == "c")  // later messages don't move it
+        #expect(vm.navigation.unreadMarkerID == "c")  // later messages don't move it
         for readThrough in [Date(timeIntervalSince1970: 100), nil] {
             let other = try make(readThrough)
             other.apply(snapshot([timed("a", 10), timed("c", 30)]))
-            #expect(other.unreadMarkerID == nil)
+            #expect(other.navigation.unreadMarkerID == nil)
         }
     }
 
@@ -706,7 +706,7 @@ struct TimelineViewModelTests {
         let rows = model.buildRows([try item("a1", at: 0), try item("tick", at: 10, interactive: update), try item("a2", at: 20)])
         #expect(rows.map(\.id) == ["a1", "a2"])
         #expect(rows.count == 2 && rows[1].continuesRun && !rows[0].endsRun)
-        #expect(TimelineViewModel.firstUnreadItemID([try item("tick", at: 10, interactive: update)], readThrough: .distantPast) == nil)
+        #expect(TimelineNavigationModel.firstUnreadItemID([try item("tick", at: 10, interactive: update)], readThrough: .distantPast) == nil)
     }
 
     @Test("an own update still sending has only its event type, and already has no row")
@@ -960,13 +960,13 @@ struct TimelineViewModelTests {
         await vm.start()
         for _ in 0..<200_000 where vm.lastRowID != "m3" { await Task.yield() }
         guard case .live(let rows, _, _, _) = vm.content else { Issue.record("not live"); return }
-        #expect(await vm.jumpToReplyOriginal(from: rows[1]) && vm.jumpRequest == "m1" && vm.highlightedRowID == "m1")
-        vm.clearHighlight()
-        #expect(vm.highlightedRowID == nil)
-        vm.jumpHandled()
-        #expect(vm.jumpRequest == nil)
-        #expect(await !vm.jumpToReplyOriginal(from: rows[2]) && vm.jumpRequest == nil)
-        #expect(await !vm.jumpToReplyOriginal(from: rows[0]))
+        #expect(await vm.navigation.jumpToReplyOriginal(from: rows[1]) && vm.navigation.jumpRequest == "m1" && vm.navigation.highlightedRowID == "m1")
+        vm.navigation.clearHighlight()
+        #expect(vm.navigation.highlightedRowID == nil)
+        vm.navigation.jumpHandled()
+        #expect(vm.navigation.jumpRequest == nil)
+        #expect(await !vm.navigation.jumpToReplyOriginal(from: rows[2]) && vm.navigation.jumpRequest == nil)
+        #expect(await !vm.navigation.jumpToReplyOriginal(from: rows[0]))
     }
 
     @Test("opening at a specific event jumps to it once the landing is shown, loading history if needed, and only once")
@@ -980,17 +980,17 @@ struct TimelineViewModelTests {
         let port = FakeTimelinePort()
         port.addRoom(room, items: [try msg("new", ts: 100)], older: [[try msg("old", ts: 10)]])
         let vm = TimelineViewModel(coordinator: TimelineCoordinator(port: port, room: room), room: room)
-        vm.initialEvent = try EventID("$old")
+        vm.navigation.initialEvent = try EventID("$old")
         await vm.start()
         for _ in 0..<200_000 where vm.lastRowID != "new" { await Task.yield() }
-        #expect(vm.jumpRequest == nil && vm.initialEvent != nil)  // not before the landing is shown
-        vm.landingShown()
-        for _ in 0..<500_000 where vm.jumpRequest == nil { await Task.yield() }
-        #expect(vm.jumpRequest == "old" && vm.initialEvent == nil)
-        vm.jumpHandled()
-        vm.landingShown()
+        #expect(vm.navigation.jumpRequest == nil && vm.navigation.initialEvent != nil)  // not before the landing is shown
+        vm.navigation.landingShown()
+        for _ in 0..<500_000 where vm.navigation.jumpRequest == nil { await Task.yield() }
+        #expect(vm.navigation.jumpRequest == "old" && vm.navigation.initialEvent == nil)
+        vm.navigation.jumpHandled()
+        vm.navigation.landingShown()
         await Task.yield()
-        #expect(vm.jumpRequest == nil)
+        #expect(vm.navigation.jumpRequest == nil)
     }
 
     @Test("a reply to a message older than the loaded page loads older pages until it is found, then jumps (FR-8)")
@@ -1009,8 +1009,8 @@ struct TimelineViewModelTests {
         await vm.start()
         for _ in 0..<200_000 where vm.lastRowID != "new" { await Task.yield() }
         guard case .live(let rows, _, _, _) = vm.content else { Issue.record("not live"); return }
-        #expect(await vm.jumpToReplyOriginal(from: rows[0]))
-        #expect(vm.jumpRequest == "old")
+        #expect(await vm.navigation.jumpToReplyOriginal(from: rows[0]))
+        #expect(vm.navigation.jumpRequest == "old")
     }
 
     @Test("a message far back opens the timeline around it: newer ones load, nothing is marked read, sending and the end lead back to the newest (M20-1)", .timeLimit(.minutes(1)))
@@ -1027,46 +1027,46 @@ struct TimelineViewModelTests {
         port.addFocus(try EventID("$old"), in: room, items: [try msg("older", ts: 9), try msg("old", ts: 10)], newer: [[try msg("next", ts: 11)]])
         let vm = TimelineViewModel(
             coordinator: TimelineCoordinator(port: port, room: room), receipts: ReadReceiptCoordinator(port: receipts), room: room, dwell: .zero, sleep: { _ in })
-        vm.initialEvent = try EventID("$old")
+        vm.navigation.initialEvent = try EventID("$old")
         await vm.start()
         while vm.lastRowID != "new" { await Task.yield() }
         guard case .live(let first, _, _, _) = vm.content else { return }
         vm.rowVisibility(first[0], isVisible: true)  // on screen only until the jump
-        vm.landingShown()
-        while vm.jumpRequest == nil { await Task.yield() }
-        #expect(vm.jumpRequest == "old" && vm.isFocused && shown(vm) == ["$older", "$old"])
+        vm.navigation.landingShown()
+        while vm.navigation.jumpRequest == nil { await Task.yield() }
+        #expect(vm.navigation.jumpRequest == "old" && vm.navigation.isFocused && shown(vm) == ["$older", "$old"])
         #expect(port.paginateCalls(in: room) == 0)
         guard case .live(let rows, _, _, _) = vm.content else { return }
         vm.rowVisibility(rows[1], isVisible: true)
         // Newer messages load at the end; at the very end the live timeline comes back by itself.
-        vm.setAtBottom(true)
+        vm.navigation.setAtBottom(true)
         for _ in 0..<1_000 { await Task.yield() }
         #expect(shown(vm).count == 2, "not while the list is being placed")
-        vm.jumpHandled()
-        vm.clearHighlight()
-        vm.setAtBottom(true)
+        vm.navigation.jumpHandled()
+        vm.navigation.clearHighlight()
+        vm.navigation.setAtBottom(true)
         while shown(vm).count < 3 { await Task.yield() }
         for _ in 0..<1_000 { await Task.yield() }
         #expect(receipts.receipts.isEmpty)
-        vm.setAtBottom(true)
-        while vm.isFocused { await Task.yield() }
+        vm.navigation.setAtBottom(true)
+        while vm.navigation.isFocused { await Task.yield() }
         while shown(vm) != ["$new"] { await Task.yield() }
         #expect(port.openSessions(in: room) == 1, "the focused timeline is closed, the live one is the same")
         // Sending from an older place goes to the newest messages.
-        #expect(await vm.jump(toEvent: try EventID("$old")))
+        #expect(await vm.navigation.jump(toEvent: try EventID("$old")))
         vm.composer.draft = "hello"
         await vm.send()
-        while vm.isFocused { await Task.yield() }
+        while vm.navigation.isFocused { await Task.yield() }
         // A message that is gone is said, and what is shown stays.
         port.setFocusError(.notFound, in: room)
-        #expect(await !vm.jump(toEvent: try EventID("$gone")))
-        #expect(vm.jumpError != nil && !vm.isFocused)
-        vm.dismissJumpError()
+        #expect(await !vm.navigation.jump(toEvent: try EventID("$gone")))
+        #expect(vm.navigation.jumpError != nil && !vm.navigation.isFocused)
+        vm.navigation.dismissJumpError()
         // Without the server: what the device holds is searched.
         port.setFocusError(.network(retryable: true), in: room)
-        #expect(await vm.jump(toEvent: try EventID("$mid")))
-        #expect(vm.jumpRequest == "mid" && vm.jumpError == nil)
-        #expect(await !vm.jump(toEvent: try EventID("$gone")) && vm.jumpError != nil)
+        #expect(await vm.navigation.jump(toEvent: try EventID("$mid")))
+        #expect(vm.navigation.jumpRequest == "mid" && vm.navigation.jumpError == nil)
+        #expect(await !vm.navigation.jump(toEvent: try EventID("$gone")) && vm.navigation.jumpError != nil)
     }
 
     @Test("opening a file downloads it into a temporary folder, shows it, and deleting it again on close; big files are refused")
@@ -1273,10 +1273,10 @@ struct MediaPreviewPolicyTests {
         let vm = TimelineViewModel(coordinator: TimelineCoordinator(port: port, room: room))
         await vm.start()
         for _ in 0..<200_000 { if vm.lastRowID == "m2" { break }; await Task.yield() }
-        #expect(vm.isAtBottom && vm.newSinceDetached == 0)
+        #expect(vm.navigation.isAtBottom && vm.navigation.newSinceDetached == 0)
 
-        vm.setAtBottom(false)
-        #expect(!vm.isAtBottom && vm.newSinceDetached == 0)
+        vm.navigation.setAtBottom(false)
+        #expect(!vm.navigation.isAtBottom && vm.navigation.newSinceDetached == 0)
 
         // Back-pagination prepends older items: count stays 0.
         await vm.loadEarlier()
@@ -1284,22 +1284,22 @@ struct MediaPreviewPolicyTests {
             if case .live(let rows, false, _, _) = vm.content, rows.contains(where: { $0.id == "m0" }) { break }
             await Task.yield()
         }
-        #expect(vm.newSinceDetached == 0)
+        #expect(vm.navigation.newSinceDetached == 0)
 
         try port.emit(.append([try msg("m3", ts: 30), try msg("m4", ts: 40)]), in: room)
         for _ in 0..<200_000 where vm.lastRowID != "m4" { await Task.yield() }
-        #expect(vm.newSinceDetached == 2)
+        #expect(vm.navigation.newSinceDetached == 2)
 
         try port.emit(.append([try msg("m5", isOwn: true, ts: 50)]), in: room)
         for _ in 0..<200_000 where vm.lastRowID != "m5" { await Task.yield() }
-        #expect(vm.newSinceDetached == 2)
+        #expect(vm.navigation.newSinceDetached == 2)
 
-        vm.setAtBottom(true)
-        #expect(vm.isAtBottom && vm.newSinceDetached == 0)
+        vm.navigation.setAtBottom(true)
+        #expect(vm.navigation.isAtBottom && vm.navigation.newSinceDetached == 0)
 
         try port.emit(.append([try msg("m6", ts: 60)]), in: room)
         for _ in 0..<200_000 where vm.lastRowID != "m6" { await Task.yield() }
-        #expect(vm.newSinceDetached == 0)
+        #expect(vm.navigation.newSinceDetached == 0)
 
         await vm.stop()
     }

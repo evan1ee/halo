@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
+import { createRecoveryAccount, deactivateRecoveryAccount, type RecoverySetup } from './support/recovery';
 
 const runLive = process.env.HALO_LIVE_SYNAPSE === '1';
 
@@ -165,10 +166,18 @@ test.describe('Halo Web Live Synapse E2EE Integration', () => {
     await receiverContext.close();
   });
 
+  let verifiable: RecoverySetup | undefined;
+  test.afterEach(async () => {
+    if (verifiable) await deactivateRecoveryAccount(verifiable);
+    verifiable = undefined;
+  });
+
   test('reads a points ledger to its end, and never confirms one it cannot read', async ({ page, browser, request }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(120_000);
+    // Only a verified browser may write to a ledger.
+    verifiable = await createRecoveryAccount();
     const roomName = `Points ${Date.now()}`;
-    const [user, password] = [process.env.HALO_TEST_USER ?? 'halowebtest', process.env.HALO_TEST_PASS ?? 'halo-web-test-pass'];
+    const { user, password } = verifiable.account;
     const openLedger = (target: Page) => target.getByTitle('Halo Coin Ledger').click();
 
     await signIn(page, user, password);
@@ -178,6 +187,19 @@ test.describe('Halo Web Live Synapse E2EE Integration', () => {
     await expect(page.getByRole('heading', { name: roomName })).toBeVisible({ timeout: 15_000 });
 
     await openLedger(page);
+    const verifyFirst = page.getByRole('dialog').getByRole('note');
+    await expect(verifyFirst).toHaveText(/Verify this device first/);
+    await page.getByRole('button', { name: /Initialize/ }).click();
+    await expect(page.getByRole('dialog').getByText(/Verify this device first/)).toHaveCount(2);
+    await page.keyboard.press('Escape');
+    await page.getByTitle('Settings & Security').click();
+    await page.getByLabel('Recovery key').fill(verifiable.recoveryKey);
+    await page.getByRole('button', { name: 'Restore', exact: true }).click();
+    await expect(page.getByText(/^This browser is verified\./)).toBeVisible({ timeout: 20_000 });
+    await page.keyboard.press('Escape');
+
+    await openLedger(page);
+    await expect(verifyFirst).toHaveCount(0);
     await page.getByRole('button', { name: /Initialize/ }).click();
     await expect(page.getByText('Up to date')).toBeVisible({ timeout: 15_000 });
     let lastEntry = '';

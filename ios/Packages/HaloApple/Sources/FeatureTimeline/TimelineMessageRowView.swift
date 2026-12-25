@@ -396,7 +396,7 @@ private struct MessageTextBubbleView: View {
                                 .timelineMetadata()
                         }
                         if let reply = row.reply, quotesInTextBubble {
-                            ReplyQuoteCard(reply: reply) { Task { await model.jumpToReplyOriginal(from: row) } }
+                            ReplyQuoteCard(reply: reply) { Task { await model.navigation.jumpToReplyOriginal(from: row) } }
                         }
                         bodyAndFooter
                     }
@@ -413,6 +413,13 @@ private struct MessageTextBubbleView: View {
             .haloContrastBorder(corners: bubbleCorners)
             .opacity(row.status == nil ? 1 : 0.6)
             .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
+            if row.isUnproven {
+                Label { Text("Can't be verified: it may not come from this person.", bundle: .module) } icon: { Image(systemName: "exclamationmark.shield") }
+                    .font(.caption2)
+                    .foregroundStyle(HaloColor.textSecondary)
+                    .haloBackdropChip()
+                    .accessibilityIdentifier("unproven-sender")
+            }
             if row.needsNewerHalo {
                 Text("Update Halo to see this message as it was meant.", bundle: .module)
                     .font(.caption2)
@@ -624,7 +631,7 @@ private struct MessageMediaAndCardStack: View {
                 )
                 .opacity(row.status == nil ? 1 : 0.6)
             }
-            if let life = row.life {
+            if let life = row.life, !row.isUnproven {
                 LifeCardView(
                     content: life,
                     isOwn: row.style == .ownMessage,
@@ -774,7 +781,7 @@ private struct MessageRowContent: View {
 
     private var hasNonTextContentAbove: Bool {
         row.image != nil || row.file != nil || row.audio != nil || row.video != nil
-            || row.location != nil || row.life != nil
+            || row.location != nil || row.showsLifeCard
             || (row.interactive != nil && row.showsInteractiveCard)
             || row.badgeNotice != nil || row.cardStep != nil || row.poll != nil
     }
@@ -791,7 +798,7 @@ private struct MessageRowContent: View {
             || row.audio != nil
             || row.video != nil
             || row.location != nil
-            || row.life != nil
+            || row.showsLifeCard
             || row.poll != nil
             || isInteractiveBubbleObject
             || (row.klipyURL != nil && model.showsKlipyMedia)
@@ -839,7 +846,7 @@ private struct MessageRowContent: View {
                     }
                     if let reply = row.reply, !quotesInTextBubble {
                         // No text bubble of its own to hold the quote (a photo, sticker, file…): the quote gets a small bubble above it.
-                        ReplyQuoteCard(reply: reply) { Task { await model.jumpToReplyOriginal(from: row) } }
+                        ReplyQuoteCard(reply: reply) { Task { await model.navigation.jumpToReplyOriginal(from: row) } }
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(HaloSpacing.xs)
                             .background(bubbleFill, in: bubbleCorners.shape)

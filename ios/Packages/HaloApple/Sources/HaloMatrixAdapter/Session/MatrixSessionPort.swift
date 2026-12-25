@@ -36,6 +36,8 @@ public actor MatrixSessionPort: SessionPort {
     private let readStoredSession: (@Sendable (UserID) -> StoredSession?)?
     private let persistRefreshedSession: (@Sendable (StoredSession) -> Void)?
     private let syncConditions: @Sendable () -> SyncEnergyPolicy.Conditions
+    /// Called when the server answered although `syncConditions` said there is no network.
+    private let offlineDisproved: @Sendable () -> Void
     private let mediaRetention: @Sendable () -> MediaCacheRetention
     private let initialisePlatform: @Sendable (Bool) throws(HaloError) -> Void
     private var client: Client?
@@ -95,6 +97,7 @@ public actor MatrixSessionPort: SessionPort {
         readStoredSession: (@Sendable (UserID) -> StoredSession?)? = nil,
         persistRefreshedSession: (@Sendable (StoredSession) -> Void)? = nil,
         syncConditions: @escaping @Sendable () -> SyncEnergyPolicy.Conditions = { .init() },
+        offlineDisproved: @escaping @Sendable () -> Void = {},
         mediaRetention: @escaping @Sendable () -> MediaCacheRetention = { .defaultPolicy }
     ) {
         self.init(
@@ -102,6 +105,7 @@ public actor MatrixSessionPort: SessionPort {
             lightweightRuntime: lightweightRuntime, enablesSlidingSync: enablesSlidingSync,
             readStoredSession: readStoredSession, persistRefreshedSession: persistRefreshedSession,
             syncConditions: syncConditions,
+            offlineDisproved: offlineDisproved,
             mediaRetention: mediaRetention,
             initialisePlatform: MatrixBootstrap.initialise(lightweightRuntime:))
     }
@@ -115,6 +119,7 @@ public actor MatrixSessionPort: SessionPort {
         readStoredSession: (@Sendable (UserID) -> StoredSession?)? = nil,
         persistRefreshedSession: (@Sendable (StoredSession) -> Void)? = nil,
         syncConditions: @escaping @Sendable () -> SyncEnergyPolicy.Conditions = { .init() },
+        offlineDisproved: @escaping @Sendable () -> Void = {},
         mediaRetention: @escaping @Sendable () -> MediaCacheRetention = { .defaultPolicy },
         initialisePlatform: @escaping @Sendable (Bool) throws(HaloError) -> Void
     ) {
@@ -132,6 +137,7 @@ public actor MatrixSessionPort: SessionPort {
         self.readStoredSession = readStoredSession
         self.persistRefreshedSession = persistRefreshedSession
         self.syncConditions = syncConditions
+        self.offlineDisproved = offlineDisproved
         self.mediaRetention = mediaRetention
         self.initialisePlatform = initialisePlatform
     }
@@ -429,16 +435,20 @@ public actor MatrixSessionPort: SessionPort {
         var backoff = SyncEnergyPolicy.schedule(for: syncConditions()).minimumBackoff
         var first = true
         var recovering = false
+        var hint = OfflineHint()
         while !Task.isCancelled {
             let conditions = syncConditions()
             let schedule = SyncEnergyPolicy.schedule(for: conditions)
-            if conditions.offline {
+            let step = hint.next(systemOffline: conditions.offline)
+            if step != .poll {
                 publish(status: .offline, generation: generation)
                 recovering = true
+            }
+            if step == .rest {
                 await sleepInterruptibly(for: schedule.maximumBackoff)
                 continue
             }
-            if first || recovering { publish(status: .connecting, generation: generation) }
+            if step == .poll, first || recovering { publish(status: .connecting, generation: generation) }
             do {
                 let signpost = HaloSignpost.begin(first ? .syncCatchUp : .syncLongPoll)
                 let timeout = SyncEnergyPolicy.pollMilliseconds(isFirst: first, isRecovering: recovering, schedule: schedule)
@@ -454,6 +464,7 @@ public actor MatrixSessionPort: SessionPort {
                 let queueFailed = sendQueueErrors?.take() == true
                 if sendsMessages, recovering || queueFailed { await client.enableAllSendQueues(enable: true) }
                 recovering = false
+                if hint.answered() { offlineDisproved() }
                 publish(status: .running, generation: generation)
                 let joined = Set(response.rooms.joined)
                 let invited = Set(response.rooms.invited)
@@ -481,8 +492,10 @@ public actor MatrixSessionPort: SessionPort {
                     syncTask = nil
                     return
                 }
-                publish(status: .unreachable, generation: generation)
+                hint.failed()
                 recovering = true
+                if conditions.offline { continue }  // `hint` decides what follows; what is shown stays "offline"
+                publish(status: .unreachable, generation: generation)
                 await sleepInterruptibly(for: backoff)
                 backoff = SyncEnergyPolicy.nextBackoff(current: backoff, schedule: schedule)
             }

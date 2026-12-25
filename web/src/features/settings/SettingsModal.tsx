@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LogOut, ShieldCheck, Smartphone, Trash2 } from 'lucide-react';
+import { KeyRound, LogOut, ShieldCheck, Smartphone, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { HaloPill } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -11,14 +11,16 @@ import { RecoveryKeySection } from './RecoveryKeySection';
 interface SettingsModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onSetUpIdentity: () => void;
 }
 
-export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
+export function SettingsModal({ open, onOpenChange, onSetUpIdentity }: SettingsModalProps) {
   const { session, preferences, updatePreferences, logout } = useAuthStore();
   const [secInfo, setSecInfo] = useState<Awaited<ReturnType<typeof haloMatrix.getDeviceSecurityInfo>> | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [recoveries, setRecoveries] = useState(0);
+  const [checked, setChecked] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -33,6 +35,9 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
       })
       .catch(() => {
         if (active) setSecInfo(null);
+      })
+      .finally(() => {
+        if (active) setChecked(true);
       });
     return () => {
       active = false;
@@ -145,7 +150,29 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
               <Smartphone className="h-3.5 w-3.5" /> Verify with Another Device
             </Button>
 
-            <RecoveryKeySection onRecovered={() => setRecoveries((count) => count + 1)} />
+            {!checked ? (
+              <p role="status" className="text-xs text-[var(--halo-text-secondary)]">Checking your account…</p>
+            ) : secInfo?.identity === 'none' || secInfo?.identity === 'unfinished' ? (
+              <div className="space-y-1.5 pt-1">
+                <p className="text-[11px] text-[var(--halo-text-secondary)]">
+                  {secInfo.identity === 'none'
+                    ? 'This account has no recovery key yet. Setting one up verifies this browser and backs up your message keys.'
+                    : 'Setup isn’t finished: no recovery key opens your message backup yet.'}
+                </p>
+                <Button size="small" variant="accent" onClick={onSetUpIdentity}>
+                  <KeyRound className="h-3.5 w-3.5" /> {secInfo.identity === 'none' ? 'Set up recovery key' : 'Finish setup'}
+                </Button>
+              </div>
+            ) : (
+              <>
+                {secInfo?.cryptoReady && secInfo.identity === null && (
+                  <p role="alert" className="text-xs text-[var(--halo-danger)]">
+                    Couldn’t check whether this account has a recovery key. Open Settings again to retry.
+                  </p>
+                )}
+                <RecoveryKeySection onRecovered={() => setRecoveries((count) => count + 1)} />
+              </>
+            )}
 
             {secInfo && secInfo.devices.length > 0 && (
               <div className="space-y-1 pt-1">

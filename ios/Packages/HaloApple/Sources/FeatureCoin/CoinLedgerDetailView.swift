@@ -50,7 +50,7 @@ struct CoinLedgerDetailView: View {
                         CoinBalanceText(balance: ledger.myBalance, currency: currency)
                     }
                     CoinStatusLabel(status: ledger.state.status)
-                    if let explanation = CoinWalletText.explanation(ledger.state.status) {
+                    if let explanation = CoinWalletText.explanation(ledger.state.status, unprovenOnly: ledger.state.isHeldByUnprovenOnly) {
                         Text(explanation).font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
                     }
                     if !ledger.state.pendingIntents.isEmpty {
@@ -63,7 +63,7 @@ struct CoinLedgerDetailView: View {
                     actionButton(.send, String(localized: "Send", bundle: .module), "arrow.up.right", enabled: ledger.canSend, why: why)
                     actionButton(.burn, String(localized: "Give back", bundle: .module), "flame", enabled: ledger.canSend, why: why)
                     if ledger.isCoordinator {
-                        actionButton(.mint, String(localized: "Add points", bundle: .module), "plus.circle", enabled: ledger.isKnown, why: why)
+                        actionButton(.mint, String(localized: "Add points", bundle: .module), "plus.circle", enabled: ledger.canMint, why: why)
                     }
                 }
                 if ledger.isKnown { balances(ledger, currency) }
@@ -128,6 +128,39 @@ struct CoinLedgerDetailView: View {
     }
 }
 
+/// A person in a sheet's list of recipients. The circle and its letter grow with the text size, like the name beside them;
+/// scaled as a large title, which grows least, so the name keeps most of the row at the accessibility sizes.
+struct CoinMemberAvatar: View {
+    let name: String
+    @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 30
+
+    var body: some View {
+        AvatarCircle(name: name, imageData: nil, size: size, showsOuterFrame: false)
+    }
+}
+
+/// A text field whose hint is a whole phrase. A placeholder never wraps (it shrinks or is cut), so at the accessibility
+/// text sizes the hint stands above the field as text instead.
+struct CoinHintField: View {
+    let hint: String
+    @Binding var text: String
+    var axis: Axis = .horizontal
+    let identifier: String
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: HaloSpacing.xs) {
+            if textSize.isAccessibilitySize {
+                // The field itself carries the hint as its label for VoiceOver.
+                Text(hint).foregroundStyle(HaloColor.textSecondary).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
+            }
+            TextField(hint, text: $text, prompt: textSize.isAccessibilitySize ? Text(verbatim: "") : nil, axis: axis)
+                .accessibilityLabel(hint)
+                .accessibilityIdentifier(identifier)
+        }
+    }
+}
+
 enum CoinAction: String, Identifiable {
     case send, burn, mint
     var id: String { rawValue }
@@ -175,7 +208,7 @@ struct CoinActionSheet: View {
                                 showManualID = false
                             } label: {
                                 HStack(spacing: HaloSpacing.s) {
-                                    AvatarCircle(name: member.name, imageData: nil, size: 30, showsOuterFrame: false)
+                                    CoinMemberAvatar(name: member.name)
                                     Text(verbatim: member.name)
                                         .foregroundStyle(HaloColor.textPrimary)
                                     Spacer()
@@ -187,9 +220,9 @@ struct CoinActionSheet: View {
                             .accessibilityAddTraits(recipient == member.id.rawValue ? .isSelected : [])
                         }
                         if showManualID || members.isEmpty {
-                            TextField(String(localized: "Matrix ID, like @name:server.org", bundle: .module), text: $recipient)
+                            CoinHintField(hint: String(localized: "Matrix ID, like @name:server.org", bundle: .module), text: $recipient,
+                                          identifier: "coin-recipient")
                                 .textInputAutocapitalization(.never).autocorrectionDisabled()
-                                .accessibilityIdentifier("coin-recipient")
                         } else {
                             Button(String(localized: "Enter Matrix ID manually…", bundle: .module)) {
                                 showManualID = true
@@ -293,13 +326,14 @@ struct CoinCreateSheet: View {
                     }
                     .accessibilityIdentifier("coin-create-room")
                 }
-                TextField(String(localized: "Name, like Book club stars", bundle: .module), text: $name, axis: .vertical)
-                    .accessibilityIdentifier("coin-create-name")
-                TextField(String(localized: "Code, like STAR", bundle: .module), text: $code, axis: .vertical)
+                CoinHintField(hint: String(localized: "Name, like Book club stars", bundle: .module), text: $name, axis: .vertical,
+                              identifier: "coin-create-name")
+                CoinHintField(hint: String(localized: "Code, like STAR", bundle: .module), text: $code, axis: .vertical,
+                              identifier: "coin-create-code")
                     .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                    .accessibilityIdentifier("coin-create-code")
                 Stepper(value: $decimals, in: 0...6) { Text("Decimals: \(decimals)", bundle: .module) }
-                TextField(String(localized: "Most there can ever be (optional)", bundle: .module), text: $cap)
+                CoinHintField(hint: String(localized: "Most there can ever be (optional)", bundle: .module), text: $cap,
+                              identifier: "coin-create-cap")
                     .keyboardType(decimals > 0 ? .decimalPad : .numberPad)
                 if let error = model.actionError { Text(error).foregroundStyle(HaloColor.danger) }
                 Section {
