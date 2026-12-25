@@ -24,9 +24,16 @@ struct TestStage {
     let timeline: any TimelineSession
     let mirror: TimelineMirror
 
-    init() async throws {
+    /// - Parameters:
+    ///   - conditions: what the "system" says about power, heat and the network.
+    ///   - offlineDisproved: called when the server answered although `conditions` said offline.
+    init(
+        conditions: @escaping @Sendable () -> SyncEnergyPolicy.Conditions = { .init() }, offlineDisproved: @escaping @Sendable () -> Void = {}
+    ) async throws {
         try await proxy.heal()
-        let session = MatrixSessionPort(baseDirectory: FileManager.default.temporaryDirectory.appendingPathComponent("halo-fault-\(UUID().uuidString)"))
+        let session = MatrixSessionPort(
+            baseDirectory: FileManager.default.temporaryDirectory.appendingPathComponent("halo-fault-\(UUID().uuidString)"),
+            syncConditions: conditions, offlineDisproved: offlineDisproved)
         let details = try await session.loginDetails(server: env["HALO_FAULT_SERVER"] ?? "")
         _ = try await session.loginPassword(PasswordCredentials(username: user, password: password, deviceDisplayName: "fault"), on: details)
         self.session = session
@@ -73,18 +80,21 @@ struct TestStage {
 final class SyncFollower: @unchecked Sendable {  // fields are guarded by `lock`
     private let port: MatrixSyncPort
     private let lock = NSLock()
-    private var status: SyncStatus?
+    private var reported: [SyncStatus] = []
     private var task: Task<Void, Never>?
 
     init(_ port: MatrixSyncPort) { self.port = port }
 
-    var last: SyncStatus? { lock.withLock { status } }
+    var last: SyncStatus? { lock.withLock { reported.last } }
+
+    /// Every status so far, oldest first.
+    var history: [SyncStatus] { lock.withLock { reported } }
 
     func start() async throws {
         let statuses = port.statuses()
         let follower = Task { [weak self, port] in
             for await status in statuses {
-                self?.lock.withLock { self?.status = status }
+                self?.lock.withLock { self?.reported.append(status) }
                 if status == .failed {
                     try? await Task.sleep(for: .seconds(1))
                     try? await port.start()
