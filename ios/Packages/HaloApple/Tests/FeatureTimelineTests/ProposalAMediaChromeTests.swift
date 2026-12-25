@@ -247,8 +247,12 @@ struct ProposalAMediaChromeTests {
         #expect(ownSendingBuilt[2].shownDelivery == .sending)
 
         // Focused excerpt that hasn't reached the room tail shows no inline read status on any row.
-        vm.isFocused = true
-        vm.focusReachedEnd = false
+        var focusedSnapshot = TimelineCoordinator.Snapshot(
+            items: items, isPaginating: false, reachedStart: false, paginationError: nil
+        )
+        focusedSnapshot.focus = try EventID("$m2")
+        focusedSnapshot.reachedEnd = false
+        vm.navigation.noteFocus(of: focusedSnapshot)
         let focusedBuilt = vm.buildRows(items)
         #expect(focusedBuilt.allSatisfy { !$0.showsReadStatus })
     }

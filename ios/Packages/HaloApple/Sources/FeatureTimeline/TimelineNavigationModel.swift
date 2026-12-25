@@ -185,7 +185,7 @@ public final class TimelineNavigationModel {
     public private(set) var isJumping = false
     /// Why a jump failed, until dismissed.
     public private(set) var jumpError: String?
-    private var focusReachedEnd = false
+    private(set) var focusReachedEnd = false
 
     public func jumpHandled() { jumpRequest = nil }
 
