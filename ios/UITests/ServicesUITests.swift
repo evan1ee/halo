@@ -8,8 +8,10 @@ final class ServicesUITests: HaloUITestCase {
     /// A LifeShare message draws its card in the chat (not its text), and the LifeShare preset row opens the dashboard and its settings.
     @MainActor
     func testLifeShareCardInChatAndDashboardFromMoreMenu() async throws {
-        let name = "LifeShare fixture chat"
-        try await Self.fixtureRoom(named: name, messages: 1)
+        // No text message: a row's accessibility element is as wide as the list, so the audit below would measure a short bubble against
+        // the page around it (the timeline's own finding, not the Daylog tab's).
+        let name = "Daylog fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 0)
         try await Self.sendLifeShareSleep(toRoomNamed: name)
         let app = XCUIApplication()
         app.launch()
@@ -22,9 +24,14 @@ final class ServicesUITests: HaloUITestCase {
         // The chat's own way in: attachment panel → Daylog, a tile for each signal.
         app.buttons["attachment-button"].tap()
         XCTAssertTrue(app.buttons["attach-tab-daylog"].waitForExistence(timeout: 3), "The attachment panel has Daylog")
+        // The panel opens on Gallery, so a new simulator asks for Photos; no audit can run behind a system prompt.
+        let denyPhotos = [XCUIApplication(bundleIdentifier: "com.apple.springboard"), app].map { $0.buttons["Don’t Allow"] }
+        denyPhotos.first { $0.waitForExistence(timeout: 2) }?.tap()
         app.buttons["attach-tab-daylog"].tap()
         let sleepTile = app.buttons["daylog-tile-sleep"]
         XCTAssertTrue(sleepTile.waitForExistence(timeout: 3), "Daylog offers Sleep")
+        waitUntilStill(app)
+        try audit(app, screen: "daylog tab")
         sleepTile.tap()
         XCTAssertTrue(app.descendants(matching: .any)["lifeshare-panel-sleep"].waitForExistence(timeout: 8), "Sleep shows inline")
         let screenshot = XCTAttachment(screenshot: app.screenshot())
@@ -370,7 +377,8 @@ final class ServicesUITests: HaloUITestCase {
         let mint = app.buttons["coin-action-mint"]
         if mint.waitForExistence(timeout: 5), mint.isEnabled {
             mint.tap()
-            XCTAssertTrue(app.textFields["coin-amount"].waitForExistence(timeout: 15), "Add points opens")  // the page may be repairing from the server
+            // Its bar button, not the amount field: with members listed, that is below the fold at the largest text size.
+            XCTAssertTrue(app.buttons["coin-action-confirm"].waitForExistence(timeout: 15), "Add points opens")  // the page may be repairing from the server
             try check("add-points")
             app.buttons["Cancel"].tap()
         }

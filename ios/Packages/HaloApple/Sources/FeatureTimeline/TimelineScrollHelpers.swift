@@ -281,7 +281,7 @@ private struct ScrollSafeLongPress: UIGestureRecognizerRepresentable {
 @MainActor
 final class TimelineScrollViewHandle {
     private weak var found: UIScrollView?
-    fileprivate weak var locator: TimelineScrollViewLocator.LocatorView?
+    weak var locator: TimelineScrollViewLocator.LocatorView?
     private var observer: EdgeObserver?
     /// The viewport as last seen, the baseline of `ViewportEdgeFollow`; kept current while scrolling too.
     private var last: TimelineViewport?
@@ -304,6 +304,23 @@ final class TimelineScrollViewHandle {
         guard let scrollView else { return }
         scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: y), animated: false)
         last = TimelineViewport(scrollView)
+    }
+
+    /// Moves the list to its content's end now and, one main-actor turn later, reports where the list really is. `false` when
+    /// there is no list to move yet.
+    ///
+    /// The report doesn't come from SwiftUI: a move made inside a scroll-geometry action is sometimes never measured again
+    /// (seen when two measurements fall in one frame, as row heights settle in a chat being opened), and the chat then took
+    /// a list at its end for one that is scrolled up. One turn later, because the move can lay out rows that change the height.
+    func moveToEnd(thenReport report: @escaping @MainActor (BottomGap) -> Void) -> Bool {
+        guard let scrollView else { return false }
+        let viewport = TimelineViewport(scrollView)
+        setOffsetY(viewport.contentHeight + viewport.bottomInset - viewport.containerHeight)
+        Task { [weak self] in
+            guard let list = self?.scrollView else { return }  // the chat was closed meanwhile
+            report(BottomGap(TimelineViewport(list)))
+        }
+        return true
     }
 
     /// The row in the middle of what the reader sees, to `restore` later. Not the topmost: the first loaded row changes
