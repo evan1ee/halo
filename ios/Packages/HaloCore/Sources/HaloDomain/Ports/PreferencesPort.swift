@@ -36,6 +36,8 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
     public var followFocusFilter: Bool
     /// `true` (default): the chat list starts with the "Your collections" row.
     public var showsCollections: Bool
+    /// `true` (default): a to-do of the person's is reminded of at 9:00 on the day it is due.
+    public var remindsOfDueTodos: Bool
     /// `true`: reading older messages for search is paused. Messages that arrive are still added.
     public var searchHistoryPaused: Bool
     /// `true`: older messages are also read on mobile data. Default `false`.
@@ -88,6 +90,7 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
         chatsInSystemSearch: Bool = false,
         followFocusFilter: Bool = false,
         showsCollections: Bool = true,
+        remindsOfDueTodos: Bool = true,
         searchHistoryPaused: Bool = false,
         searchHistoryOnMobileData: Bool = false,
         mediaCacheRetention: MediaCacheRetention = .defaultPolicy,
@@ -131,6 +134,7 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
         self.chatsInSystemSearch = chatsInSystemSearch
         self.followFocusFilter = followFocusFilter
         self.showsCollections = showsCollections
+        self.remindsOfDueTodos = remindsOfDueTodos
         self.mediaCacheRetention = mediaCacheRetention
     }
 }

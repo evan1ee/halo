@@ -61,6 +61,11 @@ public final class PreferencesStore {
         set { update { $0.showsCollections = newValue } }
     }
 
+    public var remindsOfDueTodos: Bool {
+        get { snapshot.remindsOfDueTodos }
+        set { update { $0.remindsOfDueTodos = newValue } }
+    }
+
     public var searchHistoryPaused: Bool {
         get { snapshot.searchHistoryPaused }
         set { update { $0.searchHistoryPaused = newValue } }

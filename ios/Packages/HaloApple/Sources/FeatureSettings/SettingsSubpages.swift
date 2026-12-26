@@ -374,6 +374,7 @@ struct NotificationsSettingsView: View {
     let openSystemSettings: (() -> Void)?
     let notificationDefaults: NotificationDefaultsActions?
     let notificationKeywords: (any NotificationKeywordsPort)?
+    let preferences: PreferencesStore
     @Binding var statusText: String
 
     var body: some View {
@@ -390,6 +391,15 @@ struct NotificationsSettingsView: View {
                     Text("Alerts, sounds and the badge are allowed or turned off in iOS Settings.", bundle: .module)
                 }
                 .task { statusText = await notificationStatus() }
+            }
+
+            Section {
+                Toggle(String(localized: "To-dos due today", bundle: .module), isOn: Binding(get: { preferences.remindsOfDueTodos }, set: { preferences.remindsOfDueTodos = $0 }))
+                    .accessibilityIdentifier("reminds-of-due-todos")
+            } header: {
+                Text("Reminders", bundle: .module)
+            } footer: {
+                Text("This device reminds you at 9:00 on the day a to-do of yours is due.", bundle: .module)
             }
 
             if let notificationDefaults {

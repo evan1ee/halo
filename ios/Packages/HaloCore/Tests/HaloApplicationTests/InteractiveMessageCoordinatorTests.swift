@@ -28,7 +28,7 @@ struct InteractiveMessageCoordinatorTests {
         let coordinator = try await make(port)
         let roll = try await coordinator.rollDice(count: 2, sides: 6)
         try await coordinator.sendEffect(.celebrationBurst, text: nil)
-        try await coordinator.createList(title: " Groceries ", mode: .checklist, items: ["Milk", "  ", "Eggs"])
+        try await coordinator.createList(title: " Groceries ", mode: .checklist, items: [.init(text: "Milk"), .init(text: "  "), .init(text: "Eggs")])
         let sent = port.sentInteractive(in: room)
         #expect(sent.map(\.role) == [.root, .root, .root])
         #expect(sent[0].body == DiceModule.fallback(roll))
@@ -56,6 +56,23 @@ struct InteractiveMessageCoordinatorTests {
         #expect(pending.count == 1 && pending[0].failure == .network(retryable: true))
         await coordinator.discard(opID: pending[0].opID)
         #expect(await coordinator.pendingOperations(for: rootID).isEmpty)
+    }
+
+    @Test("due dates travel with new items, and as a silent change that stays pending with the day it sets")
+    func due() async throws {
+        let port = FakeTimelinePort()
+        let coordinator = try await make(port)
+        let day = try #require(DueDay(wire: "2027-01-02"))
+        try await coordinator.createList(title: "Home", mode: .todo, items: [.init(text: "Rent", due: day)])
+        try await coordinator.addItem("Keys", due: day, to: rootID)
+        try await coordinator.setDue(day, item: "k3f9q2", in: rootID)
+        try await coordinator.setDue(nil, item: "k3f9q2", in: rootID)
+        let sent = port.sentInteractive(in: room)
+        let payloads = sent.map { String(decoding: $0.payload, as: UTF8.self) }
+        #expect(payloads.map { $0.contains("\"due\":\"2027-01-02\"") } == [true, true, true, false])
+        #expect(sent[2].role == .update && payloads[2].contains("item.due"))
+        let pending = await coordinator.pendingOperations(for: rootID).filter { $0.listOp == .due }
+        #expect(pending.map(\.due) == [.set(day), .clear])
     }
 
     @Test("Lucky Wheel (D197): a root with trimmed items, then spins as silent updates; a second tap waits for the first")

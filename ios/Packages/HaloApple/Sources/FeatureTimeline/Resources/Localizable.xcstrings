@@ -2053,6 +2053,26 @@
         }
       }
     },
+    "Due %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Due %@"
+          }
+        }
+      }
+    },
+    "Due date" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Due date"
+          }
+        }
+      }
+    },
     "Edit" : {
       "localizations" : {
         "en" : {
@@ -2709,6 +2729,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Image"
+          }
+        }
+      }
+    },
+    "In a week" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In a week"
           }
         }
       }
@@ -3675,6 +3705,16 @@
         }
       }
     },
+    "None" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
+    },
     "Normal" : {
       "localizations" : {
         "en" : {
@@ -4081,6 +4121,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Photo ready. Add a caption below, or send as is."
+          }
+        }
+      }
+    },
+    "Pick a date…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a date…"
           }
         }
       }
@@ -4663,6 +4713,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove chat"
+          }
+        }
+      }
+    },
+    "Remove due date" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove due date"
           }
         }
       }
@@ -6067,12 +6127,12 @@
         }
       }
     },
-    "To-do lists let you assign items and notify people in the chat." : {
+    "To-do lists let you assign items, notify people in the chat and set due dates." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To-do lists let you assign items and notify people in the chat."
+            "value" : "To-do lists let you assign items, notify people in the chat and set due dates."
           }
         }
       }
@@ -6093,6 +6153,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Today"
+          }
+        }
+      }
+    },
+    "Tomorrow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tomorrow"
           }
         }
       }

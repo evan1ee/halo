@@ -76,6 +76,9 @@ extension AppShell {
     /// What a notification may say follows App Lock: hidden at once for every account; shown again as each open account schedules.
     func appLockChanged() async {
         if services.appLock.isEnabled { await services.reminderScheduler.hideScheduledContent() }
-        for root in allScopes { await root.reminders.reload() }
+        for root in allScopes {
+            await root.reminders.reload()
+            await root.dueTodos.reload()
+        }
     }
 }

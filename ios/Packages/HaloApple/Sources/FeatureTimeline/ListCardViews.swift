@@ -126,6 +126,7 @@ struct ListItemRow: View {
     }
     private var shownChecked: Bool { pendingCheck?.checked ?? item.isChecked }
     private var isMine: Bool { item.assignee != nil && item.assignee == interactive.ownUserID }
+    private var due: (day: DueDay?, isPending: Bool) { interactive.shownDue(item, in: root) }
 
     var body: some View {
         Group {
@@ -158,10 +159,16 @@ struct ListItemRow: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(state.isClosed)
-                    .accessibilityLabel(item.text)
+                    .accessibilityLabel(itemAccessibilityLabel)
                     .accessibilityValue(shownChecked ? String(localized: "Done", bundle: .module) : String(localized: "Not done", bundle: .module))
                     .accessibilityHint(pendingCheck == nil ? "" : String(localized: "Saving", bundle: .module))
                     .accessibilityIdentifier("list-item-\(item.id)")
+                    if state.mode == .todo, state.canSetDue(item, as: interactive.ownUserID) {
+                        DueDateMenu(due: due.day, today: interactive.today, text: item.text) { day in
+                            Task { await interactive.setDue(day, of: item, in: root) }
+                        }
+                        .accessibilityIdentifier("list-due-\(item.id)")
+                    }
                     assignMenu
                 }
             }
@@ -175,11 +182,13 @@ struct ListItemRow: View {
     }
 
     private var itemAccessibilityLabel: String {
-        guard let assignee = item.assignee else { return item.text }
-        let who = isMine
-            ? String(localized: "Assigned to you", bundle: .module)
-            : String(localized: "Assigned to \(ListText.name(assignee, in: model))", bundle: .module)
-        return "\(item.text), \(who)"
+        var parts = [item.text]
+        if let day = due.day { parts.append(DueText.spoken(day, today: interactive.today, isDone: shownChecked)) }
+        if let assignee = item.assignee {
+            parts.append(isMine ? String(localized: "Assigned to you", bundle: .module)
+                                : String(localized: "Assigned to \(ListText.name(assignee, in: model))", bundle: .module))
+        }
+        return parts.joined(separator: ", ")
     }
 
     private var itemContent: some View {
@@ -203,6 +212,9 @@ struct ListItemRow: View {
                     .lineLimit(compact ? 2 : nil)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityHidden(true)
+                if let day = due.day {
+                    DueDateLabel(day: day, today: interactive.today, isDone: shownChecked, isPending: due.isPending)
+                }
                 if let assignee = item.assignee {
                     Text(isMine ? String(localized: "You", bundle: .module) : ListText.name(assignee, in: model))
                         .font(HaloTypography.caption.weight(isMine ? .semibold : .regular))
@@ -290,6 +302,7 @@ struct ListDetailSheet: View {
     var onOpenInChat: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @State private var newItem = ""
+    @State private var newDue: DueDay?
     @FocusState private var adding: Bool
 
     private var state: ListModule.State? {
@@ -311,9 +324,17 @@ struct ListDetailSheet: View {
                                         .submitLabel(.done)
                                         .onSubmit(add)
                                         .accessibilityIdentifier("list-new-item")
+                                    if state.mode == .todo {
+                                        DueDateMenu(due: newDue, today: model.interactive.today, text: newItem) { newDue = $0 }
+                                            .accessibilityIdentifier("list-new-due")
+                                    }
                                     Button(String(localized: "Add", bundle: .module), action: add)
                                         .disabled(!ListModule.isValidText(newItem))
                                         .accessibilityIdentifier("list-add")
+                                }
+                                .buttonStyle(.borderless)  // each button of the row on its own
+                                if let newDue {
+                                    DueDateLabel(day: newDue, today: model.interactive.today, isDone: false, isPending: false)
                                 }
                             }
                         } header: {
@@ -377,9 +398,10 @@ struct ListDetailSheet: View {
 
     private func add() {
         guard ListModule.isValidText(newItem) else { return }
-        let text = newItem
+        let text = newItem, due = newDue
         newItem = ""
-        Task { await model.interactive.addItem(text, to: root) }
+        newDue = nil
+        Task { await model.interactive.addItem(text, due: due, to: root) }
     }
 }
 
@@ -392,13 +414,17 @@ struct ListComposer: View {
     @Environment(\.dismiss) private var dismiss
     @State private var title = ""
     @State private var mode = ListModule.Mode.checklist
-    @State private var items = ["", ""]
+    @State private var items = [InteractiveMessageCoordinator.NewItem(text: ""), .init(text: "")]
     @State private var sending = false
     @FocusState private var focused: Field?
 
-    private var filled: [String] { items.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } }
+    /// What will be sent; a checklist has no due dates.
+    private var filled: [InteractiveMessageCoordinator.NewItem] {
+        items.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            .map { mode == .todo ? $0 : .init(text: $0.text) }
+    }
     private var isValid: Bool {
-        !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !filled.isEmpty && filled.allSatisfy(ListModule.isValidText)
+        !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !filled.isEmpty && filled.allSatisfy { ListModule.isValidText($0.text) }
     }
 
     var body: some View {
@@ -418,27 +444,38 @@ struct ListComposer: View {
                     .accessibilityIdentifier("list-mode")
                 } footer: {
                     if mode == .todo {
-                        Text("To-do lists let you assign items and notify people in the chat.", bundle: .module)
+                        Text("To-do lists let you assign items, notify people in the chat and set due dates.", bundle: .module)
                     }
                 }
                 Section(String(localized: "Items", bundle: .module)) {
                     ForEach(items.indices, id: \.self) { index in
-                        TextField(String(localized: "Item \(index + 1)", bundle: .module), text: $items[index])
-                            .focused($focused, equals: .item(index))
-                            .submitLabel(index == items.count - 1 ? .done : .next)
-                            .onSubmit {
-                                if index + 1 < items.count {
-                                    focused = .item(index + 1)
-                                } else {
-                                    focused = nil
+                        VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
+                            HStack {
+                                TextField(String(localized: "Item \(index + 1)", bundle: .module), text: $items[index].text)
+                                    .focused($focused, equals: .item(index))
+                                    .submitLabel(index == items.count - 1 ? .done : .next)
+                                    .onSubmit {
+                                        if index + 1 < items.count {
+                                            focused = .item(index + 1)
+                                        } else {
+                                            focused = nil
+                                        }
+                                    }
+                                    .accessibilityIdentifier("list-item-field-\(index)")
+                                if mode == .todo {
+                                    DueDateMenu(due: items[index].due, today: model.interactive.today, text: items[index].text) { items[index].due = $0 }
+                                        .accessibilityIdentifier("list-item-due-\(index)")
                                 }
                             }
-                            .accessibilityIdentifier("list-item-field-\(index)")
+                            if mode == .todo, let due = items[index].due {
+                                DueDateLabel(day: due, today: model.interactive.today, isDone: false, isPending: false)
+                            }
+                        }
                     }
-                    .onDelete { offsets in items.remove(atOffsets: offsets); if items.isEmpty { items = [""] } }
+                    .onDelete { offsets in items.remove(atOffsets: offsets); if items.isEmpty { items = [.init(text: "")] } }
                     if items.count < ListModule.maximumItems {
                         Button {
-                            items.append("")
+                            items.append(.init(text: ""))
                             focused = .item(items.count - 1)
                         } label: {
                             Label(String(localized: "Add an item", bundle: .module), systemImage: "plus.circle.fill")

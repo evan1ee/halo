@@ -121,6 +121,7 @@ final class AppRoot {
     var listIndex: (any ListIndexPort)?
     /// How many cards wait for an answer, for the chat list.
     let waitingCards = WaitingCardsModel()
+    let dueTodos = DueTodoCoordinator()
     /// Halo Badge for the signed-in account; `nil` while signed out or without a database.
     var haloBadges: HaloBadgeService?
     /// The signed-in account, once the session is ready (kept out of "New chat" results).

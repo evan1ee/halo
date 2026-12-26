@@ -1427,6 +1427,16 @@
         }
       }
     },
+    "Overdue: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overdue: %@"
+          }
+        }
+      }
+    },
     "People" : {
       "localizations" : {
         "en" : {
@@ -2297,6 +2307,26 @@
         }
       }
     },
+    "Today" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
+          }
+        }
+      }
+    },
+    "Tomorrow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tomorrow"
+          }
+        }
+      }
+    },
     "Tomorrow morning" : {
       "localizations" : {
         "en" : {
@@ -2433,6 +2463,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wait until the last step has been sent."
+          }
+        }
+      }
+    },
+    "Yesterday" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yesterday"
           }
         }
       }

@@ -312,6 +312,7 @@ public struct SettingsView: View {
                             openSystemSettings: openSystemSettings,
                             notificationDefaults: notificationDefaults,
                             notificationKeywords: config.notificationKeywords,
+                            preferences: config.preferences,
                             statusText: $notifications
                         )
                     } label: {

@@ -22,6 +22,7 @@ struct SceneLifecycleModifier: ViewModifier {
             root.attentionCache.setForeground(false)
         }
         .onChange(of: root.appLock.isEnabled) { Task { await shell.appLockChanged() } }
+        .onChange(of: root.preferences.remindsOfDueTodos) { Task { for open in shell.allScopes { await open.dueTodos.reload() } } }
         // Sync and periodic read-state auditing run only in the foreground.
         .task(id: scenePhase) {
             switch scenePhase {

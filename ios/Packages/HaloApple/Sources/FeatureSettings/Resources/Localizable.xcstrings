@@ -1611,6 +1611,16 @@
         }
       }
     },
+    "Reminders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminders"
+          }
+        }
+      }
+    },
     "Remove" : {
       "localizations" : {
         "en" : {
@@ -2311,6 +2321,16 @@
         }
       }
     },
+    "This device reminds you at 9:00 on the day a to-do of yours is due." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device reminds you at 9:00 on the day a to-do of yours is due."
+          }
+        }
+      }
+    },
     "Those devices couldn't be signed out. Check your connection and try again." : {
       "localizations" : {
         "en" : {
@@ -2337,6 +2357,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To manage or delete your account, visit your Matrix server provider's website."
+          }
+        }
+      }
+    },
+    "To-dos due today" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To-dos due today"
           }
         }
       }
