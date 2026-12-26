@@ -543,6 +543,13 @@ public final class RoomListViewModel {
         if case .loaded = lastStatus { await listChanged(lastStatus) }
     }
 
+    /// Invitations, then favourites, then the rest; each part keeps the order it came in (newest first). Sorted here and not in the
+    /// room list port, so search, sharing and the quick switcher stay by latest activity.
+    static func favouritesFirst(_ rows: [Row]) -> [Row] {
+        guard rows.contains(where: \.isFavourite) else { return rows }
+        return rows.filter(\.isInvite) + rows.filter { !$0.isInvite && $0.isFavourite } + rows.filter { !$0.isInvite && !$0.isFavourite }
+    }
+
     /// Whether a room belongs to the chosen filter; an invitation shows under All and Invites only.
     static func includes(_ filter: RoomListFilter, room: RoomSummary, row: Row) -> Bool {
         switch filter {
@@ -616,7 +623,7 @@ public final class RoomListViewModel {
             allMatchingRows = matching
             let lowPriority = matching.filter(\.isLowPriority)
             if lowPriority != lowPriorityRows { lowPriorityRows = lowPriority }
-            let regular = lowPriority.isEmpty ? matching : matching.filter { !$0.isLowPriority }
+            let regular = Self.favouritesFirst(lowPriority.isEmpty ? matching : matching.filter { !$0.isLowPriority })
             let visible = Array(regular.prefix(visibleLimit))
             canShowMore = regular.count > visible.count
             if !hasFirstContent {

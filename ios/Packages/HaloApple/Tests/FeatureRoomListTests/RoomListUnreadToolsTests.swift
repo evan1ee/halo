@@ -11,12 +11,12 @@ import Testing
 @Suite("RoomListViewModel unread tools (M20-18)")
 struct RoomListUnreadToolsTests {
     private func summary(
-        _ name: String, notify: Int = 0, lowPriority: Bool = false, direct: Bool = false, membership: Membership = .joined
+        _ name: String, notify: Int = 0, lowPriority: Bool = false, favourite: Bool = false, direct: Bool = false, membership: Membership = .joined
     ) throws -> RoomSummary {
         RoomSummary(
             id: try RoomID("!\(name):x.org"), name: name, isDirect: direct, isEncrypted: false, membership: membership,
             read: RoomReadCounts(mode: .allMessages, server: ServerCounts(notification: notify, highlight: 0), sdk: .zero, isMarkedUnread: false),
-            latestEvent: LatestEventRef(timestamp: Date(timeIntervalSince1970: 100), senderIsSelf: false), isLowPriority: lowPriority)
+            latestEvent: LatestEventRef(timestamp: Date(timeIntervalSince1970: 100), senderIsSelf: false), isFavourite: favourite, isLowPriority: lowPriority)
     }
 
     private struct Rig {
@@ -67,6 +67,19 @@ struct RoomListUnreadToolsTests {
         // Every chat is still known (the left-room pruning and search look at all of them).
         #expect(rig.model.joinedRoomIDs.count == 5)
         #expect(rig.model.matchingRows(for: "b").map(\.name) == ["b"])
+    }
+
+    @Test("favourites come first, in list order, and take the first page; one that is also low priority stays in its section")
+    func favouritesFirst() async throws {
+        let rig = try await makeRig([
+            try summary("inv", membership: .invited), try summary("a"), try summary("b", favourite: true), try summary("c"),
+            try summary("d", lowPriority: true, favourite: true), try summary("e", favourite: true),
+        ], pageSize: 4)
+        #expect(names(rig.model) == ["inv", "b", "e", "a"])
+        #expect(rig.model.lowPriorityRows.map(\.name) == ["d"])
+        await rig.model.showMore()
+        #expect(names(rig.model) == ["inv", "b", "e", "a", "c"])
+        #expect(rig.model.allJoinedRows.map(\.name) == ["a", "b", "c", "d", "e"], "sharing and the quick switcher stay by latest activity")
     }
 
     @Test("a filter applies to both parts; an invitation is never in the section; no tagged chat leaves the section empty")
