@@ -303,6 +303,28 @@
         }
       }
     },
+    "%lld badges to answer" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld badge to answer"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld badges to answer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld characters" : {
       "localizations" : {
         "en" : {
@@ -447,6 +469,94 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld of %2$lld done"
+          }
+        }
+      }
+    },
+    "%lld open cards" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld open card"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld open cards"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld open expenses" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld open expense"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld open expenses"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld open polls" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld open poll"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld open polls"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld open to-dos" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld open to-do"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld open to-dos"
+                }
+              }
+            }
           }
         }
       }
@@ -1809,6 +1919,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Current Location"
+          }
+        }
+      }
+    },
+    "Dashboard" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dashboard"
           }
         }
       }
@@ -5467,6 +5587,16 @@
         }
       }
     },
+    "Shows what is still open in this chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows what is still open in this chat"
+          }
+        }
+      }
+    },
     "Shrink panel" : {
       "localizations" : {
         "en" : {
@@ -5493,6 +5623,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Someone in this chat"
+          }
+        }
+      }
+    },
+    "Something is waiting for you" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something is waiting for you"
           }
         }
       }

@@ -21,13 +21,17 @@ struct TimelineScreen: View {
     /// The room has finished arriving (no navigation transition in flight over it).
     @State private var isOnScreen = false
     @Binding private var pendingRoomSearch: RoomID?
+    @Binding private var pendingJump: PendingRoomJump?
     @Binding private var inspector: DetailInspectorDestination?
+    /// What is still open in this chat, for the pill.
+    @State private var dashboard: RoomDashboardModel?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     private let root: AppRoot
     private let room: RoomID
     private let openRoom: @MainActor (RoomID) -> Void
     private let openRoomInfo: @MainActor () -> Void
+    private let openDashboard: @MainActor () -> Void
     private let openThread: @MainActor (EventID) -> Void
     private let openThreadMessage: @MainActor (EventID, EventID) -> Void
     private let openCards: @MainActor () -> Void
@@ -42,9 +46,11 @@ struct TimelineScreen: View {
         room: RoomID,
         jumpTo: EventID? = nil,
         pendingRoomSearch: Binding<RoomID?> = .constant(nil),
+        pendingJump: Binding<PendingRoomJump?> = .constant(nil),
         inspector: Binding<DetailInspectorDestination?> = .constant(nil),
         openRoom: @escaping @MainActor (RoomID) -> Void,
         openRoomInfo: @escaping @MainActor () -> Void,
+        openDashboard: @escaping @MainActor () -> Void,
         openThread: @escaping @MainActor (EventID) -> Void,
         openThreadMessage: @escaping @MainActor (EventID, EventID) -> Void = { _, _ in },
         openCards: @escaping @MainActor () -> Void = {},
@@ -60,6 +66,9 @@ struct TimelineScreen: View {
         cardDesigner = root.makeCardDesignerPanel(room: room)
         self.openRoom = openRoom
         self.openRoomInfo = openRoomInfo
+        self.openDashboard = openDashboard
+        _pendingJump = pendingJump
+        _dashboard = State(initialValue: root.roomDashboard(for: room))
         self.openThread = openThread
         self.openThreadMessage = openThreadMessage
         self.onRoomClosed = onRoomClosed
@@ -95,7 +104,15 @@ struct TimelineScreen: View {
     }
 
     private var isInfoInspectorOpen: Bool {
-        inspector == .roomInfo(room)
+        inspector == .roomInfo(room) || inspector == .roomDashboard(room)
+    }
+
+    private func toggleDashboard() {
+        if usesInspector {
+            inspector = inspector == .roomDashboard(room) ? nil : .roomDashboard(room)
+        } else {
+            openDashboard()
+        }
     }
 
     private var roomSubtitle: String? {
@@ -148,6 +165,8 @@ struct TimelineScreen: View {
             backdrop: root.roomBackgrounds.backdrop(for: room),
             roomTitle: title.isEmpty ? nil : title,
             roomSubtitle: roomSubtitle,
+            dashboard: dashboard,
+            onOpenDashboard: { toggleDashboard() },
             isCovered: isCovered,
             staysOpen: { staysOpen(model) }
         )
@@ -205,6 +224,11 @@ struct TimelineScreen: View {
             pendingRoomSearch = nil
             roomSearch.open(holdingFocus: !isOnScreen)
         }
+        .onChange(of: pendingJump, initial: true) { _, target in
+            guard let target, target.room == room else { return }
+            pendingJump = nil
+            Task { await model.navigation.jump(toEvent: target.event) }
+        }
         .background {
             ScreenAppearance { onScreen in
                 isOnScreen = onScreen
@@ -218,4 +242,10 @@ struct TimelineScreen: View {
         .task { title = await root.roomName(room) ?? String(localized: "Unnamed chat") }
         .onAppear { Task { title = await root.roomName(room) ?? title } }
     }
+}
+
+/// A message to go to in a chat that is already open, set by a page over it.
+struct PendingRoomJump: Equatable {
+    let room: RoomID
+    let event: EventID
 }

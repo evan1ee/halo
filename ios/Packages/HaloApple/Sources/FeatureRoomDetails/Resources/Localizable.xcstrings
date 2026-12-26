@@ -11,6 +11,26 @@
         }
       }
     },
+    "%@ can use it" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ can use it"
+          }
+        }
+      }
+    },
+    "%@ gave you this. Accept it?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ gave you this. Accept it?"
+          }
+        }
+      }
+    },
     "%@ will be allowed to rejoin this chat if invited or permitted." : {
       "localizations" : {
         "en" : {
@@ -51,6 +71,28 @@
         }
       }
     },
+    "%lld badges held here" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld badge held here"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld badges held here"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld members" : {
       "localizations" : {
         "en" : {
@@ -79,6 +121,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld messages encrypted into %2$@."
+          }
+        }
+      }
+    },
+    "%lld of %lld open" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld open"
+          }
+        }
+      }
+    },
+    "%lld of them yours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld of them yours"
+          }
+        }
+      }
+    },
+    "%lld people voted" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld person voted"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld people voted"
+                }
+              }
+            }
           }
         }
       }
@@ -253,6 +337,16 @@
         }
       }
     },
+    "Cards" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cards"
+          }
+        }
+      }
+    },
     "Change photo" : {
       "localizations" : {
         "en" : {
@@ -323,12 +417,42 @@
         }
       }
     },
+    "Couldn't load badges" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load badges"
+          }
+        }
+      }
+    },
+    "Couldn't load lists, expenses and cards" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load lists, expenses and cards"
+          }
+        }
+      }
+    },
     "Couldn't load media" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't load media"
+          }
+        }
+      }
+    },
+    "Couldn't load polls" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load polls"
           }
         }
       }
@@ -363,12 +487,32 @@
         }
       }
     },
+    "Dashboard" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dashboard"
+          }
+        }
+      }
+    },
     "Decline" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Decline"
+          }
+        }
+      }
+    },
+    "Due: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Due: %@"
           }
         }
       }
@@ -463,6 +607,26 @@
         }
       }
     },
+    "Expenses" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expenses"
+          }
+        }
+      }
+    },
+    "Expires %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expires %@"
+          }
+        }
+      }
+    },
     "Export encrypted history" : {
       "localizations" : {
         "en" : {
@@ -549,6 +713,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Go to new chat"
+          }
+        }
+      }
+    },
+    "Info" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Info"
           }
         }
       }
@@ -733,6 +907,26 @@
         }
       }
     },
+    "Loading badges" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading badges"
+          }
+        }
+      }
+    },
+    "Loading lists, expenses and cards" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading lists, expenses and cards"
+          }
+        }
+      }
+    },
     "Loading members…" : {
       "localizations" : {
         "en" : {
@@ -753,12 +947,42 @@
         }
       }
     },
+    "Loading polls" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading polls"
+          }
+        }
+      }
+    },
+    "Look for older polls" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look for older polls"
+          }
+        }
+      }
+    },
     "Matches" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Matches"
+          }
+        }
+      }
+    },
+    "Media" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Media"
           }
         }
       }
@@ -833,6 +1057,16 @@
         }
       }
     },
+    "No expenses yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No expenses yet"
+          }
+        }
+      }
+    },
     "No files yet" : {
       "localizations" : {
         "en" : {
@@ -873,6 +1107,16 @@
         }
       }
     },
+    "No votes yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No votes yet"
+          }
+        }
+      }
+    },
     "None" : {
       "localizations" : {
         "en" : {
@@ -893,12 +1137,42 @@
         }
       }
     },
+    "Nothing for you to settle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing for you to settle"
+          }
+        }
+      }
+    },
+    "Nothing open" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing open"
+          }
+        }
+      }
+    },
     "Notifications" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notifications"
+          }
+        }
+      }
+    },
+    "Only recent messages were searched for polls." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only recent messages were searched for polls."
           }
         }
       }
@@ -1003,12 +1277,32 @@
         }
       }
     },
+    "Polls" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Polls"
+          }
+        }
+      }
+    },
     "Public room" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Public room"
+          }
+        }
+      }
+    },
+    "Ready to use, from %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready to use, from %@"
           }
         }
       }
@@ -1223,12 +1517,32 @@
         }
       }
     },
+    "Section" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Section"
+          }
+        }
+      }
+    },
     "Share invite link" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Share invite link"
+          }
+        }
+      }
+    },
+    "Show all %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show all %lld"
           }
         }
       }
@@ -1333,12 +1647,42 @@
         }
       }
     },
+    "To-dos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To-dos"
+          }
+        }
+      }
+    },
+    "To-dos, expenses, polls, cards and badges sent in this chat appear here until they are done." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To-dos, expenses, polls, cards and badges sent in this chat appear here until they are done."
+          }
+        }
+      }
+    },
     "Topic" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Topic"
+          }
+        }
+      }
+    },
+    "Total %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total %@"
           }
         }
       }
@@ -1399,6 +1743,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unblock %@"
+          }
+        }
+      }
+    },
+    "Unlock to see badges" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock to see badges"
+          }
+        }
+      }
+    },
+    "Unlock to see lists, expenses and cards" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock to see lists, expenses and cards"
+          }
+        }
+      }
+    },
+    "Unlock to see polls" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock to see polls"
           }
         }
       }
@@ -1473,6 +1847,26 @@
         }
       }
     },
+    "Waiting for %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for %@"
+          }
+        }
+      }
+    },
+    "Waiting for you" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for you"
+          }
+        }
+      }
+    },
     "What is this chat about?" : {
       "localizations" : {
         "en" : {
@@ -1513,6 +1907,16 @@
         }
       }
     },
+    "You haven't voted" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You haven't voted"
+          }
+        }
+      }
+    },
     "You left this room. Ask for an invite to rejoin, or forget it." : {
       "localizations" : {
         "en" : {
@@ -1529,6 +1933,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You left this room. You can rejoin or forget it."
+          }
+        }
+      }
+    },
+    "You owe %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You owe %@"
+          }
+        }
+      }
+    },
+    "You owe %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You owe %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "You voted" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You voted"
           }
         }
       }
@@ -1559,6 +1993,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You're already a member of this room."
+          }
+        }
+      }
+    },
+    "You're owed %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're owed %@"
           }
         }
       }

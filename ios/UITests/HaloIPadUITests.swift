@@ -172,6 +172,23 @@ final class HaloIPadUITests: XCTestCase {
         XCTAssertEqual(detailTitle(app), title, "The chat is still the one that was open")
     }
 
+    /// Room info's Dashboard tab fits the inspector column, and the toolbar button closes it from there too.
+    @MainActor
+    func testDashboardTabInTheInspector() throws {
+        let app = try launchSignedIn()
+        _ = try openChat(app, at: 0)
+        let button = app.buttons["roomInfo"]
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        button.tap()
+        let tabs = app.segmentedControls["roomDetailsTab"]
+        XCTAssertTrue(tabs.waitForExistence(timeout: 10), "The inspector offers both tabs")
+        tabs.buttons.element(boundBy: 1).tap()
+        XCTAssertTrue(app.buttons["dashboard-media"].waitForExistence(timeout: 10), "The Dashboard shows in the column")
+        XCTAssertTrue(app.buttons["sticker-button"].exists, "The chat stays beside it")
+        button.tap()
+        XCTAssertTrue(tabs.waitForNonExistence(timeout: 10), "The button closes it from either tab")
+    }
+
     /// ⌘I toggles Room info (D145), with the focus left in the sidebar by the tap that opened the chat.
     @MainActor
     func testCommandITogglesRoomInfo() throws {

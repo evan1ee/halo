@@ -64,6 +64,7 @@ struct RootView: View {
     @State private var compactColumn: NavigationSplitViewColumn = .sidebar
     @State private var searchPresented = false
     @State private var pendingRoomSearch: RoomID?
+    @State private var pendingJump: PendingRoomJump?
     @State private var showingQuickSwitcher = false
     /// What the trailing inspector holds on regular-width iPad / Mac (Room info or a side-by-side Thread).
     @State private var inspector: DetailInspectorDestination?
@@ -269,9 +270,10 @@ struct RootView: View {
             set: { if !$0 { inspector = nil } }
         )) {
             switch inspector {
-            case .roomInfo(let room):
+            case .roomInfo(let room), .roomDashboard(let room):
                 if let model = inspectorModel {
-                    roomInfoInspector(model, room: room)
+                    roomInfoInspector(model, room: room, tab: inspector == .roomDashboard(room) ? .dashboard : .info)
+                        .id(inspector)
                         .inspectorColumnWidth(min: 300, ideal: 340, max: 420)
                 }
             case .thread(let room, let rootEvent, let focus):
@@ -295,22 +297,25 @@ struct RootView: View {
             inspector = DetailInspectorPolicy.updated(inspector, for: new)
         }
         .onChange(of: inspector) { _, next in
-            if case .roomInfo(let room) = next {
+            switch next {
+            case .roomInfo(let room), .roomDashboard(let room):
                 if inspectorModelRoom != room || inspectorModel == nil {
                     inspectorModelRoom = room
                     inspectorModel = root.makeRoomDetails(room: room)
                 }
-            } else {
+            case .thread, nil:
                 inspectorModelRoom = nil
                 inspectorModel = nil
             }
         }
     }
 
-    private func roomInfoInspector(_ model: RoomDetailsViewModel, room: RoomID) -> some View {
+    private func roomInfoInspector(_ model: RoomDetailsViewModel, room: RoomID, tab: RoomDetailsTab) -> some View {
         NavigationStack {
             RoomDetailsView(
                 model: model,
+                dashboard: root.roomDashboard(for: room),
+                tab: tab,
                 profileSheet: { member, dismissProfile in
                     root.makeUserProfile(member: member, in: room, onOpenRoom: { target in
                         dismissProfile()
@@ -320,6 +325,7 @@ struct RootView: View {
                 onOpenSuccessor: { openOrPreviewRoom($0) },
                 onSearchInRoom: { pendingRoomSearch = room },
                 onOpenBadges: { router.push(.roomBadges(room)) },
+                onShowInChat: { showInChat(room, $0) },
                 onLeft: { inspector = nil; router.removeRoom(room) }
             )
         }
@@ -433,7 +439,7 @@ struct RootView: View {
             toggleRoomInfo: {
                 guard let room = openRoom else { return }
                 switch RoomInfoPresentation.style(isPad: Self.isPad, regularWidth: horizontalSizeClass == .regular) {
-                case .inspector: inspector = inspector == .roomInfo(room) ? nil : .roomInfo(room)
+                case .inspector: inspector = inspector == .roomInfo(room) || inspector == .roomDashboard(room) ? nil : .roomInfo(room)
                 case .page: router.openRoomInfo(room)
                 }
             },
@@ -673,6 +679,16 @@ struct RootView: View {
         .accessibilityIdentifier("more-menu")
     }
 
+    /// Goes to a message of `room` from its details: in the chat under them, or in a chat opened for it.
+    private func showInChat(_ room: RoomID, _ event: EventID) {
+        router.closeRoomInfo(room)
+        if case .room(room, _) = router.path.last {
+            pendingJump = PendingRoomJump(room: room, event: event)
+        } else {
+            router.openRoom(room, focus: event)
+        }
+    }
+
     /// Opens `room` directly when already joined, or opens `RoomPreviewSheet` (public, knock, invite-only, banned).
     private func openOrPreviewRoom(_ room: RoomID) {
         Task {
@@ -694,9 +710,11 @@ struct RootView: View {
                 room: room,
                 jumpTo: focus,
                 pendingRoomSearch: $pendingRoomSearch,
+                pendingJump: $pendingJump,
                 inspector: $inspector,
                 openRoom: { openOrPreviewRoom($0) },
                 openRoomInfo: { router.openRoomInfo(room) },
+                openDashboard: { router.openRoomInfo(room, dashboard: true) },
                 openThread: { router.openThread(room: room, rootEvent: $0) },
                 openThreadMessage: { router.openThread(room: room, rootEvent: $0, focus: $1) },
                 openCards: { router.push(.cards) },
@@ -709,16 +727,18 @@ struct RootView: View {
             // On iPad another chat replaces the room in place, and a screen keeps its `@State` view models while its identity
             // stands: without this the detail kept showing the first chat.
             .id(room)
-        case .roomInfo(let room):
+        case .roomInfo(let room), .roomDashboard(let room):
             RoomDetailsScreen(
                 root: root,
                 room: room,
+                tab: route == .roomDashboard(room) ? .dashboard : .info,
                 openRoom: { openOrPreviewRoom($0) },
                 onSearchInRoom: {
-                    if case .roomInfo(room) = router.path.last { router.path.removeLast() }
+                    router.closeRoomInfo(room)
                     pendingRoomSearch = room
                 },
                 onOpenBadges: { router.push(.roomBadges(room)) },
+                onShowInChat: { showInChat(room, $0) },
                 onLeft: { router.removeRoom(room) }
             )
         case .roomBadges(let room):

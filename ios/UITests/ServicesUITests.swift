@@ -774,6 +774,90 @@ final class ServicesUITests: HaloUITestCase {
         returnToChatList(app)
     }
 
+    /// The pill over a chat counts what is still open, and opens the Dashboard tab, whose rows lead back to their message; a list
+    /// that is finished leaves both.
+    @MainActor
+    func testDashboardPillAndTab() async throws {
+        let name = "Dashboard fixture chat", trip = "Trip \(Int.random(in: 1000...9999))", asked = "Lunch \(Int.random(in: 1000...9999))?"
+        try await Self.fixtureRoom(named: name, messages: 1)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        func shot(_ label: String) {
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = label
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        func openMore(_ id: String) {
+            app.buttons["attachment-button"].tap()
+            XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 5))
+            app.buttons["attach-tab-more"].tap()
+            XCTAssertTrue(app.buttons[id].waitForExistence(timeout: 3))
+            if !app.buttons[id].isHittable { app.buttons["roll-dice-button"].swipeUp() }
+            app.buttons[id].tap()
+        }
+        let pill = app.buttons["room-dashboard-pill"]
+
+        openMore("more-list-button")
+        let titleField = app.textFields["list-title"]
+        XCTAssertTrue(titleField.waitForExistence(timeout: 5))
+        titleField.tap()
+        titleField.typeText(trip)
+        app.textFields["list-item-field-0"].tap()
+        app.textFields["list-item-field-0"].typeText("Tickets")
+        app.buttons["list-send"].tap()
+        XCTAssertTrue(pill.waitForExistence(timeout: 30), "The list shows in the pill")
+
+        openMore("more-poll-button")
+        let question = app.descendants(matching: .any).matching(identifier: "poll-question").firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        question.tap()
+        question.typeText(asked)
+        for (index, answer) in ["Pizza", "Sushi"].enumerated() {
+            app.textFields["poll-answer-\(index)"].tap()
+            app.textFields["poll-answer-\(index)"].typeText(answer)
+        }
+        app.buttons["poll-send"].tap()
+        let both = NSPredicate(format: "value CONTAINS 'open to-do' AND value CONTAINS 'open poll'")
+        await fulfillment(of: [XCTNSPredicateExpectation(predicate: both, object: pill)], timeout: 30)
+        shot("dashboard-pill")
+
+        pill.tap()
+        func row(_ id: String, _ title: String) -> XCUIElement {
+            app.buttons.matching(identifier: id).matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+        }
+        let todo = row("dashboard-todo", trip), poll = row("dashboard-poll", asked)
+        XCTAssertTrue(todo.waitForExistence(timeout: 10), "The pill opens the Dashboard tab")
+        XCTAssertTrue(poll.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["dashboard-media"].exists)
+        shot("dashboard-tab")
+        try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription])
+        app.segmentedControls["roomDetailsTab"].buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["roomMediaGallery"].waitForExistence(timeout: 5), "Info is the other tab")
+        app.segmentedControls["roomDetailsTab"].buttons.element(boundBy: 1).tap()
+
+        XCTAssertTrue(todo.waitForExistence(timeout: 5))
+        todo.tap()
+        XCTAssertTrue(app.staticTexts[trip].waitForExistence(timeout: 10), "A row leads to its message in the chat")
+        // The newest list of the chat: earlier runs left theirs ticked.
+        let tick = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'list-item-' AND label == 'Tickets'"))
+            .allElementsBoundByIndex.max { $0.frame.maxY < $1.frame.maxY }
+        tick?.tap()
+        app.descendants(matching: .any).matching(identifier: "poll-card").containing(NSPredicate(format: "label == %@", asked)).firstMatch
+            .buttons["poll-end-button"].tap()
+        app.alerts.buttons["End poll"].tap()
+
+        app.buttons["roomInfo"].tap()
+        XCTAssertTrue(app.segmentedControls["roomDetailsTab"].waitForExistence(timeout: 5))
+        app.segmentedControls["roomDetailsTab"].buttons.element(boundBy: 1).tap()
+        XCTAssertTrue(app.buttons["dashboard-media"].waitForExistence(timeout: 5))
+        XCTAssertTrue(todo.waitForNonExistence(timeout: 20), "A finished list leaves")
+        XCTAssertTrue(poll.waitForNonExistence(timeout: 20), "An ended poll leaves")
+        returnToChatList(app)
+    }
+
     /// M23-8: More → Manage starts a ledger (an unencrypted chat warns first, once); an expense added in the sheet shows in the total.
     @MainActor
     func testMoreTabStartsALedgerAndAddsAnExpense() async throws {
