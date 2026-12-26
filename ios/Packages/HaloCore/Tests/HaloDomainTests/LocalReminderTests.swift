@@ -46,7 +46,9 @@ struct LocalReminderTests {
         let berlin = try calendar("Europe/Berlin")
         let far = ReminderText.time(try date("2031-01-04T08:00:00Z"), calendar: berlin, locale: Locale(identifier: "en_US"))
         #expect(far.contains("Jan 4, 2031") && far.contains("9:00"))
+        #if canImport(Darwin)  // Foundation on Linux has no relative dates; Halo only ships where it does
         #expect(ReminderText.time(Date(), calendar: berlin, locale: Locale(identifier: "en_US")).hasPrefix("Today"))
+        #endif
     }
 
     // MARK: Planning
