@@ -914,9 +914,6 @@ private struct MessageRowContent: View {
                             Button(String(localized: "Delete", bundle: .module)) { onRequestDelete() }
                         }
                     } else if row.failedLocalID != nil {
-                        if model.reminders.canRemind(row) {
-                            Button(String(localized: "Remind me", bundle: .module)) { model.reminders.beginPicking(row) }
-                        }
                         Button(String(localized: "Message info", bundle: .module)) { onShowInfo() }
                         if row.canSendAnyway { Button(String(localized: "Send anyway", bundle: .module)) { Task { await model.sendAnyway(row) } } }
                         Button(String(localized: "Try again", bundle: .module)) { Task { await model.retry(row) } }
