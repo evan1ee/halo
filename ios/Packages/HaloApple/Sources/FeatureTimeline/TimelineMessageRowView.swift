@@ -11,18 +11,29 @@ import UniformTypeIdentifiers
 import UIKit
 #endif
 
+/// What a row can put in front of the chat.
+enum RowPresentation: Hashable { case actions, readers, info, source, delete, report }
+
+/// What is up now, each with the message it was asked for. The open photo of a stack can change while a question is up (someone
+/// deletes it): the question then closes, so a "Delete" never goes to another message.
+struct RowPresentations: Equatable {
+    private var rowIDs: [RowPresentation: String] = [:]
+
+    func shows(_ presentation: RowPresentation, for rowID: String) -> Bool { rowIDs[presentation] == rowID }
+    mutating func show(_ presentation: RowPresentation, for rowID: String) { rowIDs[presentation] = rowID }
+    mutating func hide(_ presentation: RowPresentation) { rowIDs[presentation] = nil }
+}
+
 struct RowView: View {
+    /// The message, or the open photo of a stack.
     let row: TimelineRow
     let model: TimelineViewModel
     let onOpenThread: ((EventID) -> Void)?
     let onOpenPhoto: ((String) -> Void)?
     let onSaveAsSticker: ((Data, String) -> Void)?
-    @State private var showingSource = false
-    @State private var showingReaders = false
-    @State private var showingInfo = false
-    @State private var showingActions = false
-    /// A sent message is removed for everyone and can't be brought back: ask first.
-    @State private var confirmingDelete = false
+    /// All photos of the stack, oldest first; empty for a single message.
+    var stack: [TimelineRow] = []
+    @State private var presented = RowPresentations()
     /// The report sheet being filled in.
     @State private var reporting: ReportModel?
     @State private var reactionHaptic = 0
@@ -30,12 +41,31 @@ struct RowView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var hasActions: Bool { row.eventID != nil || row.failedLocalID != nil }
+    private var shown: TimelineRow { row.shown(in: stack) }
 
-    private func triggerActions() {
-        guard hasActions else { return }
-        reactionHaptic += 1
-        showingActions = true
+    private func isPresented(_ presentation: RowPresentation) -> Binding<Bool> {
+        Binding {
+            presented.shows(presentation, for: row.id)
+        } set: { shows in
+            if shows { presented.show(presentation, for: row.id) } else { presented.hide(presentation) }
+        }
     }
+
+    private func present(_ presentation: RowPresentation, for target: TimelineRow) {
+        switch presentation {
+        case .actions:
+            guard target.eventID != nil || target.failedLocalID != nil else { return }
+            reactionHaptic += 1
+        case .report:
+            reporting = model.reportModel(for: target)
+            return
+        default:
+            break
+        }
+        presented.show(presentation, for: target.id)
+    }
+
+    private func triggerActions() { present(.actions, for: row) }
 
     /// The icon for a placeholder row.
     static func placeholderSymbol(_ placeholder: TimelineRow.Placeholder?) -> String {
@@ -51,19 +81,21 @@ struct RowView: View {
             switch row.style {
             case .message, .ownMessage:
                 MessageRowContent(
-                    row: row,
+                    row: shown,
+                    stack: stack,
                     model: model,
                     hasActions: hasActions,
                     onOpenThread: onOpenThread,
                     onOpenPhoto: onOpenPhoto,
                     onTriggerActions: triggerActions,
                     onReactionHaptic: { reactionHaptic += 1 },
-                    onShowReaders: { showingReaders = true },
-                    onShowInfo: { showingInfo = true },
-                    onShowSource: { showingSource = true },
-                    onRequestDelete: { confirmingDelete = true },
+                    onShowReaders: { present(.readers, for: row) },
+                    onShowInfo: { present(.info, for: row) },
+                    onShowSource: { present(.source, for: row) },
+                    onRequestDelete: { present(.delete, for: row) },
                     onRequestReport: { reporting = model.reportModel(for: row) },
-                    onSaveAsSticker: onSaveAsSticker
+                    onSaveAsSticker: onSaveAsSticker,
+                    onPresent: { present($0, for: $1) }
                 )
             case .notice:
                 NoticeRowContent(
@@ -72,8 +104,8 @@ struct RowView: View {
                     hasActions: hasActions,
                     onTriggerActions: triggerActions,
                     onReactionHaptic: { reactionHaptic += 1 },
-                    onShowReaders: { showingReaders = true },
-                    onShowInfo: { showingInfo = true }
+                    onShowReaders: { present(.readers, for: row) },
+                    onShowInfo: { present(.info, for: row) }
                 )
             case .emote:
                 EmoteRowContent(
@@ -82,8 +114,8 @@ struct RowView: View {
                     hasActions: hasActions,
                     onTriggerActions: triggerActions,
                     onReactionHaptic: { reactionHaptic += 1 },
-                    onShowReaders: { showingReaders = true },
-                    onShowInfo: { showingInfo = true }
+                    onShowReaders: { present(.readers, for: row) },
+                    onShowInfo: { present(.info, for: row) }
                 )
             case .placeholder:
                 PlaceholderRowContent(row: row)
@@ -119,35 +151,35 @@ struct RowView: View {
                     .accessibilityAddTraits(.isHeader)
             }
         }
-        .sheet(isPresented: $showingActions) {
+        .sheet(isPresented: isPresented(.actions)) {
             MessageActionsSheet(
                 row: row,
                 model: model,
                 onOpenThread: onOpenThread,
-                onViewInfo: { showingInfo = true },
-                onRequestDelete: { confirmingDelete = true },
+                onViewInfo: { present(.info, for: row) },
+                onRequestDelete: { present(.delete, for: row) },
                 onRequestReport: { reporting = model.reportModel(for: row) },
                 onSaveAsSticker: onSaveAsSticker
             )
         }
         .sheet(item: $reporting) { report in ReportSheet(model: report) }
-        .sheet(isPresented: $showingReaders) {
-            ReadersView(row: row, model: model) {
-                showingReaders = false
-                showingInfo = true
+        .sheet(isPresented: isPresented(.readers)) {
+            ReadersView(row: shown, model: model) {
+                presented.hide(.readers)
+                present(.info, for: row)
             }
         }
-        .sheet(isPresented: $showingInfo) {
+        .sheet(isPresented: isPresented(.info)) {
             MessageInfoView(
                 row: row,
                 model: model,
                 isPinned: model.isPinned(row),
                 isRoomEncrypted: model.lifecycle.isEncrypted,
                 onViewEditHistory: row.isEdited ? { Task { await model.showEditHistory(row) } } : nil,
-                onViewSource: row.source != nil ? { showingSource = true } : nil
+                onViewSource: row.source != nil ? { present(.source, for: row) } : nil
             )
         }
-        .sheet(isPresented: $showingSource) { if let source = row.source { MessageSourceView(source: source) } }
+        .sheet(isPresented: isPresented(.source)) { if let source = row.source { MessageSourceView(source: source) } }
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             if row.eventID != nil, !model.selection.isSelecting {
                 Button {
@@ -163,7 +195,8 @@ struct RowView: View {
         .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: row.reactions)
         .haloFeedback(.reaction, trigger: reactionHaptic)
         .haloFeedback(.swipeThreshold, trigger: replyHaptic)
-        .alert(String(localized: "Delete this message for everyone?", bundle: .module), isPresented: $confirmingDelete) {
+        // A sent message is removed for everyone and can't be brought back: ask first.
+        .alert(String(localized: "Delete this message for everyone?", bundle: .module), isPresented: isPresented(.delete)) {
             Button(String(localized: "Delete", bundle: .module), role: .destructive) { Task { await model.delete(row) } }
             Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         } message: { Text("It can't be undone.", bundle: .module) }
@@ -241,7 +274,7 @@ private struct MessageReactionBarView: View {
     }
 }
 
-private struct MessageFooterMetadataView: View {
+struct MessageFooterMetadataView: View {
     let row: TimelineRow
     let model: TimelineViewModel
     var onDarkMedia = false
@@ -546,6 +579,7 @@ private struct InteractiveBubbleContainer: View {
 
 private struct MessageMediaAndCardStack: View {
     let row: TimelineRow
+    let slices: PhotoSlicesView?
     let model: TimelineViewModel
     let bubbleFill: HaloBubbleFill
     let bubbleCorners: HaloBubbleCorners
@@ -559,7 +593,9 @@ private struct MessageMediaAndCardStack: View {
 
     var body: some View {
         VStack(alignment: row.style == .ownMessage ? .trailing : .leading, spacing: 2) {
-            if let image = row.image {
+            if let slices {
+                slices
+            } else if let image = row.image {
                 MediaPhotoTileContainer(
                     row: row,
                     image: image,
@@ -727,6 +763,7 @@ private struct MessageMediaAndCardStack: View {
 
 private struct MessageRowContent: View {
     let row: TimelineRow
+    let stack: [TimelineRow]
     let model: TimelineViewModel
     let hasActions: Bool
     let onOpenThread: ((EventID) -> Void)?
@@ -739,6 +776,26 @@ private struct MessageRowContent: View {
     let onRequestDelete: () -> Void
     let onRequestReport: () -> Void
     let onSaveAsSticker: ((Data, String) -> Void)?
+    let onPresent: (RowPresentation, TimelineRow) -> Void
+
+    private var isStack: Bool { stack.count > 1 }
+
+    private var slices: PhotoSlicesView? {
+        guard isStack else { return nil }
+        return PhotoSlicesView(
+            rows: stack,
+            shown: row,
+            model: model,
+            corners: bubbleCorners,
+            senderName: embedsSenderInsideContent ? row.sender : nil,
+            showsFooter: embedsFooterInsideContent,
+            onOpenThread: onOpenThread,
+            onOpenPhoto: onOpenPhoto,
+            onPresent: onPresent,
+            onReactionHaptic: onReactionHaptic,
+            onSaveAsSticker: onSaveAsSticker
+        )
+    }
 
     private var bubbleFill: HaloBubbleFill { HaloBubbleFill(isOwn: row.style == .ownMessage) }
 
@@ -826,7 +883,7 @@ private struct MessageRowContent: View {
     }
 
     private var allowsDoubleTapReaction: Bool {
-        row.eventID != nil && row.poll == nil && row.audio == nil && !row.showsInteractiveCard
+        !isStack && row.eventID != nil && row.poll == nil && row.audio == nil && !row.showsInteractiveCard
     }
 
     var body: some View {
@@ -853,6 +910,7 @@ private struct MessageRowContent: View {
                     }
                     MessageMediaAndCardStack(
                         row: row,
+                        slices: slices,
                         model: model,
                         bubbleFill: bubbleFill,
                         bubbleCorners: bubbleCorners,
@@ -865,11 +923,12 @@ private struct MessageRowContent: View {
                         onShowReaders: onShowReaders
                     )
                     .contentShape(.rect)
-                    .modifier(ScrollSafeLongPressModifier(enabled: hasActions, onTrigger: onTriggerActions))
+                    // In a stack each slice has these for its own photo.
+                    .modifier(ScrollSafeLongPressModifier(enabled: hasActions && !isStack, onTrigger: onTriggerActions))
                     .modifier(MessageDesktopActionsModifier(
                         row: row,
                         model: model,
-                        hasActions: hasActions,
+                        hasActions: hasActions && !isStack,
                         onOpenThread: onOpenThread,
                         onTriggerActions: onTriggerActions,
                         onReactionHaptic: onReactionHaptic,
@@ -894,36 +953,13 @@ private struct MessageRowContent: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: row.style == .ownMessage ? .trailing : .leading)
-                .accessibilityActions {
-                    if row.eventID != nil {
-                        Button(String(localized: "Reply", bundle: .module)) { model.composer.beginReply(row) }
-                        if row.canForward, model.canForward {
-                            Button(String(localized: "Forward", bundle: .module)) { model.beginForward(row) }
-                        }
-                        if row.isSelectable {
-                            Button(String(localized: "Select", bundle: .module)) { Task { await model.selection.begin(with: row) } }
-                        }
-                        if model.reminders.canRemind(row) {
-                            Button(String(localized: "Remind me", bundle: .module)) { model.reminders.beginPicking(row) }
-                        }
-                        Button(String(localized: "Message info", bundle: .module)) { onShowInfo() }
-                        Button(String(localized: "React thumbs up", bundle: .module)) { Task { await model.toggleReaction(on: row, key: "👍") } }
-                        Button(String(localized: "More reactions", bundle: .module)) { model.composer.beginReactionPicker(row) }
-                        if row.isOwn {
-                            if row.canEdit { Button(String(localized: "Edit", bundle: .module)) { model.composer.beginEdit(row) } }
-                            Button(String(localized: "Delete", bundle: .module)) { onRequestDelete() }
-                        }
-                    } else if row.failedLocalID != nil {
-                        Button(String(localized: "Message info", bundle: .module)) { onShowInfo() }
-                        if row.canSendAnyway { Button(String(localized: "Send anyway", bundle: .module)) { Task { await model.sendAnyway(row) } } }
-                        Button(String(localized: "Try again", bundle: .module)) { Task { await model.retry(row) } }
-                        Button(String(localized: "Delete", bundle: .module)) { Task { await model.discard(row) } }
-                    }
-                }
+                .modifier(MessageAccessibilityActions(
+                    row: row, model: model, isOffered: !isStack, onShowInfo: onShowInfo, onRequestDelete: onRequestDelete))
             }
             if !row.reactions.isEmpty {
                 MessageReactionBarView(row: row, model: model, onReactionHaptic: onReactionHaptic)
                     .padding(.leading, row.style == .message ? 34 : 0)
+                    .allowsHitTesting(!(isStack && model.selection.isSelecting))
             }
         }
         .padding(row.style == .ownMessage ? .leading : .trailing, 48)
@@ -931,6 +967,46 @@ private struct MessageRowContent: View {
             // Mid-run incoming messages have no footer; placing receipts in the existing 48 pt trailing gutter keeps row height strictly constant (0 pt jump).
             if !isBareExpressive, row.style == .message, !row.endsRun, row.showsReadStatus, row.seenBy > 0 {
                 ReceiptButtonView(row: row, model: model, onShowReaders: onShowReaders)
+            }
+        }
+    }
+}
+
+/// A message's actions for VoiceOver and Switch Control. A photo stack has them on each slice, for that slice's photo.
+struct MessageAccessibilityActions: ViewModifier {
+    let row: TimelineRow
+    let model: TimelineViewModel
+    var isOffered = true
+    let onShowInfo: () -> Void
+    let onRequestDelete: () -> Void
+
+    func body(content: Content) -> some View {
+        content.accessibilityActions {
+            if isOffered {
+                if row.eventID != nil {
+                    Button(String(localized: "Reply", bundle: .module)) { model.composer.beginReply(row) }
+                    if row.canForward, model.canForward {
+                        Button(String(localized: "Forward", bundle: .module)) { model.beginForward(row) }
+                    }
+                    if row.isSelectable {
+                        Button(String(localized: "Select", bundle: .module)) { Task { await model.selection.begin(with: row) } }
+                    }
+                    if model.reminders.canRemind(row) {
+                        Button(String(localized: "Remind me", bundle: .module)) { model.reminders.beginPicking(row) }
+                    }
+                    Button(String(localized: "Message info", bundle: .module)) { onShowInfo() }
+                    Button(String(localized: "React thumbs up", bundle: .module)) { Task { await model.toggleReaction(on: row, key: "👍") } }
+                    Button(String(localized: "More reactions", bundle: .module)) { model.composer.beginReactionPicker(row) }
+                    if row.isOwn {
+                        if row.canEdit { Button(String(localized: "Edit", bundle: .module)) { model.composer.beginEdit(row) } }
+                        Button(String(localized: "Delete", bundle: .module)) { onRequestDelete() }
+                    }
+                } else if row.failedLocalID != nil {
+                    Button(String(localized: "Message info", bundle: .module)) { onShowInfo() }
+                    if row.canSendAnyway { Button(String(localized: "Send anyway", bundle: .module)) { Task { await model.sendAnyway(row) } } }
+                    Button(String(localized: "Try again", bundle: .module)) { Task { await model.retry(row) } }
+                    Button(String(localized: "Delete", bundle: .module)) { Task { await model.discard(row) } }
+                }
             }
         }
     }

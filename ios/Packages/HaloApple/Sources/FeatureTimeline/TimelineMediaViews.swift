@@ -13,6 +13,8 @@ import UIKit
 struct ThumbnailSize: ViewModifier {
     let isSticker: Bool
     let aspectRatio: Double?
+    /// Takes the size it is given (a slice of a photo stack) instead of the picture's shape.
+    var fillsSpace = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     /// The narrowest shape drawn (width ÷ height). A phone screenshot at its own shape is taller than the visible part of the
@@ -23,6 +25,8 @@ struct ThumbnailSize: ViewModifier {
     func body(content: Content) -> some View {
         if isSticker {
             content.frame(width: 160, height: 160)  // 160 pt keeps a sticker from filling the screen
+        } else if fillsSpace {
+            Color.clear.overlay { content }.contentShape(.rect)
         } else {
             // The box has the announced shape (4:3 when the event has none) whether the placeholder or the picture is in it, so a
             // row never changes height when its picture loads: a lazy list that has to re-measure a row while it is being scrolled
@@ -37,10 +41,14 @@ struct ThumbnailSize: ViewModifier {
 }
 
 struct ThumbnailView: View {
+    /// A photo in a stack fills the slice it is given; a closed slice has no room for words.
+    enum Slice { case open, closed }
+
     let image: TimelineRow.Image
     let model: TimelineViewModel
     var isSticker = false
     var corners: HaloBubbleCorners = HaloBubbleCorners(uniform: 12)
+    var slice: Slice?
     var onOpen: (() -> Void)?
     @State private var data: Data?
     /// An animated sticker's full file, played in place of the still thumbnail.
@@ -54,12 +62,14 @@ struct ThumbnailView: View {
         model: TimelineViewModel,
         isSticker: Bool = false,
         corners: HaloBubbleCorners = HaloBubbleCorners(uniform: 12),
+        slice: Slice? = nil,
         onOpen: (() -> Void)? = nil
     ) {
         self.image = image
         self.model = model
         self.isSticker = isSticker
         self.corners = corners
+        self.slice = slice
         self.onOpen = onOpen
         // A rebuilt view (scrolled back into view, list reset) paints the picture already loaded, on its first frame.
         _data = State(initialValue: model.mediaState.cachedThumbnail(for: image))
@@ -73,7 +83,7 @@ struct ThumbnailView: View {
                 Button { model.mediaState.revealPreview(of: image) } label: {
                     VStack(spacing: 6) {
                         Image(systemName: "photo").font(.title2)
-                        Text("Tap to show photo", bundle: .module).font(.footnote)
+                        if slice != .closed { Text("Tap to show photo", bundle: .module).font(.footnote) }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(.secondary.opacity(0.15))
@@ -105,8 +115,10 @@ struct ThumbnailView: View {
                 Button { failed = false; attempt += 1 } label: {
                     VStack(spacing: 6) {
                         Image(systemName: "exclamationmark.triangle").font(.title2)
-                        Text(isSticker ? String(localized: "Sticker couldn't be loaded", bundle: .module) : String(localized: "Photo couldn't be loaded", bundle: .module)).font(.footnote)
-                        Text("Tap to try again", bundle: .module).font(.caption2)
+                        if slice != .closed {
+                            Text(isSticker ? String(localized: "Sticker couldn't be loaded", bundle: .module) : String(localized: "Photo couldn't be loaded", bundle: .module)).font(.footnote)
+                            Text("Tap to try again", bundle: .module).font(.caption2)
+                        }
                     }
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -122,17 +134,19 @@ struct ThumbnailView: View {
                     } else {
                         Rectangle().fill(.secondary.opacity(0.2))
                     }
-                    ProgressView()
-                        .tint(HaloColor.mediaOverlayForeground)
-                        .padding(HaloSpacing.s)
-                        .background(HaloColor.mediaOverlayBackground, in: .circle)
+                    if slice != .closed {
+                        ProgressView()
+                            .tint(HaloColor.mediaOverlayForeground)
+                            .padding(HaloSpacing.s)
+                            .background(HaloColor.mediaOverlayBackground, in: .circle)
+                    }
                 }
             }
             #else
             Rectangle().fill(.secondary.opacity(0.2))
             #endif
         }
-        .modifier(ThumbnailSize(isSticker: isSticker, aspectRatio: image.aspectRatio))
+        .modifier(ThumbnailSize(isSticker: isSticker, aspectRatio: image.aspectRatio, fillsSpace: slice != nil))
         .clipShape(isSticker ? AnyShape(Rectangle()) : AnyShape(corners.shape))
         .task(id: LoadKey(shown: model.mediaState.showsPreview(of: image), attempt: attempt)) {
             guard isSticker || model.mediaState.showsPreview(of: image) else { return }

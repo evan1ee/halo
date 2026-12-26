@@ -88,7 +88,7 @@ final class RoomUITests: HaloUITestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertFalse(turns(toWide: true, within: 2), "The chat list stays portrait")
         var viewed: [String] = []
-        let kinds = [("Photo", "label == 'Image'", "photo-viewer-done"), ("Video", "identifier == 'video-play-button'", "video-viewer-done")]
+        let kinds = [("Photo", "label == 'Image' OR identifier == 'photo-slice-open'", "photo-viewer-done"), ("Video", "identifier == 'video-play-button'", "video-viewer-done")]
         for (kind, media, closeButton) in kinds {
             returnToChatList(app)
             let chat = app.collectionViews.firstMatch.buttons.matching(
@@ -777,7 +777,7 @@ final class RoomUITests: HaloUITestCase {
         XCTAssertTrue(timeline.waitForExistence(timeout: 5), "Expected timeline collection view")
 
         // 1. Find a visible image in the timeline (scroll up slightly if the newest messages are text/GIF/location).
-        let imageButtons = timeline.buttons.matching(NSPredicate(format: "label == 'Image'"))
+        let imageButtons = timeline.buttons.matching(NSPredicate(format: "label == 'Image' OR identifier == 'photo-slice-open'"))
         var targetImage: XCUIElement?
         for _ in 0..<5 {
             if let visible = imageButtons.allElementsBoundByIndex.first(where: { $0.exists && $0.isHittable && $0.frame.height > 40 }) {

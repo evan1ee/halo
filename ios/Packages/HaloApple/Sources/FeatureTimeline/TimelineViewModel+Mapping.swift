@@ -37,6 +37,7 @@ extension TimelineViewModel {
             reevaluateSeen()
             typingText = Self.typingText(snapshot.typing, names: scan.senderNames)
             identityNotices = Self.identityNotices(snapshot.identityAlerts, names: scan.senderNames)
+            entries = TimelineEntry.entries(for: rows)
             content = .live(
                 rows: rows,
                 isPaginating: snapshot.isPaginating,
