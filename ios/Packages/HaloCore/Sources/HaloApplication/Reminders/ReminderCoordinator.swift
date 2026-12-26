@@ -14,6 +14,8 @@ public final class ReminderCoordinator {
     public private(set) var reminders: [MessageReminder] = []
     /// There is a store to keep reminders in; without one "Remind me" isn't offered.
     public private(set) var isAvailable = false
+    /// The store was read: `reminders` being empty means there are none.
+    public private(set) var isLoaded = false
 
     @ObservationIgnored private var store: (any MessageReminderPort)?
     @ObservationIgnored private var scheduler: (any LocalReminderPort)?
@@ -45,6 +47,7 @@ public final class ReminderCoordinator {
         checkedAt = [:]
         reminders = []
         isAvailable = false
+        isLoaded = false
     }
 
     public func reminder(for event: EventID, in room: RoomID) -> MessageReminder? {
@@ -76,6 +79,7 @@ public final class ReminderCoordinator {
         let started = generation
         guard let loaded = try? await store.all(), started == generation else { return }  // best-effort: a suspended or locked database; what is scheduled stays
         if loaded != reminders { reminders = loaded }
+        if !isLoaded { isLoaded = true }
         await scheduler.replace(.message, with: loaded.map(\.local))
     }
 

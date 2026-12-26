@@ -16,6 +16,7 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
     public static let bubbleThemeKey = "halo.bubbleTheme"
     public static let lastSeenWhatsNewVersionKey = "halo.lastSeenWhatsNewVersion"
     public static let chatsInSystemSearchKey = "halo.chatsInSystemSearch"
+    public static let todosInWidgetsKey = "halo.widgets.todos"
     public static let followFocusFilterKey = "halo.followFocusFilter"
     public static let showsCollectionsKey = "halo.chatList.showsCollections"
     public static let remindsOfDueTodosKey = "halo.reminders.dueTodos"
@@ -63,6 +64,7 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
             bubbleTheme: d.string(forKey: Self.bubbleThemeKey) ?? "",
             lastSeenWhatsNewVersion: d.string(forKey: Self.lastSeenWhatsNewVersionKey),
             chatsInSystemSearch: d.bool(forKey: Self.chatsInSystemSearchKey),
+            todosInWidgets: d.bool(forKey: Self.todosInWidgetsKey),
             followFocusFilter: d.bool(forKey: Self.followFocusFilterKey),
             showsCollections: d.object(forKey: Self.showsCollectionsKey) as? Bool ?? true,
             remindsOfDueTodos: d.object(forKey: Self.remindsOfDueTodosKey) as? Bool ?? true,
@@ -96,6 +98,7 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
         d.set(snapshot.bubbleTheme, forKey: Self.bubbleThemeKey)
         d.set(snapshot.lastSeenWhatsNewVersion, forKey: Self.lastSeenWhatsNewVersionKey)
         d.set(snapshot.chatsInSystemSearch, forKey: Self.chatsInSystemSearchKey)
+        d.set(snapshot.todosInWidgets, forKey: Self.todosInWidgetsKey)
         d.set(snapshot.followFocusFilter, forKey: Self.followFocusFilterKey)
         d.set(snapshot.showsCollections, forKey: Self.showsCollectionsKey)
         d.set(snapshot.remindsOfDueTodos, forKey: Self.remindsOfDueTodosKey)

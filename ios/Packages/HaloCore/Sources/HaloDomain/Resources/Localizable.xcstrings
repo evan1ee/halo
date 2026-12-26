@@ -61,6 +61,26 @@
         }
       }
     },
+    "%lld due today." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld due today."
+          }
+        }
+      }
+    },
+    "%lld due, %lld overdue." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld due, %2$lld overdue."
+          }
+        }
+      }
+    },
     "%lld hours" : {
       "localizations" : {
         "en" : {
@@ -1377,6 +1397,16 @@
         }
       }
     },
+    "Nothing due today." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing due today."
+          }
+        }
+      }
+    },
     "Objects" : {
       "localizations" : {
         "en" : {
@@ -1423,6 +1453,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Only room admins can create, award or revoke badges."
+          }
+        }
+      }
+    },
+    "Open Halo to see what's due." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Halo to see what's due."
           }
         }
       }

@@ -152,6 +152,7 @@ extension AppRoot {
         // A kept account whose store isn't known yet keeps a placeholder name: no SDK store folder is called that.
         let kept = others.map { KeptAccount(userID: $0.id, storeID: $0.storeID ?? "-") }
         await AccountDataEraser.erase(.standard(), account: user, keeping: kept, keychain: HaloShared.keychain(), shortcuts: shortcuts)
+        TodayWidgetStore(directory: TodayWidgetStore.defaultDirectory()).reload()  // what it drew must not outlive the account
     }
 
     /// Records the account that became ready in the registry. The first account becomes the active one; after that

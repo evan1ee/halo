@@ -470,6 +470,15 @@ struct PrivacySettingsView: View {
             }
 
             Section {
+                Toggle(String(localized: "To-dos in widgets", bundle: .module), isOn: Binding(get: { preferences.todosInWidgets }, set: { preferences.todosInWidgets = $0 }))
+                    .accessibilityIdentifier("todos-in-widgets")
+            } header: {
+                Text("Widgets", bundle: .module)
+            } footer: {
+                Text("The Today widget shows what your to-dos say, so anyone who sees your Home Screen can read them. When this is off, or App Lock is on, it shows only how many are due.", bundle: .module)
+            }
+
+            Section {
                 Toggle(String(localized: "Link previews", bundle: .module), isOn: $linkPreviews)
                     .accessibilityIdentifier("link-previews")
                     .onChange(of: linkPreviews) { _, value in

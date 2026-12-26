@@ -25,7 +25,9 @@ final class AppServices {
     let translation: any MessageTranslationPort
     /// Chats offered to Siri, Shortcuts and Spotlight while the person allows it.
     let chatShortcuts = ChatShortcutPublisher(port: SystemChatShortcutStore(file: SystemChatShortcutStore.defaultFile()))
-    /// An outside request (Siri, Shortcuts, Spotlight) to open a chat; the root view consumes it.
+    /// What the Today widget shows.
+    let todayWidget = TodayWidgetPublisher(port: TodayWidgetStore(directory: TodayWidgetStore.defaultDirectory()))
+    /// An outside request (Siri, Shortcuts, Spotlight, a widget) to open a chat or the Today page; the root view consumes it.
     let openChat = OpenChatRequest()
     /// The chats the active Focus allows.
     let focus = FocusFilterState()

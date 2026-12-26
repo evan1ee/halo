@@ -27,6 +27,7 @@ Data leaves your device only when required for the features you use:
 - **Translations:** When you choose **Translate** on a message, your device translates it itself with Apple's on-device translation. The text is not sent to Halo or to a translation service. iOS asks you before it downloads a language from Apple. The translation is not stored; it is gone when the chat closes.
 - **On-device message search index:** Stored locally in `search-index.sqlite` with iOS `complete` file protection (unreadable while locked) and excluded from backups. Search queries never leave your device.
 - **Siri, Spotlight & Widgets (opt-in):** Off by default. If you enable **Chats in Siri and Spotlight**, up to 100 chat names and room IDs (no message text or avatars) are indexed locally for Siri, Spotlight, and the Unread Chats widget. Turning the setting off or signing out deletes them immediately.
+- **Today widget:** For the Today widget, Halo keeps a small copy on this device of how many to-dos and reminders are due and when, without any text. If you turn on **To-dos in widgets** (off by default), it also keeps the text of up to eight of your to-dos, in a file that can't be read while your device is locked. iOS keeps its own images of the widgets you add. Turning the setting off, turning on App Lock or signing out deletes the text; signing out deletes the rest too. The copy is excluded from backups and never sent anywhere.
 
 ## 4. Contact
 For privacy questions or requests, contact: `[privacy@YOUR_DOMAIN]`.
