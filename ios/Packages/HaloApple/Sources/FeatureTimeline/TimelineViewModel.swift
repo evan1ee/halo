@@ -18,6 +18,10 @@ public final class TimelineViewModel {
     }
 
     public internal(set) var content: Content = .opening
+    /// The live rows as the list shows them: photos sent in a row are one item. Always set together with `content`.
+    public internal(set) var entries: [TimelineEntry] = []
+    /// Which photo of each stack is open.
+    public let photoStacks = PhotoStackModel()
 
     /// Dice, effects and the other interactive messages of this room (ADR-0028).
     public let interactive: TimelineInteractiveModel
@@ -104,6 +108,8 @@ public final class TimelineViewModel {
     let sleep: @Sendable (Duration) async throws -> Void
     let now: @Sendable () -> Date
     var readTracker = TimelineReadTracker()
+    /// The confirmed messages each list item on screen holds, by item.
+    private var shownEvents: [String: Set<EventID>] = [:]
     var isActive = true
     /// `false` while the model was started ahead of its screen (`startAhead`, a warm model for the top of the chat list):
     /// it then reports nothing, no read receipt, no seen event, no own message as read, no `m.marked_unread` clearing.
@@ -230,6 +236,10 @@ public final class TimelineViewModel {
         }
         navigation.content = { [weak self] in self?.content ?? .opening }
         navigation.onPlaced = { [weak self] in self?.reevaluateSeen() }
+        navigation.onShow = { [weak self] rowID in
+            guard let self, let entry = self.entries.last(where: { $0.contains(rowID: rowID) }), entry.isStack else { return }
+            self.photoStacks.open(rowID, in: entry.rows)
+        }
         configureSelection()
         if let dependencies { use(dependencies) }
     }
@@ -283,6 +293,19 @@ public final class TimelineViewModel {
     public func rowVisibility(_ row: TimelineRow, isVisible: Bool) {
         guard let id = row.eventID else { return }
         readTracker.setVisible(id, isVisible: isVisible)
+        reevaluateSeen()
+    }
+
+    /// The view reports a list item entering, leaving or changing in the visible part of the list. Every photo of a stack counts:
+    /// a receipt covers all messages up to it, so counting only the open photo would keep a chat unread that shows its newest message.
+    func entryVisibility(_ entry: TimelineEntry, isVisible: Bool) {
+        let before = Set(shownEvents[entry.id] ?? [])
+        let now = isVisible ? Set(entry.rows.compactMap(\.eventID)) : []
+        shownEvents[entry.id] = now.isEmpty ? nil : now
+        // A stack whose first photo changes becomes a new list item, and the old one may report leaving after it.
+        let elsewhere = shownEvents.values.reduce(into: Set<EventID>()) { $0.formUnion($1) }
+        for id in before.subtracting(elsewhere) { readTracker.setVisible(id, isVisible: false) }
+        for id in now { readTracker.setVisible(id, isVisible: true) }
         reevaluateSeen()
     }
 
@@ -455,9 +478,12 @@ public final class TimelineViewModel {
         await start()
     }
 
-    /// The ids of the rows shown, oldest first.
-    var rowIDs: [String] {
-        if case .live(let rows, _, _, _) = content { rows.map(\.id) } else { [] }
+    /// The ids of the list items shown, oldest first.
+    var entryIDs: [String] { entries.map(\.id) }
+
+    /// The list item that holds a row: what the list can scroll to. Searched from the end, where most targets are.
+    func entryID(ofRow rowID: String) -> String {
+        entries.last { $0.contains(rowID: rowID) }?.id ?? rowID
     }
 
     /// The id of the newest row on screen, or `nil` while there are none.

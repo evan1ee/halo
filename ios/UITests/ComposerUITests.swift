@@ -106,6 +106,123 @@ final class ComposerUITests: HaloUITestCase {
         UIPasteboard.general.items = []
     }
 
+    /// Photos sent together become one stack: a tap opens a slice, a tap on the open one shows it full screen, a sideways swipe
+    /// still replies, and deleting takes away only the photo that was asked about.
+    @MainActor
+    func testPhotosSentTogetherFoldIntoSlices() async throws {
+        let name = "Photo stack check"
+        try await Self.fixtureRoom(named: name, messages: 1)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        let composer = app.descendants(matching: .any)["composer"].firstMatch
+        XCTAssertTrue(composer.waitForExistence(timeout: 5))
+        // Earlier runs left stacks here: only photos below this run's own message count.
+        let marker = "stack \(UUID().uuidString.prefix(8))"
+        composer.tap()
+        composer.typeText(marker)
+        app.buttons["send-button"].tap()
+        XCTAssertTrue(message(app, marker).waitForExistence(timeout: 10))
+        let size = CGSize(width: 600, height: 800), colors: [UIColor] = [.systemTeal, .systemOrange, .systemPurple]
+        UIPasteboard.general.images = colors.map { color in
+            UIGraphicsImageRenderer(size: size).image { context in
+                color.setFill(); context.fill(CGRect(origin: .zero, size: size))
+                UIColor.white.setFill(); context.cgContext.fillEllipse(in: CGRect(x: 220, y: 300, width: 160, height: 160))
+            }
+        }
+        guard UIPasteboard.general.hasImages else { throw XCTSkip("The test runner can't put images on this device's pasteboard.") }
+        composer.tap()
+        composer.press(forDuration: 1.0)
+        let paste = app.menuItems["Paste"]
+        XCTAssertTrue(paste.waitForExistence(timeout: 3))
+        paste.tap()
+        XCTAssertTrue(app.buttons["remove-photo"].firstMatch.waitForExistence(timeout: 5))
+        app.buttons["send-button"].tap()
+        UIPasteboard.general.items = []
+
+        func photo(_ number: Int, of count: Int = 3) -> XCUIElement {
+            let missing = app.buttons["no photo \(number) of \(count)"], own = message(app, marker)
+            guard own.exists else { return missing }
+            let top = own.frame.maxY
+            return app.buttons.matching(NSPredicate(format: "label == %@", "Photo \(number) of \(count)")).allElementsBoundByIndex
+                .last { $0.frame.minY >= top - 1 } ?? missing
+        }
+        func appears(_ number: Int, of count: Int = 3) -> Bool {
+            let end = Date().addingTimeInterval(20)
+            while Date() < end { if photo(number, of: count).exists { return true } }
+            return false
+        }
+        func attach(_ name: String) {
+            let shot = XCTAttachment(screenshot: app.screenshot()); shot.lifetime = .keepAlways; shot.name = name; add(shot)
+        }
+        XCTAssertTrue(appears(3), "Three photos are one stack")
+        XCTAssertTrue(app.descendants(matching: .any)["delivery-sent"].firstMatch.waitForExistence(timeout: 20))
+        XCTAssertGreaterThan(photo(1).frame.width, photo(2).frame.width * 2, "The first photo is open")
+        attach("stack")
+
+        let height = photo(1).frame.height
+        photo(2).tap()
+        waitUntilStill(app)
+        XCTAssertGreaterThan(photo(2).frame.width, photo(1).frame.width * 2, "A tap opens the slice")
+        XCTAssertFalse(app.buttons["photo-viewer-done"].exists, "Opening a slice isn't opening the viewer")
+        XCTAssertEqual(photo(2).frame.height, height, accuracy: 1, "The stack keeps its height")
+        attach("second-open")
+
+        photo(2).tap()
+        let done = app.buttons["photo-viewer-done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 10), "A tap on the open photo shows it full screen")
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 5))
+
+        // A slow drag across the slices reveals Reply; it must not flip through the photos.
+        photo(2).coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+            .press(forDuration: 0.02, thenDragTo: photo(2).coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).withOffset(CGVector(dx: 230, dy: 0)))
+        let cancelReply = app.buttons["Cancel reply"].firstMatch, reply = app.buttons["Reply"].firstMatch
+        if !cancelReply.waitForExistence(timeout: 2), reply.exists { reply.tap() }
+        XCTAssertTrue(cancelReply.waitForExistence(timeout: 3), "Swipe to reply works on a stack")
+        attach("reply")
+        cancelReply.tap()
+        dismissComposerInput(app)  // its drag also scrolls up
+        if app.buttons["jump-to-bottom"].waitForExistence(timeout: 2) { app.buttons["jump-to-bottom"].tap() }
+        waitUntilStill(app)
+        XCTAssertGreaterThan(photo(2).frame.width, photo(1).frame.width * 2, "The swipe left the open photo open")
+
+        let slices = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Photo ' AND label ENDSWITH ' of 3'")).allElementsBoundByIndex
+            .filter { $0.frame.minY >= message(app, marker).frame.maxY - 1 }
+        XCTAssertEqual(slices.map(\.label), ["Photo 1 of 3", "Photo 2 of 3", "Photo 3 of 3"], "VoiceOver finds each photo once, in order")
+        try audit(app, screen: "photo stack")
+
+        // Selecting works photo by photo: the held one starts ticked, a tap ticks another instead of opening it.
+        photo(1).press(forDuration: 0.8)
+        let select = app.buttons["Select"].firstMatch
+        XCTAssertTrue(select.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !select.isHittable { app.swipeUp() }
+        select.tap()
+        XCTAssertTrue(app.staticTexts["1 selected"].waitForExistence(timeout: 5))
+        let closedWidth = photo(3).frame.width
+        photo(3).tap()
+        XCTAssertTrue(app.staticTexts["2 selected"].waitForExistence(timeout: 3), "A tap ticks one more photo of the stack")
+        XCTAssertEqual(photo(3).frame.width, closedWidth, accuracy: 1, "Ticking a slice doesn't open it")
+        attach("selecting")
+        app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["2 selected"].waitForNonExistence(timeout: 3))
+
+        // The menu is about the slice that was held, not the one that was open.
+        photo(3).press(forDuration: 0.8)
+        let delete = app.buttons["Delete"].firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !delete.isHittable { app.swipeUp() }
+        delete.tap()
+        let confirm = app.alerts.buttons["Delete"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        attach("delete")
+        confirm.tap()
+        XCTAssertTrue(appears(2, of: 2), "The other two stay a stack")
+        XCTAssertFalse(photo(3).exists)
+        attach("deleted")
+    }
+
     /// Whether an image is on screen below the message `text`, from one snapshot (rows may change between two queries).
     @MainActor
     private func hasPhoto(below text: String, in app: XCUIApplication) throws -> Bool {

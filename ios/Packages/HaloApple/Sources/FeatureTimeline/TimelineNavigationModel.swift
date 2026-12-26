@@ -16,6 +16,8 @@ public final class TimelineNavigationModel {
     @ObservationIgnored var content: () -> TimelineViewModel.Content = { .opening }
     /// The timeline opened at a specific message has reached it, or given up: what is on screen counts as read from now on.
     @ObservationIgnored var onPlaced: () -> Void = {}
+    /// A jump is about to show this row.
+    @ObservationIgnored var onShow: (String) -> Void = { _ in }
 
     init(coordinator: TimelineCoordinator) {
         self.coordinator = coordinator
@@ -237,6 +239,7 @@ public final class TimelineNavigationModel {
 
     private func show(_ target: EventID) -> Bool {
         guard case .live(let rows, _, _, _) = content(), let row = rows.first(where: { $0.eventID == target }) else { return false }
+        onShow(row.id)
         jumpRequest = row.id
         highlightedRowID = row.id
         return true

@@ -155,6 +155,14 @@ struct VisualRegressionSuiteTests {
             replies
         })
 
+        // 7d. Component: photos sent in a row as folding slices
+        let stacks = try await photoStacksShowcase()
+        recorded.scenarios["component-photo-stacks"] = encode(try VisualRegressionHarness.verifyAllModes(
+            scenario: "component-photo-stacks"
+        ) {
+            stacks
+        })
+
         // 7c. Component: interactive message cards (dice, an effect with text; ADR-0028, M23-4)
         recorded.scenarios["component-interactive-cards"] = encode(try VisualRegressionHarness.verifyAllModes(
             scenario: "component-interactive-cards"
@@ -534,6 +542,51 @@ struct VisualRegressionSuiteTests {
                 RowView(row: row, model: timeline, onOpenThread: nil, onOpenPhoto: nil, onSaveAsSticker: nil)
             }
         }
+        .padding(HaloSpacing.m)
+        .background(HaloColor.bgPrimary)
+    }
+
+    /// Someone else's five photos with the second open, and twelve of one's own: one not sent, one with a reaction, more at both edges.
+    private func photoStacksShowcase() async throws -> some View {
+        let port = FakeMediaPort()
+        let model = TimelineViewModel(
+            coordinator: TimelineCoordinator(port: FakeTimelinePort(), room: try RoomID("!room:example.org")), media: MediaLoader(port: port))
+        let colors: [UIColor] = [.systemTeal, .systemOrange, .systemIndigo, .systemGreen, .systemPink]
+        func rows(_ prefix: String, count: Int, own: Bool) async throws -> [TimelineRow] {
+            var rows: [TimelineRow] = []
+            for index in 0..<count {
+                let image = TimelineRow.Image(ref: MediaRef(token: "\(prefix)\(index)"), aspectRatio: 0.75)
+                let size = CGSize(width: 300, height: 400), format = UIGraphicsImageRendererFormat()
+                format.scale = 1
+                port.add(image.ref, data: UIGraphicsImageRenderer(size: size, format: format).pngData { context in
+                    colors[index % colors.count].setFill()
+                    context.fill(CGRect(origin: .zero, size: size))
+                    UIColor.white.setFill()
+                    context.cgContext.fillEllipse(in: CGRect(x: 100, y: 60 + 20 * CGFloat(index), width: 100, height: 100))
+                })
+                // Loaded and decoded ahead: the harness draws one frame.
+                if let data = await model.mediaState.thumbnail(for: image) {
+                    _ = await ImagePipeline.decode(data, maxPixel: ImagePipeline.Size.timeline)
+                }
+                var row = TimelineRow(
+                    id: "\(prefix)\(index)", style: own ? .ownMessage : .message, sender: own ? nil : "Maya", text: "photo.jpg", image: image,
+                    eventID: try EventID("$\(prefix)\(index)"), isOwn: own,
+                    reactions: own && (5...6).contains(index) ? [.init(key: "❤️", count: 1, reactedByMe: false)] : [])
+                row.continuesRun = index > 0
+                row.endsRun = index == count - 1
+                row.showsReadStatus = index == count - 1
+                row.time = "6:42 PM"
+                if own { row.delivery = index == 4 ? .failed(recoverable: false) : .sent }
+                rows.append(row)
+            }
+            return rows
+        }
+        let theirs = try await rows("t", count: 5, own: false), mine = try await rows("m", count: 12, own: true)
+        return VStack(alignment: .leading, spacing: HaloSpacing.m) {
+            RowView(row: theirs[1], model: model, onOpenThread: nil, onOpenPhoto: nil, onSaveAsSticker: nil, stack: theirs)
+            RowView(row: mine[5], model: model, onOpenThread: nil, onOpenPhoto: nil, onSaveAsSticker: nil, stack: mine)
+        }
+        .frame(maxWidth: 366, alignment: .leading)  // the harness has no size class, which caps photos on a real iPad
         .padding(HaloSpacing.m)
         .background(HaloColor.bgPrimary)
     }

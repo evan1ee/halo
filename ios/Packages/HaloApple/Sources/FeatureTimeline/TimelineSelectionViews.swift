@@ -16,10 +16,12 @@ private let selectionCheckColumn: CGFloat = 36
 struct SelectableRow<Content: View>: View {
     let row: TimelineRow
     let selection: TimelineSelectionModel
+    /// The slices of a photo stack are ticked one by one, so the row as a whole isn't.
+    var isStack = false
     @ViewBuilder let content: () -> Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var picking: Bool { selection.isSelecting && row.isSelectable }
+    private var picking: Bool { selection.isSelecting && row.isSelectable && !isStack }
 
     var body: some View {
         // Modifiers, not a stack around the row: the row keeps its place in the list (its swipe actions, its identity).

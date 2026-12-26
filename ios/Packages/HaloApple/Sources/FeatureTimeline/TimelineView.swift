@@ -236,39 +236,7 @@ public struct TimelineView: View {
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                     }
-                    ForEach(rows) { row in
-                        SelectableRow(row: row, selection: model.selection) {
-                            RowView(
-                                row: row,
-                                model: model,
-                                onOpenThread: onOpenThread,
-                                onOpenPhoto: { rowID in
-                                    viewerPhoto = model.viewerPhotos.first(where: { $0.id == rowID })
-                                },
-                                onSaveAsSticker: onSaveAsSticker
-                            )
-                        }
-                            .frame(maxWidth: horizontalSizeClass == .regular ? HaloLayout.timelineMaxWidth : nil)
-                            .frame(maxWidth: .infinity)
-                            .background(isRowHighlighted(row) ? HaloColor.accent.opacity(0.18) : .clear, in: .rect(cornerRadius: 8))
-                            .animation(HaloMotion.highlightFade(reduceMotion: reduceMotion), value: isRowHighlighted(row))
-                            // The pill's target: whether the first row that was unread at open is on screen.
-                            .onScrollVisibilityChange { if row.id == model.navigation.unreadMarkerID { markerVisible = $0 } }
-                            // A row counts as seen when at least half of it is on screen; the 0.5 s dwell is in the view model.
-                            .onScrollVisibilityChange(threshold: 0.5) { model.rowVisibility(row, isVisible: $0) }
-                            .onDisappear { model.rowVisibility(row, isVisible: false) }
-                            .listRowSeparator(.hidden, edges: .all)
-                            .listRowBackground(backdrop == nil ? nil : Color.clear)
-                            // Messages of one group sit close together; a new sender turn gets generous air above. Stickers,
-                            // photos and videos have no bubble to separate them, so they keep a small gap even inside a group.
-                            .listRowInsets(
-                                (row.style == .divider || row.style == .marker)
-                                    ? EdgeInsets(top: 10, leading: 16, bottom: 4, trailing: 16)
-                                    : (row.continuesRun
-                                        ? EdgeInsets(top: (row.isSticker || row.image != nil || row.video != nil) ? 4 : 2.5, leading: 16, bottom: 0.5, trailing: 16)
-                                        : EdgeInsets(top: 13, leading: 16, bottom: 1, trailing: 16))
-                            )
-                    }
+                    ForEach(model.entries) { entry in listItem(entry) }
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(backdrop == nil ? .automatic : .hidden)
@@ -361,18 +329,18 @@ public struct TimelineView: View {
                 }
                 #if canImport(UIKit)
                 .onChange(of: isCovered) { _, covered in
-                    if covered, landed, !bottomVisible, let last = rows.last?.id {
+                    if covered, landed, !bottomVisible, let last = model.entries.last?.id {
                         heldPlace = scrollHandle.currentPlace(lastRowID: last)
                     } else if !covered {
-                        restoreHeldPlace(in: rows, release: true)
+                        restoreHeldPlace(release: true)
                     }
                 }
-                .onAppear { restoreHeldPlace(in: rows, release: !isCovered) }
+                .onAppear { restoreHeldPlace(release: !isCovered) }
                 #endif
                 .onChange(of: PrependedAnchor.firstStableID(in: rows)) { oldFirst, newFirst in
                     guard heldPlace == nil else {
                         #if canImport(UIKit)
-                        restoreHeldPlace(in: rows, release: false)
+                        restoreHeldPlace(release: false)
                         #endif
                         return
                     }
@@ -388,7 +356,7 @@ public struct TimelineView: View {
                         var transaction = Transaction()
                         transaction.disablesAnimations = true
                         withTransaction(transaction) {
-                            proxy.scrollTo(anchor, anchor: .top)
+                            proxy.scrollTo(model.entryID(ofRow: anchor), anchor: .top)
                         }
                         prependAnchorTask = Task { @MainActor in
                             for delay in [0, 16, 48] {
@@ -401,7 +369,7 @@ public struct TimelineView: View {
                                 var followUp = Transaction()
                                 followUp.disablesAnimations = true
                                 withTransaction(followUp) {
-                                    proxy.scrollTo(anchor, anchor: .top)
+                                    proxy.scrollTo(model.entryID(ofRow: anchor), anchor: .top)
                                 }
                             }
                         }
@@ -430,7 +398,7 @@ public struct TimelineView: View {
                         confirmed = 0
                         // Landing at the bottom means the newest row now: history can still be arriving in batches after
                         // the landing row was chosen (seen on a reopened room), and that row would leave the list mid-history.
-                        proxy.scrollTo(model.lastRowID ?? landing, anchor: .bottom)
+                        proxy.scrollTo(model.entryID(ofRow: model.lastRowID ?? landing), anchor: .bottom)
                         try? await Task.sleep(for: .milliseconds(120))
                     }
                     listPlaced = true
@@ -449,7 +417,7 @@ public struct TimelineView: View {
                     followedTail = last.id
                     guard landed, !model.navigation.isFocused, model.navigation.isAtBottom || last.isOwn else { return }
                     for step in 0..<3 {
-                        HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) { proxy.scrollTo(last.id, anchor: .bottom) }
+                        HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) { proxy.scrollTo(model.entryID(ofRow: last.id), anchor: .bottom) }
                         try? await Task.sleep(for: .milliseconds(step == 0 ? 200 : 250))
                     }
                 }
@@ -467,14 +435,14 @@ public struct TimelineView: View {
                         bottomVisible = false
                         model.navigation.setAtBottom(false)
                     }
-                    HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) { proxy.scrollTo(target, anchor: .center) }
+                    HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) { proxy.scrollTo(model.entryID(ofRow: target), anchor: .center) }
                     model.navigation.jumpHandled()
                     Task {
                         if model.navigation.isFocused {
                             // A list that was just filled estimates its row heights: placed again once they are real.
                             for _ in 0..<3 {
                                 try? await Task.sleep(for: .milliseconds(120))
-                                proxy.scrollTo(target, anchor: .center)
+                                proxy.scrollTo(model.entryID(ofRow: target), anchor: .center)
                             }
                         }
                         await confirmBottomAfterJump()
@@ -490,7 +458,7 @@ public struct TimelineView: View {
                             jumpToBottomTask?.cancel()
                             jumpToBottomTask = nil
                             bottomFollow.detach()
-                            HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) { proxy.scrollTo(marker, anchor: .top) }
+                            HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) { proxy.scrollTo(model.entryID(ofRow: marker), anchor: .top) }
                         } label: {
                             Label(String(localized: "Jump to unread", bundle: .module), systemImage: "arrow.up")
                                 .font(.footnote.bold()).padding(.horizontal, 12).padding(.vertical, 6)
@@ -529,7 +497,7 @@ public struct TimelineView: View {
                                 let initialTarget = model.lastRowID ?? last
                                 if wasMoving {
                                     // Interrupt in-flight deceleration/animation synchronously on the tap frame.
-                                    proxy.scrollTo(initialTarget, anchor: .bottom)
+                                    proxy.scrollTo(model.entryID(ofRow: initialTarget), anchor: .bottom)
                                 }
                                 jumpToBottomTask = Task { @MainActor in
                                     defer { bottomFollow.cancelJumpToBottom() }
@@ -537,14 +505,14 @@ public struct TimelineView: View {
                                         try? await Task.sleep(for: .milliseconds(50))
                                     } else {
                                         HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) {
-                                            proxy.scrollTo(model.lastRowID ?? last, anchor: .bottom)
+                                            proxy.scrollTo(model.entryID(ofRow: model.lastRowID ?? last), anchor: .bottom)
                                         }
                                         try? await Task.sleep(for: .milliseconds(120))
                                     }
                                     for _ in 0..<8 {
                                         if Task.isCancelled || bottomVisible || !bottomFollow.jumpingToBottom { break }
                                         HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) {
-                                            proxy.scrollTo(model.lastRowID ?? last, anchor: .bottom)
+                                            proxy.scrollTo(model.entryID(ofRow: model.lastRowID ?? last), anchor: .bottom)
                                         }
                                         try? await Task.sleep(for: .milliseconds(100))
                                     }
@@ -786,17 +754,16 @@ public struct TimelineView: View {
     #if canImport(UIKit)
     /// Puts the reader back where they were before a page covered the chat. Again after a moment: rows that arrived meanwhile
     /// may reach the list only after it is back on screen. A place is kept through a swipe back that is abandoned.
-    private func restoreHeldPlace(in rows: [TimelineRow], release: Bool) {
+    private func restoreHeldPlace(release: Bool) {
         guard let place = heldPlace else { return }
-        let rowIDs = rows.map(\.id)
-        scrollHandle.restore(place, rowIDs: rowIDs)
+        scrollHandle.restore(place, rowIDs: model.entryIDs)
         guard release, scrollHandle.scrollView != nil else { return }  // still off screen: `onAppear` comes next
         prependAnchorTask?.cancel()
         prependAnchorTask = Task {
             for delay in [16, 48, 120] {
                 try? await Task.sleep(for: .milliseconds(delay))  // best-effort: cancelled when the reader scrolls
                 guard !Task.isCancelled else { return }
-                scrollHandle.restore(place, rowIDs: model.rowIDs)
+                scrollHandle.restore(place, rowIDs: model.entryIDs)
             }
             heldPlace = nil
         }
@@ -917,6 +884,43 @@ public struct TimelineView: View {
         .accessibilityIdentifier("pinned-messages-banner")
     }
 
+    /// One item of the list: a row, or a photo stack.
+    @ViewBuilder private func listItem(_ entry: TimelineEntry) -> some View {
+        let row = entry.isStack ? model.photoStacks.openRow(in: entry.rows) : entry.rows[0]
+        let isHighlighted = entry.rows.contains(where: isRowHighlighted)
+        SelectableRow(row: row, selection: model.selection, isStack: entry.isStack) {
+            RowView(
+                row: row,
+                model: model,
+                onOpenThread: onOpenThread,
+                onOpenPhoto: { rowID in
+                    viewerPhoto = model.viewerPhotos.first(where: { $0.id == rowID })
+                },
+                onSaveAsSticker: onSaveAsSticker,
+                stack: entry.isStack ? entry.rows : []
+            )
+        }
+        .frame(maxWidth: horizontalSizeClass == .regular ? HaloLayout.timelineMaxWidth : nil)
+        .frame(maxWidth: .infinity)
+        .background(isHighlighted ? HaloColor.accent.opacity(0.18) : .clear, in: .rect(cornerRadius: 8))
+        .animation(HaloMotion.highlightFade(reduceMotion: reduceMotion), value: isHighlighted)
+        // The pill's target: whether the first row that was unread at open is on screen.
+        .onScrollVisibilityChange { if let marker = model.navigation.unreadMarkerID, entry.contains(rowID: marker) { markerVisible = $0 } }
+        .modifier(EntryVisibility(entry: entry, model: model))
+        .listRowSeparator(.hidden, edges: .all)
+        .listRowBackground(backdrop == nil ? nil : Color.clear)
+        .listRowInsets(insets(for: entry.rows[0]))
+    }
+
+    /// Messages of one group sit close together; a new sender turn gets generous air above. Stickers, photos and videos have no
+    /// bubble to separate them, so they keep a small gap even inside a group.
+    private func insets(for row: TimelineRow) -> EdgeInsets {
+        if row.style == .divider || row.style == .marker { return EdgeInsets(top: 10, leading: 16, bottom: 4, trailing: 16) }
+        guard row.continuesRun else { return EdgeInsets(top: 13, leading: 16, bottom: 1, trailing: 16) }
+        let hasNoBubble = row.isSticker || row.image != nil || row.video != nil
+        return EdgeInsets(top: hasNoBubble ? 4 : 2.5, leading: 16, bottom: 0.5, trailing: 16)
+    }
+
     private func isRowHighlighted(_ row: TimelineRow) -> Bool {
         if model.navigation.highlightedRowID == row.id { return true }
         if let roomSearch, roomSearch.isPresented, let target = roomSearch.highlightedEventID, row.eventID == target {
@@ -956,9 +960,9 @@ public struct TimelineView: View {
         let moved = scrollHandle.moveToEnd { now in
             if now != measuredGap.value { listMeasured(now, proxy: proxy) }
         }
-        if !moved { proxy.scrollTo(last, anchor: .bottom) }
+        if !moved { proxy.scrollTo(model.entryID(ofRow: last), anchor: .bottom) }
         #else
-        proxy.scrollTo(last, anchor: .bottom)
+        proxy.scrollTo(model.entryID(ofRow: last), anchor: .bottom)
         #endif
     }
 
