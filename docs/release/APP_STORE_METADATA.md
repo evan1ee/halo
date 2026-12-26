@@ -39,7 +39,7 @@ Check every store claim against the release candidate before submission (in-app 
 
 **Stored locally on device only (never transmitted unless the user explicitly exports or opts in):**
 - Message search index (`search-index.sqlite`, iOS `complete` file protection, excluded from backups; encrypted holding file while locked). Searching sends no query over the network; displaying a hit may verify the event ID against the user's homeserver to detect redactions.
-- Local read intents, message reminders (sender and text encrypted), scheduled messages (text encrypted), notification delivery records, read-state auditor findings (`halo.sqlite`), and redacted MetricKit payloads (leave the device only inside a user-initiated diagnostics export).
+- Local read intents, message reminders (sender and text encrypted), scheduled messages (text encrypted), voice message transcripts (made on the device, text encrypted, at most 30 days), notification delivery records, read-state auditor findings (`halo.sqlite`), and redacted MetricKit payloads (leave the device only inside a user-initiated diagnostics export).
 - Siri & Spotlight chat index (off by default): when enabled, writes names and room IDs of up to 100 joined chats to the App Group and Spotlight (no message text, previews, or avatars); cleared when disabled or on sign-out, and hidden when App Lock is enabled.
 
 **Transmitted through Matrix infrastructure (user's chosen homeserver, push gateway, APNs):**

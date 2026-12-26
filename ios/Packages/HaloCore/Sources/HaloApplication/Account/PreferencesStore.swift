@@ -66,6 +66,11 @@ public final class PreferencesStore {
         set { update { $0.remindsOfDueTodos = newValue } }
     }
 
+    public var transcribesVoiceMessages: Bool {
+        get { snapshot.transcribesVoiceMessages }
+        set { update { $0.transcribesVoiceMessages = newValue } }
+    }
+
     public var searchHistoryPaused: Bool {
         get { snapshot.searchHistoryPaused }
         set { update { $0.searchHistoryPaused = newValue } }

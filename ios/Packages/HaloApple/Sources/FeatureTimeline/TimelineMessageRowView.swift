@@ -403,15 +403,26 @@ private struct MessageTextBubbleView: View {
     @ViewBuilder private var bodyAndFooter: some View {
         if embedsFooterInsideBubble {
             BubbleBodyAndFooterLayout(
-                forceStacked: dynamicTypeSize.isAccessibilitySize || row.isEdited || row.text.contains("\n") || row.richText != nil,
+                forceStacked: dynamicTypeSize.isAccessibilitySize || row.isEdited || model.translations.state(of: row) != nil || row.text.contains("\n") || row.richText != nil,
                 maxInlineTextWidth: horizontalSizeClass == .regular ? 220 : 110,
                 fillsProposedWidth: usesBubbleColumn
             ) {
-                MessageTextBodyView(row: row)
+                words
                 MessageFooterMetadataView(row: row, model: model, onShowReaders: onShowReaders)
             }
         } else {
+            words
+        }
+    }
+
+    @ViewBuilder private var words: some View {
+        if model.translations.state(of: row) == nil {
             MessageTextBodyView(row: row)
+        } else {
+            VStack(alignment: .leading, spacing: HaloSpacing.xs) {
+                MessageTextBodyView(row: row)
+                MessageTranslationView(row: row, model: model)
+            }
         }
     }
 
@@ -1348,7 +1359,38 @@ private struct MessageActionsSheet: View {
                 }
                 rowDivider
             }
+            if let transcript = model.transcripts.transcript(of: row) {
+                actionRow(String(localized: "Copy transcript", bundle: .module), systemImage: "text.quote") {
+                    UIPasteboard.general.string = transcript.text
+                    copyFeedback += 1
+                    dismiss()
+                }
+                rowDivider
+            }
+            if let translation = model.translations.translation(of: row) {
+                actionRow(String(localized: "Copy translation", bundle: .module), systemImage: "translate") {
+                    UIPasteboard.general.string = translation.text
+                    copyFeedback += 1
+                    dismiss()
+                }
+                rowDivider
+            }
             #endif
+            if model.translations.canTranslate(row) {
+                actionRow(String(localized: "Translate", bundle: .module), systemImage: "translate") {
+                    dismiss()
+                    model.translations.translate(row)
+                }
+                .accessibilityIdentifier("translate-message")
+                rowDivider
+            } else if model.translations.state(of: row) != nil {
+                actionRow(String(localized: "Hide translation", bundle: .module), systemImage: "eye.slash") {
+                    dismiss()
+                    model.translations.hide(row)
+                }
+                .accessibilityIdentifier("hide-translation")
+                rowDivider
+            }
             if hasOpenFile {
                 actionRow(String(localized: "Open file", bundle: .module), systemImage: "square.and.arrow.up") {
                     dismiss()

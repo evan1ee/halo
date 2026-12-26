@@ -1117,6 +1117,16 @@
         }
       }
     },
+    "Already in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already in %@"
+          }
+        }
+      }
+    },
     "Amount" : {
       "localizations" : {
         "en" : {
@@ -1757,6 +1767,26 @@
         }
       }
     },
+    "Copy transcript" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy transcript"
+          }
+        }
+      }
+    },
+    "Copy translation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy translation"
+          }
+        }
+      }
+    },
     "Corner cannons fire confetti and streamers while balloons drift up" : {
       "localizations" : {
         "en" : {
@@ -1923,6 +1953,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't save the recorded video."
+          }
+        }
+      }
+    },
+    "Couldn't transcribe this message." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't transcribe this message."
+          }
+        }
+      }
+    },
+    "Couldn't translate this message." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't translate this message."
           }
         }
       }
@@ -2777,6 +2827,16 @@
         }
       }
     },
+    "Getting the language…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getting the language…"
+          }
+        }
+      }
+    },
     "GIF didn't load. Tap to retry" : {
       "localizations" : {
         "en" : {
@@ -2923,6 +2983,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hide results until the poll ends"
+          }
+        }
+      }
+    },
+    "Hide translation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide translation"
           }
         }
       }
@@ -3965,6 +4035,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No votes yet"
+          }
+        }
+      }
+    },
+    "No words recognized" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No words recognized"
           }
         }
       }
@@ -6271,6 +6351,26 @@
         }
       }
     },
+    "The language of this message isn't clear." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The language of this message isn't clear."
+          }
+        }
+      }
+    },
+    "The language wasn't downloaded." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The language wasn't downloaded."
+          }
+        }
+      }
+    },
     "The message is back, but no longer as a reply." : {
       "localizations" : {
         "en" : {
@@ -6627,6 +6727,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Touch and hold Send to schedule a message."
+          }
+        }
+      }
+    },
+    "Transcribe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcribe"
+          }
+        }
+      }
+    },
+    "Transcribing…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcribing…"
+          }
+        }
+      }
+    },
+    "Transcript" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcript"
+          }
+        }
+      }
+    },
+    "Transcript: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcript: %@"
+          }
+        }
+      }
+    },
+    "Translate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translate"
+          }
+        }
+      }
+    },
+    "Translated from %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translated from %@"
+          }
+        }
+      }
+    },
+    "Translating…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translating…"
           }
         }
       }
@@ -7209,6 +7379,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You're owed %@"
+          }
+        }
+      }
+    },
+    "Your device can't translate %@ into %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your device can't translate %1$@ into %2$@."
           }
         }
       }

@@ -241,6 +241,17 @@ public final class TimelineMediaModel {
         }
     }
 
+    /// Plays from a word of the transcript.
+    func playAudio(_ row: TimelineRow, from seconds: TimeInterval) {
+        guard let audio = row.audio else { return }
+        audioPlayer.play(
+            itemID: row.id, from: seconds, announcedDuration: audio.duration, isVoice: audio.isVoice, hasWaveform: audio.waveform != nil
+        ) { [weak self] in
+            guard let self else { throw HaloError.cancelled }
+            return try await self.downloadAudioToTemp(audio)
+        }
+    }
+
     public func downloadAudioToTemp(_ audio: TimelineRow.Audio) async throws -> URL {
         guard let media else { throw HaloError.notFound }
         if let size = audio.size, size > Self.openSizeLimit {

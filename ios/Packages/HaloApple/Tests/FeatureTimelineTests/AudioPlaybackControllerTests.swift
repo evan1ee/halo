@@ -157,6 +157,22 @@ struct AudioPlaybackControllerTests {
         #expect(!FileManager.default.fileExists(atPath: dir.path))
     }
 
+    @Test("playing from a moment loads, or jumps in what is already playing or paused")
+    func playsFrom() async throws {
+        let engine = FakeAudioPlayerEngine(), controller = AudioPlaybackController(engine: engine), file = try makeTempAudioFile()
+        controller.play(itemID: "row-1", from: 3, announcedDuration: 20, isVoice: true, hasWaveform: true) { file }
+        await waitUntil { controller.phase == .playing }
+        #expect(engine.seekedTimes == [3] && controller.currentTime == 3 && engine.loaded.count == 1)
+
+        controller.play(itemID: "row-1", from: 12, announcedDuration: 20, isVoice: true, hasWaveform: true) { file }
+        #expect(engine.seekedTimes == [3, 12] && controller.currentTime == 12 && controller.phase == .playing)
+        controller.pause()
+        controller.play(itemID: "row-1", from: 90, announcedDuration: 20, isVoice: true, hasWaveform: true) { file }
+        #expect(controller.phase == .playing && controller.currentTime == 20, "never past the end")
+        #expect(engine.loaded.count == 1)
+        controller.stop()
+    }
+
     @Test("interruptions (calls) pause and resume per system option; headphones unplugged pauses (AC-MED-4)")
     func interruptionsAndRouteChange() async throws {
         let engine = FakeAudioPlayerEngine()

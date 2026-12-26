@@ -19,6 +19,10 @@ final class AppServices {
     let customEffects: CustomEffectStore
     /// App Lock: one lock for every account.
     let appLock: AppLockCoordinator
+    /// Turns voice messages into words, on this device.
+    let speech: any SpeechTranscriptionPort
+    /// Translates messages, on this device.
+    let translation: any MessageTranslationPort
     /// Chats offered to Siri, Shortcuts and Spotlight while the person allows it.
     let chatShortcuts = ChatShortcutPublisher(port: SystemChatShortcutStore(file: SystemChatShortcutStore.defaultFile()))
     /// An outside request (Siri, Shortcuts, Spotlight) to open a chat; the root view consumes it.
@@ -57,8 +61,12 @@ final class AppServices {
         let authentication: any AuthenticationPort
         #if DEBUG
         authentication = ScriptedAuthenticationPort() ?? LocalAuthenticationPort()  // UI tests script the device's check
+        speech = ScriptedSpeechTranscription() ?? SystemSpeechTranscription()
+        translation = ScriptedMessageTranslation() ?? SystemMessageTranslation()
         #else
         authentication = LocalAuthenticationPort()
+        speech = SystemSpeechTranscription()
+        translation = SystemMessageTranslation()
         #endif
         appLock = AppLockCoordinator(
             preferences: preferences, authentication: authentication, clock: SystemAppLockClock(),

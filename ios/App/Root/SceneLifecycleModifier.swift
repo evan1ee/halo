@@ -23,6 +23,7 @@ struct SceneLifecycleModifier: ViewModifier {
         }
         .onChange(of: root.appLock.isEnabled) { Task { await shell.appLockChanged() } }
         .onChange(of: root.preferences.remindsOfDueTodos) { Task { for open in shell.allScopes { await open.dueTodos.reload() } } }
+        .onChange(of: root.preferences.transcribesVoiceMessages) { Task { for open in shell.allScopes { await open.voiceTranscripts.settingChanged() } } }
         // Sync and periodic read-state auditing run only in the foreground.
         .task(id: scenePhase) {
             switch scenePhase {

@@ -408,6 +408,19 @@ public struct SearchLiveBatch: Sendable, Equatable {
     }
 }
 
+/// What a sync response deleted, for what else is derived from messages.
+public struct SearchDeletions: Sendable, Equatable {
+    public private(set) var events: [RoomID: Set<EventID>] = [:]
+    public let left: Set<RoomID>
+
+    public init(_ batch: SearchLiveBatch) {
+        left = batch.left
+        for case .removed(let room, let event) in batch.events { events[room, default: []].insert(event) }
+    }
+
+    public var isEmpty: Bool { events.isEmpty && left.isEmpty }
+}
+
 /// A write to the index, small and repeatable (applying it twice is the same as once).
 public enum SearchIndexOperation: Sendable, Equatable, Codable {
     case live([SearchLiveEvent])

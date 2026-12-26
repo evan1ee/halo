@@ -728,6 +728,7 @@ public struct TimelineView: View {
             model.cards.openCollection = onOpenCardCollection
         }
         .task { await model.start() }
+        .modifier(TranslationDownloadModifier(model: model.translations))
         .task { await model.lifecycle.refresh() }
         .onChange(of: model.lifecycle.hasClosedRoom) { _, closed in
             if closed { onRoomClosed?() }

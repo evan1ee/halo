@@ -704,6 +704,166 @@ final class RoomUITests: HaloUITestCase {
         return shown?.replacingOccurrences(of: "\u{202F}", with: " ")
     }
 
+    /// A voice message shows what it says under its waveform; tapping the words plays it, the menu copies them, and with
+    /// "Transcribe voice messages" off there are none. The simulator has no speech models, so the words are scripted.
+    @MainActor
+    func testVoiceMessageShowsItsTranscript() async throws {
+        let name = "Voice fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 1)
+        try await Self.sendVoiceMessage(toRoomNamed: name)
+        let app = XCUIApplication()
+        app.terminate()
+        app.launchArguments = ["-halo.debug.transcript", "Dinner on Friday at seven? I booked the small place near the station."]
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        let transcripts = app.staticTexts.matching(identifier: "transcript-text")
+        XCTAssertTrue(transcripts.firstMatch.waitForExistence(timeout: 20), "The words show without a tap")
+        let transcript = try XCTUnwrap(transcripts.allElementsBoundByIndex.last)
+        XCTAssertEqual(transcript.label, "Transcript: Dinner on Friday at seven? I booked the small place near the station.")
+        waitUntilStill(app)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "voice-transcript"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        try audit(app, screen: "voice transcript")
+
+        transcript.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.25)).tap()
+        let pause = app.buttons.matching(NSPredicate(format: "label == 'Pause voice message'")).firstMatch
+        XCTAssertTrue(pause.waitForExistence(timeout: 5), "Tapping a word plays the message")
+        pause.tap()
+
+        app.descendants(matching: .any).matching(identifier: "audio-waveform").allElementsBoundByIndex.last?.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Copy transcript"].waitForExistence(timeout: 5), "The menu copies the words")
+
+        app.buttons["Copy transcript"].tap()
+
+        try setTranscribing(false, app)
+        try openRoom(app, named: name)
+        XCTAssertTrue(app.buttons["audio-play-button"].firstMatch.waitForExistence(timeout: 20))
+        XCTAssertFalse(app.staticTexts["transcript-text"].waitForExistence(timeout: 3), "Turned off, there is no transcript")
+        try setTranscribing(true, app)
+        try openRoom(app, named: name)
+        XCTAssertTrue(transcripts.firstMatch.waitForExistence(timeout: 20), "On again, the words are made again")
+        returnToChatList(app)
+    }
+
+    /// Turns "Transcribe voice messages" on or off in Settings.
+    @MainActor
+    private func setTranscribing(_ isOn: Bool, _ app: XCUIApplication) throws {
+        returnToChatList(app)
+        chatsRoot(app).tap()
+        let page = app.buttons["settings-chats"]
+        XCTAssertTrue(page.waitForExistence(timeout: 5))
+        page.tap()
+        let toggle = app.switches["transcribe-voice-messages"]
+        for _ in 0..<6 where !(toggle.waitForExistence(timeout: 1) && toggle.isHittable) { app.swipeUp() }
+        XCTAssertEqual(toggle.value as? String, isOn ? "0" : "1")
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()  // the switch itself, at the row's right edge
+        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", isOn ? "1" : "0"), object: toggle)
+        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed)
+        returnToChatList(app)
+    }
+
+    /// "Translate" in a message's menu puts the translation under the original words, for text and for what a voice message says;
+    /// "Hide translation" takes it away. The simulator can't translate, so the answer is scripted.
+    @MainActor
+    func testTranslateAMessageAndHideIt() async throws {
+        let name = "Translation fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 1)
+        try await Self.sendVoiceMessage(toRoomNamed: name)
+        let app = XCUIApplication()
+        app.terminate()
+        app.launchArguments = ["-halo.debug.transcript", "Hallo zusammen", "-halo.debug.translation", "Shall we meet on Friday for dinner?"]
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        let text = message(app, "\(name) 1"), translation = app.staticTexts["translation-text"].firstMatch
+        XCTAssertTrue(text.waitForExistence(timeout: 10))
+        XCTAssertFalse(translation.exists, "Nothing is translated by itself")
+
+        func choose(_ identifier: String, on element: XCUIElement) {
+            element.press(forDuration: 0.8)
+            let row = app.buttons[identifier].firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "the action sheet offers \(identifier)")
+            if !row.isHittable { app.buttons["selectMessages"].swipeUp() }
+            row.tap()
+        }
+
+        choose("translate-message", on: text)
+        XCTAssertTrue(translation.waitForExistence(timeout: 10))
+        XCTAssertEqual(translation.label, "Shall we meet on Friday for dinner?")
+        XCTAssertTrue(app.staticTexts["Translated from German"].firstMatch.exists, "It says that it is a translation")
+        XCTAssertTrue(text.exists, "The original words stay")
+        waitUntilStill(app)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "translation"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        try audit(app, screen: "translation")
+        choose("hide-translation", on: text)
+        XCTAssertTrue(translation.waitForNonExistence(timeout: 5))
+
+        let waveform = app.descendants(matching: .any).matching(identifier: "audio-waveform").firstMatch
+        XCTAssertTrue(app.staticTexts["transcript-text"].firstMatch.waitForExistence(timeout: 20))
+        choose("translate-message", on: waveform)
+        XCTAssertTrue(translation.waitForExistence(timeout: 10), "A voice message's words are translated too")
+        returnToChatList(app)
+    }
+
+    /// Posts a three-second voice message into the fixture room `name` from the test account.
+    private static func sendVoiceMessage(toRoomNamed name: String) async throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let server = env["HALO_UI_TEST_HOMESERVER"], let user = env["HALO_UI_TEST_USER"], let password = env["HALO_UI_TEST_PASSWORD"] else {
+            throw XCTSkip("Set HALO_UI_TEST_HOMESERVER, HALO_UI_TEST_USER, HALO_UI_TEST_PASSWORD.")
+        }
+        let base = server.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        func call(_ method: String, _ path: String, token: String? = nil, type: String = "application/json", body: Data? = nil) async throws -> [String: Any] {
+            var request = URLRequest(url: try XCTUnwrap(URL(string: base + path)))
+            request.httpMethod = method
+            request.setValue(type, forHTTPHeaderField: "Content-Type")
+            if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+            request.httpBody = body
+            let (data, _) = try await URLSession.shared.data(for: request)
+            return (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+        }
+        func json(_ object: [String: Any]) throws -> Data { try JSONSerialization.data(withJSONObject: object) }
+        func encoded(_ id: String) -> String { id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? id }
+        let login = try await call("POST", "/_matrix/client/v3/login", body: json([
+            "type": "m.login.password", "identifier": ["type": "m.id.user", "user": user], "password": password,
+            "initial_device_display_name": "Halo UI test fixtures"]))
+        guard let token = login["access_token"] as? String else { throw XCTSkip("The test account can't sign in.") }
+        for room in (try await call("GET", "/_matrix/client/v3/joined_rooms", token: token))["joined_rooms"] as? [String] ?? [] {
+            let state = try await call("GET", "/_matrix/client/v3/rooms/\(encoded(room))/state/m.room.name", token: token)
+            guard state["name"] as? String == name else { continue }
+            let audio = toneWAV(seconds: 3)
+            let upload = try await call("POST", "/_matrix/media/v3/upload?filename=voice.wav", token: token, type: "audio/wav", body: audio)
+            let content: [String: Any] = [
+                "msgtype": "m.audio", "body": "voice.wav", "url": try XCTUnwrap(upload["content_uri"] as? String),
+                "info": ["mimetype": "audio/wav", "size": audio.count, "duration": 3000],
+                "org.matrix.msc1767.audio": ["duration": 3000, "waveform": (0..<40).map { 200 + ($0 * 137) % 800 }],
+                "org.matrix.msc3245.voice": [String: Any](),
+            ]
+            _ = try await call("PUT", "/_matrix/client/v3/rooms/\(encoded(room))/send/m.room.message/\(UUID().uuidString)", token: token, body: json(content))
+        }
+        _ = try await call("POST", "/_matrix/client/v3/logout", token: token, body: json([:]))
+    }
+
+    /// 16-bit mono PCM of a quiet 440 Hz tone.
+    private static func toneWAV(seconds: Int) -> Data {
+        let rate = 8_000, count = rate * seconds
+        var data = Data()
+        func append<T: FixedWidthInteger>(_ value: T) { withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) } }
+        data.append(contentsOf: "RIFF".utf8)
+        append(UInt32(36 + count * 2))
+        data.append(contentsOf: "WAVEfmt ".utf8)
+        append(UInt32(16)); append(UInt16(1)); append(UInt16(1)); append(UInt32(rate)); append(UInt32(rate * 2)); append(UInt16(2)); append(UInt16(16))
+        data.append(contentsOf: "data".utf8)
+        append(UInt32(count * 2))
+        for index in 0..<count { append(Int16(1_500 * sin(Double(index) * 2 * .pi * 440 / Double(rate)))) }
+        return data
+    }
+
     /// M20-17: a link in a message gets no card while "Link previews" is off (the default); turning the switch on in Settings shows the
     /// homeserver's preview under the message (the dev homeserver previews its own static page); the switch is turned off again afterwards.
     @MainActor

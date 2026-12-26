@@ -24,6 +24,10 @@ public struct TimelineDependencies {
     let reminders: TimelineReminderModel.Environment?
     /// `nil` hides Scheduled Send.
     let scheduling: TimelineScheduleModel.Environment?
+    /// `nil` shows no transcripts of voice messages.
+    let transcripts: VoiceTranscriptCoordinator?
+    /// `nil` offers no translations.
+    let translations: TimelineTranslationModel.Environment?
 
     public init(
         ownUserID: UserID?, preferences: PreferencesStore?, customEffects: CustomEffectStore?, linkPreviews: LinkPreviewCoordinator?,
@@ -32,7 +36,9 @@ public struct TimelineDependencies {
         forwarder: ForwardCoordinator?,
         loadForwardTargets: (@Sendable () async -> (sourceIsEncrypted: Bool, targets: [ForwardTarget]))?,
         reminders: TimelineReminderModel.Environment?,
-        scheduling: TimelineScheduleModel.Environment?
+        scheduling: TimelineScheduleModel.Environment?,
+        transcripts: VoiceTranscriptCoordinator?,
+        translations: TimelineTranslationModel.Environment?
     ) {
         self.ownUserID = ownUserID
         self.preferences = preferences
@@ -44,5 +50,7 @@ public struct TimelineDependencies {
         self.loadForwardTargets = loadForwardTargets
         self.reminders = reminders
         self.scheduling = scheduling
+        self.transcripts = transcripts
+        self.translations = translations
     }
 }

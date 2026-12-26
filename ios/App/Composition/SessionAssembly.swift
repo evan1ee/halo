@@ -84,6 +84,10 @@ extension AppRoot {
                 await search.attach(user, coinOutbox: coinOutbox) { searchIndex }
                 attachCards(index: searchIndex)
                 await shell?.scopeReady(self, user: user)
+                // Last: iOS may take a while to say which languages it has.
+                if let accountDatabase {
+                    await voiceTranscripts.attach(store: VoiceTranscriptStore(database: accountDatabase, account: user, cipher: fieldCipher))
+                }
             case .signedOut:
                 guard !isAddingAccount else { continue }  // the "Add account" sheet: nothing of another account is touched
                 guard let user = current else {
@@ -189,6 +193,7 @@ extension AppRoot {
         activeRecords.current = nil
         await drafts.reset()
         reminders.detach()
+        voiceTranscripts.detach()
         scheduledSend.detach()
         detachLifeShare()
         detachHaloBadges()
