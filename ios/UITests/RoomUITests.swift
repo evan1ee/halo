@@ -175,7 +175,7 @@ final class RoomUITests: HaloUITestCase {
 
         XCTAssertFalse(app.buttons["room-search-button"].exists, "No search button in the conversation's top bar")
         app.buttons["roomInfo"].tap()
-        XCTAssertTrue(app.buttons["roomMediaGallery"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["roomQuickMute"].waitForExistence(timeout: 5))
         app.buttons["Search in chat"].firstMatch.tap()
         let field = app.textFields["room-search-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 3), "The composer becomes the search field")
@@ -194,6 +194,13 @@ final class RoomUITests: HaloUITestCase {
         // ↑ ↓ sit in the field's row, between it and ×; no match count is shown (founder, 2026-11-29).
         let previous = app.buttons["room-search-prev"], next = app.buttons["room-search-next"], close = app.buttons["room-search-close"]
         XCTAssertTrue(previous.exists && next.exists && close.exists)
+        // The row still rises with the keyboard, and each frame below is read on its own: measure once it has stopped.
+        var last = CGRect.null
+        let stopped = NSPredicate { _, _ in
+            defer { last = field.frame }
+            return field.frame == last
+        }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: stopped, object: nil)], timeout: 10), .completed)
         for button in [previous, next, close] {
             // Bottom-aligned like the composer's buttons: at large text sizes the field grows taller than them.
             XCTAssertEqual(button.frame.maxY, field.frame.maxY, accuracy: 4, "\(button.identifier) is in the search field's row")
@@ -827,7 +834,7 @@ final class RoomUITests: HaloUITestCase {
         // Verify pushed page appears with a transparent navigation bar (no title) and a Back button (not a modal sheet).
         let navBar = app.navigationBars.firstMatch
         XCTAssertTrue(navBar.waitForExistence(timeout: 5), "Expected navigation bar on pushed Room info page")
-        XCTAssertTrue(app.buttons["roomMediaGallery"].waitForExistence(timeout: 5), "Expected Room info content")
+        XCTAssertTrue(app.buttons["roomQuickMute"].waitForExistence(timeout: 5), "Expected Room info content")
         XCTAssertTrue(navBar.buttons.firstMatch.exists, "Expected native Back button on pushed Room info page")
         XCTAssertTrue(app.sheets.count == 0, "Room info must not be presented as a sheet")
 
@@ -858,7 +865,7 @@ final class RoomUITests: HaloUITestCase {
         let roomInfoButton = app.buttons["roomInfo"]
         XCTAssertTrue(roomInfoButton.waitForExistence(timeout: 5))
         roomInfoButton.tap()
-        XCTAssertTrue(app.buttons["roomMediaGallery"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["roomQuickMute"].waitForExistence(timeout: 5))
 
         app.buttons["Search in chat"].firstMatch.tap()
         let field = app.textFields["room-search-field"]

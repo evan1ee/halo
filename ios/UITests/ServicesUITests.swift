@@ -835,7 +835,8 @@ final class ServicesUITests: HaloUITestCase {
         shot("dashboard-tab")
         try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription])
         app.segmentedControls["roomDetailsTab"].buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.buttons["roomMediaGallery"].waitForExistence(timeout: 5), "Info is the other tab")
+        XCTAssertTrue(app.buttons["roomQuickMute"].waitForExistence(timeout: 5), "Info is the other tab")
+        XCTAssertFalse(app.buttons["roomMediaGallery"].exists, "Photos show on the Dashboard only")
         app.segmentedControls["roomDetailsTab"].buttons.element(boundBy: 1).tap()
 
         XCTAssertTrue(todo.waitForExistence(timeout: 5))

@@ -180,13 +180,16 @@ public struct RoomDetailsView: View {
                 }
             }
 
-            Section {
-                NavigationLink {
-                    RoomMediaGalleryView(model: model)
-                } label: {
-                    RoomPhotosCard(photos: model.recentPhotos) { await model.galleryThumbnailData(for: $0, pixels: 400) }
+            // The Dashboard tab shows them when there is one.
+            if dashboard == nil {
+                Section {
+                    NavigationLink {
+                        RoomMediaGalleryView(model: model)
+                    } label: {
+                        RoomPhotosCard(photos: model.recentPhotos) { await model.galleryThumbnailData(for: $0, pixels: 400) }
+                    }
+                    .accessibilityIdentifier("roomMediaGallery")
                 }
-                .accessibilityIdentifier("roomMediaGallery")
             }
 
             Section {

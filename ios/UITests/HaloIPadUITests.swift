@@ -122,7 +122,7 @@ final class HaloIPadUITests: XCTestCase {
 
     @MainActor
     private func roomInfoContent(_ app: XCUIApplication) -> XCUIElement {
-        app.buttons["roomMediaGallery"]
+        app.buttons["roomQuickMute"]
     }
 
     @MainActor
