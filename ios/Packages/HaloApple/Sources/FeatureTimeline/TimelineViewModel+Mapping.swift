@@ -1,6 +1,5 @@
 import Foundation
 import HaloApplication
-import HaloBotRendering
 import HaloDomain
 import HaloFoundation
 import Observation

@@ -41,8 +41,6 @@ targets:
       - package: HaloApple
         product: HaloDesignSystem
       - package: HaloApple
-        product: HaloBotRendering
-      - package: HaloApple
         product: FeatureOnboarding
       - package: HaloApple
         product: FeatureRoomList

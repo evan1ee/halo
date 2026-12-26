@@ -1,6 +1,6 @@
+@testable import FeatureTimeline
 import Foundation
 import Testing
-@testable import HaloBotRendering
 
 @Suite("HTMLText")
 struct HTMLTextTests {

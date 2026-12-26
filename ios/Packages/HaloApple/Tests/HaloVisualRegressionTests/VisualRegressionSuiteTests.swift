@@ -4,7 +4,6 @@
 @testable import FeatureTimeline
 import Foundation
 import HaloApplication
-@testable import HaloBotRendering
 import HaloDesignSystem
 @testable import HaloDomain
 import HaloFoundation

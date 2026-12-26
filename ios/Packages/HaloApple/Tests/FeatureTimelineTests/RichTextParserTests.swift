@@ -1,5 +1,5 @@
+import FeatureTimeline
 import Foundation
-import HaloBotRendering
 import Testing
 
 @Suite("RichTextParser (TIMELINE FR-13, M20-10)")

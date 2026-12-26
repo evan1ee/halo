@@ -20,7 +20,7 @@ FEATURES = PACKAGES / "Features"
 
 APPLE_UI = {"SwiftUI", "UIKit", "UserNotifications"}
 INFRASTRUCTURE = {"HaloMatrixAdapter", "HaloPersistence", "HaloPlatform"}
-HALO_MODULES = {"HaloFoundation", "HaloDomain", "HaloApplication", "HaloDesignSystem", "HaloBotRendering",
+HALO_MODULES = {"HaloFoundation", "HaloDomain", "HaloApplication", "HaloDesignSystem",
                 "HaloLifeRendering", "HaloCardRendering", "HaloTestSupport"} | INFRASTRUCTURE
 
 # swift-crypto: `Crypto` is allowed in HaloDomain only (Halo Coin hashes). `CryptoKit` doesn't build on Linux and
@@ -34,7 +34,7 @@ RULES: dict[str, tuple[set[str], str]] = {
                        "HaloFoundation is the base and imports nothing from Halo"),
     "HaloDomain": (HALO_MODULES - {"HaloFoundation", "HaloDomain"} | APPLE_UI | {"GRDB", "MatrixRustSDK"} | APPLE_ONLY_CRYPTO,
                    "HaloDomain imports only HaloFoundation and swift-crypto's Crypto (D187)"),
-    "HaloApplication": (INFRASTRUCTURE | APPLE_UI | {"HaloDesignSystem", "HaloBotRendering", "HaloLifeRendering", "HaloCardRendering", "GRDB", "MatrixRustSDK"} | CRYPTO_ALL,
+    "HaloApplication": (INFRASTRUCTURE | APPLE_UI | {"HaloDesignSystem", "HaloLifeRendering", "HaloCardRendering", "GRDB", "MatrixRustSDK"} | CRYPTO_ALL,
                         "HaloApplication uses ports, not infrastructure, UI frameworks or crypto libraries"),
     "HaloTestSupport": ({"HaloApplication"} | INFRASTRUCTURE | {"MatrixRustSDK"} | CRYPTO_ALL,
                         "HaloTestSupport depends only on HaloDomain and HaloFoundation"),
@@ -42,8 +42,6 @@ RULES: dict[str, tuple[set[str], str]] = {
     "HaloPlatform": ({"MatrixRustSDK", "HaloApplication", "GRDB"}, "HaloPlatform implements ports only"),
     "HaloDesignSystem": (HALO_MODULES - {"HaloFoundation", "HaloDesignSystem"} | {"MatrixRustSDK", "GRDB"},
                          "HaloDesignSystem has no business logic"),
-    "HaloBotRendering": (HALO_MODULES - {"HaloFoundation", "HaloDomain", "HaloDesignSystem", "HaloBotRendering"}
-                         | {"MatrixRustSDK", "GRDB"}, "HaloBotRendering depends on HaloDomain + HaloDesignSystem (D19)"),
     "HaloLifeRendering": (HALO_MODULES - {"HaloFoundation", "HaloDomain", "HaloDesignSystem", "HaloLifeRendering"}
                           | {"MatrixRustSDK", "GRDB"}, "HaloLifeRendering depends on HaloDomain + HaloDesignSystem (ADR-0029)"),
     "HaloCardRendering": (HALO_MODULES - {"HaloFoundation", "HaloDomain", "HaloDesignSystem", "HaloCardRendering"}

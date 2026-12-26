@@ -13,7 +13,6 @@ let package = Package(
         .library(name: "HaloPlatform", targets: ["HaloPlatform"]),
         .library(name: "HaloMatrixAdapter", targets: ["HaloMatrixAdapter"]),
         .library(name: "HaloDesignSystem", targets: ["HaloDesignSystem"]),
-        .library(name: "HaloBotRendering", targets: ["HaloBotRendering"]),
         .library(name: "HaloLifeRendering", targets: ["HaloLifeRendering"]),
         .library(name: "HaloCardRendering", targets: ["HaloCardRendering"]),
         .library(name: "HaloBadgeRendering", targets: ["HaloBadgeRendering"]),
@@ -112,16 +111,6 @@ let package = Package(
             dependencies: ["HaloDesignSystem", .product(name: "HaloFoundation", package: "HaloCore")]
         ),
 
-        .target(
-            name: "HaloBotRendering",
-            dependencies: [
-                "HaloDesignSystem",
-                .product(name: "HaloDomain", package: "HaloCore"),
-                .product(name: "HaloFoundation", package: "HaloCore"),
-            ]
-        ),
-        .testTarget(name: "HaloBotRenderingTests", dependencies: ["HaloBotRendering"]),
-
         // LifeShare cards (ADR-0029): shown in the timeline and in LifeShare's previews; no business logic.
         .target(
             name: "HaloLifeRendering",
@@ -214,7 +203,6 @@ let package = Package(
         .target(
             name: "FeatureTimeline",
             dependencies: [
-                "HaloBotRendering",
                 "HaloLifeRendering",
                 "HaloCardRendering",
                 "HaloDesignSystem",
@@ -426,7 +414,6 @@ let package = Package(
             name: "HaloVisualRegressionTests",
             dependencies: [
                 "HaloDesignSystem",
-                "HaloBotRendering",
                 "FeatureOnboarding",
                 "FeatureRoomList",
                 "FeatureTimeline",

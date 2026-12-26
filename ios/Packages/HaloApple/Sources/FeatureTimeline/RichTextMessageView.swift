@@ -1,5 +1,4 @@
 #if canImport(SwiftUI)
-import HaloBotRendering
 import HaloDesignSystem
 import SwiftUI
 #if canImport(UIKit)

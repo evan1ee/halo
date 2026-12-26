@@ -1,7 +1,6 @@
 #if canImport(UIKit)
 import Foundation
 import HaloApplication
-import HaloBotRendering
 import HaloDesignSystem
 import HaloDomain
 import HaloFoundation
