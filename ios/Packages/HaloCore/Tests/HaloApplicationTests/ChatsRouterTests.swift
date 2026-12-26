@@ -47,6 +47,19 @@ struct ChatsRouterTests {
         #expect(router.path.isEmpty)
     }
 
+    @Test("the Today widget opens its page once, or goes back to it")
+    func opensToday() throws {
+        let room = ChatsRoute.room(try RoomID("!a:x.org"), focus: nil)
+        var router = ChatsRouter()
+        router.push(room)
+        router.openToday()
+        router.openToday()
+        #expect(router.path == [room, .today])
+        router.push(room)
+        router.openToday()
+        #expect(router.path == [room, .today])
+    }
+
     @Test("State restoration round-trips through Data and prunes rooms no longer joined (NAVIGATION §4)")
     func stateRestorationAndPruning() throws {
         let joinedRoom = try RoomID("!joined:x.org")

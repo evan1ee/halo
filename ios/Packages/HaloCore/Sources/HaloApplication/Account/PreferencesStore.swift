@@ -51,6 +51,11 @@ public final class PreferencesStore {
         set { update { $0.chatsInSystemSearch = newValue } }
     }
 
+    public var todosInWidgets: Bool {
+        get { snapshot.todosInWidgets }
+        set { update { $0.todosInWidgets = newValue } }
+    }
+
     public var followFocusFilter: Bool {
         get { snapshot.followFocusFilter }
         set { update { $0.followFocusFilter = newValue } }

@@ -93,7 +93,7 @@ public protocol LocalSearchIndexPort: Sendable {
     func apply(_ operations: [SearchIndexOperation]) async throws(HaloError)
 
     /// Rows matching `match` (from `SearchTokeniser.matchExpression`), newest first, at most `limit`, after `cursor`, without `excluding` senders.
-    /// `spoken` messages are found too, by the same filters: the index itself never holds what they say (ADR-0045).
+    /// `spoken` messages are found too, by the same filters: the index itself never holds what they say (ADR-0046).
     func hits(match: String, spoken: [SpokenMatch], room: RoomID?, kinds: Set<SearchKind>, excluding: Set<UserID>, after cursor: SearchCursor?, limit: Int) async throws(HaloError) -> [SearchIndexHit]
 
     /// The SDK's answer about shown rows.

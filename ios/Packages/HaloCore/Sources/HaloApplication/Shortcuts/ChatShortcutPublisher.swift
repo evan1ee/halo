@@ -42,11 +42,12 @@ public actor ChatShortcutPublisher {
     }
 }
 
-/// A request from outside the app (Siri, Shortcuts, a Spotlight result) to open a chat. The app's root view consumes it; one
-/// made before the room list exists waits.
+/// A request from outside the app (Siri, Shortcuts, a Spotlight result, a widget) to open a chat or the Today page. The app's root
+/// view consumes it; one made before the room list exists waits.
 @MainActor @Observable
 public final class OpenChatRequest {
     public var pending: RoomID?
+    public var wantsToday = false
     public init() {}
 
     public func request(_ room: RoomID) { pending = room }

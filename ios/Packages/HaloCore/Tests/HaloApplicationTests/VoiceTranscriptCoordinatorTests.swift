@@ -174,7 +174,7 @@ struct VoiceTranscriptCoordinatorTests {
         #expect(!without.isOn)
     }
 
-    // MARK: Search (ADR-0045)
+    // MARK: Search (ADR-0046)
 
     private func found(_ text: String, _ coordinator: VoiceTranscriptCoordinator, room: RoomID? = nil, filter: SearchFilter = .all) async -> [SpokenMatch] {
         await coordinator.spokenWords.matches(SearchQuery(text: text, room: room, filter: filter))

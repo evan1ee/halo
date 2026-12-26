@@ -2183,6 +2183,16 @@
         }
       }
     },
+    "The Today widget shows what your to-dos say, so anyone who sees your Home Screen can read them. When this is off, or App Lock is on, it shows only how many are due." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Today widget shows what your to-dos say, so anyone who sees your Home Screen can read them. When this is off, or App Lock is on, it shows only how many are due."
+          }
+        }
+      }
+    },
     "The app icon couldn't be changed. Try again." : {
       "localizations" : {
         "en" : {
@@ -2399,6 +2409,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To-dos due today"
+          }
+        }
+      }
+    },
+    "To-dos in widgets" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To-dos in widgets"
           }
         }
       }
@@ -2639,6 +2659,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "When on, a Focus with a Halo filter (Settings → Focus → Halo) shows only the chats it picks while that Focus is on. When off, Halo always shows every chat."
+          }
+        }
+      }
+    },
+    "Widgets" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widgets"
           }
         }
       }

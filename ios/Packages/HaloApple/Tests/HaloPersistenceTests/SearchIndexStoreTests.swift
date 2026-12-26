@@ -61,7 +61,7 @@ struct SearchIndexStoreTests {
         #expect(foundPic.entry.content.attachment?.thumbnail == MediaRef(token: #"{"url":"mxc://x.org/t"}"#))
     }
 
-    @Test("voice messages are found by what they say, in order with the others, under the same filters (ADR-0045)")
+    @Test("voice messages are found by what they say, in order with the others, under the same filters (ADR-0046)")
     func spoken() async throws {
         let stage = try Stage(), store = stage.store()
         try await store.apply(live(

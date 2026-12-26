@@ -3,13 +3,14 @@ import HaloPlatform
 import SwiftUI
 import WidgetKit
 
-/// Halo's widgets: the unread count the app last evaluated. No chat names and no message text, so a locked
-/// phone shows no more than the app icon badge does. Tapping opens the app.
+/// Halo's widgets: the unread counts the app last evaluated, and what is due today. Never message text; chat names and the words of
+/// to-dos only when the person turned them on, and not with App Lock.
 @main
 struct HaloWidgetBundle: WidgetBundle {
     var body: some Widget {
         UnreadWidget()
         UnreadChatsWidget()
+        TodayWidget()
     }
 }
 

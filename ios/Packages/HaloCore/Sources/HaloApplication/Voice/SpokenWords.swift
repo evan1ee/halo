@@ -4,7 +4,7 @@ import HaloFoundation
 import Synchronization
 
 /// What the account's voice messages say, for message search. Read from the encrypted transcripts when somebody searches and kept in
-/// memory only, so whatever removes a transcript also removes it from search (ADR-0045).
+/// memory only, so whatever removes a transcript also removes it from search (ADR-0046).
 public final class SpokenWords: Sendable {
     private struct Message {
         let room: RoomID

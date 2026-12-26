@@ -15,6 +15,7 @@
 		0D4F38FB32B1009CAA32C951 /* BackgroundTaskLease.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19D684BD6F349927531D2CAD /* BackgroundTaskLease.swift */; };
 		0F189B28E1E4260D167B1866 /* ComposerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 873AE554D0AF930085C203DB /* ComposerUITests.swift */; };
 		123BF7EF1A3DD146A8963956 /* FeatureTimeline in Frameworks */ = {isa = PBXBuildFile; productRef = CA58B4AA249ADB3B7D52F822 /* FeatureTimeline */; };
+		15E2FB18C8CDF92C7BDC6B0E /* TodayWidgetAssembly.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D2F9F51A9BABD3BBD749B17 /* TodayWidgetAssembly.swift */; };
 		176CDE19D99199FD724B96EF /* ScreenAuditUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E401FE9882A71E9049C4BD14 /* ScreenAuditUITests.swift */; };
 		1A54C2620BA57A21B2E45209 /* AppLockModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE8A50C110135569FB452B45 /* AppLockModifier.swift */; };
 		1AEA34A3D5937AAEC052F50C /* PhotoLibraryBrowser+System.swift in Sources */ = {isa = PBXBuildFile; fileRef = C83203D02D7056E723368F3A /* PhotoLibraryBrowser+System.swift */; };
@@ -77,6 +78,7 @@
 		A5E57FD6CE1A9EF8A7D17D45 /* HaloPersistence in Frameworks */ = {isa = PBXBuildFile; productRef = 9F4918CF4AC5B36E6691469B /* HaloPersistence */; };
 		A7E7685FEAE327E39F549346 /* HaloShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 40A03C813EBE2E6108907E04 /* HaloShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AA6D63057C332A99FAAA0293 /* HaloFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 91F7222F53B770512405FD51 /* HaloFoundation */; };
+		AB38D42BB2AAE0DA0B2867AE /* TodayWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC4C458ED2F323FB66457633 /* TodayWidget.swift */; };
 		AB83EBCD52BA8ADAB584DA76 /* AppRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AB108BB6E92BAD05A9F942 /* AppRoot.swift */; };
 		AD07879E7192371879E6C44E /* TimelineScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED8321F0B76DDFBB3DCE0BCE /* TimelineScreen.swift */; };
 		ADE867EEA4BBA88CD8ECE5E5 /* HaloPlatform in Frameworks */ = {isa = PBXBuildFile; productRef = 4A0237C8C5FB6AAC71024475 /* HaloPlatform */; };
@@ -212,6 +214,7 @@
 		99F06C23865C89B7AEB2ECB1 /* ThreadScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThreadScreen.swift; sourceTree = "<group>"; };
 		9A24ED83A74058A2B9962F2A /* HaloApple */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HaloApple; path = Packages/HaloApple; sourceTree = SOURCE_ROOT; };
 		9D1EF3061ACAB14C6E958A65 /* SearchAssembly.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchAssembly.swift; sourceTree = "<group>"; };
+		9D2F9F51A9BABD3BBD749B17 /* TodayWidgetAssembly.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayWidgetAssembly.swift; sourceTree = "<group>"; };
 		9F6DE6A8AF3CB9BC28D5906B /* EmptyDetailCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyDetailCanvas.swift; sourceTree = "<group>"; };
 		9FDC762E3C7658C6F5B852B9 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		AE94E58748AC8568FAEA5539 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
@@ -243,6 +246,7 @@
 		F553573C814A8150130A8943 /* SendMessageIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendMessageIntent.swift; sourceTree = "<group>"; };
 		F80846AA4BBCB36C3CDA53C5 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		FAD83D3CCBB21A4CDC093420 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		FC4C458ED2F323FB66457633 /* TodayWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayWidget.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -334,6 +338,7 @@
 				9372E57DDA275246046E5388 /* SessionAssembly.swift */,
 				C16D71590F85662C76E571D5 /* SettingsAssembly.swift */,
 				C34511CB9F1D028BA12146AB /* TodayAssembly.swift */,
+				9D2F9F51A9BABD3BBD749B17 /* TodayWidgetAssembly.swift */,
 			);
 			path = Composition;
 			sourceTree = "<group>";
@@ -434,6 +439,7 @@
 				48B7F3F324B7FAB07073849E /* Info.plist */,
 				FAD83D3CCBB21A4CDC093420 /* Localizable.xcstrings */,
 				8C6A146CA948A68B3C27D0B0 /* PrivacyInfo.xcprivacy */,
+				FC4C458ED2F323FB66457633 /* TodayWidget.swift */,
 			);
 			path = WidgetExtension;
 			sourceTree = "<group>";
@@ -780,6 +786,7 @@
 				44DA817E52BD4BF6CD687FB5 /* ThreadScreen.swift in Sources */,
 				AD07879E7192371879E6C44E /* TimelineScreen.swift in Sources */,
 				CDE013839CBA12B266D69025 /* TodayAssembly.swift in Sources */,
+				15E2FB18C8CDF92C7BDC6B0E /* TodayWidgetAssembly.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -797,6 +804,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				41DD92186C9383EBD172CAAE /* HaloWidgets.swift in Sources */,
+				AB38D42BB2AAE0DA0B2867AE /* TodayWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -95,7 +95,12 @@ struct RootView: View {
     }
 
     private func openRequestedChat() {
-        guard case .signedIn = root.auth.screen, let room = root.openChat.pending else { return }
+        guard case .signedIn = root.auth.screen else { return }
+        if root.openChat.wantsToday {
+            root.openChat.wantsToday = false
+            router.openToday()
+        }
+        guard let room = root.openChat.pending else { return }
         root.openChat.pending = nil
         router.openRoom(room)
     }
@@ -520,6 +525,7 @@ struct RootView: View {
         .onChange(of: root.focus.chats, initial: true) { applyFocusFilter() }
         .onChange(of: root.preferences.followFocusFilter) { applyFocusFilter() }
         .onChange(of: root.openChat.pending, initial: true) { openRequestedChat() }
+        .onChange(of: root.openChat.wantsToday, initial: true) { openRequestedChat() }
         // The avatar button's cached name and photo: shown on the first frame once signed in, forgotten on sign-out.
         .onChange(of: root.recovery.needsRecovery, initial: true) { LaunchTrace.note("own:border=\(root.recovery.needsRecovery)") }
         .onChange(of: ownName, initial: true) { LaunchTrace.note("own:name=\(ownName.isEmpty ? "empty" : "set")") }
@@ -584,6 +590,7 @@ struct RootView: View {
             QuickSwitcherView(items: quickSwitcherItems)
         }
         .modifier(SceneLifecycleModifier(root: root, shell: shell))
+        .modifier(TodayWidgetModifier(root: root))
     }
 
     private func startNewChat() {

@@ -122,6 +122,15 @@ public struct ChatsRouter: Sendable, Equatable {
         }
     }
 
+    /// Shows the Today page from outside the app: back to it when it is already under something else.
+    public mutating func openToday() {
+        if let index = path.lastIndex(of: .today) {
+            path.removeSubrange((index + 1)...)
+        } else {
+            push(.today)
+        }
+    }
+
     public mutating func popToRoot() {
         path.removeAll()
     }

@@ -12,14 +12,17 @@ public struct AccountDataLocations: Sendable {
     public let search: URL
     /// The chats offered to Siri, Shortcuts, Spotlight and the widgets.
     public let chatShortcuts: URL
+    /// What the Today widget shows; optional for test fixtures that construct custom locations.
+    public let todayWidget: URL?
     /// Derived receipt event-time cache; optional for test fixtures that construct custom locations.
     public let eventTimeCache: URL?
 
-    public init(stores: URL, shareInbox: URL, search: URL, chatShortcuts: URL, eventTimeCache: URL? = nil) {
+    public init(stores: URL, shareInbox: URL, search: URL, chatShortcuts: URL, todayWidget: URL? = nil, eventTimeCache: URL? = nil) {
         self.stores = stores
         self.shareInbox = shareInbox
         self.search = search
         self.chatShortcuts = chatShortcuts
+        self.todayWidget = todayWidget
         self.eventTimeCache = eventTimeCache
     }
 
@@ -29,10 +32,11 @@ public struct AccountDataLocations: Sendable {
             shareInbox: HaloShared.shareInboxDirectory(bundle: bundle),
             search: HaloShared.searchDirectory(),
             chatShortcuts: SystemChatShortcutStore.defaultFile(bundle: bundle),
+            todayWidget: TodayWidgetStore.defaultDirectory(bundle: bundle),
             eventTimeCache: HaloShared.eventTimeCacheFile())
     }
 
-    var all: [URL] { [stores, shareInbox, search, chatShortcuts] + (eventTimeCache.map { [$0] } ?? []) }
+    var all: [URL] { [stores, shareInbox, search, chatShortcuts] + [todayWidget, eventTimeCache].compactMap(\.self) }
 }
 
 /// An account that stays on the device while another is erased (ADR-0031): its user ID and its SDK store folder.
@@ -95,6 +99,8 @@ public enum AccountDataEraser {
         let searchAccounts = (try? fm.contentsOfDirectory(at: locations.search, includingPropertiesForKeys: nil)) ?? []
         for url in searchAccounts where !keptHashes.contains(url.lastPathComponent) { urls.append(url) }
         urls.append(locations.chatShortcuts)
+        // The widget shows one account. A kept one's copy stays: nothing would write it again until something changes.
+        if let widget = locations.todayWidget, !keptHashes.contains(TodayWidgetStore(directory: widget).record()?.account ?? "") { urls.append(widget) }
         if let cache = locations.eventTimeCache { urls.append(cache) }
         return urls
     }

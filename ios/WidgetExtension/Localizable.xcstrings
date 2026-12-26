@@ -31,6 +31,36 @@
         }
       }
     },
+    "Book train tickets" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book train tickets"
+          }
+        }
+      }
+    },
+    "Buy milk" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buy milk"
+          }
+        }
+      }
+    },
+    "Due today" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Due today"
+          }
+        }
+      }
+    },
     "Halo" : {
       "localizations" : {
         "en" : {
@@ -101,12 +131,82 @@
         }
       }
     },
+    "Next reminder: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next reminder: %@"
+          }
+        }
+      }
+    },
+    "Open Halo to see what they say." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Halo to see what they say."
+          }
+        }
+      }
+    },
+    "Overdue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overdue"
+          }
+        }
+      }
+    },
+    "Pay the electricity bill" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pay the electricity bill"
+          }
+        }
+      }
+    },
     "The chats with the most unread messages. Needs \"Chats in Siri and Spotlight\" in Halo's settings." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The chats with the most unread messages. Needs \"Chats in Siri and Spotlight\" in Halo's settings."
+          }
+        }
+      }
+    },
+    "To-dos and reminders that are due. Turn on \"To-dos in widgets\" in Halo's settings to see what they say." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To-dos and reminders that are due. Turn on \"To-dos in widgets\" in Halo's settings to see what they say."
+          }
+        }
+      }
+    },
+    "Today" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
+          }
+        }
+      }
+    },
+    "Turn on \"To-dos in widgets\" in Halo's settings to see what they say." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on \"To-dos in widgets\" in Halo's settings to see what they say."
           }
         }
       }

@@ -31,6 +31,8 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
     public var lastSeenWhatsNewVersion: String?
     /// `true`: joined chat names are offered to Siri, Shortcuts and Spotlight. Default `false`: opt-in, names leave the app.
     public var chatsInSystemSearch: Bool
+    /// `true`: the Today widget shows what the person's to-dos say. Default `false`: opt-in, the words leave the encrypted index.
+    public var todosInWidgets: Bool
     /// `true`: a Focus's Halo filter (Settings → Focus → Halo) narrows the chat list while that Focus is on.
     /// Default `false`: the chat list always shows every chat.
     public var followFocusFilter: Bool
@@ -90,6 +92,7 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
         bubbleTheme: String = "",
         lastSeenWhatsNewVersion: String? = nil,
         chatsInSystemSearch: Bool = false,
+        todosInWidgets: Bool = false,
         followFocusFilter: Bool = false,
         showsCollections: Bool = true,
         remindsOfDueTodos: Bool = true,
@@ -135,6 +138,7 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
         self.bubbleTheme = bubbleTheme
         self.lastSeenWhatsNewVersion = lastSeenWhatsNewVersion
         self.chatsInSystemSearch = chatsInSystemSearch
+        self.todosInWidgets = todosInWidgets
         self.followFocusFilter = followFocusFilter
         self.showsCollections = showsCollections
         self.remindsOfDueTodos = remindsOfDueTodos
