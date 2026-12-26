@@ -8,9 +8,12 @@ struct NotificationActionsTests {
     func category() throws {
         let categories = NotificationActions.categories()
         let category = try #require(categories.first { $0.identifier == NotificationActions.messageCategory })
-        #expect(categories.count == 1)
+        #expect(categories.count == 2)
         #expect(category.actions.map(\.identifier) == [NotificationActions.reply, NotificationActions.markRead])
         #expect(category.actions[0] is UNTextInputNotificationAction)
         #expect(category.actions.allSatisfy { !$0.options.contains(.foreground) })
+        let reminder = try #require(categories.first { $0.identifier == NotificationActions.reminderCategory })
+        #expect(reminder.actions.map(\.identifier) == [NotificationActions.reminderDone, NotificationActions.reminderLater])
+        #expect(reminder.actions.allSatisfy { !$0.options.contains(.foreground) })
     }
 }

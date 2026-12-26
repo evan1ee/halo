@@ -44,6 +44,16 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
         }
     }
 
+    /// Reminders also show while Halo is in front; a message says itself in the chat list, so its notification stays quiet.
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        let isReminder = LocalReminder.Kind(identifier: notification.request.identifier) != nil
+        completionHandler(isReminder ? [.banner, .list, .sound] : [])
+    }
+
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
@@ -57,11 +67,16 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
         let event = eventRaw.flatMap { try? EventID($0) }
         let tag = userInfo[PushPayloadKey.account] as? String
         switch response.actionIdentifier {
-        case NotificationActions.reply, NotificationActions.markRead:
+        case NotificationActions.reply, NotificationActions.markRead, NotificationActions.reminderDone, NotificationActions.reminderLater:
             // iOS runs Halo in the background for these; the handler must finish before `completionHandler`, or the work is cut off.
+            let kind: NotificationAction.Kind = switch response.actionIdentifier {
+            case NotificationActions.reply: .reply
+            case NotificationActions.reminderDone: .reminderDone
+            case NotificationActions.reminderLater: .reminderLater
+            default: .markRead
+            }
             let action = NotificationAction(
-                kind: response.actionIdentifier == NotificationActions.reply ? .reply : .markRead,
-                room: room, text: (response as? UNTextInputNotificationResponse)?.userText,
+                kind: kind, room: room, event: event, text: (response as? UNTextInputNotificationResponse)?.userText,
                 notification: response.notification.request.identifier, date: response.notification.date)
             // `completionHandler` isn't Sendable in UserNotifications; invoked once after handling on MainActor.
             nonisolated(unsafe) let completionHandler = completionHandler

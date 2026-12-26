@@ -12,11 +12,11 @@ public struct CardCollectionEnvironment: Sendable {
     public var displayName: @Sendable (UserID, RoomID) async -> String?
     /// A new stream each time it's called; yields whenever the search index changed (the indexer wrote) or an own step went out.
     public var changes: @MainActor @Sendable () -> AsyncStream<Void>
-    public var reminders: any CardReminderPort
+    public var reminders: any LocalReminderPort
 
     public init(displayName: @escaping @Sendable (UserID, RoomID) async -> String? = { _, _ in nil },
                 changes: @escaping @MainActor @Sendable () -> AsyncStream<Void> = { AsyncStream { $0.finish() } },
-                reminders: any CardReminderPort) {
+                reminders: any LocalReminderPort) {
         self.displayName = displayName
         self.changes = changes
         self.reminders = reminders
@@ -128,7 +128,7 @@ public final class CardCollectionViewModel {
             content = .loaded
             revision += 1
             await learnNames(of: loaded)
-            await environment.reminders.replaceReminders(CardCoordinator.expiryReminders(loaded, me: me, at: nowMilliseconds))
+            await environment.reminders.replace(.card, with: CardCoordinator.expiryReminders(loaded, me: me, at: nowMilliseconds))
         } catch {
             if case .storage(.unavailable) = error {
                 content = .locked

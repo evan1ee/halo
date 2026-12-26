@@ -87,7 +87,7 @@ public struct HaloDatabase: Sendable {
     /// Every table that holds one account's rows (each has `account` as its first key column).
     static let accountTables = [
         "read_intent", "draft", "audit_event", "notification_record", "life_share_policy", "life_share_record",
-        "halo_badge_outbox", "coin_outbox", "identity_change",
+        "halo_badge_outbox", "coin_outbox", "identity_change", "message_reminder",
     ]
 
     /// Deletes one account's rows and leaves the other accounts' rows (removing one of several accounts, ADR-0031).
@@ -243,6 +243,15 @@ public struct HaloDatabase: Sendable {
             try db.execute(sql: """
                 CREATE TABLE identity_change (
                   account TEXT NOT NULL, user_id TEXT NOT NULL, room_id TEXT NOT NULL, PRIMARY KEY (account, user_id, room_id)
+                )
+                """)
+        }
+        migrator.registerMigration("v16-message-reminder") { db in
+            // "Remind me about this message" (`MessageReminderStore`); `sender_name` and `preview` are encrypted.
+            try db.execute(sql: """
+                CREATE TABLE message_reminder (
+                  account TEXT NOT NULL, room_id TEXT NOT NULL, event_id TEXT NOT NULL, thread_root TEXT, sender_name TEXT, preview TEXT,
+                  fire_at INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (account, room_id, event_id)
                 )
                 """)
         }

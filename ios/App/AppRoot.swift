@@ -47,6 +47,8 @@ final class AppRoot {
     let readState: ReadStateCoordinator
     let receipts: ReadReceiptCoordinator
     let drafts: DraftCoordinator
+    /// "Remind me" about a message; empty until the account is signed in.
+    let reminders = ReminderCoordinator()
     /// What the person chose to see behind each chat; empty until the account is signed in.
     let roomBackgrounds = RoomBackgroundStore()
     let stickers: StickerLibrary

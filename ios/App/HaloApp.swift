@@ -577,7 +577,7 @@ struct RootView: View {
         .sheet(isPresented: $showingQuickSwitcher) {
             QuickSwitcherView(items: quickSwitcherItems)
         }
-        .modifier(SceneLifecycleModifier(root: root))
+        .modifier(SceneLifecycleModifier(root: root, shell: shell))
     }
 
     private func startNewChat() {

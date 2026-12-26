@@ -63,27 +63,3 @@ extension IndexedCardEvents {
     /// Where the next page starts after this card.
     public var cursor: CardIndexCursor { CardIndexCursor(timestamp: root.timestamp, event: root.eventID) }
 }
-
-/// Schedules this device's local reminders that cards expire soon. Implemented in `HaloPlatform` over
-/// `UNUserNotificationCenter`; replaces every card reminder it scheduled before with `reminders`.
-public protocol CardReminderPort: Sendable {
-    func replaceReminders(_ reminders: [CardReminderRequest]) async
-}
-
-/// One reminder as the platform schedules it.
-public struct CardReminderRequest: Sendable, Equatable {
-    /// Stable per card (its root event ID), so scheduling again replaces it.
-    public let identifier: String
-    public let room: RoomID
-    public let title: String
-    public let fireAt: Date
-    public let expiresAt: Date
-
-    public init(identifier: String, room: RoomID, title: String, fireAt: Date, expiresAt: Date) {
-        self.identifier = identifier
-        self.room = room
-        self.title = title
-        self.fireAt = fireAt
-        self.expiresAt = expiresAt
-    }
-}

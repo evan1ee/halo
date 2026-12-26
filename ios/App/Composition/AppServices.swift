@@ -36,6 +36,8 @@ final class AppServices {
     /// Shared with the extensions: the Keychain access group.
     let keychain: KeychainStore
     let attentionCache: AttentionCache
+    /// Every account's local reminders: iOS counts pending notifications per app, so one place schedules them.
+    let reminderScheduler: ReminderScheduler
     /// The accounts on this device and the active one, in the App Group for the extensions.
     let accountRegistry: any AccountRegistryPort
 
@@ -43,6 +45,7 @@ final class AppServices {
         let suite = "group.\(HaloShared.namespace())"
         self.suite = suite
         let appLockFlag = AppLockSharedFlag(suiteName: suite)
+        reminderScheduler = ReminderScheduler(hidesContent: { appLockFlag.isEnabled })
         #if DEBUG
         ScriptedAuthenticationPort.resetIfRequested(sharedFlag: appLockFlag)  // before anything reads the preferences
         #endif
