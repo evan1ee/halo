@@ -611,35 +611,97 @@ final class RoomUITests: HaloUITestCase {
         let text = message(app, "\(name) 1")
         XCTAssertTrue(text.waitForExistence(timeout: 10))
 
-        func choose(_ option: String) {
-            text.press(forDuration: 0.8)
-            let remind = app.buttons["remind-me"].firstMatch
-            XCTAssertTrue(remind.waitForExistence(timeout: 5), "the action sheet offers Remind me")
-            if !remind.isHittable { app.buttons["selectMessages"].swipeUp() }
-            remind.tap()
-            let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", option)).firstMatch
-            XCTAssertTrue(item.waitForExistence(timeout: 5), "the menu offers \(option)")
-            let attachment = XCTAttachment(screenshot: app.screenshot())
-            attachment.name = "remind-me \(option)"
-            attachment.lifetime = .keepAlways
-            add(attachment)
-            item.tap()
-        }
+        chooseReminder(app, "Tomorrow morning", for: text)
+        let notice = reminderSetNotice(app)
+        XCTAssertTrue(notice.contains("9:00"), notice)
 
-        choose("Tomorrow morning")
+        chooseReminder(app, "Remove reminder", for: text)
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Reminder removed'")).firstMatch.waitForExistence(timeout: 10))
+        returnToChatList(app)
+    }
+
+    /// The day chosen can make the picker's time one that has passed; the reminder is then set for the earliest time allowed. The picker must
+    /// show that time, not the one it no longer uses. (Before 9 AM nothing has passed, and the test only checks that the two agree.)
+    @MainActor
+    func testReminderPickerShowsTheTimeItSaves() async throws {
+        let name = "Reminder fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 1)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        let text = message(app, "\(name) 1")
+        XCTAssertTrue(text.waitForExistence(timeout: 10))
+
+        // The picker opens on the reminder's own time: 9:00 AM tomorrow.
+        chooseReminder(app, "Tomorrow morning", for: text)
+        _ = reminderSetNotice(app)
+        XCTAssertTrue(reminderNotice(app).waitForNonExistence(timeout: 15), "the first notice goes away")
+        chooseReminder(app, "Pick a time…", for: text)
+        let today = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Today, '")).firstMatch
+        XCTAssertTrue(today.waitForExistence(timeout: 5))
+        try XCTSkipUnless(today.isEnabled, "Too close to midnight: no time is left today.")
+        today.tap()
+        waitUntilStill(app)
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "reminder picker, today"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        let shown = try XCTUnwrap(reminderTimeShown(app), "The picker shows a time")
+        app.buttons["set-reminder"].firstMatch.tap()
+        let notice = reminderSetNotice(app)
+        XCTAssertTrue(notice.contains(" \(shown)"), "The picker showed \(shown); \(notice)")
+
+        chooseReminder(app, "Remove reminder", for: text)
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Reminder removed'")).firstMatch.waitForExistence(timeout: 10))
+        returnToChatList(app)
+    }
+
+    /// Chooses `option` from "Remind me" in the message's action sheet.
+    @MainActor
+    private func chooseReminder(_ app: XCUIApplication, _ option: String, for message: XCUIElement) {
+        message.press(forDuration: 0.8)
+        let remind = app.buttons["remind-me"].firstMatch
+        XCTAssertTrue(remind.waitForExistence(timeout: 5), "the action sheet offers Remind me")
+        if !remind.isHittable { app.buttons["selectMessages"].swipeUp() }
+        remind.tap()
+        let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", option)).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "the menu offers \(option)")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "remind-me \(option)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        item.tap()
+    }
+
+    @MainActor
+    private func reminderNotice(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Reminder s'")).firstMatch
+    }
+
+    /// What the notice says once the reminder is set. The system writes a narrow no-break space before AM and PM.
+    @MainActor
+    private func reminderSetNotice(_ app: XCUIApplication) -> String {
         // Only a phone that was never asked shows iOS's prompt; on others the notice comes at once and goes after a moment, so look for both.
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"]
-        let notice = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Reminder s'")).firstMatch
+        let notice = reminderNotice(app)
         let deadline = Date().addingTimeInterval(20)
         while !notice.exists, Date() < deadline {
             if allow.exists { allow.tap() }
         }
         XCTAssertTrue(notice.exists, "a notice says the reminder is set")
-        XCTAssertTrue(notice.label.contains("9:00"), notice.label)
+        return notice.label.replacingOccurrences(of: "\u{202F}", with: " ")
+    }
 
-        choose("Remove reminder")
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Reminder removed'")).firstMatch.waitForExistence(timeout: 10))
-        returnToChatList(app)
+    /// "9:41 PM" from the time field of the open reminder picker.
+    @MainActor
+    private func reminderTimeShown(_ app: XCUIApplication) -> String? {
+        let time = ".*[0-9]:[0-9]{2}.*"
+        let fields = app.datePickers.matching(NSPredicate(format: "identifier BEGINSWITH 'reminder-'")).descendants(matching: .any)
+            .matching(NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", time, time))
+        guard let field = fields.allElementsBoundByIndex.first(where: \.exists) else { return nil }
+        let shown = field.label.contains(":") ? field.label : field.value as? String
+        return shown?.replacingOccurrences(of: "\u{202F}", with: " ")
     }
 
     /// M20-17: a link in a message gets no card while "Link previews" is off (the default); turning the switch on in Settings shows the

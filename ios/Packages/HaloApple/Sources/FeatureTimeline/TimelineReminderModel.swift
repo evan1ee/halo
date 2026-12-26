@@ -77,6 +77,9 @@ public final class TimelineReminderModel {
     /// The earliest time that can be picked.
     public var earliestDate: Date { now().addingTimeInterval(60) }
 
+    /// `date`, or the earliest time allowed: another day can make the time of day one that has passed.
+    public func pickable(_ date: Date) -> Date { max(date, earliestDate) }
+
     public func beginPicking(_ row: TimelineRow) { if canRemind(row) { picking = row } }
     public func cancelPicking() { picking = nil }
     public func dismissNotice() { notice = nil }
