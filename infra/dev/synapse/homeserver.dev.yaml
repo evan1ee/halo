@@ -48,6 +48,10 @@ rc_joins:
   local: {per_second: 1000, burst_count: 1000}
   remote: {per_second: 1000, burst_count: 1000}
 
+# Scheduled Send (docs/matrix/SCHEDULED_SEND.md): off in Synapse's own defaults. The value is the furthest ahead a message can be scheduled.
+max_event_delay_duration: 30d
+rc_delayed_event_mgmt: {per_second: 1000, burst_count: 1000}
+
 # Nothing leaves the machine.
 report_stats: false
 trusted_key_servers: []

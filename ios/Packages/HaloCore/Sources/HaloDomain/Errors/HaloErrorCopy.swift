@@ -62,7 +62,7 @@ public enum HaloErrorCopy {
         case .reportMessage, .reportRoom: report(error, activity)
         case .openTimeline, .loadEditHistory, .changeMessage, .deleteMessages, .openFile, .openVideo, .playAudio, .pinMessage, .unpinMessage:
             reading(error, activity)
-        case .sendMessage, .sendArticle, .readPicture, .sendPicture, .prepareVideo, .sendVideo, .sendFile, .sendPoll, .votePoll,
+        case .sendMessage, .scheduleMessage, .changeScheduledMessage, .sendArticle, .readPicture, .sendPicture, .prepareVideo, .sendVideo, .sendFile, .sendPoll, .votePoll,
              .endPoll, .sendLocation, .sendSticker, .sendGIF, .forward, .sendInteractive:
             sending(error, activity)
         case .appLock: appLock(error)

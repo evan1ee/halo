@@ -12,6 +12,7 @@ extension HaloErrorCopy {
         case openTimeline, loadEditHistory, changeMessage, deleteMessages, openFile, openVideo, playAudio, pinMessage, unpinMessage
         case sendMessage, sendArticle, readPicture, sendPicture, prepareVideo, sendVideo, sendFile, sendPoll, votePoll, endPoll
         case sendLocation, sendSticker, sendGIF, forward
+        case scheduleMessage, changeScheduledMessage
         /// Dice, an effect or another interactive message.
         case sendInteractive
         // The device's own check before App Lock opens, turns on or off.

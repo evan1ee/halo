@@ -547,6 +547,26 @@
         }
       }
     },
+    "Can't reach the server. The message is still scheduled." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. The message is still scheduled."
+          }
+        }
+      }
+    },
+    "Can't reach the server. The message wasn't scheduled; your text was kept." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. The message wasn't scheduled; your text was kept."
+          }
+        }
+      }
+    },
     "Can't reach the server. The picture wasn't sent." : {
       "localizations" : {
         "en" : {
@@ -1467,6 +1487,16 @@
         }
       }
     },
+    "Pick another time." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick another time."
+          }
+        }
+      }
+    },
     "Points can only go to someone in this chat." : {
       "localizations" : {
         "en" : {
@@ -1673,6 +1703,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "That couldn't be sent."
+          }
+        }
+      }
+    },
+    "That didn't work. The message is still scheduled." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That didn't work. The message is still scheduled."
           }
         }
       }
@@ -1993,6 +2033,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The message couldn't be forwarded."
+          }
+        }
+      }
+    },
+    "The message couldn't be scheduled. Your text was kept." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The message couldn't be scheduled. Your text was kept."
           }
         }
       }
@@ -2763,6 +2813,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your homeserver doesn't accept reports."
+          }
+        }
+      }
+    },
+    "Your server doesn't take more scheduled messages. Cancel one, or wait until one is sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your server doesn't take more scheduled messages. Cancel one, or wait until one is sent."
           }
         }
       }

@@ -87,7 +87,7 @@ public struct HaloDatabase: Sendable {
     /// Every table that holds one account's rows (each has `account` as its first key column).
     static let accountTables = [
         "read_intent", "draft", "audit_event", "notification_record", "life_share_policy", "life_share_record",
-        "halo_badge_outbox", "coin_outbox", "identity_change", "message_reminder",
+        "halo_badge_outbox", "coin_outbox", "identity_change", "message_reminder", "scheduled_message", "scheduled_send_limits",
     ]
 
     /// Deletes one account's rows and leaves the other accounts' rows (removing one of several accounts, ADR-0031).
@@ -253,6 +253,21 @@ public struct HaloDatabase: Sendable {
                   account TEXT NOT NULL, room_id TEXT NOT NULL, event_id TEXT NOT NULL, thread_root TEXT, sender_name TEXT, preview TEXT,
                   fire_at INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (account, room_id, event_id)
                 )
+                """)
+        }
+        migrator.registerMigration("v17-scheduled-message") { db in
+            // Scheduled Send (ADR-0042): what this device asked the server to send later. A local intent; `content` (text, mentions and the
+            // reply) is encrypted.
+            try db.execute(sql: """
+                CREATE TABLE scheduled_message (
+                  account TEXT NOT NULL, id TEXT NOT NULL, room_id TEXT NOT NULL, content TEXT NOT NULL, is_encrypted INTEGER NOT NULL,
+                  send_at INTEGER NOT NULL, requested_at INTEGER NOT NULL, delay_id TEXT, state TEXT NOT NULL, state_since INTEGER,
+                  PRIMARY KEY (account, id)
+                )
+                """)
+            // What the account's server last allowed; no row: nothing.
+            try db.execute(sql: """
+                CREATE TABLE scheduled_send_limits (account TEXT NOT NULL PRIMARY KEY, max_delay_ms INTEGER NOT NULL, max_count INTEGER NOT NULL)
                 """)
         }
         return migrator

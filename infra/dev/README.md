@@ -55,4 +55,4 @@ docker compose -f infra/dev/docker-compose.yml down       # stop (add -v to wipe
 
 ## Scale & throwaway test servers
 - Scale server (`halo-scale`, `localhost:8108`, state in `~/.config/halo-dev/scale/`): `infra/dev/scale-fixtures.py up` (~20 min; `down` stops, `remove --yes` deletes). Run `HALO_SIM="iPhone Air" scripts/scale-gate.sh` against it.
-- Ephemeral fault/interop/scenario server: `infra/test/run.sh <scenarios|faults|interop|search|identity|store|devices|federation> [test ...]`.
+- Ephemeral fault/interop/scenario server: `infra/test/run.sh <scenarios|faults|interop|search|identity|store|devices|scheduled|federation> [test ...]`.

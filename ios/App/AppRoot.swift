@@ -49,6 +49,8 @@ final class AppRoot {
     let drafts: DraftCoordinator
     /// "Remind me" about a message; empty until the account is signed in.
     let reminders = ReminderCoordinator()
+    /// Messages the homeserver sends later (ADR-0042); empty until the account is signed in.
+    let scheduledSend: ScheduledSendCoordinator
     /// What the person chose to see behind each chat; empty until the account is signed in.
     let roomBackgrounds = RoomBackgroundStore()
     let stickers: StickerLibrary
@@ -165,6 +167,8 @@ final class AppRoot {
         let preferencesPort = services.preferencesPort
         let preferences = services.preferences
         let log = services.log
+        let scheduledSend = ScheduledSendCoordinator(log: log)
+        self.scheduledSend = scheduledSend
         let keychain = services.keychain
         let conditionsBox = deviceConditionsBox
         let sessionKeychain = SessionKeychain(keychain: keychain)
@@ -271,7 +275,9 @@ final class AppRoot {
                 async let receipts: Void = receipts.flush()
                 async let stickers: Void = stickers.flush()
                 async let pusher: Void? = push?.unregister()
-                _ = await (search, receipts, stickers, pusher)
+                // The server would send them after the sign-out all the same.
+                async let scheduled: Int = scheduledSend.cancelAll()
+                _ = await (search, receipts, stickers, pusher, scheduled)
             }
         }
 

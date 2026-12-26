@@ -35,6 +35,7 @@ public final class TimelineViewModel {
     /// Selecting several messages to copy, forward or delete together.
     public let selection = TimelineSelectionModel()
     public let reminders: TimelineReminderModel
+    public let scheduling: TimelineScheduleModel
 
     /// Whether typing notices are sent while the user composes (Settings → Privacy → Typing notices).
     public internal(set) var sendsTypingNotices: @MainActor () -> Bool = { true }
@@ -180,6 +181,7 @@ public final class TimelineViewModel {
             messages: InteractiveMessageCoordinator(session: { [coordinator] () async throws(HaloError) in try await coordinator.sendingSession() }),
             now: now)
         reminders = TimelineReminderModel(room: room, threadRoot: coordinator.threadRoot, now: now)
+        scheduling = TimelineScheduleModel(room: coordinator.threadRoot == nil ? room : nil, now: now)
         self.mediaState = TimelineMediaModel(media: media, audioPlayer: audioPlayer)
         self.media = media
         self.previewsAllowed = previewsAllowed
@@ -244,6 +246,7 @@ public final class TimelineViewModel {
         forwarder = dependencies.forwarder
         loadForwardTargets = dependencies.loadForwardTargets
         reminders.use(dependencies.reminders)
+        scheduling.use(dependencies.scheduling)
     }
 
     /// Wires multi-select to this timeline: its rows, the room's redaction power levels, and one redaction at a time.
@@ -289,6 +292,7 @@ public final class TimelineViewModel {
     /// `false` while the app isn't active or the room isn't the top-most screen; nothing is reported then.
     public func setActive(_ active: Bool) {
         isActive = active
+        scheduling.setReading(active && isPresented)
         reevaluateSeen()
         clearMarkedUnreadIfVisible()
     }
@@ -399,6 +403,7 @@ public final class TimelineViewModel {
         wasPresented = true
         guard !isPresented else { return }
         isPresented = true
+        scheduling.setReading(isActive)
         let presented = onPresented
         onPresented = nil
         presented?()

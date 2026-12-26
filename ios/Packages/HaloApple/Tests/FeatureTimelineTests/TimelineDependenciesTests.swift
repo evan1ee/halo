@@ -19,7 +19,9 @@ struct TimelineDependenciesTests {
         let rooms = FakeRoomPort(details: RoomDetails(
             id: room, name: "R", topic: nil, isDirect: false, isEncrypted: false, joinedMemberCount: 2,
             notificationMode: .allMessages, canEditDetails: false, canInvite: false))
-        let reminders = ReminderCoordinator()
+        let reminders = ReminderCoordinator(), scheduled = ScheduledSendCoordinator()
+        await scheduled.attach(store: FakeScheduledMessages(), port: FakeScheduledSendServer(), environment: .init(markUnread: { _ in }))
+        await scheduled.refresh()
         await reminders.attach(store: FakeMessageReminders(), scheduler: FakeLocalReminders())
         let model = TimelineViewModel(
             coordinator: TimelineCoordinator(port: port, room: room), room: room,
@@ -33,7 +35,8 @@ struct TimelineDependenciesTests {
                 },
                 forwarder: ForwardCoordinator(timeline: port, media: FakeMediaPort()),
                 loadForwardTargets: { (sourceIsEncrypted: false, targets: []) },
-                reminders: .init(coordinator: reminders, requestAlerts: { true }, openSettings: {})))
+                reminders: .init(coordinator: reminders, requestAlerts: { true }, openSettings: {}),
+                scheduling: .init(coordinator: scheduled, isEncryptedGroup: { false })))
 
         #expect(model.interactive.ownUserID == me)
         #expect(model.interactive.customEffects === effects)
@@ -45,5 +48,6 @@ struct TimelineDependenciesTests {
         let theirs = TimelineRow(id: "1", style: .message, sender: "Alice", text: "hi", eventID: try EventID("$m1"))
         #expect(model.canReport(theirs))
         #expect(model.reminders.canRemind(theirs))
+        #expect(model.scheduling.isAvailable)
     }
 }

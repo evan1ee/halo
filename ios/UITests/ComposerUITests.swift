@@ -57,6 +57,74 @@ final class ComposerUITests: HaloUITestCase {
         UIPasteboard.general.items = []
     }
 
+    /// Scheduled Send (ADR-0042): hold Send, choose a time, find the message above the field and in the list, cancel it. Needs a homeserver
+    /// with delayed events (`max_event_delay_duration`); nothing is left scheduled.
+    @MainActor
+    func testSchedulesAndCancelsAMessage() async throws {
+        try await Self.requireDelayedEvents()
+        try await Self.fixtureRoom(named: "Keyboard short chat", messages: 3)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: "Keyboard short chat")
+        let composer = app.descendants(matching: .any)["composer"].firstMatch
+        XCTAssertTrue(composer.waitForExistence(timeout: 5))
+        composer.tap()
+        let text = "Later \(UUID().uuidString.prefix(6))"
+        composer.typeText(text)
+        let send = app.buttons["send-button"].firstMatch
+        XCTAssertTrue(send.waitForExistence(timeout: 5))
+        waitUntilStill(app)  // the keyboard is still rising: a press aimed now lands on its delete key
+        send.press(forDuration: 1)
+        let inOneHour = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "In 1 hour")).firstMatch
+        XCTAssertTrue(inOneHour.waitForExistence(timeout: 5), "Holding Send offers times")
+        inOneHour.tap()
+
+        let line = app.buttons["scheduled-messages"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 15), "The chat says that a message is scheduled")
+        XCTAssertFalse((composer.value as? String ?? "").contains(text), "The text left the message field")
+        XCTAssertFalse(message(app, text).exists, "A scheduled message isn't in the chat")
+        dismissComposerInput(app)
+        try audit(app, screen: "scheduled-line")
+        line.tap()
+        let bar = app.navigationBars["Scheduled messages"].firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        // Full height: the audit knows a top bar only at the top. A swipe while the sheet still slides in is lost.
+        for _ in 0..<3 where bar.frame.minY > 160 {
+            waitUntilStill(app)
+            bar.swipeUp()
+            waitUntilStill(app)
+        }
+        XCTAssertLessThan(bar.frame.minY, 160, "The list opens to full height")
+        let row = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "The list shows it")
+        try audit(app, screen: "scheduled-list")
+        let options = app.buttons.matching(identifier: "scheduled-options")
+        for _ in 0..<options.count {  // also what an earlier run that failed left waiting
+            let waiting = options.count
+            options.firstMatch.tap()
+            let cancel = app.buttons["Cancel message"].firstMatch
+            XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+            cancel.tap()
+            let removed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in options.count < waiting }, object: nil)
+            XCTAssertEqual(XCTWaiter().wait(for: [removed], timeout: 15), .completed, "Cancelled")
+        }
+        XCTAssertFalse(row.exists)
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(line.waitForNonExistence(timeout: 5))
+        returnToChatList(app)
+    }
+
+    private static func requireDelayedEvents() async throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let server = env["HALO_UI_TEST_HOMESERVER"], let url = URL(string: server.trimmingCharacters(in: ["/"]) + "/_matrix/client/versions") else {
+            throw XCTSkip("Set HALO_UI_TEST_HOMESERVER: the test needs a server with delayed events.")
+        }
+        let (data, _) = try await URLSession.shared.data(from: url)
+        let features = (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["unstable_features"] as? [String: Any]
+        guard features?["org.matrix.msc4140"] as? Bool == true else { throw XCTSkip("This homeserver has delayed events off.") }
+    }
+
     /// Sending a photo: it shows at once, stays on screen through the upload and the server's confirmation (no grey placeholder,
     /// no reload: founder, "image disappears then comes back"), and the spinner gives way to the sent check.
     @MainActor

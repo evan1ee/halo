@@ -146,7 +146,8 @@ struct RootSheetsModifier: ViewModifier {
                 rows: { shell.switcherRows() },
                 select: { await shell.switchTo($0) },
                 add: { shell.beginAddAccount() },
-                remove: { await shell.remove($0) }))
+                remove: { await shell.remove($0) },
+                scheduledMessages: { shell.scheduledMessages(of: $0) }))
         case .whatsNew:
             let currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
             WhatsNewView(version: currentVersion) {

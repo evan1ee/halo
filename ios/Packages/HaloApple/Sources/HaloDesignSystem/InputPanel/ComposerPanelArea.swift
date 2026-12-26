@@ -243,10 +243,6 @@ public struct ComposerCircleButton: View {
     private let label: String
     private let prominent: Bool
     private let action: () -> Void
-    @Environment(\.hasRoomBackdrop) private var hasBackdrop
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
 
     public init(systemImage: String, label: String, prominent: Bool = false, action: @escaping () -> Void) {
         self.systemImage = systemImage
@@ -256,6 +252,57 @@ public struct ComposerCircleButton: View {
     }
 
     public var body: some View {
+        Button(action: action) { ComposerCircleGlyph(systemImage: systemImage, prominent: prominent) }
+            .buttonStyle(.plain)
+            .modifier(ComposerCircleStyle(systemImage: systemImage, label: label, prominent: prominent))
+    }
+}
+
+/// `ComposerCircleButton` with a menu on long press.
+public struct ComposerCircleMenu<Items: View>: View {
+    private let systemImage: String
+    private let label: String
+    private let prominent: Bool
+    private let action: () -> Void
+    private let items: Items
+
+    public init(systemImage: String, label: String, prominent: Bool = false, action: @escaping () -> Void, @ViewBuilder items: () -> Items) {
+        self.systemImage = systemImage
+        self.label = label
+        self.prominent = prominent
+        self.action = action
+        self.items = items()
+    }
+
+    public var body: some View {
+        Menu { items } label: { ComposerCircleGlyph(systemImage: systemImage, prominent: prominent) } primaryAction: { action() }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .modifier(ComposerCircleStyle(systemImage: systemImage, label: label, prominent: prominent))
+    }
+}
+
+private struct ComposerCircleGlyph: View {
+    let systemImage: String
+    let prominent: Bool
+
+    var body: some View {
+        ComposerGlyph(systemImage)
+            .foregroundStyle(prominent ? HaloColor.onAccent : HaloColor.textPrimary)
+            .contentShape(.circle)
+    }
+}
+
+private struct ComposerCircleStyle: ViewModifier {
+    let systemImage: String
+    let label: String
+    let prominent: Bool
+    @Environment(\.hasRoomBackdrop) private var hasBackdrop
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
         let opaque = reduceTransparency || contrast == .increased
         let glass: Glass = {
             if prominent {
@@ -267,18 +314,13 @@ public struct ComposerCircleButton: View {
             }
             return .regular.interactive()
         }()
-        Button(action: action) {
-            ComposerGlyph(systemImage)
-                .foregroundStyle(prominent ? HaloColor.onAccent : HaloColor.textPrimary)
-                .contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .haloGlass(glass, in: .circle)
-        #if os(iOS)
-        .hoverEffect(.highlight)
-        #endif
-        .accessibilityLabel(label)
-        .accessibilityShowsLargeContentViewer { Label(label, systemImage: systemImage) }
+        content
+            .haloGlass(glass, in: .circle)
+            #if os(iOS)
+            .hoverEffect(.highlight)
+            #endif
+            .accessibilityLabel(label)
+            .accessibilityShowsLargeContentViewer { Label(label, systemImage: systemImage) }
     }
 }
 #endif

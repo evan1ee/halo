@@ -22,6 +22,8 @@ public struct TimelineDependencies {
     let loadForwardTargets: (@Sendable () async -> (sourceIsEncrypted: Bool, targets: [ForwardTarget]))?
     /// `nil` hides "Remind me".
     let reminders: TimelineReminderModel.Environment?
+    /// `nil` hides Scheduled Send.
+    let scheduling: TimelineScheduleModel.Environment?
 
     public init(
         ownUserID: UserID?, preferences: PreferencesStore?, customEffects: CustomEffectStore?, linkPreviews: LinkPreviewCoordinator?,
@@ -29,7 +31,8 @@ public struct TimelineDependencies {
         makeReport: (@MainActor (EventID, _ senderID: String?, _ senderName: String?) -> ReportModel)?,
         forwarder: ForwardCoordinator?,
         loadForwardTargets: (@Sendable () async -> (sourceIsEncrypted: Bool, targets: [ForwardTarget]))?,
-        reminders: TimelineReminderModel.Environment?
+        reminders: TimelineReminderModel.Environment?,
+        scheduling: TimelineScheduleModel.Environment?
     ) {
         self.ownUserID = ownUserID
         self.preferences = preferences
@@ -40,5 +43,6 @@ public struct TimelineDependencies {
         self.forwarder = forwarder
         self.loadForwardTargets = loadForwardTargets
         self.reminders = reminders
+        self.scheduling = scheduling
     }
 }
