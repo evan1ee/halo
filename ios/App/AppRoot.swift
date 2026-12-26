@@ -51,6 +51,8 @@ final class AppRoot {
     let reminders = ReminderCoordinator()
     /// Messages the homeserver sends later (ADR-0042); empty until the account is signed in.
     let scheduledSend: ScheduledSendCoordinator
+    /// What voice messages say; empty until the account is signed in.
+    let voiceTranscripts: VoiceTranscriptCoordinator
     /// What the person chose to see behind each chat; empty until the account is signed in.
     let roomBackgrounds = RoomBackgroundStore()
     let stickers: StickerLibrary
@@ -169,6 +171,8 @@ final class AppRoot {
         let log = services.log
         let scheduledSend = ScheduledSendCoordinator(log: log)
         self.scheduledSend = scheduledSend
+        let voiceTranscripts = VoiceTranscriptCoordinator(speech: services.speech, isEnabled: { [preferences = services.preferences] in preferences.transcribesVoiceMessages })
+        self.voiceTranscripts = voiceTranscripts
         let keychain = services.keychain
         let conditionsBox = deviceConditionsBox
         let sessionKeychain = SessionKeychain(keychain: keychain)
@@ -256,6 +260,10 @@ final class AppRoot {
             source: MatrixMessageIndexSource(session: session), rooms: roomCoordinator, profiles: profilePort, encryption: encryption,
             preferences: preferences, environment: MessageSearchEngine.environment(conditions: conditionsBox, log: log), log: log,
             coin: Self.coin(MatrixCoinTransport(session: session), identities: identityWatch))
+        search.onDeleted = { [voiceTranscripts] deletions in
+            for (room, events) in deletions.events { await voiceTranscripts.messagesDeleted(events, in: room) }
+            for room in deletions.left { await voiceTranscripts.roomLeft(room) }
+        }
         self.search = search
         // The index file is unreadable while the phone is locked: it closes before and opens again after.
         searchLock = ProtectedData(

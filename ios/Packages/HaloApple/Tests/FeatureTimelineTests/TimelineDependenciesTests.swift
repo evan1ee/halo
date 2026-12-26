@@ -23,6 +23,8 @@ struct TimelineDependenciesTests {
         await scheduled.attach(store: FakeScheduledMessages(), port: FakeScheduledSendServer(), environment: .init(markUnread: { _ in }))
         await scheduled.refresh()
         await reminders.attach(store: FakeMessageReminders(), scheduler: FakeLocalReminders())
+        let transcripts = VoiceTranscriptCoordinator(speech: FakeSpeechTranscription(), isEnabled: { true })
+        await transcripts.attach(store: FakeVoiceTranscripts())
         let model = TimelineViewModel(
             coordinator: TimelineCoordinator(port: port, room: room), room: room,
             dependencies: TimelineDependencies(
@@ -36,7 +38,8 @@ struct TimelineDependenciesTests {
                 forwarder: ForwardCoordinator(timeline: port, media: FakeMediaPort()),
                 loadForwardTargets: { (sourceIsEncrypted: false, targets: []) },
                 reminders: .init(coordinator: reminders, requestAlerts: { true }, openSettings: {}),
-                scheduling: .init(coordinator: scheduled, isEncryptedGroup: { false })))
+                scheduling: .init(coordinator: scheduled, isEncryptedGroup: { false }), transcripts: transcripts,
+                translations: .init(port: FakeMessageTranslation(), target: { "en" })))
 
         #expect(model.interactive.ownUserID == me)
         #expect(model.interactive.customEffects === effects)
@@ -49,5 +52,7 @@ struct TimelineDependenciesTests {
         #expect(model.canReport(theirs))
         #expect(model.reminders.canRemind(theirs))
         #expect(model.scheduling.isAvailable)
+        #expect(model.transcripts.isOn)
+        #expect(model.translations.canTranslate(TimelineRow(id: "1", style: .message, sender: "Ann", text: "Hallo")))
     }
 }

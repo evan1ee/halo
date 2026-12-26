@@ -1923,6 +1923,16 @@
         }
       }
     },
+    "Shows what voice messages say, in the languages set on this device. This device does the work and keeps the text encrypted; nobody else gets it. iOS may download a language first. Not every device can do this. Turning it off deletes all transcripts here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows what voice messages say, in the languages set on this device. This device does the work and keeps the text encrypted; nobody else gets it. iOS may download a language first. Not every device can do this. Turning it off deletes all transcripts here."
+          }
+        }
+      }
+    },
     "Sign out" : {
       "localizations" : {
         "en" : {
@@ -2403,6 +2413,16 @@
         }
       }
     },
+    "Transcribe voice messages" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcribe voice messages"
+          }
+        }
+      }
+    },
     "Try again" : {
       "localizations" : {
         "en" : {
@@ -2559,6 +2579,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Version %@"
+          }
+        }
+      }
+    },
+    "Voice messages" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice messages"
           }
         }
       }

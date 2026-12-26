@@ -114,6 +114,8 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
     /// The newest status of the index, for the results and Settings.
     public private(set) var status = SearchIndexStatus()
     public var isAttached: Bool { account != nil }
+    /// Told what a sync deleted, so that other data derived from messages goes too. Set before `attach`.
+    public var onDeleted: (@Sendable (SearchDeletions) async -> Void)?
 
     private let port = CurrentSearchPort()
     private let filterCache = FilterCache()
@@ -211,6 +213,7 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
                     await roomCoordinator.refresh(in: changedRooms)
                 }
             },
+            onDeleted: onDeleted,
             coin: coin.flatMap { coin in (store as? any CoinIndexPort).map { SearchIndexer.Coin(source: coin.source, index: $0) } })
         self.store = store
         self.indexer = indexer

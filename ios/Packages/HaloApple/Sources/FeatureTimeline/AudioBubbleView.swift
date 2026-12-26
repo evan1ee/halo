@@ -1,6 +1,7 @@
 #if canImport(SwiftUI)
 import HaloDesignSystem
 import HaloDomain
+import HaloFoundation
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
@@ -151,6 +152,8 @@ struct AudioBubbleView<Footer: View>: View {
                     .accessibilityIdentifier("audio-error")
             }
 
+            VoiceTranscriptView(row: row, model: model)
+
             if showsFooter {
                 HStack(spacing: 0) {
                     Spacer(minLength: 0)
@@ -169,7 +172,14 @@ struct AudioBubbleView<Footer: View>: View {
         .haloBackdropBase(corners: bubbleCorners)
         .haloContrastBorder(corners: bubbleCorners)
         .opacity(row.status == nil ? 1 : 0.6)
+        // Without its own element the bubble gives its identifier to everything inside.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("audio-bubble")
+        // Asks again when the message is confirmed, or when transcripts or this chat's previews are turned on.
+        .task(id: TranscriptRequest(event: row.eventID, isOn: model.transcripts.isOn, previewsHidden: model.mediaState.previewsHidden)) {
+            await model.transcripts.appeared(row)
+        }
+        .onDisappear { model.transcripts.disappeared(row) }
     }
 
     private var playButton: some View {
@@ -269,6 +279,7 @@ struct AudioBubbleView<Footer: View>: View {
             .font(HaloTypography.caption.monospacedDigit())
             .foregroundStyle(HaloColor.textSecondary)
             .lineLimit(1)
+            .timelineMetadata()
 
         if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: HaloSpacing.xs) {
@@ -333,6 +344,12 @@ struct AudioBubbleView<Footer: View>: View {
             model.mediaState.toggleAudioPlayback(for: row)
         }
     }
+}
+
+private struct TranscriptRequest: Equatable {
+    let event: EventID?
+    let isOn: Bool
+    let previewsHidden: Bool
 }
 
 /// Renders the 32 vertical capsule bars of the audio waveform with crisp played/unplayed tinting.

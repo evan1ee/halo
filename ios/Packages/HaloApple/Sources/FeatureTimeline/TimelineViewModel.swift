@@ -40,6 +40,8 @@ public final class TimelineViewModel {
     public let selection = TimelineSelectionModel()
     public let reminders: TimelineReminderModel
     public let scheduling: TimelineScheduleModel
+    public let transcripts: TimelineTranscriptModel
+    public let translations: TimelineTranslationModel
 
     /// Whether typing notices are sent while the user composes (Settings → Privacy → Typing notices).
     public internal(set) var sendsTypingNotices: @MainActor () -> Bool = { true }
@@ -188,7 +190,11 @@ public final class TimelineViewModel {
             now: now)
         reminders = TimelineReminderModel(room: room, threadRoot: coordinator.threadRoot, now: now)
         scheduling = TimelineScheduleModel(room: coordinator.threadRoot == nil ? room : nil, now: now)
-        self.mediaState = TimelineMediaModel(media: media, audioPlayer: audioPlayer)
+        let mediaState = TimelineMediaModel(media: media, audioPlayer: audioPlayer)
+        self.mediaState = mediaState
+        let transcripts = TimelineTranscriptModel(room: room, media: mediaState)
+        self.transcripts = transcripts
+        translations = TimelineTranslationModel(transcripts: transcripts)
         self.media = media
         self.previewsAllowed = previewsAllowed
         self.receipts = receipts
@@ -257,6 +263,8 @@ public final class TimelineViewModel {
         loadForwardTargets = dependencies.loadForwardTargets
         reminders.use(dependencies.reminders)
         scheduling.use(dependencies.scheduling)
+        transcripts.use(dependencies.transcripts)
+        translations.use(dependencies.translations)
     }
 
     /// Wires multi-select to this timeline: its rows, the room's redaction power levels, and one redaction at a time.

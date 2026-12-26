@@ -19,7 +19,7 @@ struct HaloDatabaseTests {
         #expect(tables == ["halo_meta"])
         let second = try HaloDatabase(path: file)
         let applied = try second.pool.read { try String.fetchAll($0, sql: "SELECT identifier FROM grdb_migrations") }
-        #expect(applied == ["v1-meta", "v2-read-intent", "v3-draft", "v4-audit-event", "v5-bot-task", "v6-bot-task-source-redacted", "v7-notification-record", "v8-read-intent-order", "v9-bot-action", "v10-life-share", "v11-halo-badge-outbox", "v12-halo-badge-outbox-attempts", "v13-drop-bot-tables", "v14-coin-outbox", "v15-identity-change", "v16-message-reminder", "v17-scheduled-message"])
+        #expect(applied == ["v1-meta", "v2-read-intent", "v3-draft", "v4-audit-event", "v5-bot-task", "v6-bot-task-source-redacted", "v7-notification-record", "v8-read-intent-order", "v9-bot-action", "v10-life-share", "v11-halo-badge-outbox", "v12-halo-badge-outbox-attempts", "v13-drop-bot-tables", "v14-coin-outbox", "v15-identity-change", "v16-message-reminder", "v17-scheduled-message", "v18-voice-transcript"])
     }
 
     @Test("opening with file protection succeeds (the simulator and macOS don't report protection classes, so the class itself is checked on a device)")
@@ -79,7 +79,7 @@ struct HaloDatabaseTests {
     func upgradesFromEverySchema() throws {
         // Frozen: a registered migration is never edited or reordered (MIGRATIONS §1). A new one is added at the end, here too.
         let identifiers = HaloDatabase.migrator.migrations
-        #expect(identifiers == ["v1-meta", "v2-read-intent", "v3-draft", "v4-audit-event", "v5-bot-task", "v6-bot-task-source-redacted", "v7-notification-record", "v8-read-intent-order", "v9-bot-action", "v10-life-share", "v11-halo-badge-outbox", "v12-halo-badge-outbox-attempts", "v13-drop-bot-tables", "v14-coin-outbox", "v15-identity-change", "v16-message-reminder", "v17-scheduled-message"])
+        #expect(identifiers == ["v1-meta", "v2-read-intent", "v3-draft", "v4-audit-event", "v5-bot-task", "v6-bot-task-source-redacted", "v7-notification-record", "v8-read-intent-order", "v9-bot-action", "v10-life-share", "v11-halo-badge-outbox", "v12-halo-badge-outbox-attempts", "v13-drop-bot-tables", "v14-coin-outbox", "v15-identity-change", "v16-message-reminder", "v17-scheduled-message", "v18-voice-transcript"])
         for (index, version) in identifiers.enumerated() {
             let file = path()
             defer { for suffix in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: file + suffix) } }

@@ -234,6 +234,25 @@ struct SearchIndexerTests {
         #expect(stage.source.batchesEnded == 3)
     }
 
+    @Test("other data made from messages hears what a sync deleted and which chats were left")
+    func tellsDeletions() async throws {
+        actor Heard {
+            private(set) var all: [SearchDeletions] = []
+            func add(_ deletions: SearchDeletions) { all.append(deletions) }
+        }
+        let a = try room("a"), b = try room("b"), deleted = try EventID("$voice"), source = FakeMessageIndexSource()
+        let heard = Heard()
+        let indexer = SearchIndexer(
+            index: FakeSearchIndex(), source: source, rooms: { [a] }, conditions: { .init() },
+            onDeleted: { await heard.add($0) }, sleep: { _ in await Task.yield() })
+        await indexer.begin()
+        source.yield(SearchLiveBatch(events: [.message(try FakeMessageIndexSource.entry(a, 1, "hello"))], touched: [a]))
+        source.yield(SearchLiveBatch(events: [.removed(a, deleted)], touched: [a], left: [b]))
+        await until { await !heard.all.isEmpty }
+        let all = await heard.all
+        #expect(all.count == 1 && all.first?.events == [a: [deleted]] && all.first?.left == [b])
+    }
+
     @Test("an active search wakes remote history immediately, prioritizes the queried room, and streams hits progressively")
     func activeSearchStreamsRemoteHistoryFirst() async throws {
         let a = try room("a"), b = try room("b")

@@ -187,7 +187,22 @@ private struct MessageContextMenuContent: View {
                     UIPasteboard.general.string = text
                 }
             }
+            if let transcript = model.transcripts.transcript(of: row) {
+                Button(String(localized: "Copy transcript", bundle: .module), systemImage: "text.quote") {
+                    UIPasteboard.general.string = transcript.text
+                }
+            }
+            if let translation = model.translations.translation(of: row) {
+                Button(String(localized: "Copy translation", bundle: .module), systemImage: "translate") {
+                    UIPasteboard.general.string = translation.text
+                }
+            }
             #endif
+            if model.translations.canTranslate(row) {
+                Button(String(localized: "Translate", bundle: .module), systemImage: "translate") { model.translations.translate(row) }
+            } else if model.translations.state(of: row) != nil {
+                Button(String(localized: "Hide translation", bundle: .module), systemImage: "eye.slash") { model.translations.hide(row) }
+            }
             if row.canForward, model.canForward {
                 Button(String(localized: "Forward", bundle: .module), systemImage: "arrowshape.turn.up.right") {
                     model.beginForward(row)

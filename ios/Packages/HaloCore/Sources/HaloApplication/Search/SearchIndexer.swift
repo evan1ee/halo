@@ -25,6 +25,7 @@ public actor SearchIndexer: CardIndexRepairPort, CoinIndexRepairPort {
     private let rooms: @Sendable () async -> [RoomID]
     private let conditions: @Sendable () async -> SearchIndexPolicy.Conditions
     private let onWrite: (@Sendable (Set<RoomID>) async -> Void)?
+    private let onDeleted: (@Sendable (SearchDeletions) async -> Void)?
     private let sleep: Sleep
     private let clock: @Sendable () -> ContinuousClock.Instant
     private let log: HaloLog?
@@ -58,10 +59,11 @@ public actor SearchIndexer: CardIndexRepairPort, CoinIndexRepairPort {
     ///   - rooms: the joined rooms, most recent first.
     ///   - conditions: what speaks for or against reading history now.
     ///   - onWrite: notified whenever new messages, edits, deletions or history slices are committed to the index.
+    ///   - onDeleted: told what a sync deleted, whether or not the index could be written.
     public init(
         index: any LocalSearchIndexPort, source: any MessageIndexSourcePort, rooms: @escaping @Sendable () async -> [RoomID],
         conditions: @escaping @Sendable () async -> SearchIndexPolicy.Conditions, log: HaloLog? = nil,
-        onWrite: (@Sendable (Set<RoomID>) async -> Void)? = nil, coin: Coin? = nil,
+        onWrite: (@Sendable (Set<RoomID>) async -> Void)? = nil, onDeleted: (@Sendable (SearchDeletions) async -> Void)? = nil, coin: Coin? = nil,
         sleep: @escaping Sleep = { try await Task.sleep(for: $0) }, clock: @escaping @Sendable () -> ContinuousClock.Instant = { .now }
     ) {
         self.index = index
@@ -69,6 +71,7 @@ public actor SearchIndexer: CardIndexRepairPort, CoinIndexRepairPort {
         self.rooms = rooms
         self.conditions = conditions
         self.onWrite = onWrite
+        self.onDeleted = onDeleted
         self.coin = coin
         self.log = log
         self.sleep = sleep
@@ -194,6 +197,10 @@ public actor SearchIndexer: CardIndexRepairPort, CoinIndexRepairPort {
     // MARK: Live lane
 
     private func receive(_ batch: SearchLiveBatch) async {
+        if let onDeleted {
+            let deletions = SearchDeletions(batch)
+            if !deletions.isEmpty { await onDeleted(deletions) }
+        }
         var operations: [SearchIndexOperation] = []
         if !batch.left.isEmpty { operations.append(.removeRooms(batch.left.sorted { $0.rawValue < $1.rawValue })) }
         let events = batch.events.filter { !batch.left.contains($0.room) }

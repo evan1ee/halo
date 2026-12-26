@@ -88,6 +88,7 @@ public struct HaloDatabase: Sendable {
     static let accountTables = [
         "read_intent", "draft", "audit_event", "notification_record", "life_share_policy", "life_share_record",
         "halo_badge_outbox", "coin_outbox", "identity_change", "message_reminder", "scheduled_message", "scheduled_send_limits",
+        "voice_transcript",
     ]
 
     /// Deletes one account's rows and leaves the other accounts' rows (removing one of several accounts, ADR-0031).
@@ -268,6 +269,15 @@ public struct HaloDatabase: Sendable {
             // What the account's server last allowed; no row: nothing.
             try db.execute(sql: """
                 CREATE TABLE scheduled_send_limits (account TEXT NOT NULL PRIMARY KEY, max_delay_ms INTEGER NOT NULL, max_count INTEGER NOT NULL)
+                """)
+        }
+        migrator.registerMigration("v18-voice-transcript") { db in
+            // What voice messages said, as this device understood them (`VoiceTranscriptStore`). Derived from the audio; `content` is encrypted.
+            try db.execute(sql: """
+                CREATE TABLE voice_transcript (
+                  account TEXT NOT NULL, room_id TEXT NOT NULL, event_id TEXT NOT NULL, content TEXT NOT NULL, created_at INTEGER NOT NULL,
+                  PRIMARY KEY (account, room_id, event_id)
+                )
                 """)
         }
         return migrator

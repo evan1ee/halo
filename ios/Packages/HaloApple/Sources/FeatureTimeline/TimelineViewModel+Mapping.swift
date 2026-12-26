@@ -21,6 +21,7 @@ extension TimelineViewModel {
             let scan = scanSnapshot(snapshot.items)
             readerProfiles = scan.profiles
             reminders.noteDeleted(in: snapshot.items)
+            transcripts.noteDeleted(in: snapshot.items)
             senderNames = scan.senderNames
 
             let rows = buildRows(snapshot.items)

@@ -631,6 +631,15 @@ struct ChatsMediaSettingsView: View {
                 Text("The row above your chats that opens Media Gallery, Daylog, Cards, To-dos, Expenses and Badges. When it's hidden, search the chat list for their names to open them.", bundle: .module)
             }
 
+            Section {
+                Toggle(String(localized: "Transcribe voice messages", bundle: .module), isOn: Binding(get: { preferences.transcribesVoiceMessages }, set: { preferences.transcribesVoiceMessages = $0 }))
+                    .accessibilityIdentifier("transcribe-voice-messages")
+            } header: {
+                Text("Voice messages", bundle: .module)
+            } footer: {
+                Text("Shows what voice messages say, in the languages set on this device. This device does the work and keeps the text encrypted; nobody else gets it. iOS may download a language first. Not every device can do this. Turning it off deletes all transcripts here.", bundle: .module)
+            }
+
             if loadMediaPreviews != nil, saveMediaPreviews != nil {
                 Section {
                     Picker(String(localized: "Show photos", bundle: .module), selection: $mediaPreviews) {

@@ -112,6 +112,19 @@ public final class AudioPlaybackController {
         )
     }
 
+    /// Plays `itemID` from `seconds`, whatever it was doing.
+    public func play(
+        itemID: String, from seconds: TimeInterval, announcedDuration: TimeInterval?, isVoice: Bool, hasWaveform: Bool,
+        download: @escaping @MainActor () async throws -> URL
+    ) {
+        if activeID == itemID, phase == .playing || phase == .paused {
+            jump(to: seconds)
+            resume()
+        } else {
+            startLoading(itemID: itemID, announcedDuration: announcedDuration, isVoice: isVoice, hasWaveform: hasWaveform, start: seconds, download: download)
+        }
+    }
+
     /// Pauses the active track, keeping its current position so the user can resume or scrub.
     public func pause() {
         guard phase == .playing else { return }
@@ -185,6 +198,7 @@ public final class AudioPlaybackController {
         announcedDuration: TimeInterval?,
         isVoice: Bool,
         hasWaveform: Bool,
+        start: TimeInterval = 0,
         download: @escaping @MainActor () async throws -> URL
     ) {
         loadGeneration &+= 1
@@ -212,6 +226,7 @@ public final class AudioPlaybackController {
                 self.activeTempDirectory = url.deletingLastPathComponent()
                 do {
                     try self.engine.load(url: url, isVoice: isVoice)
+                    if start > 0 { self.jump(to: start) }
                     try self.engine.play(rate: self.rate.rawValue)
                     self.phase = .playing
                     if !hasWaveform, self.extractedWaveforms[itemID] == nil {
@@ -231,6 +246,12 @@ public final class AudioPlaybackController {
                 self.phase = .failed(HaloErrorCopy.message(for: error as? HaloError ?? .internal(code: "AUDIO_LOAD"), during: .playAudio))
             }
         }
+    }
+
+    private func jump(to seconds: TimeInterval) {
+        let target = duration > 0 ? min(duration, max(0, seconds)) : max(0, seconds)
+        currentTime = target
+        engine.seek(to: target)
     }
 
     private func startWaveformExtraction(itemID: String, url: URL, generation: Int) {

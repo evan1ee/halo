@@ -136,7 +136,9 @@ extension AppRoot {
                 return (sourceIsEncrypted, targets)
             },
             reminders: reminderEnvironment,
-            scheduling: schedulingEnvironment(room)
+            scheduling: schedulingEnvironment(room),
+            transcripts: voiceTranscripts,
+            translations: .init(port: services.translation, target: { Locale.preferredLanguages.first ?? "en" })
         )
     }
 
