@@ -47,7 +47,8 @@ public actor TimelineCoordinator {
 
     private let port: any TimelinePort
     private let room: RoomID
-    private let threadRoot: EventID?
+    /// The thread this timeline shows; `nil` for the room.
+    public nonisolated let threadRoot: EventID?
     private var broadcaster = SnapshotBroadcaster<Status>()
     private var session: (any TimelineSession)?
     /// The timeline at the newest messages, kept while `session` is a focused one.

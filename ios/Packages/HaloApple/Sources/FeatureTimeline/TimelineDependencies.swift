@@ -20,13 +20,16 @@ public struct TimelineDependencies {
     /// Forwards messages; without it or `loadForwardTargets`, "Forward" is hidden.
     let forwarder: ForwardCoordinator?
     let loadForwardTargets: (@Sendable () async -> (sourceIsEncrypted: Bool, targets: [ForwardTarget]))?
+    /// `nil` hides "Remind me".
+    let reminders: TimelineReminderModel.Environment?
 
     public init(
         ownUserID: UserID?, preferences: PreferencesStore?, customEffects: CustomEffectStore?, linkPreviews: LinkPreviewCoordinator?,
         sendsTypingNotices: @escaping @MainActor () -> Bool,
         makeReport: (@MainActor (EventID, _ senderID: String?, _ senderName: String?) -> ReportModel)?,
         forwarder: ForwardCoordinator?,
-        loadForwardTargets: (@Sendable () async -> (sourceIsEncrypted: Bool, targets: [ForwardTarget]))?
+        loadForwardTargets: (@Sendable () async -> (sourceIsEncrypted: Bool, targets: [ForwardTarget]))?,
+        reminders: TimelineReminderModel.Environment?
     ) {
         self.ownUserID = ownUserID
         self.preferences = preferences
@@ -36,5 +39,6 @@ public struct TimelineDependencies {
         self.makeReport = makeReport
         self.forwarder = forwarder
         self.loadForwardTargets = loadForwardTargets
+        self.reminders = reminders
     }
 }

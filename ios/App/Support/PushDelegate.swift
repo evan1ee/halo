@@ -11,9 +11,9 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
     /// Hands the APNs token to every account's pusher.
     @MainActor static var onDeviceToken: (@MainActor (Data) async -> Void)?
     /// Opens a room in the account on screen (set by the root view).
-    @MainActor static var onNotificationTap: (@MainActor (RoomID, EventID?) -> Void)?
+    @MainActor static var onNotificationTap: (@MainActor (NotificationTarget) -> Void)?
     /// Opens a tapped notification's room in its account (`halo_account`), switching to it first when needed.
-    @MainActor static var onNotificationOpen: (@MainActor (RoomID, EventID?, String?) async -> Void)?
+    @MainActor static var onNotificationOpen: (@MainActor (NotificationTarget, String?) async -> Void)?
     @MainActor static var onBackgroundPush: (@MainActor (String?) async -> UIBackgroundFetchResult)?
     @MainActor static var onNotificationAction: (@MainActor (NotificationAction, String?) async -> Void)?
 
@@ -85,8 +85,10 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
                 completionHandler()
             }
         default:
+            let thread = (userInfo[ReminderNotification.threadKey] as? String).flatMap { try? EventID($0) }
+            let target = NotificationTarget(room: room, event: event, thread: thread)
             Task { @MainActor in
-                await Self.onNotificationOpen?(room, event, tag)
+                await Self.onNotificationOpen?(target, tag)
             }
             completionHandler()
         }

@@ -98,12 +98,17 @@ public struct AccountReminders: LocalReminderPort {
 
 /// What a reminder's notification says. It carries `room_id`, `event_id` and the account, the keys the app's tap handler routes by,
 /// and no thread identifier: the badge pass removes delivered notifications of threads that need no attention, and a reminder isn't one.
-enum ReminderNotification {
+public enum ReminderNotification {
+    /// The thread the message is in, for a tap to land there.
+    public static let threadKey = "thread_root"
+
     static func request(for reminder: LocalReminder, account: String, hidesContent: Bool, at now: Date, calendar: Calendar = .current) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
         (content.title, content.body) = hidesContent ? hidden : text(reminder)
         content.sound = .default
-        content.userInfo = ["room_id": reminder.room.rawValue, "event_id": reminder.event.rawValue, PushPayloadKey.account: account]
+        var info = ["room_id": reminder.room.rawValue, "event_id": reminder.event.rawValue, PushPayloadKey.account: account]
+        info[threadKey] = reminder.threadRoot?.rawValue
+        content.userInfo = info
         if reminder.kind == .message { content.categoryIdentifier = NotificationActions.reminderCategory }
         return UNNotificationRequest(
             identifier: LocalReminderPlan.identifier(reminder, account: account), content: content, trigger: trigger(for: reminder, at: now, calendar: calendar))

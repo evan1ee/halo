@@ -40,7 +40,7 @@ public struct MessageReminder: Sendable, Equatable, Identifiable {
 
     /// What the device schedules for it. The time is part of the key: moving a reminder whose notification is still shown makes a new one.
     public var local: LocalReminder {
-        LocalReminder(kind: .message, key: "\(event.rawValue)@\(Int64(fireAt.timeIntervalSince1970))", room: room, event: event, fireAt: fireAt,
+        LocalReminder(kind: .message, key: "\(event.rawValue)@\(Int64(fireAt.timeIntervalSince1970))", room: room, event: event, threadRoot: threadRoot, fireAt: fireAt,
                       content: .message(sender: senderName, preview: preview))
     }
 }
@@ -71,5 +71,29 @@ public enum ReminderTime: String, Sendable, CaseIterable, Identifiable {
     /// `hour` on the day of `date`; the next time that exists when the clocks skip it.
     public static func time(_ hour: Int, on date: Date, calendar: Calendar) -> Date? {
         calendar.date(bySettingHour: hour, minute: 0, second: 0, of: calendar.startOfDay(for: date), matchingPolicy: .nextTime)
+    }
+}
+
+extension ReminderTime {
+    public var title: String {
+        switch self {
+        case .inOneHour: coreString("In 1 hour")
+        case .tonight: coreString("Tonight")
+        case .tomorrowMorning: coreString("Tomorrow morning")
+        }
+    }
+}
+
+/// How a reminder's time is written.
+public enum ReminderText {
+    /// "Today at 7:00 PM", "Tomorrow at 9:00 AM" or "Jan 4, 2027 at 9:00 AM", in the person's language.
+    public static func time(_ date: Date, calendar: Calendar = .autoupdatingCurrent, locale: Locale = .autoupdatingCurrent) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.timeZone = calendar.timeZone
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        formatter.doesRelativeDateFormatting = true
+        return formatter.string(from: date)
     }
 }

@@ -9,7 +9,7 @@ import Testing
 @MainActor
 struct TimelineDependenciesTests {
     @Test("every part reaches the model that uses it")
-    func reachesTheModels() throws {
+    func reachesTheModels() async throws {
         let port = FakeTimelinePort()
         let room = try RoomID("!r:x.org")
         let me = try UserID("@me:x.org")
@@ -19,6 +19,8 @@ struct TimelineDependenciesTests {
         let rooms = FakeRoomPort(details: RoomDetails(
             id: room, name: "R", topic: nil, isDirect: false, isEncrypted: false, joinedMemberCount: 2,
             notificationMode: .allMessages, canEditDetails: false, canInvite: false))
+        let reminders = ReminderCoordinator()
+        await reminders.attach(store: FakeMessageReminders(), scheduler: FakeLocalReminders())
         let model = TimelineViewModel(
             coordinator: TimelineCoordinator(port: port, room: room), room: room,
             dependencies: TimelineDependencies(
@@ -30,7 +32,8 @@ struct TimelineDependenciesTests {
                         context: ReportContext(homeserverHost: "x.org", supportAddress: nil), followUp: nil)
                 },
                 forwarder: ForwardCoordinator(timeline: port, media: FakeMediaPort()),
-                loadForwardTargets: { (sourceIsEncrypted: false, targets: []) }))
+                loadForwardTargets: { (sourceIsEncrypted: false, targets: []) },
+                reminders: .init(coordinator: reminders, requestAlerts: { true }, openSettings: {})))
 
         #expect(model.interactive.ownUserID == me)
         #expect(model.interactive.customEffects === effects)
@@ -41,5 +44,6 @@ struct TimelineDependenciesTests {
         #expect(model.canForward)
         let theirs = TimelineRow(id: "1", style: .message, sender: "Alice", text: "hi", eventID: try EventID("$m1"))
         #expect(model.canReport(theirs))
+        #expect(model.reminders.canRemind(theirs))
     }
 }

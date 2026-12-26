@@ -592,6 +592,46 @@ final class RoomUITests: HaloUITestCase {
         composer.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: pasted.count + 2))
     }
 
+    /// "Remind me" in a message's action sheet sets a reminder and says when it is; the same message then shows it and can remove it.
+    @MainActor
+    func testRemindMeAboutAMessageAndRemoveIt() async throws {
+        let name = "Reminder fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 1)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        let text = message(app, "\(name) 1")
+        XCTAssertTrue(text.waitForExistence(timeout: 10))
+
+        func choose(_ option: String) {
+            text.press(forDuration: 0.8)
+            let remind = app.buttons["remind-me"].firstMatch
+            XCTAssertTrue(remind.waitForExistence(timeout: 5), "the action sheet offers Remind me")
+            if !remind.isHittable { app.buttons["selectMessages"].swipeUp() }
+            remind.tap()
+            let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", option)).firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 5), "the menu offers \(option)")
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = "remind-me \(option)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            item.tap()
+        }
+
+        choose("Tomorrow morning")
+        // The first reminder asks iOS for permission to notify.
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"]
+        if allow.waitForExistence(timeout: 4) { allow.tap() }
+        let notice = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Reminder s'")).firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 10), "a notice says the reminder is set")
+        XCTAssertTrue(notice.label.contains("9:00"), notice.label)
+
+        choose("Remove reminder")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Reminder removed'")).firstMatch.waitForExistence(timeout: 10))
+        returnToChatList(app)
+    }
+
     /// M20-17: a link in a message gets no card while "Link previews" is off (the default); turning the switch on in Settings shows the
     /// homeserver's preview under the message (the dev homeserver previews its own static page); the switch is turned off again afterwards.
     @MainActor

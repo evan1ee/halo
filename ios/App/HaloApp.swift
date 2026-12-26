@@ -35,7 +35,7 @@ struct HaloApp: App {
         SearchProcessingTask.register { await shell.active.processSearchInBackground() }
         PushDelegate.onBackgroundPush = { tag in await shell.refreshForPush(tag: tag) ? .newData : .noData }
         PushDelegate.onNotificationAction = { action, tag in await shell.perform(action, tag: tag) }
-        PushDelegate.onNotificationOpen = { room, event, tag in await shell.openNotification(room: room, event: event, tag: tag) }
+        PushDelegate.onNotificationOpen = { target, tag in await shell.openNotification(target, tag: tag) }
     }
 
     var body: some Scene {
@@ -501,10 +501,8 @@ struct RootView: View {
         }
         .modifier(AppLockModifier(root: root))
         .task {
-            PushDelegate.onNotificationTap = { room, event in
-                router.openRoom(room, focus: event)
-            }
-            if let pending = shell.takePendingOpen() { router.openRoom(pending.room, focus: pending.event) }
+            PushDelegate.onNotificationTap = { $0.open(in: &router) }
+            shell.takePendingOpen()?.open(in: &router)
             root.shareHandoff.onSent = { room in router.openRoom(room) }
             await root.begin()
         }

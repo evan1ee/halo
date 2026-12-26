@@ -1,3 +1,4 @@
+import FeatureTimeline
 import Foundation
 import HaloApplication
 import HaloDomain
@@ -6,6 +7,7 @@ import HaloMatrixAdapter
 import HaloPersistence
 import HaloPlatform
 import UIKit
+import UserNotifications
 
 /// Reminders wiring: the signed-in account's message reminders over `halo.sqlite` and the process's one notification scheduler.
 extension AppRoot {
@@ -19,6 +21,27 @@ extension AppRoot {
         await reminders.attach(
             store: MessageReminderStore(database: database, account: account, cipher: cipher), scheduler: localReminders,
             recheck: { event, room throws(HaloError) in try await source.recheck(event, in: room) })
+    }
+
+    /// What a timeline's "Remind me" needs.
+    var reminderEnvironment: TimelineReminderModel.Environment {
+        .init(coordinator: reminders, requestAlerts: { await Self.requestAlerts() }, openSettings: {
+            guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { return }
+            UIApplication.shared.open(url)
+        })
+    }
+
+    /// Whether notifications can show; the person is asked when they never were.
+    static func requestAlerts() async -> Bool {
+        let center = UNUserNotificationCenter.current()
+        switch await center.notificationSettings().authorizationStatus {
+        case .authorized, .provisional, .ephemeral: return true
+        case .notDetermined:
+            let granted = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false  // best-effort: a failure reads as no
+            if granted { UIApplication.shared.registerForRemoteNotifications() }
+            return granted
+        default: return false
+        }
     }
 
     /// Halo runs: the soonest reminders are scheduled again, and what deleted messages said is forgotten.

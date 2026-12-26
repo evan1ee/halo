@@ -41,6 +41,14 @@ struct LocalReminderTests {
         #expect(ReminderTime.tomorrowMorning.date(after: try date("2027-01-14T23:30:00Z"), calendar: berlin) == (try date("2027-01-16T08:00:00Z")))
     }
 
+    @Test("a reminder's time names a near day and otherwise shows the date")
+    func text() throws {
+        let berlin = try calendar("Europe/Berlin")
+        let far = ReminderText.time(try date("2031-01-04T08:00:00Z"), calendar: berlin, locale: Locale(identifier: "en_US"))
+        #expect(far.contains("Jan 4, 2031") && far.contains("9:00"))
+        #expect(ReminderText.time(Date(), calendar: berlin, locale: Locale(identifier: "en_US")).hasPrefix("Today"))
+    }
+
     // MARK: Planning
 
     @Test("late, expired and still shown ones aren't added; one just due is")

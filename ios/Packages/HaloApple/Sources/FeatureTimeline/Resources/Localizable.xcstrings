@@ -4085,6 +4085,16 @@
         }
       }
     },
+    "Pick a time…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a time…"
+          }
+        }
+      }
+    },
     "Pin" : {
       "localizations" : {
         "en" : {
@@ -4587,6 +4597,56 @@
         }
       }
     },
+    "Remind me" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remind me"
+          }
+        }
+      }
+    },
+    "Reminder removed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminder removed"
+          }
+        }
+      }
+    },
+    "Reminder saved: %@. Halo can't alert you while its notifications are off." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminder saved: %@. Halo can't alert you while its notifications are off."
+          }
+        }
+      }
+    },
+    "Reminder set: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminder set: %@"
+          }
+        }
+      }
+    },
+    "Reminder: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminder: %@"
+          }
+        }
+      }
+    },
     "Remove" : {
       "localizations" : {
         "en" : {
@@ -4633,6 +4693,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove photo"
+          }
+        }
+      }
+    },
+    "Remove reminder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove reminder"
           }
         }
       }
@@ -5163,6 +5233,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sent before you joined, so you can't read it."
+          }
+        }
+      }
+    },
+    "Set" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set"
           }
         }
       }
@@ -5723,6 +5803,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The first character needs one emoji."
+          }
+        }
+      }
+    },
+    "The reminder couldn't be removed. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The reminder couldn't be removed. Try again."
+          }
+        }
+      }
+    },
+    "The reminder couldn't be saved. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The reminder couldn't be saved. Try again."
           }
         }
       }

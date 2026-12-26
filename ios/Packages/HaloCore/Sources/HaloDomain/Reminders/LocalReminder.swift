@@ -35,6 +35,8 @@ public struct LocalReminder: Sendable, Equatable {
     public let room: RoomID
     /// The message a tap opens.
     public let event: EventID
+    /// The thread that message is in.
+    public let threadRoot: EventID?
     public let fireAt: Date
     /// When it isn't worth showing any more; `nil` for never.
     public let expiresAt: Date?
@@ -44,11 +46,12 @@ public struct LocalReminder: Sendable, Equatable {
 
     public var identifier: String { kind.identifierPrefix + key }
 
-    public init(kind: Kind, key: String, room: RoomID, event: EventID, fireAt: Date, expiresAt: Date? = nil, followsTimeZone: Bool = false, content: Content) {
+    public init(kind: Kind, key: String, room: RoomID, event: EventID, threadRoot: EventID? = nil, fireAt: Date, expiresAt: Date? = nil, followsTimeZone: Bool = false, content: Content) {
         self.kind = kind
         self.key = key
         self.room = room
         self.event = event
+        self.threadRoot = threadRoot
         self.fireAt = fireAt
         self.expiresAt = expiresAt
         self.followsTimeZone = followsTimeZone

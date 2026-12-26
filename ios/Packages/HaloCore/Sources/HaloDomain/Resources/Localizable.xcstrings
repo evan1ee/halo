@@ -1237,6 +1237,16 @@
         }
       }
     },
+    "In 1 hour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In 1 hour"
+          }
+        }
+      }
+    },
     "Indexing earlier messages…" : {
       "localizations" : {
         "en" : {
@@ -2283,6 +2293,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This server doesn't support the sync Halo needs."
+          }
+        }
+      }
+    },
+    "Tomorrow morning" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tomorrow morning"
+          }
+        }
+      }
+    },
+    "Tonight" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tonight"
           }
         }
       }
