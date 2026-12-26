@@ -620,11 +620,14 @@ final class RoomUITests: HaloUITestCase {
         }
 
         choose("Tomorrow morning")
-        // The first reminder asks iOS for permission to notify.
+        // Only a phone that was never asked shows iOS's prompt; on others the notice comes at once and goes after a moment, so look for both.
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"]
-        if allow.waitForExistence(timeout: 4) { allow.tap() }
         let notice = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Reminder s'")).firstMatch
-        XCTAssertTrue(notice.waitForExistence(timeout: 10), "a notice says the reminder is set")
+        let deadline = Date().addingTimeInterval(20)
+        while !notice.exists, Date() < deadline {
+            if allow.exists { allow.tap() }
+        }
+        XCTAssertTrue(notice.exists, "a notice says the reminder is set")
         XCTAssertTrue(notice.label.contains("9:00"), notice.label)
 
         choose("Remove reminder")
