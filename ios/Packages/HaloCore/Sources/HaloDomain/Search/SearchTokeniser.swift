@@ -80,8 +80,9 @@ public enum SearchTokeniser {
 
     /// The FTS5 expression for a query, or `nil` when there is nothing to search for. Every word is quoted, so nothing the person
     /// types is ever read as FTS5 syntax.
-    public static func matchExpression(_ query: String) -> String? {
-        let terms = terms(query)
+    public static func matchExpression(_ query: String) -> String? { matchExpression(terms(query)) }
+
+    public static func matchExpression(_ terms: [Term]) -> String? {
         guard !terms.isEmpty else { return nil }
         return terms.map { term in
             switch term {
@@ -89,6 +90,14 @@ public enum SearchTokeniser {
             case .phrase(let words): quoted(words.joined(separator: " "))
             }
         }.joined(separator: " ")
+    }
+
+    /// Whether `words` (from `tokens`) answer `term`, by the rule the index applies to its rows.
+    public static func contains(_ term: Term, in words: [String]) -> Bool {
+        switch term {
+        case .prefix(let prefix): words.contains { $0.hasPrefix(prefix) }
+        case .phrase(let phrase): words.indices.contains { words[$0...].starts(with: phrase) }
+        }
     }
 
     private static func quoted(_ text: String) -> String { "\"" + text.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }

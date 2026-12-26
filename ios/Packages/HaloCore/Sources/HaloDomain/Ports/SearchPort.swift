@@ -12,12 +12,15 @@ public struct MessageSearchHit: Sendable, Equatable, Identifiable {
     public let timestamp: Date
     public let kind: SearchKind
     public let attachment: SearchAttachment?
+    /// What a voice message says, as this device understood it, when that is what the query found. Not the sender's own text.
+    public let transcript: String?
 
     public var id: String { "\(roomID.rawValue)::\(eventID.rawValue)" }
 
     public init(
         roomID: RoomID, eventID: EventID, threadRoot: EventID? = nil, senderID: String, senderName: String?,
-        body: String, timestamp: Date, kind: SearchKind = .message, attachment: SearchAttachment? = nil
+        body: String, timestamp: Date, kind: SearchKind = .message, attachment: SearchAttachment? = nil,
+        transcript: String? = nil
     ) {
         self.roomID = roomID
         self.eventID = eventID
@@ -28,6 +31,24 @@ public struct MessageSearchHit: Sendable, Equatable, Identifiable {
         self.timestamp = timestamp
         self.kind = kind
         self.attachment = attachment
+        self.transcript = transcript
+    }
+}
+
+/// A voice message in which words of a query are said.
+public struct SpokenMatch: Sendable, Equatable {
+    public let room: RoomID
+    public let event: EventID
+    public let transcript: String
+    /// The words of the query that aren't said, as `SearchTokeniser.matchExpression` writes them: the message has to answer them
+    /// otherwise, by its sender's name for example. `nil` when all are said.
+    public let rest: String?
+
+    public init(room: RoomID, event: EventID, transcript: String, rest: String? = nil) {
+        self.room = room
+        self.event = event
+        self.transcript = transcript
+        self.rest = rest
     }
 }
 
@@ -72,7 +93,8 @@ public protocol LocalSearchIndexPort: Sendable {
     func apply(_ operations: [SearchIndexOperation]) async throws(HaloError)
 
     /// Rows matching `match` (from `SearchTokeniser.matchExpression`), newest first, at most `limit`, after `cursor`, without `excluding` senders.
-    func hits(match: String, room: RoomID?, kinds: Set<SearchKind>, excluding: Set<UserID>, after cursor: SearchCursor?, limit: Int) async throws(HaloError) -> [SearchIndexHit]
+    /// `spoken` messages are found too, by the same filters: the index itself never holds what they say (ADR-0045).
+    func hits(match: String, spoken: [SpokenMatch], room: RoomID?, kinds: Set<SearchKind>, excluding: Set<UserID>, after cursor: SearchCursor?, limit: Int) async throws(HaloError) -> [SearchIndexHit]
 
     /// The SDK's answer about shown rows.
     func record(_ rechecks: [(room: RoomID, event: EventID, result: SearchRecheck)]) async throws(HaloError)
@@ -91,6 +113,12 @@ public protocol LocalSearchIndexPort: Sendable {
     func retryUndecryptableNow() async throws(HaloError)
     /// Empties the index; reading starts again.
     func clear() async throws(HaloError)
+}
+
+extension LocalSearchIndexPort {
+    public func hits(match: String, room: RoomID?, kinds: Set<SearchKind>, excluding: Set<UserID>, after cursor: SearchCursor?, limit: Int) async throws(HaloError) -> [SearchIndexHit] {
+        try await hits(match: match, spoken: [], room: room, kinds: kinds, excluding: excluding, after: cursor, limit: limit)
+    }
 }
 
 /// One account's on-device index file as the search lifecycle manages it: opened at sign-in, closed

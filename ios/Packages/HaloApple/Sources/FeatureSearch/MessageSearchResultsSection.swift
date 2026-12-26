@@ -218,7 +218,7 @@ public struct MessageSearchResultsSection: View {
 }
 
 /// Conversation-style search hit row matching the room-list layout: 52 pt leading room avatar, bold room title + relative timestamp,
-/// and either an inline `<sender>: <highlighted snippet>` preview or a rounded attachment card (`PNG (1.4 MB)`).
+/// and either an inline `<sender>: <highlighted snippet>` preview or a rounded attachment card (`PNG (1.4 MB)`, or what a voice message says).
 private struct MessageSearchHitRow: View {
     let row: MessageSearchViewModel.ResultRow
     let model: MessageSearchViewModel
@@ -363,8 +363,8 @@ private struct SearchAttachmentCardView: View {
                 Text(MessageSearchResultsSection.markedAttachmentTitle(row))
                     .font(.subheadline)
                     .foregroundStyle(HaloColor.textPrimary)
-                    .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-                Text(attachment.subtitle)
+                    .lineLimit(row.isTranscript ? (typeSize.isAccessibilitySize ? 6 : 2) : (typeSize.isAccessibilitySize ? 3 : 1))
+                Text(row.isTranscript ? String(localized: "Voice message transcript", bundle: .module) : attachment.subtitle)
                     .font(HaloTypography.caption)
                     .foregroundStyle(HaloColor.textSecondary)
                     .lineLimit(1)

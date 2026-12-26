@@ -61,6 +61,33 @@ struct SearchIndexStoreTests {
         #expect(foundPic.entry.content.attachment?.thumbnail == MediaRef(token: #"{"url":"mxc://x.org/t"}"#))
     }
 
+    @Test("voice messages are found by what they say, in order with the others, under the same filters (ADR-0045)")
+    func spoken() async throws {
+        let stage = try Stage(), store = stage.store()
+        try await store.apply(live(
+            try entry("text", "pizza tonight", at: 10), try entry("voice", "Voice message.m4a", at: 20, kind: .media),
+            try entry("eve", "Voice message.m4a", room: roomB, sender: "@eve:x.org", name: "Eve", at: 30, kind: .media), try entry("late", "Pizza!", at: 40)))
+        let a = try RoomID(roomA), b = try RoomID(roomB), eve = try UserID("@eve:x.org")
+        func said(_ query: String, rest: String? = nil, room: RoomID? = nil, filter: SearchFilter = .all, excluding: Set<UserID> = [], after: SearchCursor? = nil, limit: Int = 30) async throws -> [SearchIndexHit] {
+            let rest = rest.flatMap(SearchTokeniser.matchExpression)
+            let spoken = [
+                SpokenMatch(room: a, event: try EventID("$voice"), transcript: "", rest: rest), SpokenMatch(room: b, event: try EventID("$eve"), transcript: "", rest: rest),
+                // Transcribed, but the index doesn't know it, or not in this chat.
+                SpokenMatch(room: a, event: try EventID("$unknown"), transcript: ""), SpokenMatch(room: b, event: try EventID("$text"), transcript: ""),
+            ]
+            return try await store.hits(match: try #require(SearchTokeniser.matchExpression(query)), spoken: spoken, room: room, kinds: filter.kinds, excluding: excluding, after: after, limit: limit)
+        }
+        #expect(ids(try await said("pizza")) == ["$late", "$eve", "$voice", "$text"])
+        #expect(ids(try await said("pizza", room: a)) == ["$late", "$voice", "$text"])
+        #expect(ids(try await said("pizza", filter: .messages)) == ["$late", "$text"])
+        #expect(ids(try await said("pizza", filter: .media, excluding: [eve])) == ["$voice"])
+        #expect(ids(try await said("eve pizza", rest: "eve")) == ["$eve"], "one word is the sender's name, the other is said")
+        let first = try await said("pizza", limit: 2)
+        #expect(ids(first + (try await said("pizza", after: first.last?.cursor, limit: 2))) == ["$late", "$eve", "$voice", "$text"])
+        try await store.apply([.live([.removed(a, try EventID("$voice"))])])
+        #expect(ids(try await said("pizza", room: a)) == ["$late", "$text"])
+    }
+
     @Test("no query is an error (AC-SRCH-7)", arguments: ["\"", "*", "a OR b", "NEAR(", "col:x", "-", "😀", "﷽", "x\" OR \"y", "ʰ", "ﾞ", "\u{0}", "²", "a AND", "{a b}", "^a", "a + b", "ඞ", "㍿", "\u{1E900}"])
     func safety(_ query: String) async throws {
         let stage = try Stage(), store = stage.store()

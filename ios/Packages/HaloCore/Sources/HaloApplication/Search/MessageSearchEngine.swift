@@ -149,6 +149,7 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
     }
 
     private let coin: Coin?
+    private let spoken: SpokenWords?
     /// The attached account's Coin service; nil before `attach`, without `Coin`, or when the index keeps no Coin rows.
     public private(set) var coinService: CoinService?
     private var account: UserID?
@@ -164,9 +165,10 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
     public init(
         source: any MessageIndexSourcePort, rooms: RoomListCoordinator, profiles: any ProfilePort, encryption: EncryptionCoordinator,
         preferences: PreferencesStore, environment: Environment = Environment(), log: HaloLog? = nil,
-        coin: Coin? = nil
+        coin: Coin? = nil, spoken: SpokenWords? = nil
     ) {
         self.coin = coin
+        self.spoken = spoken
         self.source = source
         self.rooms = rooms
         self.profiles = profiles
@@ -218,7 +220,10 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
         self.store = store
         self.indexer = indexer
         port.set(LocalMessageSearch(
-            index: store, source: source, joined: { filterCache.joined }, ignored: { filterCache.ignored }))
+            index: store, source: source, joined: { filterCache.joined }, ignored: { filterCache.ignored }, spoken: spoken,
+            onGone: { [onDeleted] messages in
+                await onDeleted?(SearchDeletions(SearchLiveBatch(events: messages.map { .removed($0.room, $0.event) })))
+            }))
         await indexer.begin()
         await gate.open()
         let statuses = await indexer.statuses(), lists = await rooms.summaryChanges(), keys = await encryption.snapshots()
@@ -295,6 +300,13 @@ public final class MessageSearchEngine: CardIndexRepairPort, CoinIndexRepairPort
         for roomCoordinator in roomCoordinators.active() {
             await roomCoordinator.refresh()
         }
+    }
+
+    /// What voice messages say changed, in `room` or anywhere: open results are looked up again.
+    public func spokenWordsChanged(in room: RoomID?) async {
+        let rooms = Set([room].compactMap { $0 })
+        await coordinator.refresh(in: rooms)
+        for roomCoordinator in roomCoordinators.active() { await roomCoordinator.refresh(in: rooms) }
     }
 
     /// Creates an independent `SearchCoordinator` for in-room search, backed by the account's live index and

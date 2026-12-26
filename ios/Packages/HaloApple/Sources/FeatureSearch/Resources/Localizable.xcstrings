@@ -283,6 +283,16 @@
         }
       }
     },
+    "Voice message transcript" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice message transcript"
+          }
+        }
+      }
+    },
     "Yesterday" : {
       "localizations" : {
         "en" : {

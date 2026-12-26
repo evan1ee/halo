@@ -23,6 +23,10 @@ public final class FakeVoiceTranscripts: VoiceTranscriptPort, Sendable {
         rows.withLock { $0.first { $0.event == event && $0.room == room }?.transcript }
     }
 
+    public func all() async throws(HaloError) -> [StoredVoiceTranscript] {
+        rows.withLock { $0.map { StoredVoiceTranscript(room: $0.room, event: $0.event, transcript: $0.transcript) } }
+    }
+
     public func save(_ transcript: VoiceTranscript, for event: EventID, in room: RoomID, at date: Date) async throws(HaloError) {
         let action = saving.withLock { action in
             defer { action = nil }

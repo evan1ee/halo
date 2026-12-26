@@ -25,6 +25,7 @@ struct VoiceTranscriptStoreTests {
         try await store.save(words, for: second, in: room, at: base.addingTimeInterval(60))
         try await store.save(words, for: first, in: other, at: base.addingTimeInterval(60))
         #expect(try await store.transcript(for: first, in: room) == words)
+        #expect(try await store.all().filter { $0.transcript == words }.count == 3)
         try await store.removeAll(before: base.addingTimeInterval(1))
         #expect(try await store.transcript(for: first, in: room) == nil)
         try await store.remove([second], in: room)
@@ -41,6 +42,7 @@ struct VoiceTranscriptStoreTests {
         let stored = try await database.pool.read { try String.fetchAll($0, sql: "SELECT content FROM voice_transcript") }
         #expect(stored.count == 1 && stored.allSatisfy { $0.hasPrefix(FieldCipher.versionPrefix) })
         #expect(try await VoiceTranscriptStore(database: database, account: account, cipher: try cipher()).transcript(for: event, in: room) == nil)
+        #expect(try await VoiceTranscriptStore(database: database, account: account, cipher: try cipher()).all().isEmpty)
 
         let empty = try self.database()
         try await VoiceTranscriptStore(database: empty, account: account, cipher: nil).save(words, for: event, in: room, at: base)
@@ -54,6 +56,7 @@ struct VoiceTranscriptStoreTests {
         let room = try RoomID("!r:x.org"), event = try EventID("$1")
         try await first.save(words, for: event, in: room, at: base)
         #expect(try await second.transcript(for: event, in: room) == nil)
+        #expect(try await second.all().isEmpty)
         try await second.save(words, for: event, in: room, at: base)
         try await database.deleteAccount(alice)
         #expect(try await first.transcript(for: event, in: room) == nil)

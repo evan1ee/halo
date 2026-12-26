@@ -11,10 +11,24 @@ public protocol SpeechTranscriptionPort: Sendable {
     func transcribe(_ file: URL, onDownload: @escaping @Sendable () async -> Void) async throws(HaloError) -> VoiceTranscript?
 }
 
+public struct StoredVoiceTranscript: Sendable, Equatable {
+    public let room: RoomID
+    public let event: EventID
+    public let transcript: VoiceTranscript
+
+    public init(room: RoomID, event: EventID, transcript: VoiceTranscript) {
+        self.room = room
+        self.event = event
+        self.transcript = transcript
+    }
+}
+
 /// One account's transcripts, kept so that a chat opens with them. Derived data: losing it costs only time.
 /// Implemented by `HaloPersistence`; faked in `HaloTestSupport`.
 public protocol VoiceTranscriptPort: Sendable {
     func transcript(for event: EventID, in room: RoomID) async throws(HaloError) -> VoiceTranscript?
+    /// Every transcript that can be read, in no particular order.
+    func all() async throws(HaloError) -> [StoredVoiceTranscript]
     func save(_ transcript: VoiceTranscript, for event: EventID, in room: RoomID, at date: Date) async throws(HaloError)
     func remove(_ events: Set<EventID>, in room: RoomID) async throws(HaloError)
     func removeAll(in room: RoomID) async throws(HaloError)
