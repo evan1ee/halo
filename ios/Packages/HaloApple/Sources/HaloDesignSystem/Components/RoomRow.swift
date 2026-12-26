@@ -165,16 +165,16 @@ public struct RoomRow<AvatarContent: View>: View {
 
     private var titleRow: some View {
         HStack(spacing: HaloSpacing.xs) {
+            Text(name)
+                .font(hasUnread ? HaloTypography.body.weight(.bold) : HaloTypography.bodyEmphasis)
+                .foregroundStyle(HaloColor.textPrimary)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
             if isFavourite {
                 Image(systemName: "star.fill")
                     .foregroundStyle(HaloColor.warning)
                     .imageScale(.small)
                     .accessibilityLabel(String(localized: "Favourite", bundle: .module))
             }
-            Text(name)
-                .font(hasUnread ? HaloTypography.body.weight(.bold) : HaloTypography.bodyEmphasis)
-                .foregroundStyle(HaloColor.textPrimary)
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
             if isMuted {
                 Image(systemName: "bell.slash")
                     .foregroundStyle(HaloColor.textSecondary)
