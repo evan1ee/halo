@@ -179,13 +179,24 @@ public final class ComposerInputController {
         #endif
     }
 
-    func keyboardChanged(_ change: KeyboardChange) {
+    /// Whether a sheet, menu or alert is presented over the conversation.
+    enum Cover: Sendable {
+        case none, open, closing
+
         #if canImport(UIKit)
-        // A keyboard opened inside a presented sheet belongs to the sheet, not the underlying timeline.
-        if !change.isHiding, let root = Self.keyWindow?.rootViewController, root.presentedViewController != nil {
-            return
+        @MainActor static var current: Cover {
+            guard let presented = ComposerInputController.keyWindow?.rootViewController?.presentedViewController else { return .none }
+            return presented.isBeingDismissed ? .closing : .open
         }
+        #else
+        static let current = Cover.none
         #endif
+    }
+
+    func keyboardChanged(_ change: KeyboardChange, under cover: Cover = .current) {
+        // A keyboard shown in an open sheet belongs to the sheet, not the conversation under it. While the sheet closes, iOS already gives the
+        // message field its keyboard back, and tells it only then: ignoring that left the field behind the keyboard.
+        if !change.isHiding, cover == .open { return }
         apply(isHiding: change.isHiding, overlap: change.overlap, duration: change.duration)
     }
 
