@@ -736,13 +736,32 @@ final class RoomUITests: HaloUITestCase {
         app.descendants(matching: .any).matching(identifier: "audio-waveform").allElementsBoundByIndex.last?.press(forDuration: 1.2)
         XCTAssertTrue(app.buttons["Copy transcript"].waitForExistence(timeout: 5), "The menu copies the words")
 
-        app.terminate()
-        app.launchArguments += ["-halo.voice.transcribes", "NO"]
-        app.launch()
-        dismissFirstRunSheets(app)
+        app.buttons["Copy transcript"].tap()
+
+        try setTranscribing(false, app)
         try openRoom(app, named: name)
         XCTAssertTrue(app.buttons["audio-play-button"].firstMatch.waitForExistence(timeout: 20))
         XCTAssertFalse(app.staticTexts["transcript-text"].waitForExistence(timeout: 3), "Turned off, there is no transcript")
+        try setTranscribing(true, app)
+        try openRoom(app, named: name)
+        XCTAssertTrue(transcripts.firstMatch.waitForExistence(timeout: 20), "On again, the words are made again")
+        returnToChatList(app)
+    }
+
+    /// Turns "Transcribe voice messages" on or off in Settings.
+    @MainActor
+    private func setTranscribing(_ isOn: Bool, _ app: XCUIApplication) throws {
+        returnToChatList(app)
+        chatsRoot(app).tap()
+        let page = app.buttons["settings-chats"]
+        XCTAssertTrue(page.waitForExistence(timeout: 5))
+        page.tap()
+        let toggle = app.switches["transcribe-voice-messages"]
+        for _ in 0..<6 where !(toggle.waitForExistence(timeout: 1) && toggle.isHittable) { app.swipeUp() }
+        XCTAssertEqual(toggle.value as? String, isOn ? "0" : "1")
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()  // the switch itself, at the row's right edge
+        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", isOn ? "1" : "0"), object: toggle)
+        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed)
         returnToChatList(app)
     }
 
