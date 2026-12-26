@@ -13,12 +13,15 @@ final class SDKTimelineMirror<Element: Sendable>: TimelineListener, Sendable {
 
     private let convert: @Sendable (MatrixRustSDK.TimelineItem) -> Element
     private let sleep: @Sendable (Duration) async -> Void
+    private let changed: @Sendable () -> Void
     private let state = Mutex(State())
 
-    init(sleep: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) },
+    /// `changed` runs after each update, on the SDK's thread.
+    init(sleep: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }, changed: @escaping @Sendable () -> Void = {},
          convert: @escaping @Sendable (MatrixRustSDK.TimelineItem) -> Element) {
         self.convert = convert
         self.sleep = sleep
+        self.changed = changed
     }
 
     func onUpdate(diff: [MatrixRustSDK.TimelineDiff]) {
@@ -33,6 +36,7 @@ final class SDKTimelineMirror<Element: Sendable>: TimelineListener, Sendable {
             }
             state.updates += 1
         }
+        changed()
     }
 
     var updates: Int { state.withLock { $0.updates } }

@@ -44,7 +44,7 @@ extension SearchIndexStore {
 
     // MARK: Reading
 
-    public func cards(involving user: UserID, after cursor: CardIndexCursor?, limit: Int) async throws(HaloError) -> [IndexedCardEvents] {
+    public func cards(involving user: UserID, in room: RoomID?, after cursor: CardIndexCursor?, limit: Int) async throws(HaloError) -> [IndexedCardEvents] {
         guard limit > 0 else { return [] }
         let pool = try await database()
         var filter = "WHERE c.role = 'root' AND (c.issuer = ?1 OR c.recipient = ?1)"
@@ -52,6 +52,10 @@ extension SearchIndexStore {
         if let cursor {
             filter += " AND (c.ts, c.event_id) < (?2, ?3)"  // l10n:exempt: SQL
             arguments += [cursor.timestamp, cursor.event.rawValue]
+        }
+        if let room {
+            arguments.append(room.rawValue)
+            filter += " AND r.room_id = ?\(arguments.count)"  // l10n:exempt: SQL
         }
         arguments.append(limit)
         let sql = "\(Self.cardColumns) \(filter) ORDER BY c.ts DESC, c.event_id DESC LIMIT ?\(arguments.count)"  // l10n:exempt: SQL
@@ -64,13 +68,16 @@ extension SearchIndexStore {
         } catch { throw map(error) }
     }
 
-    public func listsAndLedgers(limit: Int) async throws(HaloError) -> [IndexedCardEvents] {
+    public func listsAndLedgers(in room: RoomID?, limit: Int) async throws(HaloError) -> [IndexedCardEvents] {
         guard limit > 0 else { return [] }
         let pool = try await database()
-        let sql = "\(Self.cardColumns) WHERE c.role = 'root' AND c.kind IN (?, ?) ORDER BY c.ts DESC, c.event_id DESC LIMIT ?"  // l10n:exempt: SQL
+        let only = room == nil ? "" : " AND r.room_id = ?"  // l10n:exempt: SQL
+        let sql = "\(Self.cardColumns) WHERE c.role = 'root' AND c.kind IN (?, ?)\(only) ORDER BY c.ts DESC, c.event_id DESC LIMIT ?"  // l10n:exempt: SQL
         do {
             return try await pool.read { db in
-                let arguments: StatementArguments = [ListModule.kind.rawValue, LedgerModule.kind.rawValue, limit]
+                var arguments: StatementArguments = [ListModule.kind.rawValue, LedgerModule.kind.rawValue]
+                if let room { arguments += [room.rawValue] }
+                arguments += [limit]
                 return try Self.assemble(try Row.fetchAll(db, sql: sql, arguments: arguments).compactMap(Self.cardEvent), db)
             }
         } catch { throw map(error) }

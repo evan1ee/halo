@@ -8,6 +8,8 @@ import HaloFoundation
 public enum ChatsRoute: Hashable, Codable, Sendable {
     case room(RoomID, focus: EventID? = nil)
     case roomInfo(RoomID)
+    /// Room info on its Dashboard tab: what is still open in the chat.
+    case roomDashboard(RoomID)
     /// A room's Badges page, from Room info (ADR-0033).
     case roomBadges(RoomID)
     case thread(RoomID, rootEvent: EventID, focus: EventID? = nil)
@@ -62,11 +64,12 @@ public struct ChatsRouter: Sendable, Equatable {
         path.append(.room(room, focus: focus))
     }
 
-    /// Opens the room info page for `room`, deduplicating if already on top.
+    /// Opens the room info page for `room`, on its Dashboard tab if asked, deduplicating if already on top.
     /// On iPad (`replacesDetail`), keeps the room below when already viewing `room`; otherwise replaces the detail.
-    public mutating func openRoomInfo(_ room: RoomID) {
-        let target = ChatsRoute.roomInfo(room)
+    public mutating func openRoomInfo(_ room: RoomID, dashboard: Bool = false) {
+        let target = dashboard ? ChatsRoute.roomDashboard(room) : .roomInfo(room)
         guard path.last != target else { return }
+        closeRoomInfo(room)
         if replacesDetail {
             if case .room(let current, _) = path.last, current == room {
                 // Keep the open room beneath Room info so Back returns to it.
@@ -75,6 +78,11 @@ public struct ChatsRouter: Sendable, Equatable {
             }
         }
         path.append(target)
+    }
+
+    /// Back from the room info page of `room` to what is under it.
+    public mutating func closeRoomInfo(_ room: RoomID) {
+        if path.last == .roomInfo(room) || path.last == .roomDashboard(room) { path.removeLast() }
     }
 
     /// Opens a thread rooted at `rootEvent` in `room`, deduplicating if already on top.
@@ -96,6 +104,8 @@ public struct ChatsRouter: Sendable, Equatable {
             openRoom(room, focus: focus)
         case .roomInfo(let room):
             openRoomInfo(room)
+        case .roomDashboard(let room):
+            openRoomInfo(room, dashboard: true)
         case .roomBadges:
             guard path.last != route else { return }
             path.append(route)
@@ -120,7 +130,7 @@ public struct ChatsRouter: Sendable, Equatable {
     public mutating func removeRoom(_ room: RoomID) {
         path.removeAll { route in
             switch route {
-            case .room(let id, _), .roomInfo(let id), .roomBadges(let id), .thread(let id, _, _):
+            case .room(let id, _), .roomInfo(let id), .roomDashboard(let id), .roomBadges(let id), .thread(let id, _, _):
                 return id == room
             case .settings, .stickerLibrary, .collections, .globalMediaGallery, .lifeShare, .cards, .today, .todos, .expenses, .badgeCollection, .coin, .coinLedger:
                 return false
@@ -133,7 +143,7 @@ public struct ChatsRouter: Sendable, Equatable {
     public mutating func pruneInvalidRooms(joinedRoomIDs: Set<RoomID>) {
         path.removeAll { route in
             switch route {
-            case .room(let room, _), .roomInfo(let room), .roomBadges(let room), .thread(let room, _, _):
+            case .room(let room, _), .roomInfo(let room), .roomDashboard(let room), .roomBadges(let room), .thread(let room, _, _):
                 return !joinedRoomIDs.contains(room)
             case .settings, .stickerLibrary, .collections, .globalMediaGallery, .lifeShare, .cards, .today, .todos, .expenses, .badgeCollection, .coin, .coinLedger:
                 return false
@@ -166,11 +176,13 @@ public enum RoomInfoPresentation: Equatable, Sendable {
 /// What the trailing third-column inspector holds on regular-width iPad / Mac.
 public enum DetailInspectorDestination: Equatable, Hashable, Sendable {
     case roomInfo(RoomID)
+    /// Room info on its Dashboard tab.
+    case roomDashboard(RoomID)
     case thread(room: RoomID, rootEvent: EventID, focus: EventID? = nil)
 
     public var roomID: RoomID {
         switch self {
-        case .roomInfo(let room), .thread(let room, _, _): room
+        case .roomInfo(let room), .roomDashboard(let room), .thread(let room, _, _): room
         }
     }
 }
@@ -183,6 +195,8 @@ public enum DetailInspectorPolicy {
         switch current {
         case .roomInfo:
             return .roomInfo(room)
+        case .roomDashboard:
+            return .roomDashboard(room)
         case .thread(let threadRoom, _, _):
             return threadRoom == room ? current : nil
         }

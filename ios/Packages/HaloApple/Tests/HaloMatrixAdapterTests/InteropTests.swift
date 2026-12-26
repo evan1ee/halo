@@ -306,6 +306,34 @@ struct InteropTests {
         #expect(finalPoll.options.first { $0.id == sushi.id }?.votes == 2)
     }
 
+    @Test("Dashboard polls: a timeline of poll questions alone still counts votes and ends, and finds older polls on request", .timeLimit(.minutes(3)))
+    func dashboardPolls() async throws {
+        let stage = try await TestStage()
+        let port = MatrixRoomPort(session: stage.session)
+        try await stage.timeline.createPoll(OutgoingPoll(question: "Early?", answers: ["Yes", "No"]))
+        try await stage.wait(30, "poll created") { stage.mirror.poll(question: "Early?") != nil }
+        let poll = try #require(stage.mirror.poll(question: "Early?"))
+
+        let session = try await port.openPolls(in: stage.room)
+        func found(_ what: String, _ matches: (PollDetails) -> Bool) async throws {
+            for _ in 0..<120 {
+                if let details = try await session.polls().first(where: { $0.id == poll.eventID })?.details, matches(details) { return }
+                try await Task.sleep(for: .milliseconds(250))
+            }
+            throw ContractViolation("timed out waiting for: \(what)")
+        }
+        try await found("the open poll") { !$0.ended && $0.totalVoters == 0 }
+        try await stage.timeline.votePoll(pollEventID: poll.eventID, answers: [try #require(poll.details.options.first).id])
+        try await found("my vote") { $0.totalVoters == 1 && !$0.ownSelectedIDs.isEmpty }
+        try await stage.timeline.endPoll(pollEventID: poll.eventID, fallbackText: poll.details.endFallbackText())
+        try await found("the end") { $0.ended }
+        var hasMore = true
+        for _ in 0..<5 where hasMore { hasMore = try await session.loadOlder() }
+        #expect(!hasMore, "a new room's start is reached")
+        #expect(try await session.polls().map(\.id) == [poll.eventID], "only polls, each once")
+        await session.close()
+    }
+
     // MARK: Forward encrypted photo & multiple types to several targets (M20-6, AC-M4)
 
     @Test("Forward: encrypted photo re-encrypts for an encrypted target and isn't readable by the server (AC-M4)", .timeLimit(.minutes(3)))

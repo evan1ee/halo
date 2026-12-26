@@ -73,12 +73,13 @@ public final class FakeCardIndex: CardIndexPort, ListIndexPort, Sendable {
     /// Every read throws `error` until called with nil.
     public func fail(with error: HaloError?) { state.withLock { $0.failure = error } }
 
-    public func cards(involving user: UserID, after cursor: CardIndexCursor?, limit: Int) async throws(HaloError) -> [IndexedCardEvents] {
+    public func cards(involving user: UserID, in only: RoomID?, after cursor: CardIndexCursor?, limit: Int) async throws(HaloError) -> [IndexedCardEvents] {
         try state.withLock { state throws(HaloError) in
             if let failure = state.failure { throw failure }
             var found: [(room: RoomID, root: InteractiveEvent)] = []
-            for (room, roots) in state.roots {
-                for root in roots where root.sender == user || CardModule.decodeRoot(root.envelope)?.recipient == user.rawValue {
+            for (room, roots) in state.roots where only == nil || room == only {
+                for root in roots {
+                    guard let card = CardModule.decodeRoot(root.envelope), root.sender == user || card.recipient == user.rawValue else { continue }
                     found.append((room, root))
                 }
             }
@@ -97,10 +98,10 @@ public final class FakeCardIndex: CardIndexPort, ListIndexPort, Sendable {
         }
     }
 
-    public func listsAndLedgers(limit: Int) async throws(HaloError) -> [IndexedCardEvents] {
+    public func listsAndLedgers(in only: RoomID?, limit: Int) async throws(HaloError) -> [IndexedCardEvents] {
         try state.withLock { state throws(HaloError) in
             if let failure = state.failure { throw failure }
-            let found = state.roots.flatMap { room, roots in
+            let found = state.roots.filter { only == nil || $0.key == only }.flatMap { room, roots in
                 roots.filter { $0.envelope.kind == ListModule.kind || $0.envelope.kind == LedgerModule.kind }.map { Self.card($0, in: room, state) }
             }
             return Array(found.sorted { $0.root.timestamp > $1.root.timestamp }.prefix(max(limit, 0)))

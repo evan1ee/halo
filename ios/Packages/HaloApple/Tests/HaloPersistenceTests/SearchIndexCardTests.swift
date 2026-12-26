@@ -297,4 +297,25 @@ struct SearchIndexCardTests {
         #expect(try await store.statistics().messages == 2)
         #expect(try await store.nextWork(rooms: [a], limit: 5) == [.start(a)])
     }
+
+    @Test("a chat's dashboard reads only that chat: its lists, and the cards its reader is part of")
+    func oneRoom() async throws {
+        let stage = try Stage(), store = stage.store()
+        func list(_ id: String, room: String, at: Double) throws -> SearchIndexEntry {
+            let root = ListModule.Root(title: id, mode: .todo, items: [.init(id: "aaaaaa", text: "Tickets")])
+            return try entry(id, sender: alice, room: room, at: at, envelope: try envelope(try ListModule.outgoingRoot(root)))
+        }
+        try await store.apply(live(
+            try list("$listA", room: roomA, at: 1), try list("$listB", room: roomB, at: 2),
+            try root("$cardA", room: roomA, at: 3), try root("$cardB", room: roomB, at: 4), try root("$others", issuer: carol, recipient: dave, room: roomA, at: 5),
+            try root("$older", room: roomA, at: 0)))
+        let room = try RoomID(roomA), reader = try UserID(bob)
+
+        #expect(try await store.listsAndLedgers(in: room, limit: 10).map(\.root.eventID.rawValue) == ["$listA"])
+        #expect(try await store.listsAndLedgers(limit: 10).count == 2)
+        let first = try await store.cards(involving: reader, in: room, after: nil, limit: 1)
+        #expect(first.map(\.root.eventID.rawValue) == ["$cardA"])
+        #expect(try await store.cards(involving: reader, in: room, after: first.first?.cursor, limit: 10).map(\.root.eventID.rawValue) == ["$older"])
+        #expect(try await store.cards(involving: reader, after: nil, limit: 10).count == 3)
+    }
 }

@@ -265,6 +265,58 @@ public final class FakeRoomPort: RoomPort {
     }
 }
 
+/// `RoomPollSession` over polls set by the test.
+public final class FakeRoomPollSession: RoomPollSession, Sendable {
+    private struct State {
+        var shown: [RoomPoll]
+        var older: [RoomPoll]
+        var error: HaloError?
+        var isClosed = false
+    }
+
+    public let changes: AsyncStream<Void>
+    private let changed: AsyncStream<Void>.Continuation
+    private let state: Mutex<State>
+
+    /// - Parameter older: found by the first `loadOlder`.
+    public init(_ polls: [RoomPoll], older: [RoomPoll] = []) {
+        state = Mutex(State(shown: polls, older: older))
+        (changes, changed) = AsyncStream.makeStream()
+    }
+
+    public var isClosed: Bool { state.withLock { $0.isClosed } }
+
+    public func set(_ polls: [RoomPoll]) {
+        state.withLock { $0.shown = polls }
+        changed.yield()
+    }
+
+    public func fail(with error: HaloError?) { state.withLock { $0.error = error } }
+
+    public func polls() async throws(HaloError) -> [RoomPoll] {
+        let (polls, error) = state.withLock { ($0.shown, $0.error) }
+        if let error { throw error }
+        return polls
+    }
+
+    public func loadOlder() async throws(HaloError) -> Bool {
+        let error = state.withLock { state in
+            if state.error == nil {
+                state.shown += state.older
+                state.older = []
+            }
+            return state.error
+        }
+        if let error { throw error }
+        return false
+    }
+
+    public func close() async {
+        state.withLock { $0.isClosed = true }
+        changed.finish()
+    }
+}
+
 private actor FakeRoomMediaGallerySession: RoomMediaGallerySession {
     private let items: [RoomMediaItem]
     private let errorProvider: @Sendable () -> HaloError?

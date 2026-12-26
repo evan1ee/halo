@@ -14,16 +14,16 @@ public struct ProvenCardIndex: CardIndexPort, ListIndexPort {
         self.isEncrypted = isEncrypted
     }
 
-    public func cards(involving user: UserID, after cursor: CardIndexCursor?, limit: Int) async throws(HaloError) -> [IndexedCardEvents] {
-        try await judged(try await index.cards(involving: user, after: cursor, limit: limit))
+    public func cards(involving user: UserID, in room: RoomID?, after cursor: CardIndexCursor?, limit: Int) async throws(HaloError) -> [IndexedCardEvents] {
+        try await judged(try await index.cards(involving: user, in: room, after: cursor, limit: limit))
     }
 
     public func card(room: RoomID, root: EventID) async throws(HaloError) -> IndexedCardEvents? {
         try await judged([try await index.card(room: room, root: root)].compactMap { $0 }).first
     }
 
-    public func listsAndLedgers(limit: Int) async throws(HaloError) -> [IndexedCardEvents] {
-        try await judged(try await index.listsAndLedgers(limit: limit))
+    public func listsAndLedgers(in room: RoomID?, limit: Int) async throws(HaloError) -> [IndexedCardEvents] {
+        try await judged(try await index.listsAndLedgers(in: room, limit: limit))
     }
 
     private func judged(_ found: [IndexedCardEvents]) async throws(HaloError) -> [IndexedCardEvents] {
