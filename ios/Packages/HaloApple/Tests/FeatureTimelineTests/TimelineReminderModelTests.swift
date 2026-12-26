@@ -79,6 +79,14 @@ struct TimelineReminderModelTests {
         #expect(evening.times.map(\.time) == [.inOneHour, .tomorrowMorning])
     }
 
+    @Test("a picked time that has passed becomes the earliest one allowed; a later one stays")
+    func pickable() async throws {
+        let model = try await model()
+        #expect(model.pickable(noon.addingTimeInterval(-10_800)) == noon.addingTimeInterval(60))
+        #expect(model.pickable(noon) == model.earliestDate)
+        #expect(model.pickable(noon.addingTimeInterval(3_600)) == noon.addingTimeInterval(3_600))
+    }
+
     @Test("a message deleted while its chat is open loses its text in the reminder")
     func deleted() async throws {
         let model = try await model(), row = try row()
