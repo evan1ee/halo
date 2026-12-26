@@ -94,6 +94,21 @@ struct HaloBadgeCollectionScreen: View {
 }
 
 extension AppRoot {
+    /// Yields when the room's summary moved: a new event, or a change of its state.
+    static func roomChanges(_ room: RoomID, in rooms: RoomListCoordinator) -> AsyncStream<Void> {
+        AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+            let task = Task {
+                var last: RoomSummary?
+                for await all in await rooms.summaryChanges() {
+                    let current = all.first { $0.id == room }
+                    if current != last, last != nil { continuation.yield() }
+                    last = current
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
     /// What a chat's timeline needs for badge notices: whether the award a notice names is a real anchored award of this
     /// room (a notice is only a hint anyone could send), and the way into the room's Badges page.
     func configureHaloBadges(_ model: TimelineViewModel, room: RoomID, openBadges: @escaping @MainActor () -> Void) {
@@ -101,20 +116,7 @@ extension AppRoot {
         model.badges.open = openBadges
         guard let service = haloBadges else { return }
         model.badges.verify = { award in await service.isAward(award, in: room) }
-        let rooms = roomCoordinator
-        model.badges.changes = {
-            AsyncStream { continuation in
-                let task = Task {
-                    var last: RoomSummary?
-                    for await all in await rooms.summaryChanges() {
-                        let current = all.first { $0.id == room }
-                        if current != last, last != nil { continuation.yield() }
-                        last = current
-                    }
-                }
-                continuation.onTermination = { _ in task.cancel() }
-            }
-        }
+        model.badges.changes = { [roomCoordinator] in Self.roomChanges(room, in: roomCoordinator) }
         model.badges.follow()
     }
 }

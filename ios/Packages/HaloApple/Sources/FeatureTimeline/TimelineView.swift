@@ -1,4 +1,5 @@
 #if canImport(SwiftUI)
+import HaloApplication
 import HaloDesignSystem
 import HaloDomain
 import HaloFoundation
@@ -28,6 +29,8 @@ public struct TimelineView: View {
     private let roomTitle: String?
     private let roomSubtitle: String?
     private let showsPinnedBanner: Bool
+    private let dashboard: RoomDashboardModel?
+    private let onOpenDashboard: (@MainActor () -> Void)?
     private let isCovered: Bool
     private let staysOpen: @MainActor () -> Bool
     /// How long the landing check waits for the first layout, and between its two looks at the newest row (previously 80 and
@@ -102,6 +105,8 @@ public struct TimelineView: View {
     /// - Parameter onFirstRows: the rows are visible at the newest message for the first time (`room-open` signpost).
     /// - Parameter onRowsDrawn: the list draws rows for the first time, before its landing is confirmed (`room-first-rows` signpost).
     /// - Parameter backdrop: what the person chose to see behind this chat; `nil` is the plain background.
+    /// - Parameter dashboard: what is still open in this chat, for the pill at the top; followed from the first rows on.
+    /// - Parameter onOpenDashboard: opens the whole dashboard from the pill.
     /// - Parameter isCovered: a pushed page is over this chat, or about to be.
     /// - Parameter staysOpen: asked when the screen disappears: `true` while the chat is only covered by a pushed page. The
     ///   timeline then stays open so the reader comes back to the same place, and the caller closes it if the chat goes away
@@ -126,6 +131,8 @@ public struct TimelineView: View {
         roomTitle: String? = nil,
         roomSubtitle: String? = nil,
         showsPinnedBanner: Bool = true,
+        dashboard: RoomDashboardModel? = nil,
+        onOpenDashboard: (@MainActor () -> Void)? = nil,
         isCovered: Bool = false,
         staysOpen: @escaping @MainActor () -> Bool = { false }
     ) {
@@ -147,6 +154,8 @@ public struct TimelineView: View {
         self.roomTitle = roomTitle
         self.roomSubtitle = roomSubtitle
         self.showsPinnedBanner = showsPinnedBanner
+        self.dashboard = dashboard
+        self.onOpenDashboard = onOpenDashboard
         self.isCovered = isCovered
         self.staysOpen = staysOpen
     }
@@ -582,14 +591,21 @@ public struct TimelineView: View {
         }
         .haloRoomBackdropEnvironment(backdrop)  // the messages only: sheets below keep their own surfaces
         .safeAreaInset(edge: .top, spacing: 0) {
-            if horizontalSizeClass == .regular && showsPinnedBanner && !model.pinnedMessages.isEmpty {
-                pinnedMessagesBanner(pins: model.pinnedMessages)
-                    .frame(maxWidth: HaloLayout.timelineMaxWidth)
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, HaloSpacing.l)
-                    .padding(.top, HaloSpacing.xs)
+            VStack(spacing: 0) {
+                if horizontalSizeClass == .regular && showsPins {
+                    pinnedMessagesBanner(pins: model.pinnedMessages)
+                        .frame(maxWidth: HaloLayout.timelineMaxWidth)
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, HaloSpacing.l)
+                        .padding(.top, HaloSpacing.xs)
+                }
+                // On iPhone the pill has the middle of the top bar, unless pinned messages are there.
+                if horizontalSizeClass == .regular || showsPins {
+                    dashboardPill.padding(.top, HaloSpacing.xs)
+                }
             }
         }
+        .task(id: landed) { if landed { dashboard?.start() } }
         .toolbar {
             ToolbarItem(placement: .principal) {
                 let pins = model.pinnedMessages
@@ -597,8 +613,10 @@ public struct TimelineView: View {
                     if let roomTitle, !roomTitle.isEmpty {
                         regularHeaderTitle(title: roomTitle, subtitle: roomSubtitle)
                     }
-                } else if showsPinnedBanner, !pins.isEmpty {
+                } else if showsPins {
                     pinnedMessagesBanner(pins: pins)
+                } else {
+                    dashboardPill
                 }
             }
             .sharedBackgroundVisibility(.hidden)
@@ -811,6 +829,15 @@ public struct TimelineView: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("toolbar-title")
+    }
+
+    private var showsPins: Bool { showsPinnedBanner && !model.pinnedMessages.isEmpty }
+
+    @ViewBuilder private var dashboardPill: some View {
+        if let dashboard, let onOpenDashboard, !dashboard.dashboard.highlights.isEmpty {
+            RoomDashboardPill(dashboard: dashboard.dashboard, open: onOpenDashboard)
+                .transition(HaloMotion.fade)
+        }
     }
 
     private func pinnedMessagesBanner(pins: [TimelineViewModel.PinnedMessage]) -> some View {

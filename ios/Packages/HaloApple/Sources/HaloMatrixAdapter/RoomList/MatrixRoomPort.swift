@@ -345,6 +345,26 @@ public final class MatrixRoomPort: RoomPort {
         } catch { throw ErrorMapper.map(error) }
     }
 
+    public func openPolls(in id: RoomID) async throws(HaloError) -> any RoomPollSession {
+        let room = try await session.room(id)
+        let own = try await session.ownUserID()
+        let config = TimelineConfiguration(
+            focus: .live(hideThreadedEvents: false),
+            // Votes and ends need no place here: the SDK counts them on their poll whatever the filter leaves out.
+            filter: .eventFilter(filter: .include([.eventType(.pollStart), .eventType(.unstablePollStart)])),
+            internalIdPrefix: "polls-\(UUID().uuidString)",
+            dateDividerMode: .daily,
+            trackReadReceipts: .disabled,
+            reportUtds: false)
+        do {
+            let timeline = try await room.timelineWithConfiguration(configuration: config)
+            let (changes, changed) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
+            let collector = SDKTimelineMirror(changed: { changed.yield() }, convert: { TimelineMapper.map($0, ownUserID: own) })
+            let handle = await timeline.addListener(listener: collector)
+            return MatrixRoomPollSession(timeline: timeline, collector: collector, handle: handle, changes: changes, changed: changed)
+        } catch { throw ErrorMapper.map(error) }
+    }
+
     public func exportMessages(in id: RoomID, limit: Int) async throws(HaloError) -> [RoomExportMessage] {
         let room = try await session.room(id)
         let own = try await session.ownUserID()
@@ -477,6 +497,62 @@ extension SDKTimelineMirror where Element == HaloDomain.TimelineItem {
                 attachment: attachment))
         }
         return result
+    }
+}
+
+private actor MatrixRoomPollSession: RoomPollSession {
+    nonisolated let changes: AsyncStream<Void>
+    private let changed: AsyncStream<Void>.Continuation
+    private let timeline: Timeline
+    private let collector: SDKTimelineMirror<HaloDomain.TimelineItem>
+    private var handle: TaskHandle?
+    private var settledInitial = false
+
+    private static let eventsPerStep: UInt16 = 50
+    private static let steps = 4
+
+    init(timeline: Timeline, collector: SDKTimelineMirror<HaloDomain.TimelineItem>, handle: TaskHandle, changes: AsyncStream<Void>,
+         changed: AsyncStream<Void>.Continuation) {
+        self.timeline = timeline
+        self.collector = collector
+        self.handle = handle
+        self.changes = changes
+        self.changed = changed
+    }
+
+    deinit {
+        handle?.cancel()
+        changed.finish()
+    }
+
+    func polls() async throws(HaloError) -> [RoomPoll] {
+        if !settledInitial {
+            settledInitial = true
+            await collector.settle(after: 0)
+        }
+        return try collector.items().reversed().compactMap { item in
+            guard case .event(let event) = item.content, let id = event.eventID, case .poll(let details) = event.kind else { return nil }
+            return RoomPoll(id: id, senderName: event.senderName ?? event.sender?.rawValue, timestamp: event.timestamp, details: details)
+        }
+    }
+
+    func loadOlder() async throws(HaloError) -> Bool {
+        for _ in 0..<Self.steps {
+            guard handle != nil, !Task.isCancelled else { return true }
+            let seen = collector.updates
+            let reachedStart: Bool
+            do { reachedStart = try await timeline.paginateBackwards(numEvents: Self.eventsPerStep) } catch { throw ErrorMapper.map(error) }
+            // Most stretches hold no poll and so bring no update: a short wait.
+            await collector.settle(after: seen, waitTicks: 50, quietTicks: 20)
+            if reachedStart { return false }
+        }
+        return true
+    }
+
+    func close() async {
+        handle?.cancel()
+        handle = nil
+        changed.finish()
     }
 }
 

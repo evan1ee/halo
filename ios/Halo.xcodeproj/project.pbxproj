@@ -71,6 +71,7 @@
 		A322DC02BBB5BDABAB9340B5 /* LifeShareAssembly.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4F9F061D4B4E835B2DC3528 /* LifeShareAssembly.swift */; };
 		A3801147B050F444683FDD38 /* AppServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84105B3BBEA2372DC499F5DB /* AppServices.swift */; };
 		A433ADD563812FE2A548A97A /* FeatureRoomList in Frameworks */ = {isa = PBXBuildFile; productRef = 945ED676299D9C9D82A81D79 /* FeatureRoomList */; };
+		A479C4ACF3DDC26C2393FC8E /* DashboardAssembly.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E0DF22CAA12F6E36D5CE61E /* DashboardAssembly.swift */; };
 		A5A986CA81A802F03C89A37E /* HaloPersistence in Frameworks */ = {isa = PBXBuildFile; productRef = 4ECF4EEE4703FC700E76A8B3 /* HaloPersistence */; };
 		A5E57FD6CE1A9EF8A7D17D45 /* HaloPersistence in Frameworks */ = {isa = PBXBuildFile; productRef = 9F4918CF4AC5B36E6691469B /* HaloPersistence */; };
 		A7E7685FEAE327E39F549346 /* HaloShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 40A03C813EBE2E6108907E04 /* HaloShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -168,6 +169,7 @@
 		1871A72BEC4FEA4A533C2A09 /* HaloCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HaloCommands.swift; sourceTree = "<group>"; };
 		19D684BD6F349927531D2CAD /* BackgroundTaskLease.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundTaskLease.swift; sourceTree = "<group>"; };
 		1D5687E219844D5542501FB8 /* CardsAssembly.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardsAssembly.swift; sourceTree = "<group>"; };
+		1E0DF22CAA12F6E36D5CE61E /* DashboardAssembly.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardAssembly.swift; sourceTree = "<group>"; };
 		23AA7AC4EBBDCB7F619AC1A6 /* CoinAssembly.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoinAssembly.swift; sourceTree = "<group>"; };
 		26BC78D89D8CCE4267C675AB /* HaloApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HaloApp.swift; sourceTree = "<group>"; };
 		285AF7CF88824899FE83822D /* LaunchUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchUITests.swift; sourceTree = "<group>"; };
@@ -320,6 +322,7 @@
 				1D5687E219844D5542501FB8 /* CardsAssembly.swift */,
 				8F90361C223365FE98857942 /* ChatsAssembly.swift */,
 				23AA7AC4EBBDCB7F619AC1A6 /* CoinAssembly.swift */,
+				1E0DF22CAA12F6E36D5CE61E /* DashboardAssembly.swift */,
 				DF85FFBFF7DDA398E966C219 /* HaloBadgeAssembly.swift */,
 				D4F9F061D4B4E835B2DC3528 /* LifeShareAssembly.swift */,
 				C39E1DD7E1B18BA46D103E0D /* NotificationsAssembly.swift */,
@@ -747,6 +750,7 @@
 				B5EB0FC8C309781F61EE380A /* CardsAssembly.swift in Sources */,
 				253C81C533CBE8AE3CD5E51D /* ChatsAssembly.swift in Sources */,
 				8B39511BC6615B13C65C5940 /* CoinAssembly.swift in Sources */,
+				A479C4ACF3DDC26C2393FC8E /* DashboardAssembly.swift in Sources */,
 				350BA81A4D52D7B3C3D5AE6E /* EmptyDetailCanvas.swift in Sources */,
 				A09F4DD09565B9218C999F86 /* FocusFilterIntent.swift in Sources */,
 				7DD10A051D8F00E5866036CC /* GlobalMediaGalleryScreen.swift in Sources */,

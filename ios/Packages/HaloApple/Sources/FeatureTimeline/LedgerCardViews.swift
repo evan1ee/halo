@@ -8,21 +8,9 @@ import SwiftUI
 
 /// Money in a ledger's minor units, shown in its currency. `Decimal` only: never a floating-point amount.
 enum LedgerMoney {
-    /// The currency's minor-unit digits (EUR 2, JPY 0, BHD 3).
-    static func digits(_ currency: String) -> Int {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = currency
-        return formatter.maximumFractionDigits
-    }
-
-    static func decimal(_ minor: Int64, _ currency: String) -> Decimal {
-        Decimal(minor) / pow(Decimal(10), digits(currency))
-    }
-
-    static func format(_ minor: Int64, _ currency: String) -> String {
-        decimal(minor, currency).formatted(.currency(code: currency))
-    }
+    static func digits(_ currency: String) -> Int { MinorUnits.digits(currency) }
+    static func decimal(_ minor: Int64, _ currency: String) -> Decimal { MinorUnits.decimal(minor, currency) }
+    static func format(_ minor: Int64, _ currency: String) -> String { MinorUnits.format(minor, currency) }
 
     /// The minor units of `amount`, or nil when it has more decimals than the currency or isn't positive.
     static func minor(_ amount: Decimal, _ currency: String) -> Int64? {

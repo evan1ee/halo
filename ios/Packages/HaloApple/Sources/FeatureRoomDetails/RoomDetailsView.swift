@@ -24,6 +24,9 @@ public struct RoomDetailsView: View {
         var id: String { "\(member.userID)-\(action)" }
     }
 
+    private let dashboard: RoomDashboardModel?
+    private let onShowInChat: (@MainActor (EventID) -> Void)?
+    @State private var tab: RoomDetailsTab
     private let onLeft: (@MainActor () -> Void)?
     private let onOpenSuccessor: (@MainActor (RoomID) -> Void)?
     private let onSearchInRoom: (@MainActor () -> Void)?
@@ -37,18 +40,25 @@ public struct RoomDetailsView: View {
     /// `onOpenSuccessor` opens or previews the replacement room when this room was upgraded.
     /// `onSearchInRoom` opens in-room message search for this room.
     /// `onOpenBadges` opens the room's Badges page; nil hides the row.
+    /// `dashboard` is what is still open in the chat; nil leaves the Dashboard tab out. `onShowInChat` goes to one of its messages.
     /// `onRenamed` runs when the user saves a new room name so the caller can update its navigation title at once.
     /// `profileSheet` builds the profile view for a tapped member (wired by the composition root so features don't import each other).
     public init(
         model: RoomDetailsViewModel,
+        dashboard: RoomDashboardModel? = nil,
+        tab: RoomDetailsTab = .info,
         profileSheet: (@MainActor (RoomMemberInfo, @escaping @MainActor () -> Void) -> AnyView?)? = nil,
         onRenamed: @escaping @MainActor (String) -> Void = { _ in },
         onOpenSuccessor: (@MainActor (RoomID) -> Void)? = nil,
         onSearchInRoom: (@MainActor () -> Void)? = nil,
         onOpenBadges: (@MainActor () -> Void)? = nil,
+        onShowInChat: (@MainActor (EventID) -> Void)? = nil,
         onLeft: (@MainActor () -> Void)? = nil
     ) {
         _model = State(initialValue: model)
+        self.dashboard = dashboard
+        _tab = State(initialValue: tab)
+        self.onShowInChat = onShowInChat
         self.profileSheet = profileSheet
         self.onRenamed = onRenamed
         self.onOpenSuccessor = onOpenSuccessor
@@ -66,7 +76,13 @@ public struct RoomDetailsView: View {
                 ErrorState(title: String(localized: "Couldn't load the chat", bundle: .module), message: text) {
                     Task { await model.load() }
                 }
-            case .loaded(let details, let members): list(details, members)
+            case .loaded(let details, let members):
+                if tab == .dashboard, let dashboard {
+                    RoomDashboardView(dashboard: dashboard, details: model, names: RoomDashboardNames(members: members),
+                                      showInChat: { onShowInChat?($0) }, openBadges: onOpenBadges)
+                } else {
+                    list(details, members)
+                }
             }
         }
             .haloLoadingFade(model.content == .loading)
@@ -74,6 +90,19 @@ public struct RoomDetailsView: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+        .toolbar {
+            if dashboard != nil {
+                ToolbarItem(placement: .principal) {
+                    Picker(String(localized: "Section", bundle: .module), selection: $tab) {
+                        Text("Info", bundle: .module).tag(RoomDetailsTab.info)
+                        Text("Dashboard", bundle: .module).tag(RoomDetailsTab.dashboard)
+                    }
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                    .accessibilityIdentifier("roomDetailsTab")
+                }
+            }
+        }
         // Also runs when a page pushed from here closes: what is shown then stays while it is read again.
         .task {
             await model.refresh()
@@ -151,13 +180,16 @@ public struct RoomDetailsView: View {
                 }
             }
 
-            Section {
-                NavigationLink {
-                    RoomMediaGalleryView(model: model)
-                } label: {
-                    RoomPhotosCard(photos: model.recentPhotos) { await model.galleryThumbnailData(for: $0, pixels: 400) }
+            // The Dashboard tab shows them when there is one.
+            if dashboard == nil {
+                Section {
+                    NavigationLink {
+                        RoomMediaGalleryView(model: model)
+                    } label: {
+                        RoomPhotosCard(photos: model.recentPhotos) { await model.galleryThumbnailData(for: $0, pixels: 400) }
+                    }
+                    .accessibilityIdentifier("roomMediaGallery")
                 }
-                .accessibilityIdentifier("roomMediaGallery")
             }
 
             Section {

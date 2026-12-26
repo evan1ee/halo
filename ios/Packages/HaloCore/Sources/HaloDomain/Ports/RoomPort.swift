@@ -78,6 +78,9 @@ public protocol RoomPort: Sendable {
     /// Opens a paged media gallery session for `room` so scrolling loads older pages without re-fetching from the start.
     func openMediaGallery(in room: RoomID) async throws(HaloError) -> any RoomMediaGallerySession
 
+    /// The polls of `room` and their votes, kept up to date until closed.
+    func openPolls(in room: RoomID) async throws(HaloError) -> any RoomPollSession
+
     /// Recent messages in `room` in chronological order (oldest first) for on-demand encrypted export.
     func exportMessages(in room: RoomID, limit: Int) async throws(HaloError) -> [RoomExportMessage]
 }
@@ -139,5 +142,6 @@ extension RoomPort {
     public func openMediaGallery(in room: RoomID) async throws(HaloError) -> any RoomMediaGallerySession {
         SinglePageMediaGallerySession(port: self, room: room)
     }
+    public func openPolls(in room: RoomID) async throws(HaloError) -> any RoomPollSession { throw .unsupported("POLLS") }
     public func exportMessages(in room: RoomID, limit: Int) async throws(HaloError) -> [RoomExportMessage] { [] }
 }

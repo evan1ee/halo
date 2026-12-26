@@ -273,10 +273,12 @@ public actor SearchIndexer: CardIndexRepairPort, CoinIndexRepairPort {
     }
 
     private func step() async -> Step {
+        // Before the guard: a nudge kept while a repair holds the lane would make every rest return at once, and the repair could never
+        // get back onto this actor to end. A repair nudges again when it ends.
+        isNudged = false
         guard !isWorking else { return .occupied }
         isWorking = true
         defer { isWorking = false }
-        isNudged = false
         var conditions = await conditions()
         if activeQuery == nil, let busyUntil, clock() < busyUntil { conditions.isBusy = true }
         if let pause = SearchIndexPolicy.pause(conditions) {

@@ -240,4 +240,30 @@ struct ChatsRouterSplitTests {
         #expect(RoomNavigationPolicy.adjacentRoom(in: ids, current: roomB, delta: 1) == nil)
         #expect(RoomNavigationPolicy.adjacentRoom(in: ids, current: roomA, delta: -1) == nil)
     }
+
+    @Test("the dashboard is the info page on another tab: one page at a time, and it goes with its room")
+    func dashboardTab() throws {
+        let room = try RoomID("!a:x.org")
+        var router = ChatsRouter(path: [.room(room)])
+        router.openRoomInfo(room, dashboard: true)
+        router.push(.roomDashboard(room))
+        #expect(router.path == [.room(room), .roomDashboard(room)])
+        router.openRoomInfo(room)
+        #expect(router.path == [.room(room), .roomInfo(room)])
+        router.closeRoomInfo(room)
+        router.closeRoomInfo(room)
+        #expect(router.path == [.room(room)])
+
+        router.openRoomInfo(room, dashboard: true)
+        let restored = router.encodePath()
+        router.removeRoom(room)
+        #expect(router.path.isEmpty)
+        router.restorePath(from: restored)
+        #expect(router.path == [.room(room), .roomDashboard(room)])
+        router.pruneInvalidRooms(joinedRoomIDs: [])
+        #expect(router.path.isEmpty)
+
+        let other = try RoomID("!b:x.org")
+        #expect(DetailInspectorPolicy.updated(.roomDashboard(room), for: [.room(other)]) == .roomDashboard(other))
+    }
 }

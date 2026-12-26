@@ -117,8 +117,10 @@ final class AppRoot {
     var lifeShare: LifeShareCoordinator?
     /// Halo Cards for the signed-in account; `nil` while signed out. Built with the account's search index.
     var cards: CardCoordinator?
-    /// The same index, for To-dos and Expenses.
-    var listIndex: (any ListIndexPort)?
+    /// The same index, for To-dos, Expenses and the chats' dashboards.
+    var listIndex: (any CardIndexPort & ListIndexPort)?
+    /// The dashboards of the chats on screen.
+    let roomDashboards = RoomDashboards()
     /// How many cards wait for an answer, for the chat list.
     let waitingCards = WaitingCardsModel()
     let dueTodos = DueTodoCoordinator()

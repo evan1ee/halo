@@ -24,7 +24,7 @@ extension AppRoot {
     }
 
     /// Yields when the search index was written, so the cards derived from it may have changed.
-    private static func cardChanges(_ search: MessageSearchEngine) -> AsyncStream<Void> {
+    static func cardChanges(_ search: MessageSearchEngine) -> AsyncStream<Void> {
         let writes = search.indexWrites()
         return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
             let task = Task { for await _ in writes { continuation.yield() } }

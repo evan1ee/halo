@@ -260,6 +260,14 @@ struct VisualRegressionSuiteTests {
             .background(HaloColor.bgPrimary)
         })
 
+        // 8. Component: the pill over a chat, and one row of each kind on the Dashboard tab
+        let dashboard = try dashboardFixture()
+        recorded.scenarios["component-room-dashboard"] = encode(try VisualRegressionHarness.verifyAllModes(
+            scenario: "component-room-dashboard"
+        ) {
+            dashboardShowcase(dashboard)
+        })
+
         if let outPath = ProcessInfo.processInfo.environment["HALO_WRITE_VISUAL_BASELINES"], !outPath.isEmpty {
             let data = try recorded.encoded()
             let url = URL(fileURLWithPath: outPath)
@@ -293,6 +301,48 @@ struct VisualRegressionSuiteTests {
 
     private func encode(_ map: [VisualMode: VisualFingerprint]) -> [String: VisualFingerprint] {
         Dictionary(uniqueKeysWithValues: map.map { ($0.key.rawValue, $0.value) })
+    }
+
+    private func dashboardFixture() throws -> RoomDashboard {
+        let me = try UserID("@me:example.org"), mia = try UserID("@mia:example.org"), room = try RoomID("!home:example.org")
+        func event(_ id: String, by sender: UserID, _ message: OutgoingInteractive) throws -> InteractiveEvent {
+            var content: [String: Any] = [InteractiveCodec.contentKey: try JSONSerialization.jsonObject(with: message.payload), "msgtype": "m.text", "body": message.body]
+            if let root = message.relatesTo { content["m.relates_to"] = ["rel_type": "m.reference", "event_id": root.rawValue] }
+            let type = message.role == .update ? InteractiveCodec.updateEventType : "m.room.message"
+            return InteractiveEvent(eventID: try EventID(id), sender: sender, timestamp: 1, envelope: try #require(InteractiveCodec.decode(type: type, content: content)))
+        }
+        let trip = try event("$trip", by: me, try ListModule.outgoingRoot(.init(title: "Weekend trip", mode: .todo, items: [
+            .init(id: "aaaaaa", text: "Tickets", due: "2026-12-20"), .init(id: "bbbbbb", text: "Hotel"),
+        ])))
+        let flat = try event("$flat", by: mia, try LedgerModule.outgoingRoot(.init(title: "Flat", currency: "EUR")))
+        let power = try event("$power", by: mia, try LedgerModule.outgoingExpense(
+            .init(id: "power1", payer: mia.rawValue, amountMinor: 8_450, description: "Power", split: .equal(between: [me.rawValue, mia.rawValue])),
+            root: flat.eventID, opID: "o1"))
+        let card = try event("$card", by: mia, try CardModule.outgoingRoot(CardModule.Root(
+            cardID: "6f1c2a9e-3b0d-4c55-9f0e-1d2b7a8c4e11", template: "custom", category: .gift, title: "Breakfast in bed", description: nil,
+            art: .init(template: "sunrise"), recipient: me, expiresAt: nil), recipientName: "Me"))
+        let poll = RoomPoll(id: try EventID("$poll"), senderName: "Mia", timestamp: Date(timeIntervalSince1970: 1), details: PollDetails(
+            question: "Where shall we eat on Friday?", options: [PollOption(text: "Thai", votes: 2), PollOption(text: "Pizza", votes: 1)]))
+        return RoomDashboard(
+            lists: ListCollection.entries([IndexedCardEvents(room: room, root: trip, operations: []), IndexedCardEvents(room: room, root: flat, operations: [power])]),
+            cards: [IndexedCardEvents(room: room, root: card, operations: [])].compactMap(\.card), polls: [poll], badges: nil, me: me, now: Date(timeIntervalSince1970: 1))
+    }
+
+    @ViewBuilder
+    private func dashboardShowcase(_ dashboard: RoomDashboard) -> some View {
+        let names = RoomDashboardNames(members: [])
+        VStack(alignment: .leading, spacing: HaloSpacing.l) {
+            RoomDashboardPill(dashboard: dashboard) {}
+                .frame(maxWidth: .infinity)
+            ForEach(dashboard.lists) { RoomDashboardRow(todo: $0, today: DueDay(Date(timeIntervalSince1970: 1_798_243_200), timeZone: .gmt)) {} }
+            ForEach(dashboard.expenses) { RoomDashboardRow(expense: $0, names: names) {} }
+            ForEach(dashboard.polls) { RoomDashboardRow(poll: $0) {} }
+            ForEach(dashboard.cards) { RoomDashboardRow(card: $0, names: names) {} }
+            RoomDashboardRow(badge: "Night owl", from: "Mia") {}
+            RoomDashboardRow(badgesHeld: 5, byMe: 2) {}
+        }
+        .padding(HaloSpacing.l)
+        .background(HaloColor.bgPrimary)
     }
 
     @ViewBuilder

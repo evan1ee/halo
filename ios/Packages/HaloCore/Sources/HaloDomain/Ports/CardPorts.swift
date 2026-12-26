@@ -24,18 +24,31 @@ public struct CardIndexCursor: Sendable, Equatable, Codable {
 /// Implemented by `SearchIndexStore`; faked in `HaloTestSupport`.
 public protocol CardIndexPort: Sendable {
     /// Cards whose issuer or recipient is `user`, with every operation the index has for each, newest root first, at most
-    /// `limit` roots, after `cursor`. Throws `.storage(.unavailable)` while the file can't be opened (locked phone).
-    func cards(involving user: UserID, after cursor: CardIndexCursor?, limit: Int) async throws(HaloError) -> [IndexedCardEvents]
+    /// `limit` roots, after `cursor`; of one chat when `room` is given. Throws `.storage(.unavailable)` while the file can't be
+    /// opened (locked phone).
+    func cards(involving user: UserID, in room: RoomID?, after cursor: CardIndexCursor?, limit: Int) async throws(HaloError) -> [IndexedCardEvents]
 
     /// One card by its root, with its operations; nil when the index doesn't have the root.
     func card(room: RoomID, root: EventID) async throws(HaloError) -> IndexedCardEvents?
 }
 
-/// Lists and ledgers from every chat, read from the same derived rows as the cards.
+extension CardIndexPort {
+    /// Cards from every chat.
+    public func cards(involving user: UserID, after cursor: CardIndexCursor?, limit: Int) async throws(HaloError) -> [IndexedCardEvents] {
+        try await cards(involving: user, in: nil, after: cursor, limit: limit)
+    }
+}
+
+/// Lists and ledgers, read from the same derived rows as the cards.
 public protocol ListIndexPort: Sendable {
-    /// List and ledger roots with every operation the index has for each, newest root first, at most `limit` roots.
-    /// Throws `.storage(.unavailable)` while the file can't be opened (locked phone).
-    func listsAndLedgers(limit: Int) async throws(HaloError) -> [IndexedCardEvents]
+    /// List and ledger roots with every operation the index has for each, newest root first, at most `limit` roots; of one
+    /// chat when `room` is given. Throws `.storage(.unavailable)` while the file can't be opened (locked phone).
+    func listsAndLedgers(in room: RoomID?, limit: Int) async throws(HaloError) -> [IndexedCardEvents]
+}
+
+extension ListIndexPort {
+    /// Lists and ledgers from every chat.
+    public func listsAndLedgers(limit: Int) async throws(HaloError) -> [IndexedCardEvents] { try await listsAndLedgers(in: nil, limit: limit) }
 }
 
 /// One card to bring in line with the server: its root and the IDs of the steps the index holds for it.

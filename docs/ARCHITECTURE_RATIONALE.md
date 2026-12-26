@@ -103,3 +103,9 @@ Preserves only the *why* and rejected alternatives that cannot be inferred from 
 2. **Reason:** iOS keeps 64 pending notifications per app and silently drops the rest, so features and accounts that schedule on their own push each other out. A to-do's truth is its list in the chat.
 3. **Rejected:** Syncing reminders through account data (the homeserver would learn which messages matter to the person, and every device would ring), a stricter `due` rule (older clients would read the same list differently: a day that doesn't exist, such as 2027-02-31, stays valid on the wire and is ignored when shown or scheduled).
 4. **Consequence of changing:** A reminder identifier's prefix or account part is how a later version finds what an earlier one scheduled; changing it leaves notifications nobody can take back. A to-do finished elsewhere while Halo is closed can still ring.
+
+## ADR-0041 — A Chat's Dashboard Is Derived, and Polls Are Read From the Timeline
+1. **Decision:** The Dashboard tab and the pill over a chat read one `RoomDashboardModel`: lists, expenses and cards from the search index, badges from their service, media from the gallery, polls from a second SDK timeline that shows only poll questions. It stores nothing, sends nothing and adds no event.
+2. **Reason:** Every one of these already has its truth in the chat's events. The SDK counts votes and ends on their poll whatever the timeline's filter leaves out, so a poll's state needs no rules of Halo's own.
+3. **Rejected:** Indexing polls (a second place that decides when a poll has ended, and a re-index of every chat), a dashboard event or account data (a copy that goes stale), reading further back when a chat opens (the pages land in the open chat's timeline too).
+4. **Consequence of changing:** A poll older than the loaded history is missing from the pill until the tab has looked further back; the tab says so and offers to look on.

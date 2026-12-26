@@ -33,6 +33,13 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # key → (English "one" form, English "other" form). `scripts/sync-strings.py` writes these into the catalogs.
 PLURALS: dict[str, tuple[str, str]] = {
+    "%lld open to-dos": ("%lld open to-do", "%lld open to-dos"),
+    "%lld open expenses": ("%lld open expense", "%lld open expenses"),
+    "%lld open polls": ("%lld open poll", "%lld open polls"),
+    "%lld open cards": ("%lld open card", "%lld open cards"),
+    "%lld badges to answer": ("%lld badge to answer", "%lld badges to answer"),
+    "%lld badges held here": ("%lld badge held here", "%lld badges held here"),
+    "%lld people voted": ("%lld person voted", "%lld people voted"),
     "%lld Pinned Messages": ("%lld Pinned Message", "%lld Pinned Messages"),
     "%lld cards waiting for you": ("%lld card waiting for you", "%lld cards waiting for you"),
     "%lld characters": ("%lld character", "%lld characters"),

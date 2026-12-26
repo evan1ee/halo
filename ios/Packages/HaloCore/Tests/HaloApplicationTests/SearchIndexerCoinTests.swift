@@ -69,6 +69,34 @@ struct SearchIndexerCoinTests {
         #expect(coin.readCalls == [genesis.eventID] && source.coinFollowed == [room])
     }
 
+    /// A read that lasts until the test lets it go.
+    private final class HeldLedgerSource: CoinLedgerSourcePort {
+        let started = AsyncStream.makeStream(of: Void.self), release = AsyncStream.makeStream(of: Void.self)
+        func read(ledger: EventID, in room: RoomID) async throws(HaloError) -> CoinLedgerRead {
+            started.continuation.finish()
+            for await _ in release.stream {}
+            throw .network(retryable: true)
+        }
+    }
+
+    @Test("A nudge while a repair reads doesn't leave the history lane spinning: it kept the actor, so the repair never ended")
+    func nudgedDuringRepair() async throws {
+        let index = FakeSearchIndex(), held = HeldLedgerSource()
+        let indexer = SearchIndexer(index: index, source: FakeMessageIndexSource(), rooms: { [] }, conditions: { SearchIndexPolicy.Conditions() },
+                                    coin: SearchIndexer.Coin(source: held, index: index),
+                                    sleep: { if $0 == SearchIndexer.idleInterval { try await Task.sleep(for: .seconds(60)) } else { await Task.yield() } })
+        await indexer.begin()
+        for await status in await indexer.statuses() where status.phase == .done { break }
+        let ledger = try EventID("$g")
+        let repair = Task { try await indexer.repairCoin(ledger: ledger, in: room) }
+        for await _ in held.started.stream {}
+        await indexer.conditionsChanged()
+        for _ in 0..<100 { await Task.yield() }
+        held.release.continuation.finish()
+        await #expect(throws: HaloError.network(retryable: true)) { try await repair.value }
+        await indexer.stop()
+    }
+
     @Test("A failed read changes nothing; without Coin wiring repair does nothing")
     func repairFailures() async throws {
         let index = FakeSearchIndex(), source = FakeMessageIndexSource(), coin = FakeCoinLedgerSource()
