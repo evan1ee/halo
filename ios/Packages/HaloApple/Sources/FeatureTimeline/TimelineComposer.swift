@@ -40,7 +40,7 @@ struct Composer: View {
     }
 
     private var hasAccessoryRows: Bool {
-        model.typingText != nil || !model.identityNotices.isEmpty || model.composer.sendError != nil || model.composer.isSendingImage || model.composer.isSendingVideo || model.composer.isSendingFile || model.composer.editing != nil
+        !model.scheduling.messages.isEmpty || model.typingText != nil || !model.identityNotices.isEmpty || model.composer.sendError != nil || model.composer.isSendingImage || model.composer.isSendingVideo || model.composer.isSendingFile || model.composer.editing != nil
             || model.composer.replyingTo != nil || !model.composer.mentionSuggestions.isEmpty || !model.composer.emojiSuggestions.isEmpty || !model.composer.pendingPhotos.isEmpty || !model.composer.pendingVideos.isEmpty || !model.composer.pendingFiles.isEmpty
     }
 
@@ -222,15 +222,7 @@ struct Composer: View {
                     .accessibilityIdentifier("voice-send-button")
                     .transition(HaloMotion.scalePop(reduceMotion: reduceMotion))
             } else if model.composer.canSend {
-                ComposerCircleButton(
-                    systemImage: model.composer.editing != nil ? "checkmark" : "paperplane.fill",
-                    label: model.composer.editing != nil ? String(localized: "Save edit", bundle: .module) : String(localized: "Send", bundle: .module),
-                    prominent: true
-                ) {
-                    popoverPanel = nil
-                    sendTrigger += 1
-                    Task { await model.send() }
-                }
+                sendButton
                 .accessibilityIdentifier("send-button")
                 .transition(HaloMotion.scalePop(reduceMotion: reduceMotion))
             } else {
@@ -252,6 +244,25 @@ struct Composer: View {
         } message: {
             Text("Check your audio device and try again.", bundle: .module)
         }
+    }
+
+    /// Send; a long press offers to schedule where the server can.
+    @ViewBuilder private var sendButton: some View {
+        let isEditing = model.composer.editing != nil
+        let symbol = isEditing ? "checkmark" : "paperplane.fill"
+        let label = isEditing ? String(localized: "Save edit", bundle: .module) : String(localized: "Send", bundle: .module)
+        if model.canSchedule {
+            ComposerCircleMenu(systemImage: symbol, label: label, prominent: true, action: send) { ScheduleMenuItems(model: model) }
+                .accessibilityAction(named: String(localized: "Schedule message", bundle: .module)) { model.scheduling.beginPicking() }
+        } else {
+            ComposerCircleButton(systemImage: symbol, label: label, prominent: true, action: send)
+        }
+    }
+
+    private func send() {
+        popoverPanel = nil
+        sendTrigger += 1
+        Task { await model.send() }
     }
 
     /// The right button: ↑ / ↓ while a panel is open, the mic otherwise.
@@ -322,6 +333,7 @@ struct Composer: View {
 
     @ViewBuilder private var accessoryRows: some View {
         VStack(spacing: HaloSpacing.xs) {
+            if !model.scheduling.messages.isEmpty { ScheduledMessagesLine(model: model.scheduling) }
             if let typing = model.typingText {
                 Text(typing).font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
             }

@@ -39,12 +39,13 @@ Check every store claim against the release candidate before submission (in-app 
 
 **Stored locally on device only (never transmitted unless the user explicitly exports or opts in):**
 - Message search index (`search-index.sqlite`, iOS `complete` file protection, excluded from backups; encrypted holding file while locked). Searching sends no query over the network; displaying a hit may verify the event ID against the user's homeserver to detect redactions.
-- Local read intents, message reminders (sender and text encrypted), notification delivery records, read-state auditor findings (`halo.sqlite`), and redacted MetricKit payloads (leave the device only inside a user-initiated diagnostics export).
+- Local read intents, message reminders (sender and text encrypted), scheduled messages (text encrypted), notification delivery records, read-state auditor findings (`halo.sqlite`), and redacted MetricKit payloads (leave the device only inside a user-initiated diagnostics export).
 - Siri & Spotlight chat index (off by default): when enabled, writes names and room IDs of up to 100 joined chats to the App Group and Spotlight (no message text, previews, or avatars); cleared when disabled or on sign-out, and hidden when App Lock is enabled.
 
 **Transmitted through Matrix infrastructure (user's chosen homeserver, push gateway, APNs):**
 - **End-to-end encrypted rooms:** messages, media, optional `m.location` / `m.audio` (temporary voice recording deleted after send), LifeShare cards, Halo Cards, and Halo Coin events are encrypted for room members' devices.
 - **Unencrypted Matrix surfaces (visible to the homeserver operator):** messages/media in unencrypted rooms, MSC2545 image packs and sticker media, room state events, `one.mbm.halo.*` account data (e.g., sticker preferences), read receipts (public to room members or private to own devices), and typing notices (toggleable in Settings).
+- **Scheduled messages (only when the user schedules one, and only on homeservers that offer it):** the message goes to the homeserver at once, encrypted in encrypted rooms; the operator learns the room and the planned time.
 - **Link previews (off by default; separate opt-in for encrypted chats):** when enabled, requests `GET /_matrix/client/v1/media/preview_url` from the user's homeserver. The homeserver operator learns the previewed URL (including in encrypted chats if opted in); the target website sees only the homeserver, never the user's device IP.
 - **Push notifications:** Synapse → Sygnal push gateway → Apple APNs carries routing metadata only (`room_id`, `event_id`, and server counts stripped by Halo's pushkin); no message plaintext.
 

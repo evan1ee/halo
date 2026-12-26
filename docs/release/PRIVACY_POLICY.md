@@ -1,6 +1,6 @@
 # Halo Privacy Policy
 
-*Last updated: 2026-12-06 — Publish at `[https://YOUR_DOMAIN/privacy]` before Beta 2 / App Store submission. Draft: publish only text verified against the shipped build (`APP_STORE_METADATA.md` §4).*
+*Last updated: 2026-12-26 — Publish at `[https://YOUR_DOMAIN/privacy]` before Beta 2 / App Store submission. Draft: publish only text verified against the shipped build (`APP_STORE_METADATA.md` §4).*
 
 Halo is an independent iOS and iPadOS client for the Matrix messaging protocol. Privacy is a core design principle: Halo contains **no third-party analytics, advertising, tracking, or crash-reporting SDKs**.
 
@@ -22,6 +22,7 @@ Data leaves your device only when required for the features you use:
 - Session credentials and database encryption keys are stored in the iOS Keychain (`afterFirstUnlockThisDeviceOnly`, non-synchronizable).
 - Local drafts in `halo.sqlite` are encrypted at rest with AES-256-GCM using a per-account Keychain key, in addition to iOS file protection (`completeUntilFirstUserAuthentication`).
 - **Reminders:** When you ask to be reminded of a message, Halo keeps the time, the sender's name and up to 200 characters of the message on this device, encrypted like drafts, until you finish or remove the reminder. If the message is deleted, its text is removed too. Reminders are never sent anywhere; the notification is made on your device and says nothing about its content while App Lock is on.
+- **Scheduled messages:** If your homeserver offers it, you can have it send a message later. Halo gives it the message when you schedule it: already encrypted in encrypted chats, readable by your homeserver in others. Your homeserver learns that a message is planned, for which chat and for when. Until it's sent, Halo keeps a copy on this device, encrypted like drafts. Signing out cancels scheduled messages when your homeserver can be reached.
 - **On-device message search index:** Stored locally in `search-index.sqlite` with iOS `complete` file protection (unreadable while locked) and excluded from backups. Search queries never leave your device.
 - **Siri, Spotlight & Widgets (opt-in):** Off by default. If you enable **Chats in Siri and Spotlight**, up to 100 chat names and room IDs (no message text or avatars) are indexed locally for Siri, Spotlight, and the Unread Chats widget. Turning the setting off or signing out deletes them immediately.
 

@@ -52,6 +52,8 @@ extension HaloErrorCopy {
         guard case .invalidInput(let reason) = error else { return nil }
         return switch (activity, reason) {
         case (_, "DEVICE_NOT_VERIFIED"): message(for: error)
+        case (.scheduleMessage, "SCHEDULE_DATE"): coreString("Pick another time.")
+        case (.scheduleMessage, "SCHEDULE_COUNT"): coreString("Your server doesn't take more scheduled messages. Cancel one, or wait until one is sent.")
         case (.readPicture, "NOT_AN_IMAGE"), (.sendPicture, "NOT_AN_IMAGE"): coreString("That file isn't a picture.")
         case (.readPicture, "IMAGE_TOO_LARGE"), (.sendPicture, "IMAGE_TOO_LARGE"): coreString("That picture is too large to send.")
         case (.prepareVideo, "FILE_TOO_LARGE"): coreString("That video is too large to send.")
@@ -81,6 +83,10 @@ extension HaloErrorCopy {
         switch activity {
         case .sendMessage:
             (coreString("Can't reach the server. Your message was kept."), coreString("The message couldn't be sent."))
+        case .scheduleMessage:
+            (coreString("Can't reach the server. The message wasn't scheduled; your text was kept."), coreString("The message couldn't be scheduled. Your text was kept."))
+        case .changeScheduledMessage:
+            (coreString("Can't reach the server. The message is still scheduled."), coreString("That didn't work. The message is still scheduled."))
         case .sendArticle:
             (coreString("Can't reach the server. Your article was kept."), coreString("The article couldn't be sent."))
         case .readPicture:

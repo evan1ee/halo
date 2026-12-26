@@ -8,6 +8,7 @@
 #   infra/test/run.sh identity [test …]       # a contact's changed identity against a real server (Mac)
 #   infra/test/run.sh store [test …]          # a damaged SDK store against a real server (Mac)
 #   infra/test/run.sh devices [test …]        # signing other sessions out against a real server (Mac)
+#   infra/test/run.sh scheduled [test …]      # Scheduled Send against a real server (Mac)
 #   infra/test/run.sh federation [test …]     # two homeservers that federate, with outages (Mac)
 #   HALO_TEST_KEEP=1 …                        # leave it running; `infra/test/run.sh down` removes it
 set -euo pipefail
@@ -20,8 +21,8 @@ command="${1:-}"; shift || true
 
 case "$command" in
   down) "${compose[@]}" down -v; exec docker compose -f infra/test/docker-compose.fed.yml down -v ;;
-  scenarios|faults|interop|search|identity|store|devices|federation) ;;
-  *) sed -n '2,12p' "$0"; exit 2 ;;
+  scenarios|faults|interop|search|identity|store|devices|scheduled|federation) ;;
+  *) sed -n '2,13p' "$0"; exit 2 ;;
 esac
 
 if [[ "$command" == federation ]]; then
@@ -65,7 +66,7 @@ for name in "$user" "${user}peer" "${user}third" "${user}"h{1..21}; do
 done
 export TEST_RUNNER_HALO_FAULT_SERVER="$HALO_TEST_PROXY" TEST_RUNNER_HALO_FAULT_DIRECT="$HALO_TEST_SERVER" TEST_RUNNER_HALO_FAULT_CONTROL="$HALO_TEST_CONTROL"
 export TEST_RUNNER_HALO_FAULT_USER="$user" TEST_RUNNER_HALO_FAULT_PASSWORD="$password"
-suite=FaultTests; [[ "$command" == interop ]] && suite=InteropTests; [[ "$command" == search ]] && suite=SearchContractTests; [[ "$command" == identity ]] && suite=IdentityContractTests; [[ "$command" == store ]] && suite=StoreRecoveryContractTests; [[ "$command" == devices ]] && suite=DevicesContractTests
+suite=FaultTests; [[ "$command" == interop ]] && suite=InteropTests; [[ "$command" == search ]] && suite=SearchContractTests; [[ "$command" == identity ]] && suite=IdentityContractTests; [[ "$command" == store ]] && suite=StoreRecoveryContractTests; [[ "$command" == devices ]] && suite=DevicesContractTests; [[ "$command" == scheduled ]] && suite=ScheduledSendContractTests
 only=("-only-testing:HaloMatrixAdapterTests/$suite")
 # A parameterised test is named with its labels, like `coinLateJoiner(sharesHistory:)`.
 if (( $# )); then only=(); for name in "$@"; do [[ "$name" == *"("* ]] || name="$name()"; only+=("-only-testing:HaloMatrixAdapterTests/$suite/$name"); done; fi

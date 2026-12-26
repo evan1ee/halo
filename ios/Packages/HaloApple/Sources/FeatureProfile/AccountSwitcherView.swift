@@ -36,15 +36,19 @@ public struct AccountSwitcherActions {
     public var select: @MainActor (AccountID) async -> Void
     public var add: @MainActor () -> Void
     public var remove: @MainActor (AccountID) async -> Void
+    /// How many messages the server is still to send for an account, which removing it cancels; `nil` when it isn't open.
+    public var scheduledMessages: @MainActor (AccountID) -> Int?
 
     public init(
         rows: @escaping @MainActor () -> [AccountSwitcherRow], select: @escaping @MainActor (AccountID) async -> Void,
-        add: @escaping @MainActor () -> Void, remove: @escaping @MainActor (AccountID) async -> Void
+        add: @escaping @MainActor () -> Void, remove: @escaping @MainActor (AccountID) async -> Void,
+        scheduledMessages: @escaping @MainActor (AccountID) -> Int? = { _ in 0 }
     ) {
         self.rows = rows
         self.select = select
         self.add = add
         self.remove = remove
+        self.scheduledMessages = scheduledMessages
     }
 }
 
@@ -58,6 +62,16 @@ public struct AccountSwitcherView: View {
     @State private var busy = false
 
     public init(actions: AccountSwitcherActions) { self.actions = actions }
+
+    private func scheduledWarning(_ account: AccountID) -> String {
+        switch actions.scheduledMessages(account) {
+        case 0: ""
+        case let count?:
+            "\n\n" + String(localized: "\(count) scheduled messages will be cancelled. If your server can't be reached now, it will still send them.", bundle: .module)
+        case nil:
+            "\n\n" + String(localized: "Messages it scheduled are cancelled. If its server can't be reached now, it will still send them.", bundle: .module)
+        }
+    }
 
     public var body: some View {
         NavigationStack {
@@ -138,7 +152,8 @@ public struct AccountSwitcherView: View {
                 }
                 Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
             } message: { row in
-                Text(String(localized: "\(row.id.rawValue) is signed out on this device and its messages, keys and drafts here are deleted. Your other accounts stay as they are.", bundle: .module))
+                Text(String(localized: "\(row.id.rawValue) is signed out on this device and its messages, keys and drafts here are deleted. Your other accounts stay as they are.", bundle: .module)
+                    + scheduledWarning(row.id))
             }
         }
     }

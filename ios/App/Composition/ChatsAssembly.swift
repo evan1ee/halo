@@ -135,7 +135,8 @@ extension AppRoot {
                     }
                 return (sourceIsEncrypted, targets)
             },
-            reminders: reminderEnvironment
+            reminders: reminderEnvironment,
+            scheduling: schedulingEnvironment(room)
         )
     }
 

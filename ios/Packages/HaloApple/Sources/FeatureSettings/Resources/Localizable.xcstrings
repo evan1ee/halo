@@ -21,6 +21,28 @@
         }
       }
     },
+    "%lld scheduled messages will be cancelled. If your server can't be reached now, it will still send them." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld scheduled message will be cancelled. If your server can't be reached now, it will still send it."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld scheduled messages will be cancelled. If your server can't be reached now, it will still send them."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "@room mentions" : {
       "localizations" : {
         "en" : {

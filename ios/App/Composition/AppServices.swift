@@ -191,6 +191,10 @@ final class AppShell {
             await root.begin()
         }
         let ready = await root.sessionIsReady(attempts: 80)  // a restore from disk can take longer than a background launch's wait
+        // Its scheduled messages are cancelled first, which needs them read.
+        for _ in 0..<20 where ready && !root.scheduledSend.isAttached {
+            do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+        }
         if ready { await root.auth.signOut() }
         // The scope erases the account when its session reports signed out; the switcher reads the registry after that.
         for _ in 0..<150 where registry.profile(account) != nil {

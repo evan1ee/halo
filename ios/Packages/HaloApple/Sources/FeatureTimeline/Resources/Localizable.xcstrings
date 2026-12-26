@@ -281,6 +281,16 @@
         }
       }
     },
+    "%@. Waiting for your server to confirm." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Waiting for your server to confirm."
+          }
+        }
+      }
+    },
     "%lld Pinned Messages" : {
       "localizations" : {
         "en" : {
@@ -587,6 +597,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld remaining"
+          }
+        }
+      }
+    },
+    "%lld scheduled messages" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld scheduled message"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld scheduled messages"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld scheduled messages not sent" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld scheduled message not sent"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld scheduled messages not sent"
+                }
+              }
+            }
           }
         }
       }
@@ -1403,6 +1457,16 @@
         }
       }
     },
+    "Cancel message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel message"
+          }
+        }
+      }
+    },
     "Cancel opening %@" : {
       "localizations" : {
         "en" : {
@@ -1429,6 +1493,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancel request"
+          }
+        }
+      }
+    },
+    "Cancelling…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelling…"
           }
         }
       }
@@ -1499,6 +1573,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Checking the ledger…"
+          }
+        }
+      }
+    },
+    "Checking whether it was sent…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking whether it was sent…"
           }
         }
       }
@@ -2183,6 +2267,16 @@
         }
       }
     },
+    "Due %@. Your server hasn't sent it yet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Due %@. Your server hasn't sent it yet."
+          }
+        }
+      }
+    },
     "Due date" : {
       "localizations" : {
         "en" : {
@@ -2763,6 +2857,16 @@
         }
       }
     },
+    "Halo can't tell whether this was sent (%@)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halo can't tell whether this was sent (%@)."
+          }
+        }
+      }
+    },
     "Hat Trick" : {
       "localizations" : {
         "en" : {
@@ -2899,6 +3003,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "It can't be undone."
+          }
+        }
+      }
+    },
+    "It was already sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It was already sent."
+          }
+        }
+      }
+    },
+    "It's encrypted now, so people who join this chat before it's sent can't read it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It's encrypted now, so people who join this chat before it's sent can't read it."
           }
         }
       }
@@ -3311,6 +3435,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Message not found"
+          }
+        }
+      }
+    },
+    "Message options" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message options"
           }
         }
       }
@@ -3795,6 +3929,16 @@
         }
       }
     },
+    "No scheduled messages" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No scheduled messages"
+          }
+        }
+      }
+    },
     "No spins left" : {
       "localizations" : {
         "en" : {
@@ -3885,6 +4029,16 @@
         }
       }
     },
+    "Not sent (%@)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not sent (%@)."
+          }
+        }
+      }
+    },
     "Not sent yet — will retry" : {
       "localizations" : {
         "en" : {
@@ -3931,6 +4085,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not sent: the picture or file is no longer on this device."
+          }
+        }
+      }
+    },
+    "Not sent: this chat became encrypted after you scheduled it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not sent: this chat became encrypted after you scheduled it."
           }
         }
       }
@@ -5127,6 +5291,56 @@
         }
       }
     },
+    "Schedule" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schedule"
+          }
+        }
+      }
+    },
+    "Schedule message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schedule message"
+          }
+        }
+      }
+    },
+    "Scheduled message cancelled" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheduled message cancelled"
+          }
+        }
+      }
+    },
+    "Scheduled messages" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheduled messages"
+          }
+        }
+      }
+    },
+    "Scheduled: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheduled: %@"
+          }
+        }
+      }
+    },
     "Search" : {
       "localizations" : {
         "en" : {
@@ -5297,12 +5511,42 @@
         }
       }
     },
+    "Send at" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send at"
+          }
+        }
+      }
+    },
     "Send my current location" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Send my current location"
+          }
+        }
+      }
+    },
+    "Send now" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send now"
+          }
+        }
+      }
+    },
+    "Send or clear the message you're writing first." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send or clear the message you're writing first."
           }
         }
       }
@@ -6007,6 +6251,16 @@
         }
       }
     },
+    "The message is back, but no longer as a reply." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The message is back, but no longer as a reply."
+          }
+        }
+      }
+    },
     "The reminder couldn't be removed. Try again." : {
       "localizations" : {
         "en" : {
@@ -6333,6 +6587,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Total %@"
+          }
+        }
+      }
+    },
+    "Touch and hold Send to schedule a message." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch and hold Send to schedule a message."
           }
         }
       }
@@ -6915,6 +7179,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You're owed %@"
+          }
+        }
+      }
+    },
+    "Your server doesn't have it any more. Halo is checking whether it was sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your server doesn't have it any more. Halo is checking whether it was sent."
+          }
+        }
+      }
+    },
+    "Your server hasn't confirmed it yet. Halo keeps checking." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your server hasn't confirmed it yet. Halo keeps checking."
+          }
+        }
+      }
+    },
+    "Your server sends it, even while Halo is closed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your server sends it, even while Halo is closed."
           }
         }
       }

@@ -136,6 +136,7 @@ extension AppRoot {
             openSystemSettings: {
                 if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
             },
+            scheduledMessages: { [scheduledSend] in scheduledSend.messages.count(where: \.isWaiting) },
             onSignOut: { [weak self] in
                 guard let self else { return }
                 Task { await self.auth.signOut() }

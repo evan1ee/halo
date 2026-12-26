@@ -40,6 +40,10 @@ class HaloUITestCase: XCTestCase {
         var pillFrames: [CGRect] = []
         let jump = app.descendants(matching: .any)["jump-to-unread"].firstMatch
         if jump.exists { pillFrames.append(jump.frame) }
+        // The scheduled messages line above the composer: black on its glass is 20:1 in the screenshot, and the same line on a solid
+        // background passes (measured 2026-12-26).
+        let scheduledLine = app.buttons["scheduled-messages"].firstMatch
+        if scheduledLine.exists { pillFrames.append(scheduledLine.frame) }
         for tab in app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "panel-tab-")).allElementsBoundByIndex where tab.exists {
             pillFrames.append(tab.frame)
         }

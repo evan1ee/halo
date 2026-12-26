@@ -65,6 +65,8 @@ public struct SettingsConfiguration {
     public let notificationKeywords: (any NotificationKeywordsPort)?
     public let notificationStatus: (@Sendable () async -> String)?
     public let openSystemSettings: (() -> Void)?
+    /// How many messages the server is still to send for this account; signing out cancels them.
+    public let scheduledMessages: @MainActor () -> Int
     public let onSignOut: () -> Void
 
     public init(
@@ -100,6 +102,7 @@ public struct SettingsConfiguration {
         notificationKeywords: (any NotificationKeywordsPort)? = nil,
         notificationStatus: (@Sendable () async -> String)? = nil,
         openSystemSettings: (() -> Void)? = nil,
+        scheduledMessages: @escaping @MainActor () -> Int = { 0 },
         onSignOut: @escaping () -> Void
     ) {
         self.version = version
@@ -134,6 +137,7 @@ public struct SettingsConfiguration {
         self.notificationKeywords = notificationKeywords
         self.notificationStatus = notificationStatus
         self.openSystemSettings = openSystemSettings
+        self.scheduledMessages = scheduledMessages
         self.onSignOut = onSignOut
     }
 }
@@ -581,7 +585,14 @@ public struct SettingsView: View {
             Button(String(localized: "Sign out", bundle: .module), role: .destructive, action: onSignOut)
             Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         } message: {
-            Text("Synced data on this device will be removed. You can sign back in anytime.", bundle: .module)
+            let scheduled = config.scheduledMessages()
+            if scheduled > 0 {
+                Text("Synced data on this device will be removed. You can sign back in anytime.", bundle: .module)
+                    + Text(verbatim: "\n\n")
+                    + Text("\(scheduled) scheduled messages will be cancelled. If your server can't be reached now, it will still send them.", bundle: .module)
+            } else {
+                Text("Synced data on this device will be removed. You can sign back in anytime.", bundle: .module)
+            }
         }
         .sheet(isPresented: $showingFeedback) {
             FeedbackSheetView(version: version, build: build, supportAddress: config.supportAddress, exportDiagnosticsZip: exportDiagnosticsZip)

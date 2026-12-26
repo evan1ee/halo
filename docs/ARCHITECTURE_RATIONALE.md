@@ -109,3 +109,9 @@ Preserves only the *why* and rejected alternatives that cannot be inferred from 
 2. **Reason:** Every one of these already has its truth in the chat's events. The SDK counts votes and ends on their poll whatever the timeline's filter leaves out, so a poll's state needs no rules of Halo's own.
 3. **Rejected:** Indexing polls (a second place that decides when a poll has ended, and a re-index of every chat), a dashboard event or account data (a copy that goes stale), reading further back when a chat opens (the pages land in the open chat's timeline too).
 4. **Consequence of changing:** A poll older than the loaded history is missing from the pill until the tab has looked further back; the tab says so and offers to look on.
+
+## ADR-0042 — Scheduled Messages Wait on the Homeserver
+1. **Decision:** Halo hands a scheduled message to the homeserver as a delayed event (MSC4140), encrypted at that moment, and keeps an encrypted row in `halo.sqlite` until the message is found in its chat. Where the server doesn't offer delayed events the feature isn't shown. Signing out cancels what waits. Full design: [docs/matrix/SCHEDULED_SEND.md](matrix/SCHEDULED_SEND.md).
+2. **Reason:** iOS doesn't run an app at a chosen time, so only the server can send while the phone is off. The server answers 404 for a delayed event it sent, dropped or cancelled, so only the message in the chat proves that it was sent.
+3. **Rejected:** A queue on the phone or background refresh (late or never), a Halo service that wakes the phone (it would learn everybody's plans), scheduling again after an unclear answer (sends twice), an exception for scheduled messages in `ReadStatePolicy` (other clients would still show the chat as read).
+4. **Consequence of changing:** Taking a missing entry for sent hides messages that were dropped. Without marking the chat unread, rule E1b turns messages that came before the scheduled one into read ones.

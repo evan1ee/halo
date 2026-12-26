@@ -52,6 +52,7 @@ extension AppRoot {
                     await readState.attach(records: recordStore)
                     await receipts.restore(from: ReadIntentStore(database: database, account: user))
                     await drafts.attach(DraftStore(database: database, account: user, cipher: fieldCipher))
+                    await attachScheduledSend(database: database, account: user, cipher: fieldCipher)
                     await attachReminders(database: database, account: user, cipher: fieldCipher)
                     attachLifeShare(database: database, account: user)
                     attachHaloBadges(database: database, account: user, cipher: fieldCipher)
@@ -188,6 +189,7 @@ extension AppRoot {
         activeRecords.current = nil
         await drafts.reset()
         reminders.detach()
+        scheduledSend.detach()
         detachLifeShare()
         detachHaloBadges()
         detachCards()
@@ -223,6 +225,7 @@ extension AppRoot {
         let refreshed = await BackgroundRefresh(session: sessionCoordinator, sync: sync, rooms: roomCoordinator, readState: readState).run()
         await runLifeShareAutomation()  // opt-in only; iOS decides when this runs
         await refreshReminders()
+        await scheduledSend.refresh()
         // iOS suspends the app next: hold no SQLite lock in the App Group, unless a window came to the front meanwhile.
         if UIApplication.shared.applicationState == .background { HaloDatabase.suspendAll() }
         return refreshed
