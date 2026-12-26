@@ -599,6 +599,116 @@ final class ServicesUITests: HaloUITestCase {
         XCTAssertEqual(leftCollapsed.label, "No spins left", "The collapsed card shows the play is used")
     }
 
+    /// Services → Today lists a to-do that is due and a message's reminder; both can be finished there.
+    @MainActor
+    func testTodayListsAndFinishesWhatIsDue() async throws {
+        let run = Int.random(in: 1000...9999), name = "Today fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 1)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        app.buttons["attachment-button"].tap()
+        XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 5))
+        app.buttons["attach-tab-more"].tap()
+        let newList = app.buttons["more-list-button"]
+        XCTAssertTrue(newList.waitForExistence(timeout: 3))
+        if !newList.isHittable { app.buttons["roll-dice-button"].swipeUp() }
+        newList.tap()
+        let titleField = app.textFields["list-title"]
+        XCTAssertTrue(titleField.waitForExistence(timeout: 5))
+        titleField.tap()
+        titleField.typeText("Today \(run)")
+        app.segmentedControls["list-mode"].buttons.element(boundBy: 1).tap()
+        app.textFields["list-item-field-0"].tap()
+        app.textFields["list-item-field-0"].typeText("Rent \(run)")
+        app.buttons["list-item-due-0"].tap()
+        app.buttons["Today"].firstMatch.tap()
+        app.buttons["list-send"].tap()
+        let card = app.staticTexts["Today \(run)"]
+        XCTAssertTrue(card.waitForExistence(timeout: 20))
+
+        returnToChatList(app)
+        if !chatsRoot(app).waitForExistence(timeout: 3) { returnToChatList(app) }
+        XCTAssertTrue(openPreset(app, "preset-today"), "Services has a Today row")
+        assertGlassHeader(app, "Today")
+        // The page reads the search index, which the indexer fills a moment after the list arrives.
+        let todo = app.buttons.matching(NSPredicate(format: "identifier == 'today-todo' AND label CONTAINS %@", "Rent \(run)")).firstMatch
+        XCTAssertTrue(todo.waitForExistence(timeout: 60), "The to-do is under Today")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "today"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        try audit(app, screen: "today")
+        app.buttons["Mark “Rent \(run)” done"].tap()
+        XCTAssertTrue(todo.waitForNonExistence(timeout: 60), "Ticked for everyone, it leaves the page")
+        returnToChatList(app)
+    }
+
+    /// A to-do gets a due date in the new-list form, and another one in the open list, where it can also be taken away.
+    @MainActor
+    func testToDosHaveDueDates() async throws {
+        let name = "Interactive fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 1)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        func shot(_ label: String) {
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = label
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        /// The newest list's item that starts with `text`: earlier runs left their lists in the chat.
+        func item(_ text: String) -> XCUIElement? {
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'list-item-' AND label BEGINSWITH %@", text))
+                .allElementsBoundByIndex.max { $0.frame.maxY < $1.frame.maxY }
+        }
+        let run = Int.random(in: 1000...9999)
+        app.buttons["attachment-button"].tap()
+        XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 5))
+        app.buttons["attach-tab-more"].tap()
+        let newList = app.buttons["more-list-button"]
+        XCTAssertTrue(newList.waitForExistence(timeout: 3))
+        if !newList.isHittable { app.buttons["roll-dice-button"].swipeUp() }
+        newList.tap()
+        let titleField = app.textFields["list-title"]
+        XCTAssertTrue(titleField.waitForExistence(timeout: 5))
+        titleField.tap()
+        titleField.typeText("Due \(run)")
+        XCTAssertFalse(app.buttons["list-item-due-0"].exists, "A checklist has no due dates")
+        app.segmentedControls["list-mode"].buttons.element(boundBy: 1).tap()
+        app.textFields["list-item-field-0"].tap()
+        app.textFields["list-item-field-0"].typeText("Tickets \(run)")
+        app.textFields["list-item-field-1"].tap()
+        app.textFields["list-item-field-1"].typeText("Hotel \(run)")
+        app.buttons["list-item-due-0"].tap()
+        app.buttons["Tomorrow"].firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["list-due"].firstMatch.waitForExistence(timeout: 3), "The form shows the date")
+        shot("due-form")
+        app.buttons["list-send"].tap()
+
+        XCTAssertTrue(app.staticTexts["Due \(run)"].waitForExistence(timeout: 20))
+        XCTAssertEqual(item("Tickets \(run)")?.label, "Tickets \(run), Due Tomorrow")
+        shot("due-card")
+        app.buttons.matching(identifier: "list-open").allElementsBoundByIndex.max { $0.frame.maxY < $1.frame.maxY }?.tap()
+        XCTAssertTrue(app.textFields["list-new-item"].waitForExistence(timeout: 5))
+        let dates = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'list-due-'"))
+        XCTAssertEqual(dates.count, 2, "Each item of an own list has a date button")
+        dates.element(boundBy: 1).tap()
+        app.buttons["Today"].firstMatch.tap()
+        let sheet = app.collectionViews.firstMatch
+        let dueToday = sheet.buttons.matching(NSPredicate(format: "label == %@", "Hotel \(run), Due Today")).firstMatch
+        XCTAssertTrue(dueToday.waitForExistence(timeout: 20))
+        shot("due-sheet")
+        dates.element(boundBy: 1).tap()
+        app.buttons["Remove due date"].tap()
+        XCTAssertTrue(dueToday.waitForNonExistence(timeout: 20))
+        app.buttons["Done"].firstMatch.tap()
+        returnToChatList(app)
+    }
+
     /// M23-7: More → Organize makes a to-do list; a tick on its card shows at once and stays; the sheet adds an item.
     @MainActor
     func testMoreTabMakesAListAndTicksIt() async throws {

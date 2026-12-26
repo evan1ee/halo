@@ -5,7 +5,7 @@ import HaloFoundation
 import Observation
 
 /// How many cards wait for the signed-in person's answer, for the chat list's collections row. Read again each time the
-/// index changes.
+/// index changes; each read also schedules the reminders of cards that expire, so they don't wait for the Cards page to open.
 @MainActor @Observable
 public final class WaitingCardsModel {
     public private(set) var count = 0
@@ -19,14 +19,15 @@ public final class WaitingCardsModel {
         self.pause = pause
     }
 
-    public func start(coordinator: CardCoordinator, me: UserID, changes: AsyncStream<Void>, now: @escaping @Sendable () -> Date = { Date() }) {
+    public func start(coordinator: CardCoordinator, me: UserID, changes: AsyncStream<Void>, reminders: (any LocalReminderPort)? = nil,
+                      now: @escaping @Sendable () -> Date = { Date() }) {
         stop()
         following = Task { [weak self, pause] in
-            await self?.read(coordinator, me: me, now: now())
+            await self?.read(coordinator, me: me, reminders: reminders, now: now())
             for await _ in changes {
                 await pause()
                 guard !Task.isCancelled else { return }
-                await self?.read(coordinator, me: me, now: now())
+                await self?.read(coordinator, me: me, reminders: reminders, now: now())
             }
         }
     }
@@ -37,10 +38,12 @@ public final class WaitingCardsModel {
         count = 0
     }
 
-    private func read(_ coordinator: CardCoordinator, me: UserID, now: Date) async {
+    private func read(_ coordinator: CardCoordinator, me: UserID, reminders: (any LocalReminderPort)?, now: Date) async {
         guard let cards = try? await coordinator.collection(for: me),  // best-effort: a locked phone can't read the index; the last count stays
               !Task.isCancelled else { return }
-        let waiting = CardCollection.waitingCount(cards, me: me, at: Int64((now.timeIntervalSince1970 * 1000).rounded()))
+        let time = Int64((now.timeIntervalSince1970 * 1000).rounded())
+        let waiting = CardCollection.waitingCount(cards, me: me, at: time)
         if waiting != count { count = waiting }
+        await reminders?.replace(.card, with: CardCoordinator.expiryReminders(cards, me: me, at: time))
     }
 }

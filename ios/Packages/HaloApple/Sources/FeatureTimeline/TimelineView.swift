@@ -715,6 +715,7 @@ public struct TimelineView: View {
                 ForwardSheet(model: forwardVM) { model.cancelForward() }
             }
         }
+        .modifier(TimelineReminderModifier(model: model.reminders))
         .sheet(isPresented: Binding(get: { model.selection.forwardModel != nil }, set: { if !$0 { model.selection.endForward() } })) {
             if let forwardVM = model.selection.forwardModel {
                 ForwardSheet(model: forwardVM, onDismiss: { model.selection.endForward() }, onCompleted: { model.selection.forwardCompleted() })

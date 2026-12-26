@@ -20,6 +20,8 @@ public enum ChatsRoute: Hashable, Codable, Sendable {
     case lifeShare
     /// The Card Collection: cards given and received, from every chat (ADR-0030).
     case cards
+    /// What is due today, from every chat.
+    case today
     /// Every checklist and to-do list, from every chat.
     case todos
     /// Every expense ledger, from every chat.
@@ -99,7 +101,7 @@ public struct ChatsRouter: Sendable, Equatable {
             path.append(route)
         case .thread(let room, let rootEvent, let focus):
             openThread(room: room, rootEvent: rootEvent, focus: focus)
-        case .settings, .stickerLibrary, .collections, .globalMediaGallery, .lifeShare, .cards, .todos, .expenses, .badgeCollection, .coin, .coinLedger:
+        case .settings, .stickerLibrary, .collections, .globalMediaGallery, .lifeShare, .cards, .today, .todos, .expenses, .badgeCollection, .coin, .coinLedger:
             guard path.last != route else { return }
             // iPad: the sidebar's row, tapped with one of its features open, goes back to the page instead of stacking a second.
             if replacesDetail, route == .collections { path.removeAll() }
@@ -120,7 +122,7 @@ public struct ChatsRouter: Sendable, Equatable {
             switch route {
             case .room(let id, _), .roomInfo(let id), .roomBadges(let id), .thread(let id, _, _):
                 return id == room
-            case .settings, .stickerLibrary, .collections, .globalMediaGallery, .lifeShare, .cards, .todos, .expenses, .badgeCollection, .coin, .coinLedger:
+            case .settings, .stickerLibrary, .collections, .globalMediaGallery, .lifeShare, .cards, .today, .todos, .expenses, .badgeCollection, .coin, .coinLedger:
                 return false
             }
         }
@@ -133,7 +135,7 @@ public struct ChatsRouter: Sendable, Equatable {
             switch route {
             case .room(let room, _), .roomInfo(let room), .roomBadges(let room), .thread(let room, _, _):
                 return !joinedRoomIDs.contains(room)
-            case .settings, .stickerLibrary, .collections, .globalMediaGallery, .lifeShare, .cards, .todos, .expenses, .badgeCollection, .coin, .coinLedger:
+            case .settings, .stickerLibrary, .collections, .globalMediaGallery, .lifeShare, .cards, .today, .todos, .expenses, .badgeCollection, .coin, .coinLedger:
                 return false
             }
         }

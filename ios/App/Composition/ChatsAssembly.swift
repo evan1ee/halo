@@ -134,7 +134,8 @@ extension AppRoot {
                         )
                     }
                 return (sourceIsEncrypted, targets)
-            }
+            },
+            reminders: reminderEnvironment
         )
     }
 

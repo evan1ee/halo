@@ -141,7 +141,7 @@ struct FeatureCardsTests {
 
     // MARK: Collection
 
-    func collectionModel(index: FakeCardIndex, reminders: FakeCardReminders = FakeCardReminders(), sender: FakeInteractiveSendPort = FakeInteractiveSendPort(),
+    func collectionModel(index: FakeCardIndex, reminders: FakeLocalReminders = FakeLocalReminders(), sender: FakeInteractiveSendPort = FakeInteractiveSendPort(),
                          changes: @escaping @MainActor @Sendable () -> AsyncStream<Void> = { AsyncStream { $0.finish() } }) -> CardCollectionViewModel {
         let model = CardCollectionViewModel(coordinator: coordinator(sender: sender, index: index), me: bob,
                                             environment: .init(displayName: { user, _ in user == CardFixtures.alice ? "Alex" : nil }, changes: changes, reminders: reminders),
@@ -161,7 +161,7 @@ struct FeatureCardsTests {
 
     @Test("collection: loads every card, puts the waiting ones first on each side, shows names, schedules reminders")
     func collectionLoad() async throws {
-        let index = FakeCardIndex(), reminders = FakeCardReminders()
+        let index = FakeCardIndex(), reminders = FakeLocalReminders()
         try fill(index)
         let model = collectionModel(index: index, reminders: reminders)
         #expect(model.content == .loading)
@@ -179,7 +179,7 @@ struct FeatureCardsTests {
         #expect(model.waiting(.received) == 1, "the issued card waits for Bob to accept or decline")
         #expect(model.waiting(.sent) == 0)
         #expect(model.name(of: alice) == "Alex" && model.name(of: bob) == "You")
-        #expect(reminders.latest?.map(\.identifier) == ["card-expiry:$accepted"])
+        #expect(reminders.latest(.card)?.map(\.identifier) == ["card-expiry:$accepted"])
     }
 
     @Test("collection: a locked phone shows the calm state, then loads after unlock; other failures say so")
@@ -233,17 +233,19 @@ struct FeatureCardsTests {
         #expect(model.sections.map(\.group) == [.ready] && model.sections.first?.cards.count == 2)
     }
 
-    @Test("waiting cards: the chat list's count follows the index and goes away with the account")
+    @Test("waiting cards: the chat list's count follows the index and goes away with the account; reminders don't wait for the Cards page")
     func waitingCount() async throws {
-        let index = FakeCardIndex()
+        let index = FakeCardIndex(), reminders = FakeLocalReminders()
         let (stream, continuation) = AsyncStream<Void>.makeStream()
         let model = WaitingCardsModel(pause: {})
-        model.start(coordinator: coordinator(index: index), me: bob, changes: stream, now: { Date(timeIntervalSince1970: 1_000) })
+        model.start(coordinator: coordinator(index: index), me: bob, changes: stream, reminders: reminders, now: { Date(timeIntervalSince1970: 1_000) })
         #expect(model.count == 0)
         try fill(index)
         continuation.yield()
         while model.count == 0 { await Task.yield() }
         #expect(model.count == 1, "the issued card; the accepted and the given one wait for nobody here")
+        while reminders.latest(.card)?.isEmpty != false { await Task.yield() }
+        #expect(reminders.latest(.card)?.map(\.identifier) == ["card-expiry:$accepted"])
         model.stop()
         #expect(model.count == 0)
         continuation.finish()

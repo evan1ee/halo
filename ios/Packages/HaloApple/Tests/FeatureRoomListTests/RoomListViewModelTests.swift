@@ -805,6 +805,10 @@ struct RoomListHeaderStatusTests {
         #expect(RoomCollection.waitingNotice(0) == nil)
         #expect(RoomCollection.waitingNotice(1) == "1 card waiting for you")
         #expect(RoomCollection.waitingNotice(2) == "2 cards waiting for you")
+        #expect(RoomCollection.rowNotice(waitingCards: 0, dueToday: 0) == nil)
+        #expect(RoomCollection.rowNotice(waitingCards: 1, dueToday: 3) == "3 things for today · 1 card waiting for you")
+        #expect(RoomCollection.today.notice(waitingCards: 2, dueToday: 1) == "1 thing for today")
+        #expect(RoomCollection.cards.notice(waitingCards: 0, dueToday: 1) == nil)
     }
 
     @Test("inviteRows persists across filters and clears when joined or list goes idle")

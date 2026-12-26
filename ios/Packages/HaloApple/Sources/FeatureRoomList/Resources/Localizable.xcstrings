@@ -77,6 +77,28 @@
         }
       }
     },
+    "%lld things for today" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld thing for today"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld things for today"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Accept" : {
       "localizations" : {
         "en" : {
@@ -1083,6 +1105,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To-dos"
+          }
+        }
+      }
+    },
+    "To-dos and reminders that are due" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To-dos and reminders that are due"
+          }
+        }
+      }
+    },
+    "Today" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
           }
         }
       }

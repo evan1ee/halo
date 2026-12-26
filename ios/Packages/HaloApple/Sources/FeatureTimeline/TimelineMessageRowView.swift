@@ -903,6 +903,9 @@ private struct MessageRowContent: View {
                         if row.isSelectable {
                             Button(String(localized: "Select", bundle: .module)) { Task { await model.selection.begin(with: row) } }
                         }
+                        if model.reminders.canRemind(row) {
+                            Button(String(localized: "Remind me", bundle: .module)) { model.reminders.beginPicking(row) }
+                        }
                         Button(String(localized: "Message info", bundle: .module)) { onShowInfo() }
                         Button(String(localized: "React thumbs up", bundle: .module)) { Task { await model.toggleReaction(on: row, key: "👍") } }
                         Button(String(localized: "More reactions", bundle: .module)) { model.composer.beginReactionPicker(row) }
@@ -979,6 +982,9 @@ private struct NoticeRowContent: View {
                 if row.canForward, model.canForward {
                     Button(String(localized: "Forward", bundle: .module)) { model.beginForward(row) }
                 }
+                if model.reminders.canRemind(row) {
+                    Button(String(localized: "Remind me", bundle: .module)) { model.reminders.beginPicking(row) }
+                }
                 Button(String(localized: "Message info", bundle: .module)) { onShowInfo() }
                 Button(String(localized: "More reactions", bundle: .module)) { model.composer.beginReactionPicker(row) }
             }
@@ -1023,6 +1029,9 @@ private struct EmoteRowContent: View {
                 Button(String(localized: "Reply", bundle: .module)) { model.composer.beginReply(row) }
                 if row.canForward, model.canForward {
                     Button(String(localized: "Forward", bundle: .module)) { model.beginForward(row) }
+                }
+                if model.reminders.canRemind(row) {
+                    Button(String(localized: "Remind me", bundle: .module)) { model.reminders.beginPicking(row) }
                 }
                 Button(String(localized: "Message info", bundle: .module)) { onShowInfo() }
                 Button(String(localized: "More reactions", bundle: .module)) { model.composer.beginReactionPicker(row) }
@@ -1070,18 +1079,6 @@ private struct MessageActionsSheet: View {
 
     private var reactedKeys: Set<String> {
         Set(row.reactions.filter(\.reactedByMe).map(\.key))
-    }
-
-    private var previewText: String {
-        if let location = row.location { return location.title }
-        if let poll = row.poll { return "📊 \(poll.question)" }
-        if row.showsInteractiveCard { return row.text }
-        if let video = row.video { return video.caption ?? String(localized: "Video", bundle: .module) }
-        if let audio = row.audio { return audio.isVoice ? String(localized: "Voice message", bundle: .module) : audio.name }
-        if let file = row.file { return file.name }
-        if row.isSticker { return String(localized: "Sticker", bundle: .module) }
-        if row.image != nil, !row.showsText { return String(localized: "Photo", bundle: .module) }
-        return row.text
     }
 
     var body: some View {
@@ -1159,7 +1156,7 @@ private struct MessageActionsSheet: View {
                     .font(HaloTypography.headline)
                     .foregroundStyle(HaloColor.textPrimary)
                     .lineLimit(1)
-                Text(previewText)
+                Text(row.shortPreview)
                     .font(HaloTypography.body)
                     .foregroundStyle(HaloColor.textSecondary)
                     .lineLimit(1)
@@ -1303,6 +1300,16 @@ private struct MessageActionsSheet: View {
                 dismiss()
                 Task { await model.togglePin(row) }
             }
+            if model.reminders.canRemind(row) {
+                rowDivider
+                Menu {
+                    ReminderMenuItems(row: row, model: model.reminders) { dismiss() }
+                } label: {
+                    actionLabel(ReminderMenuItems.title(for: row, model: model.reminders), systemImage: model.reminders.reminder(for: row) == nil ? "bell" : "bell.fill")
+                }
+                .buttonStyle(.haloPressRow)
+                .accessibilityIdentifier("remind-me")
+            }
         }
     }
 
@@ -1399,25 +1406,27 @@ private struct MessageActionsSheet: View {
         isBusy: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
-        Button(action: action) {
-            HStack(spacing: HaloSpacing.m) {
-                Image(systemName: systemImage)
-                    .font(HaloTypography.body)
-                    .frame(width: 24, alignment: .center)
-                Text(title)
-                    .font(HaloTypography.body)
-                Spacer()
-                if isBusy {
-                    ProgressView().controlSize(.small)
-                }
+        Button(action: action) { actionLabel(title, systemImage: systemImage, isDestructive: isDestructive, isBusy: isBusy) }
+            .buttonStyle(.haloPressRow)
+    }
+
+    private func actionLabel(_ title: String, systemImage: String, isDestructive: Bool = false, isBusy: Bool = false) -> some View {
+        HStack(spacing: HaloSpacing.m) {
+            Image(systemName: systemImage)
+                .font(HaloTypography.body)
+                .frame(width: 24, alignment: .center)
+            Text(title)
+                .font(HaloTypography.body)
+            Spacer()
+            if isBusy {
+                ProgressView().controlSize(.small)
             }
-            .foregroundStyle(isDestructive ? HaloColor.danger : HaloColor.textPrimary)
-            .padding(.horizontal, HaloSpacing.m)
-            .padding(.vertical, 12)
-            .frame(minHeight: 44)
-            .contentShape(.rect)
         }
-        .buttonStyle(.haloPressRow)
+        .foregroundStyle(isDestructive ? HaloColor.danger : HaloColor.textPrimary)
+        .padding(.horizontal, HaloSpacing.m)
+        .padding(.vertical, 12)
+        .frame(minHeight: 44)
+        .contentShape(.rect)
     }
 }
 

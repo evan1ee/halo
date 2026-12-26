@@ -247,7 +247,7 @@ struct CardCoordinatorTests {
         let reminders = CardCoordinator.expiryReminders(cards, me: bob, at: now)
         #expect(reminders.map(\.identifier) == ["card-expiry:$far", "card-expiry:$soon"])
         #expect(reminders[0].fireAt == Date(timeIntervalSince1970: Double(now + 2 * day) / 1000))
-        #expect(reminders[0].expiresAt == Date(timeIntervalSince1970: Double(now + 3 * day) / 1000) && reminders[0].title == "Breakfast in bed")
+        #expect(reminders[0].expiresAt == Date(timeIntervalSince1970: Double(now + 3 * day) / 1000) && reminders[0].content == .card(title: "Breakfast in bed"))
         #expect(reminders[1].fireAt == Date(timeIntervalSince1970: Double(now + day / 2 - hour) / 1000), "less than a day left at acceptance: an hour before")
         #expect(reminders[0].room == room)
         // Loading again later gives the same times: a reminder that fired isn't scheduled again at "now".

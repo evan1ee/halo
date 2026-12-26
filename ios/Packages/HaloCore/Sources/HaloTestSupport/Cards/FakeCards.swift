@@ -114,19 +114,6 @@ public final class FakeCardIndex: CardIndexPort, ListIndexPort, Sendable {
     }
 }
 
-/// Records the reminders the last `replaceReminders` call asked for.
-public final class FakeCardReminders: CardReminderPort, Sendable {
-    private let state = Mutex<[[CardReminderRequest]]>([])
-
-    public init() {}
-
-    /// Every call, oldest first.
-    public var calls: [[CardReminderRequest]] { state.withLock { $0 } }
-    public var latest: [CardReminderRequest]? { state.withLock { $0.last } }
-
-    public func replaceReminders(_ reminders: [CardReminderRequest]) async { state.withLock { $0.append(reminders) } }
-}
-
 /// `CardIndexRepairPort` that records what it was asked and answers as told.
 public final class FakeCardIndexRepair: CardIndexRepairPort, Sendable {
     private struct State {

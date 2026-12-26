@@ -225,6 +225,13 @@ private struct MessageContextMenuContent: View {
             Button(pinned ? String(localized: "Unpin", bundle: .module) : String(localized: "Pin", bundle: .module), systemImage: pinned ? "pin.slash" : "pin") {
                 Task { await model.togglePin(row) }
             }
+            if model.reminders.canRemind(row) {
+                Menu {
+                    ReminderMenuItems(row: row, model: model.reminders)
+                } label: {
+                    Label(ReminderMenuItems.title(for: row, model: model.reminders), systemImage: "bell")
+                }
+            }
             Divider()
             Button(String(localized: "Message info", bundle: .module), systemImage: "info.circle", action: onShowInfo)
             if row.isEdited {

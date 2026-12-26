@@ -97,3 +97,9 @@ Preserves only the *why* and rejected alternatives that cannot be inferred from 
 2. **Reason:** An account used only on the web never had a verified device, so features that need a proven sender, such as Coin, were closed to it.
 3. **Rejected:** Creating first and showing the key afterwards as iOS does (closing the tab loses the key), resetting an identity on the web (left for a separate change), trusting the SDK's own view of the account.
 4. **Consequence of changing:** The SDK's local state also contains identities that were never published. Deciding from it either shows a false "Verified" or skips publishing; treating a failed request as "none" replaces a real identity.
+
+## ADR-0040 — Reminders Are Local, and Scheduled in One Place
+1. **Decision:** "Remind me" about a message is an intent of this device, kept in `halo.sqlite` with the sender and text encrypted. Reminders of due to-dos and expiring cards are derived from the search index and never stored. One `ReminderScheduler` for the process schedules all of them, the soonest 60 first. The Today page stores nothing.
+2. **Reason:** iOS keeps 64 pending notifications per app and silently drops the rest, so features and accounts that schedule on their own push each other out. A to-do's truth is its list in the chat.
+3. **Rejected:** Syncing reminders through account data (the homeserver would learn which messages matter to the person, and every device would ring), a stricter `due` rule (older clients would read the same list differently: a day that doesn't exist, such as 2027-02-31, stays valid on the wire and is ignored when shown or scheduled).
+4. **Consequence of changing:** A reminder identifier's prefix or account part is how a later version finds what an earlier one scheduled; changing it leaves notifications nobody can take back. A to-do finished elsewhere while Halo is closed can still ring.

@@ -36,6 +36,8 @@ final class AppServices {
     /// Shared with the extensions: the Keychain access group.
     let keychain: KeychainStore
     let attentionCache: AttentionCache
+    /// Every account's local reminders: iOS counts pending notifications per app, so one place schedules them.
+    let reminderScheduler: ReminderScheduler
     /// The accounts on this device and the active one, in the App Group for the extensions.
     let accountRegistry: any AccountRegistryPort
 
@@ -43,6 +45,7 @@ final class AppServices {
         let suite = "group.\(HaloShared.namespace())"
         self.suite = suite
         let appLockFlag = AppLockSharedFlag(suiteName: suite)
+        reminderScheduler = ReminderScheduler(hidesContent: { appLockFlag.isEnabled })
         #if DEBUG
         ScriptedAuthenticationPort.resetIfRequested(sharedFlag: appLockFlag)  // before anything reads the preferences
         #endif
@@ -205,7 +208,7 @@ final class AppShell {
     // MARK: Notifications and background work
 
     /// A notification tap for another account: the room it opens once that account is on screen.
-    @ObservationIgnored private var pendingOpen: (room: RoomID, event: EventID?)?
+    @ObservationIgnored private var pendingOpen: NotificationTarget?
 
     /// The scope of the account a push or notification names by its `halo_account` tag: the active one when it
     /// names none (a pusher registered before multi-account support) or one no longer on this device.
@@ -229,18 +232,18 @@ final class AppShell {
     }
 
     /// A notification was tapped: its room opens in its account, which comes on screen first when it isn't.
-    func openNotification(room: RoomID, event: EventID?, tag: String?) async {
+    func openNotification(_ target: NotificationTarget, tag: String?) async {
         refreshRegistry()
         guard let account = account(forTag: tag), account != registry.activeID else {
-            PushDelegate.onNotificationTap?(room, event)
+            PushDelegate.onNotificationTap?(target)
             return
         }
-        pendingOpen = (room, event)
+        pendingOpen = target
         await switchTo(account)
     }
 
     /// The room a tap for this account asked for, once; the root view opens it when it appears.
-    func takePendingOpen() -> (room: RoomID, event: EventID?)? {
+    func takePendingOpen() -> NotificationTarget? {
         defer { pendingOpen = nil }
         return pendingOpen
     }

@@ -34,6 +34,7 @@ public final class TimelineViewModel {
     public let navigation: TimelineNavigationModel
     /// Selecting several messages to copy, forward or delete together.
     public let selection = TimelineSelectionModel()
+    public let reminders: TimelineReminderModel
 
     /// Whether typing notices are sent while the user composes (Settings → Privacy → Typing notices).
     public internal(set) var sendsTypingNotices: @MainActor () -> Bool = { true }
@@ -178,6 +179,7 @@ public final class TimelineViewModel {
         interactive = TimelineInteractiveModel(
             messages: InteractiveMessageCoordinator(session: { [coordinator] () async throws(HaloError) in try await coordinator.sendingSession() }),
             now: now)
+        reminders = TimelineReminderModel(room: room, threadRoot: coordinator.threadRoot, now: now)
         self.mediaState = TimelineMediaModel(media: media, audioPlayer: audioPlayer)
         self.media = media
         self.previewsAllowed = previewsAllowed
@@ -241,6 +243,7 @@ public final class TimelineViewModel {
         makeReport = dependencies.makeReport
         forwarder = dependencies.forwarder
         loadForwardTargets = dependencies.loadForwardTargets
+        reminders.use(dependencies.reminders)
     }
 
     /// Wires multi-select to this timeline: its rows, the room's redaction power levels, and one redaction at a time.

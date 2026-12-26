@@ -11,9 +11,9 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
     /// Hands the APNs token to every account's pusher.
     @MainActor static var onDeviceToken: (@MainActor (Data) async -> Void)?
     /// Opens a room in the account on screen (set by the root view).
-    @MainActor static var onNotificationTap: (@MainActor (RoomID, EventID?) -> Void)?
+    @MainActor static var onNotificationTap: (@MainActor (NotificationTarget) -> Void)?
     /// Opens a tapped notification's room in its account (`halo_account`), switching to it first when needed.
-    @MainActor static var onNotificationOpen: (@MainActor (RoomID, EventID?, String?) async -> Void)?
+    @MainActor static var onNotificationOpen: (@MainActor (NotificationTarget, String?) async -> Void)?
     @MainActor static var onBackgroundPush: (@MainActor (String?) async -> UIBackgroundFetchResult)?
     @MainActor static var onNotificationAction: (@MainActor (NotificationAction, String?) async -> Void)?
 
@@ -44,6 +44,16 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
         }
     }
 
+    /// Reminders also show while Halo is in front; a message says itself in the chat list, so its notification stays quiet.
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        let isReminder = LocalReminder.Kind(identifier: notification.request.identifier) != nil
+        completionHandler(isReminder ? [.banner, .list, .sound] : [])
+    }
+
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
@@ -57,11 +67,16 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
         let event = eventRaw.flatMap { try? EventID($0) }
         let tag = userInfo[PushPayloadKey.account] as? String
         switch response.actionIdentifier {
-        case NotificationActions.reply, NotificationActions.markRead:
+        case NotificationActions.reply, NotificationActions.markRead, NotificationActions.reminderDone, NotificationActions.reminderLater:
             // iOS runs Halo in the background for these; the handler must finish before `completionHandler`, or the work is cut off.
+            let kind: NotificationAction.Kind = switch response.actionIdentifier {
+            case NotificationActions.reply: .reply
+            case NotificationActions.reminderDone: .reminderDone
+            case NotificationActions.reminderLater: .reminderLater
+            default: .markRead
+            }
             let action = NotificationAction(
-                kind: response.actionIdentifier == NotificationActions.reply ? .reply : .markRead,
-                room: room, text: (response as? UNTextInputNotificationResponse)?.userText,
+                kind: kind, room: room, event: event, text: (response as? UNTextInputNotificationResponse)?.userText,
                 notification: response.notification.request.identifier, date: response.notification.date)
             // `completionHandler` isn't Sendable in UserNotifications; invoked once after handling on MainActor.
             nonisolated(unsafe) let completionHandler = completionHandler
@@ -70,8 +85,10 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
                 completionHandler()
             }
         default:
+            let thread = (userInfo[ReminderNotification.threadKey] as? String).flatMap { try? EventID($0) }
+            let target = NotificationTarget(room: room, event: event, thread: thread)
             Task { @MainActor in
-                await Self.onNotificationOpen?(room, event, tag)
+                await Self.onNotificationOpen?(target, tag)
             }
             completionHandler()
         }

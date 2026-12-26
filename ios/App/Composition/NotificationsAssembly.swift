@@ -23,11 +23,24 @@ extension AppRoot {
     }
 }
 
-/// Reply or Mark as read tapped on a notification.
+/// Where a tapped notification leads.
+struct NotificationTarget: Sendable {
+    let room: RoomID
+    let event: EventID?
+    /// The thread the message is in; `nil` opens the chat.
+    var thread: EventID?
+
+    func open(in router: inout ChatsRouter) {
+        if let thread { router.openThread(room: room, rootEvent: thread, focus: event) } else { router.openRoom(room, focus: event) }
+    }
+}
+
+/// An action tapped on a notification.
 struct NotificationAction: Sendable {
-    enum Kind: Sendable { case reply, markRead }
+    enum Kind: Sendable { case reply, markRead, reminderDone, reminderLater }
     let kind: Kind
     let room: RoomID
+    var event: EventID?
     let text: String?
     /// The notification's request identifier: an action runs once per notification.
     let notification: String
@@ -38,12 +51,18 @@ extension AppRoot {
     /// Does what the notification action asks, with Halo possibly started in the background for it, and says when it didn't work.
     func perform(_ action: NotificationAction) async {
         await begin()
+        if action.kind == .reminderDone || action.kind == .reminderLater {
+            guard let event = action.event, await !perform(action, onReminder: event) else { return }
+            return await tell(String(localized: "Couldn't change the reminder"), body: String(localized: "Open Halo to finish it or move it."), room: action.room)
+        }
         let outcome: NotificationActionOutcome
         switch action.kind {
         case .reply:
             outcome = await notificationActions.reply(text: action.text ?? "", to: action.room, notification: action.notification)
         case .markRead:
             outcome = await notificationActions.markRead(room: action.room, at: action.date, notification: action.notification)
+        case .reminderDone, .reminderLater:
+            return
         }
         switch (action.kind, outcome) {
         case (.reply, .failed):

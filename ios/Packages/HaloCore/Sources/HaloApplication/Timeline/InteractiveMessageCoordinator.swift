@@ -14,10 +14,28 @@ public actor InteractiveMessageCoordinator {
         public let itemID: String?
         /// The intended value for checks (`true` = ticked), so the card can show the pending tick.
         public let checked: Bool?
+        /// The intended due date, for `item.due`.
+        public let due: DueChange?
         public internal(set) var failure: HaloError?
         let sequence: Int
 
         public var listOp: ListModule.Op? { ListModule.Op(rawValue: op) }
+    }
+
+    public enum DueChange: Sendable, Equatable {
+        case set(DueDay), clear
+
+        public var day: DueDay? { if case .set(let day) = self { day } else { nil } }
+    }
+
+    /// An item of a list that isn't sent yet.
+    public struct NewItem: Sendable, Equatable {
+        public var text: String
+        public var due: DueDay?
+        public init(text: String, due: DueDay? = nil) {
+            self.text = text
+            self.due = due
+        }
     }
 
     private let sendMessage: @Sendable (OutgoingInteractive) async throws(HaloError) -> Void
@@ -65,13 +83,15 @@ public actor InteractiveMessageCoordinator {
                                                                                   intensity: intensity, seed: seed))
     }
 
-    public func createList(title: String, mode: ListModule.Mode, items: [String]) async throws(HaloError) {
+    public func createList(title: String, mode: ListModule.Mode, items: [NewItem]) async throws(HaloError) {
         var used = Set<String>()
         var rootItems: [ListModule.RootItem] = []
-        for text in items.map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) }) where !text.isEmpty {
+        for item in items {
+            let text = item.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else { continue }
             var id = ListModule.newItemID(using: &random)
             while !used.insert(id).inserted { id = ListModule.newItemID(using: &random) }
-            rootItems.append(.init(id: id, text: text))
+            rootItems.append(.init(id: id, text: text, due: item.due?.wire))
         }
         let root = ListModule.Root(title: title.trimmingCharacters(in: .whitespacesAndNewlines), mode: mode, items: rootItems)
         try await sendMessage(try ListModule.outgoingRoot(root))
@@ -119,14 +139,15 @@ public actor InteractiveMessageCoordinator {
     private struct EditData: Encodable { let item: String; let text: String }
     private struct AddData: Encodable { let item: ListModule.RootItem }
     private struct AssignData: Encodable { let item: String; let assignee: String? }
+    private struct DueData: Encodable { let item: String; let due: String? }
     private struct EmptyData: Encodable {}
 
     public func check(item: String, checked: Bool, in root: EventID) async throws(HaloError) {
         try await send(.check, data: CheckData(item: item, checked: checked), root: root, item: item, checked: checked)
     }
 
-    public func addItem(_ text: String, to root: EventID) async throws(HaloError) {
-        let item = ListModule.RootItem(id: ListModule.newItemID(using: &random), text: text.trimmingCharacters(in: .whitespacesAndNewlines))
+    public func addItem(_ text: String, due: DueDay? = nil, to root: EventID) async throws(HaloError) {
+        let item = ListModule.RootItem(id: ListModule.newItemID(using: &random), text: text.trimmingCharacters(in: .whitespacesAndNewlines), due: due?.wire)
         try await send(.add, data: AddData(item: item), root: root, item: item.id)
     }
 
@@ -150,6 +171,11 @@ public actor InteractiveMessageCoordinator {
         }
     }
 
+    /// `day` nil takes the due date away. Only the list's or the item's creator may; anyone else's is ignored everywhere.
+    public func setDue(_ day: DueDay?, item: String, in root: EventID) async throws(HaloError) {
+        try await send(.due, data: DueData(item: item, due: day?.wire), root: root, item: item, due: day.map { .set($0) } ?? .clear)
+    }
+
     public func setClosed(_ closed: Bool, list root: EventID) async throws(HaloError) {
         try await send(closed ? .close : .reopen, data: EmptyData(), root: root, item: nil)
     }
@@ -169,10 +195,11 @@ public actor InteractiveMessageCoordinator {
 
     public func discard(opID: String) { pending.removeValue(forKey: opID) }
 
-    private func send<Payload: Encodable>(_ op: ListModule.Op, data: Payload, root: EventID, item: String?, checked: Bool? = nil) async throws(HaloError) {
+    private func send<Payload: Encodable>(_ op: ListModule.Op, data: Payload, root: EventID, item: String?, checked: Bool? = nil,
+                                          due: DueChange? = nil) async throws(HaloError) {
         let opID = makeOpID()
         let message = try ListModule.outgoingOperation(op, data: data, root: root, opID: opID)
-        try await track(opID, root: root, op: op.rawValue, item: item, checked: checked) { () async throws(HaloError) in
+        try await track(opID, root: root, op: op.rawValue, item: item, checked: checked, due: due) { () async throws(HaloError) in
             try await sendMessage(message)
         }
     }
@@ -214,10 +241,10 @@ public actor InteractiveMessageCoordinator {
         }
     }
 
-    private func track(_ opID: String, root: EventID, op: String, item: String?, checked: Bool?,
+    private func track(_ opID: String, root: EventID, op: String, item: String?, checked: Bool?, due: DueChange? = nil,
                        _ body: () async throws(HaloError) -> Void) async throws(HaloError) {
         sequence += 1
-        pending[opID] = PendingOperation(opID: opID, root: root, op: op, itemID: item, checked: checked, sequence: sequence)
+        pending[opID] = PendingOperation(opID: opID, root: root, op: op, itemID: item, checked: checked, due: due, sequence: sequence)
         do {
             try await body()
         } catch {

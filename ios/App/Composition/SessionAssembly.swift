@@ -52,6 +52,7 @@ extension AppRoot {
                     await readState.attach(records: recordStore)
                     await receipts.restore(from: ReadIntentStore(database: database, account: user))
                     await drafts.attach(DraftStore(database: database, account: user, cipher: fieldCipher))
+                    await attachReminders(database: database, account: user, cipher: fieldCipher)
                     attachLifeShare(database: database, account: user)
                     attachHaloBadges(database: database, account: user, cipher: fieldCipher)
                     await klipy.attach(KlipyShelfStore(account: user))
@@ -95,6 +96,7 @@ extension AppRoot {
                         AttentionCache(suiteName: services.suite).removeAccount(AccountHash.of(gone))
                     }
                     accountRegistry.save(registry)
+                    if gone != nil || registry.isEmpty { await services.reminderScheduler.removeAll(account: gone.map { AccountHash.of($0) }) }
                     await eraseAccountData(for: gone, keeping: registry.profiles)
                     continue
                 }
@@ -103,6 +105,7 @@ extension AppRoot {
                 await resetAccountState()
                 AttentionCache(suiteName: services.suite).removeAccount(AccountHash.of(user))  // its rooms leave the icon
                 accountHash.value = nil
+                await services.reminderScheduler.removeAll(account: AccountHash.of(user))  // after the hash is gone: nothing schedules for it again
                 var registry = accountRegistry.load()
                 let removed = registry.profile(user)
                 registry.remove(user)
@@ -125,6 +128,7 @@ extension AppRoot {
         await resetAccountState()
         AttentionCache(suiteName: services.suite).removeAccount(AccountHash.of(user))
         accountHash.value = nil
+        await services.reminderScheduler.removeAll(account: AccountHash.of(user))
         var registry = accountRegistry.load()
         let removed = registry.profile(user)
         registry.remove(user)
@@ -183,6 +187,7 @@ extension AppRoot {
         await readState.attach(records: nil)
         activeRecords.current = nil
         await drafts.reset()
+        reminders.detach()
         detachLifeShare()
         detachHaloBadges()
         detachCards()
@@ -217,6 +222,7 @@ extension AppRoot {
         await begin()
         let refreshed = await BackgroundRefresh(session: sessionCoordinator, sync: sync, rooms: roomCoordinator, readState: readState).run()
         await runLifeShareAutomation()  // opt-in only; iOS decides when this runs
+        await refreshReminders()
         // iOS suspends the app next: hold no SQLite lock in the App Group, unless a window came to the front meanwhile.
         if UIApplication.shared.applicationState == .background { HaloDatabase.suspendAll() }
         return refreshed

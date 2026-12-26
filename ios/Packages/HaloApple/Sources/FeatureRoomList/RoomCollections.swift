@@ -5,11 +5,12 @@ import SwiftUI
 
 /// A feature that gathers one kind of thing from every chat, opened from the chat list's "Services" row.
 public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
-    case mediaGallery, daylog, cards, todos, expenses, badges, points
+    case today, mediaGallery, daylog, cards, todos, expenses, badges, points
 
     /// The row's accessibility identifier.
     public var id: String {
         switch self {
+        case .today: "preset-today"
         case .mediaGallery: "preset-media-gallery"
         case .daylog: "preset-lifeshare"
         case .cards: "preset-cards"
@@ -22,6 +23,7 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
 
     public var title: String {
         switch self {
+        case .today: String(localized: "Today", bundle: .module)
         case .mediaGallery: String(localized: "Media Gallery", bundle: .module)
         case .daylog: String(localized: "Daylog", bundle: .module)
         case .cards: String(localized: "Cards", bundle: .module)
@@ -34,6 +36,7 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
 
     public var detail: String {
         switch self {
+        case .today: String(localized: "To-dos and reminders that are due", bundle: .module)
         case .mediaGallery: String(localized: "Photos, videos & files across chats", bundle: .module)
         case .daylog: String(localized: "Today's signals and who you share them with", bundle: .module)
         case .cards: String(localized: "Cards given and received, across chats", bundle: .module)
@@ -46,6 +49,7 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
 
     public var symbol: String {
         switch self {
+        case .today: "sun.max"
         case .mediaGallery: "photo.on.rectangle.angled"
         case .daylog: "heart.text.square"
         case .cards: "giftcard"
@@ -58,6 +62,7 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
 
     var tone: FeatureIconTone {
         switch self {
+        case .today: .amber
         case .mediaGallery: .blue
         case .daylog: .rose
         case .cards: .violet
@@ -82,6 +87,26 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
         cards > 0 ? String(localized: "\(cards) cards waiting for you", bundle: .module) : nil
     }
 
+    /// "3 things for today"; nil when nothing is due.
+    static func dueNotice(_ due: Int) -> String? {
+        due > 0 ? String(localized: "\(due) things for today", bundle: .module) : nil
+    }
+
+    /// What a collection's own row says instead of what it holds.
+    func notice(waitingCards: Int, dueToday: Int) -> String? {
+        switch self {
+        case .today: Self.dueNotice(dueToday)
+        case .cards: Self.waitingNotice(waitingCards)
+        default: nil
+        }
+    }
+
+    /// What the one "Services" row says: today first, then the cards.
+    static func rowNotice(waitingCards: Int, dueToday: Int) -> String? {
+        let notices = [dueNotice(dueToday), waitingNotice(waitingCards)].compactMap(\.self)
+        return notices.isEmpty ? nil : notices.joined(separator: " · ")
+    }
+
     static var collectionsTitle: String { String(localized: "Services", bundle: .module) }
 }
 
@@ -89,12 +114,14 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
 public struct RoomCollectionsView: View {
     private let collections: [RoomCollection]
     private let waitingCards: Int
+    private let dueToday: Int
     private let onOpen: (RoomCollection) -> Void
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
-    public init(collections: [RoomCollection], waitingCards: Int = 0, onOpen: @escaping (RoomCollection) -> Void) {
+    public init(collections: [RoomCollection], waitingCards: Int = 0, dueToday: Int = 0, onOpen: @escaping (RoomCollection) -> Void) {
         self.collections = collections
         self.waitingCards = waitingCards
+        self.dueToday = dueToday
         self.onOpen = onOpen
     }
 
@@ -109,7 +136,7 @@ public struct RoomCollectionsView: View {
                         ForEach(collections) { collection in
                             RoomCollectionCard(
                                 collection: collection,
-                                notice: collection == .cards ? RoomCollection.waitingNotice(waitingCards) : nil
+                                notice: collection.notice(waitingCards: waitingCards, dueToday: dueToday)
                             ) {
                                 onOpen(collection)
                             }
@@ -125,7 +152,7 @@ public struct RoomCollectionsView: View {
                 List {
                     ForEach(collections) { collection in
                         RoomCollectionRow(title: collection.title, detail: collection.detail,
-                                          notice: collection == .cards ? RoomCollection.waitingNotice(waitingCards) : nil) {
+                                          notice: collection.notice(waitingCards: waitingCards, dueToday: dueToday)) {
                             FeatureIconBadge(systemName: collection.symbol, tone: collection.tone, size: RoomListViewModel.rowAvatarSize)
                         } action: {
                             onOpen(collection)

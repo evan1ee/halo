@@ -278,7 +278,7 @@ struct InteractiveTimelineTests {
         let model = await open(port, until: "t1")
         let me = try UserID("@me:x.org")
         model.interactive.ownUserID = me
-        #expect(await model.interactive.createList(title: "Groceries", mode: .checklist, items: ["Milk", "Eggs"]))
+        #expect(await model.interactive.createList(title: "Groceries", mode: .checklist, items: [.init(text: "Milk"), .init(text: "Eggs")]))
         #expect(port.sentInteractive(in: room).last?.role == .root)
 
         let item = try #require(listState(model, "L")?.items.first)
@@ -341,6 +341,28 @@ struct InteractiveTimelineTests {
         #expect(model.interactive.activeSheet == .list(root))
         model.interactive.activeSheet = .ledger(root)
         #expect(model.interactive.activeSheet?.id == "ledger:$L")
+        await model.stop()
+    }
+
+    @Test("a due date shows at once as being saved; one that couldn't be sent goes back and offers Retry")
+    func dueDatePending() async throws {
+        let port = FakeTimelinePort()
+        port.addRoom(room, items: [try list("L"), try text("t1")])
+        let model = await open(port, until: "t1")
+        let root = try EventID("$L"), day = try #require(DueDay(wire: "2027-01-02"))
+        guard case .list(let state) = model.interactiveObject(root), let item = state.items.first else { Issue.record("no list"); return }
+        #expect(model.interactive.shownDue(item, in: root).day == nil)
+
+        await model.interactive.setDue(day, of: item, in: root)
+        #expect(model.interactive.shownDue(item, in: root) == (day, true))
+
+        port.failNextInteractive(in: room, with: .network(retryable: true))
+        let other = state.items[1]
+        await model.interactive.setDue(day, of: other, in: root)
+        #expect(model.interactive.shownDue(other, in: root) == (nil, false))
+        let failed = try #require(model.interactive.pending[root]?.first { $0.failure != nil })
+        await model.interactive.retry(failed)
+        #expect(model.interactive.shownDue(other, in: root) == (day, true))
         await model.stop()
     }
 

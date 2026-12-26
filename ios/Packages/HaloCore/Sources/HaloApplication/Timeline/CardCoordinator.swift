@@ -202,7 +202,7 @@ public actor CardCoordinator {
     /// When to remind `me` about received, still-available cards that expire: a day before expiry, or an hour before when less than
     /// a day was left at acceptance; none when less than an hour was. The time depends only on the card's events, never on when the
     /// collection loads, so loading again replaces the reminder with the same one instead of firing it again. Keyed by root event ID.
-    public nonisolated static func expiryReminders(_ cards: [CollectedCard], me: UserID, at now: Int64) -> [CardReminderRequest] {
+    public nonisolated static func expiryReminders(_ cards: [CollectedCard], me: UserID, at now: Int64) -> [LocalReminder] {
         let day: Int64 = 86_400_000, hour: Int64 = 3_600_000
         return cards.compactMap { card in
             guard card.state.recipient == me, card.state.status(at: now) == .accepted, let expiresAt = card.state.root.expiresAt
@@ -210,9 +210,9 @@ public actor CardCoordinator {
             let accepted = card.state.history.last { $0.op == .accept }?.timestamp ?? card.state.issuedAt
             let fire = [expiresAt - day, expiresAt - hour].first { $0 >= accepted }
             guard let fire else { return nil }
-            return CardReminderRequest(identifier: "card-expiry:" + card.state.rootEventID.rawValue, room: card.room, title: card.state.root.title,
-                                fireAt: Date(timeIntervalSince1970: Double(fire) / 1000),
-                                expiresAt: Date(timeIntervalSince1970: Double(expiresAt) / 1000))
+            return LocalReminder(kind: .card, key: card.state.rootEventID.rawValue, room: card.room, event: card.state.rootEventID,
+                                 fireAt: Date(timeIntervalSince1970: Double(fire) / 1000),
+                                 expiresAt: Date(timeIntervalSince1970: Double(expiresAt) / 1000), content: .card(title: card.state.root.title))
         }
     }
 }

@@ -116,7 +116,7 @@ public final class TimelineInteractiveModel {
     // MARK: Lists
 
     /// Sends a new list; `false` with `sendError` set when it couldn't.
-    public func createList(title: String, mode: ListModule.Mode, items: [String]) async -> Bool {
+    public func createList(title: String, mode: ListModule.Mode, items: [InteractiveMessageCoordinator.NewItem]) async -> Bool {
         await send { () async throws(HaloError) in try await self.messages.createList(title: title, mode: mode, items: items) }
     }
 
@@ -124,8 +124,22 @@ public final class TimelineInteractiveModel {
         await operate(on: root) { () async throws(HaloError) in try await self.messages.check(item: item.id, checked: checked, in: root) }
     }
 
-    public func addItem(_ text: String, to root: EventID) async {
-        await operate(on: root) { () async throws(HaloError) in try await self.messages.addItem(text, to: root) }
+    public func addItem(_ text: String, due: DueDay? = nil, to root: EventID) async {
+        await operate(on: root) { () async throws(HaloError) in try await self.messages.addItem(text, due: due, to: root) }
+    }
+
+    /// The day due dates are compared with.
+    public var today: DueDay { DueDay(now()) }
+
+    /// `day` nil takes the due date away.
+    public func setDue(_ day: DueDay?, of item: ListModule.Item, in root: EventID) async {
+        await operate(on: root) { () async throws(HaloError) in try await self.messages.setDue(day, item: item.id, in: root) }
+    }
+
+    /// The due date `item` has or was asked to have, and whether that change is still on its way.
+    public func shownDue(_ item: ListModule.Item, in root: EventID) -> (day: DueDay?, isPending: Bool) {
+        if let change = pending[root]?.last(where: { $0.itemID == item.id && $0.failure == nil && $0.due != nil })?.due { return (change.day, true) }
+        return (item.dueDay, false)
     }
 
     public func removeItem(_ item: ListModule.Item, from root: EventID) async {

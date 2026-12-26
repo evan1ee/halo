@@ -16,7 +16,11 @@ extension AppRoot {
         let index = ProvenCardIndex(store, identities: identityWatch) { [identityWatch] room in await identityWatch.isEncrypted(room) }
         listIndex = index
         cards = CardCoordinator(sender: MatrixInteractiveSendPort(session: matrixSession, identities: identityWatch), index: index, repairer: search)
-        if let cards, let me = signedInUser { waitingCards.start(coordinator: cards, me: me, changes: Self.cardChanges(search)) }
+        guard let me = signedInUser else { return }
+        if let cards { waitingCards.start(coordinator: cards, me: me, changes: Self.cardChanges(search), reminders: localReminders) }
+        dueTodos.start(index: index, sender: MatrixInteractiveSendPort(session: matrixSession, identities: identityWatch), repairer: search, me: me,
+                       changes: Self.cardChanges(search), reminders: localReminders,
+                       wantsReminders: { [preferences] in preferences.remindsOfDueTodos })
     }
 
     /// Yields when the search index was written, so the cards derived from it may have changed.
@@ -30,6 +34,7 @@ extension AppRoot {
 
     func detachCards() {
         waitingCards.stop()
+        dueTodos.stop()
         cards = nil
         listIndex = nil
     }
@@ -87,7 +92,7 @@ extension AppRoot {
                 return known?.first { $0.userID == user.rawValue }?.displayName
             },
             changes: { Self.cardChanges(search) },
-            reminders: UserNotificationCardReminders(account: { [accountHash] in accountHash.value }))
+            reminders: localReminders)
         return CardCollectionViewModel(coordinator: cards, me: me, environment: environment)
     }
 

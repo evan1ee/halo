@@ -47,6 +47,8 @@ final class AppRoot {
     let readState: ReadStateCoordinator
     let receipts: ReadReceiptCoordinator
     let drafts: DraftCoordinator
+    /// "Remind me" about a message; empty until the account is signed in.
+    let reminders = ReminderCoordinator()
     /// What the person chose to see behind each chat; empty until the account is signed in.
     let roomBackgrounds = RoomBackgroundStore()
     let stickers: StickerLibrary
@@ -119,6 +121,7 @@ final class AppRoot {
     var listIndex: (any ListIndexPort)?
     /// How many cards wait for an answer, for the chat list.
     let waitingCards = WaitingCardsModel()
+    let dueTodos = DueTodoCoordinator()
     /// Halo Badge for the signed-in account; `nil` while signed out or without a database.
     var haloBadges: HaloBadgeService?
     /// The signed-in account, once the session is ready (kept out of "New chat" results).

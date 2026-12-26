@@ -65,7 +65,8 @@ struct HaloCommands: Commands {
                 .keyboardShortcut(",", modifiers: .command)
                 .disabled(actions == nil)
         }
-        CommandGroup(after: .sidebar) {
+        // Replacing: next to the system's own sidebar command, which has the same shortcut, UIKit throws when it builds the menu.
+        CommandGroup(replacing: .sidebar) {
             Button("Toggle Sidebar") { actions?.toggleSidebar() }
                 .keyboardShortcut("s", modifiers: [.command, .control])
                 .disabled(actions == nil)

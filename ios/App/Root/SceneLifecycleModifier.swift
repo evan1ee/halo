@@ -8,6 +8,7 @@ import UserNotifications
 /// What starts and stops as Halo comes to the front and leaves it.
 struct SceneLifecycleModifier: ViewModifier {
     let root: AppRoot
+    let shell: AppShell
     @Environment(\.scenePhase) private var scenePhase
 
     func body(content: Content) -> some View {
@@ -20,6 +21,8 @@ struct SceneLifecycleModifier: ViewModifier {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willTerminateNotification)) { _ in
             root.attentionCache.setForeground(false)
         }
+        .onChange(of: root.appLock.isEnabled) { Task { await shell.appLockChanged() } }
+        .onChange(of: root.preferences.remindsOfDueTodos) { Task { for open in shell.allScopes { await open.dueTodos.reload() } } }
         // Sync and periodic read-state auditing run only in the foreground.
         .task(id: scenePhase) {
             switch scenePhase {
@@ -32,6 +35,7 @@ struct SceneLifecycleModifier: ViewModifier {
                 // Focus filter: the system's current filter is the truth; a change missed in the background is caught here.
                 root.focus.chats = (try? await HaloFocusFilter.current)?.chats.domain  // best-effort: no Focus filter means all chats
                 await root.receipts.flush()
+                Task { await root.refreshReminders() }  // asks the server about each message: not in the way of what follows
                 await root.renewForeground()
                 await root.runLifeShareAutomation()
             case .background:

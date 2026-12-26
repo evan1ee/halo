@@ -243,6 +243,16 @@
         }
       }
     },
+    "Couldn't change the reminder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't change the reminder"
+          }
+        }
+      }
+    },
     "Couldn't mark as read" : {
       "localizations" : {
         "en" : {
@@ -579,6 +589,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open Chat"
+          }
+        }
+      }
+    },
+    "Open Halo to finish it or move it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Halo to finish it or move it."
           }
         }
       }
