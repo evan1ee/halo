@@ -44,6 +44,7 @@ PLURALS: dict[str, tuple[str, str]] = {
     "%lld ignored events": ("%lld ignored event", "%lld ignored events"),
     "%lld members": ("%lld member", "%lld members"),
     "%lld mentions": ("%lld mention", "%lld mentions"),
+    "%lld things for today": ("%lld thing for today", "%lld things for today"),
     "%lld messages can't be searched: their keys aren't on this device.": (
         "%lld message can't be searched: its key isn't on this device.",
         "%lld messages can't be searched: their keys aren't on this device.",

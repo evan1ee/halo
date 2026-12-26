@@ -18,7 +18,8 @@ extension AppRoot {
         cards = CardCoordinator(sender: MatrixInteractiveSendPort(session: matrixSession, identities: identityWatch), index: index, repairer: search)
         guard let me = signedInUser else { return }
         if let cards { waitingCards.start(coordinator: cards, me: me, changes: Self.cardChanges(search), reminders: localReminders) }
-        dueTodos.start(index: index, me: me, changes: Self.cardChanges(search), reminders: localReminders,
+        dueTodos.start(index: index, sender: MatrixInteractiveSendPort(session: matrixSession, identities: identityWatch), repairer: search, me: me,
+                       changes: Self.cardChanges(search), reminders: localReminders,
                        wantsReminders: { [preferences] in preferences.remindsOfDueTodos })
     }
 

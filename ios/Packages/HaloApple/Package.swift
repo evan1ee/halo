@@ -28,6 +28,7 @@ let package = Package(
         .library(name: "FeatureSettings", targets: ["FeatureSettings"]),
         .library(name: "FeatureLifeShare", targets: ["FeatureLifeShare"]),
         .library(name: "FeatureCards", targets: ["FeatureCards"]),
+        .library(name: "FeatureToday", targets: ["FeatureToday"]),
         .library(name: "FeatureCoin", targets: ["FeatureCoin"]),
         .library(name: "FeatureHaloBadges", targets: ["FeatureHaloBadges"]),
     ],
@@ -377,6 +378,23 @@ let package = Package(
             name: "FeatureCardsTests",
             dependencies: [
                 "FeatureCards",
+                .product(name: "HaloTestSupport", package: "HaloCore"),
+            ]
+        ),
+        .target(
+            name: "FeatureToday",
+            dependencies: [
+                "HaloDesignSystem",
+                .product(name: "HaloApplication", package: "HaloCore"),
+                .product(name: "HaloDomain", package: "HaloCore"),
+                .product(name: "HaloFoundation", package: "HaloCore"),
+            ],
+            resources: [.process("Resources")]
+        ),
+        .testTarget(
+            name: "FeatureTodayTests",
+            dependencies: [
+                "FeatureToday",
                 .product(name: "HaloTestSupport", package: "HaloCore"),
             ]
         ),

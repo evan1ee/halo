@@ -599,6 +599,52 @@ final class ServicesUITests: HaloUITestCase {
         XCTAssertEqual(leftCollapsed.label, "No spins left", "The collapsed card shows the play is used")
     }
 
+    /// Services → Today lists a to-do that is due and a message's reminder; both can be finished there.
+    @MainActor
+    func testTodayListsAndFinishesWhatIsDue() async throws {
+        let run = Int.random(in: 1000...9999), name = "Today fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 1)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        app.buttons["attachment-button"].tap()
+        XCTAssertTrue(app.buttons["attach-tab-more"].waitForExistence(timeout: 5))
+        app.buttons["attach-tab-more"].tap()
+        let newList = app.buttons["more-list-button"]
+        XCTAssertTrue(newList.waitForExistence(timeout: 3))
+        if !newList.isHittable { app.buttons["roll-dice-button"].swipeUp() }
+        newList.tap()
+        let titleField = app.textFields["list-title"]
+        XCTAssertTrue(titleField.waitForExistence(timeout: 5))
+        titleField.tap()
+        titleField.typeText("Today \(run)")
+        app.segmentedControls["list-mode"].buttons.element(boundBy: 1).tap()
+        app.textFields["list-item-field-0"].tap()
+        app.textFields["list-item-field-0"].typeText("Rent \(run)")
+        app.buttons["list-item-due-0"].tap()
+        app.buttons["Today"].firstMatch.tap()
+        app.buttons["list-send"].tap()
+        let card = app.staticTexts["Today \(run)"]
+        XCTAssertTrue(card.waitForExistence(timeout: 20))
+
+        returnToChatList(app)
+        if !chatsRoot(app).waitForExistence(timeout: 3) { returnToChatList(app) }
+        XCTAssertTrue(openPreset(app, "preset-today"), "Services has a Today row")
+        assertGlassHeader(app, "Today")
+        // The page reads the search index, which the indexer fills a moment after the list arrives.
+        let todo = app.buttons.matching(NSPredicate(format: "identifier == 'today-todo' AND label CONTAINS %@", "Rent \(run)")).firstMatch
+        XCTAssertTrue(todo.waitForExistence(timeout: 60), "The to-do is under Today")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "today"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        try audit(app, screen: "today")
+        app.buttons["Mark “Rent \(run)” done"].tap()
+        XCTAssertTrue(todo.waitForNonExistence(timeout: 60), "Ticked for everyone, it leaves the page")
+        returnToChatList(app)
+    }
+
     /// A to-do gets a due date in the new-list form, and another one in the open list, where it can also be taken away.
     @MainActor
     func testToDosHaveDueDates() async throws {

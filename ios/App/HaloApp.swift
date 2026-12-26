@@ -148,6 +148,7 @@ struct RootView: View {
                         collections: Self.collections,
                         showsCollectionsRow: root.preferences.showsCollections,
                         waitingCards: root.waitingCards.count,
+                        dueToday: root.dueToday,
                         onOpenCollections: { router.push(.collections) },
                         onCollection: { router.push(Self.route(for: $0)) },
                         onNewChat: { startNewChat() },
@@ -337,6 +338,7 @@ struct RootView: View {
 
     private static func route(for collection: RoomCollection) -> ChatsRoute {
         switch collection {
+        case .today: .today
         case .mediaGallery: .globalMediaGallery
         case .daylog: .lifeShare
         case .cards: .cards
@@ -735,7 +737,7 @@ struct RootView: View {
         case .stickerLibrary:
             StickerLibraryView(model: root.makeStickerLibrary())
         case .collections:
-            RoomCollectionsView(collections: Self.collections, waitingCards: root.waitingCards.count) { router.push(Self.route(for: $0)) }
+            RoomCollectionsView(collections: Self.collections, waitingCards: root.waitingCards.count, dueToday: root.dueToday) { router.push(Self.route(for: $0)) }
         case .globalMediaGallery:
             GlobalMediaGalleryScreen(root: root) { room, event in
                 router.openRoom(room, focus: event)
@@ -744,6 +746,16 @@ struct RootView: View {
             LifeShareScreen(root: root)
         case .cards:
             CardsScreen(root: root) { room, event in router.openRoom(room, focus: event) }
+        case .today:
+            TodayScreen(root: root) { destination in
+                switch destination {
+                case .message(let room, let event, let thread?): router.openThread(room: room, rootEvent: thread, focus: event)
+                case .message(let room, let event, nil): router.openRoom(room, focus: event)
+                case .chat(let room): router.openRoom(room)
+                case .cards: router.push(.cards)
+                }
+            }
+            .id(route)
         case .todos:
             ListsScreen(root: root, kind: .todos) { room, event in router.openRoom(room, focus: event) }
                 .id(route)
