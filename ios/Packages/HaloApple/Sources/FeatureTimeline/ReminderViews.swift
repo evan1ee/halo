@@ -52,6 +52,10 @@ struct ReminderTimeSheet: View {
         _date = State(initialValue: model.suggestedDate(for: row))
     }
 
+    private var pickedDate: Binding<Date> {
+        Binding(get: { date }, set: { date = model.pickable($0) })
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -60,9 +64,15 @@ struct ReminderTimeSheet: View {
                         .font(HaloTypography.body)
                         .foregroundStyle(HaloColor.textSecondary)
                         .lineLimit(2)
-                    DatePicker(String(localized: "Remind me", bundle: .module), selection: $date, in: model.earliestDate...)
+                    // Two pickers: the system's combined one corrects a time that has passed but goes on showing it.
+                    DatePicker(String(localized: "Remind me", bundle: .module), selection: pickedDate, in: model.earliestDate..., displayedComponents: .date)
                         .datePickerStyle(.graphical)
                         .accessibilityIdentifier("reminder-date")
+                    DatePicker(String(localized: "Time", bundle: .module), selection: pickedDate, in: model.earliestDate..., displayedComponents: .hourAndMinute)
+                        .datePickerStyle(.compact)
+                        .font(HaloTypography.bodyEmphasis)
+                        .foregroundStyle(HaloColor.textPrimary)
+                        .accessibilityIdentifier("reminder-time")
                 }
                 .padding(.horizontal, HaloSpacing.l)
             }

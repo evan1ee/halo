@@ -115,6 +115,110 @@ final class ComposerUITests: HaloUITestCase {
         returnToChatList(app)
     }
 
+    /// The keyboard comes back while a sheet over the chat is still closing: the message field and the newest message must end up above it,
+    /// not behind it. Nothing is scheduled.
+    @MainActor
+    func testComposerClearsTheKeyboardAfterTheScheduleSheet() async throws {
+        try await Self.requireDelayedEvents()
+        let app = try await openShortChatWithKeyboard()
+        let composer = app.descendants(matching: .any)["composer"].firstMatch
+        composer.typeText("hi")
+        let send = app.buttons["send-button"].firstMatch
+        XCTAssertTrue(send.waitForExistence(timeout: 5))
+        waitUntilStill(app)
+        send.press(forDuration: 1)
+        let pick = app.buttons["Pick a time…"].firstMatch
+        XCTAssertTrue(pick.waitForExistence(timeout: 5))
+        pick.tap()
+        let bar = app.navigationBars["Schedule message"].firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "The sheet has no text field")
+        waitUntilStill(app)
+        bar.buttons["Cancel"].tap()
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5))
+        assertComposerClearsKeyboard(app, "after the schedule sheet")
+        composer.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 2))  // no draft stays
+        dismissComposerInput(app)
+        returnToChatList(app)
+    }
+
+    /// The same after a message's own sheet, whether it is closed or its Reply asks for the keyboard. The emoji picker's search field
+    /// raises a keyboard of its own: the chat under it stays where it is.
+    @MainActor
+    func testComposerAndKeyboardAroundAMessagesSheets() async throws {
+        let app = try await openShortChatWithKeyboard()
+        let composer = app.descendants(matching: .any)["composer"].firstMatch
+        let more = app.buttons["More reactions"].firstMatch
+        func openSheet() {
+            message(app, "Keyboard short chat 3").press(forDuration: 1.5)
+            XCTAssertTrue(more.waitForExistence(timeout: 5))
+            waitUntilStill(app)
+        }
+        let outside = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        openSheet()
+        outside.tap()
+        XCTAssertTrue(more.waitForNonExistence(timeout: 5))
+        assertComposerClearsKeyboard(app, "after the message's sheet")
+
+        dismissComposerInput(app)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        waitUntilStill(app)
+        openSheet()
+        app.buttons["Reply"].firstMatch.tap()
+        XCTAssertTrue(more.waitForNonExistence(timeout: 5))
+        assertComposerClearsKeyboard(app, "after Reply")
+        app.buttons["Cancel reply"].firstMatch.tap()
+
+        dismissComposerInput(app)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        waitUntilStill(app)
+        openSheet()
+        more.tap()
+        let search = app.textFields.matching(NSPredicate(format: "placeholderValue == 'Search emoji'")).firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        waitUntilStill(app)
+        let resting = composer.frame
+        search.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "The sheet's field has the keyboard")
+        waitUntilStill(app)
+        XCTAssertEqual(composer.frame.minY, resting.minY, accuracy: 0.5, "The sheet's keyboard doesn't move the chat under it")
+        let grabber = app.buttons["Sheet Grabber"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        grabber.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)))
+        XCTAssertTrue(search.waitForNonExistence(timeout: 5))
+        returnToChatList(app)
+    }
+
+    /// "Keyboard short chat" with the keyboard up for its message field.
+    @MainActor
+    private func openShortChatWithKeyboard() async throws -> XCUIApplication {
+        try await Self.fixtureRoom(named: "Keyboard short chat", messages: 3)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: "Keyboard short chat")
+        let composer = app.descendants(matching: .any)["composer"].firstMatch
+        XCTAssertTrue(composer.waitForExistence(timeout: 5))
+        composer.tap()
+        try requireSoftwareKeyboard(app)
+        waitUntilStill(app)
+        return app
+    }
+
+    /// The message field and the newest message of "Keyboard short chat" are above the keyboard.
+    @MainActor
+    private func assertComposerClearsKeyboard(_ app: XCUIApplication, _ moment: String) {
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "The message field has the keyboard \(moment)")
+        waitUntilStill(app)
+        let note = XCTAttachment(screenshot: app.screenshot())
+        note.name = moment
+        note.lifetime = .keepAlways
+        add(note)
+        let composer = app.descendants(matching: .any)["composer"].firstMatch
+        XCTAssertLessThanOrEqual(composer.frame.maxY, keyboard.frame.minY + 0.5, "The message field is above the keyboard \(moment)")
+        XCTAssertLessThanOrEqual(message(app, "Keyboard short chat 3").frame.maxY, composer.frame.minY + 0.5, "The newest message is above the field \(moment)")
+    }
+
     private static func requireDelayedEvents() async throws {
         let env = ProcessInfo.processInfo.environment
         guard let server = env["HALO_UI_TEST_HOMESERVER"], let url = URL(string: server.trimmingCharacters(in: ["/"]) + "/_matrix/client/versions") else {

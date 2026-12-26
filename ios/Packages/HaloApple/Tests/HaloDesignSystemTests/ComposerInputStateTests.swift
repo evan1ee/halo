@@ -161,6 +161,23 @@ struct ComposerInputControllerTests {
         #expect(controller.state.mode == .idle)
     }
 
+    @Test("an open sheet's keyboard leaves the conversation alone; the one that comes back while the sheet closes makes room for itself")
+    func keyboardUnderASheet() {
+        let controller = ComposerInputController()
+        controller.fieldFocusChanged(true)
+        let shown = ComposerInputController.KeyboardChange(isHiding: false, overlap: 294, duration: 0.25)
+        let hidden = ComposerInputController.KeyboardChange(isHiding: true, overlap: 0, duration: 0.25)
+        controller.keyboardChanged(shown, under: .none)
+        #expect(controller.areaHeight == 294)
+        controller.keyboardChanged(hidden, under: .open)  // the sheet took the keyboard away
+        #expect(controller.areaHeight == 0)
+        controller.keyboardChanged(shown, under: .open)  // a field in the sheet
+        #expect(controller.areaHeight == 0)
+        controller.keyboardChanged(hidden, under: .open)
+        controller.keyboardChanged(shown, under: .closing)
+        #expect(controller.areaHeight == 294)
+    }
+
     @Test("the field taking focus back right after a panel opens keeps the panel; a later tap on the field swaps")
     func refocusRightAfterOpening() async throws {
         let controller = ComposerInputController()
