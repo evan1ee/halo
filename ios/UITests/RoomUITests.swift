@@ -748,6 +748,39 @@ final class RoomUITests: HaloUITestCase {
         returnToChatList(app)
     }
 
+    /// Searching a word that is only said in a voice message finds it, shows the words as a transcript, and opens its chat.
+    @MainActor
+    func testSearchFindsAVoiceMessageByItsWords() async throws {
+        let name = "Voice search fixture"
+        let app = XCUIApplication()
+        // Before anything is sent: killed just after a sync, the app may not have indexed what came with it.
+        app.terminate()
+        try await Self.fixtureRoom(named: name, messages: 1)
+        try await Self.sendVoiceMessage(toRoomNamed: name)
+        app.launchArguments = ["-halo.debug.transcript", "Please bring two zucchini and some basil when you come over tonight."]
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        XCTAssertTrue(app.staticTexts["transcript-text"].firstMatch.waitForExistence(timeout: 20))
+        returnToChatList(app)
+
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("zucchini")
+        let hit = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'search-hit-' AND label CONTAINS 'two zucchini and some basil'")).firstMatch
+        XCTAssertTrue(hit.waitForExistence(timeout: 20), "The words of the voice message are found")
+        XCTAssertTrue(hit.label.contains("Voice message transcript"), "It says that it is a transcript: \(hit.label)")
+        waitUntilStill(app)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "voice-search"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        hit.tap()
+        XCTAssertTrue(app.staticTexts["transcript-text"].firstMatch.waitForExistence(timeout: 20), "The hit opens its chat at the message")
+        returnToChatList(app)
+    }
+
     /// Turns "Transcribe voice messages" on or off in Settings.
     @MainActor
     private func setTranscribing(_ isOn: Bool, _ app: XCUIApplication) throws {

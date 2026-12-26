@@ -16,19 +16,24 @@ public actor LocalMessageSearch: SearchPort {
     private let source: any MessageIndexSourcePort
     private let joined: @Sendable () async -> Set<RoomID>
     private let ignored: @Sendable () async -> Set<UserID>
+    private let spoken: SpokenWords?
+    private let onGone: @Sendable ([(room: RoomID, event: EventID)]) async -> Void
     private let now: @Sendable () -> Date
     private let sleep: SearchCoordinator.Sleep
     private var pendingRechecks: Set<Key> = []
 
     public init(
         index: any LocalSearchIndexPort, source: any MessageIndexSourcePort, joined: @escaping @Sendable () async -> Set<RoomID>,
-        ignored: @escaping @Sendable () async -> Set<UserID>, now: @escaping @Sendable () -> Date = { Date() },
+        ignored: @escaping @Sendable () async -> Set<UserID>, spoken: SpokenWords? = nil,
+        onGone: @escaping @Sendable ([(room: RoomID, event: EventID)]) async -> Void = { _ in }, now: @escaping @Sendable () -> Date = { Date() },
         sleep: @escaping SearchCoordinator.Sleep = { try await Task.sleep(for: $0) }
     ) {
         self.index = index
         self.source = source
         self.joined = joined
         self.ignored = ignored
+        self.spoken = spoken
+        self.onGone = onGone
         self.now = now
         self.sleep = sleep
     }
@@ -36,13 +41,15 @@ public actor LocalMessageSearch: SearchPort {
     public func searchLocal(_ query: SearchQuery, after cursor: SearchCursor?) async throws(HaloError) -> SearchPage {
         guard let match = SearchTokeniser.matchExpression(query.text) else { return SearchPage(hits: [], next: nil) }
         let hidden = await ignored(), rooms = await joined()
+        let said = await spoken?.matches(query) ?? []
+        let transcripts = Dictionary(said.map { (Key(room: $0.room, event: $0.event), $0.transcript) }, uniquingKeysWith: { $1 })
         let due = now().addingTimeInterval(-SearchIndexPolicy.recheckInterval)
         if pendingRechecks.count > Self.maxTrackedRechecks { pendingRechecks.removeAll(keepingCapacity: true) }
         var cursor = cursor
         for _ in 0..<10 {
             if Task.isCancelled { throw .cancelled }
             let found = try await index.hits(
-                match: match, room: query.room, kinds: query.filter.kinds, excluding: hidden, after: cursor, limit: Self.pageSize)
+                match: match, spoken: said, room: query.room, kinds: query.filter.kinds, excluding: hidden, after: cursor, limit: Self.pageSize)
             let next = found.count == Self.pageSize ? found.last?.cursor : nil
             let visible = found.filter { rooms.contains($0.entry.room) }
             for hit in visible {
@@ -53,7 +60,7 @@ public actor LocalMessageSearch: SearchPort {
                     pendingRechecks.remove(key)
                 }
             }
-            let shown = visible.map { Self.makeHit($0.entry, content: $0.entry.content) }
+            let shown = visible.map { Self.makeHit($0.entry, content: $0.entry.content, transcripts) }
             if !shown.isEmpty || next == nil { return SearchPage(hits: shown, next: next) }
             cursor = next
         }
@@ -71,8 +78,7 @@ public actor LocalMessageSearch: SearchPort {
         let results = await recheck(dueEvents)
         if Task.isCancelled { throw .cancelled }
         if !results.isEmpty {
-            for key in results.keys { pendingRechecks.remove(key) }
-            try? await index.record(results.map { ($0.key.room, $0.key.event, $0.value) })  // best-effort: the index repairs itself: the next pass redoes what is missing
+            await record(results)
         }
         var deltas: [String: SearchRecheck] = [:]
         for (key, value) in results {
@@ -89,28 +95,29 @@ public actor LocalMessageSearch: SearchPort {
     public func search(_ query: SearchQuery, after cursor: SearchCursor?) async throws(HaloError) -> SearchPage {
         guard let match = SearchTokeniser.matchExpression(query.text) else { return SearchPage(hits: [], next: nil) }
         let hidden = await ignored(), rooms = await joined()
+        let said = await spoken?.matches(query) ?? []
+        let transcripts = Dictionary(said.map { (Key(room: $0.room, event: $0.event), $0.transcript) }, uniquingKeysWith: { $1 })
         var cursor = cursor
         // A page can lose rows to the checks; a page without any left goes on to the next.
         for _ in 0..<10 {
             if Task.isCancelled { throw .cancelled }
             let found = try await index.hits(
-                match: match, room: query.room, kinds: query.filter.kinds, excluding: hidden, after: cursor, limit: Self.pageSize)
+                match: match, spoken: said, room: query.room, kinds: query.filter.kinds, excluding: hidden, after: cursor, limit: Self.pageSize)
             let next = found.count == Self.pageSize ? found.last?.cursor : nil
-            let shown = try await checked(found.filter { rooms.contains($0.entry.room) })
+            let shown = try await checked(found.filter { rooms.contains($0.entry.room) }, transcripts)
             if !shown.isEmpty || next == nil { return SearchPage(hits: shown, next: next) }
             cursor = next
         }
         return SearchPage(hits: [], next: cursor)
     }
 
-    private func checked(_ found: [SearchIndexHit]) async throws(HaloError) -> [MessageSearchHit] {
+    private func checked(_ found: [SearchIndexHit], _ transcripts: [Key: String]) async throws(HaloError) -> [MessageSearchHit] {
         let due = now().addingTimeInterval(-SearchIndexPolicy.recheckInterval)
         let results = await recheck(found.filter { $0.checkedAt < due }.map { ($0.entry.room, $0.entry.event) })
         if Task.isCancelled { throw .cancelled }
         // Not shown any more either way; a failed write only means asking again.
         if !results.isEmpty {
-            for key in results.keys { pendingRechecks.remove(key) }
-            try? await index.record(results.map { ($0.key.room, $0.key.event, $0.value) })  // best-effort: the index repairs itself: the next pass redoes what is missing
+            await record(results)
         }
         return found.compactMap { hit in
             let entry = hit.entry
@@ -120,15 +127,23 @@ public actor LocalMessageSearch: SearchPort {
             case .edited(let new): content = new
             case .unchanged, .unchecked, nil: break
             }
-            return Self.makeHit(entry, content: content)
+            return Self.makeHit(entry, content: content, transcripts)
         }
     }
 
-    private static func makeHit(_ entry: SearchIndexEntry, content: SearchableContent) -> MessageSearchHit {
+    private func record(_ results: [Key: SearchRecheck]) async {
+        for key in results.keys { pendingRechecks.remove(key) }
+        let gone = results.filter { $0.value == .gone }.map { (room: $0.key.room, event: $0.key.event) }
+        if !gone.isEmpty { await onGone(gone) }
+        try? await index.record(results.map { ($0.key.room, $0.key.event, $0.value) })  // best-effort: the index repairs itself: the next pass redoes what is missing
+    }
+
+    private static func makeHit(_ entry: SearchIndexEntry, content: SearchableContent, _ transcripts: [Key: String]) -> MessageSearchHit {
         MessageSearchHit(
             roomID: entry.room, eventID: entry.event, threadRoot: entry.threadRoot,
             senderID: entry.sender.rawValue, senderName: entry.senderName,
-            body: content.body, timestamp: entry.timestamp, kind: content.kind, attachment: content.attachment)
+            body: content.body, timestamp: entry.timestamp, kind: content.kind, attachment: content.attachment,
+            transcript: transcripts[Key(room: entry.room, event: entry.event)])
     }
 
     private struct Key: Hashable, Sendable {

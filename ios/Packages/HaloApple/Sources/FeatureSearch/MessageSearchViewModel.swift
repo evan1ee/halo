@@ -21,6 +21,8 @@ public final class MessageSearchViewModel {
         public let highlights: [Range<Int>]
         public let kind: SearchKind
         public let attachment: SearchAttachment?
+        /// The snippet is from what a voice message says, as this device understood it.
+        public let isTranscript: Bool
         public let timestamp: Date
         public let formattedTime: String
 
@@ -28,7 +30,7 @@ public final class MessageSearchViewModel {
             id: String, roomID: RoomID, eventID: EventID, threadRoot: EventID?, roomName: String,
             roomAvatar: MediaRef? = nil, sender: String, senderHighlights: [Range<Int>] = [],
             snippet: String, highlights: [Range<Int>], kind: SearchKind, attachment: SearchAttachment? = nil,
-            timestamp: Date, formattedTime: String? = nil
+            isTranscript: Bool = false, timestamp: Date, formattedTime: String? = nil
         ) {
             self.id = id
             self.roomID = roomID
@@ -42,6 +44,7 @@ public final class MessageSearchViewModel {
             self.highlights = highlights
             self.kind = kind
             self.attachment = attachment
+            self.isTranscript = isTranscript
             self.timestamp = timestamp
             self.formattedTime = formattedTime ?? Self.formatTime(timestamp)
         }
@@ -212,7 +215,7 @@ public final class MessageSearchViewModel {
                 roomName: roomName(hit.roomID), roomAvatar: roomAvatar(hit.roomID),
                 sender: hit.senderName ?? Self.shortSender(hit.senderID), senderHighlights: item.senderHighlights,
                 snippet: item.snippet.text, highlights: item.snippet.highlights,
-                kind: hit.kind, attachment: hit.attachment,
+                kind: hit.kind, attachment: hit.attachment, isTranscript: hit.transcript != nil,
                 timestamp: hit.timestamp, formattedTime: item.formattedTime)
         }
     }
@@ -311,12 +314,13 @@ private enum SnippetPreparer {
             let now = Date.now
             let preparedHits: [MessageSearchViewModel.PreparedHit] = snapshot.hits.map { hit in
                 let senderLabel = hit.senderName ?? MessageSearchViewModel.shortSender(hit.senderID)
-                let key = CacheKey(id: hit.id, body: "\(senderLabel)\u{0}\(hit.body)", termsKey: termsKey)
+                let shown = hit.transcript ?? hit.body
+                let key = CacheKey(id: hit.id, body: "\(senderLabel)\u{0}\(shown)", termsKey: termsKey)
                 if let cached = cache[key] {
                     return .init(hit: hit, senderHighlights: cached.senderHighlights, snippet: cached.snippet, formattedTime: cached.formattedTime)
                 }
                 let senderHighlights = SearchTokeniser.preview(of: senderLabel, terms: terms, length: 80).highlights
-                let snippet = SearchTokeniser.preview(of: hit.body, terms: terms)
+                let snippet = SearchTokeniser.preview(of: shown, terms: terms)
                 let time = MessageSearchViewModel.ResultRow.formatTime(hit.timestamp, now: now, calendar: calendar)
                 cache[key] = Cached(senderHighlights: senderHighlights, snippet: snippet, formattedTime: time)
                 return .init(hit: hit, senderHighlights: senderHighlights, snippet: snippet, formattedTime: time)

@@ -37,6 +37,21 @@ struct MessageSearchViewModelTests {
         #expect(model.filter == .all && model.searchedQuery.isEmpty)
     }
 
+    @Test("a voice message shows the words that were found instead of its file name, marked as a transcript")
+    @MainActor
+    func transcript() async throws {
+        let room = try RoomID("!a:x.org")
+        let port = FakeSearchPort(corpus: [
+            MessageSearchHit(roomID: room, eventID: try EventID("$1"), senderID: "@bob:x.org", senderName: "Bob", body: "station.m4a", timestamp: Date(timeIntervalSince1970: 200), kind: .media,
+                             attachment: SearchAttachment(mediaKind: .audio, filename: "station.m4a"), transcript: "Meet me near the station"),
+        ])
+        let model = MessageSearchViewModel(coordinator: SearchCoordinator(port: port, sleep: { _ in }), roomName: { _ in "Ops" })
+        await model.start()
+        model.query = "station"
+        while model.rows.isEmpty { await Task.yield() }
+        #expect(model.rows[0].snippet == "Meet me near the station" && model.rows[0].highlights == [17..<24] && model.rows[0].isTranscript)
+    }
+
     @Test("the coverage notice: how far back, why it waits, what can't be read; nothing when all is searchable (FR-13)")
     func coverage() {
         let march = Date(timeIntervalSince1970: 1_710_000_000)
