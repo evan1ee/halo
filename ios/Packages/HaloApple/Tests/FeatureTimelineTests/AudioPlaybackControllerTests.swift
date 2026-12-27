@@ -339,7 +339,7 @@ struct AudioPlaybackControllerTests {
         #expect(bars?.count == 16)
         #expect((bars?.max() ?? 0) > 0.5)
 
-        let engine = AVAudioPlayerEngine()
+        let engine = AVAudioPlayerEngine(isMuted: true)
         let (durations, durationContinuation) = AsyncStream<TimeInterval>.makeStream()
         engine.onEvent = { event in
             if case .durationKnown(let d) = event {
@@ -379,7 +379,7 @@ struct AudioPlaybackControllerTests {
         let oggURL = dir.appendingPathComponent(filename)
         try oggData.write(to: oggURL)
 
-        let engine = AVAudioPlayerEngine()
+        let engine = AVAudioPlayerEngine(isMuted: true)
         let (events, continuation) = AsyncStream<AudioEngineEvent>.makeStream()
         engine.onEvent = { event in
             switch event {
